@@ -61,6 +61,7 @@ from pointblank.generate.base import GeneratorConfig
 from pointblank.inspect import has_columns, has_rows
 from pointblank.integrations.otel import emit_otel
 from pointblank.missing import MissingSpec
+from pointblank.multivalidate import MultiValidate, MultiValidateReport
 from pointblank.metadata import (
     ADaMDatasetTemplate,
     ADaMVariableSpec,
@@ -126,6 +127,8 @@ from pointblank.yaml import (
 __all__ = [
     "assistant",
     "Validate",
+    "MultiValidate",
+    "MultiValidateReport",
     "Thresholds",
     "Actions",
     "FinalActions",
