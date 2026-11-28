@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Literal, overload
 import commonmark
 
 from pointblank._constants import RTL_LANGUAGES, SEVERITY_LEVEL_COLORS
+from pointblank._step_keys import _is_current_step_key, _step_key
 from pointblank._utils_html import _create_table_type_html
 from pointblank.pipeline import PipelineResult
 from pointblank.validate import (
@@ -342,6 +343,7 @@ class MultiValidate:
                         "Only interrogated validations can be added to a `MultiValidate` object; "
                         "call `interrogate()` on the validation first."
                     )
+                _update_step_keys(validation)
                 self._runs.append(validation)
 
         if self.order == "time":
@@ -706,10 +708,19 @@ class MultiValidate:
         - `tbl_name`: the name of the run's table (`tbl_name=` of `Validate`)
         - `label`: the label of the run's validation
         - `time_end`: when the run's interrogation ended (in UTC)
+        - `step_key`: a key that identifies the step across runs
 
         The other columns are those of `get_dataframe_report()`, from `active` and `step_number`
         to `segmented`. This table is the place to start for a dashboard, a log of results, or an
         analysis of how the results change between runs.
+
+        The step key is the same for steps that check the same thing in different runs, even if
+        they have different step numbers (because steps were added or removed between the runs),
+        so it's what to group by to follow a step over the runs. It's a hash of the step's method,
+        columns, values, `na_pass=`, `pre=` function (by its source code), and segment. Other
+        arguments, like the thresholds and the brief, don't change it, so they can be edited
+        without breaking the history of the step. A step with a column selector or `segments=` is
+        checked as a step for each column and segment, and each of those has its own key.
 
         Parameters
         ----------
@@ -745,6 +756,34 @@ class MultiValidate:
         Since it's a regular DataFrame, it can be filtered and summarized like any other. For
         example, `results.filter(~pl.col("all_units_passed"))` gives just the steps that had
         failing test units, with the run each one is in.
+
+        Now suppose that a step was added at the start of the validation before the second run,
+        so the `col_vals_gt()` step is step 1 in the first run and step 2 in the second:
+
+        ```{python}
+        first = (
+            pb.Validate(data=pl.DataFrame({"a": [1, 2, 3]}))
+            .col_vals_gt(columns="a", value=0)
+            .interrogate()
+        )
+        second = (
+            pb.Validate(data=pl.DataFrame({"a": [4, -5, 6]}))
+            .col_vals_not_null(columns="a")
+            .col_vals_gt(columns="a", value=0)
+            .interrogate()
+        )
+
+        results = pb.MultiValidate(first, second).get_dataframe()
+
+        (
+            results.group_by("step_key", maintain_order=True)
+            .agg(pl.col("step_number"), pl.col("failed_n"))
+        )
+        ```
+
+        Grouping by `step_key` puts the `col_vals_gt()` steps of both runs together (with step
+        numbers `1` and `2`), and the new `col_vals_not_null()` step, which only the second run
+        has, in a group of its own.
         """
         if tbl_type not in ("polars", "pandas", "duckdb"):
             raise ValueError(
@@ -763,19 +802,26 @@ class MultiValidate:
             }
             for k, validation in enumerate(self._runs, start=1)
         ]
+        # The key of each step, by step number
+        step_keys = [
+            {step.i: step.sha1 for step in validation.validation_info} for validation in self._runs
+        ]
         reports = [validation.get_dataframe_report(tbl_type=tbl_type) for validation in self._runs]
 
         if tbl_type == "polars":
             import polars as pl
 
             frames = []
-            for info, report in zip(run_info, reports):
+            for info, keys, report in zip(run_info, step_keys, reports):
                 frames.append(
                     report.select(
                         pl.lit(info["run"], dtype=pl.Int64).alias("run"),
                         pl.lit(info["tbl_name"], dtype=pl.String).alias("tbl_name"),
                         pl.lit(info["label"], dtype=pl.String).alias("label"),
                         pl.lit(info["time_end"], dtype=pl.Datetime("us", "UTC")).alias("time_end"),
+                        pl.col("step_number")
+                        .replace_strict(keys, default=None, return_dtype=pl.String)
+                        .alias("step_key"),
                         pl.all(),
                     )
                 )
@@ -785,23 +831,30 @@ class MultiValidate:
             import pandas as pd
 
             frames = []
-            for info, report in zip(run_info, reports):
+            for info, keys, report in zip(run_info, step_keys, reports):
                 frame = report.copy()
                 for position, (name, value) in enumerate(info.items()):
                     frame.insert(position, name, value)
+                frame.insert(len(info), "step_key", frame["step_number"].map(keys))
                 frames.append(frame)
             return pd.concat(frames, ignore_index=True)
 
         import ibis
 
         tables = []
-        for info, report in zip(run_info, reports):
+        for info, keys, report in zip(run_info, step_keys, reports):
+            cases = [(report.step_number == i, key) for i, key in keys.items() if key is not None]
             tables.append(
                 report.select(
                     run=ibis.literal(info["run"], type="int64"),
                     tbl_name=ibis.literal(info["tbl_name"], type="string"),
                     label=ibis.literal(info["label"], type="string"),
                     time_end=ibis.literal(info["time_end"], type="timestamp('UTC')"),
+                    step_key=(
+                        ibis.cases(*cases, else_=ibis.null("string"))
+                        if cases
+                        else ibis.null("string")
+                    ),
                     **{name: report[name] for name in report.columns},
                 )
             )
@@ -1160,6 +1213,15 @@ class MultiValidateReport:
         None
         """
         Path(path).write_text(self.as_raw_html(make_page=True), encoding="utf-8")
+
+
+def _update_step_keys(validation: Validate) -> None:
+    # A validation interrogated by an earlier version of Pointblank (e.g., read from a file) may
+    # have no step keys, or keys computed in another way, so they're computed again: the keys of
+    # all runs must be computed the same way to match the steps
+    for step in validation.validation_info:
+        if not _is_current_step_key(step.sha1):
+            step.sha1 = _step_key(step)
 
 
 def _run_time(validation: Validate) -> datetime.datetime:
