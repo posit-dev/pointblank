@@ -330,6 +330,12 @@ pb.write_file(validation, filename="daily_check.pb")
 restored = pb.read_file("daily_check.pb")
 ```
 
+To report on many saved validations at once, collect them with
+`pb.MultiValidate.from_files("results/*.pkl")` (or pass interrogated
+validations to `pb.MultiValidate()`), then use `get_tabular_report()`,
+`get_dataframe()`, `all_passed()`, or `assert_passing()` on the set.
+Only load pickles from trusted sources.
+
 ## Workflows
 
 ### Building a validation plan from scratch
