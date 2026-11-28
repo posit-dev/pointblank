@@ -191,6 +191,19 @@ def _get_api_text() -> str:
         "Validate.critical",
     ]
 
+    multi_validation_exported = [
+        "MultiValidate",
+        "MultiValidate.from_files",
+        "MultiValidate.add",
+        "MultiValidate.get_tabular_report",
+        "MultiValidate.get_dataframe",
+        "MultiValidate.all_passed",
+        "MultiValidate.assert_passing",
+        "MultiValidate.assert_below_threshold",
+        "MultiValidate.above_threshold",
+        "MultiValidate.get_health_score",
+    ]
+
     inspect_exported = [
         "DataScan",
         "preview",
@@ -288,6 +301,15 @@ validation steps, (3) `interrogate()`. After interrogation of the data, we can v
 report table (by printing the object or using `get_tabular_report()`), extract key metrics, or we
 can split the data based on the validation results (with `get_sundered_data()`)."""
 
+    multi_validation_desc = """The *Multiple Validations* group collects interrogated validations
+(e.g., one for each of several parallel jobs, or one for each run of a job over time) in a
+`MultiValidate` object. The validations can be given directly, as `PipelineResult` objects, or read
+from files written by `write_file()` with `MultiValidate.from_files()`. The object gives one report
+for all of the runs (`get_tabular_report()`, with each run's report in a collapsible section), the
+results of every step of every run as one DataFrame (`get_dataframe()`), and roll-up verdicts:
+`all_passed()`, `above_threshold()`, `get_health_score()`, `assert_passing()`, and
+`assert_below_threshold()`."""
+
     inspect_desc = """The *Inspection and Assistance* group contains functions that are helpful for
 getting to grips on a new data table. Use the `DataScan` class to get a quick overview of the data,
 `preview()` to see the first and last few rows of a table, `col_summary_tbl()` for a column-level
@@ -357,6 +379,9 @@ table information, and timing details."""
 
     api_text += f"""\n## The Interrogation and Reporting family\n\n{interrogation_desc}\n\n"""
     api_text += get_api_details(module=pointblank, exported_list=interrogation_exported)
+
+    api_text += f"""\n## The Multiple Validations family\n\n{multi_validation_desc}\n\n"""
+    api_text += get_api_details(module=pointblank, exported_list=multi_validation_exported)
 
     api_text += f"""\n## The Inspection and Assistance family\n\n{inspect_desc}\n\n"""
     api_text += get_api_details(module=pointblank, exported_list=inspect_exported)
