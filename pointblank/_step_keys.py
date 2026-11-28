@@ -31,6 +31,18 @@ _IGNORED_ARGS = {
 
 _FunctionNode = Union[ast.Lambda, ast.FunctionDef, ast.AsyncFunctionDef]
 
+# Parts of the printed form of an expression that show it doesn't describe the whole expression:
+# Polars shortens long lists (`[0, 1, … 999]`), prints a Series as `Series`, and a Python function
+# as `python_udf()`; Narwhals prints a function's memory address (which differs between sessions)
+# and, before version 2.10, prints only the expression's metadata
+_INCOMPLETE_EXPR_TEXT = ("…", "Series", "python_udf", " at 0x", "Narwhals Expr\n")
+
+
+class _NoStepKey(Exception):
+    # Raised when a value of a step can't be described well enough for a key: such a step gets no
+    # key rather than one that could be the same as that of another step
+    pass
+
 
 def _step_key(step: Any) -> str | None:
     """
@@ -40,7 +52,9 @@ def _step_key(step: Any) -> str | None:
     and segment, as the step was interrogated (a step with a column selector or `segments=` is
     expanded into steps with one column and one segment each, and every one of them has its own
     key). The thresholds, actions, brief, and other arguments that don't change the check are left
-    out. `None` is returned if the key can't be computed.
+    out. `None` is returned if the key can't be computed, or if a value of the step can't be
+    described in full (e.g., a Narwhals expression with a Python function in it), since a key
+    shared with another step would wrongly join their histories.
     """
     from pointblank.validate import _validation_info_to_step
 
@@ -70,7 +84,8 @@ def _step_key(step: Any) -> str | None:
             for name, value in sorted(args.items())
             if name not in _IGNORED_ARGS
         )
-    except Exception:  # pragma: no cover
+    except Exception:
+        # A value that can't be described in full (`_NoStepKey`), or anything unexpected
         return None
 
     digest = hashlib.sha1(f"{method}({rendered})".encode("utf-8")).hexdigest()
@@ -127,21 +142,37 @@ def _key_text(value: Any, sort_items: bool = False) -> str:
     if _is_scorer_adapter(value):
         return value._to_code()
     if _is_expression(value):
-        return f"expr:{value}"
+        return _expression_text(value)
     if callable(value):
         return _callable_text(value)
     return f"<{type(value).__module__}.{type(value).__qualname__}>"
 
 
 def _is_expression(value: Any) -> bool:
-    # A Polars, Narwhals, or PySpark expression, whose text describes it (e.g.,
-    # `[(col("a")) > (dyn int: 0)]`); the text of an Ibis expression has the names of its tables,
-    # which can differ between sessions
+    # A Polars, Narwhals, or PySpark expression, whose text usually describes it (e.g.,
+    # `[(col("a")) > (dyn int: 0)]`; see `_expression_text()`); the text of an Ibis expression has
+    # the names of its tables, which can differ between sessions
     module = type(value).__module__.split(".")[0]
     name = type(value).__name__
     return (module in ("polars", "narwhals") and name == "Expr") or (
         module == "pyspark" and name == "Column"
     )
+
+
+def _expression_text(expr: Any) -> str:
+    # The text of an expression for a step key: its printed form if that describes the whole
+    # expression, or else (for a Polars expression) its serialized form, which holds every value
+    text = str(expr)
+    if not any(part in text for part in _INCOMPLETE_EXPR_TEXT):
+        return f"expr:{text}"
+
+    if type(expr).__module__.split(".")[0] == "polars":
+        try:
+            return f"expr-json:{expr.meta.serialize(format='json')}"
+        except Exception:  # pragma: no cover
+            pass
+
+    raise _NoStepKey
 
 
 def _callable_text(fn: Any) -> str:
