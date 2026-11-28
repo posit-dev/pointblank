@@ -17356,6 +17356,621 @@ critical(self, i: 'int | list[int] | None' = None, scalar: 'bool' = False) -> 'd
         
 
 
+## The Multiple Validations family
+
+The *Multiple Validations* group collects interrogated validations
+(e.g., one for each of several parallel jobs, or one for each run of a job over time) in a
+`MultiValidate` object. The validations can be given directly, as `PipelineResult` objects, or read
+from files written by `write_file()` with `MultiValidate.from_files()`. The object gives one report
+for all of the runs (`get_tabular_report()`, with each run's report in a collapsible section), the
+results of every step of every run as one DataFrame (`get_dataframe()`), and roll-up verdicts:
+`all_passed()`, `above_threshold()`, `get_health_score()`, `assert_passing()`, and
+`assert_below_threshold()`.
+
+MultiValidate(*validations: 'Validate | PipelineResult', order: "Literal['time', 'given']" = 'time')
+
+    Collect many interrogated validations and report on them together.
+
+    A `MultiValidate` object holds a set of interrogated [`Validate`](`pointblank.Validate`)
+    objects (the *runs*) and answers questions about all of them at once: what happened in each
+    run (with [`get_tabular_report()`](`pointblank.MultiValidate.get_tabular_report`), which puts
+    every run's report on one page), whether the whole set is OK (with
+    [`all_passed()`](`pointblank.MultiValidate.all_passed`),
+    [`above_threshold()`](`pointblank.MultiValidate.above_threshold`), and
+    [`get_health_score()`](`pointblank.MultiValidate.get_health_score`)), and what all the results
+    are as a single DataFrame (with [`get_dataframe()`](`pointblank.MultiValidate.get_dataframe`)).
+
+    This is useful when many validations run separately, such as the jobs of an ETL process that
+    each validate their own table, or the same validation run on a schedule. Each job can save its
+    interrogated validation with [`write_file()`](`pointblank.write_file`), and a later step can
+    collect the files with [`from_files()`](`pointblank.MultiValidate.from_files`) to make one
+    report. A `MultiValidate` object never interrogates anything itself, so it only needs the
+    results (not the tables that were validated).
+
+    Parameters
+    ----------
+    *validations
+        Interrogated `Validate` objects. A [`PipelineResult`](`pointblank.PipelineResult`) can be
+        given as well, and it adds its source and target validations (those that were run).
+    order
+        The order of the runs. With `"time"` (the default), the runs are ordered by the time their
+        interrogation ended, earliest first. With `"given"`, the runs keep the order they were
+        given in (and runs added later with [`add()`](`pointblank.MultiValidate.add`) go at the
+        end).
+
+    Returns
+    -------
+    MultiValidate
+        A `MultiValidate` object. Its length is the number of runs, and indexing it (e.g.,
+        `multi[0]`) gives the `Validate` object of a run.
+
+    Raises
+    ------
+    ValueError
+        If a validation hasn't been interrogated.
+    TypeError
+        If an item isn't a `Validate` or `PipelineResult` object.
+
+    Examples
+    --------
+    Let's validate two tables, as two separate jobs might, and collect the interrogated
+    validations in a `MultiValidate` object.
+
+    ```python
+    import pointblank as pb
+
+    small_table = pb.load_dataset(dataset="small_table")
+    game_revenue = pb.load_dataset(dataset="game_revenue")
+
+    validation_1 = (
+        pb.Validate(data=small_table, tbl_name="small_table", thresholds=(0.1, 0.25))
+        .col_vals_gt(columns="d", value=1000)
+        .col_vals_not_null(columns="c")
+        .interrogate()
+    )
+
+    validation_2 = (
+        pb.Validate(data=game_revenue, tbl_name="game_revenue", thresholds=(0.1, 0.25))
+        .col_vals_gt(columns="item_revenue", value=0)
+        .col_vals_in_set(columns="item_type", set=["iap", "ad"])
+        .interrogate()
+    )
+
+    multi = pb.MultiValidate(validation_1, validation_2)
+    multi
+    ```
+
+    Displaying the object shows every run's validation report on one page. An overview at the
+    top gives the number of runs, their overall health score, and a strip of status colors (one
+    block for each run, linking to its section). Each run is in a
+    section that can be opened or closed, and the line at the top of each section summarizes the
+    run: its status, table, end time, number of steps passed and failed, health score, and the
+    highest threshold level reached. The sections of runs with failing steps start open.
+
+    The roll-up methods give a verdict for the whole set:
+
+    ```python
+    multi.above_threshold(level="error")
+    ```
+
+    It's `True` because the first step of the `small_table` run had more failing test units
+    than its error threshold allows. And
+    [`get_dataframe()`](`pointblank.MultiValidate.get_dataframe`) gives the results of every step
+    of every run as one DataFrame, which is a good starting point for a dashboard or a log of
+    results.
+    
+
+from_files(files: 'str | Path | list[str | Path] | tuple[str | Path, ...]', order: "Literal['time', 'given']" = 'time') -> 'MultiValidate'
+
+        Collect validations saved with `write_file()`.
+
+        The `from_files()` method reads validations saved with
+        [`write_file()`](`pointblank.write_file`) (with [`read_file()`](`pointblank.read_file`))
+        and collects them in a `MultiValidate` object. This is how the results of jobs that ran
+        separately, perhaps on other machines, can be put in one report. The validations don't need
+        to have been saved with their tables (`keep_tbl=True`), since the reports and the roll-up
+        methods only use the results.
+
+        :::{.callout-warning}
+        The files are Python pickles, and reading one can run code that's in it. Only read files
+        that you trust, such as those written by your own jobs.
+        :::
+
+        Parameters
+        ----------
+        files
+            The files to read. This can be a path to a file, a directory (all of its `.pkl` files
+            are read), a glob pattern (e.g., `"results/*.pkl"`), or a list of paths to files. As
+            in `read_file()`, a path without an extension gets `.pkl`.
+        order
+            The order of the runs: `"time"` (the default) orders them by the time their
+            interrogation ended, and `"given"` keeps the order of the files (for a directory or a
+            pattern, the files are sorted by name).
+
+        Returns
+        -------
+        MultiValidate
+            A `MultiValidate` object with a run for each file.
+
+        Raises
+        ------
+        FileNotFoundError
+            If a directory or a pattern matches no files.
+
+        Examples
+        --------
+        Let's say that two jobs each validated a table and saved the interrogated validation to the
+        `results` directory with `write_file()`.
+
+        ```python
+        import pointblank as pb
+        import tempfile
+        from pathlib import Path
+
+        results = Path(tempfile.mkdtemp()) / "results"
+
+        for tbl_name in ["small_table", "game_revenue"]:
+            validation = (
+                pb.Validate(data=pb.load_dataset(dataset=tbl_name), tbl_name=tbl_name)
+                .row_count_match(count=2000)
+                .interrogate()
+            )
+            pb.write_file(validation, filename=tbl_name, path=results, quiet=True)
+        ```
+
+        A later step of the process collects the saved validations with a glob pattern (or just
+        the directory) and checks the whole set:
+
+        ```python
+        multi = pb.MultiValidate.from_files(str(results / "*.pkl"))
+
+        len(multi), multi.all_passed()
+        ```
+
+        Only `game_revenue` has 2,000 rows, so the set doesn't pass. Displaying `multi` (or its
+        [`get_tabular_report()`](`pointblank.MultiValidate.get_tabular_report`)) would show why.
+        
+
+add(self, *validations: 'Validate | PipelineResult') -> 'MultiValidate'
+
+        Add more validations.
+
+        Parameters
+        ----------
+        *validations
+            Interrogated `Validate` objects, or `PipelineResult` objects (which add their source
+            and target validations).
+
+        Returns
+        -------
+        MultiValidate
+            The same `MultiValidate` object, with the validations added (so calls can be chained).
+
+        Examples
+        --------
+        Runs can be added one at a time, as they finish:
+
+        ```python
+        import pointblank as pb
+
+        multi = pb.MultiValidate()
+
+        for dataset in ["small_table", "game_revenue"]:
+            validation = (
+                pb.Validate(data=pb.load_dataset(dataset=dataset), tbl_name=dataset)
+                .col_count_match(count=8)
+                .interrogate()
+            )
+            multi.add(validation)
+
+        len(multi)
+        ```
+
+        With `order="time"` (the default), each added run is put in its place by the time its
+        interrogation ended, so the order doesn't depend on when it was added.
+        
+
+get_tabular_report(self, title: 'str | None' = ':default:', lang: 'str | None' = None, locale: 'str | None' = None, expand: "Literal['failing', 'above_threshold', 'all', 'none']" = 'failing', incl_header: 'bool | None' = None, incl_footer: 'bool | None' = None, incl_footer_timings: 'bool | None' = None, incl_footer_notes: 'bool | None' = None, incl_dimensions: 'bool | None' = None) -> 'MultiValidateReport'
+
+        Get the validation reports of all runs, on one page.
+
+        The `get_tabular_report()` method makes a page with the validation report of each run
+        (from [`Validate.get_tabular_report()`](`pointblank.Validate.get_tabular_report`)), one
+        after another under a shared title. Each report is in a section that can be opened or
+        closed, so that a page with many runs stays easy to read.
+
+        Below the title, an overview gives the number of runs, the health score of all of them
+        (see [`Validate.get_health_score()`](`pointblank.Validate.get_health_score`)), the times
+        of the first and last runs, and a strip with a block for each run in its status color.
+        The status color is like that of a step in the single report: green when every step
+        passed, light green when some test units failed but no threshold level was reached, and
+        the color of the highest threshold level reached otherwise. Clicking a block goes to the
+        run's section.
+
+        The line at the top of each section summarizes the run, so the runs that need attention
+        can be found without opening every section. Its values are in columns that line up across
+        the runs, under one row of column labels:
+
+        - the status color, as a bar at the side of the section
+        - the run number, the table type and name, and the label of the validation
+        - the time the interrogation ended
+        - the number of steps, and the number of those that passed and failed (zeros are grayed
+        out, so that the counts that matter stand out)
+        - the health score of the run, with a bar
+        - the highest threshold level reached, if any
+
+        Parameters
+        ----------
+        title
+            The title at the top of the page. The default, `":default:"`, gives a title in the
+            language of the report ("Pointblank Validations" in English). Use `":none:"` (or
+            `None`) for no title, `":tbl_name:"` to have no shared title but give each run's report
+            the name of its table as its title, or any other text (which can have Markdown).
+        lang
+            The language of the reports, as a two-letter code (e.g., `"fr"`, or one of the codes
+            accepted by `Validate(lang=)`). By default, each run's report is in the language set
+            for its validation, and the shared title is in that of the first run.
+        locale
+            The locale for formatting the numbers in the reports. By default, it's that of each
+            run's validation, or the value of `lang=` if that's given.
+        expand
+            Which sections start open: those of runs with any failing step (`"failing"`, the
+            default), those of runs that reached a threshold level (`"above_threshold"`), `"all"`,
+            or `"none"`.
+        incl_header, incl_footer, incl_footer_timings, incl_footer_notes, incl_dimensions
+            Options for each run's report, as in `Validate.get_tabular_report()`. By default, they
+            come from the global configuration (see [`config()`](`pointblank.config`)). The
+            summary line of each run has its health score either way.
+
+        Returns
+        -------
+        MultiValidateReport
+            An object that displays the reports in a notebook (or a Quarto document). Its
+            `as_raw_html()` method gives the HTML text (with `make_page=True`, as a complete
+            HTML page), and `write_html(path)` writes the page to a file.
+
+        Raises
+        ------
+        ValueError
+            If there are no runs, or if `expand=` or `lang=` isn't valid.
+
+        Examples
+        --------
+        Let's run the same validation on a table on three days. The third day's table has a
+        problem in column `a`.
+
+        ```python
+        import pointblank as pb
+        import polars as pl
+
+        def check(tbl, label):
+            return (
+                pb.Validate(data=tbl, tbl_name="readings", label=label, thresholds=(1, 2, 3))
+                .col_vals_not_null(columns="a")
+                .col_vals_gt(columns="a", value=0)
+                .interrogate()
+            )
+
+        multi = pb.MultiValidate(
+            check(pl.DataFrame({"a": [1, 2, 3]}), label="Monday"),
+            check(pl.DataFrame({"a": [4, 5, 6]}), label="Tuesday"),
+            check(pl.DataFrame({"a": [7, None, -1]}), label="Wednesday"),
+        )
+
+        multi.get_tabular_report(title="Readings, **this week**")
+        ```
+
+        Only Wednesday's section starts open, since it's the only run with failing steps. Its
+        summary line shows that it reached the error level, so it's the run to look at. To
+        save the page and share it, use `write_html()`:
+
+        ```python
+        multi.get_tabular_report().write_html("readings.html")
+        ```
+
+        The reports can also be in another language than the one the validations were made with,
+        through `lang=` (here, in Spanish with `lang="es"`):
+
+        ```python
+        multi.get_tabular_report(lang="es", expand="none")
+        ```
+
+        With `expand="none"`, every section starts closed and the page is just the summary lines:
+        a compact view of the whole set of runs.
+        
+
+get_dataframe(self, tbl_type: "Literal['polars', 'pandas', 'duckdb']" = 'polars') -> 'Any'
+
+        Get the results of every step of every run as a DataFrame.
+
+        The `get_dataframe()` method stacks the results of the runs (from
+        [`Validate.get_dataframe_report()`](`pointblank.Validate.get_dataframe_report`)) in one
+        table, with a row for each step of each run. The first columns say which run the row is
+        from:
+
+        - `run`: the run number (`1` is the first run, in the order of the `MultiValidate` object)
+        - `tbl_name`: the name of the run's table (`tbl_name=` of `Validate`)
+        - `label`: the label of the run's validation
+        - `time_end`: when the run's interrogation ended (in UTC)
+
+        The other columns are those of `get_dataframe_report()`, from `active` and `step_number`
+        to `segmented`. This table is the place to start for a dashboard, a log of results, or an
+        analysis of how the results change between runs.
+
+        Parameters
+        ----------
+        tbl_type
+            The type of table to return: `"polars"` (the default), `"pandas"`, or `"duckdb"` (an
+            Ibis table, as in `get_dataframe_report()`).
+
+        Returns
+        -------
+        Any
+            A table with a row for each step of each run.
+
+        Examples
+        --------
+        Here are two runs of a validation with one step:
+
+        ```python
+        import pointblank as pb
+        import polars as pl
+
+        runs = [
+            pb.Validate(data=pl.DataFrame({"a": a}), tbl_name="readings")
+            .col_vals_gt(columns="a", value=0)
+            .interrogate()
+            for a in ([1, 2, 3], [4, -5, 6])
+        ]
+
+        results = pb.MultiValidate(*runs).get_dataframe()
+
+        results.select("run", "tbl_name", "step_number", "units", "pass_n", "failed_n")
+        ```
+
+        Since it's a regular DataFrame, it can be filtered and summarized like any other. For
+        example, `results.filter(~pl.col("all_units_passed"))` gives just the steps that had
+        failing test units, with the run each one is in.
+        
+
+all_passed(self) -> 'bool'
+
+        Determine if every step of every run passed.
+
+        A run passes when [`Validate.all_passed()`](`pointblank.Validate.all_passed`) is `True`
+        for it: every active step was evaluated and had no failing test units. Thresholds don't
+        affect this; for a verdict based on threshold levels, use
+        [`above_threshold()`](`pointblank.MultiValidate.above_threshold`).
+
+        Returns
+        -------
+        bool
+            `True` if every run passed (or if there are no runs), `False` otherwise.
+
+        Examples
+        --------
+        Of these two runs, the second has a failing test unit:
+
+        ```python
+        import pointblank as pb
+        import polars as pl
+
+        multi = pb.MultiValidate(
+            *[
+                pb.Validate(data=pl.DataFrame({"a": a})).col_vals_gt(columns="a", value=0).interrogate()
+                for a in ([1, 2, 3], [4, -5, 6])
+            ]
+        )
+
+        multi.all_passed()
+        ```
+
+        So the set as a whole doesn't pass.
+        
+
+assert_passing(self) -> 'None'
+
+        Raise an `AssertionError` if any step of any run failed.
+
+        This is [`Validate.assert_passing()`](`pointblank.Validate.assert_passing`) for all runs at
+        once: if any run doesn't pass (see
+        [`all_passed()`](`pointblank.MultiValidate.all_passed`)), an `AssertionError` lists the
+        failing steps, grouped by run. Use it to fail a CI job or a test with one call after
+        collecting the results.
+
+        Returns
+        -------
+        None
+
+        Raises
+        ------
+        AssertionError
+            If a step of any run failed.
+
+        Examples
+        --------
+        The second of these runs has a failing step:
+
+        ```python
+        import pointblank as pb
+        import polars as pl
+
+        multi = pb.MultiValidate(
+            *[
+                pb.Validate(data=pl.DataFrame({"a": a}), tbl_name=name)
+                .col_vals_gt(columns="a", value=0)
+                .interrogate()
+                for a, name in (([1, 2], "orders"), ([3, -4], "customers"))
+            ]
+        )
+
+        try:
+            multi.assert_passing()
+        except AssertionError as e:
+            print(e)
+        ```
+
+        The message names each failing run, by its number and table name, with the steps that
+        failed in it.
+        
+
+assert_below_threshold(self, level: 'str' = 'warning', message: 'str | None' = None) -> 'None'
+
+        Raise an `AssertionError` if any run reached a threshold level.
+
+        This is [`Validate.assert_below_threshold()`](`pointblank.Validate.assert_below_threshold`)
+        for all runs at once: if a step of any run reached the threshold level, an
+        `AssertionError` lists those steps, grouped by run.
+
+        Parameters
+        ----------
+        level
+            The threshold level: `"warning"` (the default), `"error"`, or `"critical"`.
+        message
+            A message for the `AssertionError`. By default, the message lists the steps that
+            reached the level.
+
+        Returns
+        -------
+        None
+
+        Raises
+        ------
+        AssertionError
+            If a step of any run reached the threshold level.
+        ValueError
+            If `level=` isn't a threshold level.
+
+        Examples
+        --------
+        The second of these runs reaches the warning level:
+
+        ```python
+        import pointblank as pb
+        import polars as pl
+
+        multi = pb.MultiValidate(
+            *[
+                pb.Validate(data=pl.DataFrame({"a": a}), tbl_name=name, thresholds=(1, 2))
+                .col_vals_gt(columns="a", value=0)
+                .interrogate()
+                for a, name in (([1, 2], "orders"), ([3, -4], "customers"))
+            ]
+        )
+
+        multi.assert_below_threshold(level="error")
+
+        try:
+            multi.assert_below_threshold(level="warning")
+        except AssertionError as e:
+            print(e)
+        ```
+
+        No run reached the error level, so the first assertion passes, and the second fails for
+        the `customers` run.
+        
+
+above_threshold(self, level: 'str' = 'warning') -> 'bool'
+
+        Determine if any run reached a threshold level.
+
+        Parameters
+        ----------
+        level
+            The threshold level: `"warning"` (the default), `"error"`, or `"critical"`.
+
+        Returns
+        -------
+        bool
+            `True` if a step of any run reached the threshold level, `False` otherwise.
+
+        Raises
+        ------
+        ValueError
+            If `level=` isn't a threshold level.
+
+        Examples
+        --------
+        Here, the second run reaches the warning level (one failing test unit), but not the error
+        level (two):
+
+        ```python
+        import pointblank as pb
+        import polars as pl
+
+        multi = pb.MultiValidate(
+            *[
+                pb.Validate(data=pl.DataFrame({"a": a}), thresholds=(1, 2))
+                .col_vals_gt(columns="a", value=0)
+                .interrogate()
+                for a in ([1, 2, 3], [4, -5, 6])
+            ]
+        )
+
+        multi.above_threshold(level="warning"), multi.above_threshold(level="error")
+        ```
+
+        A job that collects the results can use this to decide whether to stop or to alert
+        someone.
+        
+
+get_health_score(self, by: "Literal['run', 'tbl_name', 'label'] | None" = None) -> 'float | dict[Any, float]'
+
+        Get the health score of all runs together, or of each run or table.
+
+        The health score (see [`Validate.get_health_score()`](`pointblank.Validate.get_health_score`))
+        is the share of test units that passed, as a percentage from `0` to `100`. Here, it's
+        computed over the steps of all runs, so a run with more test units counts for more. With
+        `by=`, there's a score for each run, each table, or each label instead.
+
+        Parameters
+        ----------
+        by
+            How to group the runs: `None` (the default) for a single score over all runs, `"run"`
+            for a score for each run (by run number), `"tbl_name"` for a score for each table name
+            (over all runs of the table), or `"label"` for a score for each label.
+
+        Returns
+        -------
+        float | dict[Any, float]
+            The health score, or a dictionary of scores by run number, table name, or label. A
+            group without steps that can be scored is left out of the dictionary.
+
+        Examples
+        --------
+        Here are two runs for one table and one run for another:
+
+        ```python
+        import pointblank as pb
+        import polars as pl
+
+        def check(a, tbl_name):
+            return (
+                pb.Validate(data=pl.DataFrame({"a": a}), tbl_name=tbl_name)
+                .col_vals_gt(columns="a", value=0)
+                .interrogate()
+            )
+
+        multi = pb.MultiValidate(
+            check([1, 2, 3, 4], "orders"),
+            check([1, 2, 3, -4], "orders"),
+            check([-1, 2], "customers"),
+        )
+
+        multi.get_health_score()
+        ```
+
+        Eight of the ten test units passed. By table, the score is the share over the runs of each
+        table:
+
+        ```python
+        multi.get_health_score(by="tbl_name")
+        ```
+
+        The `orders` table passed seven of its eight test units, and `customers` one of two.
+        
+
+
 ## The Inspection and Assistance family
 
 The *Inspection and Assistance* group contains functions that are helpful for
@@ -21750,6 +22365,7 @@ write_file(validation: 'Validate', filename: 'str', path: 'str | None' = None, k
     See Also
     --------
     read_file : Load a validation object saved with `write_file()`.
+    MultiValidate.from_files : Read several saved validations into one `MultiValidate` object.
     
 
 read_file(filepath: 'str | Path') -> 'Validate'
@@ -21821,6 +22437,7 @@ read_file(filepath: 'str | Path') -> 'Validate'
     See Also
     --------
     write_file : Save a validation object to disk for later retrieval with `read_file()`.
+    MultiValidate.from_files : Read several saved validations into one `MultiValidate` object.
     
 
 config(report_incl_header: 'bool' = True, report_incl_footer: 'bool' = True, report_incl_footer_timings: 'bool' = True, report_incl_footer_notes: 'bool' = True, report_incl_dimensions: 'bool' = False, preview_incl_header: 'bool' = True, dimension_map: 'dict[str, str] | None' = None, dimension_weights: 'dict[str, float] | None' = None, dimension_thresholds: 'dict[str, float] | None' = None) -> 'PointblankConfig'

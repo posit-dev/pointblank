@@ -467,6 +467,28 @@ reference:
         - Validate.error
         - Validate.critical
 
+    - title: Multiple Validations
+      desc: >
+        Collect interrogated validations (e.g., from parallel jobs, or from files written by
+        `write_file()`) in a `MultiValidate` object, and get one report, one DataFrame of results,
+        and one verdict for all of them.
+      contents:
+        - name: MultiValidate
+          members: false
+        - MultiValidate.from_files
+        - MultiValidate.add
+        - MultiValidate.get_tabular_report
+        - MultiValidate.get_dataframe
+        - MultiValidate.all_passed
+        - MultiValidate.assert_passing
+        - MultiValidate.assert_below_threshold
+        - MultiValidate.above_threshold
+        - MultiValidate.get_health_score
+        - name: MultiValidateReport
+          members: false
+        - MultiValidateReport.as_raw_html
+        - MultiValidateReport.write_html
+
     - title: Inspection and Assistance
       desc: >
         Functions for getting to grips with a new data table. Use `DataScan` for a quick overview,

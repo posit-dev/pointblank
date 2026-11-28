@@ -882,6 +882,7 @@ def read_file(filepath: str | Path) -> Validate:
     See Also
     --------
     write_file : Save a validation object to disk for later retrieval with `read_file()`.
+    MultiValidate.from_files : Read several saved validations into one `MultiValidate` object.
     """
     # Handle file path and extension
     file_path = Path(filepath)
@@ -1460,6 +1461,7 @@ def write_file(
     See Also
     --------
     read_file : Load a validation object saved with `write_file()`.
+    MultiValidate.from_files : Read several saved validations into one `MultiValidate` object.
     """
     # Construct the full file path
     if not filename.endswith(".pkl"):
@@ -1475,6 +1477,9 @@ def write_file(
 
     # Create a copy of the validation object to avoid modifying the original
     validation_copy = copy.deepcopy(validation)
+
+    # Record the table type so the report can still show it if the table isn't saved
+    validation_copy._saved_tbl_type = validation._report_tbl_type()
 
     # Handle data table preservation
     if not keep_tbl:
@@ -6525,6 +6530,29 @@ class Validate:
         # `__post_init__()` sets `locale=` to a string (defaulting to `lang=`)
         return cast(str, self.locale)
 
+    def _report_tbl_type(self) -> str | None:
+        # A validation saved by `write_file()` without its table keeps only the table type (older
+        # saved files don't have it, so the report then shows no table type badge)
+        if self.data is None:
+            return getattr(self, "_saved_tbl_type", None)
+
+        tbl_info = _get_tbl_type(data=self.data)
+
+        # If the table is a Polars one, determine if it's a LazyFrame
+        if tbl_info == "polars":
+            if _is_lazy_frame(self.data):
+                tbl_info = "polars-lazy"  # pragma: no cover
+
+        # Determine if the input table is a Narwhals DF
+        if _is_narwhals_table(self.data):
+            # Determine if the Narwhals table is a LazyFrame
+            if _is_lazy_frame(self.data):  # pragma: no cover
+                tbl_info = "narwhals-lazy"  # pragma: no cover
+            else:
+                tbl_info = "narwhals"  # pragma: no cover
+
+        return tbl_info
+
     def __post_init__(self) -> None:
         # Process data through the centralized data processing pipeline
         self.data = _process_data(self.data)
@@ -6536,6 +6564,9 @@ class Validate:
         )
         if self.reference is not None:
             self.reference = _process_data(self.reference)
+
+        # The table type of a validation saved by `write_file()` without its table
+        self._saved_tbl_type: str | None = None
 
         # Check input of the `thresholds=` argument
         _check_thresholds(thresholds=self.thresholds)
@@ -25150,20 +25181,7 @@ class Validate:
         df_lib = _select_df_lib(preference="polars")
 
         # Get information on the input data table
-        tbl_info = _get_tbl_type(data=self.data)
-
-        # If the table is a Polars one, determine if it's a LazyFrame
-        if tbl_info == "polars":
-            if _is_lazy_frame(self.data):
-                tbl_info = "polars-lazy"  # pragma: no cover
-
-        # Determine if the input table is a Narwhals DF
-        if _is_narwhals_table(self.data):
-            # Determine if the Narwhals table is a LazyFrame
-            if _is_lazy_frame(self.data):  # pragma: no cover
-                tbl_info = "narwhals-lazy"  # pragma: no cover
-            else:
-                tbl_info = "narwhals"  # pragma: no cover
+        tbl_info = self._report_tbl_type()
 
         # Get the thresholds object
         thresholds = self._normalized_thresholds()
@@ -29939,6 +29957,11 @@ def _compute_dimension_scores(validation_info: list[_ValidationInfo]) -> dict[st
         dimension: (round(n_passed / n * 100, 2) if n else 100.0)
         for dimension, (n_passed, n) in agg.items()
     }
+
+
+def _dimension_weights() -> dict[str, float] | None:
+    """The dimension weights set with `config(dimension_weights=)`, if any."""
+    return getattr(global_config, "dimension_weights", None)
 
 
 def _compute_health_score(
