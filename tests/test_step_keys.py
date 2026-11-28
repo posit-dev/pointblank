@@ -1,4 +1,5 @@
 import functools
+import importlib.util
 import os
 import subprocess
 import sys
@@ -188,8 +189,40 @@ def test_steps_with_expressions():
 
     assert key(pl.col("a") > 0) == key(pl.col("a") > 0)
     assert key(pl.col("a") > 0) != key(pl.col("a") > 1)
-    assert key(nw.col("a") > 0) != key(nw.col("a") > 1)
     assert _key_text(pl.col("a") > 0) == f"expr:{pl.col('a') > 0}"
+
+    # Where its printed form leaves something out, a Polars expression is taken in full
+    long = list(range(1000))
+    changed = [*long[:500], -1, *long[501:]]
+    assert str(pl.col("a") == pl.lit(long)) == str(pl.col("a") == pl.lit(changed))
+    assert key(pl.col("a") == pl.lit(long)) != key(pl.col("a") == pl.lit(changed))
+    in_long = pl.col("a").is_in(pl.Series(long).implode())
+    assert key(in_long) != key(pl.col("a").is_in(pl.Series(changed).implode()))
+
+    def double(s):
+        return s * 2
+
+    def triple(s):
+        return s * 3
+
+    # Polars serializes a Python function with `cloudpickle`; without it, the step has no key
+    doubled = key(pl.col("a").map_batches(double) > 0)
+    if importlib.util.find_spec("cloudpickle") is None:
+        assert doubled is None
+    else:
+        assert doubled is not None
+        assert doubled == key(pl.col("a").map_batches(double) > 0)
+        assert doubled != key(pl.col("a").map_batches(triple) > 0)
+
+    # A Narwhals expression is taken by its printed form, and has no key where that leaves
+    # something out (rather than a key shared with other steps): a function's text has its memory
+    # address, and before version 2.10 an expression's text has only its metadata
+    if str(nw.col("a")).startswith("Narwhals Expr"):
+        assert key(nw.col("a") > 0) is None
+    else:
+        assert key(nw.col("a") > 0) == key(nw.col("a") > 0)
+        assert key(nw.col("a") > 0) != key(nw.col("a") > 1)
+    assert key(nw.col("a").map_batches(double) > 0) is None
 
     # A table (or another object whose text would depend on the data) is taken by its type
     assert _key_text(TBL) == "<polars.dataframe.frame.DataFrame>"
