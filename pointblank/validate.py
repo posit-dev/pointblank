@@ -111,6 +111,7 @@ from pointblank._interrogation import (
     row_count_match_details,
     rows_complete,
 )
+from pointblank._step_keys import _step_key
 from pointblank._typing import SegmentSpec
 from pointblank._utils import (
     _check_any_df_lib,
@@ -4369,7 +4370,9 @@ class _ValidationInfo:
     step_id
         The ID of the step (if a step creates multiple steps). Unused.
     sha1
-        The SHA-1 hash of the step. Unused.
+        The key of the step, which identifies it across runs (a SHA-1 hash of what the step checks
+        and the version of the key computation, as `"<sha1>-<version>"`). It's set when the step
+        is interrogated (see `_step_key()`).
     assertion_type
         The type of assertion. This is the method name of the validation (e.g., `"col_vals_gt"`).
     column
@@ -4857,6 +4860,7 @@ def _validation_info_to_step(
     global_actions: Actions | None,
     warnings_out: list[str],
     keep_objects: bool = False,
+    as_interrogated: bool = False,
 ) -> tuple[str, dict[str, Any]] | None:
     """Map a `_ValidationInfo` to its `(method_name, kwargs)` pair.
 
@@ -4864,11 +4868,16 @@ def _validation_info_to_step(
     corresponding public validation method. Non-serializable content (callables,
     expressions) is replaced with an `_UnserializablePlaceholder` and a message is
     appended to `warnings_out`. With `keep_objects=True` (used by `add_steps()`), such content is
-    kept as the original object instead, so the kwargs can be passed back to the method.
+    kept as the original object instead, so the kwargs can be passed back to the method. With
+    `as_interrogated=True` (used for step keys), the objects are kept too, but an interrogated
+    step is described as it was checked: with the column and the segment that it has after a
+    column selector or `segments=` was expanded, rather than the selector or `segments=` value.
     """
     at = vi.assertion_type
     if at is None:  # pragma: no cover
         return None
+
+    keep_objects = keep_objects or as_interrogated
 
     params: dict[str, Any] = {}
 
@@ -4887,7 +4896,7 @@ def _validation_info_to_step(
         # `columns_subset=`, by the list of them), so the original selector is used when the
         # step's objects are kept.
         column = vi.column
-        if keep_objects and vi.column_spec is not None:
+        if keep_objects and not as_interrogated and vi.column_spec is not None:
             column = vi.column_spec
         if isinstance(column, (list, tuple)):
             names = [_column_to_name(c) for c in column]
@@ -5246,6 +5255,8 @@ def _validation_info_to_step(
     # After interrogation, a segmented step has been expanded into one step per segment; the
     # original `segments=` value is what reproduces the plan
     segments = vi.segments_spec if vi.segments_spec is not None else vi.segments
+    if as_interrogated:
+        segments = vi.segments
     if segments is not None:
         params["segments"] = segments
 
@@ -19620,6 +19631,11 @@ class Validate:
         # Expand `validation_info` by evaluating for any segmentation directives
         # provided in `segments=` (the `_evaluate_segments()` method will eval and expand as needed)
         self._evaluate_segments(validation_info=self.validation_info)
+
+        # Each step (as expanded) gets a key that identifies it across runs, so that the results
+        # of the same step in different interrogations can be matched (see `MultiValidate`)
+        for validation in self.validation_info:
+            validation.sha1 = _step_key(validation)
 
         for validation in self.validation_info:
             # Set the `i` value for the validation step (this is 1-indexed)
