@@ -306,6 +306,22 @@ pb.write_file(validation, filename="nightly_check.pb")
 restored = pb.read_file("nightly_check.pb")
 ```
 
+### Multiple validations
+
+Roll up many interrogated validations (e.g., parallel jobs, or one job
+over several days) into one report and one verdict:
+
+```python
+multi = pb.MultiValidate(validation_1, validation_2)  # or PipelineResults
+multi = pb.MultiValidate.from_files("results/*.pkl")  # write_file() output (trusted files only)
+
+multi.get_tabular_report().write_html("report.html")  # each run in a collapsible section
+multi.get_dataframe()                     # one row per run and step
+multi.all_passed(), multi.above_threshold(level="error")
+multi.get_health_score(by="tbl_name")
+multi.assert_below_threshold(level="error")  # fail a CI job
+```
+
 ## Related skills
 
 | Skill               | When to use it                                    |
@@ -1193,6 +1209,12 @@ json_report = validation.get_json_report()
 pb.write_file(validation, filename="daily_check.pb")
 restored = pb.read_file("daily_check.pb")
 ```
+
+To report on many saved validations at once, collect them with
+`pb.MultiValidate.from_files("results/*.pkl")` (or pass interrogated
+validations to `pb.MultiValidate()`), then use `get_tabular_report()`,
+`get_dataframe()`, `all_passed()`, or `assert_passing()` on the set.
+Only load pickles from trusted sources.
 
 ## Workflows
 

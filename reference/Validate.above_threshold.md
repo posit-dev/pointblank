@@ -4,7 +4,7 @@ Check if any validation steps exceed a specified threshold level.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21546-L21682)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21577-L21713)
 
 ``` python
 Validate.above_threshold(
@@ -13,7 +13,7 @@ Validate.above_threshold(
 )
 ```
 
-The [above_threshold()](../reference/Validate.above_threshold.md#pointblank.Validate.above_threshold) method checks whether validation steps exceed a given threshold level. This provides a non-exception-based alternative to [`assert_below_threshold()`](../reference/Validate.assert_below_threshold.md#pointblank.Validate.assert_below_threshold) for conditional workflow control based on validation results.
+The `above_threshold()` method checks whether validation steps exceed a given threshold level. This provides a non-exception-based alternative to [`assert_below_threshold()`](../reference/Validate.assert_below_threshold.md#pointblank.Validate.assert_below_threshold) for conditional workflow control based on validation results.
 
 This method is useful in scenarios where you want to check if any validation steps failed beyond a certain threshold without raising an exception, allowing for more flexible programmatic responses to validation issues.
 
@@ -37,7 +37,7 @@ If an invalid threshold level is provided.
 
 ## Examples
 
-Below are some examples of how to use the [above_threshold()](../reference/Validate.above_threshold.md#pointblank.Validate.above_threshold) method. First, we'll create a simple Polars DataFrame with a single column ([values](../reference/MetadataPackage.md#pointblank.MetadataPackage.values)).
+Below are some examples of how to use the `above_threshold()` method. First, we'll create a simple Polars DataFrame with a single column ([values](../reference/MetadataPackage.md#pointblank.MetadataPackage.values)).
 
 ``` python
 import polars as pl
@@ -65,7 +65,7 @@ validation
 
 [TABLE]
 
-Let's check if any steps exceed the 'warning' threshold with the [above_threshold()](../reference/Validate.above_threshold.md#pointblank.Validate.above_threshold) method. A message will be printed if that's the case:
+Let's check if any steps exceed the 'warning' threshold with the `above_threshold()` method. A message will be printed if that's the case:
 
 ``` python
 if validation.above_threshold(level="warning"):

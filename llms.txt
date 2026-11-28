@@ -191,6 +191,24 @@
 - [Validate.error](https://posit-dev.github.io/pointblank/reference/Validate.error.html): Get the 'error' level status for each validation step
 - [Validate.critical](https://posit-dev.github.io/pointblank/reference/Validate.critical.html): Get the 'critical' level status for each validation step
 
+#### Multiple Validations
+> Collect interrogated validations (e.g., from parallel jobs, or from files written by `write_file()`) in a `MultiValidate` object, and get one report, one DataFrame of results, and one verdict for all of them.
+
+
+- [MultiValidate](https://posit-dev.github.io/pointblank/reference/MultiValidate.html): Collect many interrogated validations and report on them together
+- [MultiValidate.from_files](https://posit-dev.github.io/pointblank/reference/MultiValidate.from_files.html): Collect validations saved with `write_file()`
+- [MultiValidate.add](https://posit-dev.github.io/pointblank/reference/MultiValidate.add.html): Add more validations
+- [MultiValidate.get_tabular_report](https://posit-dev.github.io/pointblank/reference/MultiValidate.get_tabular_report.html): Get the validation reports of all runs, on one page
+- [MultiValidate.get_dataframe](https://posit-dev.github.io/pointblank/reference/MultiValidate.get_dataframe.html): Get the results of every step of every run as a DataFrame
+- [MultiValidate.all_passed](https://posit-dev.github.io/pointblank/reference/MultiValidate.all_passed.html): Determine if every step of every run passed
+- [MultiValidate.assert_passing](https://posit-dev.github.io/pointblank/reference/MultiValidate.assert_passing.html): Raise an `AssertionError` if any step of any run failed
+- [MultiValidate.assert_below_threshold](https://posit-dev.github.io/pointblank/reference/MultiValidate.assert_below_threshold.html): Raise an `AssertionError` if any run reached a threshold level
+- [MultiValidate.above_threshold](https://posit-dev.github.io/pointblank/reference/MultiValidate.above_threshold.html): Determine if any run reached a threshold level
+- [MultiValidate.get_health_score](https://posit-dev.github.io/pointblank/reference/MultiValidate.get_health_score.html): Get the health score of all runs together, or of each run or table
+- [MultiValidateReport](https://posit-dev.github.io/pointblank/reference/MultiValidateReport.html): The validation reports of the runs of a `MultiValidate` object, on one page
+- [MultiValidateReport.as_raw_html](https://posit-dev.github.io/pointblank/reference/MultiValidateReport.as_raw_html.html): Get the HTML text of the reports
+- [MultiValidateReport.write_html](https://posit-dev.github.io/pointblank/reference/MultiValidateReport.write_html.html): Write the reports to an HTML file
+
 #### Inspection and Assistance
 > Functions for getting to grips with a new data table. Use `DataScan` for a quick overview, `preview()` for first/last rows, `col_summary_tbl()` for column summaries, and `missing_vals_tbl()` for missing value analysis.
 

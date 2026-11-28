@@ -445,6 +445,49 @@ Get the 'error' level status for each validation step.
 [Validate.critical()](Validate.critical.md#pointblank.Validate.critical)  
 Get the 'critical' level status for each validation step.
 
+## Multiple Validations
+
+Collect interrogated validations (e.g., from parallel jobs, or from files written by [write_file()](../reference/write_file.md#pointblank.write_file)) in a [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object, and get one report, one DataFrame of results, and one verdict for all of them.
+
+[MultiValidate](MultiValidate.md#pointblank.MultiValidate)  
+Collect many interrogated validations and report on them together.
+
+[MultiValidate.from_files()](MultiValidate.from_files.md#pointblank.MultiValidate.from_files)  
+Collect validations saved with [write_file()](../reference/write_file.md#pointblank.write_file).
+
+[MultiValidate.add()](MultiValidate.add.md#pointblank.MultiValidate.add)  
+Add more validations.
+
+[MultiValidate.get_tabular_report()](MultiValidate.get_tabular_report.md#pointblank.MultiValidate.get_tabular_report)  
+Get the validation reports of all runs, on one page.
+
+[MultiValidate.get_dataframe()](MultiValidate.get_dataframe.md#pointblank.MultiValidate.get_dataframe)  
+Get the results of every step of every run as a DataFrame.
+
+[MultiValidate.all_passed()](MultiValidate.all_passed.md#pointblank.MultiValidate.all_passed)  
+Determine if every step of every run passed.
+
+[MultiValidate.assert_passing()](MultiValidate.assert_passing.md#pointblank.MultiValidate.assert_passing)  
+Raise an `AssertionError` if any step of any run failed.
+
+[MultiValidate.assert_below_threshold()](MultiValidate.assert_below_threshold.md#pointblank.MultiValidate.assert_below_threshold)  
+Raise an `AssertionError` if any run reached a threshold level.
+
+[MultiValidate.above_threshold()](MultiValidate.above_threshold.md#pointblank.MultiValidate.above_threshold)  
+Determine if any run reached a threshold level.
+
+[MultiValidate.get_health_score()](MultiValidate.get_health_score.md#pointblank.MultiValidate.get_health_score)  
+Get the health score of all runs together, or of each run or table.
+
+[MultiValidateReport](MultiValidateReport.md#pointblank.MultiValidateReport)  
+The validation reports of the runs of a [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object, on one page.
+
+[MultiValidateReport.as_raw_html()](MultiValidateReport.as_raw_html.md#pointblank.MultiValidateReport.as_raw_html)  
+Get the HTML text of the reports.
+
+[MultiValidateReport.write_html()](MultiValidateReport.write_html.md#pointblank.MultiValidateReport.write_html)  
+Write the reports to an HTML file.
+
 ## Inspection and Assistance
 
 Functions for getting to grips with a new data table. Use [DataScan](../reference/DataScan.md#pointblank.DataScan) for a quick overview, [preview()](../reference/preview.md#pointblank.preview) for first/last rows, [col_summary_tbl()](../reference/col_summary_tbl.md#pointblank.col_summary_tbl) for column summaries, and [missing_vals_tbl()](../reference/missing_vals_tbl.md#pointblank.missing_vals_tbl) for missing value analysis.

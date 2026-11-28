@@ -4,7 +4,7 @@ Write a Validate object to disk as a serialized file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1223-L1575)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1224-L1580)
 
 ``` python
 write_file(
@@ -242,3 +242,6 @@ When you load this validation in a new session, simply import the preprocessing 
 
 [read_file()](../reference/read_file.md#pointblank.read_file)  
 Load a validation object saved with [write_file()](../reference/write_file.md#pointblank.write_file).
+
+[from_files()](../reference/MultiValidate.from_files.md#pointblank.MultiValidate.from_files)  
+Read several saved validations into one [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object.

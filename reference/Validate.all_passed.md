@@ -4,7 +4,7 @@ Determine if every validation step passed perfectly, with no failing test units.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21238-L21300)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21269-L21331)
 
 ``` python
 Validate.all_passed()

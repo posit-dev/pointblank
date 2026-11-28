@@ -4,7 +4,7 @@ Raise an `AssertionError` if validation steps exceed a specified threshold level
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21381-L21544)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21412-L21575)
 
 ``` python
 Validate.assert_below_threshold(
@@ -14,7 +14,7 @@ Validate.assert_below_threshold(
 )
 ```
 
-The [assert_below_threshold()](../reference/Validate.assert_below_threshold.md#pointblank.Validate.assert_below_threshold) method checks whether validation steps' failure rates are below a given threshold level (`"warning"`, `"error"`, or `"critical"`). This is particularly useful in automated testing environments where you want to ensure your data quality meets minimum standards before proceeding.
+The `assert_below_threshold()` method checks whether validation steps' failure rates are below a given threshold level (`"warning"`, `"error"`, or `"critical"`). This is particularly useful in automated testing environments where you want to ensure your data quality meets minimum standards before proceeding.
 
 If any validation step exceeds the specified threshold level, an `AssertionError` will be raised with details about which steps failed. If the validation has not yet been interrogated, this method will automatically call [`interrogate()`](../reference/Validate.interrogate.md#pointblank.Validate.interrogate) with default parameters.
 
@@ -43,7 +43,7 @@ If an invalid threshold level is provided.
 
 ## Examples
 
-Below are some examples of how to use the [assert_below_threshold()](../reference/Validate.assert_below_threshold.md#pointblank.Validate.assert_below_threshold) method. First, we'll create a simple Polars DataFrame with two columns (`a` and `b`).
+Below are some examples of how to use the `assert_below_threshold()` method. First, we'll create a simple Polars DataFrame with two columns (`a` and `b`).
 
 ``` python
 import polars as pl

@@ -4,7 +4,7 @@ Validate whether values in a column are Null.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L10928-L11196)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L10959-L11227)
 
 ``` python
 Validate.col_vals_null(
