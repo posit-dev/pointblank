@@ -112,7 +112,7 @@ from pointblank._interrogation import (
     rows_complete,
 )
 from pointblank._results_file import StoredValue, _results_record, _validation_from_record
-from pointblank._step_keys import _step_key
+from pointblank._step_keys import _measure_key, _step_key, _step_measure
 from pointblank._typing import SegmentSpec
 from pointblank._utils import (
     _check_any_df_lib,
@@ -1652,6 +1652,13 @@ def write_results(
       the step key (`step_key`, which identifies the step across runs), and a few more fields that
       the reports use (`missing`, `autobrief`, `expr_source`, `eval_error`, `failure_text`, and
       `notes`)
+    - for the steps that measure a value of the table (`row_count_match()`, `col_count_match()`,
+      `col_pct_null()`, and the `col_sum_*()`, `col_avg_*()`, and `col_sd_*()` steps), `measure`
+      (the row or column count, the fraction of nulls, or the sum, mean, or standard deviation
+      that the step found) and `measure_key` (which identifies the measure across runs: it's the
+      same for steps that measure the same value of the same column, with the same `pre=` and
+      segment, whatever they compare it with); for other steps both are `null`, and `measure` is
+      `null` for a step that couldn't be evaluated
 
     Values that JSON has no type for are written as an object with a `"$type"` field, which names
     the type of the value. These are kept as data:
@@ -4729,6 +4736,13 @@ class _ValidationInfo:
         An ordered dictionary of notes/footnotes associated with the validation step. Each entry
         contains both 'markdown' and 'text' versions of the note content. The dictionary preserves
         insertion order, ensuring notes appear in a consistent sequence in reports and logs.
+    measure
+        The value the step measured in the table, for a step that measures one (e.g., the row
+        count for `row_count_match()`, or the sum of the column for `col_sum_gt()`; see
+        `_step_measure()`). It's set when the step is interrogated.
+    measure_key
+        The key of what the step measures, which identifies the measure across runs (as the step
+        key identifies the step; see `_measure_key()`). It's set when the step is interrogated.
     """
 
     @classmethod
@@ -4807,6 +4821,8 @@ class _ValidationInfo:
     time_processed: str | None = None
     proc_duration_s: float | None = None
     notes: dict[str, dict[str, str]] | None = None
+    measure: int | float | None = None
+    measure_key: str | None = None
 
     def get_val_info(self) -> dict[str, Any] | None:
         return self.val_info
@@ -4845,6 +4861,8 @@ class _ValidationInfo:
             "time_processed",
             "proc_duration_s",
             "notes",
+            "measure",
+            "measure_key",
         ):
             setattr(self, name, None)
         # The settings of `col_vals_increasing()` and `col_vals_decreasing()` are held in
@@ -19925,9 +19943,11 @@ class Validate:
         self._evaluate_segments(validation_info=self.validation_info)
 
         # Each step (as expanded) gets a key that identifies it across runs, so that the results
-        # of the same step in different interrogations can be matched (see `MultiValidate`)
+        # of the same step in different interrogations can be matched (see `MultiValidate`), and a
+        # step that measures a value of the table gets a key for the measure
         for validation in self.validation_info:
             validation.sha1 = _step_key(validation)
+            validation.measure_key = _measure_key(validation)
 
         for validation in self.validation_info:
             # Set the `i` value for the validation step (this is 1-indexed)
@@ -21566,6 +21586,11 @@ class Validate:
 
             # Set the time of processing for this step, this should be UTC time is ISO 8601 format
             validation.time_processed = end_time.isoformat(timespec="milliseconds")
+
+        # The values that steps measured in the table (e.g., the row count), which results files
+        # keep as the history of each measure
+        for validation in self.validation_info:
+            validation.measure = _step_measure(validation)
 
         self.time_end = datetime.datetime.now(datetime.timezone.utc)
 
