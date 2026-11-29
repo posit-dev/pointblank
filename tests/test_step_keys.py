@@ -11,10 +11,13 @@ import pytest
 
 import pointblank as pb
 from pointblank._step_keys import (
+    MEASURE_KEY_VERSION,
     STEP_KEY_VERSION,
     _callable_text,
+    _is_current_measure_key,
     _is_current_step_key,
     _key_text,
+    _measure_key,
     _step_key,
 )
 
@@ -356,3 +359,125 @@ def test_get_dataframe_has_step_keys():
     empty = pb.Validate(data=TBL).interrogate()
     duckdb_empty = pb.MultiValidate(empty).get_dataframe(tbl_type="duckdb").to_polars()
     assert duckdb_empty.height == 0 and "step_key" in duckdb_empty.columns
+
+
+NULLS_TBL = pl.DataFrame({"a": [1, 2, 3], "b": [4, 5, None]})
+
+
+def _measures(validation):
+    steps = validation.interrogate().validation_info
+    return [step.measure for step in steps], [step.measure_key for step in steps]
+
+
+def test_steps_record_their_measures():
+    measures, keys = _measures(
+        pb.Validate(data=NULLS_TBL)
+        .row_count_match(count=3)
+        .col_count_match(count=2)
+        .col_pct_null(columns="b", p=0.3)
+        .col_sum_gt(columns="a", value=0)
+        .col_avg_eq(columns="a", value=2)
+        .col_sd_lt(columns="a", value=5)
+        .row_count_match(count=3, pre=lambda df: df.head(2))
+        .col_vals_gt(columns="a", value=0)
+    )
+    assert measures == [3, 2, pytest.approx(1 / 3), 6.0, 2.0, 1.0, 2, None]
+    assert isinstance(measures[0], int) and isinstance(measures[1], int)
+
+    # Only the steps that measure something have a measure key
+    assert all(_is_current_measure_key(key) for key in keys[:7]) and keys[7] is None
+    assert len(set(keys[:7])) == 7
+
+
+def test_measures_that_cant_be_found():
+    # A step that couldn't be evaluated keeps its measure key, but has no measure
+    validation = pb.Validate(data=NULLS_TBL).col_sum_gt(columns="z", value=0).interrogate()
+    step = validation.validation_info[0]
+    assert step.eval_error and step.measure is None and step.measure_key is not None
+
+    # The mean and SD of a column of nulls aren't numbers, and an empty table has no fraction of
+    # nulls
+    nulls = pl.DataFrame({"n": pl.Series([None, None], dtype=pl.Float64)})
+    measures, _ = _measures(
+        pb.Validate(data=nulls)
+        .col_avg_eq(columns="n", value=0)
+        .col_sd_eq(columns="n", value=0)
+        .col_sum_eq(columns="n", value=0)
+    )
+    assert measures == [None, None, 0.0]
+
+    empty = pl.DataFrame({"n": pl.Series([], dtype=pl.Float64)})
+    measures, _ = _measures(pb.Validate(data=empty).col_pct_null(columns="n", p=0))
+    assert measures == [None]
+
+
+def test_measure_keys_dont_change():
+    # As with step keys, a change to how measure keys are computed needs a new
+    # `MEASURE_KEY_VERSION`
+    _, keys = _measures(
+        pb.Validate(data=NULLS_TBL)
+        .row_count_match(count=3)
+        .col_count_match(count=3)
+        .col_pct_null(columns="b", p=0.3)
+        .col_sum_gt(columns="a", value=0)
+    )
+    assert keys == [
+        "83a202a16f8a34c97105b4e5d4f6e02596e80155-1",
+        "110da8de0d51a0403b4345706e5f0932267fff8d-1",
+        "2462830f135280b47541d20be6e7ae9f70768243-1",
+        "11170665c08f5c8a0397a29674e5fc511c048322-1",
+    ]
+    assert all(key.endswith(f"-{MEASURE_KEY_VERSION}") for key in keys)
+    assert not _is_current_measure_key(f"{'0' * 40}-{MEASURE_KEY_VERSION + 1}")
+    assert not _is_current_measure_key(None)
+
+
+def test_what_changes_a_measure_key():
+    def key(method, **kwargs):
+        validation = getattr(pb.Validate(data=NULLS_TBL), method)(**kwargs)
+        return _measures(validation)[1][0]
+
+    # The check around the measure doesn't matter
+    base = key("col_sum_eq", columns="a", value=6)
+    assert key("col_sum_ge", columns="a", value=5, tol=0.1) == base
+    assert key("col_sum_lt", columns="a", value=100, thresholds=(1, 2)) == base
+    assert key("row_count_match", count=3) == key("row_count_match", count=4, tol=0.1)
+    assert key("col_pct_null", columns="b", p=0.3) == key("col_pct_null", columns="b", p=0, tol=1)
+
+    # The measure, the column, and `pre=` do
+    assert key("col_avg_eq", columns="a", value=6) != base
+    assert key("col_sum_eq", columns="b", value=6) != base
+    assert key("row_count_match", count=3) != key(
+        "row_count_match", count=3, pre=lambda df: df.head(2)
+    )
+
+    # Expanded steps each have the key of their column
+    _, keys = _measures(pb.Validate(data=NULLS_TBL).col_pct_null(columns=pb.everything(), p=0))
+    assert keys == [
+        key("col_pct_null", columns="a", p=0),
+        key("col_pct_null", columns="b", p=0),
+    ]
+
+    # Steps that measure nothing have no key
+    uninterrogated = pb.Validate(data=NULLS_TBL).col_vals_gt(columns="a", value=0)
+    assert _measure_key(uninterrogated.validation_info[0]) is None
+
+
+def test_measures_are_filled_in_for_older_runs(tmp_path):
+    validation = pb.Validate(data=NULLS_TBL).row_count_match(count=3).interrogate()
+    pb.write_file(validation, filename="run", path=tmp_path, quiet=True)
+    key = validation.validation_info[0].measure_key
+
+    # A run saved by an earlier version had no measures or measure keys
+    old = pb.read_file(tmp_path / "run.pkl")
+    old.validation_info[0].measure = None
+    old.validation_info[0].measure_key = None
+    older = pb.read_file(tmp_path / "run.pkl")
+    older.validation_info[0].measure_key = "0" * 40 + "-0"
+    multi = pb.MultiValidate(old, older)
+    assert [
+        (run.validation_info[0].measure, run.validation_info[0].measure_key) for run in multi
+    ] == [
+        (3, key),
+        (3, key),
+    ]
