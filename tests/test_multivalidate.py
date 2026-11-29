@@ -363,6 +363,10 @@ def test_report_languages():
         "report_col_runs",
         "report_col_trend",
         "report_col_change",
+        "report_col_table",
+        "report_col_label",
+        "report_col_time",
+        "report_col_level",
         "multi_validation_runs_shown_text",
     ],
 )
@@ -727,6 +731,203 @@ def test_get_dataframe_wide():
     for tbl_type in ["polars", "pandas", "duckdb"]:
         result = empty.get_dataframe(shape="wide", tbl_type=tbl_type)
         assert list(result.columns)[-1] == "run_1"
+
+
+def _summary(multi, **kwargs):
+    return multi.get_tabular_report(mode="summary", **kwargs)
+
+
+def _text(cell):
+    return re.sub(r"<[^>]+>", "", cell)
+
+
+def test_summary_report(three_runs):
+    multi = pb.MultiValidate(*three_runs, order="given")
+    report = _summary(multi)
+    assert isinstance(report, GT)
+    assert report._tbl_data.columns == [
+        "status_color",
+        "run",
+        "tbl",
+        "label",
+        "time",
+        "steps",
+        "pass",
+        "fail",
+        "health",
+        "level",
+    ]
+
+    # The runs that most need attention come first: the error level, then failing test units,
+    # then passing
+    assert [_text(cell) for cell in _cells(report, "run")] == ["3", "2", "1"]
+    assert _cells(report, "label") == ["Wednesday", "Tuesday", "Monday"]
+    assert _cells(report, "status_color") == [
+        SEVERITY_LEVEL_COLORS["error"],
+        SEVERITY_LEVEL_COLORS["green"] + "66",
+        SEVERITY_LEVEL_COLORS["green"],
+    ]
+    assert [_text(cell) for cell in _cells(report, "fail")] == ["2", "1", "0"]
+    assert [_text(cell) for cell in _cells(report, "level")] == ["ERROR", "", ""]
+    assert _text(_cells(report, "health")[2]) == "100%"
+    assert "readings" in _cells(report, "tbl")[0]
+    assert "UTC" in _cells(report, "time")[0]
+
+    html = report.as_raw_html()
+    assert 'id="pb_summary_tbl"' in html
+    for label in ["Pointblank Validations", "TABLE", "LABEL", "TIME", "HEALTH SCORE", "LEVEL"]:
+        assert label in html
+
+    # The tally of the statuses is below the title
+    subtitle = html.split("</style>")[1].split("gt_subtitle")[1].split("</td>")[0]
+    assert re.findall(r">(\d+)<", subtitle) == ["1", "1", "1"]
+    assert "ERROR" in subtitle and "FAIL" in subtitle and "PASS" in subtitle
+
+    with pytest.raises(ValueError, match="`by=`"):
+        _summary(multi, by="label")
+
+
+def test_summary_report_sort_is_stable():
+    # Runs with the same status keep their order, and the critical level comes first
+    runs = [
+        _run([1], label="a"),
+        _run([None], label="b", thresholds=(1, 1, 1)),
+        _run([2], label="c"),
+        _run([None], label="d", thresholds=(1, 2, 3)),
+    ]
+    report = _summary(pb.MultiValidate(*runs, order="given"))
+    assert _cells(report, "label") == ["b", "d", "a", "c"]
+    assert [_text(cell) for cell in _cells(report, "level")] == ["CRITICAL", "WARNING", "", ""]
+
+
+def test_summary_report_by_table():
+    runs = [
+        _run([1, 2], tbl_name="orders", label="Mon"),
+        _run([1, 2], tbl_name="payments", label="Mon"),
+        _run([1, -2], tbl_name="orders", label="Tue", thresholds=(1, 2, 3)),
+        _run([1, 2], tbl_name="payments", label="Tue"),
+        _run([1, 2], tbl_name="orders", label="Wed", thresholds=(1, 2, 3)),
+        _run([3], tbl_name="stock", label="Wed", thresholds=(1, 2, 3)),
+        _run([None], tbl_name="stock", label="Thu", thresholds=(1, 2, 3)),
+    ]
+    report = _summary(pb.MultiValidate(*runs, order="given"), by="tbl_name")
+    assert report._tbl_data.columns == [
+        "status_color",
+        "tbl",
+        "label",
+        "runs",
+        "time",
+        "steps",
+        "pass",
+        "fail",
+        "health",
+        "trend",
+        "level",
+    ]
+
+    # A row for each table, with its latest run (the `orders` table passed again on Wednesday)
+    tables = [_text(cell).removeprefix("Polars") for cell in _cells(report, "tbl")]
+    assert tables == ["stock", "orders", "payments"]
+    assert _cells(report, "label") == ["Thu", "Wed", "Tue"]
+    assert [_text(cell) for cell in _cells(report, "runs")] == ["2", "3", "2"]
+    assert [_text(cell) for cell in _cells(report, "level")] == ["WARNING", "", ""]
+
+    # The trend has a point for each run of the table, in its status color
+    orders_trend = _cells(report, "trend")[1]
+    assert orders_trend.count("<circle") == 3
+    assert SEVERITY_LEVEL_COLORS["warning"] in orders_trend
+    assert "RUNS" in report.as_raw_html() and "TREND" in report.as_raw_html()
+
+
+def test_summary_report_options(three_runs):
+    multi = pb.MultiValidate(*three_runs)
+
+    assert "gt_title" in _summary(multi).as_raw_html().split("</style>")[1]
+    assert "gt_title" not in _summary(multi, incl_header=False).as_raw_html().split("</style>")[1]
+    assert "Pointblank Validations" not in _summary(multi, title=":none:").as_raw_html()
+    assert "<code>readings</code>" in _summary(multi, title=":tbl_name:").as_raw_html()
+    assert "<strong>this week</strong>" in _summary(multi, title="**this week**").as_raw_html()
+
+    # The language of the first run, or `lang=`; a right-to-left language reverses the columns
+    german = _summary(pb.MultiValidate(_run([1], lang="de"), _run([1, 2])))
+    assert VALIDATION_REPORT_TEXT["report_col_table"]["de"] in german.as_raw_html()
+    arabic = _summary(multi, lang="ar", by="tbl_name")
+    assert [col.var for col in arabic._boxhead][:2] == ["level", "trend"]
+    assert VALIDATION_REPORT_TEXT["report_col_level"]["ar"] in arabic.as_raw_html()
+
+    # A narrow column grows to fit a long translated label
+    japanese = _summary(multi, lang="ja")
+    widths = {col.var: col.column_width for col in japanese._boxhead}
+    assert int(widths["steps"][:-2]) > 64
+
+    with pytest.raises(ValueError, match="reporting language"):
+        _summary(multi, lang="xx")
+
+
+def test_summary_report_runs_without_steps_and_escaping():
+    empty = pb.Validate(data=pl.DataFrame({"a": [1]}), tbl_name="<t>", label="a & b").interrogate()
+    empty._report_tbl_type = lambda: None
+    report = _summary(pb.MultiValidate(empty))
+    assert "&mdash;" in _cells(report, "health")[0]
+    assert [_text(cell) for cell in _cells(report, "steps")] == ["0"]
+    assert "&lt;t&gt;" in _cells(report, "tbl")[0]
+    assert _cells(report, "label") == ["a &amp; b"]
+
+    # Without a health score, the trend has a gap
+    trend = _summary(pb.MultiValidate(empty), by="tbl_name")
+    assert "<circle" not in _cells(trend, "trend")[0]
+
+
+def test_get_dataframe_summary(three_runs):
+    multi = pb.MultiValidate(*three_runs, order="given")
+
+    df = multi.get_dataframe(shape="summary")
+    assert df.columns == [
+        "run",
+        "tbl_name",
+        "label",
+        "time_end",
+        "status",
+        "steps",
+        "steps_passed",
+        "steps_failed",
+        "health_score",
+    ]
+    assert df.schema["run"] == pl.Int64 and df.schema["health_score"] == pl.Float64
+    assert df.schema["time_end"] == pl.Datetime("us", "UTC")
+
+    # The rows are in the order of the runs (not sorted as in the report)
+    assert df["run"].to_list() == [1, 2, 3]
+    assert df["status"].to_list() == ["passed", "failed", "error"]
+    assert df["steps_failed"].to_list() == [0, 1, 2]
+    assert df["health_score"][0] == 100.0
+    assert df["health_score"][2] == pytest.approx(three_runs[2].get_health_score())
+
+    by_table = pb.MultiValidate(*three_runs, _run([1], tbl_name="other")).get_dataframe(
+        shape="summary", by="tbl_name"
+    )
+    assert by_table.columns[:3] == ["tbl_name", "runs", "latest_run"]
+    assert by_table["tbl_name"].to_list() == ["readings", "other"]
+    assert by_table["runs"].to_list() == [3, 1]
+    assert by_table["latest_run"].to_list() == [3, 4]
+    assert by_table["label"].to_list() == ["Wednesday", None]
+
+    pandas_df = multi.get_dataframe(shape="summary", tbl_type="pandas")
+    assert isinstance(pandas_df, pd.DataFrame)
+    assert list(pandas_df.columns) == df.columns
+    assert str(pandas_df["time_end"].dt.tz) == "UTC"
+    assert pandas_df["steps"].dtype == "int64"
+
+    duckdb_df = multi.get_dataframe(shape="summary", tbl_type="duckdb").to_polars()
+    assert duckdb_df.columns == df.columns
+    assert duckdb_df["status"].to_list() == df["status"].to_list()
+
+    # A run without steps has no health score
+    empty = pb.MultiValidate(pb.Validate(data=pl.DataFrame({"a": [1]})).interrogate())
+    assert empty.get_dataframe(shape="summary")["health_score"].to_list() == [None]
+
+    with pytest.raises(ValueError, match="`by=`"):
+        multi.get_dataframe(shape="summary", by="run")
 
 
 def test_verdicts(three_runs):
