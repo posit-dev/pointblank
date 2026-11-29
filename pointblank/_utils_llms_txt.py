@@ -308,11 +308,14 @@ can split the data based on the validation results (with `get_sundered_data()`).
 `MultiValidate` object. The results of each run can be written to a JSON file with `write_results()`
 (and read back as a validation with all the reports with `read_results()`). The validations can be
 given directly, as `PipelineResult` objects, or read from results files (or files written by
-`write_file()`) with `MultiValidate.from_files()`. The object gives one report
-for all of the runs (`get_tabular_report()`, with each run's report in a collapsible section), the
-results of every step of every run as one DataFrame (`get_dataframe()`), and roll-up verdicts:
+`write_file()`) with `MultiValidate.from_files()`. The object reports on all of the runs with
+`get_tabular_report()`: each run's report in a collapsible section (`mode="long"`), a table of
+steps by runs with trends (`mode="wide"`), or a table of runs with those needing attention first
+(`mode="summary"`, with `by="tbl_name"` for the latest run of each table). It also gives the
+results as a DataFrame in the same three shapes (`get_dataframe()`), and roll-up verdicts:
 `all_passed()`, `above_threshold()`, `get_health_score()`, `assert_passing()`, and
-`assert_below_threshold()`."""
+`assert_below_threshold()`. From the terminal, `pb report` reports on a directory of results files
+and can exit with an error with `--fail-on`."""
 
     inspect_desc = """The *Inspection and Assistance* group contains functions that are helpful for
 getting to grips on a new data table. Use the `DataScan` class to get a quick overview of the data,
