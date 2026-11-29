@@ -17363,11 +17363,14 @@ The *Multiple Validations* group collects interrogated validations
 `MultiValidate` object. The results of each run can be written to a JSON file with `write_results()`
 (and read back as a validation with all the reports with `read_results()`). The validations can be
 given directly, as `PipelineResult` objects, or read from results files (or files written by
-`write_file()`) with `MultiValidate.from_files()`. The object gives one report
-for all of the runs (`get_tabular_report()`, with each run's report in a collapsible section), the
-results of every step of every run as one DataFrame (`get_dataframe()`), and roll-up verdicts:
+`write_file()`) with `MultiValidate.from_files()`. The object reports on all of the runs with
+`get_tabular_report()`: each run's report in a collapsible section (`mode="long"`), a table of
+steps by runs with trends (`mode="wide"`), or a table of runs with those needing attention first
+(`mode="summary"`, with `by="tbl_name"` for the latest run of each table). It also gives the
+results as a DataFrame in the same three shapes (`get_dataframe()`), and roll-up verdicts:
 `all_passed()`, `above_threshold()`, `get_health_score()`, `assert_passing()`, and
-`assert_below_threshold()`.
+`assert_below_threshold()`. From the terminal, `pb report` reports on a directory of results files
+and can exit with an error with `--fail-on`.
 
 write_results(validation: 'Validate', filename: 'str', path: 'str | Path | None' = None, metadata: 'dict[str, Any] | None' = None, run_id: 'str | None' = None) -> 'None'
 
@@ -17589,7 +17592,8 @@ MultiValidate(*validations: 'Validate | PipelineResult', order: "Literal['time',
     A `MultiValidate` object holds a set of interrogated [`Validate`](`pointblank.Validate`)
     objects (the *runs*) and answers questions about all of them at once: what happened in each
     run (with [`get_tabular_report()`](`pointblank.MultiValidate.get_tabular_report`), which puts
-    every run's report on one page), whether the whole set is OK (with
+    every run's report on one page, or makes a table of steps by runs or a table of runs), whether
+    the whole set is OK (with
     [`all_passed()`](`pointblank.MultiValidate.all_passed`),
     [`above_threshold()`](`pointblank.MultiValidate.above_threshold`), and
     [`get_health_score()`](`pointblank.MultiValidate.get_health_score`)), and what all the results
@@ -17597,10 +17601,10 @@ MultiValidate(*validations: 'Validate | PipelineResult', order: "Literal['time',
 
     This is useful when many validations run separately, such as the jobs of an ETL process that
     each validate their own table, or the same validation run on a schedule. Each job can save its
-    interrogated validation with [`write_file()`](`pointblank.write_file`), and a later step can
-    collect the files with [`from_files()`](`pointblank.MultiValidate.from_files`) to make one
-    report. A `MultiValidate` object never interrogates anything itself, so it only needs the
-    results (not the tables that were validated).
+    interrogated validation with [`write_results()`](`pointblank.write_results`), and a later step
+    can collect the files with [`from_files()`](`pointblank.MultiValidate.from_files`) (or the
+    `pb report` command) to make one report. A `MultiValidate` object never interrogates anything
+    itself, so it only needs the results (not the tables that were validated).
 
     Parameters
     ----------
@@ -17789,11 +17793,12 @@ add(self, *validations: 'Validate | PipelineResult') -> 'MultiValidate'
         interrogation ended, so the order doesn't depend on when it was added.
         
 
-get_tabular_report(self, mode: "Literal['long', 'wide']" = 'long', title: 'str | None' = ':default:', lang: 'str | None' = None, locale: 'str | None' = None, expand: "Literal['failing', 'above_threshold', 'all', 'none']" = 'failing', incl_header: 'bool | None' = None, incl_footer: 'bool | None' = None, incl_footer_timings: 'bool | None' = None, incl_footer_notes: 'bool | None' = None, incl_dimensions: 'bool | None' = None, max_runs: 'int | None' = 20) -> 'MultiValidateReport | GT'
+get_tabular_report(self, mode: "Literal['long', 'wide', 'summary']" = 'long', title: 'str | None' = ':default:', lang: 'str | None' = None, locale: 'str | None' = None, expand: "Literal['failing', 'above_threshold', 'all', 'none']" = 'failing', incl_header: 'bool | None' = None, incl_footer: 'bool | None' = None, incl_footer_timings: 'bool | None' = None, incl_footer_notes: 'bool | None' = None, incl_dimensions: 'bool | None' = None, max_runs: 'int | None' = 20, by: "Literal['tbl_name'] | None" = None) -> 'MultiValidateReport | GT'
 
-        Get a report on all runs: each run's report on one page, or a table of steps by runs.
+        Get a report on all runs: each run's report on one page, a table of steps by runs, or a
+        table of runs.
 
-        The `get_tabular_report()` method reports on all runs at once, in one of two ways:
+        The `get_tabular_report()` method reports on all runs at once, in one of three ways:
 
         - `mode="long"` (the default) makes a page with the validation report of each run (from
         [`Validate.get_tabular_report()`](`pointblank.Validate.get_tabular_report`)), one after
@@ -17801,6 +17806,9 @@ get_tabular_report(self, mode: "Literal['long', 'wide']" = 'long', title: 'str |
         - `mode="wide"` makes a single table with a row for each validation step and a column for
         each run, so that the results of a step can be followed from run to run. This shows how
         each step changed across the runs.
+        - `mode="summary"` makes a single table with a row for each run (or, with `by="tbl_name"`,
+        for each table), with the runs that most need attention first. This shows which runs to
+        look at.
 
         ## The long report
 
@@ -17856,23 +17864,42 @@ get_tabular_report(self, mode: "Literal['long', 'wide']" = 'long', title: 'str |
         With many runs, only the most recent ones get a column (`max_runs=`, 20 by default), and
         a note below the table says how many were left out. The trend still covers all runs.
 
+        ## The summary report
+
+        The summary report has a row for each run, with the values of the summary line of the
+        long report: the status color (as a bar at the side of the row), the run number, the table
+        type and name, the label, the time the interrogation ended, the numbers of steps and of
+        those that passed and failed, the health score, and the highest threshold level reached.
+        The rows are sorted by status, so that the runs that most need attention come first: those
+        that reached the critical level, then the error level, then the warning level, then those
+        with failing test units, and last those where every step passed (runs with the same status
+        stay in their order). Below the title, a tally gives the number of runs with each status,
+        and the times of the first and last runs.
+
+        With `by="tbl_name"`, there's a row for each table (by `tbl_name=` of `Validate`) instead,
+        with the values of the table's latest run (the last in the order of the `MultiValidate`
+        object), the number of runs of the table, and a trend of the health scores of all of them.
+        This is a status board for a set of tables that are checked over and over: one look shows
+        which tables are failing now, and whether that's new.
+
         Parameters
         ----------
         mode
-            The kind of report: `"long"` (the default) for each run's report on one page, or
-            `"wide"` for a table of steps by runs.
+            The kind of report: `"long"` (the default) for each run's report on one page,
+            `"wide"` for a table of steps by runs, or `"summary"` for a table of runs.
         title
             The title at the top of the report. The default, `":default:"`, gives a title in the
             language of the report ("Pointblank Validations" in English). Use `":none:"` (or
             `None`) for no title, `":tbl_name:"` for the name of the table (in the long report, this
             gives each run's report the name of its table as its title instead of a shared title;
-            in the wide report, it's the name of the runs' table, if they all have the same one),
+            in the wide and summary reports, it's the name of the runs' table, if they all have the
+            same one),
             or any other text (which can have Markdown).
         lang
             The language of the report, as a two-letter code (e.g., `"fr"`, or one of the codes
             accepted by `Validate(lang=)`). By default, each run's report in the long report is in
             the language set for its validation, and the rest of the report (the shared title, and
-            all of the wide report) is in that of the first run.
+            all of the wide and summary reports) is in that of the first run.
         locale
             The locale for formatting the numbers in the report. By default, it's that of each
             run's validation (the first run's, for the wide report), or the value of `lang=` if
@@ -17886,11 +17913,15 @@ get_tabular_report(self, mode: "Literal['long', 'wide']" = 'long', title: 'str |
             `Validate.get_tabular_report()`. By default, they come from the global configuration
             (see [`config()`](`pointblank.config`)). The summary line of each run has its health
             score either way. The wide report uses `incl_header=` (for its title) and
-            `incl_footer=` (for its note on the runs left out).
+            `incl_footer=` (for its note on the runs left out), and the summary report uses
+            `incl_header=` (for its title and tally).
         max_runs
             For the wide report, the largest number of runs to show (the most recent ones, the last
             in the order of the `MultiValidate` object). The default is `20`, and `None` shows all
             runs.
+        by
+            For the summary report, `None` (the default) for a row for each run, or `"tbl_name"`
+            for a row for each table, with the values of its latest run.
 
         Returns
         -------
@@ -17898,13 +17929,14 @@ get_tabular_report(self, mode: "Literal['long', 'wide']" = 'long', title: 'str |
             For the long report, a `MultiValidateReport` object, which displays the reports in a
             notebook (or a Quarto document). Its `as_raw_html()` method gives the HTML text (with
             `make_page=True`, as a complete HTML page), and `write_html(path)` writes the page to a
-            file. For the wide report, a GT table (from the Great Tables package), which can be
-            styled further or saved like any other.
+            file. For the wide and summary reports, a GT table (from the Great Tables package),
+            which can be styled further or saved like any other.
 
         Raises
         ------
         ValueError
-            If there are no runs, or if `mode=`, `expand=`, `lang=`, or `max_runs=` isn't valid.
+            If there are no runs, or if `mode=`, `expand=`, `lang=`, `max_runs=`, or `by=` isn't
+            valid.
 
         Examples
         --------
@@ -17960,17 +17992,41 @@ get_tabular_report(self, mode: "Literal['long', 'wide']" = 'long', title: 'str |
         `col_vals_not_null()` step reach the warning level, and the `col_vals_gt()` step passed for
         only a third of the values (the null value and `-1` failed), reaching the error level. The
         change column shows the drop of each step from Tuesday.
+
+        To see which runs need attention, use the summary report:
+
+        ```python
+        multi.get_tabular_report(mode="summary")
+        ```
+
+        Wednesday's run is at the top, since it's the only one that reached a threshold level.
+        With runs of several tables, `by="tbl_name"` gives a row for each table instead. Here, a
+        run of a second table is added:
+
+        ```python
+        sensors = (
+            pb.Validate(data=pl.DataFrame({"id": [1, 2]}), tbl_name="sensors", label="Wednesday")
+            .col_vals_not_null(columns="id")
+            .interrogate()
+        )
+
+        multi.add(sensors).get_tabular_report(mode="summary", by="tbl_name")
+        ```
+
+        The `readings` row has the values of Wednesday's run, with the number of runs (`3`) and a
+        trend of their health scores, and the `sensors` row has those of its only run.
         
 
-get_dataframe(self, shape: "Literal['long', 'wide']" = 'long', tbl_type: "Literal['polars', 'pandas', 'duckdb']" = 'polars') -> 'Any'
+get_dataframe(self, shape: "Literal['long', 'wide', 'summary']" = 'long', tbl_type: "Literal['polars', 'pandas', 'duckdb']" = 'polars', by: "Literal['tbl_name'] | None" = None) -> 'Any'
 
         Get the results of every step of every run as a DataFrame.
 
         By default, the `get_dataframe()` method stacks the results of the runs (from
         [`Validate.get_dataframe_report()`](`pointblank.Validate.get_dataframe_report`)) in one
         table, with a row for each step of each run. With `shape="wide"`, it gives the table that
-        the wide report shows instead: a row for each step, and a column for each run. Both are
-        described below.
+        the wide report shows instead: a row for each step, and a column for each run. With
+        `shape="summary"`, it gives the table that the summary report shows: a row for each run
+        (or for each table). All three are described below.
 
         ## The long table
 
@@ -18014,25 +18070,51 @@ get_dataframe(self, shape: "Literal['long', 'wide']" = 'long', tbl_type: "Litera
         it (because it was inactive or couldn't be evaluated). The text columns are from the latest
         run that has the step.
 
+        ## The summary table
+
+        With `shape="summary"`, there's a row for each run, in the order of the `MultiValidate`
+        object, with the values of the summary report of
+        [`get_tabular_report()`](`pointblank.MultiValidate.get_tabular_report`). Its columns are:
+
+        - `run`, `tbl_name`, `label`, and `time_end`: as in the long table
+        - `status`: the status of the run, as `"critical"`, `"error"`, or `"warning"` (the highest
+          threshold level reached), `"failed"` (for a run with failing test units that didn't
+          reach a threshold level), or `"passed"`
+        - `steps`, `steps_passed`, and `steps_failed`: the number of steps, and of those where
+          every test unit passed and where some failed
+        - `health_score`: the health score of the run, from `0` to `100` (see
+          [`Validate.get_health_score()`](`pointblank.Validate.get_health_score`)), or `None` for
+          a run without any test units
+
+        With `by="tbl_name"`, there's a row for each table instead (in the order the tables first
+        appear), with the values of the table's latest run. The `run` column is replaced by
+        `runs` (the number of runs of the table) and `latest_run` (the run number of its latest
+        run).
+
         Parameters
         ----------
         shape
-            The shape of the table: `"long"` (the default) for a row for each step of each run, or
-            `"wide"` for a row for each step and a column for each run.
+            The shape of the table: `"long"` (the default) for a row for each step of each run,
+            `"wide"` for a row for each step and a column for each run, or `"summary"` for a row
+            for each run.
         tbl_type
             The type of table to return: `"polars"` (the default), `"pandas"`, or `"duckdb"` (an
             Ibis table, as in `get_dataframe_report()`).
+        by
+            For the summary table, `None` (the default) for a row for each run, or `"tbl_name"`
+            for a row for each table, with the values of its latest run.
 
         Returns
         -------
         Any
             A table with a row for each step of each run (or, with `shape="wide"`, a row for each
-            step).
+            step, and with `shape="summary"`, a row for each run or table).
 
         Raises
         ------
         ValueError
-            If `shape=` or `tbl_type=` isn't one of the allowed values, or if there are no runs.
+            If `shape=`, `tbl_type=`, or `by=` isn't one of the allowed values, or if there are no
+            runs.
 
         Examples
         --------
@@ -18096,6 +18178,20 @@ get_dataframe(self, shape: "Literal['long', 'wide']" = 'long', tbl_type: "Litera
         The `col_vals_gt()` step's fraction passed went from `1.0` in the first run to about
         `0.67` in the second. The `col_vals_not_null()` step has `null` for the first run, since
         that run doesn't have it.
+
+        The summary table has a row for each run:
+
+        ```python
+        (
+            pb.MultiValidate(first, second)
+            .get_dataframe(shape="summary")
+            .select("run", "status", "steps", "steps_failed", "health_score")
+        )
+        ```
+
+        The second run has a failing step (with no thresholds set, its status is `"failed"`), so
+        its health score is lower. Filtering on `status` is a quick way to find the runs that need
+        a closer look.
         
 
 all_passed(self) -> 'bool'
