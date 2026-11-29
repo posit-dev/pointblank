@@ -1,0 +1,233 @@
+---
+title: Multiple Validations
+jupyter: python3
+toc-expand: 2
+html-table-processing: none
+bread-crumbs: true
+---
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+A single validation checks a single table at a single moment. Data work rarely stops there: the
+jobs of an ETL process each validate their own table, and a nightly job validates the same table
+again and again. The questions then change from "did this validation pass?" to "which tables need
+attention today?", "has this step been getting worse?", and "can the pipeline go on?".
+
+The [`MultiValidate`](`pointblank.MultiValidate`) class answers those questions. It holds a set of
+interrogated validations (each one is a *run*) and reports on all of them at once. It never
+interrogates anything itself, so it only needs the results, not the tables.
+
+## Collecting Validations
+
+Let's say that two tables, `orders` and `payments`, are validated every day. Here are three days
+of runs, made with a function for each table:
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+
+def check_orders(day, amounts):
+    return (
+        pb.Validate(
+            data=pl.DataFrame({"amount": amounts}),
+            tbl_name="orders",
+            label=day,
+            thresholds=(1, 2, 3),
+        )
+        .col_vals_not_null(columns="amount")
+        .col_vals_gt(columns="amount", value=0)
+        .interrogate()
+    )
+
+
+def check_payments(day, fees):
+    return (
+        pb.Validate(
+            data=pl.DataFrame({"fee": fees}),
+            tbl_name="payments",
+            label=day,
+            thresholds=(1, 2, 3),
+        )
+        .col_vals_not_null(columns="fee")
+        .col_vals_between(columns="fee", left=0, right=10)
+        .interrogate()
+    )
+
+
+runs = [
+    check_orders("Monday", [12, 30, 8, 21]),
+    check_payments("Monday", [1.5, 2.0, 2.5]),
+    check_orders("Tuesday", [15, 22, 9, 17]),
+    check_payments("Tuesday", [2.0, 12.0, 2.5]),
+    check_orders("Wednesday", [14, None, -3, -8]),
+    check_payments("Wednesday", [2.0, 1.5, 2.5]),
+]
+
+multi = pb.MultiValidate(*runs)
+len(multi)
+```
+
+The runs are ordered by the time their interrogation ended (use `order="given"` to keep the order
+they were given in), and more can be added later with
+[`add()`](`pointblank.MultiValidate.add`). A
+[`PipelineResult`](`pointblank.PipelineResult`) can be given as well, and it adds the validations
+of its source and target tables.
+
+## Three Kinds of Reports
+
+The [`get_tabular_report()`](`pointblank.MultiValidate.get_tabular_report`) method reports on all
+the runs, in one of three ways. Each shows the same results from another angle.
+
+### The Long Report
+
+The long report (the default, and what displaying `multi` shows) puts every run's validation
+report on one page:
+
+```{python}
+multi.get_tabular_report()
+```
+
+The overview at the top gives the number of runs, the health score of all of them, and a strip
+with a block for each run in its status color (clicking one goes to its run). Each run is in a
+section that can be opened or closed, and the line at the top of each section summarizes the run:
+its table, the time it ended, the number of steps that passed and failed, its health score, and
+the highest threshold level it reached. The sections of runs with failing steps start open, so
+the runs to look at are the ones already showing (`expand=` changes that).
+
+### The Wide Report
+
+The wide report has a row for each validation step and a column for each run, so that a step can
+be followed from run to run:
+
+```{python}
+multi.get_tabular_report(mode="wide")
+```
+
+Each cell has the step's fraction of passing test units in that run, in the step's status color.
+Since the runs are of two tables, the steps of each table are a group of rows (a run of `orders`
+has no cells in the `payments` rows). The trend column at the end charts each step over all the
+runs, and the change column gives its change between its last two results. Steps are matched
+across the runs by a key made from what they check, so a step stays in its row even when steps
+are added or removed from the validation between runs.
+
+### The Summary Report
+
+The summary report has a row for each run, with the runs that most need attention first (those
+that reached the critical level, then the error level, then the warning level, then those with
+failing test units, and last those that passed):
+
+```{python}
+multi.get_tabular_report(mode="summary")
+```
+
+Wednesday's run of `orders` is at the top, since it reached the error level. Below the title, a
+tally gives the number of runs with each status.
+
+With `by="tbl_name"`, there's a row for each table instead, with the values of its latest run, the
+number of runs, and a trend of the health scores of all of its runs:
+
+```{python}
+multi.get_tabular_report(mode="summary", by="tbl_name")
+```
+
+This is the view for a status board. One look shows that `orders` is failing now, and its trend
+shows that this is new. The `payments` table passed its latest run, even though it had a bad day
+on Tuesday.
+
+## A Verdict for the Whole Set
+
+A pipeline often needs a yes-or-no answer about all of its runs. The roll-up methods give one:
+
+```{python}
+multi.all_passed(), multi.above_threshold(level="error")
+```
+
+Not every step of every run passed, and at least one run reached the error level. The
+[`get_health_score()`](`pointblank.MultiValidate.get_health_score`) method gives the share of
+passing test units over all the runs, or for each run, table, or label with `by=`:
+
+```{python}
+multi.get_health_score(by="tbl_name")
+```
+
+To stop a pipeline, use [`assert_below_threshold()`](`pointblank.MultiValidate.assert_below_threshold`)
+(or [`assert_passing()`](`pointblank.MultiValidate.assert_passing`), for the strictest check). It
+raises an `AssertionError` that names every run and step that reached the level:
+
+```python
+multi.assert_below_threshold(level="error")
+```
+
+## The Results as DataFrames
+
+The [`get_dataframe()`](`pointblank.MultiValidate.get_dataframe`) method gives the results as a
+DataFrame, for a dashboard, a log, or an analysis of your own. By default, it has a row for each
+step of each run:
+
+```{python}
+results = multi.get_dataframe()
+
+results.select("run", "tbl_name", "label", "step_number", "units", "failed_n", "pass_pct")
+```
+
+Each row also has a `step_key`, the key that matches a step across the runs, so grouping by it
+follows a step over time. With `shape="wide"` and `shape="summary"`, the DataFrame has the values
+of the wide and summary reports instead:
+
+```{python}
+multi.get_dataframe(shape="summary", by="tbl_name")
+```
+
+All three shapes can be Polars, Pandas, or DuckDB tables (through `tbl_type=`).
+
+## Results from Separate Jobs
+
+In practice, the runs are made by separate jobs, maybe on separate machines, and reported on later.
+Each job writes its results to a file with [`write_results()`](`pointblank.write_results`), which
+keeps the results (and none of the data) as plain JSON:
+
+```{python}
+import tempfile
+from pathlib import Path
+
+results_dir = Path(tempfile.mkdtemp()) / "results"
+
+for k, validation in enumerate(runs, start=1):
+    pb.write_results(validation, filename=f"{k:02d}_{validation.tbl_name}", path=results_dir)
+```
+
+A later step collects the files with
+[`from_files()`](`pointblank.MultiValidate.from_files`), from a directory, a glob pattern, or a
+list of paths:
+
+```{python}
+collected = pb.MultiValidate.from_files(results_dir)
+
+collected.get_tabular_report(mode="summary", by="tbl_name", title="Daily checks")
+```
+
+The collected runs report just like the original ones. From the terminal, the `pb report` command
+does the same with no Python code at all (see
+[Reporting on Many Runs](../09-the-pointblank-cli/03-cli-reporting-on-many-runs.qmd)), which makes
+it a good last step for a scheduled job or a CI workflow.
+
+:::{.callout-note}
+`from_files()` also reads the `.pkl` files of [`write_file()`](`pointblank.write_file`). Those are
+Python pickles, and reading one can run code that's in it, so only read pickles you trust. Results
+files are safe to read from any source, and they're the better choice for keeping the history of a
+validation.
+:::
+
+## Wrapping Up
+
+A `MultiValidate` object turns many separate validations into one view: the long report for
+everything that happened, the wide report for how each step changed, and the summary report for
+which runs and tables need attention. The roll-up methods give a verdict for a pipeline, and
+`get_dataframe()` gives the results for anything else. With results files, the jobs that validate
+the data and the step that reports on them can be as far apart as needed.
