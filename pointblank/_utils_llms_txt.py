@@ -192,6 +192,8 @@ def _get_api_text() -> str:
     ]
 
     multi_validation_exported = [
+        "write_results",
+        "read_results",
         "MultiValidate",
         "MultiValidate.from_files",
         "MultiValidate.add",
@@ -303,8 +305,10 @@ can split the data based on the validation results (with `get_sundered_data()`).
 
     multi_validation_desc = """The *Multiple Validations* group collects interrogated validations
 (e.g., one for each of several parallel jobs, or one for each run of a job over time) in a
-`MultiValidate` object. The validations can be given directly, as `PipelineResult` objects, or read
-from files written by `write_file()` with `MultiValidate.from_files()`. The object gives one report
+`MultiValidate` object. The results of each run can be written to a JSON file with `write_results()`
+(and read back as a validation with all the reports with `read_results()`). The validations can be
+given directly, as `PipelineResult` objects, or read from results files (or files written by
+`write_file()`) with `MultiValidate.from_files()`. The object gives one report
 for all of the runs (`get_tabular_report()`, with each run's report in a collapsible section), the
 results of every step of every run as one DataFrame (`get_dataframe()`), and roll-up verdicts:
 `all_passed()`, `above_threshold()`, `get_health_score()`, `assert_passing()`, and
