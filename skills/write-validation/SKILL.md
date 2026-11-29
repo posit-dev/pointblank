@@ -343,7 +343,13 @@ To report on many runs at once, collect them with
 `pb.MultiValidate()`), then use `get_tabular_report()`,
 `get_dataframe()`, `all_passed()`, or `assert_passing()` on the set. To follow
 each step across the runs, use `get_tabular_report(mode="wide")` (or
-`get_dataframe(shape="wide")` for the same table as data).
+`get_dataframe(shape="wide")` for the same table as data). For a status
+table of runs with the most severe first, use
+`get_tabular_report(mode="summary")`, and add `by="tbl_name"` for a row
+per table (its latest run). From the terminal, `pb report results/
+--by tbl_name --fail-on error` prints the same summary and exits with an
+error when the latest run of a table reached the level (`pb report` only
+reads results files, not pickles).
 Only load pickles from trusted sources (results files are safe to read).
 
 ## Workflows
