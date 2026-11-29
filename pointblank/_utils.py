@@ -20,6 +20,7 @@ from narwhals.dependencies import is_narwhals_dataframe, is_narwhals_lazyframe, 
 from narwhals.utils import Implementation
 
 from pointblank._constants import ASSERTION_TYPE_METHOD_MAP, GENERAL_COLUMN_TYPES, IBIS_BACKENDS
+from pointblank._results_file import StoredValue
 from pointblank.column import Column, ColumnLiteral, ColumnSelector, ColumnSelectorNarwhals, col
 
 if TYPE_CHECKING:
@@ -846,6 +847,10 @@ def _get_expr_root_names(expr: Any) -> list[str]:
     columns can't be determined (e.g., for callables, PySpark columns, or Polars expressions that
     use `pl.all()` or regex column selection).
     """
+    if isinstance(expr, StoredValue):
+        # An expression read from a results file has the columns it used
+        return list(expr.fields.get("columns") or [])
+
     try:
         module = type(expr).__module__.split(".")[0]
 
@@ -882,6 +887,10 @@ def _get_expr_alias(expr: Any) -> str | None:
     Supported are Polars (`.alias()`), Narwhals (`.alias()`), and Ibis (`.name()`) expressions.
     `None` is returned when the expression wasn't given a name or the name can't be determined.
     """
+    if isinstance(expr, StoredValue):
+        alias = expr.fields.get("alias")
+        return None if alias is None else str(alias)
+
     try:
         module = type(expr).__module__.split(".")[0]
 

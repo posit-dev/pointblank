@@ -1686,6 +1686,11 @@ def scorer_identity(scorer: Any) -> tuple[str | None, str | None]:
 
 def scorer_label(scorer: Any) -> str:
     """Get a short label of a scorer for the report."""
+    from pointblank._results_file import StoredValue
+
+    if isinstance(scorer, StoredValue):
+        # A scorer read from a results file has the label it had
+        return str(scorer.fields.get("label") or scorer.text)
     if isinstance(scorer, _Adapter) and scorer._label:
         return scorer._label
     name = getattr(scorer, "name", None)

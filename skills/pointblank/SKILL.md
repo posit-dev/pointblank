@@ -90,6 +90,7 @@ skills/pointblank/
 | Profile a dataset first              | `DataScan`                                |
 | Compare two tables (diff)            | `compare`, `tbl_match(keys=...)`          |
 | Define validation in YAML            | `yaml_interrogate`                        |
+| Keep each run's results as JSON      | `write_results`, `read_results`           |
 | Enforce contracts in a pipeline      | `Contract`, `Pipeline`                    |
 | Generate test data                   | `Schema.generate`, field classes          |
 | Draft validation with an LLM         | `DraftValidation`                         |
@@ -238,6 +239,22 @@ pb.write_file(validation, filename="nightly_check.pb")
 restored = pb.read_file("nightly_check.pb")
 ```
 
+To keep the results of each run (e.g., of a nightly job), write a
+results file: plain JSON with the run's metadata and every step's
+results (no table or extracts), safe to read from any source:
+
+```python
+pb.write_results(validation, filename="2026-11-28", path="results",
+                 metadata={"job": "nightly"})
+restored = pb.read_results("results/2026-11-28.json")
+restored.get_tabular_report()   # same reports, verdicts, health score
+```
+
+A validation read with `read_results()` has no table or runnable plan:
+`interrogate()`, `get_data_extracts()`, `get_sundered_data()`,
+`get_row_flags()`, `get_step_report()`, `to_code()` and `to_yaml()` raise
+an error. Functions and expressions (e.g., `pre=`) come back as text.
+
 ### Multiple validations
 
 Roll up many interrogated validations (e.g., parallel jobs, or one job
@@ -245,7 +262,7 @@ over several days) into one report and one verdict:
 
 ```python
 multi = pb.MultiValidate(validation_1, validation_2)  # or PipelineResults
-multi = pb.MultiValidate.from_files("results/*.pkl")  # write_file() output (trusted files only)
+multi = pb.MultiValidate.from_files("results/*.json")  # write_results() files (or trusted .pkl)
 
 multi.get_tabular_report().write_html("report.html")  # each run in a collapsible section
 multi.get_tabular_report(mode="wide")     # steps by runs (matched by step key), trend, change

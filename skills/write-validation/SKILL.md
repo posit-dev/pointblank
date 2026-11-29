@@ -330,13 +330,21 @@ pb.write_file(validation, filename="daily_check.pb")
 restored = pb.read_file("daily_check.pb")
 ```
 
-To report on many saved validations at once, collect them with
-`pb.MultiValidate.from_files("results/*.pkl")` (or pass interrogated
-validations to `pb.MultiValidate()`), then use `get_tabular_report()`,
+To keep the results of each run, write a results file with
+`pb.write_results(validation, filename="run", path="results",
+metadata={...})`: JSON with the run's metadata and the steps' results (no
+table or extracts). `pb.read_results()` gives back a validation with all
+the reports and verdicts (but `interrogate()` and the methods that need
+the data raise an error).
+
+To report on many runs at once, collect them with
+`pb.MultiValidate.from_files("results/*.json")` (`.pkl` files of
+`write_file()` work too, or pass interrogated validations to
+`pb.MultiValidate()`), then use `get_tabular_report()`,
 `get_dataframe()`, `all_passed()`, or `assert_passing()` on the set. To follow
 each step across the runs, use `get_tabular_report(mode="wide")` (or
 `get_dataframe(shape="wide")` for the same table as data).
-Only load pickles from trusted sources.
+Only load pickles from trusted sources (results files are safe to read).
 
 ## Workflows
 

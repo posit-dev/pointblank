@@ -115,7 +115,9 @@ from pointblank.validate import (
     preview,
     print_database_tables,
     read_file,
+    read_results,
     write_file,
+    write_results,
 )
 from pointblank.yaml import (
     validate_yaml,
@@ -161,6 +163,8 @@ __all__ = [
     "load_dataset",
     "write_file",
     "read_file",
+    "write_results",
+    "read_results",
     "get_data_path",
     "config",
     "connect_to_table",
