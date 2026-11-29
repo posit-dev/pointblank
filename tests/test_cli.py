@@ -38,6 +38,7 @@ from pointblank.cli import (
     _rich_print_missing_table,
     _rich_print_scan_table,
     _show_concise_help,
+    _write_run_results,
     console,
 )
 from pointblank._utils import _get_tbl_type, _is_lib_present
@@ -1110,6 +1111,101 @@ validation = (
         (3, "date_time", True, 13),
         (4, "c", True, 13),
     ]
+
+
+def test_run_command_write_results(runner, tmp_path):
+    """Test that `--write-results` writes a results file for each validation."""
+    import re
+
+    from pointblank.multivalidate import MultiValidate
+
+    script_file = tmp_path / "validation.py"
+    results_dir = tmp_path / "results"
+
+    # `Validate` is imported from its module since `pb.Validate` is mocked in these tests
+    script_file.write_text(
+        """
+import polars as pl
+from pointblank.validate import Validate
+
+validation = (
+    Validate(data=pl.DataFrame({"a": [1, 2]}), tbl_name="daily orders/eu")
+    .row_count_match(count=2)
+    .interrogate()
+)
+unnamed = Validate(data=pl.DataFrame({"a": [1]})).col_vals_gt(columns="a", value=0).interrogate()
+"""
+    )
+
+    for _ in range(2):
+        result = runner.invoke(run, [str(script_file), "--write-results", str(results_dir)])
+        assert result.exit_code == 0, result.output
+        assert "Results saved to:" in result.output
+
+    # The files are named by time and table name (and a second run doesn't overwrite the first)
+    names = sorted(path.name for path in results_dir.iterdir())
+    assert len(names) == 4
+    pattern = r"\d{8}T\d{6}Z_(daily_orders_eu|validation)(_2)?\.json"
+    assert all(re.fullmatch(pattern, name) for name in names)
+    assert sum("_daily_orders_eu" in name for name in names) == 2
+
+    multi = MultiValidate.from_files(results_dir)
+    assert sorted(str(run.tbl_name) for run in multi) == [
+        "None",
+        "None",
+        "daily orders/eu",
+        "daily orders/eu",
+    ]
+    assert [
+        step.measure for step in multi.filter(tbl_name="daily orders/eu")[0].validation_info
+    ] == [2]
+
+
+def test_write_run_results_names(tmp_path):
+    """Test the names of the files that `--write-results` writes."""
+    import datetime
+
+    import polars as pl
+
+    from pointblank.validate import Validate
+
+    time_end = datetime.datetime(2026, 11, 29, 2, 0, 14, tzinfo=datetime.timezone.utc)
+    validations = []
+    for tbl_name in ["orders", "orders", "..", None]:
+        validation = (
+            Validate(data=pl.DataFrame({"a": [1]}), tbl_name=tbl_name)
+            .col_vals_gt(columns="a", value=0)
+            .interrogate()
+        )
+        validation.time_end = time_end
+        validations.append(validation)
+
+    # A time in another time zone is written in UTC
+    validations[2].time_end = time_end.astimezone(datetime.timezone(datetime.timedelta(hours=5)))
+
+    _write_run_results(validations, str(tmp_path))
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "20261129T020014Z_orders.json",
+        "20261129T020014Z_orders_2.json",
+        "20261129T020014Z_validation.json",
+        "20261129T020014Z_validation_2.json",
+    ]
+
+
+def test_run_command_write_results_skips_uninterrogated(runner, tmp_path):
+    """Test that `--write-results` warns about a validation that wasn't interrogated."""
+    script_file = tmp_path / "validation.py"
+    script_file.write_text(
+        """
+import polars as pl
+from pointblank.validate import Validate
+
+validation = Validate(data=pl.DataFrame({"a": [1]})).col_vals_gt(columns="a", value=0)
+"""
+    )
+    result = runner.invoke(run, [str(script_file), "--write-results", str(tmp_path / "results")])
+    assert "No results file was written" in result.output
+    assert not (tmp_path / "results").exists()
 
 
 @pytest.mark.parametrize(
