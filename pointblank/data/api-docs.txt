@@ -17363,14 +17363,15 @@ The *Multiple Validations* group collects interrogated validations
 `MultiValidate` object. The results of each run can be written to a JSON file with `write_results()`
 (and read back as a validation with all the reports with `read_results()`). The validations can be
 given directly, as `PipelineResult` objects, or read from results files (or files written by
-`write_file()`) with `MultiValidate.from_files()`. The object reports on all of the runs with
-`get_tabular_report()`: each run's report in a collapsible section (`mode="long"`), a table of
+`write_file()`) with `MultiValidate.from_files()`, and narrowed to some of the runs with
+`filter()`. The object reports on all of the runs with `get_tabular_report()`: each run's report in a collapsible section (`mode="long"`), a table of
 steps by runs with trends (`mode="wide"`), or a table of runs with those needing attention first
 (`mode="summary"`, with `by="tbl_name"` for the latest run of each table). It also gives the
 results as a DataFrame in the same three shapes (`get_dataframe()`), and roll-up verdicts:
 `all_passed()`, `above_threshold()`, `get_health_score()`, `assert_passing()`, and
-`assert_below_threshold()`. From the terminal, `pb report` reports on a directory of results files
-and can exit with an error with `--fail-on`.
+`assert_below_threshold()`. From the terminal, `pb run --write-results` writes a results file for
+each validation it runs, and `pb report` reports on a directory of results files and can exit with
+an error with `--fail-on`.
 
 write_results(validation: 'Validate', filename: 'str', path: 'str | Path | None' = None, metadata: 'dict[str, Any] | None' = None, run_id: 'str | None' = None) -> 'None'
 
@@ -17428,6 +17429,13 @@ write_results(validation: 'Validate', filename: 'str', path: 'str | Path | None'
       the step key (`step_key`, which identifies the step across runs), and a few more fields that
       the reports use (`missing`, `autobrief`, `expr_source`, `eval_error`, `failure_text`, and
       `notes`)
+    - for the steps that measure a value of the table (`row_count_match()`, `col_count_match()`,
+      `col_pct_null()`, and the `col_sum_*()`, `col_avg_*()`, and `col_sd_*()` steps), `measure`
+      (the row or column count, the fraction of nulls, or the sum, mean, or standard deviation
+      that the step found) and `measure_key` (which identifies the measure across runs: it's the
+      same for steps that measure the same value of the same column, with the same `pre=` and
+      segment, whatever they compare it with); for other steps both are `null`, and `measure` is
+      `null` for a step that couldn't be evaluated
 
     Values that JSON has no type for are written as an object with a `"$type"` field, which names
     the type of the value. These are kept as data:
@@ -17791,6 +17799,63 @@ add(self, *validations: 'Validate | PipelineResult') -> 'MultiValidate'
 
         With `order="time"` (the default), each added run is put in its place by the time its
         interrogation ended, so the order doesn't depend on when it was added.
+        
+
+filter(self, tbl_name: 'str | list[str] | None' = None, label: 'str | list[str] | None' = None, metadata: 'dict[str, Any] | None' = None) -> 'MultiValidate'
+
+        Keep the runs that match.
+
+        The `filter()` method gives a new `MultiValidate` object with the runs whose table name,
+        label, and metadata match all of the given conditions. This is useful for reporting on a
+        part of the runs collected from a directory of results files, such as the runs of one
+        table, or those of the production environment only.
+
+        Parameters
+        ----------
+        tbl_name
+            The table name of the runs to keep, or a list of table names (a run is kept if it has
+            any of them).
+        label
+            The label of the runs to keep, or a list of labels.
+        metadata
+            A dictionary of metadata that the runs to keep must have: each of its keys must be in
+            the metadata of the run (given with `write_results(metadata=)`), with the same value.
+            A validation that wasn't read from a results file has no metadata, so it's only kept
+            without `metadata=`.
+
+        Returns
+        -------
+        MultiValidate
+            A new `MultiValidate` object with the runs that match, in the same order and with the
+            same `order=` setting. The runs aren't copied, and the original object is unchanged.
+
+        Examples
+        --------
+        Let's say that a job validates the `small_table` dataset in two environments and writes
+        the results with the environment in the metadata.
+
+        ```python
+        import pointblank as pb
+        import tempfile
+
+        results = tempfile.mkdtemp()
+
+        for k, env in enumerate(["dev", "prod", "prod"], start=1):
+            validation = (
+                pb.Validate(data=pb.load_dataset(dataset="small_table"), tbl_name="small_table")
+                .col_vals_gt(columns="d", value=100)
+                .interrogate()
+            )
+            pb.write_results(validation, f"run_{k}", path=results, metadata={"env": env})
+
+        multi = pb.MultiValidate.from_files(results)
+
+        len(multi), len(multi.filter(metadata={"env": "prod"}))
+        ```
+
+        Of the three runs, two were in the production environment. The filtered object has all
+        the reports and roll-up methods of any `MultiValidate` object, so
+        `multi.filter(metadata={"env": "prod"}).all_passed()` checks the production runs only.
         
 
 get_tabular_report(self, mode: "Literal['long', 'wide', 'summary']" = 'long', title: 'str | None' = ':default:', lang: 'str | None' = None, locale: 'str | None' = None, expand: "Literal['failing', 'above_threshold', 'all', 'none']" = 'failing', incl_header: 'bool | None' = None, incl_footer: 'bool | None' = None, incl_footer_timings: 'bool | None' = None, incl_footer_notes: 'bool | None' = None, incl_dimensions: 'bool | None' = None, max_runs: 'int | None' = 20, by: "Literal['tbl_name'] | None" = None) -> 'MultiValidateReport | GT'
