@@ -316,7 +316,9 @@ multi = pb.MultiValidate(validation_1, validation_2)  # or PipelineResults
 multi = pb.MultiValidate.from_files("results/*.pkl")  # write_file() output (trusted files only)
 
 multi.get_tabular_report().write_html("report.html")  # each run in a collapsible section
+multi.get_tabular_report(mode="wide")     # steps by runs (matched by step key), trend, change
 multi.get_dataframe()                     # one row per run and step
+multi.get_dataframe(shape="wide")         # one row per step, a fraction-passed column per run
 multi.all_passed(), multi.above_threshold(level="error")
 multi.get_health_score(by="tbl_name")
 multi.assert_below_threshold(level="error")  # fail a CI job
@@ -1213,7 +1215,9 @@ restored = pb.read_file("daily_check.pb")
 To report on many saved validations at once, collect them with
 `pb.MultiValidate.from_files("results/*.pkl")` (or pass interrogated
 validations to `pb.MultiValidate()`), then use `get_tabular_report()`,
-`get_dataframe()`, `all_passed()`, or `assert_passing()` on the set.
+`get_dataframe()`, `all_passed()`, or `assert_passing()` on the set. To follow
+each step across the runs, use `get_tabular_report(mode="wide")` (or
+`get_dataframe(shape="wide")` for the same table as data).
 Only load pickles from trusted sources.
 
 ## Workflows

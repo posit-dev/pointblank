@@ -299,6 +299,10 @@
       // Show the poster frame (playback still starts from 0)
       showFrame(state, svgContainer, findKeyframeIndex(manifest.keyframes, options.poster));
       updateSlider(state, controls);
+      // A page opened at a deep link to this player starts at its time
+      linkFollowers.set(container, followLink);
+      const link = parseDeepLink(window.location.hash);
+      if (link && deepLinkTarget(link) === container) followLink(link);
       emit(container, 'ready');
       if (autoplay) {
         play(state, svgContainer, annotationLayer, controls, options, container, centerOverlay, chapterBar);
@@ -384,6 +388,17 @@
       seekTo(time);
       var label = chapterAt(state.manifest, state.currentTime);
       if (label) announce('Chapter: ' + label);
+    }
+
+    // Go to a deep link's time and bring the player into view, centered
+    // unless it's taller than the window. Playback carries on from there if
+    // it was playing
+    function followLink(link) {
+      const time = deepLinkTime(state.manifest, link);
+      if (time == null) return;
+      seekToChapter(time);
+      const fits = container.getBoundingClientRect().height <= window.innerHeight;
+      container.scrollIntoView({ block: fits ? 'center' : 'start' });
     }
 
     // Read a message out once (a repeat is changed slightly so it's read again)
@@ -626,6 +641,7 @@
         state.destroyed = true;
         state.playing = false;
         if (state.animFrameId) cancelAnimationFrame(state.animFrameId);
+        linkFollowers.delete(container);
         const at = modeListeners.indexOf(applyMode);
         if (at >= 0) modeListeners.splice(at, 1);
         container.innerHTML = '';
@@ -1086,19 +1102,66 @@
     return cache;
   }
 
+  // Characters that join the cell before them, as in the emulator's
+  // `char_width()`: combining marks, variation selectors, and the zero-width
+  // space, non-joiner, joiner and BOM
+  const ZERO_WIDTH = /^[\p{Mn}\p{Me}\u200b-\u200d\ufeff\ufe00-\ufe0f\u{e0100}-\u{e01ef}]$/u;
+  // Most characters with an East Asian Width of wide or fullwidth: CJK,
+  // Hangul, fullwidth forms, and emoji
+  const WIDE = /^(?:[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6\u{20000}-\u{3fffd}]|\p{Emoji_Presentation})/u;
+
   /**
-   * Plain text of each row of a version 2 frame. Spans are placed at their
-   * columns (one character per cell) and gaps are filled with spaces.
+   * Split a text span into the characters of its cells. A zero-width
+   * character, or anything after a zero-width joiner, joins the cell before.
+   */
+  function spanCells(text) {
+    const cells = [];
+    for (const ch of text) {
+      const last = cells.length - 1;
+      if (last >= 0 && (ZERO_WIDTH.test(ch) || cells[last].endsWith('\u200d'))) {
+        cells[last] += ch;
+      } else {
+        cells.push(ch);
+      }
+    }
+    return cells;
+  }
+
+  /**
+   * Text of each row of a version 2 frame, with the columns of its cells:
+   * `{text, start, end}`, where `start[i]` and `end[i]` are the first column
+   * and the column after the cell holding UTF-16 code unit `i` of `text`.
+   *
+   * A cell's character can be several code points. A wide character fills
+   * two cells and ends its span, so the next span starts two columns on; at
+   * the end of a row, `WIDE` decides. Other gaps between spans are spaces.
    */
   function frameRows(manifest, frameIdx) {
     const cache = matchCache(manifest);
     if (!cache.rows[frameIdx]) {
       cache.rows[frameIdx] = manifest.frames[frameIdx].lines.map((lineIdx) => {
-        const cells = [];
-        for (const [col, text] of manifest.lines[lineIdx][1]) {
-          Array.from(text).forEach((ch, i) => { cells[col + i] = ch; });
-        }
-        return Array.from(cells, (ch) => (ch === undefined ? ' ' : ch)).join('');
+        const spans = manifest.lines[lineIdx][1];
+        const row = { text: '', start: [], end: [] };
+        const put = (ch, col, width) => {
+          for (let i = 0; i < ch.length; i++) {
+            row.start.push(col);
+            row.end.push(col + width);
+          }
+          row.text += ch;
+        };
+        let col = 0;
+        spans.forEach(([spanCol, text], s) => {
+          for (; col < spanCol; col++) put(' ', col, 1);
+          col = spanCol;
+          const next = s + 1 < spans.length ? spans[s + 1][0] : null;
+          const cells = spanCells(text);
+          cells.forEach((ch, k) => {
+            const wide = k === cells.length - 1 && (next == null ? WIDE.test(ch) : next === col + 2);
+            put(ch, col, wide ? 2 : 1);
+            col += wide ? 2 : 1;
+          });
+        });
+        return row;
       });
     }
     return cache.rows[frameIdx];
@@ -1117,16 +1180,17 @@
       try { re = new RegExp(pattern); } catch (e2) { return null; }
     }
     const g = group || 0;
-    for (let row = 0; row < rows.length; row++) {
-      const text = rows[row];
-      const m = re.exec(text);
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      const m = re.exec(row.text);
       if (!m || m[g] == null || m[g] === '') continue;
       let start = m.index;
       if (g) start = m.indices ? m.indices[g][0] : m.index + m[0].indexOf(m[g]);
+      const col = row.start[start];
       return {
-        row: row,
-        col: Array.from(text.slice(0, start)).length,
-        width: Array.from(m[g]).length,
+        row: r,
+        col: col,
+        width: row.end[start + m[g].length - 1] - col,
         height: 1,
       };
     }
@@ -1608,6 +1672,88 @@
     }
   }
 
+  // --- Deep links ---
+
+  // Players that follow deep links, by container
+  const linkFollowers = new WeakMap();
+
+  /**
+   * Read a deep link from a URL fragment: `#t=12.5`, `#chapter=install`, or
+   * both, optionally with `player=<id>`, joined by `&`. Returns
+   * {player, time, chapter}, or null for a fragment without `t` or `chapter`
+   * (such as a heading's id) or with a `t` that isn't a time.
+   */
+  function parseDeepLink(hash) {
+    const params = {};
+    String(hash || '').replace(/^#/, '').split('&').forEach((part) => {
+      const eq = part.indexOf('=');
+      if (eq <= 0) return;
+      try {
+        params[decodeURIComponent(part.slice(0, eq))] = decodeURIComponent(part.slice(eq + 1));
+      } catch (e) { /* a malformed escape */ }
+    });
+    const time = params.t != null ? parseTime(params.t) : null;
+    if (params.t != null && time == null) return null;
+    if (time == null && !params.chapter) return null;
+    return { player: params.player || null, time: time, chapter: params.chapter || null };
+  }
+
+  /** Seconds for `12.5`, `1:05` or `1:02:05`, or null. */
+  function parseTime(value) {
+    const m = String(value).trim().match(/^(?:(?:(\d+):)?(\d+):)?(\d+(?:\.\d*)?|\.\d+)s?$/);
+    if (!m) return null;
+    return (Number(m[1] || 0) * 60 + Number(m[2] || 0)) * 60 + Number(m[3]);
+  }
+
+  /** A chapter label as it's written in a link: "Install the CLI" is `install-the-cli`. */
+  function chapterSlug(label) {
+    return String(label || '')
+      .normalize('NFKD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  /**
+   * The time a deep link points to in a recording, or null when its chapter
+   * isn't there. `chapter` is a label's slug or a chapter's number (from 1);
+   * with a chapter, `t` counts from the chapter's start.
+   */
+  function deepLinkTime(manifest, link) {
+    let base = 0;
+    if (link.chapter) {
+      const chapters = (manifest && manifest.chapters) || [];
+      const slug = chapterSlug(link.chapter);
+      let chapter = chapters.find((ch) => slug && chapterSlug(ch.label) === slug);
+      const n = /^\d+$/.test(link.chapter) ? Number(link.chapter) : 0;
+      if (!chapter && n >= 1 && n <= chapters.length) chapter = chapters[n - 1];
+      if (!chapter) return null;
+      base = chapter.time;
+    }
+    return base + (link.time || 0);
+  }
+
+  /**
+   * The player a deep link is for: the one with the `player` id, or inside
+   * the element with that id; without `player`, the page's first player.
+   */
+  function deepLinkTarget(link) {
+    const selector = '.' + PLAYER_CLASS + ', ' + ELEMENT_NAME;
+    if (!link.player) return document.querySelector(selector);
+    const el = document.getElementById(link.player);
+    if (!el) return null;
+    return el.matches(selector) ? el : el.querySelector(selector);
+  }
+
+  /** Take the player that the page's URL fragment points to there. */
+  function followDeepLink() {
+    const link = parseDeepLink(window.location.hash);
+    const target = link && deepLinkTarget(link);
+    const follow = target && linkFollowers.get(target);
+    if (follow) follow(link);
+  }
+
   // --- Utilities ---
 
   function formatTime(seconds) {
@@ -1691,8 +1837,19 @@
   window.Termshow.prevChapterTime = prevChapterTime;
   window.Termshow.fadeOpacity = fadeOpacity;
   window.Termshow.transcriptHtml = transcriptHtml;
+  window.Termshow.parseDeepLink = parseDeepLink;
+  window.Termshow.deepLinkTime = deepLinkTime;
 
   defineElement();
+
+  // Links to a moment in a recording (`<a href="#chapter=install">`). A link
+  // to the fragment the page is already at changes nothing, so its click
+  // is handled here
+  if (window.addEventListener) window.addEventListener('hashchange', followDeepLink);
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (a && a.getAttribute('href') === window.location.hash) followDeepLink();
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initAll);

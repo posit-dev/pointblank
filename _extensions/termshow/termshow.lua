@@ -16,6 +16,7 @@
 --   poster           number - time (s) of the frame shown before playback
 --   controls         "true"/"false" - show control bar
 --   theme            "auto"/"dark"/"light" - player theme override
+--   id               id of the player, for deep links (#player=<id>&t=12.5)
 --
 -- Rendered output is looked up at termshow/<file>/ first (how Great Docs
 -- builds lay it out), then termshow/<basename>/ (the default output of a
@@ -207,6 +208,7 @@ return {
         if controls == "" then controls = "true" end
         local theme = kwarg_str(kwargs, "theme")
         if theme == "" then theme = "auto" end
+        local player_id = kwarg_str(kwargs, "id")
 
         -- Version 1 manifests only reference SVG files; read them in so they
         -- can be inlined
@@ -245,6 +247,9 @@ return {
         -- Generate HTML with inline data
         local parts = {}
         table.insert(parts, '<div class="gd-termshow" ')
+        if player_id ~= "" then
+            table.insert(parts, 'id="' .. escape_attr(player_id) .. '" ')
+        end
         if manifest_url then
             table.insert(parts, 'data-manifest="' .. escape_attr(manifest_url) .. '" ')
         end

@@ -2129,7 +2129,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L189-L285" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L209-L305" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">MultiValidate</span><span class="op">.</span><span class="fu">from_files</span>(</span>
@@ -2193,7 +2193,7 @@ If a directory or a pattern matches no files.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s say that two jobs each validated a table and saved the interrogated validation to the <code>results</code> directory with <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link gdls-code">write_file()</a>.</p>
-<div id="c0d5ccc6" class="cell" data-execution_count="2">
+<div id="59fdd6e4" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
@@ -2209,7 +2209,7 @@ If a directory or a pattern matches no files.
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    pb.write_file(validation, filename<span class="op">=</span>tbl_name, path<span class="op">=</span>results, quiet<span class="op">=</span><span class="va">True</span>)</span></code></pre></div>
 </div>
 <p>A later step of the process collects the saved validations with a glob pattern (or just the directory) and checks the whole set:</p>
-<div id="a2c80a5d" class="cell" data-execution_count="3">
+<div id="65bd83be" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>multi <span class="op">=</span> pb.MultiValidate.from_files(<span class="bu">str</span>(results <span class="op">/</span> <span class="st">"*.pkl"</span>))</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="bu">len</span>(multi), multi.all_passed()</span></code></pre></div>

@@ -2097,6 +2097,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#parameters" id="toc-parameters" class="nav-link active" data-scroll-target="#parameters">Parameters</a></li>
   <li><a href="#returns" id="toc-returns" class="nav-link" data-scroll-target="#returns">Returns</a></li>
+  <li><a href="#raises" id="toc-raises" class="nav-link" data-scroll-target="#raises">Raises</a></li>
   <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a></li>
   </ul>
 </nav>
@@ -2131,13 +2132,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L698-L862" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1072-L1291" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">MultiValidate</span><span class="op">.</span><span class="fu">get_dataframe</span>(<span class="va">tbl_type</span><span class="op">=</span><span class="st">"polars"</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">MultiValidate</span><span class="op">.</span><span class="fu">get_dataframe</span>(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">shape</span><span class="op">=</span><span class="st">"long"</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">tbl_type</span><span class="op">=</span><span class="st">"polars"</span>,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The <a href="../reference/MultiValidate.get_dataframe.html#pointblank.MultiValidate.get_dataframe" class="gdls-link gdls-code">get_dataframe()</a> method stacks the results of the runs (from <a href="../reference/Validate.get_dataframe_report.html#pointblank.Validate.get_dataframe_report" class="gdls-link"><code>Validate.get_dataframe_report()</code></a>) in one table, with a row for each step of each run. The first columns say which run the row is from:</p>
+<p>By default, the <a href="../reference/MultiValidate.get_dataframe.html#pointblank.MultiValidate.get_dataframe" class="gdls-link gdls-code">get_dataframe()</a> method stacks the results of the runs (from <a href="../reference/Validate.get_dataframe_report.html#pointblank.Validate.get_dataframe_report" class="gdls-link"><code>Validate.get_dataframe_report()</code></a>) in one table, with a row for each step of each run. With <code>shape="wide"</code>, it gives the table that the wide report shows instead: a row for each step, and a column for each run. Both are described below.</p>
+<section id="the-long-table" class="level2">
+<h2 class="anchored" data-anchor-id="the-long-table">The long table</h2>
+<p>The first columns say which run the row is from:</p>
 <ul>
 <li><code>run</code>: the run number (<code>1</code> is the first run, in the order of the <a href="../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object)</li>
 <li><code>tbl_name</code>: the name of the run’s table (<code>tbl_name=</code> of <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a>)</li>
@@ -2147,11 +2154,29 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 <p>The other columns are those of <a href="../reference/Validate.get_dataframe_report.html#pointblank.Validate.get_dataframe_report" class="gdls-link gdls-code">get_dataframe_report()</a>, from <code>active</code> and <code>step_number</code> to <code>segmented</code>. This table is the place to start for a dashboard, a log of results, or an analysis of how the results change between runs.</p>
 <p>The step key is the same for steps that check the same thing in different runs, even if they have different step numbers (because steps were added or removed between the runs), so it’s what to group by to follow a step over the runs. It’s a hash of the step’s method, columns, values, <code>na_pass=</code>, <code>pre=</code> function (by its source code), and segment. Other arguments, like the thresholds and the brief, don’t change it, so they can be edited without breaking the history of the step. A step with a column selector or <code>segments=</code> is checked as a step for each column and segment, and each of those has its own key.</p>
+</section>
+<section id="the-wide-table" class="level2">
+<h2 class="anchored" data-anchor-id="the-wide-table">The wide table</h2>
+<p>With <code>shape="wide"</code>, the steps of the runs are matched by their step keys (within each table), as in the wide report of <a href="../reference/MultiValidate.get_tabular_report.html#pointblank.MultiValidate.get_tabular_report" class="gdls-link"><code>get_tabular_report()</code></a>, so there’s a row for each step, in the order the steps first appear. Its columns are:</p>
+<ul>
+<li><code>tbl_name</code>: the name of the table of the runs that have the step</li>
+<li><code>step_key</code>: the step’s key (a step without a key has a row of its own)</li>
+<li><code>step_description</code>: the step’s validation method (e.g., <code>"col_vals_gt"</code>)</li>
+<li><code>columns</code>: the column the step checks (the names separated by commas, for a step on several columns)</li>
+<li><code>segment</code>: the step’s segment, as <code>column / value</code> (<code>None</code> for a step that isn’t segmented)</li>
+<li><code>run_1</code>, <code>run_2</code>, …: the fraction of test units that passed in each run</li>
+</ul>
+<p>A run’s value is <code>None</code> if the run doesn’t have the step, or if the step has no result in it (because it was inactive or couldn’t be evaluated). The text columns are from the latest run that has the step.</p>
+</section>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
+<dt><code><span class="doc-parameter-name">shape</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"long"</span>, <span class="st">"wide"</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"long"</span></span></code></dt>
+<dd>
+<p>The shape of the table: <code>"long"</code> (the default) for a row for each step of each run, or <code>"wide"</code> for a row for each step and a column for each run.</p>
+</dd>
 <dt><code><span class="doc-parameter-name">tbl_type</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"polars"</span>, <span class="st">"pandas"</span>, <span class="st">"duckdb"</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"polars"</span></span></code></dt>
 <dd>
 The type of table to return: <code>"polars"</code> (the default), <code>"pandas"</code>, or <code>"duckdb"</code> (an Ibis table, as in <a href="../reference/Validate.get_dataframe_report.html#pointblank.Validate.get_dataframe_report" class="gdls-link gdls-code">get_dataframe_report()</a>).
@@ -2165,7 +2190,18 @@ The type of table to return: <code>"polars"</code> (the default), <code>"pandas"
 <dl>
 <dt><code> <span class="doc-parameter-annotation">Any</span></code></dt>
 <dd>
-A table with a row for each step of each run.
+A table with a row for each step of each run (or, with <code>shape="wide"</code>, a row for each step).
+</dd>
+</dl>
+</div>
+</section>
+<section id="raises" class="level2 doc-raises">
+<h2 class="doc-raises anchored" data-anchor-id="raises">Raises</h2>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If <code>shape=</code> or <code>tbl_type=</code> isn’t one of the allowed values, or if there are no runs.
 </dd>
 </dl>
 </div>
@@ -2173,7 +2209,7 @@ A table with a row for each step of each run.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Here are two runs of a validation with one step:</p>
-<div id="b92c52e5" class="cell" data-execution_count="1">
+<div id="a159b041" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2200,7 +2236,7 @@ A table with a row for each step of each run.
 </div>
 <p>Since it’s a regular DataFrame, it can be filtered and summarized like any other. For example, <code>results.filter(~pl.col("all_units_passed"))</code> gives just the steps that had failing test units, with the run each one is in.</p>
 <p>Now suppose that a step was added at the start of the validation before the second run, so the <code>col_vals_gt()</code> step is step 1 in the first run and step 2 in the second:</p>
-<div id="e18fd723" class="cell" data-execution_count="2">
+<div id="35afa63c" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>first <span class="op">=</span> (</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>pl.DataFrame({<span class="st">"a"</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>]}))</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_gt(columns<span class="op">=</span><span class="st">"a"</span>, value<span class="op">=</span><span class="dv">0</span>)</span>
@@ -2231,6 +2267,21 @@ A table with a row for each step of each run.
 </div>
 </div>
 <p>Grouping by <code>step_key</code> puts the <code>col_vals_gt()</code> steps of both runs together (with step numbers <code>1</code> and <code>2</code>), and the new <code>col_vals_not_null()</code> step, which only the second run has, in a group of its own.</p>
+<p>The wide table does that matching already, with a row for each step and a column for each run:</p>
+<div id="2e277727" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>pb.MultiValidate(first, second).get_dataframe(shape<span class="op">=</span><span class="st">"wide"</span>).drop(<span class="st">"step_key"</span>)</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="3">
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (2, 6)</small><table class="dataframe table table-sm table-striped small"><thead><tr><th>tbl_name</th><th>step_description</th><th>columns</th><th>segment</th><th>run_1</th><th>run_2</th></tr><tr><td>str</td><td>str</td><td>str</td><td>str</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>null</td><td>"col_vals_gt"</td><td>"a"</td><td>null</td><td>1.0</td><td>0.666667</td></tr><tr><td>null</td><td>"col_vals_not_null"</td><td>"a"</td><td>null</td><td>null</td><td>1.0</td></tr></tbody></table></div>
+</div>
+</div>
+<p>The <code>col_vals_gt()</code> step’s fraction passed went from <code>1.0</code> in the first run to about <code>0.67</code> in the second. The <code>col_vals_not_null()</code> step has <code>null</code> for the first run, since that run doesn’t have it.</p>
 
 
 </section>

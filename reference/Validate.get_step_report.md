@@ -4,7 +4,7 @@ Get a detailed report for a single validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26290-L26686)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L25918-L26314)
 
 ``` python
 Validate.get_step_report(

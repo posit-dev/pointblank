@@ -4,7 +4,7 @@ Does the column sum satisfy a greater than or equal to comparison?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1124-L1164)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1136-L1176)
 
 ``` python
 Validate.col_sum_ge(

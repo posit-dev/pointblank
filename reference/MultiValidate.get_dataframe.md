@@ -4,13 +4,20 @@ Get the results of every step of every run as a DataFrame.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L698-L862)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1072-L1291)
 
 ``` python
-MultiValidate.get_dataframe(tbl_type="polars")
+MultiValidate.get_dataframe(
+    shape="long",
+    tbl_type="polars",
+)
 ```
 
-The [get_dataframe()](../reference/MultiValidate.get_dataframe.md#pointblank.MultiValidate.get_dataframe) method stacks the results of the runs (from [`Validate.get_dataframe_report()`](../reference/Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report)) in one table, with a row for each step of each run. The first columns say which run the row is from:
+By default, the [get_dataframe()](../reference/MultiValidate.get_dataframe.md#pointblank.MultiValidate.get_dataframe) method stacks the results of the runs (from [`Validate.get_dataframe_report()`](../reference/Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report)) in one table, with a row for each step of each run. With `shape="wide"`, it gives the table that the wide report shows instead: a row for each step, and a column for each run. Both are described below.
+
+## The long table
+
+The first columns say which run the row is from:
 
 - `run`: the run number (`1` is the first run, in the order of the [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object)
 - `tbl_name`: the name of the run's table (`tbl_name=` of [Validate](../reference/Validate.md#pointblank.Validate))
@@ -22,7 +29,23 @@ The other columns are those of [get_dataframe_report()](../reference/Validate.ge
 
 The step key is the same for steps that check the same thing in different runs, even if they have different step numbers (because steps were added or removed between the runs), so it's what to group by to follow a step over the runs. It's a hash of the step's method, columns, values, `na_pass=`, `pre=` function (by its source code), and segment. Other arguments, like the thresholds and the brief, don't change it, so they can be edited without breaking the history of the step. A step with a column selector or `segments=` is checked as a step for each column and segment, and each of those has its own key.
 
+## The wide table
+
+With `shape="wide"`, the steps of the runs are matched by their step keys (within each table), as in the wide report of [`get_tabular_report()`](../reference/MultiValidate.get_tabular_report.md#pointblank.MultiValidate.get_tabular_report), so there's a row for each step, in the order the steps first appear. Its columns are:
+
+- `tbl_name`: the name of the table of the runs that have the step
+- `step_key`: the step's key (a step without a key has a row of its own)
+- `step_description`: the step's validation method (e.g., `"col_vals_gt"`)
+- `columns`: the column the step checks (the names separated by commas, for a step on several columns)
+- `segment`: the step's segment, as `column / value` (`None` for a step that isn't segmented)
+- `run_1`, `run_2`, …: the fraction of test units that passed in each run
+
+A run's value is `None` if the run doesn't have the step, or if the step has no result in it (because it was inactive or couldn't be evaluated). The text columns are from the latest run that has the step.
+
 ## Parameters
+
+`shape: Literal["long", "wide"] = "long"`  
+The shape of the table: `"long"` (the default) for a row for each step of each run, or `"wide"` for a row for each step and a column for each run.
 
 `tbl_type: Literal["polars", "pandas", "duckdb"] = "polars"`  
 The type of table to return: `"polars"` (the default), `"pandas"`, or `"duckdb"` (an Ibis table, as in [get_dataframe_report()](../reference/Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report)).
@@ -30,7 +53,12 @@ The type of table to return: `"polars"` (the default), `"pandas"`, or `"duckdb"`
 ## Returns
 
 `Any`  
-A table with a row for each step of each run.
+A table with a row for each step of each run (or, with `shape="wide"`, a row for each step).
+
+## Raises
+
+`ValueError`  
+If `shape=` or `tbl_type=` isn't one of the allowed values, or if there are no runs.
 
 ## Examples
 
@@ -94,3 +122,19 @@ shape: (2, 3)
 | "f3bf025f5995b4b1dff2974d23aaa0… | \[1\]       | \[0\]       |
 
 Grouping by `step_key` puts the `col_vals_gt()` steps of both runs together (with step numbers `1` and `2`), and the new `col_vals_not_null()` step, which only the second run has, in a group of its own.
+
+The wide table does that matching already, with a row for each step and a column for each run:
+
+``` python
+pb.MultiValidate(first, second).get_dataframe(shape="wide").drop("step_key")
+```
+
+shape: (2, 6)
+
+| tbl_name | step_description    | columns | segment | run_1 | run_2    |
+|----------|---------------------|---------|---------|-------|----------|
+| str      | str                 | str     | str     | f64   | f64      |
+| null     | "col_vals_gt"       | "a"     | null    | 1.0   | 0.666667 |
+| null     | "col_vals_not_null" | "a"     | null    | null  | 1.0      |
+
+The `col_vals_gt()` step's fraction passed went from `1.0` in the first run to about `0.67` in the second. The `col_vals_not_null()` step has `null` for the first run, since that run doesn't have it.

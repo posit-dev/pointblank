@@ -527,42 +527,44 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-248"><a href="#cb1-248" aria-hidden="true" tabindex="-1"></a>multi <span class="op">=</span> pb.MultiValidate.from_files(<span class="st">"results/*.pkl"</span>)  <span class="co"># write_file() output (trusted files only)</span></span>
 <span id="cb1-249"><a href="#cb1-249" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-250"><a href="#cb1-250" aria-hidden="true" tabindex="-1"></a>multi.get_tabular_report().write_html(<span class="st">"report.html"</span>)  <span class="co"># each run in a collapsible section</span></span>
-<span id="cb1-251"><a href="#cb1-251" aria-hidden="true" tabindex="-1"></a>multi.get_dataframe()                     <span class="co"># one row per run and step</span></span>
-<span id="cb1-252"><a href="#cb1-252" aria-hidden="true" tabindex="-1"></a>multi.all_passed(), multi.above_threshold(level<span class="op">=</span><span class="st">"error"</span>)</span>
-<span id="cb1-253"><a href="#cb1-253" aria-hidden="true" tabindex="-1"></a>multi.get_health_score(by<span class="op">=</span><span class="st">"tbl_name"</span>)</span>
-<span id="cb1-254"><a href="#cb1-254" aria-hidden="true" tabindex="-1"></a>multi.assert_below_threshold(level<span class="op">=</span><span class="st">"error"</span>)  <span class="co"># fail a CI job</span></span>
-<span id="cb1-255"><a href="#cb1-255" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb1-256"><a href="#cb1-256" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-257"><a href="#cb1-257" aria-hidden="true" tabindex="-1"></a><span class="fu">## Related skills</span></span>
+<span id="cb1-251"><a href="#cb1-251" aria-hidden="true" tabindex="-1"></a>multi.get_tabular_report(mode<span class="op">=</span><span class="st">"wide"</span>)     <span class="co"># steps by runs (matched by step key), trend, change</span></span>
+<span id="cb1-252"><a href="#cb1-252" aria-hidden="true" tabindex="-1"></a>multi.get_dataframe()                     <span class="co"># one row per run and step</span></span>
+<span id="cb1-253"><a href="#cb1-253" aria-hidden="true" tabindex="-1"></a>multi.get_dataframe(shape<span class="op">=</span><span class="st">"wide"</span>)         <span class="co"># one row per step, a fraction-passed column per run</span></span>
+<span id="cb1-254"><a href="#cb1-254" aria-hidden="true" tabindex="-1"></a>multi.all_passed(), multi.above_threshold(level<span class="op">=</span><span class="st">"error"</span>)</span>
+<span id="cb1-255"><a href="#cb1-255" aria-hidden="true" tabindex="-1"></a>multi.get_health_score(by<span class="op">=</span><span class="st">"tbl_name"</span>)</span>
+<span id="cb1-256"><a href="#cb1-256" aria-hidden="true" tabindex="-1"></a>multi.assert_below_threshold(level<span class="op">=</span><span class="st">"error"</span>)  <span class="co"># fail a CI job</span></span>
+<span id="cb1-257"><a href="#cb1-257" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb1-258"><a href="#cb1-258" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-259"><a href="#cb1-259" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Skill               <span class="pp">|</span> When to use it                                    <span class="pp">|</span></span>
-<span id="cb1-260"><a href="#cb1-260" aria-hidden="true" tabindex="-1"></a><span class="pp">| -------------------</span> <span class="pp">| -------------------------------------------------</span> <span class="pp">|</span></span>
-<span id="cb1-261"><a href="#cb1-261" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> write-validation    <span class="pp">|</span> Detailed guidance on choosing and composing steps <span class="pp">|</span></span>
-<span id="cb1-262"><a href="#cb1-262" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> define-contracts    <span class="pp">|</span> Contract and Pipeline boundary validation         <span class="pp">|</span></span>
-<span id="cb1-263"><a href="#cb1-263" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> scan-and-profile    <span class="pp">|</span> Profile data before writing validation rules      <span class="pp">|</span></span>
-<span id="cb1-264"><a href="#cb1-264" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> validate-yaml       <span class="pp">|</span> Define validation plans in YAML                   <span class="pp">|</span></span>
-<span id="cb1-265"><a href="#cb1-265" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> generate-data       <span class="pp">|</span> Create synthetic test data from schemas           <span class="pp">|</span></span>
-<span id="cb1-266"><a href="#cb1-266" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> draft-validation    <span class="pp">|</span> LLM-assisted validation drafting and editing      <span class="pp">|</span></span>
-<span id="cb1-267"><a href="#cb1-267" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> check-training-data <span class="pp">|</span> Text/RAG/ML data checks, ablation, data cards     <span class="pp">|</span></span>
-<span id="cb1-268"><a href="#cb1-268" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-269"><a href="#cb1-269" aria-hidden="true" tabindex="-1"></a><span class="fu">## Gotchas</span></span>
+<span id="cb1-259"><a href="#cb1-259" aria-hidden="true" tabindex="-1"></a><span class="fu">## Related skills</span></span>
+<span id="cb1-260"><a href="#cb1-260" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-261"><a href="#cb1-261" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Skill               <span class="pp">|</span> When to use it                                    <span class="pp">|</span></span>
+<span id="cb1-262"><a href="#cb1-262" aria-hidden="true" tabindex="-1"></a><span class="pp">| -------------------</span> <span class="pp">| -------------------------------------------------</span> <span class="pp">|</span></span>
+<span id="cb1-263"><a href="#cb1-263" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> write-validation    <span class="pp">|</span> Detailed guidance on choosing and composing steps <span class="pp">|</span></span>
+<span id="cb1-264"><a href="#cb1-264" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> define-contracts    <span class="pp">|</span> Contract and Pipeline boundary validation         <span class="pp">|</span></span>
+<span id="cb1-265"><a href="#cb1-265" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> scan-and-profile    <span class="pp">|</span> Profile data before writing validation rules      <span class="pp">|</span></span>
+<span id="cb1-266"><a href="#cb1-266" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> validate-yaml       <span class="pp">|</span> Define validation plans in YAML                   <span class="pp">|</span></span>
+<span id="cb1-267"><a href="#cb1-267" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> generate-data       <span class="pp">|</span> Create synthetic test data from schemas           <span class="pp">|</span></span>
+<span id="cb1-268"><a href="#cb1-268" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> draft-validation    <span class="pp">|</span> LLM-assisted validation drafting and editing      <span class="pp">|</span></span>
+<span id="cb1-269"><a href="#cb1-269" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> check-training-data <span class="pp">|</span> Text/RAG/ML data checks, ablation, data cards     <span class="pp">|</span></span>
 <span id="cb1-270"><a href="#cb1-270" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-271"><a href="#cb1-271" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Call `.interrogate()` last.** Validation methods only define steps;</span>
-<span id="cb1-272"><a href="#cb1-272" aria-hidden="true" tabindex="-1"></a>   nothing executes until <span class="in">`interrogate()`</span> is called.</span>
-<span id="cb1-273"><a href="#cb1-273" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Column selectors are case-insensitive by default.** Pass</span>
-<span id="cb1-274"><a href="#cb1-274" aria-hidden="true" tabindex="-1"></a>   <span class="in">`case_sensitive=True`</span> to <span class="in">`starts_with()`</span>, <span class="in">`contains()`</span>, etc. if</span>
-<span id="cb1-275"><a href="#cb1-275" aria-hidden="true" tabindex="-1"></a>   needed.</span>
-<span id="cb1-276"><a href="#cb1-276" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Threshold fractions vs counts.** A threshold of <span class="in">`0.05`</span> is reached</span>
-<span id="cb1-277"><a href="#cb1-277" aria-hidden="true" tabindex="-1"></a>   when 5% or more of test units fail; a threshold of <span class="in">`5`</span> is reached</span>
-<span id="cb1-278"><a href="#cb1-278" aria-hidden="true" tabindex="-1"></a>   when 5 or more fail.</span>
-<span id="cb1-279"><a href="#cb1-279" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**`na_pass=False` is the default.** Null values count as failures</span>
-<span id="cb1-280"><a href="#cb1-280" aria-hidden="true" tabindex="-1"></a>   unless you set <span class="in">`na_pass=True`</span>.</span>
-<span id="cb1-281"><a href="#cb1-281" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Database tables require Ibis.** Use <span class="in">`pb.connect_to_table()`</span> with a</span>
-<span id="cb1-282"><a href="#cb1-282" aria-hidden="true" tabindex="-1"></a>   connection string to get an Ibis table object.</span>
-<span id="cb1-283"><a href="#cb1-283" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>**File paths work directly.** Pass <span class="in">`"data.csv"`</span> or <span class="in">`"data.parquet"`</span></span>
-<span id="cb1-284"><a href="#cb1-284" aria-hidden="true" tabindex="-1"></a>   as <span class="in">`data=`</span> and Pointblank reads it automatically.</span>
-<span id="cb1-285"><a href="#cb1-285" aria-hidden="true" tabindex="-1"></a><span class="ss">7. </span>**Reports render as HTML.** In notebooks, just evaluate the Validate</span>
-<span id="cb1-286"><a href="#cb1-286" aria-hidden="true" tabindex="-1"></a>   object. In scripts, call <span class="in">`get_tabular_report()`</span> explicitly.</span></code></pre></div>
+<span id="cb1-271"><a href="#cb1-271" aria-hidden="true" tabindex="-1"></a><span class="fu">## Gotchas</span></span>
+<span id="cb1-272"><a href="#cb1-272" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-273"><a href="#cb1-273" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Call `.interrogate()` last.** Validation methods only define steps;</span>
+<span id="cb1-274"><a href="#cb1-274" aria-hidden="true" tabindex="-1"></a>   nothing executes until <span class="in">`interrogate()`</span> is called.</span>
+<span id="cb1-275"><a href="#cb1-275" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Column selectors are case-insensitive by default.** Pass</span>
+<span id="cb1-276"><a href="#cb1-276" aria-hidden="true" tabindex="-1"></a>   <span class="in">`case_sensitive=True`</span> to <span class="in">`starts_with()`</span>, <span class="in">`contains()`</span>, etc. if</span>
+<span id="cb1-277"><a href="#cb1-277" aria-hidden="true" tabindex="-1"></a>   needed.</span>
+<span id="cb1-278"><a href="#cb1-278" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Threshold fractions vs counts.** A threshold of <span class="in">`0.05`</span> is reached</span>
+<span id="cb1-279"><a href="#cb1-279" aria-hidden="true" tabindex="-1"></a>   when 5% or more of test units fail; a threshold of <span class="in">`5`</span> is reached</span>
+<span id="cb1-280"><a href="#cb1-280" aria-hidden="true" tabindex="-1"></a>   when 5 or more fail.</span>
+<span id="cb1-281"><a href="#cb1-281" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**`na_pass=False` is the default.** Null values count as failures</span>
+<span id="cb1-282"><a href="#cb1-282" aria-hidden="true" tabindex="-1"></a>   unless you set <span class="in">`na_pass=True`</span>.</span>
+<span id="cb1-283"><a href="#cb1-283" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Database tables require Ibis.** Use <span class="in">`pb.connect_to_table()`</span> with a</span>
+<span id="cb1-284"><a href="#cb1-284" aria-hidden="true" tabindex="-1"></a>   connection string to get an Ibis table object.</span>
+<span id="cb1-285"><a href="#cb1-285" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>**File paths work directly.** Pass <span class="in">`"data.csv"`</span> or <span class="in">`"data.parquet"`</span></span>
+<span id="cb1-286"><a href="#cb1-286" aria-hidden="true" tabindex="-1"></a>   as <span class="in">`data=`</span> and Pointblank reads it automatically.</span>
+<span id="cb1-287"><a href="#cb1-287" aria-hidden="true" tabindex="-1"></a><span class="ss">7. </span>**Reports render as HTML.** In notebooks, just evaluate the Validate</span>
+<span id="cb1-288"><a href="#cb1-288" aria-hidden="true" tabindex="-1"></a>   object. In scripts, call <span class="in">`get_tabular_report()`</span> explicitly.</span></code></pre></div>
 </pre>
 <h3 id="pointblank-references-column-selectors-md" class="gd-skills-file-heading anchored">references/column-selectors.md</h3>
 <pre class="gd-skills-raw"><div class="sourceCode" id="cb2"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># Column selectors reference</span></span>
@@ -1398,59 +1400,61 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb5-333"><a href="#cb5-333" aria-hidden="true" tabindex="-1"></a>To report on many saved validations at once, collect them with</span>
 <span id="cb5-334"><a href="#cb5-334" aria-hidden="true" tabindex="-1"></a><span class="in">`pb.MultiValidate.from_files("results/*.pkl")`</span> (or pass interrogated</span>
 <span id="cb5-335"><a href="#cb5-335" aria-hidden="true" tabindex="-1"></a>validations to <span class="in">`pb.MultiValidate()`</span>), then use <span class="in">`get_tabular_report()`</span>,</span>
-<span id="cb5-336"><a href="#cb5-336" aria-hidden="true" tabindex="-1"></a><span class="in">`get_dataframe()`</span>, <span class="in">`all_passed()`</span>, or <span class="in">`assert_passing()`</span> on the set.</span>
-<span id="cb5-337"><a href="#cb5-337" aria-hidden="true" tabindex="-1"></a>Only load pickles from trusted sources.</span>
-<span id="cb5-338"><a href="#cb5-338" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-339"><a href="#cb5-339" aria-hidden="true" tabindex="-1"></a><span class="fu">## Workflows</span></span>
+<span id="cb5-336"><a href="#cb5-336" aria-hidden="true" tabindex="-1"></a><span class="in">`get_dataframe()`</span>, <span class="in">`all_passed()`</span>, or <span class="in">`assert_passing()`</span> on the set. To follow</span>
+<span id="cb5-337"><a href="#cb5-337" aria-hidden="true" tabindex="-1"></a>each step across the runs, use <span class="in">`get_tabular_report(mode="wide")`</span> (or</span>
+<span id="cb5-338"><a href="#cb5-338" aria-hidden="true" tabindex="-1"></a><span class="in">`get_dataframe(shape="wide")`</span> for the same table as data).</span>
+<span id="cb5-339"><a href="#cb5-339" aria-hidden="true" tabindex="-1"></a>Only load pickles from trusted sources.</span>
 <span id="cb5-340"><a href="#cb5-340" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-341"><a href="#cb5-341" aria-hidden="true" tabindex="-1"></a><span class="fu">### Building a validation plan from scratch</span></span>
+<span id="cb5-341"><a href="#cb5-341" aria-hidden="true" tabindex="-1"></a><span class="fu">## Workflows</span></span>
 <span id="cb5-342"><a href="#cb5-342" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-343"><a href="#cb5-343" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Profile the data with <span class="in">`pb.DataScan(data=df)`</span> to understand</span>
-<span id="cb5-344"><a href="#cb5-344" aria-hidden="true" tabindex="-1"></a>   distributions, nulls, and types.</span>
-<span id="cb5-345"><a href="#cb5-345" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Start with structural checks (<span class="in">`col_exists`</span>, <span class="in">`col_schema_match`</span>).</span>
-<span id="cb5-346"><a href="#cb5-346" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Add completeness checks (<span class="in">`col_vals_not_null`</span>, <span class="in">`rows_complete`</span>).</span>
-<span id="cb5-347"><a href="#cb5-347" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Add value constraints based on domain knowledge.</span>
-<span id="cb5-348"><a href="#cb5-348" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>Set thresholds appropriate to the use case.</span>
-<span id="cb5-349"><a href="#cb5-349" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>Run <span class="in">`interrogate()`</span> and review the report.</span>
-<span id="cb5-350"><a href="#cb5-350" aria-hidden="true" tabindex="-1"></a><span class="ss">7. </span>Iterate: adjust thresholds, add missing checks, remove noisy ones.</span>
-<span id="cb5-351"><a href="#cb5-351" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-352"><a href="#cb5-352" aria-hidden="true" tabindex="-1"></a><span class="fu">### Adding checks to an existing plan</span></span>
+<span id="cb5-343"><a href="#cb5-343" aria-hidden="true" tabindex="-1"></a><span class="fu">### Building a validation plan from scratch</span></span>
+<span id="cb5-344"><a href="#cb5-344" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-345"><a href="#cb5-345" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Profile the data with <span class="in">`pb.DataScan(data=df)`</span> to understand</span>
+<span id="cb5-346"><a href="#cb5-346" aria-hidden="true" tabindex="-1"></a>   distributions, nulls, and types.</span>
+<span id="cb5-347"><a href="#cb5-347" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Start with structural checks (<span class="in">`col_exists`</span>, <span class="in">`col_schema_match`</span>).</span>
+<span id="cb5-348"><a href="#cb5-348" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Add completeness checks (<span class="in">`col_vals_not_null`</span>, <span class="in">`rows_complete`</span>).</span>
+<span id="cb5-349"><a href="#cb5-349" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Add value constraints based on domain knowledge.</span>
+<span id="cb5-350"><a href="#cb5-350" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>Set thresholds appropriate to the use case.</span>
+<span id="cb5-351"><a href="#cb5-351" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>Run <span class="in">`interrogate()`</span> and review the report.</span>
+<span id="cb5-352"><a href="#cb5-352" aria-hidden="true" tabindex="-1"></a><span class="ss">7. </span>Iterate: adjust thresholds, add missing checks, remove noisy ones.</span>
 <span id="cb5-353"><a href="#cb5-353" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-354"><a href="#cb5-354" aria-hidden="true" tabindex="-1"></a>Read the current validation code, identify uncovered columns or</span>
-<span id="cb5-355"><a href="#cb5-355" aria-hidden="true" tabindex="-1"></a>concerns, and add steps in the appropriate position (structural</span>
-<span id="cb5-356"><a href="#cb5-356" aria-hidden="true" tabindex="-1"></a>before semantic). Preserve the existing threshold/action</span>
-<span id="cb5-357"><a href="#cb5-357" aria-hidden="true" tabindex="-1"></a>configuration unless changing it is part of the task.</span>
-<span id="cb5-358"><a href="#cb5-358" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-359"><a href="#cb5-359" aria-hidden="true" tabindex="-1"></a><span class="fu">### Diagnosing validation failures</span></span>
+<span id="cb5-354"><a href="#cb5-354" aria-hidden="true" tabindex="-1"></a><span class="fu">### Adding checks to an existing plan</span></span>
+<span id="cb5-355"><a href="#cb5-355" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-356"><a href="#cb5-356" aria-hidden="true" tabindex="-1"></a>Read the current validation code, identify uncovered columns or</span>
+<span id="cb5-357"><a href="#cb5-357" aria-hidden="true" tabindex="-1"></a>concerns, and add steps in the appropriate position (structural</span>
+<span id="cb5-358"><a href="#cb5-358" aria-hidden="true" tabindex="-1"></a>before semantic). Preserve the existing threshold/action</span>
+<span id="cb5-359"><a href="#cb5-359" aria-hidden="true" tabindex="-1"></a>configuration unless changing it is part of the task.</span>
 <span id="cb5-360"><a href="#cb5-360" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-361"><a href="#cb5-361" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Run <span class="in">`interrogate()`</span> and check the report.</span>
-<span id="cb5-362"><a href="#cb5-362" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Use <span class="in">`get_data_extracts(i=N, frame=True)`</span> to see failing rows.</span>
-<span id="cb5-363"><a href="#cb5-363" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Use <span class="in">`get_step_report(i=N)`</span> for a detailed per-step view.</span>
-<span id="cb5-364"><a href="#cb5-364" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Determine whether the check or the data is wrong.</span>
-<span id="cb5-365"><a href="#cb5-365" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>Fix the check (adjust value/threshold) or flag the data issue.</span>
-<span id="cb5-366"><a href="#cb5-366" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-367"><a href="#cb5-367" aria-hidden="true" tabindex="-1"></a><span class="fu">## Gotchas</span></span>
+<span id="cb5-361"><a href="#cb5-361" aria-hidden="true" tabindex="-1"></a><span class="fu">### Diagnosing validation failures</span></span>
+<span id="cb5-362"><a href="#cb5-362" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-363"><a href="#cb5-363" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Run <span class="in">`interrogate()`</span> and check the report.</span>
+<span id="cb5-364"><a href="#cb5-364" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Use <span class="in">`get_data_extracts(i=N, frame=True)`</span> to see failing rows.</span>
+<span id="cb5-365"><a href="#cb5-365" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Use <span class="in">`get_step_report(i=N)`</span> for a detailed per-step view.</span>
+<span id="cb5-366"><a href="#cb5-366" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Determine whether the check or the data is wrong.</span>
+<span id="cb5-367"><a href="#cb5-367" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>Fix the check (adjust value/threshold) or flag the data issue.</span>
 <span id="cb5-368"><a href="#cb5-368" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-369"><a href="#cb5-369" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**`.interrogate()` must be called.** Steps are declarative until</span>
-<span id="cb5-370"><a href="#cb5-370" aria-hidden="true" tabindex="-1"></a>   executed.</span>
-<span id="cb5-371"><a href="#cb5-371" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**`na_pass` defaults to `False`.** Nulls fail value checks unless</span>
-<span id="cb5-372"><a href="#cb5-372" aria-hidden="true" tabindex="-1"></a>   you opt in.</span>
-<span id="cb5-373"><a href="#cb5-373" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Threshold `0.05` vs `5`.** Fractional = percentage, integer =</span>
-<span id="cb5-374"><a href="#cb5-374" aria-hidden="true" tabindex="-1"></a>   count.</span>
-<span id="cb5-375"><a href="#cb5-375" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**`col_vals_between` is closed by default.** Pass</span>
-<span id="cb5-376"><a href="#cb5-376" aria-hidden="true" tabindex="-1"></a>   <span class="in">`inclusive=(False, False)`</span> for an open interval.</span>
-<span id="cb5-377"><a href="#cb5-377" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**`conjointly` takes callables that return expressions.** Each</span>
-<span id="cb5-378"><a href="#cb5-378" aria-hidden="true" tabindex="-1"></a>   argument is like <span class="in">`lambda df: pl.col("a") &gt; 0`</span> (or</span>
-<span id="cb5-379"><a href="#cb5-379" aria-hidden="true" tabindex="-1"></a>   <span class="in">`lambda df: expr_col("a") &gt; 0`</span>), not a validation method call.</span>
-<span id="cb5-380"><a href="#cb5-380" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>**Aggregate methods compare one value per column**, not per row.</span>
-<span id="cb5-381"><a href="#cb5-381" aria-hidden="true" tabindex="-1"></a>   They produce a single pass/fail per column, and they take no <span class="in">`pre=`</span></span>
-<span id="cb5-382"><a href="#cb5-382" aria-hidden="true" tabindex="-1"></a>   or <span class="in">`segments=`</span>.</span>
-<span id="cb5-383"><a href="#cb5-383" aria-hidden="true" tabindex="-1"></a><span class="ss">7. </span>**`segments` splits the check into sub-groups.** Each segment is</span>
-<span id="cb5-384"><a href="#cb5-384" aria-hidden="true" tabindex="-1"></a>   reported separately in the validation report. <span class="in">`pb.seg_group()`</span> is</span>
-<span id="cb5-385"><a href="#cb5-385" aria-hidden="true" tabindex="-1"></a>   only valid inside a <span class="in">`(column, ...)`</span> tuple.</span>
-<span id="cb5-386"><a href="#cb5-386" aria-hidden="true" tabindex="-1"></a><span class="ss">8. </span>**Comparison methods can't check boolean columns.** Use</span>
-<span id="cb5-387"><a href="#cb5-387" aria-hidden="true" tabindex="-1"></a>   <span class="in">`col_vals_expr(expr=pl.col("flag"))`</span> (or <span class="in">`~pl.col("flag")`</span>) instead</span>
-<span id="cb5-388"><a href="#cb5-388" aria-hidden="true" tabindex="-1"></a>   of <span class="in">`col_vals_eq(columns="flag", value=True)`</span>.</span></code></pre></div>
+<span id="cb5-369"><a href="#cb5-369" aria-hidden="true" tabindex="-1"></a><span class="fu">## Gotchas</span></span>
+<span id="cb5-370"><a href="#cb5-370" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-371"><a href="#cb5-371" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**`.interrogate()` must be called.** Steps are declarative until</span>
+<span id="cb5-372"><a href="#cb5-372" aria-hidden="true" tabindex="-1"></a>   executed.</span>
+<span id="cb5-373"><a href="#cb5-373" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**`na_pass` defaults to `False`.** Nulls fail value checks unless</span>
+<span id="cb5-374"><a href="#cb5-374" aria-hidden="true" tabindex="-1"></a>   you opt in.</span>
+<span id="cb5-375"><a href="#cb5-375" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Threshold `0.05` vs `5`.** Fractional = percentage, integer =</span>
+<span id="cb5-376"><a href="#cb5-376" aria-hidden="true" tabindex="-1"></a>   count.</span>
+<span id="cb5-377"><a href="#cb5-377" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**`col_vals_between` is closed by default.** Pass</span>
+<span id="cb5-378"><a href="#cb5-378" aria-hidden="true" tabindex="-1"></a>   <span class="in">`inclusive=(False, False)`</span> for an open interval.</span>
+<span id="cb5-379"><a href="#cb5-379" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**`conjointly` takes callables that return expressions.** Each</span>
+<span id="cb5-380"><a href="#cb5-380" aria-hidden="true" tabindex="-1"></a>   argument is like <span class="in">`lambda df: pl.col("a") &gt; 0`</span> (or</span>
+<span id="cb5-381"><a href="#cb5-381" aria-hidden="true" tabindex="-1"></a>   <span class="in">`lambda df: expr_col("a") &gt; 0`</span>), not a validation method call.</span>
+<span id="cb5-382"><a href="#cb5-382" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>**Aggregate methods compare one value per column**, not per row.</span>
+<span id="cb5-383"><a href="#cb5-383" aria-hidden="true" tabindex="-1"></a>   They produce a single pass/fail per column, and they take no <span class="in">`pre=`</span></span>
+<span id="cb5-384"><a href="#cb5-384" aria-hidden="true" tabindex="-1"></a>   or <span class="in">`segments=`</span>.</span>
+<span id="cb5-385"><a href="#cb5-385" aria-hidden="true" tabindex="-1"></a><span class="ss">7. </span>**`segments` splits the check into sub-groups.** Each segment is</span>
+<span id="cb5-386"><a href="#cb5-386" aria-hidden="true" tabindex="-1"></a>   reported separately in the validation report. <span class="in">`pb.seg_group()`</span> is</span>
+<span id="cb5-387"><a href="#cb5-387" aria-hidden="true" tabindex="-1"></a>   only valid inside a <span class="in">`(column, ...)`</span> tuple.</span>
+<span id="cb5-388"><a href="#cb5-388" aria-hidden="true" tabindex="-1"></a><span class="ss">8. </span>**Comparison methods can't check boolean columns.** Use</span>
+<span id="cb5-389"><a href="#cb5-389" aria-hidden="true" tabindex="-1"></a>   <span class="in">`col_vals_expr(expr=pl.col("flag"))`</span> (or <span class="in">`~pl.col("flag")`</span>) instead</span>
+<span id="cb5-390"><a href="#cb5-390" aria-hidden="true" tabindex="-1"></a>   of <span class="in">`col_vals_eq(columns="flag", value=True)`</span>.</span></code></pre></div>
 </pre>
 <h3 id="write-validation-references-step-selection-guide-md" class="gd-skills-file-heading anchored">references/step-selection-guide.md</h3>
 <pre class="gd-skills-raw"><div class="sourceCode" id="cb6"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># Step selection guide</span></span>
