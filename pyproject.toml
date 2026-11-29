@@ -161,7 +161,7 @@ pb = "pointblank.cli:cli"
 
 [tool.pytest.ini_options]
 minversion = "6.0"
-addopts = "-ra --cov=pointblank"
+addopts = "-ra"
 testpaths = ["tests"]
 markers = [
     "otel: OpenTelemetry integration tests",
