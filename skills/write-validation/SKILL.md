@@ -333,7 +333,9 @@ restored = pb.read_file("daily_check.pb")
 To report on many saved validations at once, collect them with
 `pb.MultiValidate.from_files("results/*.pkl")` (or pass interrogated
 validations to `pb.MultiValidate()`), then use `get_tabular_report()`,
-`get_dataframe()`, `all_passed()`, or `assert_passing()` on the set.
+`get_dataframe()`, `all_passed()`, or `assert_passing()` on the set. To follow
+each step across the runs, use `get_tabular_report(mode="wide")` (or
+`get_dataframe(shape="wide")` for the same table as data).
 Only load pickles from trusted sources.
 
 ## Workflows
