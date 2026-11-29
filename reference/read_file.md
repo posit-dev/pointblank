@@ -4,7 +4,7 @@ Read a Validate object from disk that was previously saved with [write_file()](.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L810-L976)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L813-L980)
 
 ``` python
 read_file(filepath)
@@ -80,6 +80,9 @@ These are the 8 rows of `small_table` that failed at least one of the two steps.
 
 [write_file()](../reference/write_file.md#pointblank.write_file)  
 Save a validation object to disk for later retrieval with [read_file()](../reference/read_file.md#pointblank.read_file).
+
+[read_results()](../reference/read_results.md#pointblank.read_results)  
+Read a validation's results from a JSON file written with [write_results()](../reference/write_results.md#pointblank.write_results).
 
 [from_files()](../reference/MultiValidate.from_files.md#pointblank.MultiValidate.from_files)  
 Read several saved validations into one [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object.

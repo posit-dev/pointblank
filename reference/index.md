@@ -447,13 +447,19 @@ Get the 'critical' level status for each validation step.
 
 ## Multiple Validations
 
-Collect interrogated validations (e.g., from parallel jobs, or from files written by [write_file()](../reference/write_file.md#pointblank.write_file)) in a [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object, and get one report, one DataFrame of results, and one verdict for all of them.
+Write the results of each run to a JSON file with [write_results()](../reference/write_results.md#pointblank.write_results) (and read one back with [read_results()](../reference/read_results.md#pointblank.read_results)), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object, and get one report, one DataFrame of results, and one verdict for all of them.
+
+[write_results()](write_results.md#pointblank.write_results)  
+Write the results of an interrogated validation to a JSON file.
+
+[read_results()](read_results.md#pointblank.read_results)  
+Read the results of a validation from a file written by [write_results()](../reference/write_results.md#pointblank.write_results).
 
 [MultiValidate](MultiValidate.md#pointblank.MultiValidate)  
 Collect many interrogated validations and report on them together.
 
 [MultiValidate.from_files()](MultiValidate.from_files.md#pointblank.MultiValidate.from_files)  
-Collect validations saved with [write_file()](../reference/write_file.md#pointblank.write_file).
+Collect validations saved with [write_results()](../reference/write_results.md#pointblank.write_results) or [write_file()](../reference/write_file.md#pointblank.write_file).
 
 [MultiValidate.add()](MultiValidate.add.md#pointblank.MultiValidate.add)  
 Add more validations.

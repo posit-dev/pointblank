@@ -192,11 +192,13 @@
 - [Validate.critical](https://posit-dev.github.io/pointblank/reference/Validate.critical.html): Get the 'critical' level status for each validation step
 
 #### Multiple Validations
-> Collect interrogated validations (e.g., from parallel jobs, or from files written by `write_file()`) in a `MultiValidate` object, and get one report, one DataFrame of results, and one verdict for all of them.
+> Write the results of each run to a JSON file with `write_results()` (and read one back with `read_results()`), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a `MultiValidate` object, and get one report, one DataFrame of results, and one verdict for all of them.
 
 
+- [write_results](https://posit-dev.github.io/pointblank/reference/write_results.html): Write the results of an interrogated validation to a JSON file
+- [read_results](https://posit-dev.github.io/pointblank/reference/read_results.html): Read the results of a validation from a file written by `write_results()`
 - [MultiValidate](https://posit-dev.github.io/pointblank/reference/MultiValidate.html): Collect many interrogated validations and report on them together
-- [MultiValidate.from_files](https://posit-dev.github.io/pointblank/reference/MultiValidate.from_files.html): Collect validations saved with `write_file()`
+- [MultiValidate.from_files](https://posit-dev.github.io/pointblank/reference/MultiValidate.from_files.html): Collect validations saved with `write_results()` or `write_file()`
 - [MultiValidate.add](https://posit-dev.github.io/pointblank/reference/MultiValidate.add.html): Add more validations
 - [MultiValidate.get_tabular_report](https://posit-dev.github.io/pointblank/reference/MultiValidate.get_tabular_report.html): Get a report on all runs: each run's report on one page, or a table of steps by runs
 - [MultiValidate.get_dataframe](https://posit-dev.github.io/pointblank/reference/MultiValidate.get_dataframe.html): Get the results of every step of every run as a DataFrame

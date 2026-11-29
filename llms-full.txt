@@ -9,7 +9,7 @@ When performing data validation, use the `Validate` class to get the process sta
 
 
 
-Validate(data: IntoDataFrame, reference: IntoFrame | None = None, tbl_name: str | None = None, label: str | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, final_actions: FinalActions | None = None, brief: str | bool | None = None, lang: str | None = None, locale: str | None = None, owner: str | None = None, consumers: str | list[str] | None = None, version: str | None = None, _reference_source: str | None = ..., _saved_tbl_type: str | None = ..., col_names: list[str] | None = ..., col_types: list[str] | None = ..., time_start: datetime.datetime | None = ..., time_end: datetime.datetime | None = ..., validation_info: list[_ValidationInfo] = ...)
+Validate(data: IntoDataFrame, reference: IntoFrame | None = None, tbl_name: str | None = None, label: str | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, final_actions: FinalActions | None = None, brief: str | bool | None = None, lang: str | None = None, locale: str | None = None, owner: str | None = None, consumers: str | list[str] | None = None, version: str | None = None, _reference_source: str | None = ..., _saved_tbl_type: str | None = ..., _results_only: bool = ..., _results_file: dict[str, Any] | None = ..., col_names: list[str] | None = ..., col_types: list[str] | None = ..., time_start: datetime.datetime | None = ..., time_end: datetime.datetime | None = ..., validation_info: list[_ValidationInfo] = ...)
 
 Workflow for defining a set of validations on a table and interrogating for results.
 
@@ -30108,9 +30108,276 @@ threshold met.
 
 ## Multiple Validations
 
-Collect interrogated validations (e.g., from parallel jobs, or from files written by `write_file()`) in a `MultiValidate` object, and get one report, one DataFrame of results, and one verdict for all of them.
+Write the results of each run to a JSON file with `write_results()` (and read one back with `read_results()`), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a `MultiValidate` object, and get one report, one DataFrame of results, and one verdict for all of them.
 
 
+
+write_results(validation: Validate, filename: str, path: str | Path | None = None, metadata: dict[str, Any] | None = None, run_id: str | None = None) -> None
+
+Write the results of an interrogated validation to a JSON file.
+
+::: {.doc-text}
+
+A results file holds one run of a validation, as plain JSON: the metadata of the run (the table
+name, label, start and end times, owner, ...), any metadata you give in `metadata=`, and every
+step with its results. It's meant for keeping the results of many runs (e.g., a nightly job
+that writes a file per run), for reporting on them together with
+[`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`), and for reading them in
+other tools. Read a results file back with [`read_results()`](`pointblank.read_results`), which
+gives a validation with all the reports of the original.
+
+Unlike [`write_file()`](`pointblank.write_file`), which saves the validation object itself as a
+pickle, a results file holds no table and no data extracts, can be read by any version of
+Pointblank that supports its format version, and is safe to read from any source (reading it
+runs no code).
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[validation]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Validate]{.doc-parameter-annotation}</code>
+
+:   The interrogated `Validate` object to write.
+
+<code>[filename]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
+
+:   The name of the file to write. The `.json` extension is added if it's not in the name.
+
+<code>[path]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   An optional directory to write the file to (it's created if it doesn't exist). By default,
+    the file is written to the current working directory.
+
+<code>[metadata]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict[str, Any] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   An optional dictionary of metadata for the run, e.g., `{"job": "nightly", "commit": "a1b2c"}`.
+    It's written as is (its values can be any value a step can hold) and can be read back from
+    the file, but it isn't shown in the reports.
+
+<code>[run_id]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   An optional ID for the run. By default, a new random ID (a UUID) is used. A validation read
+    from a results file keeps the run ID and metadata of its file when it's written again,
+    unless new ones are given.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [None]{.doc-parameter-annotation}</code>
+
+:   This function doesn't return anything but writes the results file.
+:::
+
+## The Results File Format {.doc-the-results-file-format}
+
+A results file is a JSON object with these fields:
+
+- `format` (always `"pointblank-results"`) and `format_version` (an integer, now `1`): a newer
+  format version is used only for changes that older versions of Pointblank couldn't read, and
+  `read_results()` raises an error for a format version newer than the ones it supports
+- `run_id`, `pointblank_version` (the version that wrote the file), and `metadata`
+- the metadata of the validation: `tbl_name`, `tbl_type`, `label`, `time_start` and `time_end`
+  (ISO 8601 times), `lang`, `locale`, `owner`, `consumers`, `version`, `thresholds` (an object
+  with the `warning`, `error`, and `critical` levels), and `brief`
+- `steps`: an array with an object per step, which has the fields of the steps in
+  `get_json_report()` (`i`, `assertion_type`, `column`, `values`, `n_passed`, `warning`, ...),
+  the step key (`step_key`, which identifies the step across runs), and a few more fields that
+  the reports use (`missing`, `autobrief`, `expr_source`, `eval_error`, `failure_text`, and
+  `notes`)
+
+Values that JSON has no type for are written as an object with a `"$type"` field, which names
+the type of the value. These are kept as data:
+
+- `{"$type": "col", "name": ...}` for `col()` and `{"$type": "ref", "column": ...}` for `ref()`
+- `{"$type": "tuple", "items": [...]}`, `{"$type": "set", "items": [...]}`, and
+  `{"$type": "dict", "items": [[key, value], ...]}` for a dictionary with keys that aren't
+  strings
+- `{"$type": "datetime", "value": ...}` (and `"date"` and `"time"`) with an ISO 8601 value,
+  `{"$type": "timedelta", "seconds": ...}`, `{"$type": "decimal", "value": ...}`,
+  `{"$type": "path", "value": ...}`, and `{"$type": "float", "value": "nan"}` (or `"inf"` and
+  `"-inf"`)
+- `{"$type": "thresholds", ...}`, `{"$type": "schema", "columns": [[name, dtype], ...]}`, and
+  `{"$type": "seg_group", "segments": [...]}`
+
+Values that can't be kept as data are written as a description, with a `text` field (and for
+some, a `fields` object): `"callable"` for a function (its source code), `"expr"` for an
+expression (its printed form, and the columns it uses), `"table"` for a table (its type),
+`"column_selector"`, `"bytes"`, and `"object"` for any other value (its class and printed
+form). The comparison results of a `tbl_match()` or `tbl_reconcile()` step are written as in
+`get_json_report()`, without samples of the differing rows.
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False)
+```
+
+Let's interrogate a validation of the `small_table` dataset and write its results to a file,
+with some metadata about the run:
+
+```{python}
+import pointblank as pb
+import tempfile
+
+validation = (
+    pb.Validate(
+        data=pb.load_dataset("small_table"),
+        tbl_name="small_table",
+        label="Nightly check",
+        thresholds=(0.1, 0.25),
+    )
+    .col_vals_gt(columns="d", value=1000)
+    .col_vals_le(columns="c", value=pb.col("d"))
+    .col_vals_not_null(columns="c")
+    .interrogate()
+)
+
+results_dir = tempfile.mkdtemp()
+pb.write_results(validation, "nightly", path=results_dir, metadata={"job": "nightly"})
+```
+
+The file is plain JSON, so it can be read with any JSON reader. Here are a few of the fields of
+the run:
+
+```{python}
+import json
+import os
+
+with open(os.path.join(results_dir, "nightly.json")) as f:
+    record = json.load(f)
+
+{key: record[key] for key in ("format_version", "tbl_name", "label", "metadata")}
+```
+
+And here are a few of the fields of the second step:
+
+```{python}
+step = record["steps"][1]
+
+{key: step[key] for key in ("assertion_type", "column", "values", "n_failed", "warning")}
+```
+
+The `value=pb.col("d")` of the step is written as `{"$type": "col", "name": "d"}`, so that it
+can be read back as a column reference (and not as the string `"d"`). To get a validation with
+all the reports from the file, use `read_results()`.
+
+## See Also {.doc-see-also}
+
+[](`~read_results`) 
+
+:   Read a validation's results from a file written with `write_results()`.
+
+[](`~MultiValidate.from_files`) 
+
+:   Read several results files into one `MultiValidate` object.
+
+[](`~write_file`) 
+
+:   Save a whole validation object to disk, including its table if wanted.
+
+read_results(filepath: str | Path) -> Validate
+
+Read the results of a validation from a file written by `write_results()`.
+
+::: {.doc-text}
+
+This gives a `Validate` object with the results of the run in the file: its steps, their
+results, and the metadata of the run. All of the reports work on it, as on the original
+validation: the validation report (with `get_tabular_report()` or by printing the object),
+`get_json_report()`, `get_dataframe_report()`, the verdict methods (`all_passed()`,
+`assert_below_threshold()`, ...), the counts and fractions by step (`n_passed()`, ...), and
+`get_health_score()`. It can also be one of the validations in a `MultiValidate` object.
+
+A results file holds no table, no data extracts, and no validation plan that could be run, so
+the methods that need them (`interrogate()`, `get_data_extracts()`, `get_sundered_data()`,
+`get_row_flags()`, `get_step_report()`, `to_code()`, `to_yaml()`, and `add_steps()`) raise an
+error. The `pre=` functions, expressions, and other values that a results file keeps only as a
+description come back as objects that print as that description (e.g., the source code of a
+function), for the reports.
+
+Reading a results file runs no code, so it's safe to read one from any source.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[filepath]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path]{.doc-parameter-annotation}</code>
+
+:   The path of the results file. The `.json` extension is added if the path has no extension.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Validate]{.doc-parameter-annotation}</code>
+
+:   A validation with the results of the run in the file.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False)
+```
+
+Let's write the results of a validation to a file, and read them back:
+
+```{python}
+import pointblank as pb
+import os
+import tempfile
+
+validation = (
+    pb.Validate(
+        data=pb.load_dataset("small_table"),
+        tbl_name="small_table",
+        label="Nightly check",
+        thresholds=(0.1, 0.25),
+    )
+    .col_vals_gt(columns="d", value=1000)
+    .col_vals_le(columns="c", value=pb.col("d"))
+    .col_vals_not_null(columns="c")
+    .interrogate()
+)
+
+results_dir = tempfile.mkdtemp()
+pb.write_results(validation, "nightly", path=results_dir)
+
+restored = pb.read_results(os.path.join(results_dir, "nightly.json"))
+
+restored
+```
+
+The report is the same as the report of the original validation, except that there are no data
+extracts to download (the `EXT` column has a dash for every step). The verdict methods work as
+on the original, too:
+
+```{python}
+restored.all_passed(), restored.n_failed(i=1, scalar=True)
+```
+
+The first step has 6 failing test units, so not all of the steps passed.
+
+## See Also {.doc-see-also}
+
+[](`~write_results`) 
+
+:   Write the results of an interrogated validation to a JSON file.
+
+[](`~MultiValidate.from_files`) 
+
+:   Read several results files into one `MultiValidate` object.
+
+[](`~read_file`) 
+
+:   Load a whole validation object saved with `write_file()`.
 
 MultiValidate(*validations: Validate | PipelineResult, order: Literal['time', 'given'] = 'time')
 
@@ -30229,20 +30496,23 @@ results.
 
 from_files(cls, files: str | Path | list[str | Path] | tuple[str | Path, ...], order: Literal['time', 'given'] = 'time') -> MultiValidate
 
-Collect validations saved with `write_file()`.
+Collect validations saved with `write_results()` or `write_file()`.
 
 ::: {.doc-text}
 
-The `from_files()` method reads validations saved with
-[`write_file()`](`pointblank.write_file`) (with [`read_file()`](`pointblank.read_file`))
+The `from_files()` method reads the results files written by
+[`write_results()`](`pointblank.write_results`) (with
+[`read_results()`](`pointblank.read_results`)) and the validations saved with
+[`write_file()`](`pointblank.write_file`) (with [`read_file()`](`pointblank.read_file`)),
 and collects them in a `MultiValidate` object. This is how the results of jobs that ran
 separately, perhaps on other machines, can be put in one report. The validations don't need
 to have been saved with their tables (`keep_tbl=True`), since the reports and the roll-up
 methods only use the results.
 
 :::{.callout-warning}
-The files are Python pickles, and reading one can run code that's in it. Only read files
-that you trust, such as those written by your own jobs.
+The files of `write_file()` (`.pkl` files) are Python pickles, and reading one can run code
+that's in it. Only read them if you trust them, such as those written by your own jobs.
+Results files (`.json` files) are safe to read from any source.
 :::
 :::
 
@@ -30251,9 +30521,10 @@ that you trust, such as those written by your own jobs.
 ::: {.doc-definition-items}
 <code>[files]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path | list[str | Path] | tuple[str | Path, ...]]{.doc-parameter-annotation}</code>
 
-:   The files to read. This can be a path to a file, a directory (all of its `.pkl` files
-    are read), a glob pattern (e.g., `"results/*.pkl"`), or a list of paths to files. As
-    in `read_file()`, a path without an extension gets `.pkl`.
+:   The files to read. This can be a path to a file, a directory (all of its `.json` and
+    `.pkl` files are read), a glob pattern (e.g., `"results/*.json"`), or a list of paths
+    to files. A `.json` file is read as a results file and any other file as a file of
+    `write_file()` (as in `read_file()`, a path without an extension gets `.pkl`).
 
 <code>[order]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal[[&quot;time&quot;]{.st}, [&quot;given&quot;]{.st}]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;time&quot;]{.st}]{.doc-parameter-default}</code>
 
@@ -30287,8 +30558,8 @@ import pointblank as pb
 pb.config(report_incl_footer_timings=False, preview_incl_header=False)
 ```
 
-Let's say that two jobs each validated a table and saved the interrogated validation to the
-`results` directory with `write_file()`.
+Let's say that two jobs each validated a table and wrote the results to the `results`
+directory with `write_results()`.
 
 ```{python}
 import pointblank as pb
@@ -30303,14 +30574,14 @@ for tbl_name in ["small_table", "game_revenue"]:
         .row_count_match(count=2000)
         .interrogate()
     )
-    pb.write_file(validation, filename=tbl_name, path=results, quiet=True)
+    pb.write_results(validation, filename=tbl_name, path=results)
 ```
 
-A later step of the process collects the saved validations with a glob pattern (or just
-the directory) and checks the whole set:
+A later step of the process collects the results with a glob pattern (or just the
+directory) and checks the whole set:
 
 ```{python}
-multi = pb.MultiValidate.from_files(str(results / "*.pkl"))
+multi = pb.MultiValidate.from_files(str(results / "*.json"))
 
 len(multi), multi.all_passed()
 ```
@@ -40343,6 +40614,10 @@ again and they will be automatically restored.
 
 :   Load a validation object saved with `write_file()`.
 
+[](`~write_results`) 
+
+:   Write the results of a validation to a JSON file, without the table.
+
 [](`~MultiValidate.from_files`) 
 
 :   Read several saved validations into one `MultiValidate` object.
@@ -40434,6 +40709,10 @@ like `get_sundered_data()`, wouldn't be available after loading.
 [](`~write_file`) 
 
 :   Save a validation object to disk for later retrieval with `read_file()`.
+
+[](`~read_results`) 
+
+:   Read a validation's results from a JSON file written with `write_results()`.
 
 [](`~MultiValidate.from_files`) 
 

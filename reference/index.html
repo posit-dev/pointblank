@@ -1085,6 +1085,18 @@ ul.task-list li input[type="checkbox"] {
       <ul id="quarto-sidebar-section-11" aria-labelledby="quarto-sidebar-section-11-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/write_results.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">write_results</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/read_results.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">read_results</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/MultiValidate.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MultiValidate</span></a>
   </div>
@@ -2735,16 +2747,24 @@ ul.task-list li input[type="checkbox"] {
 <section id="multiple-validations" class="level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="multiple-validations">Multiple Validations</h2>
 <div class="doc-description">
-<p>Collect interrogated validations (e.g., from parallel jobs, or from files written by <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link gdls-code">write_file()</a>) in a <a href="../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object, and get one report, one DataFrame of results, and one verdict for all of them.</p>
+<p>Write the results of each run to a JSON file with <a href="../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a> (and read one back with <a href="../reference/read_results.html#pointblank.read_results" class="gdls-link gdls-code">read_results()</a>), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a <a href="../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object, and get one report, one DataFrame of results, and one verdict for all of them.</p>
 </div>
 <dl>
+<dt><a href="../reference/write_results.html#pointblank.write_results" class="doc-function doc-label doc-label-function">write_results()</a></dt>
+<dd>
+<p>Write the results of an interrogated validation to a JSON file.</p>
+</dd>
+<dt><a href="../reference/read_results.html#pointblank.read_results" class="doc-function doc-label doc-label-function">read_results()</a></dt>
+<dd>
+<p>Read the results of a validation from a file written by <a href="../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a>.</p>
+</dd>
 <dt><a href="../reference/MultiValidate.html#pointblank.MultiValidate" class="doc-class doc-label doc-label-class">MultiValidate</a></dt>
 <dd>
 <p>Collect many interrogated validations and report on them together.</p>
 </dd>
 <dt><a href="../reference/MultiValidate.from_files.html#pointblank.MultiValidate.from_files" class="doc-function doc-label doc-label-method">MultiValidate.from_files()</a></dt>
 <dd>
-<p>Collect validations saved with <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link gdls-code">write_file()</a>.</p>
+<p>Collect validations saved with <a href="../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a> or <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link gdls-code">write_file()</a>.</p>
 </dd>
 <dt><a href="../reference/MultiValidate.add.html#pointblank.MultiValidate.add" class="doc-function doc-label doc-label-method">MultiValidate.add()</a></dt>
 <dd>

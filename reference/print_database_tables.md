@@ -4,7 +4,7 @@ List all tables in a database from a connection string.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L5823-L5876)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L6095-L6148)
 
 ``` python
 print_database_tables(connection_string)

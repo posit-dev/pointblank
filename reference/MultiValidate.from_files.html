@@ -8,7 +8,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="Collect validations saved with write_file().">
+<meta name="description" content="Collect validations saved with write_results() or write_file().">
 
 <title>MultiValidate.from_files() | Pointblank</title>
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "MultiValidate.from_files - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/MultiValidate.from_files.html"}]</script>
@@ -142,10 +142,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 <meta property="og:title" content="MultiValidate.from_files() | Pointblank">
-<meta property="og:description" content="Collect validations saved with write_file().">
+<meta property="og:description" content="Collect validations saved with write_results() or write_file().">
 <meta property="og:site_name" content="Pointblank">
 <meta name="twitter:title" content="MultiValidate.from_files() | Pointblank">
-<meta name="twitter:description" content="Collect validations saved with write_file().">
+<meta name="twitter:description" content="Collect validations saved with write_results() or write_file().">
 <meta name="twitter:card" content="summary">
 </head>
 
@@ -1118,6 +1118,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text" id="quarto-sidebar-section-11-label">Multiple Validations</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
       </div>
       <ul id="quarto-sidebar-section-11" aria-labelledby="quarto-sidebar-section-11-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/write_results.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">write_results</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/read_results.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">read_results</span></a>
+  </div>
+</li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../reference/MultiValidate.html" class="sidebar-item-text sidebar-link">
@@ -2125,11 +2137,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 </div>
 <div class="doc-subject">
-<p>Collect validations saved with <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link gdls-code">write_file()</a>.</p>
+<p>Collect validations saved with <a href="../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a> or <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link gdls-code">write_file()</a>.</p>
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L209-L305" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L210-L316" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">MultiValidate</span><span class="op">.</span><span class="fu">from_files</span>(</span>
@@ -2138,7 +2150,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The <a href="../reference/MultiValidate.from_files.html#pointblank.MultiValidate.from_files" class="gdls-link gdls-code">from_files()</a> method reads validations saved with <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link"><code>write_file()</code></a> (with <a href="../reference/read_file.html#pointblank.read_file" class="gdls-link"><code>read_file()</code></a>) and collects them in a <a href="../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object. This is how the results of jobs that ran separately, perhaps on other machines, can be put in one report. The validations don’t need to have been saved with their tables (<code>keep_tbl=True</code>), since the reports and the roll-up methods only use the results.</p>
+<p>The <a href="../reference/MultiValidate.from_files.html#pointblank.MultiValidate.from_files" class="gdls-link gdls-code">from_files()</a> method reads the results files written by <a href="../reference/write_results.html#pointblank.write_results" class="gdls-link"><code>write_results()</code></a> (with <a href="../reference/read_results.html#pointblank.read_results" class="gdls-link"><code>read_results()</code></a>) and the validations saved with <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link"><code>write_file()</code></a> (with <a href="../reference/read_file.html#pointblank.read_file" class="gdls-link"><code>read_file()</code></a>), and collects them in a <a href="../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object. This is how the results of jobs that ran separately, perhaps on other machines, can be put in one report. The validations don’t need to have been saved with their tables (<code>keep_tbl=True</code>), since the reports and the roll-up methods only use the results.</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -2149,7 +2161,7 @@ Warning
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>The files are Python pickles, and reading one can run code that’s in it. Only read files that you trust, such as those written by your own jobs.</p>
+<p>The files of <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link gdls-code">write_file()</a> (<code>.pkl</code> files) are Python pickles, and reading one can run code that’s in it. Only read them if you trust them, such as those written by your own jobs. Results files (<code>.json</code> files) are safe to read from any source.</p>
 </div>
 </div>
 </div>
@@ -2159,7 +2171,7 @@ Warning
 <dl>
 <dt><code><span class="doc-parameter-name">files</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | Path | list[str | Path] | tuple[str | Path, …]</span></code></dt>
 <dd>
-<p>The files to read. This can be a path to a file, a directory (all of its <code>.pkl</code> files are read), a glob pattern (e.g., <code>"results/*.pkl"</code>), or a list of paths to files. As in <a href="../reference/read_file.html#pointblank.read_file" class="gdls-link gdls-code">read_file()</a>, a path without an extension gets <code>.pkl</code>.</p>
+<p>The files to read. This can be a path to a file, a directory (all of its <code>.json</code> and <code>.pkl</code> files are read), a glob pattern (e.g., <code>"results/*.json"</code>), or a list of paths to files. A <code>.json</code> file is read as a results file and any other file as a file of <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link gdls-code">write_file()</a> (as in <a href="../reference/read_file.html#pointblank.read_file" class="gdls-link gdls-code">read_file()</a>, a path without an extension gets <code>.pkl</code>).</p>
 </dd>
 <dt><code><span class="doc-parameter-name">order</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"time"</span>, <span class="st">"given"</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"time"</span></span></code></dt>
 <dd>
@@ -2192,8 +2204,8 @@ If a directory or a pattern matches no files.
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<p>Let’s say that two jobs each validated a table and saved the interrogated validation to the <code>results</code> directory with <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link gdls-code">write_file()</a>.</p>
-<div id="59fdd6e4" class="cell" data-execution_count="2">
+<p>Let’s say that two jobs each validated a table and wrote the results to the <code>results</code> directory with <a href="../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a>.</p>
+<div id="e1f7226b" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
@@ -2206,11 +2218,11 @@ If a directory or a pattern matches no files.
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>        .row_count_match(count<span class="op">=</span><span class="dv">2000</span>)</span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>        .interrogate()</span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    pb.write_file(validation, filename<span class="op">=</span>tbl_name, path<span class="op">=</span>results, quiet<span class="op">=</span><span class="va">True</span>)</span></code></pre></div>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    pb.write_results(validation, filename<span class="op">=</span>tbl_name, path<span class="op">=</span>results)</span></code></pre></div>
 </div>
-<p>A later step of the process collects the saved validations with a glob pattern (or just the directory) and checks the whole set:</p>
-<div id="65bd83be" class="cell" data-execution_count="3">
-<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>multi <span class="op">=</span> pb.MultiValidate.from_files(<span class="bu">str</span>(results <span class="op">/</span> <span class="st">"*.pkl"</span>))</span>
+<p>A later step of the process collects the results with a glob pattern (or just the directory) and checks the whole set:</p>
+<div id="3b48fe7a" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>multi <span class="op">=</span> pb.MultiValidate.from_files(<span class="bu">str</span>(results <span class="op">/</span> <span class="st">"*.json"</span>))</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="bu">len</span>(multi), multi.all_passed()</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="3">

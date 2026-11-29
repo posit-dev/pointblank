@@ -4,7 +4,7 @@ Get the results of every step of every run as a DataFrame.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1072-L1291)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1083-L1302)
 
 ``` python
 MultiValidate.get_dataframe(

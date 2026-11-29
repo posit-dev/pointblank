@@ -1120,6 +1120,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-11" aria-labelledby="quarto-sidebar-section-11-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/write_results.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">write_results</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/read_results.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">read_results</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/MultiValidate.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MultiValidate</span></a>
   </div>
@@ -2134,7 +2146,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Here, a reporting table stores the readings rounded to one decimal place.</p>
-<div id="1f3a3532" class="cell" data-execution_count="2">
+<div id="b1290dc5" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2147,7 +2159,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p>An exact comparison finds every row changed. Allowing for the rounding with <code>tolerance=</code> makes the tables match:</p>
-<div id="f62ebdd3" class="cell" data-execution_count="3">
+<div id="ee222832" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>comparison <span class="op">=</span> pb.compare(raw, rounded, keys<span class="op">=</span><span class="st">"station"</span>, tolerance<span class="op">=</span>{<span class="st">"temp"</span>: <span class="fl">0.05</span>})</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>comparison.identical</span></code></pre></div>
@@ -2156,7 +2168,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p>Since a comparison has the same truth value, it can be used directly in a condition:</p>
-<div id="2b98a494" class="cell" data-execution_count="4">
+<div id="698d5854" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> comparison:</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"The rounded table matches the raw readings."</span>)</span></code></pre></div>
 <div class="cell-output cell-output-stdout">
