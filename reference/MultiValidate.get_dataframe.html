@@ -2131,7 +2131,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L696-L809" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L698-L862" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">MultiValidate</span><span class="op">.</span><span class="fu">get_dataframe</span>(<span class="va">tbl_type</span><span class="op">=</span><span class="st">"polars"</span>)</span></code></pre></div>
@@ -2143,8 +2143,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><code>tbl_name</code>: the name of the run’s table (<code>tbl_name=</code> of <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a>)</li>
 <li><code>label</code>: the label of the run’s validation</li>
 <li><code>time_end</code>: when the run’s interrogation ended (in UTC)</li>
+<li><code>step_key</code>: a key that identifies the step across runs</li>
 </ul>
 <p>The other columns are those of <a href="../reference/Validate.get_dataframe_report.html#pointblank.Validate.get_dataframe_report" class="gdls-link gdls-code">get_dataframe_report()</a>, from <code>active</code> and <code>step_number</code> to <code>segmented</code>. This table is the place to start for a dashboard, a log of results, or an analysis of how the results change between runs.</p>
+<p>The step key is the same for steps that check the same thing in different runs, even if they have different step numbers (because steps were added or removed between the runs), so it’s what to group by to follow a step over the runs. It’s a hash of the step’s method, columns, values, <code>na_pass=</code>, <code>pre=</code> function (by its source code), and segment. Other arguments, like the thresholds and the brief, don’t change it, so they can be edited without breaking the history of the step. A step with a column selector or <code>segments=</code> is checked as a step for each column and segment, and each of those has its own key.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -2171,7 +2173,7 @@ A table with a row for each step of each run.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Here are two runs of a validation with one step:</p>
-<div id="97f5498a" class="cell" data-execution_count="1">
+<div id="b92c52e5" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2197,6 +2199,38 @@ A table with a row for each step of each run.
 </div>
 </div>
 <p>Since it’s a regular DataFrame, it can be filtered and summarized like any other. For example, <code>results.filter(~pl.col("all_units_passed"))</code> gives just the steps that had failing test units, with the run each one is in.</p>
+<p>Now suppose that a step was added at the start of the validation before the second run, so the <code>col_vals_gt()</code> step is step 1 in the first run and step 2 in the second:</p>
+<div id="e18fd723" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>first <span class="op">=</span> (</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>pl.DataFrame({<span class="st">"a"</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>]}))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_gt(columns<span class="op">=</span><span class="st">"a"</span>, value<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>second <span class="op">=</span> (</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>pl.DataFrame({<span class="st">"a"</span>: [<span class="dv">4</span>, <span class="op">-</span><span class="dv">5</span>, <span class="dv">6</span>]}))</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    .col_vals_not_null(columns<span class="op">=</span><span class="st">"a"</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    .col_vals_gt(columns<span class="op">=</span><span class="st">"a"</span>, value<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>results <span class="op">=</span> pb.MultiValidate(first, second).get_dataframe()</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>(</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    results.group_by(<span class="st">"step_key"</span>, maintain_order<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    .agg(pl.col(<span class="st">"step_number"</span>), pl.col(<span class="st">"failed_n"</span>))</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (2, 3)</small><table class="dataframe table table-sm table-striped small"><thead><tr><th>step_key</th><th>step_number</th><th>failed_n</th></tr><tr><td>str</td><td>list[i64]</td><td>list[i64]</td></tr></thead><tbody><tr><td>"36bcfc01f83f389f9c398cf9d474e3…</td><td>[1, 2]</td><td>[0, 1]</td></tr><tr><td>"f3bf025f5995b4b1dff2974d23aaa0…</td><td>[1]</td><td>[0]</td></tr></tbody></table></div>
+</div>
+</div>
+<p>Grouping by <code>step_key</code> puts the <code>col_vals_gt()</code> steps of both runs together (with step numbers <code>1</code> and <code>2</code>), and the new <code>col_vals_not_null()</code> step, which only the second run has, in a group of its own.</p>
 
 
 </section>

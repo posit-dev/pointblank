@@ -125,7 +125,7 @@ validation = (
 validation
 ```
 
-    Data quality issue found (2026-11-28 19:58:43.177490).
+    Data quality issue found (2026-11-29 00:31:42.975949).
 
 [TABLE]
 

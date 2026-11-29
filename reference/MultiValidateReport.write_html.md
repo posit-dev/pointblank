@@ -4,7 +4,7 @@ Write the reports to an HTML file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1147-L1162)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1200-L1215)
 
 ``` python
 MultiValidateReport.write_html(path)

@@ -4,7 +4,7 @@ Collect validations saved with [write_file()](../reference/write_file.md#pointbl
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L188-L284)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L189-L285)
 
 ``` python
 MultiValidate.from_files(

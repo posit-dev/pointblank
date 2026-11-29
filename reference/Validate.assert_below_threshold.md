@@ -4,7 +4,7 @@ Raise an `AssertionError` if validation steps exceed a specified threshold level
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21412-L21575)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21428-L21591)
 
 ``` python
 Validate.assert_below_threshold(

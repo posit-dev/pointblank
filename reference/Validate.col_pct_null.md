@@ -4,7 +4,7 @@ Validate whether a column has a specific percentage of Null values.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L12789-L13098)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L12800-L13109)
 
 ``` python
 Validate.col_pct_null(

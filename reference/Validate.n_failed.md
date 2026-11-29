@@ -4,7 +4,7 @@ Provides a dictionary of the number of test units that failed for each validatio
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21918-L21999)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21934-L22015)
 
 ``` python
 Validate.n_failed(
