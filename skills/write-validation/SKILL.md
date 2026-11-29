@@ -341,7 +341,8 @@ To report on many runs at once, collect them with
 `pb.MultiValidate.from_files("results/*.json")` (`.pkl` files of
 `write_file()` work too, or pass interrogated validations to
 `pb.MultiValidate()`), then use `get_tabular_report()`,
-`get_dataframe()`, `all_passed()`, or `assert_passing()` on the set. To follow
+`get_dataframe()`, `all_passed()`, or `assert_passing()` on the set
+(`multi.filter(tbl_name=, label=, metadata=)` keeps the matching runs). To follow
 each step across the runs, use `get_tabular_report(mode="wide")` (or
 `get_dataframe(shape="wide")` for the same table as data). For a status
 table of runs with the most severe first, use
@@ -349,7 +350,8 @@ table of runs with the most severe first, use
 per table (its latest run). From the terminal, `pb report results/
 --by tbl_name --fail-on error` prints the same summary and exits with an
 error when the latest run of a table reached the level (`pb report` only
-reads results files, not pickles).
+reads results files, not pickles), and `pb run checks.yaml --write-results
+results/` writes a results file for each validation it runs.
 Only load pickles from trusted sources (results files are safe to read).
 
 ## Workflows

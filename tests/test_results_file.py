@@ -555,3 +555,42 @@ def test_from_files_keeps_the_step_keys_of_results_files(small_table, tmp_path):
     multi = pb.MultiValidate.from_files(tmp_path / "run.json")
 
     assert multi._runs[0].validation_info[0].sha1 == "an-older-key"
+
+
+def test_measures_are_kept(small_table, tmp_path):
+    validation = (
+        Validate(data=small_table, tbl_name="small_table")
+        .row_count_match(count=13)
+        .col_sum_gt(columns="d", value=0)
+        .col_pct_null(columns="c", p=0.1)
+        .col_vals_gt(columns="d", value=0)
+        .interrogate()
+    )
+    pb.write_results(validation, "run", path=tmp_path)
+
+    steps = json.loads((tmp_path / "run.json").read_text())["steps"]
+    original = validation.validation_info
+    assert [step["measure"] for step in steps] == [step.measure for step in original]
+    assert [step["measure_key"] for step in steps] == [step.measure_key for step in original]
+    assert steps[0]["measure"] == 13 and steps[3]["measure"] is None
+    assert steps[3]["measure_key"] is None
+
+    restored = pb.read_results(tmp_path / "run.json").validation_info
+    assert [(step.measure, step.measure_key) for step in restored] == [
+        (step.measure, step.measure_key) for step in original
+    ]
+
+
+def test_files_without_measures_can_be_read(small_table, tmp_path):
+    # A file written before measures were recorded has neither field, and its runs keep none
+    # (the steps of a results file can't be computed again)
+    validation = Validate(data=small_table).row_count_match(count=13).interrogate()
+    pb.write_results(validation, "run", path=tmp_path)
+    record = json.loads((tmp_path / "run.json").read_text())
+    for step in record["steps"]:
+        del step["measure"], step["measure_key"]
+    (tmp_path / "run.json").write_text(json.dumps(record))
+
+    step = pb.MultiValidate.from_files(tmp_path / "run.json")[0].validation_info[0]
+    assert step.measure is None and step.measure_key is None
+    assert step.sha1 == validation.validation_info[0].sha1

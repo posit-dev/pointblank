@@ -217,6 +217,17 @@ does the same with no Python code at all (see
 [Reporting on Many Runs](../09-the-pointblank-cli/03-cli-reporting-on-many-runs.qmd)), which makes
 it a good last step for a scheduled job or a CI workflow.
 
+A directory of results files often holds more runs than one report needs.
+[`filter()`](`pointblank.MultiValidate.filter`) keeps the runs with a table name, a label, or
+metadata (given with `write_results(metadata=)`), and gives a new `MultiValidate` object with them:
+
+```{python}
+collected.filter(tbl_name="orders").get_tabular_report(mode="wide", title="Orders")
+```
+
+With `metadata={"env": "prod"}`, for instance, only the runs written with that metadata are kept,
+so that the runs of a test environment stay out of a report on production.
+
 :::{.callout-note}
 `from_files()` also reads the `.pkl` files of [`write_file()`](`pointblank.write_file`). Those are
 Python pickles, and reading one can run code that's in it, so only read pickles you trust. Results

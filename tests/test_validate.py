@@ -884,6 +884,8 @@ def test_validation_plan_and_interrogation(request, tbl_fixture) -> None:
         "time_processed",
         "proc_duration_s",
         "notes",
+        "measure",
+        "measure_key",
     ]
 
     # Check the attributes of the `validation_info` object
@@ -978,6 +980,8 @@ def test_validation_plan_and_interrogation(request, tbl_fixture) -> None:
         "time_processed",
         "proc_duration_s",
         "notes",
+        "measure",
+        "measure_key",
     ]
 
     # Check the attributes of the `validation_info` object

@@ -19,7 +19,13 @@ from great_tables import GT, from_column, google_font, html, loc, style
 from great_tables.gt import _get_column_of_values
 
 from pointblank._constants import RTL_LANGUAGES, SEVERITY_LEVEL_COLORS
-from pointblank._step_keys import _is_current_step_key, _step_key
+from pointblank._step_keys import (
+    _is_current_measure_key,
+    _is_current_step_key,
+    _measure_key,
+    _step_key,
+    _step_measure,
+)
 from pointblank._utils import _check_any_df_lib, _select_df_lib
 from pointblank._utils_html import _create_table_type_html, _fmt_raw_html
 from pointblank.pipeline import PipelineResult
@@ -207,7 +213,7 @@ class MultiValidate:
         if order not in ("time", "given"):
             raise ValueError(f'`order=` must be "time" or "given", not {order!r}.')
 
-        self.order = order
+        self.order: Literal["time", "given"] = order
         self._runs: list[Validate] = []
         self.add(*validations)
 
@@ -386,6 +392,98 @@ class MultiValidate:
             self._runs.sort(key=_run_time)
 
         return self
+
+    def filter(
+        self,
+        tbl_name: str | list[str] | None = None,
+        label: str | list[str] | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> MultiValidate:
+        """
+        Keep the runs that match.
+
+        The `filter()` method gives a new `MultiValidate` object with the runs whose table name,
+        label, and metadata match all of the given conditions. This is useful for reporting on a
+        part of the runs collected from a directory of results files, such as the runs of one
+        table, or those of the production environment only.
+
+        Parameters
+        ----------
+        tbl_name
+            The table name of the runs to keep, or a list of table names (a run is kept if it has
+            any of them).
+        label
+            The label of the runs to keep, or a list of labels.
+        metadata
+            A dictionary of metadata that the runs to keep must have: each of its keys must be in
+            the metadata of the run (given with `write_results(metadata=)`), with the same value.
+            A validation that wasn't read from a results file has no metadata, so it's only kept
+            without `metadata=`.
+
+        Returns
+        -------
+        MultiValidate
+            A new `MultiValidate` object with the runs that match, in the same order and with the
+            same `order=` setting. The runs aren't copied, and the original object is unchanged.
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        Let's say that a job validates the `small_table` dataset in two environments and writes
+        the results with the environment in the metadata.
+
+        ```{python}
+        import pointblank as pb
+        import tempfile
+
+        results = tempfile.mkdtemp()
+
+        for k, env in enumerate(["dev", "prod", "prod"], start=1):
+            validation = (
+                pb.Validate(data=pb.load_dataset(dataset="small_table"), tbl_name="small_table")
+                .col_vals_gt(columns="d", value=100)
+                .interrogate()
+            )
+            pb.write_results(validation, f"run_{k}", path=results, metadata={"env": env})
+
+        multi = pb.MultiValidate.from_files(results)
+
+        len(multi), len(multi.filter(metadata={"env": "prod"}))
+        ```
+
+        Of the three runs, two were in the production environment. The filtered object has all
+        the reports and roll-up methods of any `MultiValidate` object, so
+        `multi.filter(metadata={"env": "prod"}).all_passed()` checks the production runs only.
+        """
+        tbl_names = [tbl_name] if isinstance(tbl_name, str) else tbl_name
+        labels = [label] if isinstance(label, str) else label
+        if metadata is not None and not isinstance(metadata, dict):
+            raise TypeError(f"`metadata=` must be a dictionary, not a {type(metadata).__name__}.")
+
+        def matches(validation: Validate) -> bool:
+            if tbl_names is not None and validation.tbl_name not in tbl_names:
+                return False
+            if labels is not None and validation.label not in labels:
+                return False
+            if metadata:
+                run_metadata = (getattr(validation, "_results_file", None) or {}).get(
+                    "metadata"
+                ) or {}
+                return all(
+                    key in run_metadata and run_metadata[key] == value
+                    for key, value in metadata.items()
+                )
+            return True
+
+        return MultiValidate(
+            *[validation for validation in self._runs if matches(validation)], order=self.order
+        )
 
     def __len__(self) -> int:
         return len(self._runs)
@@ -2037,13 +2135,18 @@ class MultiValidateReport:
 def _update_step_keys(validation: Validate) -> None:
     # A validation interrogated by an earlier version of Pointblank (e.g., read from a file) may
     # have no step keys, or keys computed in another way, so they're computed again: the keys of
-    # all runs must be computed the same way to match the steps. A validation read from a results
-    # file keeps the keys of the file, since its steps can't be computed again exactly
+    # all runs must be computed the same way to match the steps (and the same goes for the keys and
+    # values of the measures, which earlier versions didn't record). A validation read from a
+    # results file keeps the keys of the file, since its steps can't be computed again exactly
     if getattr(validation, "_results_only", False):
         return
     for step in validation.validation_info:
         if not _is_current_step_key(step.sha1):
             step.sha1 = _step_key(step)
+        if not _is_current_measure_key(step.measure_key):
+            step.measure_key = _measure_key(step)
+        if step.measure is None:
+            step.measure = _step_measure(step)
 
 
 def _run_time(validation: Validate) -> datetime.datetime:
