@@ -1816,6 +1816,26 @@ def test_aggregate_that_cant_be_computed_is_eval_error(
     assert "couldn't be evaluated" in v.get_step_report(1)
 
 
+@pytest.mark.parametrize("backend", ["polars", "duckdb"])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+def test_sd_of_column_with_non_finite_value_is_eval_error(backend: str, bad: float):
+    from pointblank import col
+
+    df = pl.DataFrame({"x": [1.0, 2.0, bad], "y": [1.0, 2.0, None]})
+    if backend == "duckdb":
+        import ibis
+
+        df = ibis.memtable(df.to_arrow())
+
+    v = Validate(df).col_sd_lt("x", 5).col_sd_eq("y", col("x")).col_sd_lt("y", 1).interrogate()
+    steps = v.validation_info
+
+    assert [step.eval_error for step in steps] == [True, True, None]
+    assert "The standard deviation of column 'x' is missing" in steps[0].notes["eval_error"]["text"]
+    assert steps[2].all_passed is True
+    assert steps[2].val_info["actual"] == pytest.approx(2**-0.5)
+
+
 @pytest.mark.parametrize("backend", ["polars", "pandas", "pandas-object", "duckdb"])
 def test_sum_of_all_missing_column_is_zero(backend: str):
     v = Validate(_missing_aggregate_table(backend)).col_sum_eq("empty", 0).interrogate()
