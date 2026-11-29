@@ -37,6 +37,7 @@ from pointblank.validate import (
     _validation_info_as_dict,
     global_config,
     read_file,
+    read_results,
 )
 
 if TYPE_CHECKING:
@@ -213,26 +214,30 @@ class MultiValidate:
         order: Literal["time", "given"] = "time",
     ) -> MultiValidate:
         """
-        Collect validations saved with `write_file()`.
+        Collect validations saved with `write_results()` or `write_file()`.
 
-        The `from_files()` method reads validations saved with
-        [`write_file()`](`pointblank.write_file`) (with [`read_file()`](`pointblank.read_file`))
+        The `from_files()` method reads the results files written by
+        [`write_results()`](`pointblank.write_results`) (with
+        [`read_results()`](`pointblank.read_results`)) and the validations saved with
+        [`write_file()`](`pointblank.write_file`) (with [`read_file()`](`pointblank.read_file`)),
         and collects them in a `MultiValidate` object. This is how the results of jobs that ran
         separately, perhaps on other machines, can be put in one report. The validations don't need
         to have been saved with their tables (`keep_tbl=True`), since the reports and the roll-up
         methods only use the results.
 
         :::{.callout-warning}
-        The files are Python pickles, and reading one can run code that's in it. Only read files
-        that you trust, such as those written by your own jobs.
+        The files of `write_file()` (`.pkl` files) are Python pickles, and reading one can run code
+        that's in it. Only read them if you trust them, such as those written by your own jobs.
+        Results files (`.json` files) are safe to read from any source.
         :::
 
         Parameters
         ----------
         files
-            The files to read. This can be a path to a file, a directory (all of its `.pkl` files
-            are read), a glob pattern (e.g., `"results/*.pkl"`), or a list of paths to files. As
-            in `read_file()`, a path without an extension gets `.pkl`.
+            The files to read. This can be a path to a file, a directory (all of its `.json` and
+            `.pkl` files are read), a glob pattern (e.g., `"results/*.json"`), or a list of paths
+            to files. A `.json` file is read as a results file and any other file as a file of
+            `write_file()` (as in `read_file()`, a path without an extension gets `.pkl`).
         order
             The order of the runs: `"time"` (the default) orders them by the time their
             interrogation ended, and `"given"` keeps the order of the files (for a directory or a
@@ -257,8 +262,8 @@ class MultiValidate:
         pb.config(report_incl_footer_timings=False, preview_incl_header=False)
         ```
 
-        Let's say that two jobs each validated a table and saved the interrogated validation to the
-        `results` directory with `write_file()`.
+        Let's say that two jobs each validated a table and wrote the results to the `results`
+        directory with `write_results()`.
 
         ```{python}
         import pointblank as pb
@@ -273,14 +278,14 @@ class MultiValidate:
                 .row_count_match(count=2000)
                 .interrogate()
             )
-            pb.write_file(validation, filename=tbl_name, path=results, quiet=True)
+            pb.write_results(validation, filename=tbl_name, path=results)
         ```
 
-        A later step of the process collects the saved validations with a glob pattern (or just
-        the directory) and checks the whole set:
+        A later step of the process collects the results with a glob pattern (or just the
+        directory) and checks the whole set:
 
         ```{python}
-        multi = pb.MultiValidate.from_files(str(results / "*.pkl"))
+        multi = pb.MultiValidate.from_files(str(results / "*.json"))
 
         len(multi), multi.all_passed()
         ```
@@ -293,7 +298,7 @@ class MultiValidate:
         else:
             path = Path(files)
             if path.is_dir():
-                paths = sorted(path.glob("*.pkl"))
+                paths = sorted([*path.glob("*.json"), *path.glob("*.pkl")])
             elif any(char in str(files) for char in "*?["):
                 paths = [Path(file) for file in sorted(glob.glob(str(files)))]
             else:
@@ -302,7 +307,13 @@ class MultiValidate:
             if not paths:
                 raise FileNotFoundError(f"No validation files were found with {str(files)!r}.")
 
-        return cls(*[read_file(path) for path in paths], order=order)
+        return cls(
+            *[
+                read_results(path) if path.suffix.lower() == ".json" else read_file(path)
+                for path in paths
+            ],
+            order=order,
+        )
 
     def add(self, *validations: Validate | PipelineResult) -> MultiValidate:
         """
@@ -1699,7 +1710,10 @@ class MultiValidateReport:
 def _update_step_keys(validation: Validate) -> None:
     # A validation interrogated by an earlier version of Pointblank (e.g., read from a file) may
     # have no step keys, or keys computed in another way, so they're computed again: the keys of
-    # all runs must be computed the same way to match the steps
+    # all runs must be computed the same way to match the steps. A validation read from a results
+    # file keeps the keys of the file, since its steps can't be computed again exactly
+    if getattr(validation, "_results_only", False):
+        return
     for step in validation.validation_info:
         if not _is_current_step_key(step.sha1):
             step.sha1 = _step_key(step)
