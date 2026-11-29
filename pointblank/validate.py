@@ -25393,388 +25393,16 @@ class Validate:
             if segment is not None
         ]
 
-        # ------------------------------------------------
-        # Process the `type_upd` entry
-        # ------------------------------------------------
-
-        # Aliased `col_vals_expr()` expressions show their name in the step text (e.g.,
-        # `col_vals_expr(a_mod_1)`), which helps to tell apart several such steps
-        assertion_arg_str = [
-            _get_expr_alias(value) if assertion_type == "col_vals_expr" else None
-            for assertion_type, value in zip(
-                validation_info_dict["assertion_type"], validation_info_dict["values"]
-            )
-        ]
-
-        # Before interrogation, the briefs' templates are filled in (and the autobriefs made) here
-        if interrogation_performed:
-            brief_str = validation_info_dict["brief"]
-            autobrief_str = validation_info_dict["autobrief"]
-        else:
-            brief_str, autobrief_str = _plan_briefs(
-                validation_info=self.validation_info, lang=lang, locale=locale
-            )
-
-        # Add the `type_upd` entry to the dictionary
-        validation_info_dict["type_upd"] = _transform_assertion_str(
-            assertion_str=validation_info_dict["assertion_type"],
-            brief_str=brief_str,
-            autobrief_str=cast(list[str], autobrief_str),
-            segmentation_str=validation_info_dict["segments"],
+        _add_report_step_text(
+            validation_info=self.validation_info,
+            validation_info_dict=validation_info_dict,
             lang=lang,
-            assertion_arg_str=assertion_arg_str,
+            locale=locale,
+            interrogation_performed=interrogation_performed,
         )
 
-        # Remove the `brief` entry from the dictionary
-        validation_info_dict.pop("brief")
-
-        # Remove the `autobrief` entry from the dictionary
-        validation_info_dict.pop("autobrief")
-
-        # ------------------------------------------------
-        # Process the `columns_upd` entry
-        # ------------------------------------------------
-
-        columns_upd = []
-
-        columns = validation_info_dict["column"]
-        notes = validation_info_dict["notes"]
-
-        assertion_type = validation_info_dict["assertion_type"]
-
-        # Iterate over the values in the `column` entry
-        for i, column in enumerate(columns):
-            # Check if this validation has a synthetic target column note
-            has_synthetic_column = (
-                notes[i] is not None and isinstance(notes[i], dict) and "syn_target_col" in notes[i]
-            )
-
-            column_text = None
-
-            if assertion_type[i] == "col_vals_expr":
-                # Use the columns referenced in the expression (where these can be determined)
-                expr_columns = _get_expr_root_names(validation_info_dict["values"][i])
-                column_text = ", ".join(expr_columns) if expr_columns else "&mdash;"
-            elif assertion_type[i] in [
-                "col_schema_match",
-                "row_count_match",
-                "col_count_match",
-            ]:
-                column_text = "&mdash;"
-            elif assertion_type[i] in [
-                "rows_distinct",
-                "rows_complete",
-                "prompt",
-                "col_vals_scored",
-                "rows_near_distinct",
-                "rows_not_contaminated",
-            ]:
-                if not column:
-                    # If there is no column subset, then all columns are used
-                    column_text = "ALL COLUMNS"
-                else:
-                    # With a column subset list, format with commas between the column names
-                    column_text = ", ".join(column)
-            elif assertion_type[i] in ["conjointly", "specially"]:
-                column_text = ""
-            else:
-                # Handle both string columns and list columns
-                # For single-element lists like ['a'], display as 'a'
-                # For multi-element lists, display as comma-separated values
-                if isinstance(column, list):
-                    column_text = ", ".join(str(c) for c in column)
-                else:
-                    column_text = str(column)
-
-            # Apply underline styling for synthetic columns; only apply styling if column_text is
-            # not empty and not a special marker
-            if (
-                has_synthetic_column
-                and column_text
-                and column_text not in ["&mdash;", "ALL COLUMNS", ""]
-            ):
-                column_text = (
-                    f'<span style="text-decoration: underline; '
-                    f"text-decoration-color: #9A7CB4; text-decoration-thickness: 1px; "
-                    f'text-underline-offset: 3px;">'
-                    f"{column_text}</span>"
-                )
-
-            columns_upd.append(column_text)
-
-        # Add the `columns_upd` entry to the dictionary
-        validation_info_dict["columns_upd"] = columns_upd
-
-        # ------------------------------------------------
-        # Process the `values_upd` entry
-        # ------------------------------------------------
-
-        # Here, `values` will be transformed in ways particular to the assertion type (e.g.,
-        # single values, ranges, sets, etc.)
-
-        # Create a list to store the transformed values
-        values_upd = []
-
-        values = validation_info_dict["values"]
-        assertion_type = validation_info_dict["assertion_type"]
-        inclusive = validation_info_dict["inclusive"]
         active = validation_info_dict["active"]
         eval_error = validation_info_dict["eval_error"]
-
-        # Iterate over the values in the `values` entry
-        for i, value in enumerate(values):
-            # If the assertion type is a comparison of one value then add the value as a string
-            if assertion_type[i] in [
-                "col_vals_gt",
-                "col_vals_lt",
-                "col_vals_eq",
-                "col_vals_ne",
-                "col_vals_ge",
-                "col_vals_le",
-            ]:
-                values_upd.append(str(value))
-
-            # If the assertion type is a comparison of values within or outside of a range, add
-            # the appropriate brackets (inclusive or exclusive) to the values
-            elif assertion_type[i] in ["col_vals_between", "col_vals_outside"]:
-                left_bracket = "[" if inclusive[i][0] else "("
-                right_bracket = "]" if inclusive[i][1] else ")"
-                values_upd.append(f"{left_bracket}{value[0]}, {value[1]}{right_bracket}")
-
-            # If the assertion type is a comparison of a set of values; strip the leading and
-            # trailing square brackets and single quotes
-            elif assertion_type[i] in ["col_vals_in_set", "col_vals_not_in_set"]:
-                values_upd.append(str(value)[1:-1].replace("'", ""))
-
-            # Certain assertion types don't have an associated value, so use an em dash for those
-            elif assertion_type[i] in [
-                "col_vals_null",
-                "col_vals_not_null",
-                "col_missing_coded",
-                "col_exists",
-                "rows_distinct",
-                "rows_complete",
-            ]:
-                values_upd.append("&mdash;")
-
-            elif assertion_type[i] in ["col_missing_consistent"]:
-                # Minimal cell: a compact badge (the reason and columns live in the step note)
-                values_upd.append(
-                    "<span style='font-weight: 600; letter-spacing: 0.5px;'>CONSISTENT</span>"
-                )
-
-            elif assertion_type[i] in ["col_missing_only_coded"]:
-                # Minimal cell: a compact badge (allowed values/range live in the step note)
-                values_upd.append(
-                    "<span style='font-weight: 600; letter-spacing: 0.5px;'>ONLY CODED</span>"
-                )
-
-            elif assertion_type[i] in ["col_pct_null"]:
-                # Extract p and tol from the values dict for nice formatting
-                p_value = value["p"]
-
-                # Extract tol from the bound_finder partial function
-                bound_finder = value.get("bound_finder")
-                tol_value = bound_finder.keywords.get("tol", 0) if bound_finder else 0
-                values_upd.append(f"p = {p_value}<br/>tol = {tol_value}")
-
-            elif assertion_type[i] in ["col_pct_missing"]:
-                # Minimal cell: just the threshold (reason/category detail lives in the step note)
-                values_upd.append(f"&le; {value['max_pct']}")
-
-            elif assertion_type[i] in ["data_freshness"]:  # pragma: no cover
-                # Format max_age nicely for display
-                max_age = value.get("max_age")  # pragma: no cover
-                max_age_str = (
-                    _format_timedelta(max_age) if max_age else "&mdash;"
-                )  # pragma: no cover
-
-                # Build additional lines with non-default parameters
-                extra_lines = []  # pragma: no cover
-
-                if value.get("reference_time") is not None:  # pragma: no cover
-                    ref_time = value["reference_time"]  # pragma: no cover
-
-                    # Format datetime across two lines: date and time+tz
-                    if hasattr(ref_time, "strftime"):  # pragma: no cover
-                        date_str = ref_time.strftime("@%Y-%m-%d")  # pragma: no cover
-                        time_str = " " + ref_time.strftime("%H:%M:%S")  # pragma: no cover
-
-                        # Add timezone offset if present
-                        if (
-                            hasattr(ref_time, "tzinfo") and ref_time.tzinfo is not None
-                        ):  # pragma: no cover
-                            tz_offset = ref_time.strftime("%z")  # pragma: no cover
-                            if tz_offset:  # pragma: no cover
-                                time_str += tz_offset  # pragma: no cover
-                        extra_lines.append(date_str)  # pragma: no cover
-                        extra_lines.append(time_str)  # pragma: no cover
-                    else:  # pragma: no cover
-                        extra_lines.append(f"@{ref_time}")  # pragma: no cover
-
-                # Timezone and allow_tz_mismatch on same line
-                tz_line_parts = []  # pragma: no cover
-                if value.get("timezone") is not None:  # pragma: no cover
-                    # Convert timezone name to ISO 8601 offset format
-                    tz_name = value["timezone"]  # pragma: no cover
-
-                    try:  # pragma: no cover
-                        tz_obj = ZoneInfo(tz_name)  # pragma: no cover
-
-                        # Get the current offset for this timezone
-                        now = datetime.datetime.now(tz_obj)  # pragma: no cover
-                        offset = now.strftime("%z")  # pragma: no cover
-
-                        # Format as ISO 8601 extended: -07:00 (insert colon)
-                        if len(offset) == 5:  # pragma: no cover
-                            tz_display = f"{offset[:3]}:{offset[3:]}"  # pragma: no cover
-                        else:  # pragma: no cover
-                            tz_display = offset  # pragma: no cover
-
-                    except Exception:  # pragma: no cover
-                        tz_display = tz_name  # pragma: no cover
-                    tz_line_parts.append(tz_display)  # pragma: no cover
-
-                if value.get("allow_tz_mismatch"):  # pragma: no cover
-                    tz_line_parts.append("~tz")  # pragma: no cover
-
-                if tz_line_parts:  # pragma: no cover
-                    extra_lines.append(" ".join(tz_line_parts))  # pragma: no cover
-
-                # Future-dated data that `allow_future=` permits: any amount or up to a duration
-                allow_future = value.get("allow_future", False)
-                if allow_future is True:
-                    extra_lines.append("+future")
-                elif isinstance(allow_future, datetime.timedelta):
-                    extra_lines.append(f"+{_format_timedelta(allow_future)} future")
-
-                if extra_lines:  # pragma: no cover
-                    extra_html = "<br/>".join(extra_lines)  # pragma: no cover
-                    values_upd.append(  # pragma: no cover
-                        f'{max_age_str}<br/><span style="font-size: 9px;">{extra_html}</span>'
-                    )
-                else:  # pragma: no cover
-                    values_upd.append(max_age_str)  # pragma: no cover
-
-            elif assertion_type[i] in ["col_schema_match"]:
-                values_upd.append("SCHEMA")
-
-            elif assertion_type[i] in ["col_vals_expr", "conjointly"]:
-                values_upd.append("COLUMN EXPR")
-
-            elif assertion_type[i] in [
-                "col_vals_increasing",
-                "col_vals_decreasing",
-            ]:  # pragma: no cover
-                values_upd.append("")  # pragma: no cover
-
-            elif assertion_type[i] in ["row_count_match", "col_count_match"]:
-                count = values[i]["count"]
-                inverse = values[i]["inverse"]
-
-                if inverse:
-                    count = f"&ne; {count}"
-
-                values_upd.append(str(count))
-
-            elif assertion_type[i] in ["tbl_match"]:
-                values_upd.append("EXTERNAL TABLE" + _tbl_match_spec_badge(values[i]))
-
-            elif assertion_type[i] in ["tbl_reconcile"]:
-                values_upd.append("EXTERNAL TABLE" + _tbl_reconcile_spec_badge(values[i]))
-
-            elif assertion_type[i] in ["specially"]:
-                values_upd.append("EXPR")
-
-            elif assertion_type[i] in ["col_vals_regex"]:
-                pattern = value["pattern"]
-
-                values_upd.append(str(pattern))
-
-            elif assertion_type[i] in ["col_vals_within_spec"]:  # pragma: no cover
-                spec = value["spec"]  # pragma: no cover
-
-                values_upd.append(str(spec))  # pragma: no cover
-
-            elif assertion_type[i] in ["col_vals_str_len"]:  # pragma: no cover
-                min_v = value.get("min_val")  # pragma: no cover
-                max_v = value.get("max_val")  # pragma: no cover
-                if min_v is not None and max_v is not None:  # pragma: no cover
-                    values_upd.append(f"{min_v}–{max_v}")  # pragma: no cover
-                elif min_v is not None:  # pragma: no cover
-                    values_upd.append(f"≥{min_v}")  # pragma: no cover
-                else:  # pragma: no cover
-                    values_upd.append(f"≤{max_v}")  # pragma: no cover
-
-            elif assertion_type[i] in ["col_vals_scored"]:
-                # The bounds, and a compact badge for the scorer (its full name is in the note)
-                values_upd.append(_scored_values_text(value))
-
-            elif assertion_type[i] in ["rows_near_distinct"]:
-                values_upd.append(_near_distinct_values_text(value))
-
-            elif assertion_type[i] in ["rows_not_contaminated"]:
-                values_upd.append(_contamination_values_text(value))
-
-            elif assertion_type[i] in ["col_vals_chat_format"]:
-                values_upd.append(_chat_format_values_text(value))
-
-            elif assertion_type[i] in ["prompt"]:  # pragma: no cover
-                # For AI validation, show only the prompt, not the full config
-                if isinstance(value, dict) and "prompt" in value:  # pragma: no cover
-                    values_upd.append(_prompt_values_text(value))  # pragma: no cover
-                else:  # pragma: no cover
-                    values_upd.append(str(value))  # pragma: no cover
-
-            # Handle aggregation methods (col_sum_gt, col_avg_eq, etc.)
-            elif is_valid_agg(assertion_type[i]):  # pragma: no cover
-                # Extract the value and tolerance from the values dict
-                agg_value = _agg_target_value(value, columns[i])  # pragma: no cover
-                tol_value = value.get("tol", 0)  # pragma: no cover
-
-                # Format the value (could be a number, Column, or ReferenceColumn)
-                if hasattr(agg_value, "__repr__"):  # pragma: no cover
-                    # For Column or ReferenceColumn objects, use their repr
-                    value_str = repr(agg_value)  # pragma: no cover
-                else:  # pragma: no cover
-                    value_str = str(agg_value)  # pragma: no cover
-
-                # Format tolerance - only show on second line if non-zero
-                if tol_value != 0:  # pragma: no cover
-                    # Format tolerance based on its type
-                    if isinstance(tol_value, tuple):  # pragma: no cover
-                        # Asymmetric bounds: (lower, upper)
-                        tol_str = f"tol=({tol_value[0]}, {tol_value[1]})"  # pragma: no cover
-                    else:  # pragma: no cover
-                        # Symmetric tolerance
-                        tol_str = f"tol={tol_value}"  # pragma: no cover
-                    values_upd.append(f"{value_str}<br/>{tol_str}")  # pragma: no cover
-                else:  # pragma: no cover
-                    values_upd.append(value_str)  # pragma: no cover
-
-            # If the assertion type is not recognized, add the value as a string
-            else:  # pragma: no cover
-                values_upd.append(str(value))  # pragma: no cover
-
-        # Annotate `col_vals_*` steps that carry a `missing=` MissingSpec so the report shows that
-        # structured-missing values (sentinels and, optionally, nulls) were excluded from the check.
-        # The `missing` spec is fetched directly from the validation steps (it isn't a report field).
-        missing_specs = [getattr(v, "missing", None) for v in self.validation_info]
-        for i, spec in enumerate(missing_specs):
-            if spec is None or i >= len(values_upd):
-                continue
-            # Keep the cell minimal: a compact badge. The reason/code detail lives in the step note.
-            annotation = (
-                "<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; "
-                "color: #7B68A6;'>MISSING-AWARE</span>"
-            )
-            values_upd[i] = f"{values_upd[i]}{annotation}"
-
-        # Remove the `inclusive` entry from the dictionary
-        validation_info_dict.pop("inclusive")
-
-        # Add the `values_upd` entry to the dictionary
-        validation_info_dict["values_upd"] = values_upd
 
         ## ------------------------------------------------
         ## The following entries rely on an interrogation
@@ -30574,6 +30202,399 @@ def _segment_label(segments: Any) -> str:
             value = ", ".join(str(x) for x in value.segments)
         return f"{column} / {value}"
     return str(segments)
+
+
+def _add_report_step_text(
+    validation_info: list[_ValidationInfo],
+    validation_info_dict: dict[str, Any],
+    lang: str,
+    locale: str,
+    interrogation_performed: bool,
+) -> None:
+    # Add the text of the STEP, COLUMNS, and VALUES cells of the validation report to
+    # `validation_info_dict` (as `type_upd`, `columns_upd`, and `values_upd`), and remove the
+    # entries that were only needed for them (the report of a `MultiValidate` object shows the
+    # steps the same way)
+    # ------------------------------------------------
+    # Process the `type_upd` entry
+    # ------------------------------------------------
+
+    # Aliased `col_vals_expr()` expressions show their name in the step text (e.g.,
+    # `col_vals_expr(a_mod_1)`), which helps to tell apart several such steps
+    assertion_arg_str = [
+        _get_expr_alias(value) if assertion_type == "col_vals_expr" else None
+        for assertion_type, value in zip(
+            validation_info_dict["assertion_type"], validation_info_dict["values"]
+        )
+    ]
+
+    # Before interrogation, the briefs' templates are filled in (and the autobriefs made) here
+    if interrogation_performed:
+        brief_str = validation_info_dict["brief"]
+        autobrief_str = validation_info_dict["autobrief"]
+    else:
+        brief_str, autobrief_str = _plan_briefs(
+            validation_info=validation_info, lang=lang, locale=locale
+        )
+
+    # Add the `type_upd` entry to the dictionary
+    validation_info_dict["type_upd"] = _transform_assertion_str(
+        assertion_str=validation_info_dict["assertion_type"],
+        brief_str=brief_str,
+        autobrief_str=cast(list[str], autobrief_str),
+        segmentation_str=validation_info_dict["segments"],
+        lang=lang,
+        assertion_arg_str=assertion_arg_str,
+    )
+
+    # Remove the `brief` entry from the dictionary
+    validation_info_dict.pop("brief")
+
+    # Remove the `autobrief` entry from the dictionary
+    validation_info_dict.pop("autobrief")
+
+    # ------------------------------------------------
+    # Process the `columns_upd` entry
+    # ------------------------------------------------
+
+    columns_upd = []
+
+    columns = validation_info_dict["column"]
+    notes = validation_info_dict["notes"]
+
+    assertion_type = validation_info_dict["assertion_type"]
+
+    # Iterate over the values in the `column` entry
+    for i, column in enumerate(columns):
+        # Check if this validation has a synthetic target column note
+        has_synthetic_column = (
+            notes[i] is not None and isinstance(notes[i], dict) and "syn_target_col" in notes[i]
+        )
+
+        column_text = None
+
+        if assertion_type[i] == "col_vals_expr":
+            # Use the columns referenced in the expression (where these can be determined)
+            expr_columns = _get_expr_root_names(validation_info_dict["values"][i])
+            column_text = ", ".join(expr_columns) if expr_columns else "&mdash;"
+        elif assertion_type[i] in [
+            "col_schema_match",
+            "row_count_match",
+            "col_count_match",
+        ]:
+            column_text = "&mdash;"
+        elif assertion_type[i] in [
+            "rows_distinct",
+            "rows_complete",
+            "prompt",
+            "col_vals_scored",
+            "rows_near_distinct",
+            "rows_not_contaminated",
+        ]:
+            if not column:
+                # If there is no column subset, then all columns are used
+                column_text = "ALL COLUMNS"
+            else:
+                # With a column subset list, format with commas between the column names
+                column_text = ", ".join(column)
+        elif assertion_type[i] in ["conjointly", "specially"]:
+            column_text = ""
+        else:
+            # Handle both string columns and list columns
+            # For single-element lists like ['a'], display as 'a'
+            # For multi-element lists, display as comma-separated values
+            if isinstance(column, list):
+                column_text = ", ".join(str(c) for c in column)
+            else:
+                column_text = str(column)
+
+        # Apply underline styling for synthetic columns; only apply styling if column_text is
+        # not empty and not a special marker
+        if (
+            has_synthetic_column
+            and column_text
+            and column_text not in ["&mdash;", "ALL COLUMNS", ""]
+        ):
+            column_text = (
+                f'<span style="text-decoration: underline; '
+                f"text-decoration-color: #9A7CB4; text-decoration-thickness: 1px; "
+                f'text-underline-offset: 3px;">'
+                f"{column_text}</span>"
+            )
+
+        columns_upd.append(column_text)
+
+    # Add the `columns_upd` entry to the dictionary
+    validation_info_dict["columns_upd"] = columns_upd
+
+    # ------------------------------------------------
+    # Process the `values_upd` entry
+    # ------------------------------------------------
+
+    # Here, `values` will be transformed in ways particular to the assertion type (e.g.,
+    # single values, ranges, sets, etc.)
+
+    # Create a list to store the transformed values
+    values_upd = []
+
+    values = validation_info_dict["values"]
+    assertion_type = validation_info_dict["assertion_type"]
+    inclusive = validation_info_dict["inclusive"]
+    active = validation_info_dict["active"]
+    eval_error = validation_info_dict["eval_error"]
+
+    # Iterate over the values in the `values` entry
+    for i, value in enumerate(values):
+        # If the assertion type is a comparison of one value then add the value as a string
+        if assertion_type[i] in [
+            "col_vals_gt",
+            "col_vals_lt",
+            "col_vals_eq",
+            "col_vals_ne",
+            "col_vals_ge",
+            "col_vals_le",
+        ]:
+            values_upd.append(str(value))
+
+        # If the assertion type is a comparison of values within or outside of a range, add
+        # the appropriate brackets (inclusive or exclusive) to the values
+        elif assertion_type[i] in ["col_vals_between", "col_vals_outside"]:
+            left_bracket = "[" if inclusive[i][0] else "("
+            right_bracket = "]" if inclusive[i][1] else ")"
+            values_upd.append(f"{left_bracket}{value[0]}, {value[1]}{right_bracket}")
+
+        # If the assertion type is a comparison of a set of values; strip the leading and
+        # trailing square brackets and single quotes
+        elif assertion_type[i] in ["col_vals_in_set", "col_vals_not_in_set"]:
+            values_upd.append(str(value)[1:-1].replace("'", ""))
+
+        # Certain assertion types don't have an associated value, so use an em dash for those
+        elif assertion_type[i] in [
+            "col_vals_null",
+            "col_vals_not_null",
+            "col_missing_coded",
+            "col_exists",
+            "rows_distinct",
+            "rows_complete",
+        ]:
+            values_upd.append("&mdash;")
+
+        elif assertion_type[i] in ["col_missing_consistent"]:
+            # Minimal cell: a compact badge (the reason and columns live in the step note)
+            values_upd.append(
+                "<span style='font-weight: 600; letter-spacing: 0.5px;'>CONSISTENT</span>"
+            )
+
+        elif assertion_type[i] in ["col_missing_only_coded"]:
+            # Minimal cell: a compact badge (allowed values/range live in the step note)
+            values_upd.append(
+                "<span style='font-weight: 600; letter-spacing: 0.5px;'>ONLY CODED</span>"
+            )
+
+        elif assertion_type[i] in ["col_pct_null"]:
+            # Extract p and tol from the values dict for nice formatting
+            p_value = value["p"]
+
+            # Extract tol from the bound_finder partial function
+            bound_finder = value.get("bound_finder")
+            tol_value = bound_finder.keywords.get("tol", 0) if bound_finder else 0
+            values_upd.append(f"p = {p_value}<br/>tol = {tol_value}")
+
+        elif assertion_type[i] in ["col_pct_missing"]:
+            # Minimal cell: just the threshold (reason/category detail lives in the step note)
+            values_upd.append(f"&le; {value['max_pct']}")
+
+        elif assertion_type[i] in ["data_freshness"]:  # pragma: no cover
+            # Format max_age nicely for display
+            max_age = value.get("max_age")  # pragma: no cover
+            max_age_str = _format_timedelta(max_age) if max_age else "&mdash;"  # pragma: no cover
+
+            # Build additional lines with non-default parameters
+            extra_lines = []  # pragma: no cover
+
+            if value.get("reference_time") is not None:  # pragma: no cover
+                ref_time = value["reference_time"]  # pragma: no cover
+
+                # Format datetime across two lines: date and time+tz
+                if hasattr(ref_time, "strftime"):  # pragma: no cover
+                    date_str = ref_time.strftime("@%Y-%m-%d")  # pragma: no cover
+                    time_str = " " + ref_time.strftime("%H:%M:%S")  # pragma: no cover
+
+                    # Add timezone offset if present
+                    if (
+                        hasattr(ref_time, "tzinfo") and ref_time.tzinfo is not None
+                    ):  # pragma: no cover
+                        tz_offset = ref_time.strftime("%z")  # pragma: no cover
+                        if tz_offset:  # pragma: no cover
+                            time_str += tz_offset  # pragma: no cover
+                    extra_lines.append(date_str)  # pragma: no cover
+                    extra_lines.append(time_str)  # pragma: no cover
+                else:  # pragma: no cover
+                    extra_lines.append(f"@{ref_time}")  # pragma: no cover
+
+            # Timezone and allow_tz_mismatch on same line
+            tz_line_parts = []  # pragma: no cover
+            if value.get("timezone") is not None:  # pragma: no cover
+                # Convert timezone name to ISO 8601 offset format
+                tz_name = value["timezone"]  # pragma: no cover
+
+                try:  # pragma: no cover
+                    tz_obj = ZoneInfo(tz_name)  # pragma: no cover
+
+                    # Get the current offset for this timezone
+                    now = datetime.datetime.now(tz_obj)  # pragma: no cover
+                    offset = now.strftime("%z")  # pragma: no cover
+
+                    # Format as ISO 8601 extended: -07:00 (insert colon)
+                    if len(offset) == 5:  # pragma: no cover
+                        tz_display = f"{offset[:3]}:{offset[3:]}"  # pragma: no cover
+                    else:  # pragma: no cover
+                        tz_display = offset  # pragma: no cover
+
+                except Exception:  # pragma: no cover
+                    tz_display = tz_name  # pragma: no cover
+                tz_line_parts.append(tz_display)  # pragma: no cover
+
+            if value.get("allow_tz_mismatch"):  # pragma: no cover
+                tz_line_parts.append("~tz")  # pragma: no cover
+
+            if tz_line_parts:  # pragma: no cover
+                extra_lines.append(" ".join(tz_line_parts))  # pragma: no cover
+
+            # Future-dated data that `allow_future=` permits: any amount or up to a duration
+            allow_future = value.get("allow_future", False)
+            if allow_future is True:
+                extra_lines.append("+future")
+            elif isinstance(allow_future, datetime.timedelta):
+                extra_lines.append(f"+{_format_timedelta(allow_future)} future")
+
+            if extra_lines:  # pragma: no cover
+                extra_html = "<br/>".join(extra_lines)  # pragma: no cover
+                values_upd.append(  # pragma: no cover
+                    f'{max_age_str}<br/><span style="font-size: 9px;">{extra_html}</span>'
+                )
+            else:  # pragma: no cover
+                values_upd.append(max_age_str)  # pragma: no cover
+
+        elif assertion_type[i] in ["col_schema_match"]:
+            values_upd.append("SCHEMA")
+
+        elif assertion_type[i] in ["col_vals_expr", "conjointly"]:
+            values_upd.append("COLUMN EXPR")
+
+        elif assertion_type[i] in [
+            "col_vals_increasing",
+            "col_vals_decreasing",
+        ]:  # pragma: no cover
+            values_upd.append("")  # pragma: no cover
+
+        elif assertion_type[i] in ["row_count_match", "col_count_match"]:
+            count = values[i]["count"]
+            inverse = values[i]["inverse"]
+
+            if inverse:
+                count = f"&ne; {count}"
+
+            values_upd.append(str(count))
+
+        elif assertion_type[i] in ["tbl_match"]:
+            values_upd.append("EXTERNAL TABLE" + _tbl_match_spec_badge(values[i]))
+
+        elif assertion_type[i] in ["tbl_reconcile"]:
+            values_upd.append("EXTERNAL TABLE" + _tbl_reconcile_spec_badge(values[i]))
+
+        elif assertion_type[i] in ["specially"]:
+            values_upd.append("EXPR")
+
+        elif assertion_type[i] in ["col_vals_regex"]:
+            pattern = value["pattern"]
+
+            values_upd.append(str(pattern))
+
+        elif assertion_type[i] in ["col_vals_within_spec"]:  # pragma: no cover
+            spec = value["spec"]  # pragma: no cover
+
+            values_upd.append(str(spec))  # pragma: no cover
+
+        elif assertion_type[i] in ["col_vals_str_len"]:  # pragma: no cover
+            min_v = value.get("min_val")  # pragma: no cover
+            max_v = value.get("max_val")  # pragma: no cover
+            if min_v is not None and max_v is not None:  # pragma: no cover
+                values_upd.append(f"{min_v}–{max_v}")  # pragma: no cover
+            elif min_v is not None:  # pragma: no cover
+                values_upd.append(f"≥{min_v}")  # pragma: no cover
+            else:  # pragma: no cover
+                values_upd.append(f"≤{max_v}")  # pragma: no cover
+
+        elif assertion_type[i] in ["col_vals_scored"]:
+            # The bounds, and a compact badge for the scorer (its full name is in the note)
+            values_upd.append(_scored_values_text(value))
+
+        elif assertion_type[i] in ["rows_near_distinct"]:
+            values_upd.append(_near_distinct_values_text(value))
+
+        elif assertion_type[i] in ["rows_not_contaminated"]:
+            values_upd.append(_contamination_values_text(value))
+
+        elif assertion_type[i] in ["col_vals_chat_format"]:
+            values_upd.append(_chat_format_values_text(value))
+
+        elif assertion_type[i] in ["prompt"]:  # pragma: no cover
+            # For AI validation, show only the prompt, not the full config
+            if isinstance(value, dict) and "prompt" in value:  # pragma: no cover
+                values_upd.append(_prompt_values_text(value))  # pragma: no cover
+            else:  # pragma: no cover
+                values_upd.append(str(value))  # pragma: no cover
+
+        # Handle aggregation methods (col_sum_gt, col_avg_eq, etc.)
+        elif is_valid_agg(assertion_type[i]):  # pragma: no cover
+            # Extract the value and tolerance from the values dict
+            agg_value = _agg_target_value(value, columns[i])  # pragma: no cover
+            tol_value = value.get("tol", 0)  # pragma: no cover
+
+            # Format the value (could be a number, Column, or ReferenceColumn)
+            if hasattr(agg_value, "__repr__"):  # pragma: no cover
+                # For Column or ReferenceColumn objects, use their repr
+                value_str = repr(agg_value)  # pragma: no cover
+            else:  # pragma: no cover
+                value_str = str(agg_value)  # pragma: no cover
+
+            # Format tolerance - only show on second line if non-zero
+            if tol_value != 0:  # pragma: no cover
+                # Format tolerance based on its type
+                if isinstance(tol_value, tuple):  # pragma: no cover
+                    # Asymmetric bounds: (lower, upper)
+                    tol_str = f"tol=({tol_value[0]}, {tol_value[1]})"  # pragma: no cover
+                else:  # pragma: no cover
+                    # Symmetric tolerance
+                    tol_str = f"tol={tol_value}"  # pragma: no cover
+                values_upd.append(f"{value_str}<br/>{tol_str}")  # pragma: no cover
+            else:  # pragma: no cover
+                values_upd.append(value_str)  # pragma: no cover
+
+        # If the assertion type is not recognized, add the value as a string
+        else:  # pragma: no cover
+            values_upd.append(str(value))  # pragma: no cover
+
+    # Annotate `col_vals_*` steps that carry a `missing=` MissingSpec so the report shows that
+    # structured-missing values (sentinels and, optionally, nulls) were excluded from the check.
+    # The `missing` spec is fetched directly from the validation steps (it isn't a report field).
+    missing_specs = [getattr(v, "missing", None) for v in validation_info]
+    for i, spec in enumerate(missing_specs):
+        if spec is None or i >= len(values_upd):
+            continue
+        # Keep the cell minimal: a compact badge. The reason/code detail lives in the step note.
+        annotation = (
+            "<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; "
+            "color: #7B68A6;'>MISSING-AWARE</span>"
+        )
+        values_upd[i] = f"{values_upd[i]}{annotation}"
+
+    # Remove the `inclusive` entry from the dictionary
+    validation_info_dict.pop("inclusive")
+
+    # Add the `values_upd` entry to the dictionary
+    validation_info_dict["values_upd"] = values_upd
 
 
 def _transform_assertion_str(

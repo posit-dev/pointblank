@@ -248,7 +248,9 @@ multi = pb.MultiValidate(validation_1, validation_2)  # or PipelineResults
 multi = pb.MultiValidate.from_files("results/*.pkl")  # write_file() output (trusted files only)
 
 multi.get_tabular_report().write_html("report.html")  # each run in a collapsible section
+multi.get_tabular_report(mode="wide")     # steps by runs (matched by step key), trend, change
 multi.get_dataframe()                     # one row per run and step
+multi.get_dataframe(shape="wide")         # one row per step, a fraction-passed column per run
 multi.all_passed(), multi.above_threshold(level="error")
 multi.get_health_score(by="tbl_name")
 multi.assert_below_threshold(level="error")  # fail a CI job
