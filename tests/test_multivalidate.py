@@ -181,6 +181,44 @@ def test_from_files(tmp_path):
     assert "b_table" in by_time.get_tabular_report().as_raw_html()
 
 
+def test_filter(tmp_path):
+    runs = [
+        _set_time(_run([1], tbl_name="orders", label="Monday"), 10),
+        _set_time(_run([2], tbl_name="payments", label="Monday"), 20),
+        _set_time(_run([3], tbl_name="orders", label="Tuesday"), 30),
+        _set_time(_run([4], tbl_name=None), 40),
+    ]
+    multi = pb.MultiValidate(*runs)
+
+    assert list(multi.filter(tbl_name="orders")) == [runs[0], runs[2]]
+    assert list(multi.filter(tbl_name=["payments", "orders"])) == runs[:3]
+    assert list(multi.filter(label="Monday")) == runs[:2]
+    assert list(multi.filter(tbl_name="orders", label="Monday")) == [runs[0]]
+    assert list(multi.filter(tbl_name="customers")) == []
+    assert list(multi.filter()) == runs
+
+    # A new object is returned, with the same `order=`
+    given = pb.MultiValidate(runs[2], runs[0], order="given")
+    filtered = given.filter(tbl_name="orders")
+    assert filtered is not given and filtered.order == "given"
+    assert list(filtered) == [runs[2], runs[0]]
+    assert len(multi) == 4
+
+    # Metadata is matched in the runs read from results files (live validations have none)
+    for k, (validation, env) in enumerate(zip(runs[:3], ["dev", "prod", "prod"])):
+        pb.write_results(validation, f"run_{k}", path=tmp_path, metadata={"env": env, "k": k})
+    collected = pb.MultiValidate.from_files(tmp_path).add(runs[3])
+
+    prod = collected.filter(metadata={"env": "prod"})
+    assert [run.tbl_name for run in prod] == ["payments", "orders"]
+    assert len(collected.filter(metadata={"env": "prod", "k": 2})) == 1
+    assert len(collected.filter(metadata={"region": "eu"})) == 0
+    assert len(collected.filter(metadata={})) == 4
+
+    with pytest.raises(TypeError, match="`metadata=` must be a dictionary"):
+        multi.filter(metadata=["env"])
+
+
 def test_from_files_with_no_matches(tmp_path):
     with pytest.raises(FileNotFoundError, match="No validation files"):
         pb.MultiValidate.from_files(tmp_path)
