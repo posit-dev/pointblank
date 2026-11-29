@@ -4,16 +4,17 @@ Get the results of every step of every run as a DataFrame.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1083-L1302)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1319-L1586)
 
 ``` python
 MultiValidate.get_dataframe(
     shape="long",
     tbl_type="polars",
+    by=None,
 )
 ```
 
-By default, the [get_dataframe()](../reference/MultiValidate.get_dataframe.md#pointblank.MultiValidate.get_dataframe) method stacks the results of the runs (from [`Validate.get_dataframe_report()`](../reference/Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report)) in one table, with a row for each step of each run. With `shape="wide"`, it gives the table that the wide report shows instead: a row for each step, and a column for each run. Both are described below.
+By default, the [get_dataframe()](../reference/MultiValidate.get_dataframe.md#pointblank.MultiValidate.get_dataframe) method stacks the results of the runs (from [`Validate.get_dataframe_report()`](../reference/Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report)) in one table, with a row for each step of each run. With `shape="wide"`, it gives the table that the wide report shows instead: a row for each step, and a column for each run. With `shape="summary"`, it gives the table that the summary report shows: a row for each run (or for each table). All three are described below.
 
 ## The long table
 
@@ -42,23 +43,37 @@ With `shape="wide"`, the steps of the runs are matched by their step keys (withi
 
 A run's value is `None` if the run doesn't have the step, or if the step has no result in it (because it was inactive or couldn't be evaluated). The text columns are from the latest run that has the step.
 
+## The summary table
+
+With `shape="summary"`, there's a row for each run, in the order of the [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object, with the values of the summary report of [`get_tabular_report()`](../reference/MultiValidate.get_tabular_report.md#pointblank.MultiValidate.get_tabular_report). Its columns are:
+
+- `run`, `tbl_name`, `label`, and `time_end`: as in the long table
+- `status`: the status of the run, as `"critical"`, `"error"`, or `"warning"` (the highest threshold level reached), `"failed"` (for a run with failing test units that didn't reach a threshold level), or `"passed"`
+- `steps`, `steps_passed`, and `steps_failed`: the number of steps, and of those where every test unit passed and where some failed
+- `health_score`: the health score of the run, from `0` to `100` (see [`Validate.get_health_score()`](../reference/Validate.get_health_score.md#pointblank.Validate.get_health_score)), or `None` for a run without any test units
+
+With `by="tbl_name"`, there's a row for each table instead (in the order the tables first appear), with the values of the table's latest run. The `run` column is replaced by `runs` (the number of runs of the table) and `latest_run` (the run number of its latest run).
+
 ## Parameters
 
-`shape: Literal["long", "wide"] = "long"`  
-The shape of the table: `"long"` (the default) for a row for each step of each run, or `"wide"` for a row for each step and a column for each run.
+`shape: Literal["long", "wide", "summary"] = "long"`  
+The shape of the table: `"long"` (the default) for a row for each step of each run, `"wide"` for a row for each step and a column for each run, or `"summary"` for a row for each run.
 
 `tbl_type: Literal["polars", "pandas", "duckdb"] = "polars"`  
 The type of table to return: `"polars"` (the default), `"pandas"`, or `"duckdb"` (an Ibis table, as in [get_dataframe_report()](../reference/Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report)).
 
+`by: Literal["tbl_name"] | None = None`  
+For the summary table, `None` (the default) for a row for each run, or `"tbl_name"` for a row for each table, with the values of its latest run.
+
 ## Returns
 
 `Any`  
-A table with a row for each step of each run (or, with `shape="wide"`, a row for each step).
+A table with a row for each step of each run (or, with `shape="wide"`, a row for each step, and with `shape="summary"`, a row for each run or table).
 
 ## Raises
 
 `ValueError`  
-If `shape=` or `tbl_type=` isn't one of the allowed values, or if there are no runs.
+If `shape=`, `tbl_type=`, or `by=` isn't one of the allowed values, or if there are no runs.
 
 ## Examples
 
@@ -138,3 +153,23 @@ shape: (2, 6)
 | null     | "col_vals_not_null" | "a"     | null    | null  | 1.0      |
 
 The `col_vals_gt()` step's fraction passed went from `1.0` in the first run to about `0.67` in the second. The `col_vals_not_null()` step has `null` for the first run, since that run doesn't have it.
+
+The summary table has a row for each run:
+
+``` python
+(
+    pb.MultiValidate(first, second)
+    .get_dataframe(shape="summary")
+    .select("run", "status", "steps", "steps_failed", "health_score")
+)
+```
+
+shape: (2, 5)
+
+| run | status   | steps | steps_failed | health_score |
+|-----|----------|-------|--------------|--------------|
+| i64 | str      | i64   | i64          | f64          |
+| 1   | "passed" | 1     | 0            | 100.0        |
+| 2   | "failed" | 2     | 1            | 83.33        |
+
+The second run has a failing step (with no thresholds set, its status is `"failed"`), so its health score is lower. Filtering on `status` is a quick way to find the runs that need a closer look.

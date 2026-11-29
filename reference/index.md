@@ -465,7 +465,7 @@ Collect validations saved with [write_results()](../reference/write_results.md#p
 Add more validations.
 
 [MultiValidate.get_tabular_report()](MultiValidate.get_tabular_report.md#pointblank.MultiValidate.get_tabular_report)  
-Get a report on all runs: each run's report on one page, or a table of steps by runs.
+Get a report on all runs: each run's report on one page, a table of steps by runs, or a table of runs.
 
 [MultiValidate.get_dataframe()](MultiValidate.get_dataframe.md#pointblank.MultiValidate.get_dataframe)  
 Get the results of every step of every run as a DataFrame.

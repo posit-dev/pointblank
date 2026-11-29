@@ -200,7 +200,7 @@
 - [MultiValidate](https://posit-dev.github.io/pointblank/reference/MultiValidate.html): Collect many interrogated validations and report on them together
 - [MultiValidate.from_files](https://posit-dev.github.io/pointblank/reference/MultiValidate.from_files.html): Collect validations saved with `write_results()` or `write_file()`
 - [MultiValidate.add](https://posit-dev.github.io/pointblank/reference/MultiValidate.add.html): Add more validations
-- [MultiValidate.get_tabular_report](https://posit-dev.github.io/pointblank/reference/MultiValidate.get_tabular_report.html): Get a report on all runs: each run's report on one page, or a table of steps by runs
+- [MultiValidate.get_tabular_report](https://posit-dev.github.io/pointblank/reference/MultiValidate.get_tabular_report.html): Get a report on all runs: each run's report on one page, a table of steps by runs, or a table of runs
 - [MultiValidate.get_dataframe](https://posit-dev.github.io/pointblank/reference/MultiValidate.get_dataframe.html): Get the results of every step of every run as a DataFrame
 - [MultiValidate.all_passed](https://posit-dev.github.io/pointblank/reference/MultiValidate.all_passed.html): Determine if every step of every run passed
 - [MultiValidate.assert_passing](https://posit-dev.github.io/pointblank/reference/MultiValidate.assert_passing.html): Raise an `AssertionError` if any step of any run failed

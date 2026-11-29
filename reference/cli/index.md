@@ -35,6 +35,9 @@ Create a validation script or YAML configuration template.
 [pb run](run.md)  
 Run a Pointblank validation script or YAML configuration.
 
+[pb report](report.md)  
+Report on many validation runs from their results files.
+
 [pb edit](edit.md)  
 Edit an existing validation plan with a natural-language instruction (AI Validation Editor).
 

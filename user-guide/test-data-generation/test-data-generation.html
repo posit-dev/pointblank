@@ -2,7 +2,7 @@
 <head>
   <title>Redirect</title>
   <script type="text/javascript">
-    var redirects = {"profile-fields":"profile-fields.html","":"generating-test-data.html","country-specific-data":"country-specific-data.html","data-coherence":"country-specific-data.html","supported-countries":"country-specific-data.html","mixing-multiple-countries":"country-specific-data.html","frequency-weighted-sampling":"country-specific-data.html","pytest-fixture":"pytest-fixture.html","debugging-with-seed-introspection":"pytest-fixture.html","seed-stability":"pytest-fixture.html"};
+    var redirects = {"pytest-fixture":"pytest-fixture.html","debugging-with-seed-introspection":"pytest-fixture.html","seed-stability":"pytest-fixture.html","country-specific-data":"country-specific-data.html","data-coherence":"country-specific-data.html","supported-countries":"country-specific-data.html","mixing-multiple-countries":"country-specific-data.html","frequency-weighted-sampling":"country-specific-data.html","":"generating-test-data.html","profile-fields":"profile-fields.html"};
     var hash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
     var redirect = redirects[hash] || redirects[""] || "/";
     window.document.title = 'Redirect to  ' +  redirect;

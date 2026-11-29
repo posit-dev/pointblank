@@ -235,6 +235,12 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/pointblank/user-guide/post-interrogation/multiple-validations.html</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/pointblank/user-guide/post-interrogation/quality-dimensions-and-scoring.html</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
@@ -350,6 +356,12 @@
   </url>
   <url>
     <loc>https://posit-dev.github.io/pointblank/user-guide/the-pointblank-cli/cli-data-validation.html</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/user-guide/the-pointblank-cli/cli-reporting-on-many-runs.html</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
@@ -1658,6 +1670,12 @@
   </url>
   <url>
     <loc>https://posit-dev.github.io/pointblank/reference/cli/preview.html</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/cli/report.html</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

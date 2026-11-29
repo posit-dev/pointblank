@@ -214,4 +214,4 @@ Using `--fail-on any` is stricter still: it exits with an error when any step ha
 
 ## Wrapping Up
 
-Pointblank's CLI gives you powerful tools for validating your data, whether you need a quick check or a custom workflow. Use `pb validate` for fast, one-liner checks and `pb run` for more advanced, scriptable validation logic. With clear output and flexible options, you can catch data issues early and keep your workflows running smoothly.
+Pointblank's CLI gives you powerful tools for validating your data, whether you need a quick check or a custom workflow. Use `pb validate` for fast, one-liner checks and `pb run` for more advanced, scriptable validation logic. With clear output and flexible options, you can catch data issues early and keep your workflows running smoothly. When the validations run on a schedule, `pb report` reports on all of their runs at once (see [Reporting on Many Runs](cli-reporting-on-many-runs.md)).

@@ -334,11 +334,24 @@ multi = pb.MultiValidate.from_files("results/*.json")  # write_results() files (
 
 multi.get_tabular_report().write_html("report.html")  # each run in a collapsible section
 multi.get_tabular_report(mode="wide")     # steps by runs (matched by step key), trend, change
+multi.get_tabular_report(mode="summary")  # a row per run, most severe first
+multi.get_tabular_report(mode="summary", by="tbl_name")  # latest run per table, RUNS, trend
 multi.get_dataframe()                     # one row per run and step
 multi.get_dataframe(shape="wide")         # one row per step, a fraction-passed column per run
+multi.get_dataframe(shape="summary", by="tbl_name")  # the summary as data (in run order)
 multi.all_passed(), multi.above_threshold(level="error")
 multi.get_health_score(by="tbl_name")
 multi.assert_below_threshold(level="error")  # fail a CI job
+```
+
+From the terminal, `pb report` reads results files (JSON only, never
+pickles) from files, directories, or globs:
+
+```bash
+pb report results/                                  # summary table of runs
+pb report results/ --by tbl_name --fail-on error    # latest run per table; exit 1 if it failed
+pb report "results/*_orders.json" --mode wide       # steps by runs
+pb report results/ -o report.html                   # save the HTML report (--mode summary|wide|long)
 ```
 
 ## Related skills
@@ -1242,7 +1255,13 @@ To report on many runs at once, collect them with
 `pb.MultiValidate()`), then use `get_tabular_report()`,
 `get_dataframe()`, `all_passed()`, or `assert_passing()` on the set. To follow
 each step across the runs, use `get_tabular_report(mode="wide")` (or
-`get_dataframe(shape="wide")` for the same table as data).
+`get_dataframe(shape="wide")` for the same table as data). For a status
+table of runs with the most severe first, use
+`get_tabular_report(mode="summary")`, and add `by="tbl_name"` for a row
+per table (its latest run). From the terminal, `pb report results/
+--by tbl_name --fail-on error` prints the same summary and exits with an
+error when the latest run of a table reached the level (`pb report` only
+reads results files, not pickles).
 Only load pickles from trusted sources (results files are safe to read).
 
 ## Workflows
