@@ -35,6 +35,20 @@ today = datetime.date.today().isoformat()
 pb.write_results(validation, filename=f"{today}_orders", path="results")
 ```
 
+A validation that's run with `pb run` doesn't need the call. The `--write-results` option writes
+a results file for each validation of the script or YAML config to a directory:
+
+```bash
+pb run orders.yaml --write-results results/
+```
+
+```
+✓ Results saved to: results/20261129T020014Z_orders.json
+```
+
+Each file is named by the time its interrogation ended (in UTC) and the table name, so that the
+files of a directory sort by time and the file of an earlier run is never overwritten.
+
 For the examples on this page, three tables (`orders`, `customers`, and `payments`) were validated
 every night for a week, and each run wrote its file to the `results/` directory:
 
