@@ -480,6 +480,7 @@ reference:
           members: false
         - MultiValidate.from_files
         - MultiValidate.add
+        - MultiValidate.filter
         - MultiValidate.get_tabular_report
         - MultiValidate.get_dataframe
         - MultiValidate.all_passed
