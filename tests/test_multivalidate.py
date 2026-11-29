@@ -407,8 +407,9 @@ def test_get_dataframe_polars(three_runs):
     df = multi.get_dataframe()
 
     assert isinstance(df, pl.DataFrame)
-    assert df.columns[:4] == ["run", "tbl_name", "label", "time_end"]
-    assert df.columns[4:] == three_runs[0].get_dataframe_report().columns
+    assert df.columns[:5] == ["run", "tbl_name", "label", "time_end", "step_key"]
+    assert df.columns[5:] == three_runs[0].get_dataframe_report().columns
+    assert df["step_key"].to_list() == [step.sha1 for step in three_runs[0].validation_info] * 3
     assert df["run"].to_list() == [1, 1, 2, 2, 3, 3]
     assert df["label"].to_list() == ["Monday"] * 2 + ["Tuesday"] * 2 + ["Wednesday"] * 2
     assert df["step_number"].to_list() == [1, 2] * 3
@@ -422,12 +423,12 @@ def test_get_dataframe_pandas_and_duckdb(three_runs):
 
     pandas_df = multi.get_dataframe(tbl_type="pandas")
     assert isinstance(pandas_df, pd.DataFrame)
-    assert list(pandas_df.columns[:4]) == ["run", "tbl_name", "label", "time_end"]
+    assert list(pandas_df.columns[:5]) == ["run", "tbl_name", "label", "time_end", "step_key"]
     assert pandas_df["run"].tolist() == [1, 1, 2, 2, 3, 3]
     assert pandas_df.index.tolist() == list(range(6))
 
     duckdb_df = multi.get_dataframe(tbl_type="duckdb").to_polars()
-    assert duckdb_df.columns[:4] == ["run", "tbl_name", "label", "time_end"]
+    assert duckdb_df.columns[:5] == ["run", "tbl_name", "label", "time_end", "step_key"]
     assert duckdb_df["run"].to_list() == [1, 1, 2, 2, 3, 3]
     assert duckdb_df["step_number"].to_list() == [1, 2] * 3
 

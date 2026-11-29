@@ -7,6 +7,7 @@ import json
 import math
 import operator
 import re
+import types
 from importlib import import_module
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, Literal, Mapping, Optional, Union, cast
@@ -276,36 +277,51 @@ def _eval_python_code(
                 ) from e
 
     try:
-        # First try to parse as expression for simple cases
-        try:
-            parsed = ast.parse(code, mode="eval")
-            return eval(compile(parsed, "<string>", "eval"), namespace)
-        except SyntaxError:
-            # If that fails, try as a statement (for more complex code)
-            # For multi-statement code, we need to capture the result of the last expression
-            parsed = ast.parse(code, mode="exec")
-
-            # Check if the last node is an expression
-            if parsed.body and isinstance(parsed.body[-1], ast.Expr):
-                # Split the last expression from the statements
-                statements = parsed.body[:-1]
-                last_expr = parsed.body[-1].value
-
-                # Execute the statements first
-                if statements:
-                    statements_module = ast.Module(body=statements, type_ignores=[])
-                    exec(compile(statements_module, "<string>", "exec"), namespace)
-
-                # Then evaluate the last expression and return its value
-                expr_module = ast.Expression(body=last_expr)
-                return eval(compile(expr_module, "<string>", "eval"), namespace)
-            else:
-                # No expression at the end, just execute statements
-                exec(compile(parsed, "<string>", "exec"), namespace)
-                return None
-
+        return _with_source(_run_python_code(code, namespace), code)
     except Exception as e:
         raise YAMLValidationError(f"Error executing Python code '{code}': {e}")
+
+
+def _with_source(result: Any, code: str) -> Any:
+    # A function made by the code has no source file, so it's given the code, which is how its
+    # step key is computed from its source (the same as for a function written in a file)
+    if isinstance(result, types.FunctionType) and result.__code__.co_filename == "<string>":
+        try:
+            setattr(result, "_pb_source", code)
+        except AttributeError:  # pragma: no cover
+            pass
+    return result
+
+
+def _run_python_code(code: str, namespace: dict[str, Any]) -> Any:
+    # Run the code and return its result (that of its last expression, for multi-line code)
+    # First try to parse as expression for simple cases
+    try:
+        parsed = ast.parse(code, mode="eval")
+        return eval(compile(parsed, "<string>", "eval"), namespace)
+    except SyntaxError:
+        # If that fails, try as a statement (for more complex code)
+        # For multi-statement code, we need to capture the result of the last expression
+        parsed = ast.parse(code, mode="exec")
+
+        # Check if the last node is an expression
+        if parsed.body and isinstance(parsed.body[-1], ast.Expr):
+            # Split the last expression from the statements
+            statements = parsed.body[:-1]
+            last_expr = parsed.body[-1].value
+
+            # Execute the statements first
+            if statements:
+                statements_module = ast.Module(body=statements, type_ignores=[])
+                exec(compile(statements_module, "<string>", "exec"), namespace)
+
+            # Then evaluate the last expression and return its value
+            expr_module = ast.Expression(body=last_expr)
+            return eval(compile(expr_module, "<string>", "eval"), namespace)
+        else:
+            # No expression at the end, just execute statements
+            exec(compile(parsed, "<string>", "exec"), namespace)
+            return None
 
 
 def _process_python_expressions(
