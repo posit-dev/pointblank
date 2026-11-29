@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 import polars as pl
 import pytest
+from great_tables import GT
 
 import pointblank as pb
 from pointblank._constants import REPORTING_LANGUAGES, SEVERITY_LEVEL_COLORS
@@ -355,7 +356,16 @@ def test_report_languages():
         multi.get_tabular_report(lang="xx")
 
 
-@pytest.mark.parametrize("key", ["pointblank_multi_validation_title_text", "report_col_runs"])
+@pytest.mark.parametrize(
+    "key",
+    [
+        "pointblank_multi_validation_title_text",
+        "report_col_runs",
+        "report_col_trend",
+        "report_col_change",
+        "multi_validation_runs_shown_text",
+    ],
+)
 def test_report_translations_are_complete(key):
     assert set(VALIDATION_REPORT_TEXT[key]) == set(REPORTING_LANGUAGES)
 
@@ -442,6 +452,281 @@ def test_get_dataframe_errors(three_runs):
 
     with pytest.raises(ValueError, match="no validations"):
         pb.MultiValidate().get_dataframe()
+
+    with pytest.raises(ValueError, match="`shape=`"):
+        pb.MultiValidate(*three_runs).get_dataframe(shape="tall")
+
+
+def _wide(multi, **kwargs):
+    return multi.get_tabular_report(mode="wide", **kwargs)
+
+
+def _cells(report, col):
+    # The cells of a column of the wide report
+    return report._tbl_data[col].to_list()
+
+
+def _cell_status(cell):
+    # The status color of a result cell (`None` for an empty cell)
+    match = re.search(r"border-inline-start: 4px solid (#[0-9A-F]+);", cell)
+    return match.group(1) if match else None
+
+
+def test_wide_report(three_runs):
+    multi = pb.MultiValidate(*three_runs, order="given")
+    report = _wide(multi)
+    assert isinstance(report, GT)
+    assert report._tbl_data.columns == [
+        "type_upd",
+        "columns_upd",
+        "values_upd",
+        "run_1",
+        "run_2",
+        "run_3",
+        "trend",
+        "change",
+    ]
+
+    # The rows are the steps, with a cell for each run in its status color, and the fraction
+    # passed
+    assert "col_vals_not_null()" in _cells(report, "type_upd")[0]
+    assert "col_vals_gt()" in _cells(report, "type_upd")[1]
+    green, error = SEVERITY_LEVEL_COLORS["green"], SEVERITY_LEVEL_COLORS["error"]
+    gt_cells = [_cells(report, f"run_{k}")[1] for k in (1, 2, 3)]
+    assert [_cell_status(cell) for cell in gt_cells] == [green, f"{green}66", error]
+    assert [re.sub(r"<[^>]+>", "", cell) for cell in gt_cells] == ["1.00", "0.67", "0.33"]
+    assert "Wednesday" in gt_cells[2] and "1 / 3" in gt_cells[2]
+
+    # The trend has a point for each run, and the change is from the run before the last
+    assert _cells(report, "trend")[1].count("<circle") == 3
+    assert "&#9660;" in _cells(report, "change")[1] and "0.33" in _cells(report, "change")[1]
+
+    html = report.as_raw_html()
+    assert 'id="pb_wide_tbl"' in html
+    assert "Pointblank Validations" in html
+    for label in ["RUNS", "TREND", "CHANGE", "Monday", "Wednesday"]:
+        assert label in html
+
+    # The long report is still the default
+    assert isinstance(multi.get_tabular_report(), MultiValidateReport)
+    assert isinstance(multi.get_tabular_report(mode="long"), MultiValidateReport)
+    with pytest.raises(ValueError, match="`mode=`"):
+        multi.get_tabular_report(mode="tall")
+
+
+def test_wide_report_matches_steps_by_key():
+    # A step added at the start of the second run doesn't change the matching of the others
+    tbl = pl.DataFrame({"a": [1, 2, 3]})
+    first = pb.Validate(data=tbl).col_vals_gt(columns="a", value=0).interrogate()
+    second = (
+        pb.Validate(data=tbl)
+        .col_vals_not_null(columns="a")
+        .col_vals_gt(columns="a", value=0)
+        .col_vals_gt(columns="a", value=0)
+        .interrogate()
+    )
+    report = _wide(pb.MultiValidate(first, second, order="given"))
+
+    # The `col_vals_gt()` step is in both runs; the same check made twice is matched by its order
+    # in each run, and the new step has an empty cell for the first run
+    assert [_cell_status(cell) is not None for cell in _cells(report, "run_1")] == [
+        True,
+        False,
+        False,
+    ]
+    assert all(_cell_status(cell) is not None for cell in _cells(report, "run_2"))
+    assert _cells(report, "run_1")[1] == ""
+    assert "col_vals_not_null()" in _cells(report, "type_upd")[1]
+    assert "=" in _cells(report, "change")[0] and _cells(report, "change")[1:] == ["", ""]
+
+
+def test_wide_report_steps_without_keys():
+    # A step without a key gets a row of its own in every run
+    nw = pytest.importorskip("narwhals")
+
+    def run():
+        return (
+            pb.Validate(data=pl.DataFrame({"a": [1, 2]}))
+            .col_vals_expr(expr=nw.col("a").map_batches(lambda s: s * 2) > 0)
+            .interrogate()
+        )
+
+    multi = pb.MultiValidate(run(), run(), order="given")
+    assert [run.validation_info[0].sha1 for run in multi] == [None, None]
+    report = _wide(multi)
+    assert len(report._tbl_data) == 2
+    assert _cells(report, "run_2")[0] == "" and _cells(report, "run_1")[1] == ""
+
+
+def test_wide_report_groups_and_cells():
+    small = (
+        pb.Validate(data=pl.DataFrame({"a": [1, 2]}), tbl_name="small")
+        .col_vals_gt(columns="a", value=0)
+        .col_vals_gt(columns="a", value=5, active=False)
+        .col_vals_gt(columns="zz", value=0)
+        .interrogate()
+    )
+    other = (
+        pb.Validate(data=pl.DataFrame({"b": [1]}), tbl_name="other")
+        .col_vals_gt(columns="b", value=0)
+        .interrogate()
+    )
+    report = _wide(pb.MultiValidate(small, other, small, order="given"))
+
+    # The steps of each table are a group of rows, and the run columns are shared
+    assert report._tbl_data["group"].to_list() == ["small"] * 3 + ["other"]
+    html = report.as_raw_html()
+    assert html.count('class="gt_group_heading"') == 2
+
+    # An inactive step has a gray dash, a step that couldn't be evaluated has a red one, and a
+    # run without the step has an empty cell
+    inactive, eval_error = _cells(report, "run_1")[1:3]
+    assert 'color: #BBBBBB;">&mdash;' in inactive
+    assert "#B22222" in eval_error
+    assert _cells(report, "run_2")[:3] == ["", "", ""]
+    assert _cells(report, "trend")[1:3] == ["", ""]
+
+    # With several tables, the title has no table name
+    assert "<code>" not in _wide(pb.MultiValidate(small, other), title=":tbl_name:").as_raw_html()
+
+
+def test_wide_report_max_runs():
+    runs = [_set_time(_run([1, 2, -k % 3]), k) for k in range(25)]
+    multi = pb.MultiValidate(*runs)
+
+    report = _wide(multi)
+    run_cols = [col for col in report._tbl_data.columns if col.startswith("run_")]
+    assert run_cols == [f"run_{k}" for k in range(6, 26)]
+    assert "Showing the last 20 of 25 runs. The trends include all runs." in report.as_raw_html()
+
+    # The trend has every run (with a line where the runs in the table start)
+    trend = _cells(report, "trend")[1]
+    assert trend.count("<circle") == 25
+    assert 'stroke-dasharray="1 2"' in trend
+
+    everything = _wide(multi, max_runs=None)
+    assert len(everything._tbl_data.columns) == 3 + 25 + 2
+    assert "Showing the last" not in everything.as_raw_html()
+    assert 'stroke-dasharray="1 2"' not in _cells(everything, "trend")[1]
+
+    assert len(_wide(multi, max_runs=2)._tbl_data.columns) == 3 + 2 + 2
+    assert "Showing the last" not in _wide(multi, incl_footer=False).as_raw_html()
+
+    for bad in [0, -1, 2.5, True, "3"]:
+        with pytest.raises(ValueError, match="`max_runs=`"):
+            _wide(multi, max_runs=bad)
+
+    # A step that's only in the runs left out has no row
+    old = _set_time(pb.Validate(data=pl.DataFrame({"a": [1]})).rows_distinct().interrogate(), -1)
+    multi.add(old)
+    assert len(_wide(multi)._tbl_data) == 2
+    assert len(_wide(multi, max_runs=None)._tbl_data) == 3
+
+
+def test_wide_report_change():
+    from pointblank.multivalidate import _change_html, _last_change
+
+    formatted = {0.0: "0.00", 0.001: "0.00", 0.01: "0.01", 0.5: "0.50", 0.501: "0.50", 1.0: "1.00"}
+    assert _last_change([None, ("passed", 1.0)]) is None
+    assert _last_change([("passed", 1.0), ("inactive", None), None]) is None
+    assert _last_change([("failed", 0.5), None, ("passed", 1.0), ("inactive", None)]) == (
+        0,
+        0.5,
+        2,
+        1.0,
+    )
+
+    up = _change_html((0, 0.5, 2, 1.0), formatted)
+    assert "&#9650;" in up and "0.50" in up and SEVERITY_LEVEL_COLORS["green"] in up
+    assert 'title="0.50 → 1.00 (1 → 3)"' in up
+    down = _change_html((0, 1.0, 1, 0.5), formatted)
+    assert "&#9660;" in down and SEVERITY_LEVEL_COLORS["critical"] in down
+    assert ">=<" in _change_html((0, 0.5, 1, 0.5), formatted)
+    assert "&lt;0.01" in _change_html((0, 0.5, 1, 0.501), formatted)
+    assert _change_html(None, formatted) == ""
+
+
+def test_wide_report_options(three_runs):
+    multi = pb.MultiValidate(*three_runs)
+
+    assert "gt_title" in _wide(multi).as_raw_html().split("</style>")[1]
+    assert "gt_title" not in _wide(multi, incl_header=False).as_raw_html().split("</style>")[1]
+    assert "Pointblank Validations" not in _wide(multi, title=":none:").as_raw_html()
+    assert "<code>readings</code>" in _wide(multi, title=":tbl_name:").as_raw_html()
+    assert "<strong>this week</strong>" in _wide(multi, title="**this week**").as_raw_html()
+
+    # The language of the first run, or `lang=`; a right-to-left language reverses the columns
+    german = _wide(pb.MultiValidate(_run([1], lang="de"), _run([1, 2])))
+    assert VALIDATION_REPORT_TEXT["report_col_trend"]["de"] in german.as_raw_html()
+    assert "1,00" in _cells(german, "run_1")[0]
+    arabic = _wide(multi, lang="ar")
+    assert [col.var for col in arabic._boxhead][:2] == ["change", "trend"]
+    assert VALIDATION_REPORT_TEXT["report_col_runs"]["ar"] in arabic.as_raw_html()
+    assert 'transform="translate(96 0) scale(-1 1)"' in _cells(arabic, "trend")[0]
+    assert "0.33" in _cells(_wide(multi, locale="en"), "run_3")[1]
+
+    with pytest.raises(ValueError, match="reporting language"):
+        _wide(multi, lang="xx")
+
+
+def test_wide_report_without_steps():
+    report = _wide(pb.MultiValidate(pb.Validate(data=pl.DataFrame({"a": [1]})).interrogate()))
+    assert len(report._tbl_data) == 1
+    assert VALIDATION_REPORT_TEXT["no_validation_steps_text"]["en"] in report.as_raw_html()
+
+
+def test_get_dataframe_wide():
+    tbl = pl.DataFrame({"a": [1, -2, 3], "g": ["x", "y", "x"]})
+    first = (
+        pb.Validate(data=tbl, tbl_name="t")
+        .col_vals_gt(columns="a", value=0)
+        .rows_distinct(columns_subset=["a", "g"])
+        .interrogate()
+    )
+    second = (
+        pb.Validate(data=tbl, tbl_name="t")
+        .col_vals_gt(columns="a", value=0, segments="g")
+        .col_vals_gt(columns="a", value=0)
+        .col_vals_gt(columns="zz", value=0)
+        .interrogate()
+    )
+    multi = pb.MultiValidate(first, second, order="given")
+
+    df = multi.get_dataframe(shape="wide")
+    assert df.columns == [
+        "tbl_name",
+        "step_key",
+        "step_description",
+        "columns",
+        "segment",
+        "run_1",
+        "run_2",
+    ]
+    assert df.schema["run_1"] == pl.Float64 and df.schema["step_key"] == pl.String
+    assert df["step_key"][0] == first.validation_info[0].sha1
+    assert (
+        df["step_description"].to_list()
+        == ["col_vals_gt", "rows_distinct", "col_vals_gt"] + ["col_vals_gt"] * 2
+    )
+    assert df["columns"].to_list() == ["a", "a, g", "a", "a", "zz"]
+    assert df["segment"].to_list() == [None, None, "g / x", "g / y", None]
+    assert df["run_1"].to_list() == [pytest.approx(2 / 3), 1.0, None, None, None]
+    assert df["run_2"].to_list() == [pytest.approx(2 / 3), None, 1.0, 0.0, None]
+
+    pandas_df = multi.get_dataframe(shape="wide", tbl_type="pandas")
+    assert isinstance(pandas_df, pd.DataFrame)
+    assert list(pandas_df.columns) == df.columns
+    assert pandas_df["run_1"].isna().tolist() == [False, False, True, True, True]
+    assert pandas_df["segment"].tolist()[2] == "g / x"
+
+    duckdb_df = multi.get_dataframe(shape="wide", tbl_type="duckdb").to_polars()
+    assert duckdb_df.equals(df)
+
+    # Without steps, there are no rows
+    empty = pb.MultiValidate(pb.Validate(data=tbl).interrogate())
+    for tbl_type in ["polars", "pandas", "duckdb"]:
+        result = empty.get_dataframe(shape="wide", tbl_type=tbl_type)
+        assert list(result.columns)[-1] == "run_1"
 
 
 def test_verdicts(three_runs):
