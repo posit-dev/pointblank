@@ -3,11 +3,13 @@ from __future__ import annotations
 import os
 import shutil
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast, Literal
 
 import click
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 
@@ -32,6 +34,7 @@ class OrderedGroup(click.Group):
             # Validation
             "validate",
             "run",
+            "report",
             "compare",
             "make-template",
             # Data Manipulation
@@ -5169,6 +5172,588 @@ def run(
         sys.exit(1)
 
 
+# The colors of the statuses of runs and steps in the terminal (as in `pb run`)
+_REPORT_STATUS_STYLES = {
+    "critical": "red",
+    "error": "yellow",
+    "warning": "bright_black",
+    "failed": "pale_green3",
+    "passed": "green",
+    "eval_error": "red",
+    "inactive": "bright_black",
+}
+
+_SPARK_CHARS = "▁▂▃▄▅▆▇█"
+
+
+def _report_paths(files: tuple[str, ...]) -> list[Path]:
+    """Expand the FILES of `pb report` (files, directories, and glob patterns) into paths."""
+    import glob
+
+    paths: list[Path] = []
+    for item in files:
+        path = Path(item)
+        if path.is_dir():
+            found = sorted(path.glob("*.json"))
+            if not found:
+                raise FileNotFoundError(f"No results files (.json) were found in {item!r}.")
+        elif any(char in item for char in "*?["):
+            found = [Path(file) for file in sorted(glob.glob(item))]
+            if not found:
+                raise FileNotFoundError(f"No files were found with {item!r}.")
+        elif not path.exists():
+            raise FileNotFoundError(f"Results file not found: {item}")
+        else:
+            found = [path]
+        paths.extend(found)
+
+    # Only results files are read, since a pickle of `write_file()` can run code when it's read
+    for path in paths:
+        if path.suffix.lower() == ".pkl":
+            raise ValueError(
+                f"{path} is a file of pb.write_file() (a Python pickle), and pb report only reads "
+                "results files (.json), since reading a pickle can run code that's in it. Save "
+                "the results with pb.write_results() instead, or, for pickles you trust, collect "
+                "them in Python with pb.MultiValidate.from_files()."
+            )
+        if path.suffix.lower() != ".json":
+            raise ValueError(
+                f"{path} isn't a results file (.json). pb report reads the files written by "
+                "pb.write_results()."
+            )
+
+    return paths
+
+
+def _report_count_text(n: int, emphasize: bool = False) -> str:
+    """A count, with zeros dimmed so that the counts that matter stand out."""
+    if n == 0:
+        return "[bright_black]0[/bright_black]"
+    return f"[bold]{n}[/bold]" if emphasize else str(n)
+
+
+def _report_health_text(score: float | None, bar_width: int = 10) -> str:
+    """A health score with a small bar (an em dash without a score)."""
+    if score is None:
+        return "[bright_black]—[/bright_black]"
+    style = "green" if score >= 90 else "yellow" if score >= 75 else "red"
+    if not bar_width:
+        return f"[{style}]{score:g}%[/{style}]"
+    filled = round(min(score, 100) / 100 * bar_width)
+    return (
+        f"[{style}]{'━' * filled}[/{style}]"
+        f"[bright_black]{'─' * (bar_width - filled)}[/bright_black] "
+        f"[{style}]{score:g}%[/{style}]"
+    )
+
+
+def _report_fit(variants: list[Callable[[], Table]]) -> tuple[int, Table]:
+    """The first table (from the widest to the most compact) that fits the terminal."""
+    # A table is measured without a limit, since its width is otherwise capped at the terminal's
+    unlimited = console.options.update_width(1_000_000)
+    k, table = 0, Table()
+    for k, make_table in enumerate(variants):
+        table = make_table()
+        if console.measure(table, options=unlimited).maximum <= console.width:
+            break
+    return k, table
+
+
+def _report_spark_text(points: list[tuple[str, float | None]]) -> str:
+    """A sparkline of fractions (from 0 to 1), each in its status color (a dot without one)."""
+    chars = []
+    for status, value in points:
+        style = _REPORT_STATUS_STYLES[status]
+        if value is None:
+            chars.append(f"[{style}]·[/{style}]")
+        else:
+            level = min(len(_SPARK_CHARS) - 1, int(value * (len(_SPARK_CHARS) - 1) + 0.5))
+            chars.append(f"[{style}]{_SPARK_CHARS[level]}[/{style}]")
+    return "".join(chars)
+
+
+def _report_level_text(status: str) -> str:
+    """The highest threshold level reached (nothing below the warning level)."""
+    if status not in ("critical", "error", "warning"):
+        return ""
+    style = _REPORT_STATUS_STYLES[status]
+    return f"[bold {style}]{status.upper()}[/bold {style}]"
+
+
+def _report_columns_text(step: Any) -> str:
+    """The columns of a step, separated by commas."""
+    column = step.column
+    if column is None:
+        return "—"
+    if isinstance(column, (list, tuple)):
+        return escape(", ".join(str(x) for x in column))
+    return escape(str(column))
+
+
+def _report_title(multi: Any, title: str | None, lang: str) -> str | None:
+    """The title of the terminal report, as in the HTML report."""
+    from pointblank.validate import _get_report_text
+
+    if title is None or title == ":none:":
+        return None
+    if title == ":default:":
+        return _get_report_text("pointblank_multi_validation_title_text", lang)
+    if title == ":tbl_name:":
+        tbl_names = {validation.tbl_name for validation in multi}
+        return str(tbl_names.pop()) if len(tbl_names) == 1 and None not in tbl_names else None
+    return title
+
+
+def _report_tally_text(statuses: list[str], times: list[str], lang: str) -> str:
+    """The number of rows with each status, and the times of the first and last runs."""
+    from rich.text import Text
+
+    from pointblank.multivalidate import _STATUS_ORDER, _status_label
+
+    parts = []
+    for status in _STATUS_ORDER:
+        n = statuses.count(status)
+        if n:
+            style = _REPORT_STATUS_STYLES[status]
+            parts.append(f"[{style}]●[/{style}] {n} {escape(_status_label(status, lang))}")
+    times = sorted(times)
+    span = times[0] if times[0] == times[-1] else f"{times[0]} – {times[-1]}"
+
+    # The times go on a line of their own when the line would be too long
+    tally = "   ".join(parts)
+    line = f"{tally}   [bright_black]{span}[/bright_black]"
+    if Text.from_markup(line).cell_len > console.width:
+        line = f"{tally}\n[bright_black]{span}[/bright_black]"
+    return line
+
+
+def _rich_print_report_summary(
+    multi: Any, by: str | None, title: str | None, lang: str, max_runs: int | None
+) -> None:
+    """Print the summary report: a row for each run (or table), those needing attention first."""
+    from rich.box import SIMPLE_HEAD
+
+    from pointblank.validate import _get_report_text
+    from pointblank.multivalidate import (
+        _STATUS_ORDER,
+        _format_time,
+        _run_health_score,
+        _run_status,
+        _summary_rows,
+    )
+
+    runs = list(multi)
+    rows = _summary_rows(runs, by=cast(Any, by))
+    rows.sort(key=lambda row: _STATUS_ORDER.index(row["status"]))
+
+    def text(key: str) -> str:
+        return _get_report_text(key, lang)
+
+    trends = {}
+    if by is not None:
+        for row in rows:
+            group = row["group"] if max_runs is None else row["group"][-max_runs:]
+            points = []
+            for k in group:
+                score = _run_health_score(runs[k])
+                points.append((_run_status(runs[k]), None if score is None else score / 100))
+            trends[row["group"][-1]] = points
+
+    def make_table(time: bool, bar: int, label: int, trend: int, compact: bool) -> Table:
+        # `bar`, `label`, and `trend` are the widths of the health bar, the labels, and the
+        # trend (no column without a label or trend width)
+        table = Table(
+            show_header=True, header_style="bold cyan", box=SIMPLE_HEAD, collapse_padding=compact
+        )
+        table.add_column("", no_wrap=True)
+        if by is None:
+            table.add_column("", justify="right", no_wrap=True)
+        table.add_column(text("report_col_table"), no_wrap=True)
+        if label:
+            table.add_column(
+                text("report_col_label"), max_width=label, no_wrap=True, overflow="ellipsis"
+            )
+        if by is not None and trend:
+            table.add_column(text("report_col_runs"), justify="right", no_wrap=True)
+        if time:
+            table.add_column(text("report_col_time"), style="bright_black", no_wrap=True)
+        for key in ("report_col_steps", "report_col_pass", "report_col_fail"):
+            table.add_column(text(key), justify="right", no_wrap=True)
+        # Without its bar, the score is narrower than its header, which goes on two lines
+        health = text("report_health_score").upper()
+        table.add_column(health if bar else health.replace(" ", "\n", 1), no_wrap=True)
+        if by is not None and trend:
+            table.add_column(text("report_col_trend"), no_wrap=True)
+        table.add_column(text("report_col_level"), no_wrap=True)
+
+        for row in rows:
+            style = _REPORT_STATUS_STYLES[row["status"]]
+            cells = [f"[{style}]●[/{style}]"]
+            if by is None:
+                cells.append(f"[bright_black]{row['run']}[/bright_black]")
+            cells.append(f"[bold]{escape(row['tbl_name'])}[/bold]" if row["tbl_name"] else "")
+            if label:
+                cells.append(escape(row["label"]) if row["label"] else "")
+            if by is not None and trend:
+                cells.append(str(row["runs"]))
+            if time:
+                cells.append(_format_time(runs[row["latest_run"] - 1]))
+            cells += [
+                _report_count_text(row["steps"]),
+                _report_count_text(row["steps_passed"]),
+                _report_count_text(row["steps_failed"], emphasize=True),
+                _report_health_text(row["health_score"], bar_width=bar),
+            ]
+            if by is not None and trend:
+                cells.append(_report_spark_text(trends[row["group"][-1]][-trend:]))
+            cells.append(_report_level_text(row["status"]))
+            table.add_row(*cells)
+        return table
+
+    # In a narrow terminal, the time of each run is left out first (the tally has the times of
+    # the first and last runs), then the health bar and trend are shortened and the labels are
+    # cut short, and last, the labels and the trend are left out
+    layouts: list[dict[str, Any]] = [
+        dict(time=True, bar=10, label=32, trend=len(runs), compact=False),
+        dict(time=False, bar=10, label=32, trend=len(runs), compact=False),
+        dict(time=False, bar=5, label=24, trend=10, compact=False),
+        dict(time=False, bar=0, label=16, trend=10, compact=True),
+        dict(time=False, bar=0, label=10, trend=5, compact=True),
+        dict(time=False, bar=0, label=0, trend=5, compact=True),
+        dict(time=False, bar=0, label=0, trend=0, compact=True),
+    ]
+    _, table = _report_fit([lambda layout=layout: make_table(**layout) for layout in layouts])
+
+    heading = _report_title(multi, title=title, lang=lang)
+    console.print()
+    if heading:
+        console.print(f"[bold]{escape(heading)}[/bold]")
+    console.print(
+        _report_tally_text(
+            [row["status"] for row in rows], [_format_time(v) for v in runs], lang=lang
+        ),
+        highlight=False,
+    )
+    console.print(table)
+
+
+def _rich_print_report_wide(multi: Any, title: str | None, lang: str, max_runs: int | None) -> None:
+    """Print the wide report: a row for each step and a column for each of the latest runs."""
+    from rich.box import SIMPLE_HEAD
+
+    from pointblank.validate import _get_report_text
+    from pointblank.multivalidate import _row_results, _run_time, _wide_rows
+
+    runs = list(multi)
+    first_allowed = 0 if max_runs is None else max(0, len(runs) - max_runs)
+
+    def text(key: str) -> str:
+        return _get_report_text(key, lang)
+
+    def make_table(first_shown: int) -> Table:
+        shown = range(first_shown, len(runs))
+        rows = [row for row in _wide_rows(runs) if any(k in row.steps for k in shown)]
+        tbl_names = list(dict.fromkeys(row.tbl_name for row in rows))
+        grouped = len(tbl_names) > 1
+        if grouped:
+            rows.sort(key=lambda row: tbl_names.index(row.tbl_name))
+
+        table = Table(show_header=True, header_style="bold cyan", box=SIMPLE_HEAD)
+        if grouped:
+            table.add_column(text("report_col_table"), style="bold", no_wrap=True)
+        table.add_column(text("report_col_step"), no_wrap=True)
+        table.add_column(text("report_col_columns"), max_width=24, overflow="ellipsis")
+        for k in shown:
+            time_end = _run_time(runs[k])
+            table.add_column(
+                f"{k + 1}\n[bright_black]{time_end:%m-%d}\n{time_end:%H:%M}[/bright_black]",
+                justify="right",
+                no_wrap=True,
+            )
+        table.add_column(text("report_col_trend"), no_wrap=True)
+
+        previous = object()
+        for row in rows:
+            latest = max(row.steps)
+            step = runs[latest].validation_info[row.steps[latest]]
+            results = _row_results(row, runs)
+
+            cells = []
+            if grouped:
+                cells.append(escape(row.tbl_name or "") if row.tbl_name != previous else "")
+                previous = row.tbl_name
+            cells += [escape(step.assertion_type), _report_columns_text(step)]
+
+            for k in shown:
+                result = results[k]
+                if result is None:
+                    cells.append("")
+                elif result[1] is None:
+                    style = _REPORT_STATUS_STYLES[result[0]]
+                    cells.append(f"[{style}]—[/{style}]")
+                else:
+                    status, value = result
+                    style = _REPORT_STATUS_STYLES[status]
+                    weight = "" if status == "passed" else "bold "
+                    cells.append(f"[{weight}{style}]{value:.2f}[/{weight}{style}]")
+
+            # The trend covers the runs allowed by `max_runs`, even those without a column
+            points = [
+                result
+                for k, result in enumerate(results)
+                if result is not None and k >= first_allowed
+            ]
+            cells.append(_report_spark_text(points))
+            table.add_row(*cells)
+        return table
+
+    # In a narrow terminal, only the latest runs that fit have columns (at least one)
+    starts = range(first_allowed, len(runs))
+    k, table = _report_fit([lambda start=start: make_table(start) for start in starts])
+    first_shown = starts[k]
+
+    heading = _report_title(multi, title=title, lang=lang)
+    console.print()
+    if heading:
+        console.print(f"[bold]{escape(heading)}[/bold]")
+    console.print(table)
+    if first_shown:
+        left_out = (
+            f"The {first_shown} earliest run{'s' if first_shown > 1 else ''} "
+            f"{'are' if first_shown > 1 else 'is'} left out"
+        )
+        reason = (
+            "use --max-runs to show more"
+            if first_shown == first_allowed
+            else "to fit the terminal's width"
+        )
+        console.print(f"[bright_black]{left_out} ({reason}).[/]", highlight=False)
+
+
+def _rich_print_report_failing_steps(multi: Any, lang: str) -> None:
+    """Print the failing steps of each run that had any (for the long report)."""
+    from rich.box import SIMPLE_HEAD
+
+    from pointblank.validate import _get_report_text
+    from pointblank.multivalidate import _format_time, _run_status, _step_status
+
+    def text(key: str) -> str:
+        return _get_report_text(key, lang)
+
+    for k, validation in enumerate(multi, start=1):
+        steps = [
+            step for step in validation.validation_info if step.eval_error or (step.n_failed or 0)
+        ]
+        if not steps:
+            continue
+
+        status = _run_status(validation)
+        style = _REPORT_STATUS_STYLES[status]
+        name = " · ".join(
+            escape(str(part)) for part in (validation.tbl_name, validation.label) if part
+        )
+        console.print()
+        console.print(
+            f"[{style}]●[/{style}] [bold]{k}[/bold]"
+            + (f" {name}" if name else "")
+            + f"  [bright_black]{_format_time(validation)}[/bright_black]"
+            + (f"  {_report_level_text(status)}" if _report_level_text(status) else ""),
+            highlight=False,
+        )
+
+        table = Table(show_header=True, header_style="bold cyan", box=SIMPLE_HEAD)
+        table.add_column("", style="bright_black", justify="right")
+        table.add_column(text("report_col_step"), no_wrap=True)
+        table.add_column(text("report_col_columns"), max_width=24, overflow="ellipsis")
+        table.add_column(text("report_col_units"), justify="right")
+        table.add_column(text("report_col_fail"), justify="right")
+        table.add_column(text("report_col_level"), no_wrap=True)
+        for step in steps:
+            if step.eval_error:
+                units, failed = "—", "[red]—[/red]"
+            else:
+                units, failed = _format_units(step.n), _format_pass_fail(step.n_failed, step.n)
+            table.add_row(
+                str(step.i),
+                escape(step.assertion_type),
+                _report_columns_text(step),
+                units,
+                failed,
+                _report_level_text(_step_status(step)),
+            )
+        console.print(table)
+
+
+def _report_failure(runs: list[Any], fail_on: str) -> str | None:
+    """The reason to exit with an error for `--fail-on` (as in `pb run`), if there is one."""
+    steps = [step for validation in runs for step in validation.validation_info]
+    critical = any(step.critical for step in steps)
+    error = any(step.error for step in steps)
+    warning = any(step.warning for step in steps)
+    failed = any((step.n_failed or 0) > 0 for step in steps)
+    eval_error = any(step.eval_error for step in steps)
+
+    fail_on = fail_on.lower()
+    if fail_on == "critical" and critical:
+        return "critical validation failures"
+    if fail_on == "error" and (critical or error):
+        return "error or critical validation failures"
+    if fail_on == "warning" and (critical or error or warning):
+        return "warning, error, or critical validation failures"
+    if fail_on == "any" and (failed or eval_error):
+        return "validation failures" if failed else "steps that couldn't be evaluated"
+    return None
+
+
+@cli.command()
+@click.argument("files", nargs=-1, type=str)
+@click.option(
+    "--mode",
+    type=click.Choice(["summary", "wide", "long"], case_sensitive=False),
+    default="summary",
+    show_default=True,
+    help=(
+        "The kind of report: a table of runs (summary), a table of steps by runs (wide), or each "
+        "run's report (long)"
+    ),
+)
+@click.option(
+    "--by",
+    type=click.Choice(["run", "tbl_name"], case_sensitive=False),
+    default="run",
+    show_default=True,
+    help="For the summary report, a row for each run, or for each table (its latest run)",
+)
+@click.option(
+    "--output-html", "-o", type=click.Path(), help="Save the HTML report to file (as a web page)"
+)
+@click.option(
+    "--fail-on",
+    type=click.Choice(["critical", "error", "warning", "any"], case_sensitive=False),
+    help=(
+        "Exit with non-zero code when a run in the report reached this threshold level ('any' "
+        "also counts failing test units and steps that couldn't be evaluated)"
+    ),
+)
+@click.option("--title", help="The title of the report (default: 'Pointblank Validations')")
+@click.option("--lang", help="The language of the report, as a two-letter code (e.g., 'fr')")
+@click.option(
+    "--max-runs",
+    type=click.IntRange(min=1),
+    default=20,
+    show_default=True,
+    help="The number of most recent runs in the wide report (and in the trends in the terminal)",
+)
+def report(
+    files: tuple[str, ...],
+    mode: str,
+    by: str,
+    output_html: str | None,
+    fail_on: str | None,
+    title: str | None,
+    lang: str | None,
+    max_runs: int,
+) -> None:
+    """
+    Report on many validation runs from their results files.
+
+    FILES are results files written by pb.write_results() (.json files), directories
+    (all of their .json files are read), or glob patterns. The runs are ordered by the
+    time their interrogation ended.
+
+    Without --output-html, the report is printed as a table in the terminal. The summary
+    report (the default) has a row for each run, with the runs that most need attention
+    first; with --by tbl_name, it has a row for each table, with the values of its latest
+    run and a trend of the health scores of its runs. The wide report has a row for each
+    step and a column for each run. The long report adds the failing steps of each run.
+
+    Pickles written by pb.write_file() (.pkl files) aren't read, since reading a pickle
+    can run code that's in it. To report on pickles you trust, use
+    pb.MultiValidate.from_files() in Python.
+
+    With --fail-on, the exit code is 1 when the runs in the report reached the threshold
+    level (every run, or with --by tbl_name in the summary report, the latest run of each
+    table).
+
+    Examples:
+
+    \b
+    pb report results/                       # Summary of every run in results/
+    pb report results/ --by tbl_name         # One row for each table
+    pb report "results/*.json" --mode wide   # Steps by runs
+    pb report results/ -o report.html        # Save the HTML report
+    pb report results/ --by tbl_name --fail-on error
+    """
+    try:
+        if not files:
+            _show_concise_help("report", None)
+            return
+
+        from pointblank.multivalidate import _summary_rows
+        from pointblank.validate import _normalize_reporting_language
+
+        mode = mode.lower()
+        by_arg = "tbl_name" if by.lower() == "tbl_name" else None
+
+        paths = _report_paths(files)
+        multi = pb.MultiValidate(*[pb.read_results(path) for path in paths])
+        runs = list(multi)
+
+        report_lang = (
+            _normalize_reporting_language(lang=lang)
+            if lang is not None
+            else runs[0]._normalized_lang()
+        )
+        report_title = title if title is not None else ":default:"
+
+        if output_html:
+            gt_or_report = multi.get_tabular_report(
+                mode=cast(Any, mode),
+                title=report_title,
+                lang=lang,
+                max_runs=max_runs,
+                by=cast(Any, by_arg),
+            )
+            if mode == "long":
+                gt_or_report.write_html(output_html)
+            else:
+                Path(output_html).write_text(
+                    gt_or_report.as_raw_html(make_page=True), encoding="utf-8"
+                )
+            n = len(runs)
+            console.print(
+                f"[green]✓[/green] HTML report on {n} run{'s' if n != 1 else ''} saved to: "
+                f"{output_html}",
+                highlight=False,
+            )
+        elif mode == "wide":
+            _rich_print_report_wide(multi, title=report_title, lang=report_lang, max_runs=max_runs)
+        else:
+            _rich_print_report_summary(
+                multi,
+                by=by_arg if mode == "summary" else None,
+                title=report_title,
+                lang=report_lang,
+                max_runs=max_runs,
+            )
+            if mode == "long":
+                _rich_print_report_failing_steps(multi, lang=report_lang)
+
+        if fail_on:
+            # The runs in the report: by table, the latest run of each
+            checked = runs
+            if mode == "summary" and by_arg is not None:
+                checked = [runs[row["latest_run"] - 1] for row in _summary_rows(runs, by=by_arg)]
+            reason = _report_failure(checked, fail_on)
+            if reason:
+                console.print(f"[red]Exiting with error due to {reason}[/red]")
+                sys.exit(1)
+
+    except Exception as e:
+        console.print(f"[red]Error:[/red] {escape(str(e))}", highlight=False)
+        sys.exit(1)
+
+
 def _print_unified_diff(diff: str) -> None:
     """Print a unified diff with basic color coding."""
     for line in diff.splitlines():
@@ -6030,6 +6615,25 @@ def _show_concise_help(command_name: str, ctx: click.Context | None) -> None:
         console.print("  --fail-on LEVEL   Exit with error on critical/error/warning/any")
         console.print()
         console.print("[dim]Use [bold]pb run --help[/bold] for complete options and examples[/dim]")
+
+    elif command_name == "report":
+        console.print(
+            "[bold cyan]pb report[/bold cyan] - Report on many validation runs from results files"
+        )
+        console.print()
+        console.print("[bold yellow]Usage:[/bold yellow]")
+        console.print("  pb report results/")
+        console.print('  pb report "results/*.json" --mode wide')
+        console.print()
+        console.print("[bold yellow]Key Options:[/bold yellow]")
+        console.print("  --mode MODE       Report kind: summary (default), wide, or long")
+        console.print("  --by tbl_name     One row for each table, with its latest run")
+        console.print("  -o, --output-html Save the HTML report to file")
+        console.print("  --fail-on LEVEL   Exit with error on critical/error/warning/any")
+        console.print()
+        console.print(
+            "[dim]Use [bold]pb report --help[/bold] for complete options and examples[/dim]"
+        )
 
     elif command_name == "make-template":
         console.print(
