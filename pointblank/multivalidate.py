@@ -9,24 +9,33 @@ import datetime
 import glob
 import html as html_module
 import unicodedata
+from dataclasses import dataclass, field
+from importlib.metadata import version
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, overload
 
 import commonmark
+from great_tables import GT, google_font, html, loc, style
+from great_tables.gt import _get_column_of_values
 
 from pointblank._constants import RTL_LANGUAGES, SEVERITY_LEVEL_COLORS
 from pointblank._step_keys import _is_current_step_key, _step_key
-from pointblank._utils_html import _create_table_type_html
+from pointblank._utils import _check_any_df_lib, _select_df_lib
+from pointblank._utils_html import _create_table_type_html, _fmt_raw_html
 from pointblank.pipeline import PipelineResult
 from pointblank.validate import (
     Validate,
+    _add_report_step_text,
     _aggregate_dimension_units,
     _compute_health_score,
     _dimension_weights,
     _get_report_text,
     _health_score_color,
     _normalize_reporting_language,
+    _segment_label,
     _step_counts_toward_passing,
+    _validation_info_as_dict,
+    global_config,
     read_file,
 )
 
@@ -45,6 +54,17 @@ _STATUS_COLORS = {
     "error": SEVERITY_LEVEL_COLORS["error"],
     "critical": SEVERITY_LEVEL_COLORS["critical"],
 }
+
+# The light fills of the cells of the wide report, in the hues of the status colors
+_STATUS_FILLS = {
+    "passed": SEVERITY_LEVEL_COLORS["green"] + "1F",
+    "failed": SEVERITY_LEVEL_COLORS["green"] + "0F",
+    "warning": SEVERITY_LEVEL_COLORS["warning"] + "33",
+    "error": SEVERITY_LEVEL_COLORS["error"] + "33",
+    "critical": SEVERITY_LEVEL_COLORS["critical"] + "26",
+}
+
+_MONO_FONT = "'IBM Plex Mono', monospace"
 
 _CAPTION_STYLE = (
     "font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; "
@@ -386,8 +406,10 @@ class MultiValidate:
             return f"<pre>{html_module.escape(repr(self))}</pre>"  # pragma: no cover
         return self.get_tabular_report()._repr_html_()  # pragma: no cover
 
+    @overload
     def get_tabular_report(
         self,
+        mode: Literal["long"] = "long",
         title: str | None = ":default:",
         lang: str | None = None,
         locale: str | None = None,
@@ -397,14 +419,55 @@ class MultiValidate:
         incl_footer_timings: bool | None = None,
         incl_footer_notes: bool | None = None,
         incl_dimensions: bool | None = None,
-    ) -> MultiValidateReport:
-        """
-        Get the validation reports of all runs, on one page.
+        max_runs: int | None = 20,
+    ) -> MultiValidateReport: ...
 
-        The `get_tabular_report()` method makes a page with the validation report of each run
-        (from [`Validate.get_tabular_report()`](`pointblank.Validate.get_tabular_report`)), one
-        after another under a shared title. Each report is in a section that can be opened or
-        closed, so that a page with many runs stays easy to read.
+    @overload
+    def get_tabular_report(
+        self,
+        mode: Literal["wide"],
+        title: str | None = ":default:",
+        lang: str | None = None,
+        locale: str | None = None,
+        expand: Literal["failing", "above_threshold", "all", "none"] = "failing",
+        incl_header: bool | None = None,
+        incl_footer: bool | None = None,
+        incl_footer_timings: bool | None = None,
+        incl_footer_notes: bool | None = None,
+        incl_dimensions: bool | None = None,
+        max_runs: int | None = 20,
+    ) -> GT: ...
+
+    def get_tabular_report(
+        self,
+        mode: Literal["long", "wide"] = "long",
+        title: str | None = ":default:",
+        lang: str | None = None,
+        locale: str | None = None,
+        expand: Literal["failing", "above_threshold", "all", "none"] = "failing",
+        incl_header: bool | None = None,
+        incl_footer: bool | None = None,
+        incl_footer_timings: bool | None = None,
+        incl_footer_notes: bool | None = None,
+        incl_dimensions: bool | None = None,
+        max_runs: int | None = 20,
+    ) -> MultiValidateReport | GT:
+        """
+        Get a report on all runs: each run's report on one page, or a table of steps by runs.
+
+        The `get_tabular_report()` method reports on all runs at once, in one of two ways:
+
+        - `mode="long"` (the default) makes a page with the validation report of each run (from
+        [`Validate.get_tabular_report()`](`pointblank.Validate.get_tabular_report`)), one after
+        another under a shared title. This shows everything that happened in each run.
+        - `mode="wide"` makes a single table with a row for each validation step and a column for
+        each run, so that the results of a step can be followed from run to run. This shows how
+        each step changed across the runs.
+
+        ## The long report
+
+        Each run's report is in a section that can be opened or closed, so that a page with many
+        runs stays easy to read.
 
         Below the title, an overview gives the number of runs, the health score of all of them
         (see [`Validate.get_health_score()`](`pointblank.Validate.get_health_score`)), the times
@@ -426,40 +489,84 @@ class MultiValidate:
         - the health score of the run, with a bar
         - the highest threshold level reached, if any
 
+        ## The wide report
+
+        The rows of the wide report are the validation steps, and its columns are the runs (each
+        labeled by the time its interrogation ended, in UTC, and by its table name or label when
+        those differ between the runs). A step is matched across the runs by its step key (see
+        [`get_dataframe()`](`pointblank.MultiValidate.get_dataframe`)), so it stays in its row
+        even when steps are added or removed between runs and its step number changes. The rows
+        are in the order the steps first appear in, and each is labeled as in the single report:
+        the step's method (with its brief), columns, and values.
+
+        Each cell has the step's fraction of passing test units in that run, on the step's status
+        color: green when every test unit passed, light green when some failed but no threshold
+        level was reached, and the color of the highest threshold level reached otherwise. An em
+        dash is for a step that was inactive in the run (on red, for one that couldn't be
+        evaluated), and an empty cell for a step that the run didn't have. Hovering over a cell
+        shows the run, the step number, and the numbers of test units.
+
+        When the runs are of different tables, the steps are in a group for each table (by
+        `tbl_name=` of `Validate`), so that steps of different tables never share a row. At the
+        end of each row, two more columns sum up the step's history:
+
+        - **trend**: a small chart of the fraction passed over all the runs, with a point for each
+        run in the step's status color (and a gap for a run without a result)
+        - **change**: the change in the fraction passed between the step's last two results, as an
+        arrow and the size of the change (green for up, red for down, and `=` for no change)
+
+        With many runs, only the most recent ones get a column (`max_runs=`, 20 by default), and
+        a note below the table says how many were left out. The trend still covers all runs.
+
         Parameters
         ----------
+        mode
+            The kind of report: `"long"` (the default) for each run's report on one page, or
+            `"wide"` for a table of steps by runs.
         title
-            The title at the top of the page. The default, `":default:"`, gives a title in the
+            The title at the top of the report. The default, `":default:"`, gives a title in the
             language of the report ("Pointblank Validations" in English). Use `":none:"` (or
-            `None`) for no title, `":tbl_name:"` to have no shared title but give each run's report
-            the name of its table as its title, or any other text (which can have Markdown).
+            `None`) for no title, `":tbl_name:"` for the name of the table (in the long report, this
+            gives each run's report the name of its table as its title instead of a shared title;
+            in the wide report, it's the name of the runs' table, if they all have the same one),
+            or any other text (which can have Markdown).
         lang
-            The language of the reports, as a two-letter code (e.g., `"fr"`, or one of the codes
-            accepted by `Validate(lang=)`). By default, each run's report is in the language set
-            for its validation, and the shared title is in that of the first run.
+            The language of the report, as a two-letter code (e.g., `"fr"`, or one of the codes
+            accepted by `Validate(lang=)`). By default, each run's report in the long report is in
+            the language set for its validation, and the rest of the report (the shared title, and
+            all of the wide report) is in that of the first run.
         locale
-            The locale for formatting the numbers in the reports. By default, it's that of each
-            run's validation, or the value of `lang=` if that's given.
+            The locale for formatting the numbers in the report. By default, it's that of each
+            run's validation (the first run's, for the wide report), or the value of `lang=` if
+            that's given.
         expand
-            Which sections start open: those of runs with any failing step (`"failing"`, the
-            default), those of runs that reached a threshold level (`"above_threshold"`), `"all"`,
-            or `"none"`.
+            For the long report, which sections start open: those of runs with any failing step
+            (`"failing"`, the default), those of runs that reached a threshold level
+            (`"above_threshold"`), `"all"`, or `"none"`.
         incl_header, incl_footer, incl_footer_timings, incl_footer_notes, incl_dimensions
-            Options for each run's report, as in `Validate.get_tabular_report()`. By default, they
-            come from the global configuration (see [`config()`](`pointblank.config`)). The
-            summary line of each run has its health score either way.
+            For the long report, options for each run's report, as in
+            `Validate.get_tabular_report()`. By default, they come from the global configuration
+            (see [`config()`](`pointblank.config`)). The summary line of each run has its health
+            score either way. The wide report uses `incl_header=` (for its title) and
+            `incl_footer=` (for its note on the runs left out).
+        max_runs
+            For the wide report, the largest number of runs to show (the most recent ones, the last
+            in the order of the `MultiValidate` object). The default is `20`, and `None` shows all
+            runs.
 
         Returns
         -------
-        MultiValidateReport
-            An object that displays the reports in a notebook (or a Quarto document). Its
-            `as_raw_html()` method gives the HTML text (with `make_page=True`, as a complete
-            HTML page), and `write_html(path)` writes the page to a file.
+        MultiValidateReport | GT
+            For the long report, a `MultiValidateReport` object, which displays the reports in a
+            notebook (or a Quarto document). Its `as_raw_html()` method gives the HTML text (with
+            `make_page=True`, as a complete HTML page), and `write_html(path)` writes the page to a
+            file. For the wide report, a GT table (from the Great Tables package), which can be
+            styled further or saved like any other.
 
         Raises
         ------
         ValueError
-            If there are no runs, or if `expand=` or `lang=` isn't valid.
+            If there are no runs, or if `mode=`, `expand=`, `lang=`, or `max_runs=` isn't valid.
 
         Examples
         --------
@@ -511,7 +618,21 @@ class MultiValidate:
 
         With `expand="none"`, every section starts closed and the page is just the summary lines:
         a compact view of the whole set of runs.
+
+        To follow each step across the days, use the wide report:
+
+        ```{python}
+        multi.get_tabular_report(mode="wide")
+        ```
+
+        Both steps passed on Monday and Tuesday. On Wednesday, the null value made the
+        `col_vals_not_null()` step reach the warning level, and the `col_vals_gt()` step passed for
+        only a third of the values (the null value and `-1` failed), reaching the error level. The
+        change column shows the drop of each step from Tuesday.
         """
+        if mode not in ("long", "wide"):
+            raise ValueError(f'`mode=` must be "long" or "wide", not {mode!r}.')
+
         if not self._runs:
             raise ValueError("There are no validations in the `MultiValidate` object to report.")
 
@@ -521,8 +642,30 @@ class MultiValidate:
                 f"not {expand!r}."
             )
 
+        if max_runs is not None and (
+            isinstance(max_runs, bool) or not isinstance(max_runs, int) or max_runs < 1
+        ):
+            raise ValueError(f"`max_runs=` must be a positive integer or None, not {max_runs!r}.")
+
         if lang is not None:
             lang = _normalize_reporting_language(lang=lang)
+
+        if mode == "wide":
+            first = self._runs[0]
+            if locale is None:
+                locale = lang if lang is not None else first._normalized_locale()
+            return self._wide_report(
+                title=title,
+                lang=lang if lang is not None else first._normalized_lang(),
+                locale=locale,
+                max_runs=max_runs,
+                incl_header=(
+                    global_config.report_incl_header if incl_header is None else incl_header
+                ),
+                incl_footer=(
+                    global_config.report_incl_footer if incl_footer is None else incl_footer
+                ),
+            )
 
         # The shared title is in the language of the report (or that of the first run)
         title_lang = lang if lang is not None else self._runs[0]._normalized_lang()
@@ -695,14 +838,254 @@ class MultiValidate:
             "</div>"
         )
 
-    def get_dataframe(self, tbl_type: Literal["polars", "pandas", "duckdb"] = "polars") -> Any:
+    def _wide_report(
+        self,
+        title: str | None,
+        lang: str,
+        locale: str,
+        max_runs: int | None,
+        incl_header: bool,
+        incl_footer: bool,
+    ) -> GT:
+        # The wide report: a row for each step (matched across the runs by its key) and a column
+        # for each of the most recent runs, then the trend and change columns
+        _check_any_df_lib(method_used="get_tabular_report")
+        df_lib = _select_df_lib(preference="polars")
+
+        runs = self._runs
+        is_rtl = lang in RTL_LANGUAGES
+        before = "right" if is_rtl else "left"
+
+        first_shown = 0 if max_runs is None else max(0, len(runs) - max_runs)
+        shown = range(first_shown, len(runs))
+        run_cols = [f"run_{k + 1}" for k in shown]
+
+        rows = [row for row in _wide_rows(runs) if any(k in row.steps for k in shown)]
+
+        # With the runs of several tables, the steps of each table are a group of rows
+        tbl_names = list(dict.fromkeys(row.tbl_name for row in rows))
+        grouped = len(tbl_names) > 1
+        if grouped:
+            rows.sort(key=lambda row: tbl_names.index(row.tbl_name))
+
+        # The text of the STEP, COLUMNS, and VALUES cells, as in the single report (each row
+        # gets that of the step in the latest run that has it)
+        step_text: dict[int, dict[str, Any]] = {}
+
+        def text_of(k: int) -> dict[str, Any]:
+            if k not in step_text:
+                info = _validation_info_as_dict(runs[k].validation_info)
+                _add_report_step_text(
+                    validation_info=runs[k].validation_info,
+                    validation_info_dict=info,
+                    lang=lang,
+                    locale=locale,
+                    interrogation_performed=True,
+                )
+                step_text[k] = info
+            return step_text[k]
+
+        # All the numbers in the table are formatted at once
+        results = [_row_results(row, runs) for row in rows]
+        changes = [_last_change(row_results) for row_results in results]
+        numbers = {0.01}
+        for row_results, change in zip(results, changes):
+            for k in shown:
+                result = row_results[k]
+                if result is not None and result[1] is not None:
+                    numbers.add(result[1])
+            if change is not None:
+                numbers.update((change[1], change[3], abs(change[3] - change[1])))
+        formatted = dict(zip(sorted(numbers), _format_numbers(sorted(numbers), locale, df_lib)))
+
+        step_label = _get_report_text("report_col_step", lang)
+        names = _run_names(runs[first_shown:])
+
+        data: dict[str, list[str]] = {
+            "group": [],
+            "type_upd": [],
+            "columns_upd": [],
+            "values_upd": [],
+            **{col: [] for col in run_cols},
+            "trend": [],
+            "change": [],
+        }
+
+        for row, row_results, change in zip(rows, results, changes):
+            latest = max(row.steps)
+            text = text_of(latest)
+            j = row.steps[latest]
+            data["group"].append(row.tbl_name or "")
+            data["type_upd"].append(text["type_upd"][j])
+            data["columns_upd"].append(text["columns_upd"][j])
+            data["values_upd"].append(text["values_upd"][j])
+
+            for k, col in zip(shown, run_cols):
+                result = row_results[k]
+                if result is None:
+                    # The run doesn't have the step
+                    data[col].append("")
+                    continue
+
+                status, value = result
+                step = runs[k].validation_info[row.steps[k]]
+                name = _run_name(runs[k])
+                tooltip = [
+                    f"{k + 1}. {name}" if name else f"{k + 1}",
+                    _format_time(runs[k]),
+                    f"{step_label} {step.i}",
+                ]
+                if status in _STATUS_COLORS:
+                    tooltip[-1] += (
+                        f": {step.n_passed} / {step.n} ({_status_label(status, lang)})"
+                        if step.n is not None
+                        else f" ({_status_label(status, lang)})"
+                    )
+                    data[col].append(
+                        _result_cell_html(
+                            status=status,
+                            text=formatted[value] if value is not None else "&mdash;",
+                            tooltip="\n".join(tooltip),
+                        )
+                    )
+                else:
+                    data[col].append(
+                        _no_result_cell_html(
+                            eval_error=status == "eval_error", tooltip="\n".join(tooltip)
+                        )
+                    )
+
+            data["trend"].append(_trend_svg(row_results, first_shown=first_shown, is_rtl=is_rtl))
+            data["change"].append(_change_html(change, formatted))
+
+        if not rows:
+            # Without any steps, the table has a row that says so
+            for col in data:
+                data[col].append("")
+            data["type_upd"][0] = _get_report_text("no_validation_steps_text", lang)
+
+        if not grouped:
+            data.pop("group")
+
+        column_order = [col for col in data if col != "group"]
+        if is_rtl:
+            column_order.reverse()
+
+        gt_tbl = (
+            _fmt_raw_html(GT(df_lib.DataFrame(data), id="pb_wide_tbl"))
+            .opt_table_font(font=google_font(name="IBM Plex Sans"))
+            .opt_align_table_header(align=before)
+            .tab_style(style=style.css("height: 40px;"), locations=loc.body())
+            .tab_style(
+                style=style.text(weight="bold", color="#666666"), locations=loc.column_labels()
+            )
+            .tab_style(
+                style=style.text(size="28px", weight="bold", align=before, color="#444444"),
+                locations=loc.title(),
+            )
+            .tab_style(
+                style=style.text(
+                    color="black", font=google_font(name="IBM Plex Mono"), size="11px"
+                ),
+                locations=loc.body(columns=["type_upd", "columns_upd", "values_upd"]),
+            )
+            .tab_style(
+                style=style.borders(sides=before, color="#E5E5E5", style="dashed"),
+                locations=loc.body(columns=["columns_upd", "values_upd"]),
+            )
+            .tab_style(
+                style=style.css("white-space: nowrap; text-overflow: ellipsis; overflow: hidden;"),
+                locations=loc.body(columns=["columns_upd", "values_upd"]),
+            )
+            .tab_style(
+                style=style.borders(sides=before, color="#D3D3D3", style="solid"),
+                locations=loc.body(columns=[run_cols[0], "trend"]),
+            )
+            .tab_style(
+                style=style.css("padding-left: 3px; padding-right: 3px;"),
+                locations=loc.body(columns=run_cols),
+            )
+            .tab_style(
+                style=style.text(align=before),
+                locations=[loc.title(), loc.subtitle(), loc.footer()],
+            )
+            .tab_spanner(label=_get_report_text("report_col_runs", lang), columns=run_cols)
+            .cols_label(
+                cases={
+                    "type_upd": _get_report_text("report_col_step", lang),
+                    "columns_upd": _get_report_text("report_col_columns", lang),
+                    "values_upd": _get_report_text("report_col_values", lang),
+                    **{
+                        col: html(_run_label_html(runs[k], k=k, name=names[k - first_shown]))
+                        for k, col in zip(shown, run_cols)
+                    },
+                    "trend": _get_report_text("report_col_trend", lang),
+                    "change": _get_report_text("report_col_change", lang),
+                }
+            )
+            .cols_width(
+                cases={
+                    "type_upd": "190px",
+                    "columns_upd": "120px",
+                    "values_upd": "120px",
+                    **{col: "74px" for col in run_cols},
+                    "trend": "112px",
+                    "change": "80px",
+                }
+            )
+            .cols_align(align="center", columns=[*run_cols, "trend", "change"])
+            .cols_align(align=before, columns=["type_upd", "columns_upd", "values_upd"])
+            .cols_move_to_start(columns=column_order)
+            .tab_options(table_font_size="90%")
+        )
+
+        if grouped:
+            gt_tbl = gt_tbl.tab_stub(groupname_col="group").tab_style(
+                style=style.text(weight="bold", color="#444444", size="12px"),
+                locations=loc.row_groups(),
+            )
+
+        if incl_header:
+            title_html = _wide_title_html(title=title, tbl_names=tbl_names, lang=lang)
+            gt_tbl = gt_tbl.tab_header(
+                title=html(title_html),
+                subtitle=html(_wide_subtitle_html(runs=runs[first_shown:], lang=lang)),
+            )
+
+        if incl_footer and first_shown > 0:
+            note = _get_report_text("multi_validation_runs_shown_text", lang).format(
+                shown=len(shown), total=len(runs)
+            )
+            gt_tbl = gt_tbl.tab_source_note(
+                source_note=html(
+                    f'<span{_dir_attr(lang)} style="font-size: 12px; color: #666666;">'
+                    f"{html_module.escape(note)}</span>"
+                )
+            )
+
+        # Quarto would otherwise restyle the table (Great Tables 0.17.0 and later can stop that)
+        if version("great_tables") >= "0.17.0":
+            gt_tbl = gt_tbl.tab_options(quarto_disable_processing=True)
+
+        return gt_tbl
+
+    def get_dataframe(
+        self,
+        shape: Literal["long", "wide"] = "long",
+        tbl_type: Literal["polars", "pandas", "duckdb"] = "polars",
+    ) -> Any:
         """
         Get the results of every step of every run as a DataFrame.
 
-        The `get_dataframe()` method stacks the results of the runs (from
+        By default, the `get_dataframe()` method stacks the results of the runs (from
         [`Validate.get_dataframe_report()`](`pointblank.Validate.get_dataframe_report`)) in one
-        table, with a row for each step of each run. The first columns say which run the row is
-        from:
+        table, with a row for each step of each run. With `shape="wide"`, it gives the table that
+        the wide report shows instead: a row for each step, and a column for each run. Both are
+        described below.
+
+        ## The long table
+
+        The first columns say which run the row is from:
 
         - `run`: the run number (`1` is the first run, in the order of the `MultiValidate` object)
         - `tbl_name`: the name of the run's table (`tbl_name=` of `Validate`)
@@ -722,8 +1105,31 @@ class MultiValidate:
         without breaking the history of the step. A step with a column selector or `segments=` is
         checked as a step for each column and segment, and each of those has its own key.
 
+        ## The wide table
+
+        With `shape="wide"`, the steps of the runs are matched by their step keys (within each
+        table), as in the wide report of
+        [`get_tabular_report()`](`pointblank.MultiValidate.get_tabular_report`), so there's a row
+        for each step, in the order the steps first appear. Its columns are:
+
+        - `tbl_name`: the name of the table of the runs that have the step
+        - `step_key`: the step's key (a step without a key has a row of its own)
+        - `step_description`: the step's validation method (e.g., `"col_vals_gt"`)
+        - `columns`: the column the step checks (the names separated by commas, for a step on
+          several columns)
+        - `segment`: the step's segment, as `column / value` (`None` for a step that isn't
+          segmented)
+        - `run_1`, `run_2`, ...: the fraction of test units that passed in each run
+
+        A run's value is `None` if the run doesn't have the step, or if the step has no result in
+        it (because it was inactive or couldn't be evaluated). The text columns are from the latest
+        run that has the step.
+
         Parameters
         ----------
+        shape
+            The shape of the table: `"long"` (the default) for a row for each step of each run, or
+            `"wide"` for a row for each step and a column for each run.
         tbl_type
             The type of table to return: `"polars"` (the default), `"pandas"`, or `"duckdb"` (an
             Ibis table, as in `get_dataframe_report()`).
@@ -731,7 +1137,13 @@ class MultiValidate:
         Returns
         -------
         Any
-            A table with a row for each step of each run.
+            A table with a row for each step of each run (or, with `shape="wide"`, a row for each
+            step).
+
+        Raises
+        ------
+        ValueError
+            If `shape=` or `tbl_type=` isn't one of the allowed values, or if there are no runs.
 
         Examples
         --------
@@ -784,7 +1196,21 @@ class MultiValidate:
         Grouping by `step_key` puts the `col_vals_gt()` steps of both runs together (with step
         numbers `1` and `2`), and the new `col_vals_not_null()` step, which only the second run
         has, in a group of its own.
+
+        The wide table does that matching already, with a row for each step and a column for each
+        run:
+
+        ```{python}
+        pb.MultiValidate(first, second).get_dataframe(shape="wide").drop("step_key")
+        ```
+
+        The `col_vals_gt()` step's fraction passed went from `1.0` in the first run to about
+        `0.67` in the second. The `col_vals_not_null()` step has `null` for the first run, since
+        that run doesn't have it.
         """
+        if shape not in ("long", "wide"):
+            raise ValueError(f'`shape=` must be "long" or "wide", not {shape!r}.')
+
         if tbl_type not in ("polars", "pandas", "duckdb"):
             raise ValueError(
                 f'`tbl_type=` must be "polars", "pandas", or "duckdb", not {tbl_type!r}.'
@@ -792,6 +1218,9 @@ class MultiValidate:
 
         if not self._runs:
             raise ValueError("There are no validations in the `MultiValidate` object.")
+
+        if shape == "wide":
+            return self._wide_dataframe(tbl_type)
 
         run_info = [
             {
@@ -860,6 +1289,58 @@ class MultiValidate:
             )
         # A union doesn't keep the order of the rows, so it's restored
         return ibis.union(*tables).order_by(["run", "step_number"])
+
+    def _wide_dataframe(self, tbl_type: str) -> Any:
+        # A row for each step (matched by key across the runs, as in the wide report), and a
+        # column with each run's fraction passed
+        runs = self._runs
+        rows = _wide_rows(runs)
+
+        data: dict[str, list[Any]] = {
+            name: [] for name in ("tbl_name", "step_key", "step_description", "columns", "segment")
+        }
+        run_cols = [f"run_{k + 1}" for k in range(len(runs))]
+        for name in run_cols:
+            data[name] = []
+
+        for row in rows:
+            # The step's text is from the latest run that has it
+            k = max(row.steps)
+            step = runs[k].validation_info[row.steps[k]]
+            column = step.column
+            data["tbl_name"].append(row.tbl_name)
+            data["step_key"].append(row.step_key)
+            data["step_description"].append(step.assertion_type)
+            data["columns"].append(
+                ", ".join(str(x) for x in column)
+                if isinstance(column, (list, tuple))
+                else (None if column is None else str(column))
+            )
+            data["segment"].append(None if step.segments is None else _segment_label(step.segments))
+            for name, result in zip(run_cols, _row_results(row, runs)):
+                data[name].append(None if result is None else result[1])
+
+        if tbl_type == "polars":
+            import polars as pl
+
+            schema: dict[str, Any] = {name: pl.String for name in data}
+            schema.update({name: pl.Float64 for name in run_cols})
+            return pl.DataFrame(data, schema=schema)
+
+        if tbl_type == "pandas":
+            import pandas as pd
+
+            frame = pd.DataFrame(
+                {name: pd.Series(values, dtype=object) for name, values in data.items()}
+            )
+            frame[run_cols] = frame[run_cols].astype("float64")
+            return frame
+
+        import ibis
+
+        ibis_schema = {name: "string" for name in data}
+        ibis_schema.update({name: "float64" for name in run_cols})
+        return ibis.memtable(data, schema=ibis_schema)
 
     def all_passed(self) -> bool:
         """
@@ -1386,4 +1867,276 @@ def _run_summary_html(validation: Validate, k: int, status: str, widths: dict[st
         f"{''.join(start)}</div>"
         f"{_cells_html(cells, widths=widths)}"
         "</div>"
+    )
+
+
+@dataclass
+class _WideRow:
+    # A row of the wide report: a step, and its position in each run that has it (by run index)
+    tbl_name: str | None
+    step_key: str | None
+    steps: dict[int, int] = field(default_factory=dict)
+
+
+def _wide_rows(runs: list[Validate]) -> list[_WideRow]:
+    # Match the steps of the runs by their keys (within each table), in the order they first
+    # appear; a key that's in a run more than once (the same check made twice) is matched by its
+    # order in the run, and a step without a key gets a row of its own
+    rows: list[_WideRow] = []
+    found: dict[tuple[str | None, str, int], _WideRow] = {}
+
+    for k, validation in enumerate(runs):
+        seen: dict[str, int] = {}
+        for j, step in enumerate(validation.validation_info):
+            row = None
+            if step.sha1 is not None:
+                n = seen.get(step.sha1, 0)
+                seen[step.sha1] = n + 1
+                row = found.get((validation.tbl_name, step.sha1, n))
+                if row is None:
+                    row = found[(validation.tbl_name, step.sha1, n)] = _WideRow(
+                        tbl_name=validation.tbl_name, step_key=step.sha1
+                    )
+                    rows.append(row)
+            else:
+                row = _WideRow(tbl_name=validation.tbl_name, step_key=None)
+                rows.append(row)
+            row.steps[k] = j
+
+    return rows
+
+
+def _step_status(step: Any) -> str:
+    # The status of a step in a run, as in the single report; a step without results is
+    # "inactive" (or "eval_error", if it couldn't be evaluated)
+    if step.eval_error:
+        return "eval_error"
+    if not step.active or step.all_passed is None:
+        return "inactive"
+    if step.all_passed:
+        return "passed"
+    for level in _LEVELS:
+        if getattr(step, level):
+            return level
+    return "failed"
+
+
+def _row_results(row: _WideRow, runs: list[Validate]) -> list[tuple[str, float | None] | None]:
+    # The status and fraction passed of a row's step in each run (`None` for a run without it)
+    results: list[tuple[str, float | None] | None] = [None] * len(runs)
+    for k, j in row.steps.items():
+        step = runs[k].validation_info[j]
+        status = _step_status(step)
+        results[k] = (status, step.f_passed if status in _STATUS_COLORS else None)
+    return results
+
+
+def _last_change(
+    results: list[tuple[str, float | None] | None],
+) -> tuple[int, float, int, float] | None:
+    # The last two results of a step: the run index and fraction passed of each
+    values = [(k, r[1]) for k, r in enumerate(results) if r is not None and r[1] is not None]
+    if len(values) < 2:
+        return None
+    (k_prev, f_prev), (k_last, f_last) = values[-2], values[-1]
+    return k_prev, f_prev, k_last, f_last
+
+
+def _format_numbers(values: list[float], locale: str, df_lib: Any) -> list[str]:
+    # Format numbers with two decimals in the locale, all in one table (rather than one for each)
+    gt_tbl = GT(df_lib.DataFrame({"value": values})).fmt_number(
+        columns="value", decimals=2, locale=locale
+    )
+    return _get_column_of_values(gt_tbl, column_name="value", context="html")
+
+
+def _run_names(runs: list[Validate]) -> list[str]:
+    # The table name and label of each run, but only those that differ between the runs (to tell
+    # the runs' columns apart)
+    attrs = [attr for attr in ("tbl_name", "label") if len({getattr(v, attr) for v in runs}) > 1]
+    return [", ".join(str(getattr(v, attr)) for attr in attrs if getattr(v, attr)) for v in runs]
+
+
+def _run_label_html(validation: Validate, k: int, name: str) -> str:
+    # The label of a run's column: the run number, its name (if needed), and its end time
+    time_end = _run_time(validation)
+    full_name = _run_name(validation)
+    tooltip = f"{k + 1}. {full_name}\n" if full_name else ""
+    name_html = (
+        '<div style="max-width: 68px; margin: 0 auto; overflow: hidden; '
+        "text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; "
+        f'color: #333333;">{html_module.escape(name)}</div>'
+        if name
+        else ""
+    )
+    return (
+        f'<div title="{html_module.escape(tooltip + _format_time(validation))}" '
+        'style="line-height: 1.3; font-weight: normal;">'
+        f'<div style="font-size: 10px; font-weight: 600; color: #888888;">{k + 1}</div>'
+        f"{name_html}"
+        f'<div dir="ltr" style="font-family: {_MONO_FONT}; font-size: 10px; color: #666666; '
+        'white-space: nowrap;">'
+        f"{time_end:%Y-%m-%d}<br>{time_end:%H:%M:%S}</div>"
+        "</div>"
+    )
+
+
+def _result_cell_html(status: str, text: str, tooltip: str) -> str:
+    # A step's result in a run: the fraction passed, on a fill and with a bar in the status color
+    # (the text of a passing step is lighter, so that the failures stand out)
+    passed = status == "passed"
+    return (
+        f'<span title="{html_module.escape(tooltip)}" style="display: inline-block; '
+        "box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; "
+        f"border-inline-start: 4px solid {_STATUS_COLORS[status]}; "
+        f"background-color: {_STATUS_FILLS[status]}; font-family: {_MONO_FONT}; "
+        f"font-size: 11px; font-weight: {400 if passed else 600}; "
+        f"color: {'#666666' if passed else '#222222'}; line-height: 1.4; "
+        f'font-variant-numeric: tabular-nums;">{text}</span>'
+    )
+
+
+def _no_result_cell_html(eval_error: bool, tooltip: str) -> str:
+    # A step without a result in a run: inactive, or not evaluated because of an error
+    if eval_error:
+        return (
+            f'<span title="{html_module.escape(tooltip)}" style="display: inline-block; '
+            "box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; "
+            "border-inline-start: 4px solid #B22222; background-color: #FFC1C159; "
+            f'font-family: {_MONO_FONT}; font-size: 11px; color: #B22222; line-height: 1.4;">'
+            "&mdash;</span>"
+        )
+    return f'<span title="{html_module.escape(tooltip)}" style="color: #BBBBBB;">&mdash;</span>'
+
+
+def _trend_svg(
+    results: list[tuple[str, float | None] | None], first_shown: int, is_rtl: bool
+) -> str:
+    # A small chart of a step's fraction passed over the runs that have it, with a point in the
+    # status color for each result (a run where the step has no result breaks the line); if some
+    # runs were left out of the table, a dotted line separates them from those in it
+    runs_with_step = [k for k, result in enumerate(results) if result is not None]
+    if not any(results[k][1] is not None for k in runs_with_step):  # type: ignore[index]
+        return ""
+
+    width, height, pad = 96, 30, 4
+    m = len(runs_with_step)
+
+    def x(i: int) -> float:
+        return pad + (width - 2 * pad) * (i / (m - 1) if m > 1 else 0.5)
+
+    def y(f: float) -> float:
+        return pad + (height - 2 * pad) * (1 - f)
+
+    # A dashed line at the bottom and the top (where every test unit passed)
+    parts = [
+        f'<line x1="{pad}" y1="{y(f):.1f}" x2="{width - pad}" y2="{y(f):.1f}" '
+        'stroke="#E6E6E6" stroke-width="1" stroke-dasharray="2 2"/>'
+        for f in (0, 1)
+    ]
+
+    n_hidden = sum(1 for k in runs_with_step if k < first_shown)
+    if 0 < n_hidden < m:
+        left = (x(n_hidden - 1) + x(n_hidden)) / 2
+        parts.append(
+            f'<line x1="{left:.1f}" y1="0" x2="{left:.1f}" y2="{height}" stroke="#C8C8C8" '
+            'stroke-width="1" stroke-dasharray="1 2"/>'
+        )
+
+    lines: list[list[str]] = [[]]
+    points = []
+    for i, k in enumerate(runs_with_step):
+        status, value = results[k]  # type: ignore[misc]
+        if value is None:
+            lines.append([])
+            continue
+        lines[-1].append(f"{x(i):.1f},{y(value):.1f}")
+        points.append((x(i), y(value), status))
+
+    for line in lines:
+        if len(line) > 1:
+            parts.append(
+                f'<polyline points="{" ".join(line)}" fill="none" stroke="#B0B0B0" '
+                'stroke-width="1.2" stroke-linejoin="round"/>'
+            )
+
+    radius = 2.4 if m <= 10 else 1.8 if m <= 25 else 1.3
+    for cx, cy, status in points:
+        color = _STATUS_COLORS[status]
+        parts.append(
+            f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{radius}" fill="{color}" '
+            f'stroke="{color[:7]}" stroke-width="0.6"/>'
+        )
+
+    content = "".join(parts)
+    if is_rtl:
+        # Time goes from right to left, as the columns do
+        content = f'<g transform="translate({width} 0) scale(-1 1)">{content}</g>'
+
+    return (
+        f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
+        f'style="display: block; margin: 0 auto;" aria-hidden="true">{content}</svg>'
+    )
+
+
+def _change_html(change: tuple[int, float, int, float] | None, formatted: dict[float, str]) -> str:
+    # The change in the fraction passed between the last two results of a step, as an arrow and
+    # its size (with the two results and their runs in the tooltip)
+    if change is None:
+        return ""
+
+    k_prev, f_prev, k_last, f_last = change
+    tooltip = f"{formatted[f_prev]} → {formatted[f_last]} ({k_prev + 1} → {k_last + 1})"
+
+    size = abs(f_last - f_prev)
+    if size == 0:
+        symbol, color, text = '<span style="font-size: 13px;">=</span>', "#999999", ""
+    else:
+        arrow = "&#9650;" if f_last > f_prev else "&#9660;"
+        symbol = f'<span style="font-size: 9px;">{arrow}</span>'
+        color = SEVERITY_LEVEL_COLORS["green" if f_last > f_prev else "critical"]
+        # A change too small to show with two decimals is shown as less than 0.01
+        text = formatted[size] if size >= 0.005 else f"&lt;{formatted[0.01]}"
+
+    return (
+        f'<span title="{html_module.escape(tooltip)}" style="font-family: {_MONO_FONT}; '
+        f'font-size: 11px; font-weight: 600; color: {color}; white-space: nowrap;">'
+        f"{symbol}{'&nbsp;' + text if text else ''}</span>"
+    )
+
+
+def _wide_title_html(title: str | None, tbl_names: list[str | None], lang: str) -> str:
+    if title is None or title == ":none:":
+        return ""
+    if title == ":default:":
+        return html_module.escape(_get_report_text("pointblank_multi_validation_title_text", lang))
+    if title == ":tbl_name:":
+        if len(tbl_names) == 1 and tbl_names[0]:
+            return f"<code>{html_module.escape(tbl_names[0])}</code>"
+        return ""
+    return commonmark.commonmark(title) or ""
+
+
+def _wide_subtitle_html(runs: list[Validate], lang: str) -> str:
+    # The table (if all the runs in the table are of the same one) and the times of the runs
+    parts = []
+    if len({validation.tbl_name for validation in runs}) == 1:
+        tbl_name = runs[-1].tbl_name
+        table_html = _create_table_type_html(
+            tbl_type=runs[-1]._report_tbl_type(),
+            tbl_name=html_module.escape(tbl_name) if tbl_name else None,
+        )
+        if table_html:
+            parts.append(table_html)
+
+    times = sorted(_format_time(validation) for validation in runs)
+    span = times[0] if times[0] == times[-1] else f"{times[0]} &ndash; {times[-1]}"
+    parts.append(
+        f'<span dir="ltr" style="font-family: {_MONO_FONT}; font-size: 11px; color: #888888; '
+        f'vertical-align: middle;">{span}</span>'
+    )
+
+    return (
+        f'<div{_dir_attr(lang)} style="padding-top: 8px; padding-bottom: 4px;">'
+        f"{''.join(parts)}</div>"
     )
