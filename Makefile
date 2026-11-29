@@ -10,7 +10,7 @@ pyi: ## Generate .pyi stub files
 .PHONY: test
 test:
 	@uv run pytest tests \
-		--cov=pointblank \
+		--cov \
 		--cov-report=term-missing \
 		--randomly-seed 123 \
 		-n auto \
@@ -25,7 +25,7 @@ test-core: ## Run core libraries only; useful for local CI
 		SKIP_SQLITE_TESTS=1 \
 		SKIP_PARQUET_TESTS=1 \
 		uv run pytest \
-		--cov=pointblank \
+		--cov \
 		--cov-report=term-missing \
 		--randomly-seed 123 \
 		-n auto \
