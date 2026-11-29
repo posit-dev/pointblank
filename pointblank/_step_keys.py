@@ -8,6 +8,7 @@ import functools
 import hashlib
 import inspect
 import linecache
+import math
 from typing import Any, Union
 
 # The version of the way step keys are computed. It's part of every key (`"<sha1>-<version>"`), so
@@ -28,6 +29,22 @@ _IGNORED_ARGS = {
     "cache",
     "keep_scores",
 }
+
+# The version of the way measure keys are computed (see `_measure_key()`), which is part of every
+# measure key as it is of every step key
+MEASURE_KEY_VERSION = 1
+
+# The methods (other than the aggregate methods, like `col_sum_gt()`) whose steps measure a value
+# of the table, and the name of the measure
+_MEASURES = {
+    "row_count_match": "row_count",
+    "col_count_match": "col_count",
+    "col_pct_null": "pct_null",
+}
+
+# The arguments of a step that are part of its measure key: the measure is of the same column, in
+# the same table (after `pre=`), and in the same segment
+_MEASURE_ARGS = {"columns", "pre", "segments"}
 
 _FunctionNode = Union[ast.Lambda, ast.FunctionDef, ast.AsyncFunctionDef]
 
@@ -95,6 +112,96 @@ def _step_key(step: Any) -> str | None:
 def _is_current_step_key(key: str | None) -> bool:
     """Check whether a step key was computed by this version of the key computation."""
     return isinstance(key, str) and key.rpartition("-")[2] == str(STEP_KEY_VERSION)
+
+
+def _measure_name(assertion_type: str | None) -> str | None:
+    """
+    Get the name of what a step of a method measures in the table (e.g., `"row_count"` for
+    `row_count_match()`, `"sum"` for `col_sum_gt()`), or `None` for a method that measures nothing.
+    """
+    from pointblank._agg import is_valid_agg, split_agg_name
+
+    if assertion_type is None:
+        return None
+    if assertion_type in _MEASURES:
+        return _MEASURES[assertion_type]
+    if is_valid_agg(assertion_type):
+        return split_agg_name(assertion_type)[0]
+    return None
+
+
+def _measure_key(step: Any) -> str | None:
+    """
+    Get the key of what a step (a `_ValidationInfo` object) measures, which identifies the measure
+    across runs.
+
+    The key is a hash of the measure (e.g., the row count, or the sum of a column), the column, and
+    the step's `pre=` and segment. Unlike the step key, it leaves out the value the measure is
+    compared with, the tolerance, and the comparison, so that the steps `col_sum_eq(columns="a",
+    value=10)` and `col_sum_ge(columns="a", value=5, tol=0.1)` share the history of the sum of
+    `a`. `None` is returned for a step that measures nothing, or if the key can't be computed.
+    """
+    from pointblank.validate import _validation_info_to_step
+
+    measure = _measure_name(step.assertion_type)
+    if measure is None:
+        return None
+
+    try:
+        step_args = _validation_info_to_step(
+            step,
+            global_thresholds=None,
+            global_actions=None,
+            warnings_out=[],
+            as_interrogated=True,
+        )
+        if step_args is None:  # pragma: no cover
+            return None
+        rendered = ", ".join(
+            f"{name}={_key_text(value)}"
+            for name, value in sorted(step_args[1].items())
+            if name in _MEASURE_ARGS
+        )
+    except Exception:
+        return None
+
+    digest = hashlib.sha1(f"{measure}({rendered})".encode("utf-8")).hexdigest()
+    return f"{digest}-{MEASURE_KEY_VERSION}"
+
+
+def _is_current_measure_key(key: str | None) -> bool:
+    """Check whether a measure key was computed by this version of the key computation."""
+    return isinstance(key, str) and key.rpartition("-")[2] == str(MEASURE_KEY_VERSION)
+
+
+def _step_measure(step: Any) -> int | float | None:
+    """
+    Get the value that an interrogated step (a `_ValidationInfo` object) measured in the table:
+    the row or column count, the fraction of nulls in the column, or the sum, mean, or standard
+    deviation of the column. `None` is returned for a step that measures nothing, or that wasn't
+    evaluated, or whose measure isn't a finite number.
+    """
+    measure = _measure_name(step.assertion_type)
+    info = step.val_info
+    if measure is None or step.eval_error or not isinstance(info, dict):
+        return None
+
+    if measure == "pct_null":
+        n_null, total_rows = info.get("n_null"), info.get("total_rows")
+        if not isinstance(n_null, int) or not isinstance(total_rows, int) or total_rows == 0:
+            return None
+        return n_null / total_rows
+
+    value = info.get("actual")
+    if isinstance(value, bool) or value is None:
+        return None
+    if measure in ("row_count", "col_count"):
+        return int(value)
+    try:
+        value = float(value)
+    except (TypeError, ValueError):  # pragma: no cover
+        return None
+    return value if math.isfinite(value) else None
 
 
 def _key_text(value: Any, sort_items: bool = False) -> str:
