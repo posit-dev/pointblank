@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import datetime
 import os
+import re
 import shutil
 import sys
 from collections.abc import Callable
@@ -4681,6 +4683,14 @@ validation = (
 @click.option("--output-html", type=click.Path(), help="Save HTML validation report to file")
 @click.option("--output-json", type=click.Path(), help="Save JSON validation summary to file")
 @click.option(
+    "--write-results",
+    type=click.Path(file_okay=False),
+    help=(
+        "Write a results file for each validation to this directory (for 'pb report' and "
+        "MultiValidate.from_files())"
+    ),
+)
+@click.option(
     "--show-extract", is_flag=True, help="Show extract of failing rows if validation fails"
 )
 @click.option(
@@ -4712,6 +4722,7 @@ def run(
     data: str | None,
     output_html: str | None,
     output_json: str | None,
+    write_results: str | None,
     show_extract: bool,
     write_extract: str | None,
     limit: int,
@@ -4735,6 +4746,10 @@ def run(
     for YAML you trust, since the code runs with full access to your system (as a
     Python script does).
 
+    With --write-results, a results file is written for each validation to the
+    directory (named by the time the interrogation ended and the table name), so
+    that a scheduled job keeps the history of its runs for 'pb report'.
+
     To get started quickly, use 'pb make-template' to create templates.
 
     DATA can be:
@@ -4756,6 +4771,7 @@ def run(
     pb run validation_config.yaml --data small_table --output-html report.html
     pb run validation_script.py --show-extract --fail-on error
     pb run validation_config.yaml --write-extract extracts_folder --fail-on critical
+    pb run validation_config.yaml --write-results results/  # Keep the run's results
     pb run trusted_config.yaml --allow-python  # Run Python code in the YAML
     """
     try:
@@ -5140,6 +5156,9 @@ def run(
             except Exception as e:
                 console.print(f"[yellow]Warning: Could not save JSON report: {e}[/yellow]")
 
+        if write_results:
+            _write_run_results(validations, write_results)
+
         # Check if we should fail based on threshold
         if fail_on:
             should_exit = False
@@ -5170,6 +5189,40 @@ def run(
     except Exception as e:
         console.print(f"[red]Error:[/red] {e}")
         sys.exit(1)
+
+
+def _write_run_results(validations: list[Any], directory: str) -> None:
+    # Write a results file for each interrogated validation of `pb run`, named by the time the
+    # interrogation ended and the table name (so that the files of a directory sort by time)
+    from pointblank.validate import Validate, write_results
+
+    for i, validation in enumerate(validations, 1):
+        name = f"validation {i}" if len(validations) > 1 else "the validation"
+        if not isinstance(validation, Validate) or validation.time_end is None:
+            console.print(
+                f"[yellow]Warning: No results file was written for {name}, since it isn't an "
+                "interrogated validation[/yellow]"
+            )
+            continue
+
+        time_end = validation.time_end
+        if time_end.tzinfo is not None:
+            time_end = time_end.astimezone(datetime.timezone.utc)
+        tbl_name = re.sub(r"[^A-Za-z0-9._-]+", "_", validation.tbl_name or "").strip("._")
+        stem = f"{time_end:%Y%m%dT%H%M%SZ}_{tbl_name or 'validation'}"
+
+        # A file that's already there (e.g., of a run that ended in the same second) is kept
+        filename, k = stem, 1
+        while (Path(directory) / f"{filename}.json").exists():
+            k += 1
+            filename = f"{stem}_{k}"
+
+        try:
+            write_results(validation, filename, path=directory)
+        except Exception as e:
+            console.print(f"[yellow]Warning: Could not write the results of {name}: {e}[/yellow]")
+            continue
+        console.print(f"[green]✓[/green] Results saved to: {Path(directory) / f'{filename}.json'}")
 
 
 # The colors of the statuses of runs and steps in the terminal (as in `pb run`)
