@@ -30185,6 +30185,13 @@ A results file is a JSON object with these fields:
   the step key (`step_key`, which identifies the step across runs), and a few more fields that
   the reports use (`missing`, `autobrief`, `expr_source`, `eval_error`, `failure_text`, and
   `notes`)
+- for the steps that measure a value of the table (`row_count_match()`, `col_count_match()`,
+  `col_pct_null()`, and the `col_sum_*()`, `col_avg_*()`, and `col_sd_*()` steps), `measure`
+  (the row or column count, the fraction of nulls, or the sum, mean, or standard deviation
+  that the step found) and `measure_key` (which identifies the measure across runs: it's the
+  same for steps that measure the same value of the same column, with the same `pre=` and
+  segment, whatever they compare it with); for other steps both are `null`, and `measure` is
+  `null` for a step that couldn't be evaluated
 
 Values that JSON has no type for are written as an object with a `"$type"` field, which names
 the type of the value. These are kept as data:
@@ -30633,6 +30640,82 @@ len(multi)
 
 With `order="time"` (the default), each added run is put in its place by the time its
 interrogation ended, so the order doesn't depend on when it was added.
+
+filter(self, tbl_name: str | list[str] | None = None, label: str | list[str] | None = None, metadata: dict[str, Any] | None = None) -> MultiValidate
+
+Keep the runs that match.
+
+::: {.doc-text}
+
+The `filter()` method gives a new `MultiValidate` object with the runs whose table name,
+label, and metadata match all of the given conditions. This is useful for reporting on a
+part of the runs collected from a directory of results files, such as the runs of one
+table, or those of the production environment only.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[tbl_name]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   The table name of the runs to keep, or a list of table names (a run is kept if it has
+    any of them).
+
+<code>[label]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   The label of the runs to keep, or a list of labels.
+
+<code>[metadata]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict[str, Any] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   A dictionary of metadata that the runs to keep must have: each of its keys must be in
+    the metadata of the run (given with `write_results(metadata=)`), with the same value.
+    A validation that wasn't read from a results file has no metadata, so it's only kept
+    without `metadata=`.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [MultiValidate]{.doc-parameter-annotation}</code>
+
+:   A new `MultiValidate` object with the runs that match, in the same order and with the
+    same `order=` setting. The runs aren't copied, and the original object is unchanged.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Let's say that a job validates the `small_table` dataset in two environments and writes
+the results with the environment in the metadata.
+
+```{python}
+import pointblank as pb
+import tempfile
+
+results = tempfile.mkdtemp()
+
+for k, env in enumerate(["dev", "prod", "prod"], start=1):
+    validation = (
+        pb.Validate(data=pb.load_dataset(dataset="small_table"), tbl_name="small_table")
+        .col_vals_gt(columns="d", value=100)
+        .interrogate()
+    )
+    pb.write_results(validation, f"run_{k}", path=results, metadata={"env": env})
+
+multi = pb.MultiValidate.from_files(results)
+
+len(multi), len(multi.filter(metadata={"env": "prod"}))
+```
+
+Of the three runs, two were in the production environment. The filtered object has all
+the reports and roll-up methods of any `MultiValidate` object, so
+`multi.filter(metadata={"env": "prod"}).all_passed()` checks the production runs only.
 
 get_tabular_report(self, mode: Literal['long'] = 'long', title: str | None = ':default:', lang: str | None = None, locale: str | None = None, expand: Literal['failing', 'above_threshold', 'all', 'none'] = 'failing', incl_header: bool | None = None, incl_footer: bool | None = None, incl_footer_timings: bool | None = None, incl_footer_notes: bool | None = None, incl_dimensions: bool | None = None, max_runs: int | None = 20, by: Literal['tbl_name'] | None = None) -> MultiValidateReport
 get_tabular_report(self, mode: Literal['wide', 'summary'], title: str | None = ':default:', lang: str | None = None, locale: str | None = None, expand: Literal['failing', 'above_threshold', 'all', 'none'] = 'failing', incl_header: bool | None = None, incl_footer: bool | None = None, incl_footer_timings: bool | None = None, incl_footer_notes: bool | None = None, incl_dimensions: bool | None = None, max_runs: int | None = 20, by: Literal['tbl_name'] | None = None) -> GT
@@ -49479,6 +49562,10 @@ Usage: pb run [OPTIONS] [VALIDATION_FILE]
   do that for YAML you trust, since the code runs with full access to your
   system (as a Python script does).
 
+  With --write-results, a results file is written for each validation to the
+  directory (named by the time the interrogation ended and the table name), so
+  that a scheduled job keeps the history of its runs for 'pb report'.
+
   To get started quickly, use 'pb make-template' to create templates.
 
   DATA can be:
@@ -49498,6 +49585,7 @@ Usage: pb run [OPTIONS] [VALIDATION_FILE]
   pb run validation_config.yaml --data small_table --output-html report.html
   pb run validation_script.py --show-extract --fail-on error
   pb run validation_config.yaml --write-extract extracts_folder --fail-on critical
+  pb run validation_config.yaml --write-results results/  # Keep the run's results
   pb run trusted_config.yaml --allow-python  # Run Python code in the YAML
 
 Options:
@@ -49505,6 +49593,9 @@ Options:
                                   (Python scripts and YAML configs)
   --output-html PATH              Save HTML validation report to file
   --output-json PATH              Save JSON validation summary to file
+  --write-results DIRECTORY       Write a results file for each validation to
+                                  this directory (for 'pb report' and
+                                  MultiValidate.from_files())
   --show-extract                  Show extract of failing rows if validation
                                   fails
   --write-extract TEXT            Save failing rows to folders (one CSV per
@@ -60733,6 +60824,17 @@ does the same with no Python code at all (see
 [Reporting on Many Runs](../09-the-pointblank-cli/03-cli-reporting-on-many-runs.qmd)), which makes
 it a good last step for a scheduled job or a CI workflow.
 
+A directory of results files often holds more runs than one report needs.
+[`filter()`](`pointblank.MultiValidate.filter`) keeps the runs with a table name, a label, or
+metadata (given with `write_results(metadata=)`), and gives a new `MultiValidate` object with them:
+
+```{python}
+collected.filter(tbl_name="orders").get_tabular_report(mode="wide", title="Orders")
+```
+
+With `metadata={"env": "prod"}`, for instance, only the runs written with that metadata are kept,
+so that the runs of a test environment stay out of a report on production.
+
 :::{.callout-note}
 `from_files()` also reads the `.pkl` files of [`write_file()`](`pointblank.write_file`). Those are
 Python pickles, and reading one can run code that's in it, so only read pickles you trust. Results
@@ -68717,6 +68819,15 @@ This shows a preview of each extract for those validation steps where extracts w
 2, 3, and 4). Individual CSV files with extracted rows for those steps were written to the
 `worldcities_failures` directory.
 
+To keep the results of every run (say, of a nightly job), use `--write-results` with a directory.
+Each run writes a results file to it, named by the time and the table name, and `pb report` turns
+the directory into a report on all of the runs (see
+[Reporting on Many Runs](03-cli-reporting-on-many-runs.qmd)):
+
+```bash
+pb run worldcities_validation.py --write-results results/
+```
+
 ### Controlling Failure Behavior
 
 It's possible to use the `--fail-on` option to control when the command should exit with an error,
@@ -68790,6 +68901,20 @@ validation = (
 today = datetime.date.today().isoformat()
 pb.write_results(validation, filename=f"{today}_orders", path="results")
 ```
+
+A validation that's run with `pb run` doesn't need the call. The `--write-results` option writes
+a results file for each validation of the script or YAML config to a directory:
+
+```bash
+pb run orders.yaml --write-results results/
+```
+
+```
+✓ Results saved to: results/20261129T020014Z_orders.json
+```
+
+Each file is named by the time its interrogation ended (in UTC) and the table name, so that the
+files of a directory sort by time and the file of an earlier run is never overwritten.
 
 For the examples on this page, three tables (`orders`, `customers`, and `payments`) were validated
 every night for a week, and each run wrote its file to the `results/` directory:

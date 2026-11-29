@@ -853,6 +853,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/MultiValidate.filter.html</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/pointblank/reference/MultiValidate.from_files.html</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>

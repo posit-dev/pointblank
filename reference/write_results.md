@@ -4,7 +4,7 @@ Write the results of an interrogated validation to a JSON file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1593-L1756)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1593-L1763)
 
 ``` python
 write_results(
@@ -50,6 +50,7 @@ A results file is a JSON object with these fields:
 - `run_id`, `pointblank_version` (the version that wrote the file), and [metadata](../reference/pointblank.SubmissionPackage.metadata.md)
 - the metadata of the validation: `tbl_name`, `tbl_type`, `label`, `time_start` and `time_end` (ISO 8601 times), `lang`, `locale`, `owner`, `consumers`, `version`, `thresholds` (an object with the [warning](../reference/Validate.warning.md#pointblank.Validate.warning), [error](../reference/Validate.error.md#pointblank.Validate.error), and [critical](../reference/Validate.critical.md#pointblank.Validate.critical) levels), and `brief`
 - `steps`: an array with an object per step, which has the fields of the steps in [get_json_report()](../reference/Validate.get_json_report.md#pointblank.Validate.get_json_report) (`i`, `assertion_type`, `column`, [values](../reference/MetadataPackage.md#pointblank.MetadataPackage.values), `n_passed`, [warning](../reference/Validate.warning.md#pointblank.Validate.warning), …), the step key (`step_key`, which identifies the step across runs), and a few more fields that the reports use (`missing`, `autobrief`, `expr_source`, `eval_error`, `failure_text`, and `notes`)
+- for the steps that measure a value of the table (`row_count_match()`, `col_count_match()`, `col_pct_null()`, and the `col_sum_*()`, `col_avg_*()`, and `col_sd_*()` steps), `measure` (the row or column count, the fraction of nulls, or the sum, mean, or standard deviation that the step found) and `measure_key` (which identifies the measure across runs: it's the same for steps that measure the same value of the same column, with the same `pre=` and segment, whatever they compare it with); for other steps both are `null`, and `measure` is `null` for a step that couldn't be evaluated
 
 Values that JSON has no type for are written as an object with a `"$type"` field, which names the type of the value. These are kept as data:
 

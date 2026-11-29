@@ -318,6 +318,11 @@ restored = pb.read_results("results/2026-11-28.json")
 restored.get_tabular_report()   # same reports, verdicts, health score
 ```
 
+Steps that measure a value (`row_count_match`, `col_count_match`,
+`col_pct_null`, `col_sum_*`/`col_avg_*`/`col_sd_*`) also record it in the
+file as `measure` (with a `measure_key` shared by steps measuring the same
+thing), so a directory of results files is the history of each measure.
+
 A validation read with `read_results()` has no table or runnable plan:
 `interrogate()`, `get_data_extracts()`, `get_sundered_data()`,
 `get_row_flags()`, `get_step_report()`, `to_code()` and `to_yaml()` raise
@@ -331,6 +336,7 @@ over several days) into one report and one verdict:
 ```python
 multi = pb.MultiValidate(validation_1, validation_2)  # or PipelineResults
 multi = pb.MultiValidate.from_files("results/*.json")  # write_results() files (or trusted .pkl)
+multi = multi.filter(tbl_name="orders", metadata={"env": "prod"})  # keep matching runs
 
 multi.get_tabular_report().write_html("report.html")  # each run in a collapsible section
 multi.get_tabular_report(mode="wide")     # steps by runs (matched by step key), trend, change
@@ -352,6 +358,7 @@ pb report results/                                  # summary table of runs
 pb report results/ --by tbl_name --fail-on error    # latest run per table; exit 1 if it failed
 pb report "results/*_orders.json" --mode wide       # steps by runs
 pb report results/ -o report.html                   # save the HTML report (--mode summary|wide|long)
+pb run checks.yaml --write-results results/         # write a results file per validation
 ```
 
 ## Related skills
@@ -1253,7 +1260,8 @@ To report on many runs at once, collect them with
 `pb.MultiValidate.from_files("results/*.json")` (`.pkl` files of
 `write_file()` work too, or pass interrogated validations to
 `pb.MultiValidate()`), then use `get_tabular_report()`,
-`get_dataframe()`, `all_passed()`, or `assert_passing()` on the set. To follow
+`get_dataframe()`, `all_passed()`, or `assert_passing()` on the set
+(`multi.filter(tbl_name=, label=, metadata=)` keeps the matching runs). To follow
 each step across the runs, use `get_tabular_report(mode="wide")` (or
 `get_dataframe(shape="wide")` for the same table as data). For a status
 table of runs with the most severe first, use
@@ -1261,7 +1269,8 @@ table of runs with the most severe first, use
 per table (its latest run). From the terminal, `pb report results/
 --by tbl_name --fail-on error` prints the same summary and exits with an
 error when the latest run of a table reached the level (`pb report` only
-reads results files, not pickles).
+reads results files, not pickles), and `pb run checks.yaml --write-results
+results/` writes a results file for each validation it runs.
 Only load pickles from trusted sources (results files are safe to read).
 
 ## Workflows

@@ -4,7 +4,7 @@ Validate whether text has no personal information.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L16964-L17120)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L16982-L17138)
 
 ``` python
 Validate.col_vals_no_pii(

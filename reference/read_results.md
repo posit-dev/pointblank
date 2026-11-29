@@ -4,7 +4,7 @@ Read the results of a validation from a file written by [write_results()](../ref
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1759-L1853)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1766-L1860)
 
 ``` python
 read_results(filepath)

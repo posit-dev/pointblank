@@ -4,7 +4,7 @@ Get the health score of all runs together, or of each run or table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1765-L1840)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1863-L1938)
 
 ``` python
 MultiValidate.get_health_score(by=None)

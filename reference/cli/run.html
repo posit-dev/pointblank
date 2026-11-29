@@ -359,6 +359,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Python scripts should load their own data and create validation objects. YAML configurations define data sources and validation steps declaratively.</p>
 <p>If <code>--data</code> is provided, it will automatically replace the data source in your validation objects (Python scripts) or override the <code>tbl</code> field (YAML configs).</p>
 <p>Python code in a YAML config isn’t run unless you use <code>--allow-python</code>. Only do that for YAML you trust, since the code runs with full access to your system (as a Python script does).</p>
+<p>With <code>--write-results</code>, a results file is written for each validation to the directory (named by the time the interrogation ended and the table name), so that a scheduled job keeps the history of its runs for <code>pb report</code>.</p>
 <p>To get started quickly, use <code>pb make-template</code> to create templates.</p>
 <p>DATA can be:</p>
 <ul>
@@ -391,6 +392,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   do that for YAML you trust, since the code runs with full access to your
   system (as a Python script does).
 
+  With --write-results, a results file is written for each validation to the
+  directory (named by the time the interrogation ended and the table name), so
+  that a scheduled job keeps the history of its runs for 'pb report'.
+
   To get started quickly, use 'pb make-template' to create templates.
 
   DATA can be:
@@ -410,6 +415,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   pb run validation_config.yaml --data small_table --output-html report.html
   pb run validation_script.py --show-extract --fail-on error
   pb run validation_config.yaml --write-extract extracts_folder --fail-on critical
+  pb run validation_config.yaml --write-results results/  # Keep the run's results
   pb run trusted_config.yaml --allow-python  # Run Python code in the YAML
 
 Options:
@@ -417,6 +423,9 @@ Options:
                                   (Python scripts and YAML configs)
   --output-html PATH              Save HTML validation report to file
   --output-json PATH              Save JSON validation summary to file
+  --write-results DIRECTORY       Write a results file for each validation to
+                                  this directory (for 'pb report' and
+                                  MultiValidate.from_files())
   --show-extract                  Show extract of failing rows if validation
                                   fails
   --write-extract TEXT            Save failing rows to folders (one CSV per
@@ -463,6 +472,10 @@ Save HTML validation report to file
 <dd>
 Save JSON validation summary to file
 </dd>
+<dt><code><span class="doc-parameter-name">--write-results</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">DIRECTORY</span></code></dt>
+<dd>
+Write a results file for each validation to this directory (for <code>pb report</code> and MultiValidate.from_files())
+</dd>
 <dt><code><span class="doc-parameter-name">--show-extract</span></code></dt>
 <dd>
 Show extract of failing rows if validation fails
@@ -496,7 +509,8 @@ Run Python code in a YAML config (python: blocks and the expr/pre/active shortcu
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run validation_config.yaml <span class="at">--data</span> small_table <span class="at">--output-html</span> report.html</span>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run validation_script.py <span class="at">--show-extract</span> <span class="at">--fail-on</span> error</span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run validation_config.yaml <span class="at">--write-extract</span> extracts_folder <span class="at">--fail-on</span> critical</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run trusted_config.yaml <span class="at">--allow-python</span>  <span class="co"># Run Python code in the YAML</span></span></code></pre></div>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run validation_config.yaml <span class="at">--write-results</span> results/  <span class="co"># Keep the run's results</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run trusted_config.yaml <span class="at">--allow-python</span>  <span class="co"># Run Python code in the YAML</span></span></code></pre></div>
 
 
 </section>

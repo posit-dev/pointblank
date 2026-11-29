@@ -16,6 +16,8 @@ If `--data` is provided, it will automatically replace the data source in your v
 
 Python code in a YAML config isn't run unless you use `--allow-python`. Only do that for YAML you trust, since the code runs with full access to your system (as a Python script does).
 
+With `--write-results`, a results file is written for each validation to the directory (named by the time the interrogation ended and the table name), so that a scheduled job keeps the history of its runs for `pb report`.
+
 To get started quickly, use `pb make-template` to create templates.
 
 DATA can be:
@@ -46,6 +48,10 @@ Full `--help` output
       do that for YAML you trust, since the code runs with full access to your
       system (as a Python script does).
 
+      With --write-results, a results file is written for each validation to the
+      directory (named by the time the interrogation ended and the table name), so
+      that a scheduled job keeps the history of its runs for 'pb report'.
+
       To get started quickly, use 'pb make-template' to create templates.
 
       DATA can be:
@@ -65,6 +71,7 @@ Full `--help` output
       pb run validation_config.yaml --data small_table --output-html report.html
       pb run validation_script.py --show-extract --fail-on error
       pb run validation_config.yaml --write-extract extracts_folder --fail-on critical
+      pb run validation_config.yaml --write-results results/  # Keep the run's results
       pb run trusted_config.yaml --allow-python  # Run Python code in the YAML
 
     Options:
@@ -72,6 +79,9 @@ Full `--help` output
                                       (Python scripts and YAML configs)
       --output-html PATH              Save HTML validation report to file
       --output-json PATH              Save JSON validation summary to file
+      --write-results DIRECTORY       Write a results file for each validation to
+                                      this directory (for 'pb report' and
+                                      MultiValidate.from_files())
       --show-extract                  Show extract of failing rows if validation
                                       fails
       --write-extract TEXT            Save failing rows to folders (one CSV per
@@ -105,6 +115,9 @@ Save HTML validation report to file
 `--output-json: PATH`  
 Save JSON validation summary to file
 
+`--write-results: DIRECTORY`  
+Write a results file for each validation to this directory (for `pb report` and MultiValidate.from_files())
+
 `--show-extract`  
 Show extract of failing rows if validation fails
 
@@ -131,5 +144,6 @@ pb run validation_script.py --data data.csv
 pb run validation_config.yaml --data small_table --output-html report.html
 pb run validation_script.py --show-extract --fail-on error
 pb run validation_config.yaml --write-extract extracts_folder --fail-on critical
+pb run validation_config.yaml --write-results results/  # Keep the run's results
 pb run trusted_config.yaml --allow-python  # Run Python code in the YAML
 ```

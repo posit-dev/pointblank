@@ -189,6 +189,12 @@ pb run worldcities_validation.py --show-extract --write-extract worldcities_fail
 
 This shows a preview of each extract for those validation steps where extracts were produced (steps 2, 3, and 4). Individual CSV files with extracted rows for those steps were written to the `worldcities_failures` directory.
 
+To keep the results of every run (say, of a nightly job), use `--write-results` with a directory. Each run writes a results file to it, named by the time and the table name, and `pb report` turns the directory into a report on all of the runs (see [Reporting on Many Runs](cli-reporting-on-many-runs.md)):
+
+``` bash
+pb run worldcities_validation.py --write-results results/
+```
+
 ### Controlling Failure Behavior
 
 It's possible to use the `--fail-on` option to control when the command should exit with an error, based on the severity of validation failures. This is especially useful for automated workflows and CI/CD pipelines.

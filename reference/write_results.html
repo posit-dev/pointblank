@@ -1150,6 +1150,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/MultiValidate.filter.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MultiValidate.filter</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/MultiValidate.get_tabular_report.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MultiValidate.get_tabular_report</span></a>
   </div>
@@ -2142,7 +2148,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1593-L1756" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1593-L1763" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write_results</span>(</span>
@@ -2203,6 +2209,7 @@ This function doesn’t return anything but writes the results file.
 <li><code>run_id</code>, <code>pointblank_version</code> (the version that wrote the file), and <a href="../reference/pointblank.SubmissionPackage.metadata.html" class="gdls-link gdls-code">metadata</a></li>
 <li>the metadata of the validation: <code>tbl_name</code>, <code>tbl_type</code>, <code>label</code>, <code>time_start</code> and <code>time_end</code> (ISO 8601 times), <code>lang</code>, <code>locale</code>, <code>owner</code>, <code>consumers</code>, <code>version</code>, <code>thresholds</code> (an object with the <a href="../reference/Validate.warning.html#pointblank.Validate.warning" class="gdls-link gdls-code">warning</a>, <a href="../reference/Validate.error.html#pointblank.Validate.error" class="gdls-link gdls-code">error</a>, and <a href="../reference/Validate.critical.html#pointblank.Validate.critical" class="gdls-link gdls-code">critical</a> levels), and <code>brief</code></li>
 <li><code>steps</code>: an array with an object per step, which has the fields of the steps in <a href="../reference/Validate.get_json_report.html#pointblank.Validate.get_json_report" class="gdls-link gdls-code">get_json_report()</a> (<code>i</code>, <code>assertion_type</code>, <code>column</code>, <a href="../reference/MetadataPackage.html#pointblank.MetadataPackage.values" class="gdls-link gdls-code">values</a>, <code>n_passed</code>, <a href="../reference/Validate.warning.html#pointblank.Validate.warning" class="gdls-link gdls-code">warning</a>, …), the step key (<code>step_key</code>, which identifies the step across runs), and a few more fields that the reports use (<code>missing</code>, <code>autobrief</code>, <code>expr_source</code>, <code>eval_error</code>, <code>failure_text</code>, and <code>notes</code>)</li>
+<li>for the steps that measure a value of the table (<code>row_count_match()</code>, <code>col_count_match()</code>, <code>col_pct_null()</code>, and the <code>col_sum_*()</code>, <code>col_avg_*()</code>, and <code>col_sd_*()</code> steps), <code>measure</code> (the row or column count, the fraction of nulls, or the sum, mean, or standard deviation that the step found) and <code>measure_key</code> (which identifies the measure across runs: it’s the same for steps that measure the same value of the same column, with the same <code>pre=</code> and segment, whatever they compare it with); for other steps both are <code>null</code>, and <code>measure</code> is <code>null</code> for a step that couldn’t be evaluated</li>
 </ul>
 <p>Values that JSON has no type for are written as an object with a <code>"$type"</code> field, which names the type of the value. These are kept as data:</p>
 <ul>
@@ -2216,7 +2223,7 @@ This function doesn’t return anything but writes the results file.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s interrogate a validation of the <code>small_table</code> dataset and write its results to a file, with some metadata about the run:</p>
-<div id="c71bf762" class="cell" data-execution_count="2">
+<div id="5521e72b" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2237,7 +2244,7 @@ This function doesn’t return anything but writes the results file.
 <span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>pb.write_results(validation, <span class="st">"nightly"</span>, path<span class="op">=</span>results_dir, metadata<span class="op">=</span>{<span class="st">"job"</span>: <span class="st">"nightly"</span>})</span></code></pre></div>
 </div>
 <p>The file is plain JSON, so it can be read with any JSON reader. Here are a few of the fields of the run:</p>
-<div id="eb7d2be6" class="cell" data-execution_count="3">
+<div id="acee8c4f" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2253,7 +2260,7 @@ This function doesn’t return anything but writes the results file.
 </div>
 </div>
 <p>And here are a few of the fields of the second step:</p>
-<div id="b5541dac" class="cell" data-execution_count="4">
+<div id="57db0c1c" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>step <span class="op">=</span> record[<span class="st">"steps"</span>][<span class="dv">1</span>]</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>{key: step[key] <span class="cf">for</span> key <span class="kw">in</span> (<span class="st">"assertion_type"</span>, <span class="st">"column"</span>, <span class="st">"values"</span>, <span class="st">"n_failed"</span>, <span class="st">"warning"</span>)}</span></code></pre></div>

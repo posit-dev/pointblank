@@ -464,6 +464,9 @@ Collect validations saved with [write_results()](../reference/write_results.md#p
 [MultiValidate.add()](MultiValidate.add.md#pointblank.MultiValidate.add)  
 Add more validations.
 
+[MultiValidate.filter()](MultiValidate.filter.md#pointblank.MultiValidate.filter)  
+Keep the runs that match.
+
 [MultiValidate.get_tabular_report()](MultiValidate.get_tabular_report.md#pointblank.MultiValidate.get_tabular_report)  
 Get a report on all runs: each run's report on one page, a table of steps by runs, or a table of runs.
 
