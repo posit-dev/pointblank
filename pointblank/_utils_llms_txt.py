@@ -212,6 +212,23 @@ def _get_api_text() -> str:
         "MultiValidate.get_scorecard",
     ]
 
+    standards_exported = [
+        "Standard",
+        "Standard.apply",
+        "Standard.find_tables",
+        "Standard.validate",
+        "Standard.to_validate",
+        "StandardResult",
+        "StandardResult.failing_tables",
+        "StandardResult.not_applicable_tables",
+        "tbl_starts_with",
+        "tbl_ends_with",
+        "tbl_contains",
+        "tbl_matches",
+        "tbl_everything",
+        "in_schema",
+    ]
+
     inspect_exported = [
         "DataScan",
         "preview",
@@ -364,6 +381,19 @@ and drift, and `check_synthetic()` checks synthetic data against its seed for fi
 and copies. An `Ablation` measures how the rows that fail validation steps affect a model, by
 training it on the data with them removed."""
 
+    standards_desc = """The *Data Standards* group applies one validation plan to many tables. A
+`Standard` holds validation steps (`Step` objects, or a `Steps` object) that use column selectors,
+so each step checks the matching columns of each table, and an `applies_to=` table selector
+(`tbl_starts_with()`, `tbl_ends_with()`, `tbl_contains()`, `tbl_matches()`, `tbl_everything()`, and
+`in_schema()`, combined with `&`, `|`, `-`, and `~`). `Standard.apply()` finds the tables of a
+source (a dictionary of tables, an Ibis connection or connection string, a directory of CSV and
+Parquet files, a glob pattern, or a list of files), validates each selected table separately, and
+returns a `StandardResult`: a `MultiValidate` object with a run for each table, plus `passed`,
+`failing_tables()`, `not_applicable_tables()`, and `errors` (the tables that couldn't be read). A
+step whose column selector matches none of a table's columns is not applicable to that table (an
+inactive step with a note) rather than an error. `find_tables()` lists the tables that `apply()`
+would validate, without reading them."""
+
     yaml_desc = """The *YAML* group contains functions that allow for the use of YAML to orchestrate
 validation workflows. The `yaml_interrogate()` function can be used to run a validation workflow
 from YAML strings or files. The `validate_yaml()` function checks if the YAML configuration passes
@@ -406,6 +436,9 @@ table information, and timing details."""
 
     api_text += f"""\n## The Multiple Validations family\n\n{multi_validation_desc}\n\n"""
     api_text += get_api_details(module=pointblank, exported_list=multi_validation_exported)
+
+    api_text += f"""\n## The Data Standards family\n\n{standards_desc}\n\n"""
+    api_text += get_api_details(module=pointblank, exported_list=standards_exported)
 
     api_text += f"""\n## The Inspection and Assistance family\n\n{inspect_desc}\n\n"""
     api_text += get_api_details(module=pointblank, exported_list=inspect_exported)
