@@ -1011,6 +1011,14 @@ def _step_note_text(step: Any) -> str | None:
     return None
 
 
+def _level_is_set(thresholds: Any, level: str) -> bool:
+    # A level is set by a fixed threshold or by a rise in the thresholds' `trend()`
+    if getattr(thresholds, level, None) is not None:
+        return True
+    trend = getattr(thresholds, "trend", None)
+    return trend is not None and getattr(trend, level, None) is not None
+
+
 def _display_validation_summary(validation: Any) -> None:
     """Display a validation summary in a compact Rich table format."""
     try:
@@ -1167,7 +1175,7 @@ def _display_validation_summary(validation: Any) -> None:
                         hasattr(step, "thresholds")
                         and step.thresholds
                         and hasattr(step.thresholds, "warning")
-                        and step.thresholds.warning is not None
+                        and _level_is_set(step.thresholds, "warning")
                     ):
                         w_status = (  # pragma: no cover
                             "[bright_black]●[/bright_black]"  # pragma: no cover
@@ -1182,7 +1190,7 @@ def _display_validation_summary(validation: Any) -> None:
                         hasattr(step, "thresholds")
                         and step.thresholds
                         and hasattr(step.thresholds, "error")
-                        and step.thresholds.error is not None
+                        and _level_is_set(step.thresholds, "error")
                     ):
                         e_status = "[yellow]●[/yellow]" if step.error else "[yellow]○[/yellow]"
                     else:
@@ -1193,7 +1201,7 @@ def _display_validation_summary(validation: Any) -> None:
                         hasattr(step, "thresholds")
                         and step.thresholds
                         and hasattr(step.thresholds, "critical")
-                        and step.thresholds.critical is not None
+                        and _level_is_set(step.thresholds, "critical")
                     ):
                         c_status = "[red]●[/red]" if step.critical else "[red]○[/red]"
                     else:
