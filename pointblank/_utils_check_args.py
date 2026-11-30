@@ -236,13 +236,14 @@ def _check_thresholds(thresholds: int | float | tuple | dict | Thresholds | None
 
     if isinstance(thresholds, dict):
         # Check keys for invalid entries and raise a ValueError if any are found
-        invalid_keys = set(thresholds.keys()) - {"warning", "error", "critical"}
+        invalid_keys = set(thresholds.keys()) - {"warning", "error", "critical", "trend"}
 
         if invalid_keys:
             raise ValueError(f"Invalid keys in the thresholds dictionary: {invalid_keys}")
 
-        # Get values as a list and raise a ValueError for any non-integer or non-float values
-        values = list(thresholds.values())
+        # Get the levels' values as a list and raise a ValueError for any non-integer or non-float
+        # values (a `trend` is checked when the `Thresholds` object is made)
+        values = [value for key, value in thresholds.items() if key != "trend"]
 
         if not all(isinstance(value, (int, float)) for value in values):
             raise ValueError(
