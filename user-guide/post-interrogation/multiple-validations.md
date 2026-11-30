@@ -80,7 +80,7 @@ Health Score
 
 88.1%
 
-2026-11-30 13:47:33 UTC
+2026-11-30 14:47:47 UTC
 
 [](#pb-mv-run-1 "1. orders, Monday (PASS)")[](#pb-mv-run-2 "2. payments, Monday (PASS)")[](#pb-mv-run-3 "3. orders, Tuesday (PASS)")[](#pb-mv-run-4 "4. payments, Tuesday (WARNING)")[](#pb-mv-run-5 "5. orders, Wednesday (CRITICAL)")[](#pb-mv-run-6 "6. payments, Wednesday (PASS)")
 
@@ -94,7 +94,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)1PolarsordersMonday
 
-2026-11-30 13:47:33 UTC
+2026-11-30 14:47:47 UTC
 
 2
 
@@ -108,7 +108,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)2PolarspaymentsMonday
 
-2026-11-30 13:47:33 UTC
+2026-11-30 14:47:47 UTC
 
 2
 
@@ -122,7 +122,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)3PolarsordersTuesday
 
-2026-11-30 13:47:33 UTC
+2026-11-30 14:47:47 UTC
 
 2
 
@@ -136,7 +136,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)4PolarspaymentsTuesday
 
-2026-11-30 13:47:33 UTC
+2026-11-30 14:47:47 UTC
 
 2
 
@@ -152,7 +152,7 @@ WARNING
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)5PolarsordersWednesday
 
-2026-11-30 13:47:33 UTC
+2026-11-30 14:47:47 UTC
 
 2
 
@@ -168,7 +168,7 @@ CRITICAL
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)6PolarspaymentsWednesday
 
-2026-11-30 13:47:33 UTC
+2026-11-30 14:47:47 UTC
 
 2
 
@@ -194,6 +194,8 @@ multi.get_tabular_report(mode="wide")
 
 Each cell has the step's fraction of passing test units in that run, in the step's status color. Since the runs are of two tables, the steps of each table are a group of rows (a run of `orders` has no cells in the `payments` rows). The trend column at the end charts each step over all the runs, and the change column gives its change between its last two results. Steps are matched across the runs by a key made from what they check, so a step stays in its row even when steps are added or removed from the validation between runs.
 
+With `values="measure"`, the wide report shows what the steps measured (like the row count of a `row_count_match()` step) rather than their fractions passed, for the steps that measure a value. That view is covered in [Comparing with Earlier Runs](comparing-with-earlier-runs.md#following-the-measures-over-time), since it goes with checks that compare a measure with its history.
+
 ### The Summary Report
 
 The summary report has a row for each run, with the runs that most need attention first (those that reached the critical level, then the error level, then the warning level, then those with failing test units, and last those that passed):
@@ -204,14 +206,14 @@ multi.get_tabular_report(mode="summary")
 
 | Pointblank Validations |  |  |  |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|----|----|----|
-| 1CRITICAL1WARNING4PASS2026-11-30 13:47:33 UTC |  |  |  |  |  |  |  |  |  |
+| 1CRITICAL1WARNING4PASS2026-11-30 14:47:47 UTC |  |  |  |  |  |  |  |  |  |
 |  |  | TABLE | LABEL | TIME | STEPS | PASS | FAIL | HEALTH SCORE | LEVEL |
-| \#FF3300 | 5 | Polarsorders | Wednesday | 2026-11-30 13:47:33 UTC | 2 | 0 | 2 | 50% | CRITICAL |
-| \#AAAAAA | 4 | Polarspayments | Tuesday | 2026-11-30 13:47:33 UTC | 2 | 1 | 1 | 83.33% | WARNING |
-| \#4CA64C | 1 | Polarsorders | Monday | 2026-11-30 13:47:33 UTC | 2 | 2 | 0 | 100% |  |
-| \#4CA64C | 2 | Polarspayments | Monday | 2026-11-30 13:47:33 UTC | 2 | 2 | 0 | 100% |  |
-| \#4CA64C | 3 | Polarsorders | Tuesday | 2026-11-30 13:47:33 UTC | 2 | 2 | 0 | 100% |  |
-| \#4CA64C | 6 | Polarspayments | Wednesday | 2026-11-30 13:47:33 UTC | 2 | 2 | 0 | 100% |  |
+| \#FF3300 | 5 | Polarsorders | Wednesday | 2026-11-30 14:47:47 UTC | 2 | 0 | 2 | 50% | CRITICAL |
+| \#AAAAAA | 4 | Polarspayments | Tuesday | 2026-11-30 14:47:47 UTC | 2 | 1 | 1 | 83.33% | WARNING |
+| \#4CA64C | 1 | Polarsorders | Monday | 2026-11-30 14:47:47 UTC | 2 | 2 | 0 | 100% |  |
+| \#4CA64C | 2 | Polarspayments | Monday | 2026-11-30 14:47:47 UTC | 2 | 2 | 0 | 100% |  |
+| \#4CA64C | 3 | Polarsorders | Tuesday | 2026-11-30 14:47:47 UTC | 2 | 2 | 0 | 100% |  |
+| \#4CA64C | 6 | Polarspayments | Wednesday | 2026-11-30 14:47:47 UTC | 2 | 2 | 0 | 100% |  |
 
 Wednesday's run of `orders` is at the top, since it reached the error level. Below the title, a tally gives the number of runs with each status.
 
@@ -223,10 +225,10 @@ multi.get_tabular_report(mode="summary", by="tbl_name")
 
 | Pointblank Validations |  |  |  |  |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|----|----|----|----|
-| 1CRITICAL1PASS2026-11-30 13:47:33 UTC |  |  |  |  |  |  |  |  |  |  |
+| 1CRITICAL1PASS2026-11-30 14:47:47 UTC |  |  |  |  |  |  |  |  |  |  |
 |  | TABLE | LABEL | RUNS | TIME | STEPS | PASS | FAIL | HEALTH SCORE | TREND | LEVEL |
-| \#FF3300 | Polarsorders | Wednesday | 3 | 2026-11-30 13:47:33 UTC | 2 | 0 | 2 | 50% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PHBvbHlsaW5lIHBvaW50cz0iNC4wLDQuMCA0OC4wLDQuMCA5Mi4wLDE1LjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0IwQjBCMCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjwvcG9seWxpbmU+PGNpcmNsZSBjeD0iNC4wIiBjeT0iNC4wIiByPSIyLjQiIGZpbGw9IiM0Q0E2NEMiIHN0cm9rZT0iIzRDQTY0QyIgc3Ryb2tlLXdpZHRoPSIwLjYiPjwvY2lyY2xlPjxjaXJjbGUgY3g9IjQ4LjAiIGN5PSI0LjAiIHI9IjIuNCIgZmlsbD0iIzRDQTY0QyIgc3Ryb2tlPSIjNENBNjRDIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iOTIuMCIgY3k9IjE1LjAiIHI9IjIuNCIgZmlsbD0iI0ZGMzMwMCIgc3Ryb2tlPSIjRkYzMzAwIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PC9zdmc+) | CRITICAL |
-| \#4CA64C | Polarspayments | Wednesday | 3 | 2026-11-30 13:47:33 UTC | 2 | 2 | 0 | 100% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PHBvbHlsaW5lIHBvaW50cz0iNC4wLDQuMCA0OC4wLDcuNyA5Mi4wLDQuMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQjBCMEIwIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PC9wb2x5bGluZT48Y2lyY2xlIGN4PSI0LjAiIGN5PSI0LjAiIHI9IjIuNCIgZmlsbD0iIzRDQTY0QyIgc3Ryb2tlPSIjNENBNjRDIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iNDguMCIgY3k9IjcuNyIgcj0iMi40IiBmaWxsPSIjQUFBQUFBIiBzdHJva2U9IiNBQUFBQUEiIHN0cm9rZS13aWR0aD0iMC42Ij48L2NpcmNsZT48Y2lyY2xlIGN4PSI5Mi4wIiBjeT0iNC4wIiByPSIyLjQiIGZpbGw9IiM0Q0E2NEMiIHN0cm9rZT0iIzRDQTY0QyIgc3Ryb2tlLXdpZHRoPSIwLjYiPjwvY2lyY2xlPjwvc3ZnPg==) |  |
+| \#FF3300 | Polarsorders | Wednesday | 3 | 2026-11-30 14:47:47 UTC | 2 | 0 | 2 | 50% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PHBvbHlsaW5lIHBvaW50cz0iNC4wLDQuMCA0OC4wLDQuMCA5Mi4wLDE1LjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0IwQjBCMCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjwvcG9seWxpbmU+PGNpcmNsZSBjeD0iNC4wIiBjeT0iNC4wIiByPSIyLjQiIGZpbGw9IiM0Q0E2NEMiIHN0cm9rZT0iIzRDQTY0QyIgc3Ryb2tlLXdpZHRoPSIwLjYiPjwvY2lyY2xlPjxjaXJjbGUgY3g9IjQ4LjAiIGN5PSI0LjAiIHI9IjIuNCIgZmlsbD0iIzRDQTY0QyIgc3Ryb2tlPSIjNENBNjRDIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iOTIuMCIgY3k9IjE1LjAiIHI9IjIuNCIgZmlsbD0iI0ZGMzMwMCIgc3Ryb2tlPSIjRkYzMzAwIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PC9zdmc+) | CRITICAL |
+| \#4CA64C | Polarspayments | Wednesday | 3 | 2026-11-30 14:47:47 UTC | 2 | 2 | 0 | 100% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PHBvbHlsaW5lIHBvaW50cz0iNC4wLDQuMCA0OC4wLDcuNyA5Mi4wLDQuMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQjBCMEIwIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PC9wb2x5bGluZT48Y2lyY2xlIGN4PSI0LjAiIGN5PSI0LjAiIHI9IjIuNCIgZmlsbD0iIzRDQTY0QyIgc3Ryb2tlPSIjNENBNjRDIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iNDguMCIgY3k9IjcuNyIgcj0iMi40IiBmaWxsPSIjQUFBQUFBIiBzdHJva2U9IiNBQUFBQUEiIHN0cm9rZS13aWR0aD0iMC42Ij48L2NpcmNsZT48Y2lyY2xlIGN4PSI5Mi4wIiBjeT0iNC4wIiByPSIyLjQiIGZpbGw9IiM0Q0E2NEMiIHN0cm9rZT0iIzRDQTY0QyIgc3Ryb2tlLXdpZHRoPSIwLjYiPjwvY2lyY2xlPjwvc3ZnPg==) |  |
 
 This is the view for a status board. One look shows that `orders` is failing now, and its trend shows that this is new. The `payments` table passed its latest run, even though it had a bad day on Tuesday.
 
@@ -281,7 +283,7 @@ shape: (12, 7)
 | 6   | "payments" | "Wednesday" | 1           | 3     | 0        | 1.0      |
 | 6   | "payments" | "Wednesday" | 2           | 3     | 0        | 1.0      |
 
-Each row also has a `step_key`, the key that matches a step across the runs, so grouping by it follows a step over time. With `shape="wide"` and `shape="summary"`, the DataFrame has the values of the wide and summary reports instead:
+Each row also has a `step_key`, the key that matches a step across the runs, so grouping by it follows a step over time. For the steps that measure a value, the `measure` column has the value (and the [baseline](../../reference/baseline.md#pointblank.baseline) columns have what it was checked against, for a step with a [baseline()](../../reference/baseline.md#pointblank.baseline) or an [anomaly()](../../reference/anomaly.md#pointblank.anomaly)). With `shape="wide"` and `shape="summary"`, the DataFrame has the values of the wide and summary reports instead:
 
 ``` python
 multi.get_dataframe(shape="summary", by="tbl_name")
@@ -292,8 +294,8 @@ shape: (2, 10)
 | tbl_name | runs | latest_run | label | time_end | status | steps | steps_passed | steps_failed | health_score |
 |----|----|----|----|----|----|----|----|----|----|
 | str | i64 | i64 | str | datetime\[μs, UTC\] | str | i64 | i64 | i64 | f64 |
-| "orders" | 3 | 5 | "Wednesday" | 2026-11-30 13:47:33.398301 UTC | "critical" | 2 | 0 | 2 | 50.0 |
-| "payments" | 3 | 6 | "Wednesday" | 2026-11-30 13:47:33.402653 UTC | "passed" | 2 | 2 | 0 | 100.0 |
+| "orders" | 3 | 5 | "Wednesday" | 2026-11-30 14:47:47.330620 UTC | "critical" | 2 | 0 | 2 | 50.0 |
+| "payments" | 3 | 6 | "Wednesday" | 2026-11-30 14:47:47.336864 UTC | "passed" | 2 | 2 | 0 | 100.0 |
 
 All three shapes can be Polars, Pandas, or DuckDB tables (through `tbl_type=`).
 
@@ -321,10 +323,10 @@ collected.get_tabular_report(mode="summary", by="tbl_name", title="Daily checks"
 
 | Daily checks |  |  |  |  |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|----|----|----|----|
-| 1CRITICAL1PASS2026-11-30 13:47:33 UTC |  |  |  |  |  |  |  |  |  |  |
+| 1CRITICAL1PASS2026-11-30 14:47:47 UTC |  |  |  |  |  |  |  |  |  |  |
 |  | TABLE | LABEL | RUNS | TIME | STEPS | PASS | FAIL | HEALTH SCORE | TREND | LEVEL |
-| \#FF3300 | Polarsorders | Wednesday | 3 | 2026-11-30 13:47:33 UTC | 2 | 0 | 2 | 50% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PHBvbHlsaW5lIHBvaW50cz0iNC4wLDQuMCA0OC4wLDQuMCA5Mi4wLDE1LjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0IwQjBCMCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjwvcG9seWxpbmU+PGNpcmNsZSBjeD0iNC4wIiBjeT0iNC4wIiByPSIyLjQiIGZpbGw9IiM0Q0E2NEMiIHN0cm9rZT0iIzRDQTY0QyIgc3Ryb2tlLXdpZHRoPSIwLjYiPjwvY2lyY2xlPjxjaXJjbGUgY3g9IjQ4LjAiIGN5PSI0LjAiIHI9IjIuNCIgZmlsbD0iIzRDQTY0QyIgc3Ryb2tlPSIjNENBNjRDIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iOTIuMCIgY3k9IjE1LjAiIHI9IjIuNCIgZmlsbD0iI0ZGMzMwMCIgc3Ryb2tlPSIjRkYzMzAwIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PC9zdmc+) | CRITICAL |
-| \#4CA64C | Polarspayments | Wednesday | 3 | 2026-11-30 13:47:33 UTC | 2 | 2 | 0 | 100% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PHBvbHlsaW5lIHBvaW50cz0iNC4wLDQuMCA0OC4wLDcuNyA5Mi4wLDQuMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQjBCMEIwIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PC9wb2x5bGluZT48Y2lyY2xlIGN4PSI0LjAiIGN5PSI0LjAiIHI9IjIuNCIgZmlsbD0iIzRDQTY0QyIgc3Ryb2tlPSIjNENBNjRDIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iNDguMCIgY3k9IjcuNyIgcj0iMi40IiBmaWxsPSIjQUFBQUFBIiBzdHJva2U9IiNBQUFBQUEiIHN0cm9rZS13aWR0aD0iMC42Ij48L2NpcmNsZT48Y2lyY2xlIGN4PSI5Mi4wIiBjeT0iNC4wIiByPSIyLjQiIGZpbGw9IiM0Q0E2NEMiIHN0cm9rZT0iIzRDQTY0QyIgc3Ryb2tlLXdpZHRoPSIwLjYiPjwvY2lyY2xlPjwvc3ZnPg==) |  |
+| \#FF3300 | Polarsorders | Wednesday | 3 | 2026-11-30 14:47:47 UTC | 2 | 0 | 2 | 50% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PHBvbHlsaW5lIHBvaW50cz0iNC4wLDQuMCA0OC4wLDQuMCA5Mi4wLDE1LjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0IwQjBCMCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjwvcG9seWxpbmU+PGNpcmNsZSBjeD0iNC4wIiBjeT0iNC4wIiByPSIyLjQiIGZpbGw9IiM0Q0E2NEMiIHN0cm9rZT0iIzRDQTY0QyIgc3Ryb2tlLXdpZHRoPSIwLjYiPjwvY2lyY2xlPjxjaXJjbGUgY3g9IjQ4LjAiIGN5PSI0LjAiIHI9IjIuNCIgZmlsbD0iIzRDQTY0QyIgc3Ryb2tlPSIjNENBNjRDIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iOTIuMCIgY3k9IjE1LjAiIHI9IjIuNCIgZmlsbD0iI0ZGMzMwMCIgc3Ryb2tlPSIjRkYzMzAwIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PC9zdmc+) | CRITICAL |
+| \#4CA64C | Polarspayments | Wednesday | 3 | 2026-11-30 14:47:47 UTC | 2 | 2 | 0 | 100% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PHBvbHlsaW5lIHBvaW50cz0iNC4wLDQuMCA0OC4wLDcuNyA5Mi4wLDQuMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQjBCMEIwIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PC9wb2x5bGluZT48Y2lyY2xlIGN4PSI0LjAiIGN5PSI0LjAiIHI9IjIuNCIgZmlsbD0iIzRDQTY0QyIgc3Ryb2tlPSIjNENBNjRDIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iNDguMCIgY3k9IjcuNyIgcj0iMi40IiBmaWxsPSIjQUFBQUFBIiBzdHJva2U9IiNBQUFBQUEiIHN0cm9rZS13aWR0aD0iMC42Ij48L2NpcmNsZT48Y2lyY2xlIGN4PSI5Mi4wIiBjeT0iNC4wIiByPSIyLjQiIGZpbGw9IiM0Q0E2NEMiIHN0cm9rZT0iIzRDQTY0QyIgc3Ryb2tlLXdpZHRoPSIwLjYiPjwvY2lyY2xlPjwvc3ZnPg==) |  |
 
 The collected runs report just like the original ones. From the terminal, the `pb report` command does the same with no Python code at all (see [Reporting on Many Runs](../the-pointblank-cli/cli-reporting-on-many-runs.md)), which makes it a good last step for a scheduled job or a CI workflow.
 
@@ -342,7 +344,7 @@ With `metadata={"env": "prod"}`, for instance, only the runs written with that m
 >
 > [from_files()](../../reference/MultiValidate.from_files.md#pointblank.MultiValidate.from_files) also reads the `.pkl` files of [`write_file()`](../../reference/write_file.md#pointblank.write_file). Those are Python pickles, and reading one can run code that's in it, so only read pickles you trust. Results files are safe to read from any source, and they're the better choice for keeping the history of a validation.
 
-A directory of results files is also the history of a validation, which a later run can compare its measures with: with `Validate(history=)` and [`baseline()`](../../reference/baseline.md#pointblank.baseline), a row count or a column's sum can be checked against its value in earlier runs rather than a fixed value (see [Comparing with Earlier Runs](comparing-with-earlier-runs.md)).
+A directory of results files is also the history of a validation, which a later run can compare its measures with: with `Validate(history=)` and [`baseline()`](../../reference/baseline.md#pointblank.baseline), a row count or a column's sum can be checked against its value in earlier runs rather than a fixed value, and with [`anomaly()`](../../reference/anomaly.md#pointblank.anomaly) it can be checked to be in the normal range of those runs (see [Comparing with Earlier Runs](comparing-with-earlier-runs.md)).
 
 ## Wrapping Up
 

@@ -8,7 +8,7 @@ pb report [OPTIONS] [FILES]...
 
 FILES are results files written by pb.write_results() (.json files), directories (all of their .json files are read), or glob patterns. The runs are ordered by the time their interrogation ended.
 
-Without `--output-html`, the report is printed as a table in the terminal. The summary report (the default) has a row for each run, with the runs that most need attention first; with `--by` tbl_name, it has a row for each table, with the values of its latest run and a trend of the health scores of its runs. The wide report has a row for each step and a column for each run. The long report adds the failing steps of each run.
+Without `--output-html`, the report is printed as a table in the terminal. The summary report (the default) has a row for each run, with the runs that most need attention first; with `--by` tbl_name, it has a row for each table, with the values of its latest run and a trend of the health scores of its runs. The wide report has a row for each step and a column for each run. The long report adds the failing steps of each run. With `--values` measure, the wide report has a row for each step that measures a value (like the row count of row_count_match) and shows the measure of each run instead of the fraction of test units that passed.
 
 Pickles written by pb.write_file() (.pkl files) aren't read, since reading a pickle can run code that's in it. To report on pickles you trust, use pb.MultiValidate.from_files() in Python.
 
@@ -29,7 +29,10 @@ Full `--help` output
       need attention first; with --by tbl_name, it has a row for each table, with
       the values of its latest run and a trend of the health scores of its runs.
       The wide report has a row for each step and a column for each run. The long
-      report adds the failing steps of each run.
+      report adds the failing steps of each run. With --values measure, the wide
+      report has a row for each step that measures a value (like the row count of
+      row_count_match) and shows the measure of each run instead of the fraction
+      of test units that passed.
 
       Pickles written by pb.write_file() (.pkl files) aren't read, since reading a
       pickle can run code that's in it. To report on pickles you trust, use
@@ -44,6 +47,7 @@ Full `--help` output
       pb report results/                       # Summary of every run in results/
       pb report results/ --by tbl_name         # One row for each table
       pb report "results/*.json" --mode wide   # Steps by runs
+      pb report results/ --values measure      # The measures of the steps by runs
       pb report results/ -o report.html        # Save the HTML report
       pb report results/ --by tbl_name --fail-on error
 
@@ -68,6 +72,13 @@ Full `--help` output
       --max-runs INTEGER RANGE        The number of most recent runs in the wide
                                       report (and in the trends in the terminal)
                                       [default: 20; x>=1]
+      --values [fraction|measure]     What the wide report shows for each step:
+                                      the fraction of test units that passed, or
+                                      the value that the step measured (for the
+                                      steps that measure one, like
+                                      row_count_match); 'measure' gives the wide
+                                      report if --mode isn't given  [default:
+                                      fraction]
       --help                          Show this message and exit.
 
 ## Arguments
@@ -98,6 +109,9 @@ The language of the report, as a two-letter code (e.g., `fr`)
 `--max-runs: INTEGER RANGE = 20`  
 The number of most recent runs in the wide report (and in the trends in the terminal)
 
+`--values: [fraction|measure] = fraction`  
+What the wide report shows for each step: the fraction of test units that passed, or the value that the step measured (for the steps that measure one, like row_count_match); `measure` gives the wide report if `--mode` isn't given
+
 ## Examples
 
 ``` bash
@@ -105,6 +119,7 @@ The number of most recent runs in the wide report (and in the trends in the term
 pb report results/                       # Summary of every run in results/
 pb report results/ --by tbl_name         # One row for each table
 pb report "results/*.json" --mode wide   # Steps by runs
+pb report results/ --values measure      # The measures of the steps by runs
 pb report results/ -o report.html        # Save the HTML report
 pb report results/ --by tbl_name --fail-on error
 ```

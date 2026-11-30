@@ -108,6 +108,78 @@ validation.get_step_report(i=1)
 
 The table compares the row count of the run with the baseline and its tolerance, and the note below it lists the earlier runs (up to the last ten) with their values.
 
+## Flagging Unusual Values
+
+A baseline needs a tolerance, and a good tolerance is hard to choose: too tight and a normal day fails, too loose and a real problem passes. With [`anomaly()`](../../reference/anomaly.md#pointblank.anomaly), the earlier runs set the width of the check as well. The step finds the *normal range* of the measure in the earlier runs, and fails when the measure is outside of it.
+
+Here's a month of nightly runs of the `orders` table, with about 1,000 rows each night:
+
+``` python
+import random
+
+rng = random.Random(23)
+
+month = [
+    pb.Validate(data=orders_on(round(rng.gauss(1000, 10))), tbl_name="orders", label=f"Day {day}")
+    .row_count_match(count=1000, tol=0.1)
+    .interrogate()
+    for day in range(1, 31)
+]
+
+month_history = pb.MultiValidate(*month)
+```
+
+The row count of each of those runs was well within 10% of 1,000. On the next night, 940 rows arrive, 6% fewer than usual. A check with a 10% tolerance lets that through, but it's far from what the table usually looks like:
+
+``` python
+validation = (
+    pb.Validate(data=orders_on(940), tbl_name="orders", label="Day 31", history=month_history)
+    .row_count_match(count=pb.baseline(stat="median"), tol=0.1)
+    .row_count_match(count=pb.anomaly())
+    .interrogate()
+)
+
+validation
+```
+
+[TABLE]
+
+The first step passes, and the second fails: the VALUES column shows the normal range of the row count, and 940 is well below it. By default, the range is the median of the last 30 runs plus or minus three *scaled median absolute deviations* (MAD). The MAD is the median distance of the values from their median, and scaled (multiplied by 1.4826) it's about the same as the standard deviation for values that are normally distributed. Unlike the standard deviation, a few unusual runs in the history hardly change it, so an earlier bad night doesn't widen the range for the nights after it.
+
+The step report shows the range, its center, and how far outside of it the measure was:
+
+``` python
+validation.get_step_report(i=2)
+```
+
+[TABLE]
+
+There are three ways to find the range, chosen with `method=`, and `k=` sets how wide it is:
+
+- `"mad"` (the default): the median plus or minus `k` scaled MADs (`k=3` by default)
+- `"iqr"`: from the first quartile minus `k` interquartile ranges to the third quartile plus `k` of them, as in the whiskers of a box plot (`k=1.5` by default)
+- `"zscore"`: the mean plus or minus `k` standard deviations (`k=3` by default), which assumes that the values are roughly normal and that there are no unusual runs in the history
+
+``` python
+validation = (
+    pb.Validate(data=orders_on(940), tbl_name="orders", label="Day 31", history=month_history)
+    .row_count_match(count=pb.anomaly(method="iqr"))
+    .row_count_match(count=pb.anomaly(method="zscore", window=7))
+    .row_count_match(count=pb.anomaly(k=8))
+    .interrogate()
+)
+
+validation
+```
+
+[TABLE]
+
+A larger `k=` gives a wider range, so `k=8` lets 940 rows through. The `window=` argument (30 by default, or `None` for all of the earlier runs) and the `min_runs=` argument work as they do for [baseline()](../../reference/baseline.md#pointblank.baseline). A normal range from only a few values says little, so `min_runs=` is 5 by default: until five earlier runs have the measure, the step passes with a note.
+
+The range is kept to the values that the measure can have. A row count or a column count is a whole number that's never negative, so the range of a count is rounded inward to whole numbers and starts at zero at the lowest. The fraction of Null values is between 0 and 1, and a standard deviation is never negative.
+
+[anomaly()](../../reference/anomaly.md#pointblank.anomaly) can be used in the same places as [baseline()](../../reference/baseline.md#pointblank.baseline), except that among the aggregate methods only the `_eq` ones take it (e.g., `col_sum_eq(columns="amount", value=pb.anomaly())`), since a normal range has two ends rather than a single value to be greater or less than. The width of the range comes from `k=`, so `tol=` can't be used with it, and neither can `inverse=True`.
+
 ## Keeping the History in Results Files
 
 A [MultiValidate](../../reference/MultiValidate.md#pointblank.MultiValidate) object is handy for trying things out, but a validation that runs every day usually runs in a separate job each time. Each job keeps its results with [`write_results()`](../../reference/write_results.md#pointblank.write_results), and the next job gives the directory of those results files to `history=`:
@@ -142,7 +214,66 @@ The median of the three earlier row counts (101) is the baseline, as it was with
 
 `history=` also takes a glob pattern (like `"results/*_orders.json"`) or a list of paths. It only reads results files, never the `.pkl` files of [`write_file()`](../../reference/write_file.md#pointblank.write_file), since reading a pickle can run code that's in it. The history is only read from, never written to, so keeping each run's results is up to the job (with [write_results()](../../reference/write_results.md#pointblank.write_results), or with the `--write-results` option of `pb run`).
 
-The results file of a run with a baseline keeps the baseline as well: its value, how it was found, and the earlier values it was found from. A report made later from the file (with [`read_results()`](../../reference/read_results.md#pointblank.read_results) or [`MultiValidate.from_files()`](../../reference/MultiValidate.from_files.md#pointblank.MultiValidate.from_files)) shows the same `(baseline)` value and note as the original run.
+The results file of a run with a baseline keeps the baseline as well: its value, how it was found, and the earlier values it was found from (and for an [anomaly()](../../reference/anomaly.md#pointblank.anomaly), the normal range). A report made later from the file (with [`read_results()`](../../reference/read_results.md#pointblank.read_results) or [`MultiValidate.from_files()`](../../reference/MultiValidate.from_files.md#pointblank.MultiValidate.from_files)) shows the same values and notes as the original run.
+
+## Following the Measures over Time
+
+The report of a single run says whether the measure was normal on that night, but not how the measure has been moving. The wide report of [`MultiValidate.get_tabular_report()`](../../reference/MultiValidate.get_tabular_report.md#pointblank.MultiValidate.get_tabular_report) has a row for each step and a column for each run, and with `values="measure"`, it shows the measures themselves rather than the fraction of test units that passed.
+
+Here's a month of nightly runs that each check the row count and the sum of `amount` with [anomaly()](../../reference/anomaly.md#pointblank.anomaly), every run with the runs before it as its history. On the last night, 940 rows arrive:
+
+``` python
+rng = random.Random(31)
+
+nightly = []
+for day in range(1, 32):
+    n_rows = 940 if day == 31 else round(rng.gauss(1000, 10))
+    nightly.append(
+        pb.Validate(
+            data=orders_on(n_rows),
+            tbl_name="orders",
+            label=f"Day {day}",
+            history=pb.MultiValidate(*nightly),
+        )
+        .row_count_match(count=pb.anomaly())
+        .col_sum_eq(columns="amount", value=pb.anomaly())
+        .interrogate()
+    )
+```
+
+``` python
+nightly_runs = pb.MultiValidate(*nightly)
+
+nightly_runs.get_tabular_report(mode="wide", values="measure", max_runs=7)
+```
+
+[TABLE]
+
+Each cell is the measure of the step in that run, in the color of the step's status, and its tooltip has the normal range that the measure was checked against. The TREND column charts the measure over the runs (all of them, not only the seven with a column), scaled to its values, with the normal ranges shaded behind it: the drop on the last night is far below the band. For a step with a [baseline()](../../reference/baseline.md#pointblank.baseline), the trend has a dashed line at the baseline instead. The CHANGE column is the change in the measure from the run before the last, in gray, since a measure going up or down isn't good or bad in itself.
+
+Only the steps that measure a value are in this report, so a row-wise check like `col_vals_gt()` is left out. As in the wide report of the fractions, the steps are matched across the runs by their step keys, so a step that changes from `count=1000` to `count=pb.anomaly()` starts a new row (even though its measure has the same history).
+
+The same values are in the table of [`MultiValidate.get_dataframe()`](../../reference/MultiValidate.get_dataframe.md#pointblank.MultiValidate.get_dataframe), with a `measure` column and the [baseline](../../reference/baseline.md#pointblank.baseline), `baseline_lower`, and `baseline_upper` columns of what each measure was checked against:
+
+``` python
+(
+    nightly_runs.get_dataframe()
+    .select("run", "step_description", "measure", "baseline_lower", "baseline_upper")
+    .tail(4)
+)
+```
+
+shape: (4, 5)
+
+| run | step_description  | measure | baseline_lower | baseline_upper |
+|-----|-------------------|---------|----------------|----------------|
+| i64 | str               | f64     | f64            | f64            |
+| 30  | "row_count_match" | 995.0   | 971.0          | 1033.0         |
+| 30  | "col_sum_eq"      | 19900.0 | 19417.308      | 20662.692      |
+| 31  | "row_count_match" | 940.0   | 971.0          | 1033.0         |
+| 31  | "col_sum_eq"      | 18800.0 | 19417.308      | 20662.692      |
+
+That's a place to start for a chart of your own or for a dashboard. In the terminal, `pb report results/ --values measure` prints the wide report of the measures of the results files in the `results` directory.
 
 ## How the Earlier Values Are Found
 
@@ -152,7 +283,7 @@ Runs that don't have the measure are skipped: those without a step for it, those
 
 ## In YAML
 
-In a YAML configuration, `history:` gives the directory (or glob, or list of paths) of the earlier runs, and `pb.baseline()` can be written as the value. Both work without `allow_python`:
+In a YAML configuration, `history:` gives the directory (or glob, or list of paths) of the earlier runs, and `pb.baseline()` or `pb.anomaly()` can be written as the value. They all work without `allow_python`:
 
 ``` yaml
 tbl: orders.csv
@@ -166,10 +297,13 @@ steps:
       columns: amount
       value: pb.baseline()
       tol: 0.2
+  - col_sum_eq:
+      columns: amount
+      value: pb.anomaly(method="iqr")
 ```
 
 Run it on a schedule with `pb run orders.yaml --write-results results/`, and every run compares with the ones before it and leaves its own results for the next. The [`to_code()`](../../reference/Validate.to_code.md#pointblank.Validate.to_code) and [`to_yaml()`](../../reference/Validate.to_yaml.md#pointblank.Validate.to_yaml) methods keep both the `history=` and the baselines (a [MultiValidate](../../reference/MultiValidate.md#pointblank.MultiValidate) given as `history=` can't be written out, so it's left as a placeholder in code and left out of YAML).
 
 ## Wrapping Up
 
-With `history=` and [baseline()](../../reference/baseline.md#pointblank.baseline), a validation compares what it measures with what it measured before, rather than with fixed values that need updating as the data changes. Start with `pb.baseline()` and a tolerance for the last run, or use `stat=` and `window=` for a steadier baseline. Keep each run's results in a directory that's given to `history=`, and the history builds up on its own, starting from a first run that passes with a note.
+With `history=` and [baseline()](../../reference/baseline.md#pointblank.baseline), a validation compares what it measures with what it measured before, rather than with fixed values that need updating as the data changes. Start with `pb.baseline()` and a tolerance for the last run, or use `stat=` and `window=` for a steadier baseline. To flag the values that are unusual for the earlier runs without choosing a tolerance, use `pb.anomaly()`. Keep each run's results in a directory that's given to `history=`, and the history builds up on its own, starting from a first run that passes with a note. To see how the measures have moved over the runs, use the wide report with `values="measure"`.

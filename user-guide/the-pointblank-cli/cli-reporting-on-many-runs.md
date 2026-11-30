@@ -95,6 +95,16 @@ Each cell has the fraction of the step's test units that passed in the run, in t
 
 The wide report shows the 20 most recent runs, and `--max-runs` changes that number. When the runs don't all fit the width of the terminal, the earliest ones are left out, and a note below the table says how many.
 
+## Following the Measures
+
+Some steps measure a value of the table: the row count of `row_count_match()`, the fraction of Null values of `col_pct_null()`, or the sum of [col_sum_eq()](../../reference/Validate.col_sum_eq.md#pointblank.Validate.col_sum_eq). With `--values measure`, the wide report shows those values instead of the fractions passed, so that a table that's slowly shrinking (or a sum that suddenly drops) can be seen before it fails a check:
+
+``` bash
+pb report "results/*_orders.json" --values measure
+```
+
+There's a row for each step that measures a value (the other steps are left out), and each cell has the step's measure in the run, in the color of the step's status. The trend is scaled to the measures of the step, from the lowest to the highest. Since the measures are only in the wide report, `--values measure` gives the wide report without `--mode wide` (and with `--mode summary` or `--mode long`, it's an error). With `-o`, the page has the shaded normal ranges of the steps with an [`anomaly()`](../../reference/anomaly.md#pointblank.anomaly), as described in [Comparing with Earlier Runs](../post-interrogation/comparing-with-earlier-runs.md).
+
 ## The Failing Steps of Each Run
 
 The long report adds the failing steps of every run that had any, below the summary of the runs:
@@ -129,4 +139,4 @@ pb report results/ --title "Nightly checks" --lang fr -o rapport.html
 
 ## Wrapping Up
 
-With every run of a validation leaving a results file behind, `pb report` turns a directory of them into an answer: the summary shows which runs need attention, `--by tbl_name` shows how each table is doing now, and the wide report shows how each step got there. Add `--fail-on` to stop a pipeline, or `-o` to publish the report as a web page.
+With every run of a validation leaving a results file behind, `pb report` turns a directory of them into an answer: the summary shows which runs need attention, `--by tbl_name` shows how each table is doing now, and the wide report shows how each step got there (and with `--values measure`, how the measures of the table have moved). Add `--fail-on` to stop a pipeline, or `-o` to publish the report as a web page.

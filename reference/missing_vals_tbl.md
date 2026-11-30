@@ -4,7 +4,7 @@ Display a table that shows the missing values in the input table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L3532-L4138)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L3542-L4148)
 
 ``` python
 missing_vals_tbl(

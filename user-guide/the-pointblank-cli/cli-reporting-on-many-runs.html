@@ -681,6 +681,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#the-summary-of-every-run" id="toc-the-summary-of-every-run" class="nav-link" data-scroll-target="#the-summary-of-every-run">The Summary of Every Run</a></li>
   <li><a href="#a-row-for-each-table" id="toc-a-row-for-each-table" class="nav-link" data-scroll-target="#a-row-for-each-table">A Row for Each Table</a></li>
   <li><a href="#following-the-steps-across-runs" id="toc-following-the-steps-across-runs" class="nav-link" data-scroll-target="#following-the-steps-across-runs">Following the Steps Across Runs</a></li>
+  <li><a href="#following-the-measures" id="toc-following-the-measures" class="nav-link" data-scroll-target="#following-the-measures">Following the Measures</a></li>
   <li><a href="#the-failing-steps-of-each-run" id="toc-the-failing-steps-of-each-run" class="nav-link" data-scroll-target="#the-failing-steps-of-each-run">The Failing Steps of Each Run</a></li>
   <li><a href="#saving-an-html-report" id="toc-saving-an-html-report" class="nav-link" data-scroll-target="#saving-an-html-report">Saving an HTML Report</a></li>
   <li><a href="#results-files-and-pickles" id="toc-results-files-and-pickles" class="nav-link" data-scroll-target="#results-files-and-pickles">Results Files and Pickles</a></li>
@@ -769,20 +770,26 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Each cell has the fraction of the step’s test units that passed in the run, in the color of the step’s status, and the trend at the end charts the step over the runs. Here, both steps of the <code>customers</code> validation started failing on November 28. Steps are matched across the runs by what they check, so a step stays in its row even when steps are added to or removed from the validation between runs.</p>
 <p>The wide report shows the 20 most recent runs, and <code>--max-runs</code> changes that number. When the runs don’t all fit the width of the terminal, the earliest ones are left out, and a note below the table says how many.</p>
 </section>
+<section id="following-the-measures" class="level1">
+<h1>Following the Measures</h1>
+<p>Some steps measure a value of the table: the row count of <code>row_count_match()</code>, the fraction of Null values of <code>col_pct_null()</code>, or the sum of <a href="../../reference/Validate.col_sum_eq.html#pointblank.Validate.col_sum_eq" class="gdls-link gdls-code">col_sum_eq()</a>. With <code>--values measure</code>, the wide report shows those values instead of the fractions passed, so that a table that’s slowly shrinking (or a sum that suddenly drops) can be seen before it fails a check:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report <span class="st">"results/*_orders.json"</span> <span class="at">--values</span> measure</span></code></pre></div>
+<p>There’s a row for each step that measures a value (the other steps are left out), and each cell has the step’s measure in the run, in the color of the step’s status. The trend is scaled to the measures of the step, from the lowest to the highest. Since the measures are only in the wide report, <code>--values measure</code> gives the wide report without <code>--mode wide</code> (and with <code>--mode summary</code> or <code>--mode long</code>, it’s an error). With <code>-o</code>, the page has the shaded normal ranges of the steps with an <a href="../../reference/anomaly.html#pointblank.anomaly" class="gdls-link"><code>anomaly()</code></a>, as described in <a href="../../user-guide/post-interrogation/comparing-with-earlier-runs.html">Comparing with Earlier Runs</a>.</p>
+</section>
 <section id="the-failing-steps-of-each-run" class="level1">
 <h1>The Failing Steps of Each Run</h1>
 <p>The long report adds the failing steps of every run that had any, below the summary of the runs:</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report <span class="st">"results/2026-11-2[89]_*.json"</span> <span class="at">--mode</span> long</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report <span class="st">"results/2026-11-2[89]_*.json"</span> <span class="at">--mode</span> long</span></code></pre></div>
 <p><img src="../../assets/pb-report-long.png" class="img-fluid" style="width:100.0%"></p>
 <p>Each run’s steps show the number of test units, the number and fraction of them that failed, and the threshold level that was reached.</p>
 </section>
 <section id="saving-an-html-report" class="level1">
 <h1>Saving an HTML Report</h1>
 <p>With <code>--output-html</code> (or <code>-o</code>), <code>pb report</code> saves the report as a web page instead of printing it:</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">--by</span> tbl_name <span class="at">-o</span> status.html</span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">--by</span> tbl_name <span class="at">-o</span> status.html</span></code></pre></div>
 <pre><code>✓ HTML report on 21 runs saved to: status.html</code></pre>
 <p>The page has the same report as <a href="../../reference/MultiValidate.get_tabular_report.html#pointblank.MultiValidate.get_tabular_report" class="gdls-link"><code>MultiValidate.get_tabular_report()</code></a> in Python, for each of the three values of <code>--mode</code>. In the long report, each run has a section that can be opened and closed, with the run’s full validation report inside. The <code>--title</code> and <code>--lang</code> options set the title and language of the report, in the terminal and on the page:</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">--title</span> <span class="st">"Nightly checks"</span> <span class="at">--lang</span> fr <span class="at">-o</span> rapport.html</span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">--title</span> <span class="st">"Nightly checks"</span> <span class="at">--lang</span> fr <span class="at">-o</span> rapport.html</span></code></pre></div>
 </section>
 <section id="results-files-and-pickles" class="level1">
 <h1>Results Files and Pickles</h1>
@@ -790,7 +797,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="wrapping-up" class="level1">
 <h1>Wrapping Up</h1>
-<p>With every run of a validation leaving a results file behind, <code>pb report</code> turns a directory of them into an answer: the summary shows which runs need attention, <code>--by tbl_name</code> shows how each table is doing now, and the wide report shows how each step got there. Add <code>--fail-on</code> to stop a pipeline, or <code>-o</code> to publish the report as a web page.</p>
+<p>With every run of a validation leaving a results file behind, <code>pb report</code> turns a directory of them into an answer: the summary shows which runs need attention, <code>--by tbl_name</code> shows how each table is doing now, and the wide report shows how each step got there (and with <code>--values measure</code>, how the measures of the table have moved). Add <code>--fail-on</code> to stop a pipeline, or <code>-o</code> to publish the report as a web page.</p>
 
 
 </section>

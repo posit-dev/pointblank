@@ -752,7 +752,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">reference</span><span class="kw">:</span><span class="co">                             # OPTIONAL: Reference table for comparison validations</span></span>
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="fu">  python</span><span class="kw">: </span><span class="ch">|</span></span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    pb.load_dataset("ref_table")</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">history</span><span class="kw">:</span><span class="at"> </span><span class="st">"results/"</span><span class="co">                    # OPTIONAL: Earlier runs for `pb.baseline()` values</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">history</span><span class="kw">:</span><span class="at"> </span><span class="st">"results/"</span><span class="co">                    # OPTIONAL: Earlier runs for `pb.baseline()`/`pb.anomaly()`</span></span>
 <span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="fu">thresholds</span><span class="kw">:</span><span class="co">                            # OPTIONAL: Global failure thresholds</span></span>
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">warning</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.1</span></span>
 <span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">error</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.2</span></span>
@@ -1729,6 +1729,7 @@ OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
 <ul>
 <li><code>pb.load_dataset()</code></li>
 <li><code>pb.col()</code> and <code>pb.ref()</code></li>
+<li><code>pb.baseline()</code> and <code>pb.anomaly()</code></li>
 <li><code>pb.seg_group()</code></li>
 <li><code>pb.has_columns()</code> and <code>pb.has_rows()</code></li>
 <li>the column selectors: <code>pb.starts_with()</code>, <code>pb.ends_with()</code>, <code>pb.contains()</code>, <code>pb.matches()</code>, <code>pb.everything()</code>, <code>pb.first_n()</code>, and <code>pb.last_n()</code> (combined with <code>&amp;</code>, <code>|</code>, <code>-</code>, and <code>~</code> if you like)</li>

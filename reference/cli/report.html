@@ -352,7 +352,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-text">
 <p>FILES are results files written by pb.write_results() (.json files), directories (all of their .json files are read), or glob patterns. The runs are ordered by the time their interrogation ended.</p>
-<p>Without <code>--output-html</code>, the report is printed as a table in the terminal. The summary report (the default) has a row for each run, with the runs that most need attention first; with <code>--by</code> tbl_name, it has a row for each table, with the values of its latest run and a trend of the health scores of its runs. The wide report has a row for each step and a column for each run. The long report adds the failing steps of each run.</p>
+<p>Without <code>--output-html</code>, the report is printed as a table in the terminal. The summary report (the default) has a row for each run, with the runs that most need attention first; with <code>--by</code> tbl_name, it has a row for each table, with the values of its latest run and a trend of the health scores of its runs. The wide report has a row for each step and a column for each run. The long report adds the failing steps of each run. With <code>--values</code> measure, the wide report has a row for each step that measures a value (like the row count of row_count_match) and shows the measure of each run instead of the fraction of test units that passed.</p>
 <p>Pickles written by pb.write_file() (.pkl files) aren’t read, since reading a pickle can run code that’s in it. To report on pickles you trust, use pb.MultiValidate.from_files() in Python.</p>
 <p>With <code>--fail-on</code>, the exit code is 1 when the runs in the report reached the threshold level (every run, or with <code>--by</code> tbl_name in the summary report, the latest run of each table).</p>
 </div>
@@ -373,7 +373,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   need attention first; with --by tbl_name, it has a row for each table, with
   the values of its latest run and a trend of the health scores of its runs.
   The wide report has a row for each step and a column for each run. The long
-  report adds the failing steps of each run.
+  report adds the failing steps of each run. With --values measure, the wide
+  report has a row for each step that measures a value (like the row count of
+  row_count_match) and shows the measure of each run instead of the fraction
+  of test units that passed.
 
   Pickles written by pb.write_file() (.pkl files) aren't read, since reading a
   pickle can run code that's in it. To report on pickles you trust, use
@@ -388,6 +391,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   pb report results/                       # Summary of every run in results/
   pb report results/ --by tbl_name         # One row for each table
   pb report "results/*.json" --mode wide   # Steps by runs
+  pb report results/ --values measure      # The measures of the steps by runs
   pb report results/ -o report.html        # Save the HTML report
   pb report results/ --by tbl_name --fail-on error
 
@@ -412,6 +416,13 @@ Options:
   --max-runs INTEGER RANGE        The number of most recent runs in the wide
                                   report (and in the trends in the terminal)
                                   [default: 20; x&gt;=1]
+  --values [fraction|measure]     What the wide report shows for each step:
+                                  the fraction of test units that passed, or
+                                  the value that the step measured (for the
+                                  steps that measure one, like
+                                  row_count_match); 'measure' gives the wide
+                                  report if --mode isn't given  [default:
+                                  fraction]
   --help                          Show this message and exit.</code></pre>
 </div>
 </div>
@@ -459,6 +470,10 @@ The language of the report, as a two-letter code (e.g., <code>fr</code>)
 <dd>
 The number of most recent runs in the wide report (and in the trends in the terminal)
 </dd>
+<dt><code><span class="doc-parameter-name">--values</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">[fraction|measure]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">fraction</span></code></dt>
+<dd>
+What the wide report shows for each step: the fraction of test units that passed, or the value that the step measured (for the steps that measure one, like row_count_match); <code>measure</code> gives the wide report if <code>--mode</code> isn’t given
+</dd>
 </dl>
 </div>
 </section>
@@ -468,8 +483,9 @@ The number of most recent runs in the wide report (and in the trends in the term
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/                       <span class="co"># Summary of every run in results/</span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">--by</span> tbl_name         <span class="co"># One row for each table</span></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report <span class="st">"results/*.json"</span> <span class="at">--mode</span> wide   <span class="co"># Steps by runs</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">-o</span> report.html        <span class="co"># Save the HTML report</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">--by</span> tbl_name <span class="at">--fail-on</span> error</span></code></pre></div>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">--values</span> measure      <span class="co"># The measures of the steps by runs</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">-o</span> report.html        <span class="co"># Save the HTML report</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">--by</span> tbl_name <span class="at">--fail-on</span> error</span></code></pre></div>
 
 
 </section>

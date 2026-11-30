@@ -20,7 +20,7 @@ version: "1.0.0"                       # OPTIONAL: Validation version (governanc
 reference:                             # OPTIONAL: Reference table for comparison validations
   python: |
     pb.load_dataset("ref_table")
-history: "results/"                    # OPTIONAL: Earlier runs for `pb.baseline()` values
+history: "results/"                    # OPTIONAL: Earlier runs for `pb.baseline()`/`pb.anomaly()`
 thresholds:                            # OPTIONAL: Global failure thresholds
   warning: 0.1
   error: 0.2
@@ -1229,6 +1229,7 @@ A few `pb` functions don't count as Python code when they're called with plain v
 
 - `pb.load_dataset()`
 - `pb.col()` and `pb.ref()`
+- `pb.baseline()` and `pb.anomaly()`
 - `pb.seg_group()`
 - `pb.has_columns()` and `pb.has_rows()`
 - the column selectors: `pb.starts_with()`, `pb.ends_with()`, `pb.contains()`, `pb.matches()`, `pb.everything()`, `pb.first_n()`, and `pb.last_n()` (combined with `&`, `|`, `-`, and `~` if you like)

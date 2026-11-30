@@ -91,7 +91,7 @@ skills/pointblank/
 | Compare two tables (diff)            | `compare`, `tbl_match(keys=...)`          |
 | Define validation in YAML            | `yaml_interrogate`                        |
 | Keep each run's results as JSON      | `write_results`, `read_results`           |
-| Compare with earlier runs            | `Validate(history=)`, `baseline`          |
+| Compare with earlier runs            | `Validate(history=)`, `baseline`, `anomaly` |
 | Enforce contracts in a pipeline      | `Contract`, `Pipeline`                    |
 | Generate test data                   | `Schema.generate`, field classes          |
 | Draft validation with an LLM         | `DraftValidation`                         |
@@ -280,6 +280,28 @@ where it came from. `tbl_name=` and `history=` are required with a
 baseline, and a `history=` directory that doesn't exist yet is empty.
 Not allowed in row-wise checks like `col_vals_gt()` (`TypeError`).
 
+To check that a measure is in the normal range of the earlier runs (no
+tolerance to choose), use `pb.anomaly()` instead:
+
+```python
+validation = (
+    pb.Validate(data=df, tbl_name="orders", history="results/")
+    .row_count_match(count=pb.anomaly())                     # median ± 3 scaled MADs, last 30 runs
+    .col_sum_eq(columns="amount", value=pb.anomaly(method="iqr", k=1.5))
+    .col_pct_null(columns="email", p=pb.anomaly(method="zscore", window=14))
+    .interrogate()
+)
+```
+
+`method=` is `"mad"` (default, median ± k × 1.4826 × MAD, k=3), `"iqr"`
+(quartiles ± k × IQR, k=1.5), or `"zscore"` (mean ± k × SD, k=3);
+`window=` (default 30, `None` for all) and `min_runs=` (default 5) work
+as for `baseline()`. The range is clipped to possible values (counts are
+whole numbers ≥ 0, a fraction of nulls is in [0, 1]). The report shows
+`94 – 108 (normal range)`, and the step report the range and its center.
+Only with `row_count_match`, `col_count_match`, `col_pct_null`, and the
+`_eq` aggregate methods; not with `tol=` or `inverse=True` (`ValueError`).
+
 A validation read with `read_results()` has no table or runnable plan:
 `interrogate()`, `get_data_extracts()`, `get_sundered_data()`,
 `get_row_flags()`, `get_step_report()`, `to_code()` and `to_yaml()` raise
@@ -297,9 +319,11 @@ multi = multi.filter(tbl_name="orders", metadata={"env": "prod"})  # keep matchi
 
 multi.get_tabular_report().write_html("report.html")  # each run in a collapsible section
 multi.get_tabular_report(mode="wide")     # steps by runs (matched by step key), trend, change
+multi.get_tabular_report(mode="wide", values="measure")  # measures by runs, normal range shaded
 multi.get_tabular_report(mode="summary")  # a row per run, most severe first
 multi.get_tabular_report(mode="summary", by="tbl_name")  # latest run per table, RUNS, trend
-multi.get_dataframe()                     # one row per run and step
+multi.get_dataframe()                     # one row per run and step (+ measure, baseline,
+                                          # baseline_lower, baseline_upper)
 multi.get_dataframe(shape="wide")         # one row per step, a fraction-passed column per run
 multi.get_dataframe(shape="summary", by="tbl_name")  # the summary as data (in run order)
 multi.all_passed(), multi.above_threshold(level="error")
@@ -314,6 +338,7 @@ pickles) from files, directories, or globs:
 pb report results/                                  # summary table of runs
 pb report results/ --by tbl_name --fail-on error    # latest run per table; exit 1 if it failed
 pb report "results/*_orders.json" --mode wide       # steps by runs
+pb report results/ --values measure                 # measures by runs (implies --mode wide)
 pb report results/ -o report.html                   # save the HTML report (--mode summary|wide|long)
 pb run checks.yaml --write-results results/         # write a results file per validation
 ```

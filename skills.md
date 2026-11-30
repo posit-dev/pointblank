@@ -159,7 +159,7 @@ skills/pointblank/
 | Compare two tables (diff)            | `compare`, `tbl_match(keys=...)`          |
 | Define validation in YAML            | `yaml_interrogate`                        |
 | Keep each run's results as JSON      | `write_results`, `read_results`           |
-| Compare with earlier runs            | `Validate(history=)`, `baseline`          |
+| Compare with earlier runs            | `Validate(history=)`, `baseline`, `anomaly` |
 | Enforce contracts in a pipeline      | `Contract`, `Pipeline`                    |
 | Generate test data                   | `Schema.generate`, field classes          |
 | Draft validation with an LLM         | `DraftValidation`                         |
@@ -348,6 +348,28 @@ where it came from. `tbl_name=` and `history=` are required with a
 baseline, and a `history=` directory that doesn't exist yet is empty.
 Not allowed in row-wise checks like `col_vals_gt()` (`TypeError`).
 
+To check that a measure is in the normal range of the earlier runs (no
+tolerance to choose), use `pb.anomaly()` instead:
+
+```python
+validation = (
+    pb.Validate(data=df, tbl_name="orders", history="results/")
+    .row_count_match(count=pb.anomaly())                     # median ± 3 scaled MADs, last 30 runs
+    .col_sum_eq(columns="amount", value=pb.anomaly(method="iqr", k=1.5))
+    .col_pct_null(columns="email", p=pb.anomaly(method="zscore", window=14))
+    .interrogate()
+)
+```
+
+`method=` is `"mad"` (default, median ± k × 1.4826 × MAD, k=3), `"iqr"`
+(quartiles ± k × IQR, k=1.5), or `"zscore"` (mean ± k × SD, k=3);
+`window=` (default 30, `None` for all) and `min_runs=` (default 5) work
+as for `baseline()`. The range is clipped to possible values (counts are
+whole numbers ≥ 0, a fraction of nulls is in [0, 1]). The report shows
+`94 - 108 (normal range)`, and the step report the range and its center.
+Only with `row_count_match`, `col_count_match`, `col_pct_null`, and the
+`_eq` aggregate methods; not with `tol=` or `inverse=True` (`ValueError`).
+
 A validation read with `read_results()` has no table or runnable plan:
 `interrogate()`, `get_data_extracts()`, `get_sundered_data()`,
 `get_row_flags()`, `get_step_report()`, `to_code()` and `to_yaml()` raise
@@ -365,9 +387,11 @@ multi = multi.filter(tbl_name="orders", metadata={"env": "prod"})  # keep matchi
 
 multi.get_tabular_report().write_html("report.html")  # each run in a collapsible section
 multi.get_tabular_report(mode="wide")     # steps by runs (matched by step key), trend, change
+multi.get_tabular_report(mode="wide", values="measure")  # measures by runs, normal range shaded
 multi.get_tabular_report(mode="summary")  # a row per run, most severe first
 multi.get_tabular_report(mode="summary", by="tbl_name")  # latest run per table, RUNS, trend
-multi.get_dataframe()                     # one row per run and step
+multi.get_dataframe()                     # one row per run and step (+ measure, baseline,
+                                          # baseline_lower, baseline_upper)
 multi.get_dataframe(shape="wide")         # one row per step, a fraction-passed column per run
 multi.get_dataframe(shape="summary", by="tbl_name")  # the summary as data (in run order)
 multi.all_passed(), multi.above_threshold(level="error")
@@ -382,6 +406,7 @@ pickles) from files, directories, or globs:
 pb report results/                                  # summary table of runs
 pb report results/ --by tbl_name --fail-on error    # latest run per table; exit 1 if it failed
 pb report "results/*_orders.json" --mode wide       # steps by runs
+pb report results/ --values measure                 # measures by runs (implies --mode wide)
 pb report results/ -o report.html                   # save the HTML report (--mode summary|wide|long)
 pb run checks.yaml --write-results results/         # write a results file per validation
 ```
@@ -752,7 +777,9 @@ they compare against the same column of the reference table; use
 `value=pb.ref("other_col")` for a differently named column. With
 `Validate(tbl_name=..., history=...)`, `value=pb.baseline()` compares with
 the value in earlier runs (also `count=` of `row_count_match` and
-`col_count_match`, and `p=` of `col_pct_null`).
+`col_count_match`, and `p=` of `col_pct_null`). With the `_eq` methods,
+`value=pb.anomaly()` checks that the aggregate is in the normal range of
+the earlier runs (`method="mad"`, `"iqr"`, or `"zscore"`; no `tol=`).
 
 ## Missing values
 
@@ -1291,7 +1318,12 @@ and use `pb.baseline()` as `count=` (`row_count_match`,
 methods), e.g. `row_count_match(count=pb.baseline(), tol=0.1)` or
 `col_avg_le(columns="amount", value=pb.baseline(stat="median",
 window=7), tol=0.2)`. With no earlier runs yet, the step passes with a
-note.
+note. To flag a measure that's unusual for the earlier runs, without
+choosing a tolerance, use `pb.anomaly()` instead (e.g.,
+`row_count_match(count=pb.anomaly())` or `col_sum_eq(columns="amount",
+value=pb.anomaly(method="iqr"))`): the step checks that the measure is in
+the normal range of the last 30 runs (median ± 3 scaled MADs by default),
+and passes with a note until there are 5 earlier runs.
 
 To report on many runs at once, collect them with
 `pb.MultiValidate.from_files("results/*.json")` (`.pkl` files of
@@ -1879,7 +1911,7 @@ brief: true
 # Optional reference table (for aggregate checks with no value)
 reference: data/orders_last_week.csv
 
-# Optional earlier runs (results files), for `count: pb.baseline()` and the like
+# Optional earlier runs (results files), for `count: pb.baseline()`, `count: pb.anomaly()`, etc.
 history: results/
 
 # Optional named missing-value specs (used by `missing: survey` in steps)
@@ -2042,8 +2074,8 @@ since it can do anything the Python session can. Without permission,
 `yaml_interrogate()` raises `YAMLValidationError`.
 
 Always allowed (no `allow_python` needed): `pb.load_dataset()`,
-`pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.seg_group()`, `pb.has_columns()`,
-`pb.has_rows()`, the column selectors, `Decimal(...)`,
+`pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
+`pb.has_columns()`, `pb.has_rows()`, the column selectors, `Decimal(...)`,
 `datetime.date/time/datetime/timedelta(...)`, and `ZoneInfo(...)`.
 
 Needs `allow_python=True`: `pre:`, `col_vals_expr`'s `expr:`,
@@ -2228,7 +2260,7 @@ plan. Unknown top-level keys raise a `YAMLValidationError`.
 | `df_library`     | `str`               | no       | `"polars"` | `polars`, `pandas`, or `duckdb`    |
 | `brief`          | `bool \| str`       | no       | `null`     | Global brief setting               |
 | `reference`      | `str \| python:`    | no       | `null`     | Reference table (same forms as `tbl`) |
-| `history`        | `str \| list[str]`  | no       | `null`     | Earlier runs for `pb.baseline()`: a directory, glob, or paths of results files |
+| `history`        | `str \| list[str]`  | no       | `null`     | Earlier runs for `pb.baseline()` and `pb.anomaly()`: a directory, glob, or paths of results files |
 | `thresholds`     | `dict`              | no       | `null`     | Global thresholds                  |
 | `actions`        | `dict`              | no       | `null`     | Global actions                     |
 | `final_actions`  | `list`              | no       | `null`     | Post-validation actions            |
@@ -2255,7 +2287,7 @@ forms:
 |------------------|-------------------------------------------------------------------|
 | `columns`        | A name or a list of names                                         |
 | `value`, `left`, `right` | A literal, an ISO date string, or `pb.col("other")` / `pb.ref("col")` |
-| `count`, `p`, `value` | `pb.baseline(...)`, in `row_count_match`, `col_count_match`, `col_pct_null`, and the aggregate methods |
+| `count`, `p`, `value` | `pb.baseline(...)`, in `row_count_match`, `col_count_match`, `col_pct_null`, and the aggregate methods; `pb.anomaly(...)` in the same, but only the `_eq` aggregate methods |
 | `set`            | A list                                                            |
 | `inclusive`      | A two-item list, e.g. `[true, false]`                             |
 | `tol`            | A number, or a two-item `[lower, upper]` list                     |
@@ -2291,8 +2323,8 @@ steps:
 ```
 
 These are evaluated without `allow_python`: `pb.load_dataset()`,
-`pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.seg_group()`, `pb.has_columns()`,
-`pb.has_rows()`, the column selectors, `Decimal(...)`,
+`pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
+`pb.has_columns()`, `pb.has_rows()`, the column selectors, `Decimal(...)`,
 `datetime.date/time/datetime/timedelta(...)`, and `ZoneInfo(...)`.
 
 ## Thresholds format

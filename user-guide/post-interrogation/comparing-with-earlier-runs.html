@@ -680,7 +680,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#summarizing-several-runs" id="toc-summarizing-several-runs" class="nav-link" data-scroll-target="#summarizing-several-runs">Summarizing Several Runs</a></li>
   <li><a href="#when-theres-no-baseline-yet" id="toc-when-theres-no-baseline-yet" class="nav-link" data-scroll-target="#when-theres-no-baseline-yet">When There’s No Baseline Yet</a></li>
   <li><a href="#the-step-report" id="toc-the-step-report" class="nav-link" data-scroll-target="#the-step-report">The Step Report</a></li>
+  <li><a href="#flagging-unusual-values" id="toc-flagging-unusual-values" class="nav-link" data-scroll-target="#flagging-unusual-values">Flagging Unusual Values</a></li>
   <li><a href="#keeping-the-history-in-results-files" id="toc-keeping-the-history-in-results-files" class="nav-link" data-scroll-target="#keeping-the-history-in-results-files">Keeping the History in Results Files</a></li>
+  <li><a href="#following-the-measures-over-time" id="toc-following-the-measures-over-time" class="nav-link" data-scroll-target="#following-the-measures-over-time">Following the Measures over Time</a></li>
   <li><a href="#how-the-earlier-values-are-found" id="toc-how-the-earlier-values-are-found" class="nav-link" data-scroll-target="#how-the-earlier-values-are-found">How the Earlier Values Are Found</a></li>
   <li><a href="#in-yaml" id="toc-in-yaml" class="nav-link" data-scroll-target="#in-yaml">In YAML</a></li>
   <li><a href="#wrapping-up" id="toc-wrapping-up" class="nav-link" data-scroll-target="#wrapping-up">Wrapping Up</a></li>
@@ -714,7 +716,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="comparing-with-the-last-run" class="level1">
 <h1>Comparing with the Last Run</h1>
 <p>Let’s say that an <code>orders</code> table is validated every day. Here are three days of runs, each with a check on the row count:</p>
-<div id="402c2626" class="cell" data-execution_count="2">
+<div id="01c732f9" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -733,7 +735,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>history <span class="op">=</span> pb.MultiValidate(<span class="op">*</span>runs)</span></code></pre></div>
 </div>
 <p>On Thursday, the table has 82 rows. Instead of a fixed count, the row count is compared with that of the last run, with 10% allowed either way:</p>
-<div id="37873e66" class="cell" data-execution_count="4">
+<div id="4cd2734e" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>history)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(), tol<span class="op">=</span><span class="fl">0.1</span>)</span>
@@ -912,7 +914,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="summarizing-several-runs" class="level1">
 <h1>Summarizing Several Runs</h1>
 <p>The value of a single run can be unusual itself. With <code>stat=</code>, the baseline summarizes the earlier runs instead: <code>"mean"</code>, <code>"median"</code>, <code>"min"</code>, or <code>"max"</code> (the default is <code>"last"</code>). With <code>window=</code>, only the last few runs that have the measure are used:</p>
-<div id="3a80f42f" class="cell" data-execution_count="5">
+<div id="2ac3d29f" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>history)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(stat<span class="op">=</span><span class="st">"median"</span>, window<span class="op">=</span><span class="dv">3</span>), tol<span class="op">=</span><span class="fl">0.2</span>)</span>
@@ -1145,7 +1147,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="when-theres-no-baseline-yet" class="level1">
 <h1>When There’s No Baseline Yet</h1>
 <p>The first run of a new validation has no earlier runs to compare with, and neither does a step that was just added to a validation. Such a step passes, and a note says that there was no baseline yet. Here, none of the earlier runs had a step for the sum of <code>amount</code>:</p>
-<div id="a25cb9be" class="cell" data-execution_count="6">
+<div id="21b80267" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>history)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    .col_sum_eq(columns<span class="op">=</span><span class="st">"amount"</span>, value<span class="op">=</span>pb.baseline(), tol<span class="op">=</span><span class="fl">0.2</span>)</span>
@@ -1323,7 +1325,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="the-step-report" class="level1">
 <h1>The Step Report</h1>
 <p>The step report of a step with a baseline shows the values of the earlier runs that the baseline was found from:</p>
-<div id="c5988e91" class="cell" data-execution_count="7">
+<div id="56857a9a" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>history)</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(stat<span class="op">=</span><span class="st">"mean"</span>), tol<span class="op">=</span><span class="fl">0.1</span>)</span>
@@ -1436,30 +1438,656 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>The table compares the row count of the run with the baseline and its tolerance, and the note below it lists the earlier runs (up to the last ten) with their values.</p>
 </section>
+<section id="flagging-unusual-values" class="level1">
+<h1>Flagging Unusual Values</h1>
+<p>A baseline needs a tolerance, and a good tolerance is hard to choose: too tight and a normal day fails, too loose and a real problem passes. With <a href="../../reference/anomaly.html#pointblank.anomaly" class="gdls-link"><code>anomaly()</code></a>, the earlier runs set the width of the check as well. The step finds the <em>normal range</em> of the measure in the earlier runs, and fails when the measure is outside of it.</p>
+<p>Here’s a month of nightly runs of the <code>orders</code> table, with about 1,000 rows each night:</p>
+<div id="1e4c9686" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> random</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> random.Random(<span class="dv">23</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>month <span class="op">=</span> [</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="bu">round</span>(rng.gauss(<span class="dv">1000</span>, <span class="dv">10</span>))), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="ss">f"Day </span><span class="sc">{</span>day<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span><span class="dv">1000</span>, tol<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> day <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">31</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>month_history <span class="op">=</span> pb.MultiValidate(<span class="op">*</span>month)</span></code></pre></div>
+</div>
+<p>The row count of each of those runs was well within 10% of 1,000. On the next night, 940 rows arrive, 6% fewer than usual. A check with a 10% tolerance lets that through, but it’s far from what the table usually looks like:</p>
+<div id="3b4c627b" class="cell" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">940</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Day 31"</span>, history<span class="op">=</span>month_history)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(stat<span class="op">=</span><span class="st">"median"</span>), tol<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.anomaly())</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>validation</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<div id="pb_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_tbl table {
+          font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_tbl thead, tbody, tfoot, tr, td, th { border-style: none; }
+ tr { background-color: transparent; }
+#pb_tbl p { margin: 0; padding: 0; }
+ #pb_tbl .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 90%; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: auto; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #pb_tbl .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_tbl .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #pb_tbl .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #pb_tbl .gt_heading { background-color: #FFFFFF; text-align: left; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; overflow-x: hidden; }
+ #pb_tbl .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_tbl .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_tbl .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_tbl .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_tbl .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_tbl .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #pb_tbl .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #pb_tbl .gt_from_md> :first-child { margin-top: 0; }
+ #pb_tbl .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_tbl .gt_row { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #pb_tbl .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl .gt_indent_1 { text-indent: 5px; }
+ #pb_tbl .gt_indent_2 { text-indent: calc(5px * 2); }
+ #pb_tbl .gt_indent_3 { text-indent: calc(5px * 3); }
+ #pb_tbl .gt_indent_4 { text-indent: calc(5px * 4); }
+ #pb_tbl .gt_indent_5 { text-indent: calc(5px * 5); }
+ #pb_tbl .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #pb_tbl .gt_row_group_first td { border-top-width: 2px; }
+ #pb_tbl .gt_row_group_first th { border-top-width: 2px; }
+ #pb_tbl .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #pb_tbl .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #pb_tbl .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #pb_tbl .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #pb_tbl .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_tbl .gt_left { text-align: left; }
+ #pb_tbl .gt_center { text-align: center; }
+ #pb_tbl .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_tbl .gt_font_normal { font-weight: normal; }
+ #pb_tbl .gt_font_bold { font-weight: bold; }
+ #pb_tbl .gt_font_italic { font-style: italic; }
+ #pb_tbl .gt_super { font-size: 65%; }
+ #pb_tbl .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_tbl-title" aria-describedby="pb_tbl-subtitle" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:4px;">
+  <col style="width:35px;">
+  <col style="width:190px;">
+  <col style="width:120px;">
+  <col style="width:120px;">
+  <col style="width:50px;">
+  <col style="width:50px;">
+  <col style="width:60px;">
+  <col style="width:60px;">
+  <col style="width:60px;">
+  <col style="width:30px;">
+  <col style="width:30px;">
+  <col style="width:30px;">
+  <col style="width:65px;">
+</colgroup>
+
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="14" class="gt_heading gt_title gt_font_normal" id="pb_tbl-title" style="color: #444444;font-size: 28px;text-align: left;font-weight: bold; text-align: left;">Pointblank Validation</td>
+  </tr>
+  <tr class="gt_heading">
+    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style="text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;">Day 31</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">orders</span></div></div></td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-status_color"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-i"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-type_upd">STEP</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-columns_upd">COLUMNS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-values_upd">VALUES</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-tbl">TBL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-eval">EVAL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-test_units">UNITS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-pass">PASS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-fail">FAIL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-w_upd">W</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-e_upd">E</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-c_upd">C</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-extract_upd">EXT</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C; color: transparent;font-size: 0px;" headers="pb_tbl-status_color" class="gt_row gt_left">#4CA64C</td>
+    <td style="height: 40px; color: #666666;font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
+<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+    <title>row_count_match</title>
+    <g id="pb_tbl-type_upd-0-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-type_upd-0-row_count_match" transform="translate(0.000000, 0.793103)">
+            <path d="M56.712234,1.01466935 C59.1975153,1.01466935 61.4475153,2.02202867 63.076195,3.65070832 C64.7048747,5.27938798 65.712234,7.52938798 65.712234,10.0146694 L65.712234,10.0146694 L65.712234,65.0146694 L10.712234,65.0146694 C8.22695259,65.0146694 5.97695259,64.00731 4.34827294,62.3786304 C2.71959328,60.7499507 1.71223397,58.4999507 1.71223397,56.0146694 L1.71223397,56.0146694 L1.71223397,10.0146694 C1.71223397,7.52938798 2.71959328,5.27938798 4.34827294,3.65070832 C5.97695259,2.02202867 8.22695259,1.01466935 10.712234,1.01466935 L10.712234,1.01466935 Z" id="pb_tbl-type_upd-0-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M29.1646149,28.4853306 L29.1646149,69.4853306 L27.0549084,69.4850493 C26.9296179,69.4826944 26.6295085,69.4606645 26.4163708,69.2548765 C26.2882481,69.1311718 26.212234,68.9348269 26.212234,68.6519973 L26.212234,68.6519973 L26.212234,29.318664 C26.212234,29.0358344 26.2882481,28.8394895 26.4163708,28.7157848 C26.6561507,28.4842733 27.0060041,28.4853306 27.0931863,28.4853306 L29.1646149,28.4853306 Z M35.1599393,28.4853306 L35.1599393,69.4853306 L32.2645286,69.4853306 L32.2645286,28.4853306 L35.1599393,28.4853306 Z M40.3593475,28.4857507 C40.4733953,28.488728 40.76682,28.5048146 40.9853552,28.6949451 C41.1008215,28.7954034 41.1819999,28.9513684 41.2051776,29.174832 L41.2051776,29.174832 L41.212234,68.6519973 C41.212234,68.9309833 41.1385277,69.1258369 41.0132803,69.2498094 C40.7943074,69.4665535 40.478047,69.4818787 40.3594139,69.4849106 L40.3594139,69.4849106 L38.259853,69.4852498 L38.259853,28.4854114 Z" id="pb_tbl-type_upd-0-rows_two" stroke="#000000" fill-rule="nonzero" transform="translate(33.712234, 48.985331) rotate(-90.000000) translate(-33.712234, -48.985331) "></path>
+            <g id="pb_tbl-type_upd-0-vertical_equal" transform="translate(30.000000, 29.380570)" stroke="#000000" stroke-linecap="square">
+                <line x1="2.21223397" y1="0.514669353" x2="2.21223397" y2="7.58573716" id="pb_tbl-type_upd-0-Line"></line>
+                <line x1="5.21223397" y1="0.514669353" x2="5.21223397" y2="7.58573716" id="pb_tbl-type_upd-0-Line"></line>
+            </g>
+            <path d="M27.0931863,-2.98533065 C26.8836625,-2.98533065 25.712234,-2.93533065 25.712234,-1.65199731 L25.712234,37.681336 C25.712234,38.9646694 26.8836625,39.0146694 27.0931863,39.0146694 L29.6646149,39.0146694 L29.6646149,-2.98533065 L27.0931863,-2.98533065 Z M35.6721771,-2.98533065 L35.6721771,39.0146694 L31.7522908,39.0146694 L31.7522908,39.0146694 L31.7522908,-2.98533065 L31.7522908,-2.98533065 L35.6721771,-2.98533065 Z M40.3656149,-2.9849096 C40.6448786,-2.97823698 41.712234,-2.87699731 41.712234,-1.65199731 L41.712234,-1.65199731 L41.712234,37.681336 C41.712234,38.9646694 40.5408054,39.0146694 40.3312816,39.0146694 L40.3312816,39.0146694 L37.759853,39.0146694 L37.759853,-2.98533065 Z" id="pb_tbl-type_upd-0-rows_one" fill="#000000" fill-rule="nonzero" transform="translate(33.712234, 18.014669) rotate(-90.000000) translate(-33.712234, -18.014669) "></path>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 11px; display: inline-block; vertical-align: middle;">
+            <div>row_count_match()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">—</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">998 (baseline)</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl-tbl-0-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-tbl-0-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl-tbl-0-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl-tbl-0-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl-tbl-0-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl-pass" class="gt_row gt_right">1<br>1.00</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl-fail" class="gt_row gt_right">0<br>0.00</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl-w_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center">—</td>
+  </tr>
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C66; color: transparent;font-size: 0px;" headers="pb_tbl-status_color" class="gt_row gt_left">#4CA64C66</td>
+    <td style="height: 40px; color: #666666;font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">2</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
+<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+    <title>row_count_match</title>
+    <g id="pb_tbl-type_upd-1-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-type_upd-1-row_count_match" transform="translate(0.000000, 0.793103)">
+            <path d="M56.712234,1.01466935 C59.1975153,1.01466935 61.4475153,2.02202867 63.076195,3.65070832 C64.7048747,5.27938798 65.712234,7.52938798 65.712234,10.0146694 L65.712234,10.0146694 L65.712234,65.0146694 L10.712234,65.0146694 C8.22695259,65.0146694 5.97695259,64.00731 4.34827294,62.3786304 C2.71959328,60.7499507 1.71223397,58.4999507 1.71223397,56.0146694 L1.71223397,56.0146694 L1.71223397,10.0146694 C1.71223397,7.52938798 2.71959328,5.27938798 4.34827294,3.65070832 C5.97695259,2.02202867 8.22695259,1.01466935 10.712234,1.01466935 L10.712234,1.01466935 Z" id="pb_tbl-type_upd-1-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M29.1646149,28.4853306 L29.1646149,69.4853306 L27.0549084,69.4850493 C26.9296179,69.4826944 26.6295085,69.4606645 26.4163708,69.2548765 C26.2882481,69.1311718 26.212234,68.9348269 26.212234,68.6519973 L26.212234,68.6519973 L26.212234,29.318664 C26.212234,29.0358344 26.2882481,28.8394895 26.4163708,28.7157848 C26.6561507,28.4842733 27.0060041,28.4853306 27.0931863,28.4853306 L29.1646149,28.4853306 Z M35.1599393,28.4853306 L35.1599393,69.4853306 L32.2645286,69.4853306 L32.2645286,28.4853306 L35.1599393,28.4853306 Z M40.3593475,28.4857507 C40.4733953,28.488728 40.76682,28.5048146 40.9853552,28.6949451 C41.1008215,28.7954034 41.1819999,28.9513684 41.2051776,29.174832 L41.2051776,29.174832 L41.212234,68.6519973 C41.212234,68.9309833 41.1385277,69.1258369 41.0132803,69.2498094 C40.7943074,69.4665535 40.478047,69.4818787 40.3594139,69.4849106 L40.3594139,69.4849106 L38.259853,69.4852498 L38.259853,28.4854114 Z" id="pb_tbl-type_upd-1-rows_two" stroke="#000000" fill-rule="nonzero" transform="translate(33.712234, 48.985331) rotate(-90.000000) translate(-33.712234, -48.985331) "></path>
+            <g id="pb_tbl-type_upd-1-vertical_equal" transform="translate(30.000000, 29.380570)" stroke="#000000" stroke-linecap="square">
+                <line x1="2.21223397" y1="0.514669353" x2="2.21223397" y2="7.58573716" id="pb_tbl-type_upd-1-Line"></line>
+                <line x1="5.21223397" y1="0.514669353" x2="5.21223397" y2="7.58573716" id="pb_tbl-type_upd-1-Line"></line>
+            </g>
+            <path d="M27.0931863,-2.98533065 C26.8836625,-2.98533065 25.712234,-2.93533065 25.712234,-1.65199731 L25.712234,37.681336 C25.712234,38.9646694 26.8836625,39.0146694 27.0931863,39.0146694 L29.6646149,39.0146694 L29.6646149,-2.98533065 L27.0931863,-2.98533065 Z M35.6721771,-2.98533065 L35.6721771,39.0146694 L31.7522908,39.0146694 L31.7522908,39.0146694 L31.7522908,-2.98533065 L31.7522908,-2.98533065 L35.6721771,-2.98533065 Z M40.3656149,-2.9849096 C40.6448786,-2.97823698 41.712234,-2.87699731 41.712234,-1.65199731 L41.712234,-1.65199731 L41.712234,37.681336 C41.712234,38.9646694 40.5408054,39.0146694 40.3312816,39.0146694 L40.3312816,39.0146694 L37.759853,39.0146694 L37.759853,-2.98533065 Z" id="pb_tbl-type_upd-1-rows_one" fill="#000000" fill-rule="nonzero" transform="translate(33.712234, 18.014669) rotate(-90.000000) translate(-33.712234, -18.014669) "></path>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 11px; display: inline-block; vertical-align: middle;">
+            <div>row_count_match()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">—</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">974 – 1,022 (normal range)</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl-tbl-1-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-tbl-1-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl-tbl-1-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl-tbl-1-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl-tbl-1-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl-pass" class="gt_row gt_right">0<br>0.00</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl-fail" class="gt_row gt_right">1<br>1.00</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl-w_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center">—</td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style="border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;">
+<strong>Notes</strong>
+<p><span style="font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;">Step 1</span> <span style="font-family: &quot;IBM Plex Mono&quot;, monospace; font-size: smaller;">(baseline)</span> Baseline: the median of the runs from 2026-11-01 to 2026-11-30 (n = 30).</p>
+<p><span style="font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;">Step 2</span> <span style="font-family: &quot;IBM Plex Mono&quot;, monospace; font-size: smaller;">(anomaly)</span> Normal range: the median ± 3 × the scaled MAD of the runs from 2026-11-01 to 2026-11-30 (n = 30).</p></span></td></tr></tfoot>
+</table>
+
+</div>
+</div>
+</div>
+<p>The first step passes, and the second fails: the VALUES column shows the normal range of the row count, and 940 is well below it. By default, the range is the median of the last 30 runs plus or minus three <em>scaled median absolute deviations</em> (MAD). The MAD is the median distance of the values from their median, and scaled (multiplied by 1.4826) it’s about the same as the standard deviation for values that are normally distributed. Unlike the standard deviation, a few unusual runs in the history hardly change it, so an earlier bad night doesn’t widen the range for the nights after it.</p>
+<p>The step report shows the range, its center, and how far outside of it the measure was:</p>
+<div id="91aff415" class="cell" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>validation.get_step_report(i<span class="op">=</span><span class="dv">2</span>)</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="11">
+<div id="pb_step_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_step_tbl table {
+          font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_step_tbl thead, tbody, tfoot, tr, td, th { border-style: none; }
+ tr { background-color: transparent; }
+#pb_step_tbl p { margin: 0; padding: 0; }
+ #pb_step_tbl .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 16px; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: auto; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #pb_step_tbl .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_step_tbl .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #pb_step_tbl .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #pb_step_tbl .gt_heading { background-color: #FFFFFF; text-align: left; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_step_tbl .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_step_tbl .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_step_tbl .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; border-left-style: solid; border-left-width: 1px; border-left-color: #F2F2F2; border-right-style: solid; border-right-width: 1px; border-right-color: #F2F2F2; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; overflow-x: hidden; }
+ #pb_step_tbl .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_step_tbl .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_step_tbl .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_step_tbl .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_step_tbl .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_step_tbl .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #pb_step_tbl .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #pb_step_tbl .gt_from_md> :first-child { margin-top: 0; }
+ #pb_step_tbl .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_step_tbl .gt_row { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: solid; border-left-width: 1px; border-left-color: #E9E9E9; border-right-style: solid; border-right-width: 1px; border-right-color: #E9E9E9; vertical-align: middle; overflow-x: hidden; }
+ #pb_step_tbl .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; }
+ #pb_step_tbl .gt_indent_1 { text-indent: 5px; }
+ #pb_step_tbl .gt_indent_2 { text-indent: calc(5px * 2); }
+ #pb_step_tbl .gt_indent_3 { text-indent: calc(5px * 3); }
+ #pb_step_tbl .gt_indent_4 { text-indent: calc(5px * 4); }
+ #pb_step_tbl .gt_indent_5 { text-indent: calc(5px * 5); }
+ #pb_step_tbl .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #pb_step_tbl .gt_row_group_first td { border-top-width: 2px; }
+ #pb_step_tbl .gt_row_group_first th { border-top-width: 2px; }
+ #pb_step_tbl .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #pb_step_tbl .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_step_tbl .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_step_tbl .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #pb_step_tbl .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_step_tbl .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_step_tbl .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #pb_step_tbl .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #pb_step_tbl .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_step_tbl .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_step_tbl .gt_left { text-align: left; }
+ #pb_step_tbl .gt_center { text-align: center; }
+ #pb_step_tbl .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_step_tbl .gt_font_normal { font-weight: normal; }
+ #pb_step_tbl .gt_font_bold { font-weight: bold; }
+ #pb_step_tbl .gt_font_italic { font-style: italic; }
+ #pb_step_tbl .gt_super { font-size: 65%; }
+ #pb_step_tbl .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_step_tbl .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_step_tbl .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_step_tbl .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_step_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_step_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_step_tbl-title" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:190px;">
+  <col style="width:279px;">
+  <col style="width:190px;">
+  <col style="width:191px;">
+  <col style="width:50px;">
+</colgroup>
+
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="5" class="gt_heading gt_title gt_font_normal" id="pb_step_tbl-title">Report for Validation Step 2 <span style="color: #CF142B;">✗</span><div style="font-size: 13.6px; "><div style="padding-top: 7px;">ASSERTION <span style="border-style: solid; border-width: thin; border-color: lightblue; padding-left: 2px; padding-right: 2px;"><code style="color: #303030; background-color: transparent; position: relative; bottom: 1px;"><code style="color: #303030; font-family: monospace; font-size: smaller;">974 ≤ ROWS ≤ 1,022</code></code></span></div><div style="padding-top: 7px;">The table does not satisfy the condition.</div></div></td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: gray20;font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_step_tbl-actual">ACTUAL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: gray20;font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_step_tbl-range">NORMAL RANGE</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: gray20;font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_step_tbl-center">MEDIAN</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: gray20;font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_step_tbl-difference">DIFFERENCE</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: gray20;font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_step_tbl-status"></th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="color: black;font-family: IBM Plex Mono;font-size: 13px; border-top: 1px solid #E9E9E9;border-bottom: 1px solid #E9E9E9;" headers="pb_step_tbl-actual" class="gt_row gt_center">940</td>
+    <td style="color: black;font-family: IBM Plex Mono;font-size: 13px; border-top: 1px solid #E9E9E9;border-bottom: 1px solid #E9E9E9;" headers="pb_step_tbl-range" class="gt_row gt_center">974 – 1,022</td>
+    <td style="color: black;font-family: IBM Plex Mono;font-size: 13px; border-top: 1px solid #E9E9E9;border-bottom: 1px solid #E9E9E9;" headers="pb_step_tbl-center" class="gt_row gt_center">998</td>
+    <td style="color: black;font-family: IBM Plex Mono;font-size: 13px; border-top: 1px solid #E9E9E9;border-bottom: 1px solid #E9E9E9;" headers="pb_step_tbl-difference" class="gt_row gt_center">-34</td>
+    <td style="font-size: 13px; border-top: 1px solid #E9E9E9;border-bottom: 1px solid #E9E9E9; color: #B22222; background-color: #FFC1C159;" headers="pb_step_tbl-status" class="gt_row gt_center"><span style="color: #CF142B;">✗</span></td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="5"><span class="gt_from_md"><div style="font-size: 10px; color: #555555; padding-top: 4px;">Normal range: the median ± 3 × the scaled MAD of the runs from 2026-11-01 to 2026-11-30 (n = 30).<br>… · 2026-11-21: <strong>1,003</strong> · 2026-11-22: <strong>987</strong> · 2026-11-23: <strong>992</strong> · 2026-11-24: <strong>988</strong> · 2026-11-25: <strong>1,009</strong> · 2026-11-26: <strong>998</strong> · 2026-11-27: <strong>1,001</strong> · 2026-11-28: <strong>990</strong> · 2026-11-29: <strong>987</strong> · 2026-11-30: <strong>994</strong></div></span></td></tr></tfoot>
+</table>
+
+</div>
+</div>
+</div>
+<p>There are three ways to find the range, chosen with <code>method=</code>, and <code>k=</code> sets how wide it is:</p>
+<ul>
+<li><code>"mad"</code> (the default): the median plus or minus <code>k</code> scaled MADs (<code>k=3</code> by default)</li>
+<li><code>"iqr"</code>: from the first quartile minus <code>k</code> interquartile ranges to the third quartile plus <code>k</code> of them, as in the whiskers of a box plot (<code>k=1.5</code> by default)</li>
+<li><code>"zscore"</code>: the mean plus or minus <code>k</code> standard deviations (<code>k=3</code> by default), which assumes that the values are roughly normal and that there are no unusual runs in the history</li>
+</ul>
+<div id="cf9dccac" class="cell" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">940</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Day 31"</span>, history<span class="op">=</span>month_history)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.anomaly(method<span class="op">=</span><span class="st">"iqr"</span>))</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.anomaly(method<span class="op">=</span><span class="st">"zscore"</span>, window<span class="op">=</span><span class="dv">7</span>))</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.anomaly(k<span class="op">=</span><span class="dv">8</span>))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>validation</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div id="pb_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_tbl table {
+          font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_tbl thead, tbody, tfoot, tr, td, th { border-style: none; }
+ tr { background-color: transparent; }
+#pb_tbl p { margin: 0; padding: 0; }
+ #pb_tbl .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 90%; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: auto; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #pb_tbl .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_tbl .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #pb_tbl .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #pb_tbl .gt_heading { background-color: #FFFFFF; text-align: left; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; overflow-x: hidden; }
+ #pb_tbl .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_tbl .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_tbl .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_tbl .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_tbl .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_tbl .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #pb_tbl .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #pb_tbl .gt_from_md> :first-child { margin-top: 0; }
+ #pb_tbl .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_tbl .gt_row { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #pb_tbl .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl .gt_indent_1 { text-indent: 5px; }
+ #pb_tbl .gt_indent_2 { text-indent: calc(5px * 2); }
+ #pb_tbl .gt_indent_3 { text-indent: calc(5px * 3); }
+ #pb_tbl .gt_indent_4 { text-indent: calc(5px * 4); }
+ #pb_tbl .gt_indent_5 { text-indent: calc(5px * 5); }
+ #pb_tbl .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #pb_tbl .gt_row_group_first td { border-top-width: 2px; }
+ #pb_tbl .gt_row_group_first th { border-top-width: 2px; }
+ #pb_tbl .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #pb_tbl .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #pb_tbl .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #pb_tbl .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #pb_tbl .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_tbl .gt_left { text-align: left; }
+ #pb_tbl .gt_center { text-align: center; }
+ #pb_tbl .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_tbl .gt_font_normal { font-weight: normal; }
+ #pb_tbl .gt_font_bold { font-weight: bold; }
+ #pb_tbl .gt_font_italic { font-style: italic; }
+ #pb_tbl .gt_super { font-size: 65%; }
+ #pb_tbl .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_tbl-title" aria-describedby="pb_tbl-subtitle" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:4px;">
+  <col style="width:35px;">
+  <col style="width:190px;">
+  <col style="width:120px;">
+  <col style="width:120px;">
+  <col style="width:50px;">
+  <col style="width:50px;">
+  <col style="width:60px;">
+  <col style="width:60px;">
+  <col style="width:60px;">
+  <col style="width:30px;">
+  <col style="width:30px;">
+  <col style="width:30px;">
+  <col style="width:65px;">
+</colgroup>
+
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="14" class="gt_heading gt_title gt_font_normal" id="pb_tbl-title" style="color: #444444;font-size: 28px;text-align: left;font-weight: bold; text-align: left;">Pointblank Validation</td>
+  </tr>
+  <tr class="gt_heading">
+    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style="text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;">Day 31</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">orders</span></div></div></td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-status_color"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-i"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-type_upd">STEP</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-columns_upd">COLUMNS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-values_upd">VALUES</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-tbl">TBL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-eval">EVAL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-test_units">UNITS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-pass">PASS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-fail">FAIL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-w_upd">W</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-e_upd">E</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-c_upd">C</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-extract_upd">EXT</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C66; color: transparent;font-size: 0px;" headers="pb_tbl-status_color" class="gt_row gt_left">#4CA64C66</td>
+    <td style="height: 40px; color: #666666;font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
+<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+    <title>row_count_match</title>
+    <g id="pb_tbl-type_upd-0-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-type_upd-0-row_count_match" transform="translate(0.000000, 0.793103)">
+            <path d="M56.712234,1.01466935 C59.1975153,1.01466935 61.4475153,2.02202867 63.076195,3.65070832 C64.7048747,5.27938798 65.712234,7.52938798 65.712234,10.0146694 L65.712234,10.0146694 L65.712234,65.0146694 L10.712234,65.0146694 C8.22695259,65.0146694 5.97695259,64.00731 4.34827294,62.3786304 C2.71959328,60.7499507 1.71223397,58.4999507 1.71223397,56.0146694 L1.71223397,56.0146694 L1.71223397,10.0146694 C1.71223397,7.52938798 2.71959328,5.27938798 4.34827294,3.65070832 C5.97695259,2.02202867 8.22695259,1.01466935 10.712234,1.01466935 L10.712234,1.01466935 Z" id="pb_tbl-type_upd-0-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M29.1646149,28.4853306 L29.1646149,69.4853306 L27.0549084,69.4850493 C26.9296179,69.4826944 26.6295085,69.4606645 26.4163708,69.2548765 C26.2882481,69.1311718 26.212234,68.9348269 26.212234,68.6519973 L26.212234,68.6519973 L26.212234,29.318664 C26.212234,29.0358344 26.2882481,28.8394895 26.4163708,28.7157848 C26.6561507,28.4842733 27.0060041,28.4853306 27.0931863,28.4853306 L29.1646149,28.4853306 Z M35.1599393,28.4853306 L35.1599393,69.4853306 L32.2645286,69.4853306 L32.2645286,28.4853306 L35.1599393,28.4853306 Z M40.3593475,28.4857507 C40.4733953,28.488728 40.76682,28.5048146 40.9853552,28.6949451 C41.1008215,28.7954034 41.1819999,28.9513684 41.2051776,29.174832 L41.2051776,29.174832 L41.212234,68.6519973 C41.212234,68.9309833 41.1385277,69.1258369 41.0132803,69.2498094 C40.7943074,69.4665535 40.478047,69.4818787 40.3594139,69.4849106 L40.3594139,69.4849106 L38.259853,69.4852498 L38.259853,28.4854114 Z" id="pb_tbl-type_upd-0-rows_two" stroke="#000000" fill-rule="nonzero" transform="translate(33.712234, 48.985331) rotate(-90.000000) translate(-33.712234, -48.985331) "></path>
+            <g id="pb_tbl-type_upd-0-vertical_equal" transform="translate(30.000000, 29.380570)" stroke="#000000" stroke-linecap="square">
+                <line x1="2.21223397" y1="0.514669353" x2="2.21223397" y2="7.58573716" id="pb_tbl-type_upd-0-Line"></line>
+                <line x1="5.21223397" y1="0.514669353" x2="5.21223397" y2="7.58573716" id="pb_tbl-type_upd-0-Line"></line>
+            </g>
+            <path d="M27.0931863,-2.98533065 C26.8836625,-2.98533065 25.712234,-2.93533065 25.712234,-1.65199731 L25.712234,37.681336 C25.712234,38.9646694 26.8836625,39.0146694 27.0931863,39.0146694 L29.6646149,39.0146694 L29.6646149,-2.98533065 L27.0931863,-2.98533065 Z M35.6721771,-2.98533065 L35.6721771,39.0146694 L31.7522908,39.0146694 L31.7522908,39.0146694 L31.7522908,-2.98533065 L31.7522908,-2.98533065 L35.6721771,-2.98533065 Z M40.3656149,-2.9849096 C40.6448786,-2.97823698 41.712234,-2.87699731 41.712234,-1.65199731 L41.712234,-1.65199731 L41.712234,37.681336 C41.712234,38.9646694 40.5408054,39.0146694 40.3312816,39.0146694 L40.3312816,39.0146694 L37.759853,39.0146694 L37.759853,-2.98533065 Z" id="pb_tbl-type_upd-0-rows_one" fill="#000000" fill-rule="nonzero" transform="translate(33.712234, 18.014669) rotate(-90.000000) translate(-33.712234, -18.014669) "></path>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 11px; display: inline-block; vertical-align: middle;">
+            <div>row_count_match()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">—</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">974 – 1,020 (normal range)</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl-tbl-0-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-tbl-0-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl-tbl-0-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl-tbl-0-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl-tbl-0-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl-pass" class="gt_row gt_right">0<br>0.00</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl-fail" class="gt_row gt_right">1<br>1.00</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl-w_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center">—</td>
+  </tr>
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C66; color: transparent;font-size: 0px;" headers="pb_tbl-status_color" class="gt_row gt_left">#4CA64C66</td>
+    <td style="height: 40px; color: #666666;font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">2</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
+<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+    <title>row_count_match</title>
+    <g id="pb_tbl-type_upd-1-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-type_upd-1-row_count_match" transform="translate(0.000000, 0.793103)">
+            <path d="M56.712234,1.01466935 C59.1975153,1.01466935 61.4475153,2.02202867 63.076195,3.65070832 C64.7048747,5.27938798 65.712234,7.52938798 65.712234,10.0146694 L65.712234,10.0146694 L65.712234,65.0146694 L10.712234,65.0146694 C8.22695259,65.0146694 5.97695259,64.00731 4.34827294,62.3786304 C2.71959328,60.7499507 1.71223397,58.4999507 1.71223397,56.0146694 L1.71223397,56.0146694 L1.71223397,10.0146694 C1.71223397,7.52938798 2.71959328,5.27938798 4.34827294,3.65070832 C5.97695259,2.02202867 8.22695259,1.01466935 10.712234,1.01466935 L10.712234,1.01466935 Z" id="pb_tbl-type_upd-1-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M29.1646149,28.4853306 L29.1646149,69.4853306 L27.0549084,69.4850493 C26.9296179,69.4826944 26.6295085,69.4606645 26.4163708,69.2548765 C26.2882481,69.1311718 26.212234,68.9348269 26.212234,68.6519973 L26.212234,68.6519973 L26.212234,29.318664 C26.212234,29.0358344 26.2882481,28.8394895 26.4163708,28.7157848 C26.6561507,28.4842733 27.0060041,28.4853306 27.0931863,28.4853306 L29.1646149,28.4853306 Z M35.1599393,28.4853306 L35.1599393,69.4853306 L32.2645286,69.4853306 L32.2645286,28.4853306 L35.1599393,28.4853306 Z M40.3593475,28.4857507 C40.4733953,28.488728 40.76682,28.5048146 40.9853552,28.6949451 C41.1008215,28.7954034 41.1819999,28.9513684 41.2051776,29.174832 L41.2051776,29.174832 L41.212234,68.6519973 C41.212234,68.9309833 41.1385277,69.1258369 41.0132803,69.2498094 C40.7943074,69.4665535 40.478047,69.4818787 40.3594139,69.4849106 L40.3594139,69.4849106 L38.259853,69.4852498 L38.259853,28.4854114 Z" id="pb_tbl-type_upd-1-rows_two" stroke="#000000" fill-rule="nonzero" transform="translate(33.712234, 48.985331) rotate(-90.000000) translate(-33.712234, -48.985331) "></path>
+            <g id="pb_tbl-type_upd-1-vertical_equal" transform="translate(30.000000, 29.380570)" stroke="#000000" stroke-linecap="square">
+                <line x1="2.21223397" y1="0.514669353" x2="2.21223397" y2="7.58573716" id="pb_tbl-type_upd-1-Line"></line>
+                <line x1="5.21223397" y1="0.514669353" x2="5.21223397" y2="7.58573716" id="pb_tbl-type_upd-1-Line"></line>
+            </g>
+            <path d="M27.0931863,-2.98533065 C26.8836625,-2.98533065 25.712234,-2.93533065 25.712234,-1.65199731 L25.712234,37.681336 C25.712234,38.9646694 26.8836625,39.0146694 27.0931863,39.0146694 L29.6646149,39.0146694 L29.6646149,-2.98533065 L27.0931863,-2.98533065 Z M35.6721771,-2.98533065 L35.6721771,39.0146694 L31.7522908,39.0146694 L31.7522908,39.0146694 L31.7522908,-2.98533065 L31.7522908,-2.98533065 L35.6721771,-2.98533065 Z M40.3656149,-2.9849096 C40.6448786,-2.97823698 41.712234,-2.87699731 41.712234,-1.65199731 L41.712234,-1.65199731 L41.712234,37.681336 C41.712234,38.9646694 40.5408054,39.0146694 40.3312816,39.0146694 L40.3312816,39.0146694 L37.759853,39.0146694 L37.759853,-2.98533065 Z" id="pb_tbl-type_upd-1-rows_one" fill="#000000" fill-rule="nonzero" transform="translate(33.712234, 18.014669) rotate(-90.000000) translate(-33.712234, -18.014669) "></path>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 11px; display: inline-block; vertical-align: middle;">
+            <div>row_count_match()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">—</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">972 – 1,019 (normal range)</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl-tbl-1-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-tbl-1-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl-tbl-1-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl-tbl-1-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl-tbl-1-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl-pass" class="gt_row gt_right">0<br>0.00</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl-fail" class="gt_row gt_right">1<br>1.00</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl-w_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center">—</td>
+  </tr>
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C; color: transparent;font-size: 0px;" headers="pb_tbl-status_color" class="gt_row gt_left">#4CA64C</td>
+    <td style="height: 40px; color: #666666;font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">3</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
+<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+    <title>row_count_match</title>
+    <g id="pb_tbl-type_upd-2-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-type_upd-2-row_count_match" transform="translate(0.000000, 0.793103)">
+            <path d="M56.712234,1.01466935 C59.1975153,1.01466935 61.4475153,2.02202867 63.076195,3.65070832 C64.7048747,5.27938798 65.712234,7.52938798 65.712234,10.0146694 L65.712234,10.0146694 L65.712234,65.0146694 L10.712234,65.0146694 C8.22695259,65.0146694 5.97695259,64.00731 4.34827294,62.3786304 C2.71959328,60.7499507 1.71223397,58.4999507 1.71223397,56.0146694 L1.71223397,56.0146694 L1.71223397,10.0146694 C1.71223397,7.52938798 2.71959328,5.27938798 4.34827294,3.65070832 C5.97695259,2.02202867 8.22695259,1.01466935 10.712234,1.01466935 L10.712234,1.01466935 Z" id="pb_tbl-type_upd-2-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M29.1646149,28.4853306 L29.1646149,69.4853306 L27.0549084,69.4850493 C26.9296179,69.4826944 26.6295085,69.4606645 26.4163708,69.2548765 C26.2882481,69.1311718 26.212234,68.9348269 26.212234,68.6519973 L26.212234,68.6519973 L26.212234,29.318664 C26.212234,29.0358344 26.2882481,28.8394895 26.4163708,28.7157848 C26.6561507,28.4842733 27.0060041,28.4853306 27.0931863,28.4853306 L29.1646149,28.4853306 Z M35.1599393,28.4853306 L35.1599393,69.4853306 L32.2645286,69.4853306 L32.2645286,28.4853306 L35.1599393,28.4853306 Z M40.3593475,28.4857507 C40.4733953,28.488728 40.76682,28.5048146 40.9853552,28.6949451 C41.1008215,28.7954034 41.1819999,28.9513684 41.2051776,29.174832 L41.2051776,29.174832 L41.212234,68.6519973 C41.212234,68.9309833 41.1385277,69.1258369 41.0132803,69.2498094 C40.7943074,69.4665535 40.478047,69.4818787 40.3594139,69.4849106 L40.3594139,69.4849106 L38.259853,69.4852498 L38.259853,28.4854114 Z" id="pb_tbl-type_upd-2-rows_two" stroke="#000000" fill-rule="nonzero" transform="translate(33.712234, 48.985331) rotate(-90.000000) translate(-33.712234, -48.985331) "></path>
+            <g id="pb_tbl-type_upd-2-vertical_equal" transform="translate(30.000000, 29.380570)" stroke="#000000" stroke-linecap="square">
+                <line x1="2.21223397" y1="0.514669353" x2="2.21223397" y2="7.58573716" id="pb_tbl-type_upd-2-Line"></line>
+                <line x1="5.21223397" y1="0.514669353" x2="5.21223397" y2="7.58573716" id="pb_tbl-type_upd-2-Line"></line>
+            </g>
+            <path d="M27.0931863,-2.98533065 C26.8836625,-2.98533065 25.712234,-2.93533065 25.712234,-1.65199731 L25.712234,37.681336 C25.712234,38.9646694 26.8836625,39.0146694 27.0931863,39.0146694 L29.6646149,39.0146694 L29.6646149,-2.98533065 L27.0931863,-2.98533065 Z M35.6721771,-2.98533065 L35.6721771,39.0146694 L31.7522908,39.0146694 L31.7522908,39.0146694 L31.7522908,-2.98533065 L31.7522908,-2.98533065 L35.6721771,-2.98533065 Z M40.3656149,-2.9849096 C40.6448786,-2.97823698 41.712234,-2.87699731 41.712234,-1.65199731 L41.712234,-1.65199731 L41.712234,37.681336 C41.712234,38.9646694 40.5408054,39.0146694 40.3312816,39.0146694 L40.3312816,39.0146694 L37.759853,39.0146694 L37.759853,-2.98533065 Z" id="pb_tbl-type_upd-2-rows_one" fill="#000000" fill-rule="nonzero" transform="translate(33.712234, 18.014669) rotate(-90.000000) translate(-33.712234, -18.014669) "></path>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 11px; display: inline-block; vertical-align: middle;">
+            <div>row_count_match()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">—</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">933 – 1,063 (normal range)</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl-tbl-2-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-tbl-2-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl-tbl-2-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl-tbl-2-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl-tbl-2-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl-pass" class="gt_row gt_right">1<br>1.00</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl-fail" class="gt_row gt_right">0<br>0.00</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl-w_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center">—</td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style="border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;">
+<strong>Notes</strong>
+<p><span style="font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;">Step 1</span> <span style="font-family: &quot;IBM Plex Mono&quot;, monospace; font-size: smaller;">(anomaly)</span> Normal range: the quartiles ± 1.5 × the IQR of the runs from 2026-11-01 to 2026-11-30 (n = 30).</p>
+<p><span style="font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;">Step 2</span> <span style="font-family: &quot;IBM Plex Mono&quot;, monospace; font-size: smaller;">(anomaly)</span> Normal range: the mean ± 3 × the standard deviation of the runs from 2026-11-24 to 2026-11-30 (n = 7).</p>
+<p><span style="font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;">Step 3</span> <span style="font-family: &quot;IBM Plex Mono&quot;, monospace; font-size: smaller;">(anomaly)</span> Normal range: the median ± 8 × the scaled MAD of the runs from 2026-11-01 to 2026-11-30 (n = 30).</p></span></td></tr></tfoot>
+</table>
+
+</div>
+</div>
+</div>
+<p>A larger <code>k=</code> gives a wider range, so <code>k=8</code> lets 940 rows through. The <code>window=</code> argument (30 by default, or <code>None</code> for all of the earlier runs) and the <code>min_runs=</code> argument work as they do for <a href="../../reference/baseline.html#pointblank.baseline" class="gdls-link gdls-code">baseline()</a>. A normal range from only a few values says little, so <code>min_runs=</code> is 5 by default: until five earlier runs have the measure, the step passes with a note.</p>
+<p>The range is kept to the values that the measure can have. A row count or a column count is a whole number that’s never negative, so the range of a count is rounded inward to whole numbers and starts at zero at the lowest. The fraction of Null values is between 0 and 1, and a standard deviation is never negative.</p>
+<p><a href="../../reference/anomaly.html#pointblank.anomaly" class="gdls-link gdls-code">anomaly()</a> can be used in the same places as <a href="../../reference/baseline.html#pointblank.baseline" class="gdls-link gdls-code">baseline()</a>, except that among the aggregate methods only the <code>_eq</code> ones take it (e.g., <code>col_sum_eq(columns="amount", value=pb.anomaly())</code>), since a normal range has two ends rather than a single value to be greater or less than. The width of the range comes from <code>k=</code>, so <code>tol=</code> can’t be used with it, and neither can <code>inverse=True</code>.</p>
+</section>
 <section id="keeping-the-history-in-results-files" class="level1">
 <h1>Keeping the History in Results Files</h1>
 <p>A <a href="../../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object is handy for trying things out, but a validation that runs every day usually runs in a separate job each time. Each job keeps its results with <a href="../../reference/write_results.html#pointblank.write_results" class="gdls-link"><code>write_results()</code></a>, and the next job gives the directory of those results files to <code>history=</code>:</p>
-<div id="27264131" class="cell" data-execution_count="8">
-<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>results_dir <span class="op">=</span> Path(tempfile.mkdtemp()) <span class="op">/</span> <span class="st">"results"</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> run <span class="kw">in</span> runs:</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    pb.write_results(run, filename<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>run<span class="sc">.</span>label<span class="sc">}</span><span class="ss">_orders"</span>, path<span class="op">=</span>results_dir)</span></code></pre></div>
+<div id="2e663e97" class="cell" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>results_dir <span class="op">=</span> Path(tempfile.mkdtemp()) <span class="op">/</span> <span class="st">"results"</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> run <span class="kw">in</span> runs:</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    pb.write_results(run, filename<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>run<span class="sc">.</span>label<span class="sc">}</span><span class="ss">_orders"</span>, path<span class="op">=</span>results_dir)</span></code></pre></div>
 </div>
 <p>Thursday’s job reads the history from the directory, and then adds its own results to it for the runs that come after:</p>
-<div id="dfdac8ff" class="cell" data-execution_count="9">
-<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>results_dir)</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(stat<span class="op">=</span><span class="st">"median"</span>, window<span class="op">=</span><span class="dv">7</span>), tol<span class="op">=</span><span class="fl">0.1</span>)</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>pb.write_results(validation, filename<span class="op">=</span><span class="st">"Thursday_orders"</span>, path<span class="op">=</span>results_dir)</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>validation</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="9">
+<div id="f9a284ad" class="cell" data-execution_count="14">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>results_dir)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(stat<span class="op">=</span><span class="st">"median"</span>, window<span class="op">=</span><span class="dv">7</span>), tol<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>pb.write_results(validation, filename<span class="op">=</span><span class="st">"Thursday_orders"</span>, path<span class="op">=</span>results_dir)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>validation</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="14">
 <div id="pb_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
@@ -1626,7 +2254,294 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>The median of the three earlier row counts (101) is the baseline, as it was with the <a href="../../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object. A job like this works from its very first run, too: when the <code>results</code> directory doesn’t exist yet, that counts as an empty history, so the step passes with a note, and <a href="../../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a> then creates the directory with the first results file.</p>
 <p><code>history=</code> also takes a glob pattern (like <code>"results/*_orders.json"</code>) or a list of paths. It only reads results files, never the <code>.pkl</code> files of <a href="../../reference/write_file.html#pointblank.write_file" class="gdls-link"><code>write_file()</code></a>, since reading a pickle can run code that’s in it. The history is only read from, never written to, so keeping each run’s results is up to the job (with <a href="../../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a>, or with the <code>--write-results</code> option of <code>pb run</code>).</p>
-<p>The results file of a run with a baseline keeps the baseline as well: its value, how it was found, and the earlier values it was found from. A report made later from the file (with <a href="../../reference/read_results.html#pointblank.read_results" class="gdls-link"><code>read_results()</code></a> or <a href="../../reference/MultiValidate.from_files.html#pointblank.MultiValidate.from_files" class="gdls-link"><code>MultiValidate.from_files()</code></a>) shows the same <code>(baseline)</code> value and note as the original run.</p>
+<p>The results file of a run with a baseline keeps the baseline as well: its value, how it was found, and the earlier values it was found from (and for an <a href="../../reference/anomaly.html#pointblank.anomaly" class="gdls-link gdls-code">anomaly()</a>, the normal range). A report made later from the file (with <a href="../../reference/read_results.html#pointblank.read_results" class="gdls-link"><code>read_results()</code></a> or <a href="../../reference/MultiValidate.from_files.html#pointblank.MultiValidate.from_files" class="gdls-link"><code>MultiValidate.from_files()</code></a>) shows the same values and notes as the original run.</p>
+</section>
+<section id="following-the-measures-over-time" class="level1">
+<h1>Following the Measures over Time</h1>
+<p>The report of a single run says whether the measure was normal on that night, but not how the measure has been moving. The wide report of <a href="../../reference/MultiValidate.get_tabular_report.html#pointblank.MultiValidate.get_tabular_report" class="gdls-link"><code>MultiValidate.get_tabular_report()</code></a> has a row for each step and a column for each run, and with <code>values="measure"</code>, it shows the measures themselves rather than the fraction of test units that passed.</p>
+<p>Here’s a month of nightly runs that each check the row count and the sum of <code>amount</code> with <a href="../../reference/anomaly.html#pointblank.anomaly" class="gdls-link gdls-code">anomaly()</a>, every run with the runs before it as its history. On the last night, 940 rows arrive:</p>
+<div id="7e8a71ed" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> random.Random(<span class="dv">31</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>nightly <span class="op">=</span> []</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> day <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">32</span>):</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    n_rows <span class="op">=</span> <span class="dv">940</span> <span class="cf">if</span> day <span class="op">==</span> <span class="dv">31</span> <span class="cf">else</span> <span class="bu">round</span>(rng.gauss(<span class="dv">1000</span>, <span class="dv">10</span>))</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    nightly.append(</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>        pb.Validate(</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>            data<span class="op">=</span>orders_on(n_rows),</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>            tbl_name<span class="op">=</span><span class="st">"orders"</span>,</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>            label<span class="op">=</span><span class="ss">f"Day </span><span class="sc">{</span>day<span class="sc">}</span><span class="ss">"</span>,</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>            history<span class="op">=</span>pb.MultiValidate(<span class="op">*</span>nightly),</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>        .row_count_match(count<span class="op">=</span>pb.anomaly())</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>        .col_sum_eq(columns<span class="op">=</span><span class="st">"amount"</span>, value<span class="op">=</span>pb.anomaly())</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>        .interrogate()</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div>
+</div>
+<div id="9515629f" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>nightly_runs <span class="op">=</span> pb.MultiValidate(<span class="op">*</span>nightly)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>nightly_runs.get_tabular_report(mode<span class="op">=</span><span class="st">"wide"</span>, values<span class="op">=</span><span class="st">"measure"</span>, max_runs<span class="op">=</span><span class="dv">7</span>)</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="17">
+<div id="pb_wide_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_wide_tbl table {
+          font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_wide_tbl thead, tbody, tfoot, tr, td, th { border-style: none; }
+ tr { background-color: transparent; }
+#pb_wide_tbl p { margin: 0; padding: 0; }
+ #pb_wide_tbl .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 90%; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: auto; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #pb_wide_tbl .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_wide_tbl .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #pb_wide_tbl .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #pb_wide_tbl .gt_heading { background-color: #FFFFFF; text-align: left; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_wide_tbl .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_wide_tbl .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_wide_tbl .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; overflow-x: hidden; }
+ #pb_wide_tbl .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_wide_tbl .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_wide_tbl .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_wide_tbl .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_wide_tbl .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_wide_tbl .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #pb_wide_tbl .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #pb_wide_tbl .gt_from_md> :first-child { margin-top: 0; }
+ #pb_wide_tbl .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_wide_tbl .gt_row { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #pb_wide_tbl .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; }
+ #pb_wide_tbl .gt_indent_1 { text-indent: 5px; }
+ #pb_wide_tbl .gt_indent_2 { text-indent: calc(5px * 2); }
+ #pb_wide_tbl .gt_indent_3 { text-indent: calc(5px * 3); }
+ #pb_wide_tbl .gt_indent_4 { text-indent: calc(5px * 4); }
+ #pb_wide_tbl .gt_indent_5 { text-indent: calc(5px * 5); }
+ #pb_wide_tbl .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #pb_wide_tbl .gt_row_group_first td { border-top-width: 2px; }
+ #pb_wide_tbl .gt_row_group_first th { border-top-width: 2px; }
+ #pb_wide_tbl .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #pb_wide_tbl .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_wide_tbl .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_wide_tbl .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #pb_wide_tbl .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_wide_tbl .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_wide_tbl .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #pb_wide_tbl .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #pb_wide_tbl .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_wide_tbl .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_wide_tbl .gt_left { text-align: left; }
+ #pb_wide_tbl .gt_center { text-align: center; }
+ #pb_wide_tbl .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_wide_tbl .gt_font_normal { font-weight: normal; }
+ #pb_wide_tbl .gt_font_bold { font-weight: bold; }
+ #pb_wide_tbl .gt_font_italic { font-style: italic; }
+ #pb_wide_tbl .gt_super { font-size: 65%; }
+ #pb_wide_tbl .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_wide_tbl .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_wide_tbl .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_wide_tbl .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_wide_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_wide_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_wide_tbl-title" aria-describedby="pb_wide_tbl-subtitle" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:190px;">
+  <col style="width:120px;">
+  <col style="width:120px;">
+  <col style="width:74px;">
+  <col style="width:74px;">
+  <col style="width:74px;">
+  <col style="width:74px;">
+  <col style="width:74px;">
+  <col style="width:74px;">
+  <col style="width:74px;">
+  <col style="width:112px;">
+  <col style="width:80px;">
+</colgroup>
+
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="12" class="gt_heading gt_title gt_font_normal" id="pb_wide_tbl-title" style="color: #444444;font-size: 28px;text-align: left;font-weight: bold; text-align: left;">Pointblank Validations</td>
+  </tr>
+  <tr class="gt_heading">
+    <td colspan="12" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_wide_tbl-subtitle" style="text-align: left;"><div style="padding-top: 8px; padding-bottom: 4px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">orders</span><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #888888; vertical-align: middle;">2026-11-25 02:00:00 UTC – 2026-12-01 02:00:00 UTC</span></div></td>
+  </tr>
+<tr class="gt_col_headings gt_spanner_row">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="2" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_wide_tbl-type_upd">STEP</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="2" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_wide_tbl-columns_upd">COLUMNS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="2" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_wide_tbl-values_upd">VALUES</th>
+  <th class="gt_center gt_columns_top_border gt_column_spanner_outer" rowspan="1" colspan="7" scope="colgroup" id="pb_wide_tbl-RUNS">
+    <span class="gt_column_spanner">RUNS</span>
+  </th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="2" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_wide_tbl-trend">TREND</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="2" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_wide_tbl-change">CHANGE</th>
+</tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_wide_tbl-run_25"><div title="25. orders, Day 25
+2026-11-25 02:00:00 UTC" style="line-height: 1.3; font-weight: normal;"><div style="font-size: 10px; font-weight: 600; color: #888888;">25</div><div style="max-width: 68px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; color: #333333;">Day 25</div><div dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #666666; white-space: nowrap;">2026-11-25<br>02:00:00</div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_wide_tbl-run_26"><div title="26. orders, Day 26
+2026-11-26 02:00:00 UTC" style="line-height: 1.3; font-weight: normal;"><div style="font-size: 10px; font-weight: 600; color: #888888;">26</div><div style="max-width: 68px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; color: #333333;">Day 26</div><div dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #666666; white-space: nowrap;">2026-11-26<br>02:00:00</div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_wide_tbl-run_27"><div title="27. orders, Day 27
+2026-11-27 02:00:00 UTC" style="line-height: 1.3; font-weight: normal;"><div style="font-size: 10px; font-weight: 600; color: #888888;">27</div><div style="max-width: 68px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; color: #333333;">Day 27</div><div dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #666666; white-space: nowrap;">2026-11-27<br>02:00:00</div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_wide_tbl-run_28"><div title="28. orders, Day 28
+2026-11-28 02:00:00 UTC" style="line-height: 1.3; font-weight: normal;"><div style="font-size: 10px; font-weight: 600; color: #888888;">28</div><div style="max-width: 68px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; color: #333333;">Day 28</div><div dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #666666; white-space: nowrap;">2026-11-28<br>02:00:00</div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_wide_tbl-run_29"><div title="29. orders, Day 29
+2026-11-29 02:00:00 UTC" style="line-height: 1.3; font-weight: normal;"><div style="font-size: 10px; font-weight: 600; color: #888888;">29</div><div style="max-width: 68px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; color: #333333;">Day 29</div><div dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #666666; white-space: nowrap;">2026-11-29<br>02:00:00</div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_wide_tbl-run_30"><div title="30. orders, Day 30
+2026-11-30 02:00:00 UTC" style="line-height: 1.3; font-weight: normal;"><div style="font-size: 10px; font-weight: 600; color: #888888;">30</div><div style="max-width: 68px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; color: #333333;">Day 30</div><div dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #666666; white-space: nowrap;">2026-11-30<br>02:00:00</div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_wide_tbl-run_31"><div title="31. orders, Day 31
+2026-12-01 02:00:00 UTC" style="line-height: 1.3; font-weight: normal;"><div style="font-size: 10px; font-weight: 600; color: #888888;">31</div><div style="max-width: 68px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; color: #333333;">Day 31</div><div dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #666666; white-space: nowrap;">2026-12-01<br>02:00:00</div></div></th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_wide_tbl-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
+<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+    <title>row_count_match</title>
+    <g id="pb_wide_tbl-type_upd-0-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_wide_tbl-type_upd-0-row_count_match" transform="translate(0.000000, 0.793103)">
+            <path d="M56.712234,1.01466935 C59.1975153,1.01466935 61.4475153,2.02202867 63.076195,3.65070832 C64.7048747,5.27938798 65.712234,7.52938798 65.712234,10.0146694 L65.712234,10.0146694 L65.712234,65.0146694 L10.712234,65.0146694 C8.22695259,65.0146694 5.97695259,64.00731 4.34827294,62.3786304 C2.71959328,60.7499507 1.71223397,58.4999507 1.71223397,56.0146694 L1.71223397,56.0146694 L1.71223397,10.0146694 C1.71223397,7.52938798 2.71959328,5.27938798 4.34827294,3.65070832 C5.97695259,2.02202867 8.22695259,1.01466935 10.712234,1.01466935 L10.712234,1.01466935 Z" id="pb_wide_tbl-type_upd-0-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M29.1646149,28.4853306 L29.1646149,69.4853306 L27.0549084,69.4850493 C26.9296179,69.4826944 26.6295085,69.4606645 26.4163708,69.2548765 C26.2882481,69.1311718 26.212234,68.9348269 26.212234,68.6519973 L26.212234,68.6519973 L26.212234,29.318664 C26.212234,29.0358344 26.2882481,28.8394895 26.4163708,28.7157848 C26.6561507,28.4842733 27.0060041,28.4853306 27.0931863,28.4853306 L29.1646149,28.4853306 Z M35.1599393,28.4853306 L35.1599393,69.4853306 L32.2645286,69.4853306 L32.2645286,28.4853306 L35.1599393,28.4853306 Z M40.3593475,28.4857507 C40.4733953,28.488728 40.76682,28.5048146 40.9853552,28.6949451 C41.1008215,28.7954034 41.1819999,28.9513684 41.2051776,29.174832 L41.2051776,29.174832 L41.212234,68.6519973 C41.212234,68.9309833 41.1385277,69.1258369 41.0132803,69.2498094 C40.7943074,69.4665535 40.478047,69.4818787 40.3594139,69.4849106 L40.3594139,69.4849106 L38.259853,69.4852498 L38.259853,28.4854114 Z" id="pb_wide_tbl-type_upd-0-rows_two" stroke="#000000" fill-rule="nonzero" transform="translate(33.712234, 48.985331) rotate(-90.000000) translate(-33.712234, -48.985331) "></path>
+            <g id="pb_wide_tbl-type_upd-0-vertical_equal" transform="translate(30.000000, 29.380570)" stroke="#000000" stroke-linecap="square">
+                <line x1="2.21223397" y1="0.514669353" x2="2.21223397" y2="7.58573716" id="pb_wide_tbl-type_upd-0-Line"></line>
+                <line x1="5.21223397" y1="0.514669353" x2="5.21223397" y2="7.58573716" id="pb_wide_tbl-type_upd-0-Line"></line>
+            </g>
+            <path d="M27.0931863,-2.98533065 C26.8836625,-2.98533065 25.712234,-2.93533065 25.712234,-1.65199731 L25.712234,37.681336 C25.712234,38.9646694 26.8836625,39.0146694 27.0931863,39.0146694 L29.6646149,39.0146694 L29.6646149,-2.98533065 L27.0931863,-2.98533065 Z M35.6721771,-2.98533065 L35.6721771,39.0146694 L31.7522908,39.0146694 L31.7522908,39.0146694 L31.7522908,-2.98533065 L31.7522908,-2.98533065 L35.6721771,-2.98533065 Z M40.3656149,-2.9849096 C40.6448786,-2.97823698 41.712234,-2.87699731 41.712234,-1.65199731 L41.712234,-1.65199731 L41.712234,37.681336 C41.712234,38.9646694 40.5408054,39.0146694 40.3312816,39.0146694 L40.3312816,39.0146694 L37.759853,39.0146694 L37.759853,-2.98533065 Z" id="pb_wide_tbl-type_upd-0-rows_one" fill="#000000" fill-rule="nonzero" transform="translate(33.712234, 18.014669) rotate(-90.000000) translate(-33.712234, -18.014669) "></path>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 11px; display: inline-block; vertical-align: middle;">
+            <div>row_count_match()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_wide_tbl-columns_upd" class="gt_row gt_left">—</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_wide_tbl-values_upd" class="gt_row gt_left">971 – 1,033 (normal range)</td>
+    <td style="height: 40px; border-left: 1px solid #D3D3D3; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_25" class="gt_row gt_center"><span title="25. orders, Day 25
+2026-11-25 02:00:00 UTC
+STEP 1: 1,002 (PASS)
+974 – 1,031 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C; background-color: #4CA64C1F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: #666666; line-height: 1.4; font-variant-numeric: tabular-nums;">1,002</span></td>
+    <td style="height: 40px; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_26" class="gt_row gt_center"><span title="26. orders, Day 26
+2026-11-26 02:00:00 UTC
+STEP 1: 1,007 (PASS)
+976 – 1,028 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C; background-color: #4CA64C1F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: #666666; line-height: 1.4; font-variant-numeric: tabular-nums;">1,007</span></td>
+    <td style="height: 40px; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_27" class="gt_row gt_center"><span title="27. orders, Day 27
+2026-11-27 02:00:00 UTC
+STEP 1: 989 (PASS)
+976 – 1,029 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C; background-color: #4CA64C1F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: #666666; line-height: 1.4; font-variant-numeric: tabular-nums;">989</span></td>
+    <td style="height: 40px; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_28" class="gt_row gt_center"><span title="28. orders, Day 28
+2026-11-28 02:00:00 UTC
+STEP 1: 994 (PASS)
+976 – 1,028 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C; background-color: #4CA64C1F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: #666666; line-height: 1.4; font-variant-numeric: tabular-nums;">994</span></td>
+    <td style="height: 40px; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_29" class="gt_row gt_center"><span title="29. orders, Day 29
+2026-11-29 02:00:00 UTC
+STEP 1: 1,018 (PASS)
+974 – 1,030 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C; background-color: #4CA64C1F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: #666666; line-height: 1.4; font-variant-numeric: tabular-nums;">1,018</span></td>
+    <td style="height: 40px; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_30" class="gt_row gt_center"><span title="30. orders, Day 30
+2026-11-30 02:00:00 UTC
+STEP 1: 995 (PASS)
+971 – 1,033 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C; background-color: #4CA64C1F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: #666666; line-height: 1.4; font-variant-numeric: tabular-nums;">995</span></td>
+    <td style="height: 40px; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_31" class="gt_row gt_center"><span title="31. orders, Day 31
+2026-12-01 02:00:00 UTC
+STEP 1: 940 (FAIL)
+971 – 1,033 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C66; background-color: #4CA64C0F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: #222222; line-height: 1.4; font-variant-numeric: tabular-nums;">940</span></td>
+    <td style="height: 40px; border-left: 1px solid #D3D3D3;" headers="pb_wide_tbl-trend" class="gt_row gt_center"><svg width="96" height="30" viewbox="0 0 96 30" style="display: block; margin: 0 auto;" aria-hidden="true"><polygon points="18.7,8.0 21.6,8.5 24.5,9.2 27.5,8.5 30.4,6.8 33.3,6.1 36.3,5.7 39.2,4.7 42.1,4.9 45.1,4.9 48.0,4.0 50.9,4.0 53.9,4.0 56.8,5.2 59.7,4.0 62.7,4.7 65.6,5.2 68.5,4.9 71.5,5.2 74.4,4.5 77.3,5.2 80.3,4.9 83.2,5.2 86.1,4.7 89.1,4.0 92.0,4.0 92.0,18.7 89.1,18.7 86.1,18.0 83.2,17.5 80.3,17.5 77.3,17.5 74.4,18.0 71.5,17.5 68.5,17.5 65.6,17.5 62.7,18.0 59.7,18.7 56.8,17.5 53.9,18.7 50.9,18.4 48.0,18.7 45.1,17.5 42.1,17.2 39.2,17.2 36.3,16.1 33.3,15.4 30.4,14.9 27.5,13.5 24.5,13.0 21.6,13.5 18.7,14.2" fill="#4CA64C" fill-opacity="0.18"></polygon><line x1="72.9" y1="0" x2="72.9" y2="30" stroke="#C8C8C8" stroke-width="1" stroke-dasharray="1 2"></line><polyline points="4.0,10.6 6.9,11.8 9.9,14.6 12.8,9.7 15.7,11.1 18.7,10.9 21.6,11.3 24.5,7.8 27.5,9.4 30.4,8.7 33.3,12.5 36.3,13.0 39.2,14.4 42.1,12.3 45.1,18.7 48.0,7.8 50.9,11.3 53.9,11.6 56.8,9.7 59.7,12.8 62.7,11.1 65.6,9.9 68.5,15.6 71.5,7.3 74.4,11.3 77.3,10.2 80.3,14.4 83.2,13.2 86.1,7.5 89.1,13.0 92.0,26.0" fill="none" stroke="#B0B0B0" stroke-width="1.2" stroke-linejoin="round"></polyline><circle cx="4.0" cy="10.6" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="6.9" cy="11.8" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="9.9" cy="14.6" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="12.8" cy="9.7" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="15.7" cy="11.1" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="18.7" cy="10.9" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="21.6" cy="11.3" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="24.5" cy="7.8" r="1.3" fill="#4CA64C66" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="27.5" cy="9.4" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="30.4" cy="8.7" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="33.3" cy="12.5" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="36.3" cy="13.0" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="39.2" cy="14.4" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="42.1" cy="12.3" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="45.1" cy="18.7" r="1.3" fill="#4CA64C66" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="48.0" cy="7.8" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="50.9" cy="11.3" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="53.9" cy="11.6" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="56.8" cy="9.7" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="59.7" cy="12.8" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="62.7" cy="11.1" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="65.6" cy="9.9" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="68.5" cy="15.6" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="71.5" cy="7.3" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="74.4" cy="11.3" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="77.3" cy="10.2" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="80.3" cy="14.4" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="83.2" cy="13.2" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="86.1" cy="7.5" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="89.1" cy="13.0" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="92.0" cy="26.0" r="1.3" fill="#4CA64C66" stroke="#4CA64C" stroke-width="0.6"></circle></svg></td>
+    <td style="height: 40px;" headers="pb_wide_tbl-change" class="gt_row gt_center"><span title="995 → 940 (30 → 31)" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: #777777; white-space: nowrap;"><span style="font-size: 9px;">▼</span>&nbsp;55</span></td>
+  </tr>
+  <tr>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_wide_tbl-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
+<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="background: #FFFFFF;">
+    <title>col_sum_eq</title>
+    <g id="pb_wide_tbl-type_upd-1-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_wide_tbl-type_upd-1-col_sum_eq" transform="translate(1.500000, 1.500000)" fill-rule="nonzero">
+            <path d="M55,0 C57.4852813,0 59.7352813,1.00735931 61.363961,2.63603897 C62.9926407,4.26471863 64,6.51471863 64,9 L64,9 L64,64 L9,64 C6.51471862,64 4.26471862,62.9926407 2.63603897,61.363961 C1.00735931,59.7352814 0,57.4852814 0,55 L0,55 L0,9 C0,6.51471863 1.00735931,4.26471863 2.63603897,2.63603897 C4.26471862,1.00735931 6.51471862,0 9,0 L9,0 L55,0 Z" id="pb_wide_tbl-type_upd-1-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <g id="pb_wide_tbl-type_upd-1-sum" transform="translate(18.889000, 50.000000)" fill="#000000">
+                <path d="M3.388,7.14 C2.66933333,7.14 2.03,7.01633333 1.47,6.769 C0.91,6.52166667 0.466666667,6.188 0.14,5.768 C0.0466666667,5.64666667 0,5.52533333 0,5.404 C0,5.19866667 0.098,5.04466667 0.294,4.942 C0.378,4.89533333 0.466666667,4.872 0.56,4.872 C0.718666667,4.872 0.882,4.956 1.05,5.124 C1.358,5.45066667 1.69866667,5.68866667 2.072,5.838 C2.44533333,5.98733333 2.87466667,6.062 3.36,6.062 C3.808,6.062 4.17433333,5.98966667 4.459,5.845 C4.74366667,5.70033333 4.886,5.502 4.886,5.25 C4.886,5.06333333 4.83233333,4.90933333 4.725,4.788 C4.61766667,4.66666667 4.43333333,4.55 4.172,4.438 C3.91066667,4.326 3.5,4.17666667 2.94,3.99 C1.99733333,3.69133333 1.33233333,3.38333333 0.945,3.066 C0.557666667,2.74866667 0.364,2.33333333 0.364,1.82 C0.364,1.26933333 0.604333333,0.828333333 1.085,0.497 C1.56566667,0.165666667 2.21666667,0 3.038,0 C3.64466667,0 4.207,0.100333333 4.725,0.301 C5.243,0.501666667 5.628,0.774666667 5.88,1.12 C5.964,1.232 6.006,1.34866667 6.006,1.47 C6.006,1.62866667 5.922,1.764 5.754,1.876 C5.63266667,1.95066667 5.51133333,1.988 5.39,1.988 C5.20333333,1.988 5.026,1.904 4.858,1.736 C4.634,1.512 4.375,1.34633333 4.081,1.239 C3.787,1.13166667 3.43466667,1.078 3.024,1.078 C2.58533333,1.078 2.25166667,1.14333333 2.023,1.274 C1.79433333,1.40466667 1.68,1.59133333 1.68,1.834 C1.68,2.02066667 1.73133333,2.17 1.834,2.282 C1.93666667,2.394 2.114,2.50133333 2.366,2.604 C2.618,2.70666667 3.038,2.85133333 3.626,3.038 C4.27933333,3.24333333 4.79033333,3.44866667 5.159,3.654 C5.52766667,3.85933333 5.79133333,4.088 5.95,4.34 C6.10866667,4.592 6.188,4.89533333 6.188,5.25 C6.188,5.81933333 5.93366667,6.27666667 5.425,6.622 C4.91633333,6.96733333 4.23733333,7.14 3.388,7.14 Z" id="pb_wide_tbl-type_upd-1-s"></path>
+                <path d="M10.556,7.14 C9.62266667,7.14 8.89466667,6.87166667 8.372,6.335 C7.84933333,5.79833333 7.588,5.05866667 7.588,4.116 L7.588,0.658 C7.588,0.452666667 7.64633333,0.291666667 7.763,0.175 C7.87966667,0.0583333333 8.036,0 8.232,0 C8.43733333,0 8.596,0.0583333333 8.708,0.175 C8.82,0.291666667 8.876,0.452666667 8.876,0.658 L8.876,4.116 C8.876,4.732 9.04166667,5.21033333 9.373,5.551 C9.70433333,5.89166667 10.1686667,6.062 10.766,6.062 C11.494,6.062 12.0796667,5.82866667 12.523,5.362 C12.9663333,4.89533333 13.188,4.27466667 13.188,3.5 L13.188,0.658 C13.188,0.452666667 13.2463333,0.291666667 13.363,0.175 C13.4796667,0.0583333333 13.6406667,0 13.846,0 C14.0513333,0 14.2076667,0.056 14.315,0.168 C14.4223333,0.28 14.476,0.443333333 14.476,0.658 L14.476,6.482 C14.476,6.69666667 14.4223333,6.86 14.315,6.972 C14.2076667,7.084 14.0513333,7.14 13.846,7.14 C13.6406667,7.14 13.482,7.08166667 13.37,6.965 C13.258,6.84833333 13.202,6.68733333 13.202,6.482 L13.202,5.796 C12.502,6.692 11.62,7.14 10.556,7.14 Z" id="pb_wide_tbl-type_upd-1-u"></path>
+                <path d="M16.842,7.14 C16.6366667,7.14 16.478,7.08166667 16.366,6.965 C16.254,6.84833333 16.198,6.68733333 16.198,6.482 L16.198,0.658 C16.198,0.452666667 16.254,0.291666667 16.366,0.175 C16.478,0.0583333333 16.6366667,0 16.842,0 C17.0473333,0 17.2083333,0.0583333333 17.325,0.175 C17.4416667,0.291666667 17.5,0.452666667 17.5,0.658 L17.5,1.302 C17.7333333,0.891333333 18.0366667,0.571666667 18.41,0.343 C18.7833333,0.114333333 19.18,0 19.6,0 C20.0293333,0 20.4073333,0.114333333 20.734,0.343 C21.0606667,0.571666667 21.3033333,0.891333333 21.462,1.302 C22.1433333,0.434 22.9133333,0 23.772,0 C24.5093333,0 25.0716667,0.238 25.459,0.714 C25.8463333,1.19 26.04,1.88066667 26.04,2.786 L26.04,6.482 C26.04,6.68733333 25.9816667,6.84833333 25.865,6.965 C25.7483333,7.08166667 25.592,7.14 25.396,7.14 C25.1906667,7.14 25.032,7.084 24.92,6.972 C24.808,6.86 24.752,6.69666667 24.752,6.482 L24.752,2.73 C24.752,2.17933333 24.6586667,1.76633333 24.472,1.491 C24.2853333,1.21566667 23.9773333,1.078 23.548,1.078 C22.8013333,1.078 22.2366667,1.50266667 21.854,2.352 L21.854,6.482 C21.854,6.68733333 21.7956667,6.84833333 21.679,6.965 C21.5623333,7.08166667 21.4013333,7.14 21.196,7.14 C20.9906667,7.14 20.8343333,7.084 20.727,6.972 C20.6196667,6.86 20.566,6.69666667 20.566,6.482 L20.566,2.968 C20.566,2.352 20.4633333,1.883 20.258,1.561 C20.0526667,1.239 19.754,1.078 19.362,1.078 C18.8113333,1.078 18.3633333,1.295 18.018,1.729 C17.6726667,2.163 17.5,2.72533333 17.5,3.416 L17.5,6.482 C17.5,6.68733333 17.4416667,6.84833333 17.325,6.965 C17.2083333,7.08166667 17.0473333,7.14 16.842,7.14 Z" id="pb_wide_tbl-type_upd-1-m"></path>
+            </g>
+            <path d="M46.6818182,10 L17.3181818,10 C16.0413706,10 15,11.0413705 15,12.3181818 L15,41.6818182 C15,42.9586295 16.0413706,44 17.3181818,44 L46.6818182,44 C47.9586295,44 49,42.9586295 49,41.6818182 L49,12.3181818 C49,11.0413705 47.9586295,10 46.6818182,10 Z M42.0454546,30.8636364 L21.9545455,30.8636364 L21.9545455,29.3181818 L42.0454546,29.3181818 L42.0454546,30.8636364 Z M42.0454546,24.6818182 L21.9545455,24.6818182 L21.9545455,23.1363636 L42.0454546,23.1363636 L42.0454546,24.6818182 Z" id="pb_wide_tbl-type_upd-1-equals" fill="#000000"></path>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 11px; display: inline-block; vertical-align: middle;">
+            <div>col_sum_eq()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_wide_tbl-columns_upd" class="gt_row gt_left">amount</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_wide_tbl-values_upd" class="gt_row gt_left">19,417.31 – 20,662.69 (normal range)</td>
+    <td style="height: 40px; border-left: 1px solid #D3D3D3; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_25" class="gt_row gt_center"><span title="25. orders, Day 25
+2026-11-25 02:00:00 UTC
+STEP 2: 20,040 (PASS)
+19,471.79 – 20,628.21 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C; background-color: #4CA64C1F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: #666666; line-height: 1.4; font-variant-numeric: tabular-nums;">20,040</span></td>
+    <td style="height: 40px; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_26" class="gt_row gt_center"><span title="26. orders, Day 26
+2026-11-26 02:00:00 UTC
+STEP 2: 20,140 (PASS)
+19,506.26 – 20,573.74 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C; background-color: #4CA64C1F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: #666666; line-height: 1.4; font-variant-numeric: tabular-nums;">20,140</span></td>
+    <td style="height: 40px; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_27" class="gt_row gt_center"><span title="27. orders, Day 27
+2026-11-27 02:00:00 UTC
+STEP 2: 19,780 (PASS)
+19,516.26 – 20,583.74 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C; background-color: #4CA64C1F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: #666666; line-height: 1.4; font-variant-numeric: tabular-nums;">19,780</span></td>
+    <td style="height: 40px; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_28" class="gt_row gt_center"><span title="28. orders, Day 28
+2026-11-28 02:00:00 UTC
+STEP 2: 19,880 (PASS)
+19,506.26 – 20,573.74 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C; background-color: #4CA64C1F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: #666666; line-height: 1.4; font-variant-numeric: tabular-nums;">19,880</span></td>
+    <td style="height: 40px; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_29" class="gt_row gt_center"><span title="29. orders, Day 29
+2026-11-29 02:00:00 UTC
+STEP 2: 20,360 (PASS)
+19,461.79 – 20,618.21 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C; background-color: #4CA64C1F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: #666666; line-height: 1.4; font-variant-numeric: tabular-nums;">20,360</span></td>
+    <td style="height: 40px; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_30" class="gt_row gt_center"><span title="30. orders, Day 30
+2026-11-30 02:00:00 UTC
+STEP 2: 19,900 (PASS)
+19,417.31 – 20,662.69 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C; background-color: #4CA64C1F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: #666666; line-height: 1.4; font-variant-numeric: tabular-nums;">19,900</span></td>
+    <td style="height: 40px; padding-left: 3px; padding-right: 3px;" headers="pb_wide_tbl-RUNS pb_wide_tbl-run_31" class="gt_row gt_center"><span title="31. orders, Day 31
+2026-12-01 02:00:00 UTC
+STEP 2: 18,800 (FAIL)
+19,417.31 – 20,662.69 (normal range)" style="display: inline-block; box-sizing: border-box; min-width: 50px; padding: 3px 6px; border-radius: 3px; border-inline-start: 4px solid #4CA64C66; background-color: #4CA64C0F; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: #222222; line-height: 1.4; font-variant-numeric: tabular-nums;">18,800</span></td>
+    <td style="height: 40px; border-left: 1px solid #D3D3D3;" headers="pb_wide_tbl-trend" class="gt_row gt_center"><svg width="96" height="30" viewbox="0 0 96 30" style="display: block; margin: 0 auto;" aria-hidden="true"><polygon points="18.7,8.1 21.6,8.5 24.5,9.1 27.5,8.5 30.4,6.8 33.3,6.1 36.3,5.7 39.2,4.8 42.1,4.9 45.1,5.0 48.0,4.1 50.9,4.0 53.9,4.1 56.8,5.2 59.7,4.1 62.7,4.6 65.6,5.2 68.5,5.0 71.5,5.2 74.4,4.5 77.3,5.2 80.3,5.0 83.2,5.2 86.1,4.6 89.1,4.1 92.0,4.1 92.0,18.7 89.1,18.7 86.1,18.2 83.2,17.7 80.3,17.6 77.3,17.7 74.4,18.1 71.5,17.7 68.5,17.6 65.6,17.7 62.7,18.2 59.7,18.7 56.8,17.7 53.9,18.7 50.9,18.6 48.0,18.7 45.1,17.6 42.1,17.5 39.2,17.4 36.3,16.2 33.3,15.5 30.4,15.1 27.5,13.7 24.5,13.3 21.6,13.7 18.7,14.3" fill="#4CA64C" fill-opacity="0.18"></polygon><line x1="72.9" y1="0" x2="72.9" y2="30" stroke="#C8C8C8" stroke-width="1" stroke-dasharray="1 2"></line><polyline points="4.0,10.7 6.9,11.9 9.9,14.7 12.8,9.8 15.7,11.2 18.7,11.0 21.6,11.4 24.5,7.9 27.5,9.6 30.4,8.8 33.3,12.6 36.3,13.1 39.2,14.5 42.1,12.4 45.1,18.7 48.0,7.9 50.9,11.4 53.9,11.7 56.8,9.8 59.7,12.8 62.7,11.2 65.6,10.0 68.5,15.7 71.5,7.4 74.4,11.4 77.3,10.3 80.3,14.5 83.2,13.3 86.1,7.7 89.1,13.1 92.0,26.0" fill="none" stroke="#B0B0B0" stroke-width="1.2" stroke-linejoin="round"></polyline><circle cx="4.0" cy="10.7" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="6.9" cy="11.9" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="9.9" cy="14.7" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="12.8" cy="9.8" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="15.7" cy="11.2" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="18.7" cy="11.0" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="21.6" cy="11.4" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="24.5" cy="7.9" r="1.3" fill="#4CA64C66" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="27.5" cy="9.6" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="30.4" cy="8.8" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="33.3" cy="12.6" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="36.3" cy="13.1" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="39.2" cy="14.5" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="42.1" cy="12.4" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="45.1" cy="18.7" r="1.3" fill="#4CA64C66" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="48.0" cy="7.9" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="50.9" cy="11.4" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="53.9" cy="11.7" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="56.8" cy="9.8" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="59.7" cy="12.8" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="62.7" cy="11.2" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="65.6" cy="10.0" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="68.5" cy="15.7" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="71.5" cy="7.4" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="74.4" cy="11.4" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="77.3" cy="10.3" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="80.3" cy="14.5" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="83.2" cy="13.3" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="86.1" cy="7.7" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="89.1" cy="13.1" r="1.3" fill="#4CA64C" stroke="#4CA64C" stroke-width="0.6"></circle><circle cx="92.0" cy="26.0" r="1.3" fill="#4CA64C66" stroke="#4CA64C" stroke-width="0.6"></circle></svg></td>
+    <td style="height: 40px;" headers="pb_wide_tbl-change" class="gt_row gt_center"><span title="19,900 → 18,800 (30 → 31)" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: #777777; white-space: nowrap;"><span style="font-size: 9px;">▼</span>&nbsp;1,100</span></td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="12" style="text-align: left;"><span class="gt_from_md"><span style="font-size: 12px; color: #666666;">Showing the last 7 of 31 runs. The trends include all runs.</span></span></td></tr></tfoot>
+</table>
+
+</div>
+</div>
+</div>
+<p>Each cell is the measure of the step in that run, in the color of the step’s status, and its tooltip has the normal range that the measure was checked against. The TREND column charts the measure over the runs (all of them, not only the seven with a column), scaled to its values, with the normal ranges shaded behind it: the drop on the last night is far below the band. For a step with a <a href="../../reference/baseline.html#pointblank.baseline" class="gdls-link gdls-code">baseline()</a>, the trend has a dashed line at the baseline instead. The CHANGE column is the change in the measure from the run before the last, in gray, since a measure going up or down isn’t good or bad in itself.</p>
+<p>Only the steps that measure a value are in this report, so a row-wise check like <code>col_vals_gt()</code> is left out. As in the wide report of the fractions, the steps are matched across the runs by their step keys, so a step that changes from <code>count=1000</code> to <code>count=pb.anomaly()</code> starts a new row (even though its measure has the same history).</p>
+<p>The same values are in the table of <a href="../../reference/MultiValidate.get_dataframe.html#pointblank.MultiValidate.get_dataframe" class="gdls-link"><code>MultiValidate.get_dataframe()</code></a>, with a <code>measure</code> column and the <a href="../../reference/baseline.html#pointblank.baseline" class="gdls-link gdls-code">baseline</a>, <code>baseline_lower</code>, and <code>baseline_upper</code> columns of what each measure was checked against:</p>
+<div id="059b4955" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    nightly_runs.get_dataframe()</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    .select(<span class="st">"run"</span>, <span class="st">"step_description"</span>, <span class="st">"measure"</span>, <span class="st">"baseline_lower"</span>, <span class="st">"baseline_upper"</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    .tail(<span class="dv">4</span>)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="18">
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (4, 5)</small><table class="dataframe table table-sm table-striped small"><thead><tr><th>run</th><th>step_description</th><th>measure</th><th>baseline_lower</th><th>baseline_upper</th></tr><tr><td>i64</td><td>str</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>30</td><td>"row_count_match"</td><td>995.0</td><td>971.0</td><td>1033.0</td></tr><tr><td>30</td><td>"col_sum_eq"</td><td>19900.0</td><td>19417.308</td><td>20662.692</td></tr><tr><td>31</td><td>"row_count_match"</td><td>940.0</td><td>971.0</td><td>1033.0</td></tr><tr><td>31</td><td>"col_sum_eq"</td><td>18800.0</td><td>19417.308</td><td>20662.692</td></tr></tbody></table></div>
+</div>
+</div>
+<p>That’s a place to start for a chart of your own or for a dashboard. In the terminal, <code>pb report results/ --values measure</code> prints the wide report of the measures of the results files in the <code>results</code> directory.</p>
 </section>
 <section id="how-the-earlier-values-are-found" class="level1">
 <h1>How the Earlier Values Are Found</h1>
@@ -1635,23 +2550,26 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="in-yaml" class="level1">
 <h1>In YAML</h1>
-<p>In a YAML configuration, <code>history:</code> gives the directory (or glob, or list of paths) of the earlier runs, and <code>pb.baseline()</code> can be written as the value. Both work without <code>allow_python</code>:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tbl</span><span class="kw">:</span><span class="at"> orders.csv</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tbl_name</span><span class="kw">:</span><span class="at"> orders</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">history</span><span class="kw">:</span><span class="at"> results/</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="fu">steps</span><span class="kw">:</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">row_count_match</span><span class="kw">:</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">count</span><span class="kw">:</span><span class="at"> pb.baseline(stat="median", window=7)</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">tol</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.1</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">col_sum_ge</span><span class="kw">:</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">columns</span><span class="kw">:</span><span class="at"> amount</span></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">value</span><span class="kw">:</span><span class="at"> pb.baseline()</span></span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">tol</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.2</span></span></code></pre></div>
+<p>In a YAML configuration, <code>history:</code> gives the directory (or glob, or list of paths) of the earlier runs, and <code>pb.baseline()</code> or <code>pb.anomaly()</code> can be written as the value. They all work without <code>allow_python</code>:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tbl</span><span class="kw">:</span><span class="at"> orders.csv</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tbl_name</span><span class="kw">:</span><span class="at"> orders</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="fu">history</span><span class="kw">:</span><span class="at"> results/</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="fu">steps</span><span class="kw">:</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">row_count_match</span><span class="kw">:</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">count</span><span class="kw">:</span><span class="at"> pb.baseline(stat="median", window=7)</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">tol</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.1</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">col_sum_ge</span><span class="kw">:</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">columns</span><span class="kw">:</span><span class="at"> amount</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">value</span><span class="kw">:</span><span class="at"> pb.baseline()</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">tol</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.2</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">col_sum_eq</span><span class="kw">:</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">columns</span><span class="kw">:</span><span class="at"> amount</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">value</span><span class="kw">:</span><span class="at"> pb.anomaly(method="iqr")</span></span></code></pre></div>
 <p>Run it on a schedule with <code>pb run orders.yaml --write-results results/</code>, and every run compares with the ones before it and leaves its own results for the next. The <a href="../../reference/Validate.to_code.html#pointblank.Validate.to_code" class="gdls-link"><code>to_code()</code></a> and <a href="../../reference/Validate.to_yaml.html#pointblank.Validate.to_yaml" class="gdls-link"><code>to_yaml()</code></a> methods keep both the <code>history=</code> and the baselines (a <a href="../../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> given as <code>history=</code> can’t be written out, so it’s left as a placeholder in code and left out of YAML).</p>
 </section>
 <section id="wrapping-up" class="level1">
 <h1>Wrapping Up</h1>
-<p>With <code>history=</code> and <a href="../../reference/baseline.html#pointblank.baseline" class="gdls-link gdls-code">baseline()</a>, a validation compares what it measures with what it measured before, rather than with fixed values that need updating as the data changes. Start with <code>pb.baseline()</code> and a tolerance for the last run, or use <code>stat=</code> and <code>window=</code> for a steadier baseline. Keep each run’s results in a directory that’s given to <code>history=</code>, and the history builds up on its own, starting from a first run that passes with a note.</p>
+<p>With <code>history=</code> and <a href="../../reference/baseline.html#pointblank.baseline" class="gdls-link gdls-code">baseline()</a>, a validation compares what it measures with what it measured before, rather than with fixed values that need updating as the data changes. Start with <code>pb.baseline()</code> and a tolerance for the last run, or use <code>stat=</code> and <code>window=</code> for a steadier baseline. To flag the values that are unusual for the earlier runs without choosing a tolerance, use <code>pb.anomaly()</code>. Keep each run’s results in a directory that’s given to <code>history=</code>, and the history builds up on its own, starting from a first run that passes with a note. To see how the measures have moved over the runs, use the wide report with <code>values="measure"</code>.</p>
 
 
 </section>

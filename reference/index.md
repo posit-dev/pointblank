@@ -447,7 +447,7 @@ Get the 'critical' level status for each validation step.
 
 ## Multiple Validations
 
-Write the results of each run to a JSON file with [write_results()](../reference/write_results.md#pointblank.write_results) (and read one back with [read_results()](../reference/read_results.md#pointblank.read_results)), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using [baseline()](../reference/baseline.md#pointblank.baseline) as an expected value.
+Write the results of each run to a JSON file with [write_results()](../reference/write_results.md#pointblank.write_results) (and read one back with [read_results()](../reference/read_results.md#pointblank.read_results)), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using [baseline()](../reference/baseline.md#pointblank.baseline) as an expected value, or check that it's in the normal range of the earlier runs with [anomaly()](../reference/anomaly.md#pointblank.anomaly).
 
 [write_results()](write_results.md#pointblank.write_results)  
 Write the results of an interrogated validation to a JSON file.
@@ -457,6 +457,9 @@ Read the results of a validation from a file written by [write_results()](../ref
 
 [baseline()](baseline.md#pointblank.baseline)  
 Use a value from earlier runs of the validation as the expected value of a step.
+
+[anomaly()](anomaly.md#pointblank.anomaly)  
+Check that a measure of the table is in the normal range of its values in earlier runs.
 
 [MultiValidate](MultiValidate.md#pointblank.MultiValidate)  
 Collect many interrogated validations and report on them together.

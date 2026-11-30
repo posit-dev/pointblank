@@ -4,7 +4,7 @@ Validate whether the row count of the table matches a specified count.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L17453-L17713)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L17475-L17739)
 
 ``` python
 Validate.row_count_match(
@@ -26,8 +26,8 @@ We also have the option to invert the validation step by setting `inverse=True`.
 
 ## Parameters
 
-`count: int | Baseline | Any`  
-The expected row count of the table. This can be an integer value, a Polars or Pandas DataFrame object, or an Ibis backend table. If a DataFrame/table is provided, the row count of that object will be used as the expected count. It can also be a [`baseline()`](../reference/baseline.md#pointblank.baseline), which takes the row count of earlier runs of the validation (given with `Validate(history=)`), e.g., `count=pb.baseline()` with `tol=0.1` for a row count within 10% of the last run's.
+`count: int | Baseline | Anomaly | Any`  
+The expected row count of the table. This can be an integer value, a Polars or Pandas DataFrame object, or an Ibis backend table. If a DataFrame/table is provided, the row count of that object will be used as the expected count. It can also be a [`baseline()`](../reference/baseline.md#pointblank.baseline), which takes the row count of earlier runs of the validation (given with `Validate(history=)`), e.g., `count=pb.baseline()` with `tol=0.1` for a row count within 10% of the last run's, or an [`anomaly()`](../reference/anomaly.md#pointblank.anomaly), which checks that the row count is in the normal range of those runs (with no `tol=`).
 
 `tol: Tolerance = 0`  
 The tolerance allowable for the row count match. This can be specified as a single numeric value (integer or float) or as a tuple of two integers representing the lower and upper bounds of the tolerance range. If a single integer value (`1` or greater) is provided, it represents the absolute bounds of the tolerance, ie. plus or minus the value. If a float value (between 0-1) is provided, it represents the relative tolerance, ie. plus or minus the relative percentage of the target. If a tuple is provided, it represents the lower and upper absolute bounds of the tolerance range. See the examples for more.

@@ -4,7 +4,7 @@ Get the results of every step of every run as a DataFrame.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1417-L1684)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1519-L1833)
 
 ``` python
 MultiValidate.get_dataframe(
@@ -27,6 +27,14 @@ The first columns say which run the row is from:
 - `step_key`: a key that identifies the step across runs
 
 The other columns are those of [get_dataframe_report()](../reference/Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report), from `active` and `step_number` to `segmented`. This table is the place to start for a dashboard, a log of results, or an analysis of how the results change between runs.
+
+The last four columns are for the steps that measure a value of the table, like the row count of [`row_count_match()`](../reference/Validate.row_count_match.md#pointblank.Validate.row_count_match), the fraction of Null values of [`col_pct_null()`](../reference/Validate.col_pct_null.md#pointblank.Validate.col_pct_null), or the sum of [`col_sum_eq()`](../reference/Validate.col_sum_eq.md#pointblank.Validate.col_sum_eq):
+
+- `measure`: the value that the step measured in the run
+- [baseline](../reference/baseline.md#pointblank.baseline): the value of the step's [`baseline()`](../reference/baseline.md#pointblank.baseline), or the center of the normal range of its [`anomaly()`](../reference/anomaly.md#pointblank.anomaly)
+- `baseline_lower` and `baseline_upper`: the ends of the normal range of an [anomaly()](../reference/anomaly.md#pointblank.anomaly)
+
+They're `None` for the other steps, and [baseline](../reference/baseline.md#pointblank.baseline) is `None` for a step that was checked against a fixed value (or that had no baseline yet). With these columns, the measures of a step can be followed over the runs, as in the wide report with `values="measure"`.
 
 The step key is the same for steps that check the same thing in different runs, even if they have different step numbers (because steps were added or removed between the runs), so it's what to group by to follow a step over the runs. It's a hash of the step's method, columns, values, `na_pass=`, `pre=` function (by its source code), and segment. Other arguments, like the thresholds and the brief, don't change it, so they can be edited without breaking the history of the step. A step with a column selector or `segments=` is checked as a step for each column and segment, and each of those has its own key.
 
