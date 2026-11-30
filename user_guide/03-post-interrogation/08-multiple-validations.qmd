@@ -162,6 +162,12 @@ passing test units over all the runs, or for each run, table, or label with `by=
 multi.get_health_score(by="tbl_name")
 ```
 
+The scores of the data quality dimensions (completeness, validity, and so on) are in
+[`get_dimension_scores()`](`pointblank.MultiValidate.get_dimension_scores`), with the same `by=`,
+and [`get_scorecard()`](`pointblank.MultiValidate.get_scorecard`) shows how they changed from run
+to run (see
+[Quality Dimensions & Scoring](quality-dimensions-and-scoring.qmd#scores-over-time)).
+
 To stop a pipeline, use [`assert_below_threshold()`](`pointblank.MultiValidate.assert_below_threshold`)
 (or [`assert_passing()`](`pointblank.MultiValidate.assert_passing`), for the strictest check). It
 raises an `AssertionError` that names every run and step that reached the level:
@@ -186,13 +192,14 @@ Each row also has a `step_key`, the key that matches a step across the runs, so 
 follows a step over time. For the steps that measure a value, the `measure` column has the value
 (and the `baseline` columns have what it was checked against, for a step with a `baseline()` or
 an `anomaly()`). With `shape="wide"` and `shape="summary"`, the DataFrame has the values
-of the wide and summary reports instead:
+of the wide and summary reports instead (and with `shape="dimensions"`, the score of each data
+quality dimension in each run):
 
 ```{python}
 multi.get_dataframe(shape="summary", by="tbl_name")
 ```
 
-All three shapes can be Polars, Pandas, or DuckDB tables (through `tbl_type=`).
+All four shapes can be Polars, Pandas, or DuckDB tables (through `tbl_type=`).
 
 ## Results from Separate Jobs
 
