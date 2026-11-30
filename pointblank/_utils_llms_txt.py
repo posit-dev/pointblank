@@ -208,6 +208,8 @@ def _get_api_text() -> str:
         "MultiValidate.assert_below_threshold",
         "MultiValidate.above_threshold",
         "MultiValidate.get_health_score",
+        "MultiValidate.get_dimension_scores",
+        "MultiValidate.get_scorecard",
     ]
 
     inspect_exported = [
@@ -316,9 +318,12 @@ given directly, as `PipelineResult` objects, or read from results files (or file
 `filter()`. The object reports on all of the runs with `get_tabular_report()`: each run's report in a collapsible section (`mode="long"`), a table of
 steps by runs with trends (`mode="wide"`), or a table of runs with those needing attention first
 (`mode="summary"`, with `by="tbl_name"` for the latest run of each table). It also gives the
-results as a DataFrame in the same three shapes (`get_dataframe()`), and roll-up verdicts:
-`all_passed()`, `above_threshold()`, `get_health_score()`, `assert_passing()`, and
-`assert_below_threshold()`. From the terminal, `pb run --write-results` writes a results file for
+results as a DataFrame in the same three shapes (`get_dataframe()`, which also has
+`shape="dimensions"` for the score of each data quality dimension in each run), and roll-up verdicts: `all_passed()`,
+`above_threshold()`, `get_health_score()`, `assert_passing()`, and `assert_below_threshold()`.
+`get_dimension_scores(by=)` gives the dimension scores over all runs or by run, table, or label,
+and `get_scorecard()` shows each dimension's latest score with its trend over the runs and the
+change from the run before. From the terminal, `pb run --write-results` writes a results file for
 each validation it runs, and `pb report` reports on a directory of results files and can exit with
 an error with `--fail-on`. A new run can be compared with earlier ones: give `Validate(history=)` a
 directory of results files (or a `MultiValidate` object) and use `baseline()` as the expected value

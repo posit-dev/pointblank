@@ -19,7 +19,12 @@ import commonmark
 from great_tables import GT, from_column, google_font, html, loc, style
 from great_tables.gt import _get_column_of_values
 
-from pointblank._constants import RTL_LANGUAGES, SEVERITY_LEVEL_COLORS
+from pointblank._constants import (
+    DIMENSION_COLORS,
+    DIMENSION_NAMES,
+    RTL_LANGUAGES,
+    SEVERITY_LEVEL_COLORS,
+)
 from pointblank._step_keys import (
     _is_current_measure_key,
     _is_current_step_key,
@@ -36,7 +41,9 @@ from pointblank.validate import (
     Validate,
     _add_report_step_text,
     _aggregate_dimension_units,
+    _compute_dimension_scores,
     _compute_health_score,
+    _dimension_pill,
     _dimension_weights,
     _get_report_text,
     _health_score_color,
@@ -122,8 +129,10 @@ class MultiValidate:
     the whole set is OK (with
     [`all_passed()`](`pointblank.MultiValidate.all_passed`),
     [`above_threshold()`](`pointblank.MultiValidate.above_threshold`), and
-    [`get_health_score()`](`pointblank.MultiValidate.get_health_score`)), and what all the results
-    are as a single DataFrame (with [`get_dataframe()`](`pointblank.MultiValidate.get_dataframe`)).
+    [`get_health_score()`](`pointblank.MultiValidate.get_health_score`)), how the scores of the
+    data quality dimensions changed over the runs (with
+    [`get_scorecard()`](`pointblank.MultiValidate.get_scorecard`)), and what all the results are as
+    a single DataFrame (with [`get_dataframe()`](`pointblank.MultiValidate.get_dataframe`)).
 
     This is useful when many validations run separately, such as the jobs of an ETL process that
     each validate their own table, or the same validation run on a schedule. Each job can save its
@@ -1518,7 +1527,7 @@ class MultiValidate:
 
     def get_dataframe(
         self,
-        shape: Literal["long", "wide", "summary"] = "long",
+        shape: Literal["long", "wide", "summary", "dimensions"] = "long",
         tbl_type: Literal["polars", "pandas", "duckdb"] = "polars",
         by: Literal["tbl_name"] | None = None,
     ) -> Any:
@@ -1530,7 +1539,8 @@ class MultiValidate:
         table, with a row for each step of each run. With `shape="wide"`, it gives the table that
         the wide report shows instead: a row for each step, and a column for each run. With
         `shape="summary"`, it gives the table that the summary report shows: a row for each run
-        (or for each table). All three are described below.
+        (or for each table), and with `shape="dimensions"`, the scores of the data quality
+        dimensions of each run. All four are described below.
 
         ## The long table
 
@@ -1609,12 +1619,29 @@ class MultiValidate:
         `runs` (the number of runs of the table) and `latest_run` (the run number of its latest
         run).
 
+        ## The dimensions table
+
+        With `shape="dimensions"`, there's a row for each data quality dimension of each run (in
+        the order of the runs), with the dimension's score in the run, as in the scorecard of
+        [`get_scorecard()`](`pointblank.MultiValidate.get_scorecard`). Its columns are:
+
+        - `run`, `tbl_name`, `label`, and `time_end`: as in the long table
+        - `dimension`: the dimension (e.g., `"completeness"`)
+        - `n_passed` and `n`: the numbers of passing and of all test units of the run's steps in
+          the dimension
+        - `score`: the dimension's score, from `0` to `100` (the share of its test units that
+          passed, as in [`Validate.get_dimension_scores()`](`pointblank.Validate.get_dimension_scores`))
+
+        A run has a row for each dimension of its steps that have a result (an inactive step, or
+        one that couldn't be evaluated, has none). With this table, the scores of the dimensions
+        can be followed over the runs in a chart or a dashboard.
+
         Parameters
         ----------
         shape
             The shape of the table: `"long"` (the default) for a row for each step of each run,
-            `"wide"` for a row for each step and a column for each run, or `"summary"` for a row
-            for each run.
+            `"wide"` for a row for each step and a column for each run, `"summary"` for a row for
+            each run, or `"dimensions"` for a row for each data quality dimension of each run.
         tbl_type
             The type of table to return: `"polars"` (the default), `"pandas"`, or `"duckdb"` (an
             Ibis table, as in `get_dataframe_report()`).
@@ -1626,7 +1653,8 @@ class MultiValidate:
         -------
         Any
             A table with a row for each step of each run (or, with `shape="wide"`, a row for each
-            step, and with `shape="summary"`, a row for each run or table).
+            step, with `shape="summary"`, a row for each run or table, and with
+            `shape="dimensions"`, a row for each dimension of each run).
 
         Raises
         ------
@@ -1710,9 +1738,24 @@ class MultiValidate:
         The second run has a failing step (with no thresholds set, its status is `"failed"`), so
         its health score is lower. Filtering on `status` is a quick way to find the runs that need
         a closer look.
+
+        The dimensions table has the score of each dimension in each run:
+
+        ```{python}
+        (
+            pb.MultiValidate(first, second)
+            .get_dataframe(shape="dimensions")
+            .select("run", "dimension", "n_passed", "n", "score")
+        )
+        ```
+
+        The first run has only the validity step, and the second has a completeness step as well
+        (all three values of `a` are there), while its validity score dropped to about 67%.
         """
-        if shape not in ("long", "wide", "summary"):
-            raise ValueError(f'`shape=` must be "long", "wide", or "summary", not {shape!r}.')
+        if shape not in ("long", "wide", "summary", "dimensions"):
+            raise ValueError(
+                f'`shape=` must be "long", "wide", "summary", or "dimensions", not {shape!r}.'
+            )
 
         if by not in (None, "tbl_name"):
             raise ValueError(f'`by=` must be None or "tbl_name", not {by!r}.')
@@ -1730,6 +1773,9 @@ class MultiValidate:
 
         if shape == "summary":
             return self._summary_dataframe(tbl_type, by=by)
+
+        if shape == "dimensions":
+            return self._dimensions_dataframe(tbl_type)
 
         run_info = [
             {
@@ -1927,6 +1973,55 @@ class MultiValidate:
         ibis_schema.update({"time_end": "timestamp('UTC')", "health_score": "float64"})
         return ibis.memtable(data, schema={name: ibis_schema[name] for name in names})
 
+    def _dimensions_dataframe(self, tbl_type: str) -> Any:
+        # A row for each dimension of each run, with the dimension's test units and score
+        names = ["run", "tbl_name", "label", "time_end", "dimension", "n_passed", "n", "score"]
+        data: dict[str, list[Any]] = {name: [] for name in names}
+
+        for k, validation in enumerate(self._runs, start=1):
+            units = _aggregate_dimension_units(validation.validation_info)
+            scores = _compute_dimension_scores(validation.validation_info)
+            dimensions = [d for d in DIMENSION_NAMES if d in units]
+            dimensions += [d for d in units if d not in DIMENSION_NAMES]
+            for dimension in dimensions:
+                n_passed, n = units[dimension]
+                data["run"].append(k)
+                data["tbl_name"].append(validation.tbl_name)
+                data["label"].append(validation.label)
+                data["time_end"].append(_run_time(validation))
+                data["dimension"].append(dimension)
+                data["n_passed"].append(n_passed)
+                data["n"].append(n)
+                data["score"].append(scores[dimension])
+
+        int_cols = ["run", "n_passed", "n"]
+        str_cols = ["tbl_name", "label", "dimension"]
+
+        if tbl_type == "polars":
+            import polars as pl
+
+            schema: dict[str, Any] = {name: pl.Int64 for name in int_cols}
+            schema.update({name: pl.String for name in str_cols})
+            schema.update({"time_end": pl.Datetime("us", "UTC"), "score": pl.Float64})
+            return pl.DataFrame(data, schema={name: schema[name] for name in names})
+
+        if tbl_type == "pandas":
+            import pandas as pd
+
+            frame = pd.DataFrame(data, columns=names)
+            frame[int_cols] = frame[int_cols].astype("int64")
+            frame[str_cols] = frame[str_cols].astype(object)
+            frame["time_end"] = pd.to_datetime(frame["time_end"], utc=True)
+            frame["score"] = frame["score"].astype("float64")
+            return frame
+
+        import ibis
+
+        ibis_schema = {name: "int64" for name in int_cols}
+        ibis_schema.update({name: "string" for name in str_cols})
+        ibis_schema.update({"time_end": "timestamp('UTC')", "score": "float64"})
+        return ibis.memtable(data, schema={name: ibis_schema[name] for name in names})
+
     def all_passed(self) -> bool:
         """
         Determine if every step of every run passed.
@@ -2075,16 +2170,225 @@ class MultiValidate:
             steps = [step for validation in self._runs for step in validation.validation_info]
             return _compute_health_score(steps, dimension_weights=weights)
 
-        groups: dict[Any, list[Any]] = {}
-        for k, validation in enumerate(self._runs, start=1):
-            key = k if by == "run" else getattr(validation, by)
-            groups.setdefault(key, []).extend(validation.validation_info)
-
         return {
             key: _compute_health_score(steps, dimension_weights=weights)
-            for key, steps in groups.items()
+            for key, steps in _steps_by(self._runs, by).items()
             if _aggregate_dimension_units(steps)
         }
+
+    def get_dimension_scores(
+        self, by: Literal["run", "tbl_name", "label"] | None = None
+    ) -> dict[Any, Any]:
+        """
+        Get the score of each data quality dimension over all runs, or for each run or table.
+
+        Each step of a validation has a data quality dimension (like `"completeness"` or
+        `"validity"`), and a dimension's score is the share of its test units that passed, as a
+        percentage from `0` to `100` (see
+        [`Validate.get_dimension_scores()`](`pointblank.Validate.get_dimension_scores`)). Here,
+        the scores are computed over the steps of all runs, so a run with more test units counts
+        for more. With `by=`, there are scores for each run, each table, or each label instead,
+        and `by="run"` gives the scores of each run, to follow how each dimension changed from run
+        to run.
+
+        Parameters
+        ----------
+        by
+            How to group the runs: `None` (the default) for the scores over all runs, `"run"` for
+            the scores of each run (by run number), `"tbl_name"` for the scores of each table name
+            (over all runs of the table), or `"label"` for the scores of each label.
+
+        Returns
+        -------
+        dict[Any, Any]
+            A dictionary of the score of each dimension, or, with `by=`, a dictionary of such
+            dictionaries by run number, table name, or label. A group without steps that can be
+            scored is left out.
+
+        Examples
+        --------
+        Here are three nightly runs of a validation of an `orders` table, with a check for
+        missing emails (completeness) and a check that the amounts are positive (validity):
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        def check(n_missing, n_negative):
+            orders = pl.DataFrame(
+                {
+                    "email": [None] * n_missing + ["a@example.com"] * (100 - n_missing),
+                    "amount": [-1.0] * n_negative + [20.0] * (100 - n_negative),
+                }
+            )
+            return (
+                pb.Validate(data=orders, tbl_name="orders")
+                .col_vals_not_null(columns="email")
+                .col_vals_gt(columns="amount", value=0)
+                .interrogate()
+            )
+
+        multi = pb.MultiValidate(check(1, 0), check(2, 1), check(1, 6))
+
+        multi.get_dimension_scores(by="run")
+        ```
+
+        Completeness stays at 98% to 99% in every run, while validity drops to 94% in the third
+        run, when six of the amounts are negative. Over all the runs together, the scores are the
+        shares of the test units of all three:
+
+        ```{python}
+        multi.get_dimension_scores()
+        ```
+
+        For a chart of the scores over the runs, use
+        [`get_scorecard()`](`pointblank.MultiValidate.get_scorecard`), or
+        `get_dataframe(shape="dimensions")` for a table of them.
+        """
+        if by not in (None, "run", "tbl_name", "label"):
+            raise ValueError(f'`by=` must be None, "run", "tbl_name", or "label", not {by!r}.')
+
+        if by is None:
+            steps = [step for validation in self._runs for step in validation.validation_info]
+            return _compute_dimension_scores(steps)
+
+        return {
+            key: _compute_dimension_scores(steps)
+            for key, steps in _steps_by(self._runs, by).items()
+            if _aggregate_dimension_units(steps)
+        }
+
+    def get_scorecard(self, title: str | None = ":default:", lang: str | None = None) -> GT:
+        """
+        Get a scorecard of the data quality dimensions, with how each one changed over the runs.
+
+        The scorecard has a row for each data quality dimension of the runs (like completeness or
+        validity), with the score of the latest run, a small chart of the score over all the runs,
+        and the change from the run before. It answers the questions a single run's scorecard (see
+        [`Validate.get_scorecard()`](`pointblank.Validate.get_scorecard`)) can't: is this score
+        normal for the table, and did it just change?
+
+        Each row has:
+
+        - **dimension**: the dimension, as a badge in its color
+        - **score**: the dimension's score in the latest run (the share of its test units that
+          passed), as a bar and a percentage, or an em dash if the latest run has no steps in the
+          dimension
+        - **trend**: the score in each run that has the dimension, from the first run to the
+          latest; the chart goes from 100% at the top down to the lowest score rounded down to a
+          multiple of 10% (90% at the highest), so that a drop of a few points stands out
+        - **change**: the change in the score from the run before (of those with the dimension)
+          to the latest run, in percentage points, in green for a rise and red for a drop (with
+          both scores and their run numbers in the tooltip)
+        - **units**: the numbers of passing and of all test units of the dimension in the latest
+          run
+
+        The runs are grouped by table (`tbl_name=` of `Validate`), and the latest run of a table
+        is its last in the order of the `MultiValidate` object (as in the summary report of
+        [`get_tabular_report()`](`pointblank.MultiValidate.get_tabular_report`)). With one table,
+        the header has the health score of its latest run. With several, each table has a group
+        of rows, and its label has that health score.
+
+        Parameters
+        ----------
+        title
+            The title of the scorecard. The default, `":default:"`, gives a title in the language
+            of the scorecard, with the name of the table if all runs have the same one. Use
+            `":tbl_name:"` for just the name of the table, `":none:"` (or `None`) for no title, or
+            provide your own text (which can have Markdown).
+        lang
+            The language of the scorecard, as a two-letter code (e.g., `"fr"`). By default, it's
+            the language of the first run.
+
+        Returns
+        -------
+        GT
+            A GT table (from the Great Tables package), which can be styled further or saved like
+            any other.
+
+        Raises
+        ------
+        ValueError
+            If there are no runs, or if `lang=` isn't a supported language.
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        Here's a week of nightly runs of a validation of an `orders` table, with a check for
+        missing emails (completeness), a check that the amounts are positive (validity), and a
+        check for duplicate rows (uniqueness). On the last night, some of the amounts are
+        negative:
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        def orders_on(night, n_missing, n_negative):
+            orders = pl.DataFrame(
+                {
+                    "id": range(1000),
+                    "email": [None] * n_missing + ["a@example.com"] * (1000 - n_missing),
+                    "amount": [-1.0] * n_negative + [20.0] * (1000 - n_negative),
+                }
+            )
+            return (
+                pb.Validate(data=orders, tbl_name="orders", label=f"Night {night}")
+                .col_vals_not_null(columns="email")
+                .col_vals_gt(columns="amount", value=0)
+                .rows_distinct()
+                .interrogate()
+            )
+
+        missing = [10, 12, 9, 11, 10, 13, 12]
+        negative = [2, 1, 3, 2, 2, 1, 59]
+
+        multi = pb.MultiValidate(
+            *[orders_on(night, m, n) for night, (m, n) in enumerate(zip(missing, negative), start=1)]
+        )
+        ```
+
+        ```{python}
+        #| echo: false
+        #| output: false
+        # The runs above all ended a moment ago; give them the times of the nightly runs of a week
+        import datetime
+
+        for k, run in enumerate(multi._runs):
+            run.time_end = datetime.datetime(2026, 11, 23 + k, 2, 0, tzinfo=datetime.timezone.utc)
+        ```
+
+        Its scorecard has a row for each of the three dimensions:
+
+        ```{python}
+        multi.get_scorecard()
+        ```
+
+        Validity was about 99.8% every night, and fell by 5.8 points on the last one, which the
+        trend and the change show at a glance. Completeness moved by a fraction of a point, as
+        it does from night to night. The same scores are in
+        [`get_dimension_scores(by="run")`](`pointblank.MultiValidate.get_dimension_scores`) and in
+        `get_dataframe(shape="dimensions")`, for a chart or a dashboard of your own.
+
+        See Also
+        --------
+        MultiValidate.get_dimension_scores : Get the scores of the dimensions, by run or table.
+        Validate.get_scorecard : Get a scorecard of the dimensions of a single run.
+        """
+        if not self._runs:
+            raise ValueError("There are no validations in the `MultiValidate` object.")
+
+        if lang is not None:
+            lang = _normalize_reporting_language(lang=lang)
+        else:
+            lang = self._runs[0]._normalized_lang()
+
+        return _multi_scorecard(self._runs, title=title, lang=lang)
 
     def assert_passing(self) -> None:
         """
@@ -2443,6 +2747,17 @@ def _table_html(validation: Validate) -> str:
     return ""
 
 
+def _steps_by(
+    runs: list[Validate], by: Literal["run", "tbl_name", "label"]
+) -> dict[Any, list[Any]]:
+    # The steps of the runs, by run number, table name, or label
+    groups: dict[Any, list[Any]] = {}
+    for k, validation in enumerate(runs, start=1):
+        key = k if by == "run" else getattr(validation, by)
+        groups.setdefault(key, []).extend(validation.validation_info)
+    return groups
+
+
 def _summary_groups(runs: list[Validate], by: Literal["tbl_name"] | None) -> list[list[int]]:
     # The runs of each row of the summary (by run index, in order): a run, or the runs of a table
     if by is None:
@@ -2798,13 +3113,16 @@ def _trend_svg(
     first_shown: int,
     is_rtl: bool,
     measures: list[_Measure | None] | None = None,
+    color: str | None = None,
+    scale: tuple[float, float] | None = None,
 ) -> str:
     # A small chart of a step's fraction passed over the runs that have it, with a point in the
     # status color for each result (a run where the step has no result breaks the line); if some
     # runs were left out of the table, a dotted line separates them from those in it. With
     # `measures=`, it's a chart of the step's measure instead, scaled to the measure's values,
     # with the normal range of an `anomaly()` as a band and the value of a `baseline()` as a
-    # dashed line
+    # dashed line. With `color=`, every point has that color, and with `scale=`, the chart goes
+    # from its lower to its upper value (rather than from 0 to 1)
     runs_with_step = [k for k, result in enumerate(results) if result is not None]
     if not any(results[k][1] is not None for k in runs_with_step):  # type: ignore[index]
         return ""
@@ -2812,7 +3130,7 @@ def _trend_svg(
     width, height, pad = 96, 30, 4
     m = len(runs_with_step)
 
-    lo, hi = 0.0, 1.0
+    lo, hi = scale if scale is not None else (0.0, 1.0)
     if measures is not None:
         numbers = [
             number
@@ -2837,7 +3155,7 @@ def _trend_svg(
         parts = [
             f'<line x1="{pad}" y1="{y(f):.1f}" x2="{width - pad}" y2="{y(f):.1f}" '
             'stroke="#E6E6E6" stroke-width="1" stroke-dasharray="2 2"/>'
-            for f in (0, 1)
+            for f in (lo, hi)
         ]
     else:
         parts = _baseline_trend_parts(
@@ -2873,10 +3191,10 @@ def _trend_svg(
 
     radius = 2.4 if m <= 10 else 1.8 if m <= 25 else 1.3
     for cx, cy, status in points:
-        color = _STATUS_COLORS[status]
+        fill = color or _STATUS_COLORS[status]
         parts.append(
-            f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{radius}" fill="{color}" '
-            f'stroke="{color[:7]}" stroke-width="0.6"/>'
+            f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{radius}" fill="{fill}" '
+            f'stroke="{fill[:7]}" stroke-width="0.6"/>'
         )
 
     content = "".join(parts)
@@ -3022,4 +3340,260 @@ def _wide_subtitle_html(runs: list[Validate], lang: str) -> str:
     return (
         f'<div{_dir_attr(lang)} style="padding-top: 8px; padding-bottom: 4px;">'
         f"{''.join(parts)}</div>"
+    )
+
+
+def _multi_scorecard(runs: list[Validate], title: str | None, lang: str) -> GT:
+    # The scorecard of the runs: a row for each dimension of a table, with the score of the
+    # table's latest run, a trend of the score over the table's runs, and the change from the run
+    # before (a group of rows for each table, if there are several)
+    _check_any_df_lib(method_used="get_scorecard")
+    df_lib = _select_df_lib(preference="polars")
+
+    is_rtl = lang in RTL_LANGUAGES
+    before, after = ("right", "left") if is_rtl else ("left", "right")
+    health_label = _get_report_text("report_health_score", lang)
+
+    groups = _summary_groups(runs, by="tbl_name")
+    tbl_names = [runs[group[-1]].tbl_name for group in groups]
+    title_html = _scorecard_title_html(title=title, tbl_names=tbl_names, lang=lang)
+
+    data: dict[str, list[str]] = {
+        "group": [],
+        "dimension": [],
+        "score": [],
+        "trend": [],
+        "change": [],
+        "units": [],
+    }
+    for group in groups:
+        steps = [runs[k].validation_info for k in group]
+        units = [_aggregate_dimension_units(run_steps) for run_steps in steps]
+        scores = [_compute_dimension_scores(run_steps) for run_steps in steps]
+        found = list(dict.fromkeys(dimension for agg in units for dimension in agg))
+        dimensions = [d for d in DIMENSION_NAMES if d in found]
+        dimensions += [d for d in found if d not in DIMENSION_NAMES]
+
+        latest = runs[group[-1]]
+        health = _run_health_score(latest)
+        group_label = latest.tbl_name or ""
+        if health is not None:
+            health_text = f"{health_label}: {health:g}%"
+            group_label = f"{group_label} · {health_text}" if group_label else health_text
+        if is_rtl:
+            # The label is right-to-left text (even with a table name in it)
+            group_label = f"\u2067{group_label}\u2069"
+
+        for dimension in dimensions:
+            color = DIMENSION_COLORS.get(dimension, DIMENSION_COLORS["unknown"])
+            run_scores = [run_scores.get(dimension) for run_scores in scores]
+            shown = [score for score in run_scores if score is not None]
+
+            # The trend goes from 100% down to the lowest score rounded down to a multiple of 10%
+            # (90% at the highest), so that a drop of a few points shows
+            lo = min(0.9, math.floor(min(shown) / 10) / 10)
+            results: list[tuple[str, float | None] | None] = [
+                None if score is None else ("passed", score / 100) for score in run_scores
+            ]
+
+            data["group"].append(group_label)
+            data["dimension"].append(_dimension_pill(dimension, lang))
+            data["trend"].append(
+                _trend_svg(results, first_shown=0, is_rtl=is_rtl, color=color, scale=(lo, 1.0))
+            )
+
+            last_score = run_scores[-1]
+            if last_score is None:
+                # The latest run has no steps in the dimension
+                data["score"].append('<span style="color: #BBBBBB;">&mdash;</span>')
+                data["change"].append("")
+                data["units"].append('<span style="color: #BBBBBB;">&mdash;</span>')
+                continue
+
+            n_passed, n = units[-1][dimension]
+            data["score"].append(_score_bar_html(last_score, color=color, lang=lang))
+            data["units"].append(f"{n_passed} / {n}")
+
+            earlier = [
+                (k, score) for k, score in zip(group[:-1], run_scores[:-1]) if score is not None
+            ]
+            change = None
+            if earlier:
+                k_prev, prev = earlier[-1]
+                change = (k_prev, prev, group[-1], last_score)
+            data["change"].append(_score_change_html(change))
+
+    if not data["dimension"]:
+        # Without any steps that can be scored, the scorecard has a row that says so
+        gt_tbl = (
+            GT(
+                df_lib.DataFrame(
+                    {"scorecard": [_get_report_text("no_validation_steps_text", lang)]}
+                ),
+                id="pb_scorecard",
+            )
+            .opt_table_font(font=google_font(name="IBM Plex Sans"))
+            .cols_label(cases={"scorecard": ""})
+            .tab_style(style=style.text(color="#666666", weight="bold"), locations=loc.body())
+        )
+        if title_html:
+            gt_tbl = gt_tbl.tab_header(title=html(title_html))
+        if version("great_tables") >= "0.17.0":
+            gt_tbl = gt_tbl.tab_options(quarto_disable_processing=True)
+        return gt_tbl
+
+    grouped = len(groups) > 1
+    if not grouped:
+        data.pop("group")
+
+    column_order = [col for col in data if col != "group"]
+    if is_rtl:
+        column_order.reverse()
+
+    labels = {
+        "dimension": _get_report_text("report_col_dimension", lang),
+        "score": _get_report_text("report_col_score", lang),
+        "trend": _get_report_text("report_col_trend", lang),
+        "change": _get_report_text("report_col_change", lang),
+        "units": _get_report_text("report_col_units", lang),
+    }
+    widths = {
+        "dimension": "130px",
+        "score": "170px",
+        "trend": "112px",
+        "change": "80px",
+        "units": "100px",
+    }
+
+    # The narrow columns grow to fit long translated labels
+    for col in ("change", "units"):
+        widths[col] = f"{max(int(widths[col][:-2]), _caption_width(labels[col]) + 14)}px"
+
+    gt_tbl = (
+        _fmt_raw_html(
+            GT(df_lib.DataFrame(data), id="pb_scorecard"),
+            columns=["dimension", "score", "trend", "change", "units"],
+        )
+        .opt_table_font(font=google_font(name="IBM Plex Sans"))
+        .opt_align_table_header(align=before)
+        .tab_style(style=style.css("height: 40px;"), locations=loc.body())
+        .tab_style(style=style.text(weight="bold", color="#666666"), locations=loc.column_labels())
+        .tab_style(
+            style=style.text(size="24px", weight="bold", align=before, color="#444444"),
+            locations=loc.title(),
+        )
+        .tab_style(style=style.text(align=before), locations=[loc.title(), loc.subtitle()])
+        .tab_style(
+            style=style.text(color="black", font=google_font(name="IBM Plex Mono"), size="12px"),
+            locations=loc.body(columns="units"),
+        )
+        .tab_style(
+            style=style.borders(sides=before, color="#D3D3D3", style="solid"),
+            locations=loc.body(columns="trend"),
+        )
+        .cols_label(cases=labels)
+        .cols_width(cases=widths)
+        .cols_align(align=before, columns=["dimension", "score"])
+        .cols_align(align="center", columns=["trend", "change"])
+        .cols_align(align=after, columns="units")
+        .cols_move_to_start(columns=column_order)
+        .tab_options(table_font_size="90%")
+    )
+
+    if grouped:
+        gt_tbl = gt_tbl.tab_stub(groupname_col="group").tab_style(
+            style=style.text(weight="bold", color="#444444", size="12px", align=before),
+            locations=loc.row_groups(),
+        )
+
+    gt_tbl = gt_tbl.tab_header(
+        title=html(title_html),
+        subtitle=html(
+            _scorecard_subtitle_html(
+                runs=runs, health=None if grouped else _run_health_score(runs[-1]), lang=lang
+            )
+        ),
+    )
+
+    # Quarto would otherwise restyle the table (Great Tables 0.17.0 and later can stop that)
+    if version("great_tables") >= "0.17.0":
+        gt_tbl = gt_tbl.tab_options(quarto_disable_processing=True)
+
+    return gt_tbl
+
+
+def _scorecard_title_html(title: str | None, tbl_names: list[str | None], lang: str) -> str:
+    scorecard_title = html_module.escape(_get_report_text("report_dimension_scores", lang))
+    tbl_name = tbl_names[0] if len(tbl_names) == 1 else None
+    if title is None or title == ":none:":
+        return ""
+    if title == ":default:":
+        if tbl_name:
+            return f"{scorecard_title} &mdash; <code>{html_module.escape(tbl_name)}</code>"
+        return scorecard_title
+    if title == ":tbl_name:":
+        return f"<code>{html_module.escape(tbl_name)}</code>" if tbl_name else scorecard_title
+    return commonmark.commonmark(title) or ""
+
+
+def _scorecard_subtitle_html(runs: list[Validate], health: float | None, lang: str) -> str:
+    # The health score of the latest run (with the runs of a single table) and the times of the
+    # first and last runs
+    parts = []
+    if health is not None:
+        parts.append(
+            '<span style="font-weight: 600; color: #444444; font-size: 13px; '
+            'vertical-align: middle;">'
+            f"{html_module.escape(_get_report_text('report_health_score', lang))}:</span> "
+            f'<span style="font-weight: 700; font-size: 22px; vertical-align: middle; '
+            f'margin-inline-end: 14px; color: {_health_score_color(health)};">{health:g}%</span>'
+        )
+
+    times = sorted(_format_time(validation) for validation in runs)
+    span = times[0] if times[0] == times[-1] else f"{times[0]} &ndash; {times[-1]}"
+    parts.append(
+        f'<span dir="ltr" style="font-family: {_MONO_FONT}; font-size: 11px; color: #888888; '
+        f'vertical-align: middle;">{span}</span>'
+    )
+
+    return (
+        f'<div{_dir_attr(lang)} style="padding-top: 4px; padding-bottom: 4px;">'
+        f"{''.join(parts)}</div>"
+    )
+
+
+def _score_bar_html(score: float, color: str, lang: str) -> str:
+    # A dimension's score as a bar in the dimension's color and a percentage
+    return (
+        f'<div{_dir_attr(lang)} style="display: flex; align-items: center; gap: 8px;">'
+        '<div style="background: #EEEEEE; border-radius: 4px; width: 100px; height: 12px; '
+        'overflow: hidden; flex: none;">'
+        f'<div style="background: {color}; width: {min(score, 100):g}%; height: 100%;"></div>'
+        f'</div><span style="{_VALUE_STYLE} color: #444444; font-weight: 600;">{score:g}%</span>'
+        "</div>"
+    )
+
+
+def _score_change_html(change: tuple[int, float, int, float] | None) -> str:
+    # The change in a dimension's score between the last two runs that have the dimension, in
+    # percentage points (with the two scores and their runs in the tooltip)
+    if change is None:
+        return ""
+
+    k_prev, prev, k_last, last = change
+    tooltip = f"{prev:g}% → {last:g}% ({k_prev + 1} → {k_last + 1})"
+
+    size = round(abs(last - prev), 2)
+    if size == 0:
+        symbol, color, text = '<span style="font-size: 13px;">=</span>', "#999999", ""
+    else:
+        arrow = "&#9650;" if last > prev else "&#9660;"
+        symbol = f'<span style="font-size: 9px;">{arrow}</span>'
+        color = SEVERITY_LEVEL_COLORS["green" if last > prev else "critical"]
+        text = f"{size:g}"
+
+    return (
+        f'<span title="{html_module.escape(tooltip)}" style="font-family: {_MONO_FONT}; '
+        f'font-size: 11px; font-weight: 600; color: {color}; white-space: nowrap;">'
+        f"{symbol}{'&nbsp;' + text if text else ''}</span>"
     )

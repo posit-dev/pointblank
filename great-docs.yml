@@ -476,6 +476,8 @@ reference:
         with earlier runs by using `baseline()` as an expected value, or check that it's in the
         normal range of the earlier runs with `anomaly()`. With `trend()` in a step's thresholds,
         a level is also reached when the fraction of failing test units rises above its usual value.
+        The scores of the data quality dimensions can be followed over the runs with
+        `MultiValidate.get_scorecard()`.
       contents:
         - write_results
         - read_results
@@ -494,6 +496,8 @@ reference:
         - MultiValidate.assert_below_threshold
         - MultiValidate.above_threshold
         - MultiValidate.get_health_score
+        - MultiValidate.get_dimension_scores
+        - MultiValidate.get_scorecard
         - name: MultiValidateReport
           members: false
         - MultiValidateReport.as_raw_html
