@@ -714,7 +714,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="comparing-with-the-last-run" class="level1">
 <h1>Comparing with the Last Run</h1>
 <p>Let’s say that an <code>orders</code> table is validated every day. Here are three days of runs, each with a check on the row count:</p>
-<div id="be90e77e" class="cell" data-execution_count="2">
+<div id="402c2626" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -733,7 +733,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>history <span class="op">=</span> pb.MultiValidate(<span class="op">*</span>runs)</span></code></pre></div>
 </div>
 <p>On Thursday, the table has 82 rows. Instead of a fixed count, the row count is compared with that of the last run, with 10% allowed either way:</p>
-<div id="28cee14c" class="cell" data-execution_count="4">
+<div id="37873e66" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>history)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(), tol<span class="op">=</span><span class="fl">0.1</span>)</span>
@@ -912,7 +912,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="summarizing-several-runs" class="level1">
 <h1>Summarizing Several Runs</h1>
 <p>The value of a single run can be unusual itself. With <code>stat=</code>, the baseline summarizes the earlier runs instead: <code>"mean"</code>, <code>"median"</code>, <code>"min"</code>, or <code>"max"</code> (the default is <code>"last"</code>). With <code>window=</code>, only the last few runs that have the measure are used:</p>
-<div id="016944ab" class="cell" data-execution_count="5">
+<div id="3a80f42f" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>history)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(stat<span class="op">=</span><span class="st">"median"</span>, window<span class="op">=</span><span class="dv">3</span>), tol<span class="op">=</span><span class="fl">0.2</span>)</span>
@@ -1145,7 +1145,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="when-theres-no-baseline-yet" class="level1">
 <h1>When There’s No Baseline Yet</h1>
 <p>The first run of a new validation has no earlier runs to compare with, and neither does a step that was just added to a validation. Such a step passes, and a note says that there was no baseline yet. Here, none of the earlier runs had a step for the sum of <code>amount</code>:</p>
-<div id="6f64f457" class="cell" data-execution_count="6">
+<div id="a25cb9be" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>history)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    .col_sum_eq(columns<span class="op">=</span><span class="st">"amount"</span>, value<span class="op">=</span>pb.baseline(), tol<span class="op">=</span><span class="fl">0.2</span>)</span>
@@ -1323,7 +1323,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="the-step-report" class="level1">
 <h1>The Step Report</h1>
 <p>The step report of a step with a baseline shows the values of the earlier runs that the baseline was found from:</p>
-<div id="6133025b" class="cell" data-execution_count="7">
+<div id="c5988e91" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>history)</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(stat<span class="op">=</span><span class="st">"mean"</span>), tol<span class="op">=</span><span class="fl">0.1</span>)</span>
@@ -1439,7 +1439,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="keeping-the-history-in-results-files" class="level1">
 <h1>Keeping the History in Results Files</h1>
 <p>A <a href="../../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object is handy for trying things out, but a validation that runs every day usually runs in a separate job each time. Each job keeps its results with <a href="../../reference/write_results.html#pointblank.write_results" class="gdls-link"><code>write_results()</code></a>, and the next job gives the directory of those results files to <code>history=</code>:</p>
-<div id="f917385d" class="cell" data-execution_count="8">
+<div id="27264131" class="cell" data-execution_count="8">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1449,7 +1449,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    pb.write_results(run, filename<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>run<span class="sc">.</span>label<span class="sc">}</span><span class="ss">_orders"</span>, path<span class="op">=</span>results_dir)</span></code></pre></div>
 </div>
 <p>Thursday’s job reads the history from the directory, and then adds its own results to it for the runs that come after:</p>
-<div id="45af5977" class="cell" data-execution_count="9">
+<div id="dfdac8ff" class="cell" data-execution_count="9">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>results_dir)</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(stat<span class="op">=</span><span class="st">"median"</span>, window<span class="op">=</span><span class="dv">7</span>), tol<span class="op">=</span><span class="fl">0.1</span>)</span>
