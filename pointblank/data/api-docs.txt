@@ -124,14 +124,15 @@ Validate(data: 'IntoDataFrame', reference: 'IntoFrame | None' = None, tbl_name: 
     history
         The earlier runs of the validation, for the steps that compare what they measure with a
         [`baseline()`](`pointblank.baseline`) (e.g., `row_count_match(count=pb.baseline(),
-        tol=0.1)`). This can be a directory of results files written by
-        [`write_results()`](`pointblank.write_results`) (all of its `.json` files are read), a glob
-        pattern (e.g., `"results/*_orders.json"`), a list of paths to results files, or a
-        [`MultiValidate`](`pointblank.MultiValidate`) object. A directory that doesn't exist yet
-        (or a pattern that matches no files) is an empty history, so the first run of a
-        validation can write its results to the directory its history is read from. The history
-        is read at the start of [`interrogate()`](`pointblank.Validate.interrogate`), and only if
-        a step uses a baseline. The runs used are those with the same `tbl_name=` that ended
+        tol=0.1)`) or check it with an [`anomaly()`](`pointblank.anomaly`). This can be a
+        directory of results files written by [`write_results()`](`pointblank.write_results`) (all
+        of its `.json` files are read), a glob pattern (e.g., `"results/*_orders.json"`), a list of
+        paths to results files, or a [`MultiValidate`](`pointblank.MultiValidate`) object. A
+        directory that doesn't exist yet (or a pattern that matches no files) is an empty history,
+        so the first run of a validation can write its results to the directory its history is
+        read from. The history is read at the start of
+        [`interrogate()`](`pointblank.Validate.interrogate`), and only if a step uses a baseline
+        or an anomaly check. The runs used are those with the same `tbl_name=` that ended
         before the interrogation started. The history is only read, never written to; keep the
         results of each run with `write_results()`. Only results files are read (never the
         pickles of `write_file()`, since reading a pickle can run code); for pickles you trust,
@@ -5566,7 +5567,7 @@ col_vals_expr(self, expr: 'Any', pre: 'Callable | None' = None, segments: 'Segme
         by using `col_vals_expr()`. All test units passed, with no failing test units.
         
 
-col_sum_gt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sum_gt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column sum satisfy a greater than comparison?
 
     The `col_sum_gt()` validation method checks whether the sum of a column is greater than a
@@ -5605,8 +5606,10 @@ Does the column sum satisfy a greater than comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the sum of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the sum of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the sum must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -5810,7 +5813,7 @@ Does the column sum satisfy a greater than comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 > 451` (the sum of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sum_lt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sum_lt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column sum satisfy a less than comparison?
 
     The `col_sum_lt()` validation method checks whether the sum of a column is less than a
@@ -5849,8 +5852,10 @@ Does the column sum satisfy a less than comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the sum of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the sum of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the sum must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -6054,7 +6059,7 @@ Does the column sum satisfy a less than comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 < 451` (the sum of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sum_ge(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sum_ge(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column sum satisfy a greater than or equal to comparison?
 
     The `col_sum_ge()` validation method checks whether the sum of a column is at least a
@@ -6093,8 +6098,10 @@ Does the column sum satisfy a greater than or equal to comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the sum of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the sum of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the sum must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -6298,7 +6305,7 @@ Does the column sum satisfy a greater than or equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 >= 451` (the sum of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sum_le(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sum_le(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column sum satisfy a less than or equal to comparison?
 
     The `col_sum_le()` validation method checks whether the sum of a column is at most a
@@ -6337,8 +6344,10 @@ Does the column sum satisfy a less than or equal to comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the sum of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the sum of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the sum must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -6542,7 +6551,7 @@ Does the column sum satisfy a less than or equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 <= 451` (the sum of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sum_eq(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sum_eq(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column sum satisfy an equal to comparison?
 
     The `col_sum_eq()` validation method checks whether the sum of a column equals a
@@ -6581,8 +6590,10 @@ Does the column sum satisfy an equal to comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the sum of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the sum of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the sum must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -6786,7 +6797,7 @@ Does the column sum satisfy an equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 == 451` (the sum of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_gt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_avg_gt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column average satisfy a greater than comparison?
 
     The `col_avg_gt()` validation method checks whether the average of a column is greater than a
@@ -6825,8 +6836,10 @@ Does the column average satisfy a greater than comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the average of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the average of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the average must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -7030,7 +7043,7 @@ Does the column average satisfy a greater than comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 > 112.75` (the average of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_lt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_avg_lt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column average satisfy a less than comparison?
 
     The `col_avg_lt()` validation method checks whether the average of a column is less than a
@@ -7069,8 +7082,10 @@ Does the column average satisfy a less than comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the average of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the average of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the average must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -7274,7 +7289,7 @@ Does the column average satisfy a less than comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 < 112.75` (the average of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_ge(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_avg_ge(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column average satisfy a greater than or equal to comparison?
 
     The `col_avg_ge()` validation method checks whether the average of a column is at least a
@@ -7313,8 +7328,10 @@ Does the column average satisfy a greater than or equal to comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the average of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the average of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the average must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -7518,7 +7535,7 @@ Does the column average satisfy a greater than or equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 >= 112.75` (the average of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_le(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_avg_le(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column average satisfy a less than or equal to comparison?
 
     The `col_avg_le()` validation method checks whether the average of a column is at most a
@@ -7557,8 +7574,10 @@ Does the column average satisfy a less than or equal to comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the average of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the average of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the average must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -7762,7 +7781,7 @@ Does the column average satisfy a less than or equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 <= 112.75` (the average of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_eq(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_avg_eq(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column average satisfy an equal to comparison?
 
     The `col_avg_eq()` validation method checks whether the average of a column equals a
@@ -7801,8 +7820,10 @@ Does the column average satisfy an equal to comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the average of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the average of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the average must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -8006,7 +8027,7 @@ Does the column average satisfy an equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 == 112.75` (the average of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_gt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sd_gt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column standard deviation satisfy a greater than comparison?
 
     The `col_sd_gt()` validation method checks whether the standard deviation of a column is greater than a
@@ -8045,8 +8066,10 @@ Does the column standard deviation satisfy a greater than comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the standard deviation of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the standard deviation of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the standard deviation must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -8250,7 +8273,7 @@ Does the column standard deviation satisfy a greater than comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `25.0684 > 26.1454` (the standard deviation of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_lt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sd_lt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column standard deviation satisfy a less than comparison?
 
     The `col_sd_lt()` validation method checks whether the standard deviation of a column is less than a
@@ -8289,8 +8312,10 @@ Does the column standard deviation satisfy a less than comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the standard deviation of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the standard deviation of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the standard deviation must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -8494,7 +8519,7 @@ Does the column standard deviation satisfy a less than comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `25.0684 < 26.1454` (the standard deviation of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_ge(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sd_ge(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column standard deviation satisfy a greater than or equal to comparison?
 
     The `col_sd_ge()` validation method checks whether the standard deviation of a column is at least a
@@ -8533,8 +8558,10 @@ Does the column standard deviation satisfy a greater than or equal to comparison
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the standard deviation of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the standard deviation of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the standard deviation must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -8738,7 +8765,7 @@ Does the column standard deviation satisfy a greater than or equal to comparison
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `25.0684 >= 26.1454` (the standard deviation of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_le(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sd_le(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column standard deviation satisfy a less than or equal to comparison?
 
     The `col_sd_le()` validation method checks whether the standard deviation of a column is at most a
@@ -8777,8 +8804,10 @@ Does the column standard deviation satisfy a less than or equal to comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the standard deviation of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the standard deviation of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the standard deviation must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -8982,7 +9011,7 @@ Does the column standard deviation satisfy a less than or equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `25.0684 <= 26.1454` (the standard deviation of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_eq(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sd_eq(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column standard deviation satisfy an equal to comparison?
 
     The `col_sd_eq()` validation method checks whether the standard deviation of a column equals a
@@ -9021,8 +9050,10 @@ Does the column standard deviation satisfy an equal to comparison?
         a column in the reference data (set with `Validate(reference=)`), in which case the target
         is the standard deviation of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
         which case the target is the standard deviation of the column in earlier runs of the validation
-        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the standard deviation must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -9787,7 +9818,7 @@ col_exists(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSel
         failing validation step (the check for column `c`, which doesn't exist).
         
 
-col_pct_null(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', p: 'float | Baseline', tol: 'Tolerance' = 0, thresholds: 'int | float | None | bool | tuple | dict | Thresholds' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_pct_null(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', p: 'float | Baseline | Anomaly', tol: 'Tolerance' = 0, thresholds: 'int | float | None | bool | tuple | dict | Thresholds' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Validate whether a column has a specific percentage of Null values.
 
@@ -9809,7 +9840,9 @@ col_pct_null(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnS
             The expected percentage of Null values in the column, expressed as a decimal between
             `0.0` and `1.0`. For example, `p=0.5` means 50% of values should be Null. It can also
             be a [`baseline()`](`pointblank.baseline`), which takes the percentage of Null values
-            in earlier runs of the validation (given with `Validate(history=)`).
+            in earlier runs of the validation (given with `Validate(history=)`), or an
+            [`anomaly()`](`pointblank.anomaly`), which checks that the percentage is in the normal
+            range of those runs (with no `tol=`).
         tol
             The tolerance allowed when comparing the actual percentage of Null values to the
             expected percentage `p=`. The validation passes if the actual percentage falls within
@@ -10574,7 +10607,7 @@ col_schema_match(self, schema: 'Schema', complete: 'bool' = True, in_order: 'boo
         since the table columns and their types match the schema.
         
 
-row_count_match(self, count: 'int | Baseline | Any', tol: 'Tolerance' = 0, inverse: 'bool' = False, pre: 'Callable | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+row_count_match(self, count: 'int | Baseline | Anomaly | Any', tol: 'Tolerance' = 0, inverse: 'bool' = False, pre: 'Callable | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Validate whether the row count of the table matches a specified count.
 
@@ -10594,7 +10627,9 @@ row_count_match(self, count: 'int | Baseline | Any', tol: 'Tolerance' = 0, inver
             count of that object will be used as the expected count. It can also be a
             [`baseline()`](`pointblank.baseline`), which takes the row count of earlier runs of
             the validation (given with `Validate(history=)`), e.g., `count=pb.baseline()` with
-            `tol=0.1` for a row count within 10% of the last run's.
+            `tol=0.1` for a row count within 10% of the last run's, or an
+            [`anomaly()`](`pointblank.anomaly`), which checks that the row count is in the normal
+            range of those runs (with no `tol=`).
         tol
             The tolerance allowable for the row count match. This can be specified as a single
             numeric value (integer or float) or as a tuple of two integers representing the lower
@@ -10761,7 +10796,7 @@ row_count_match(self, count: 'int | Baseline | Any', tol: 'Tolerance' = 0, inver
         directly and use its row count as the expected value.
         
 
-col_count_match(self, count: 'int | Baseline | Any', inverse: 'bool' = False, pre: 'Callable | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_count_match(self, count: 'int | Baseline | Anomaly | Any', inverse: 'bool' = False, pre: 'Callable | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Validate whether the column count of the table matches a specified count.
 
@@ -10780,7 +10815,9 @@ col_count_match(self, count: 'int | Baseline | Any', inverse: 'bool' = False, pr
             DataFrame object, or an Ibis backend table. If a DataFrame/table is provided, the column
             count of that object will be used as the expected count. It can also be a
             [`baseline()`](`pointblank.baseline`), which takes the column count of earlier runs of
-            the validation (given with `Validate(history=)`).
+            the validation (given with `Validate(history=)`), or an
+            [`anomaly()`](`pointblank.anomaly`), which checks that the column count is in the
+            normal range of those runs.
         inverse
             Should the validation step be inverted? If `True`, then the expectation is that the
             column count of the target table should not match the specified `count=` value.
@@ -17427,7 +17464,9 @@ each validation it runs, and `pb report` reports on a directory of results files
 an error with `--fail-on`. A new run can be compared with earlier ones: give `Validate(history=)` a
 directory of results files (or a `MultiValidate` object) and use `baseline()` as the expected value
 of `row_count_match()`, `col_count_match()`, `col_pct_null()`, or an aggregate method (e.g.,
-`row_count_match(count=pb.baseline(), tol=0.1)`, or `pb.baseline(stat="median", window=7)`).
+`row_count_match(count=pb.baseline(), tol=0.1)`, or `pb.baseline(stat="median", window=7)`), or
+use `anomaly()` to check that the measure is in the normal range of the earlier runs (e.g.,
+`row_count_match(count=pb.anomaly())`, with a MAD, IQR, or z-score range).
 
 write_results(validation: 'Validate', filename: 'str', path: 'str | Path | None' = None, metadata: 'dict[str, Any] | None' = None, run_id: 'str | None' = None) -> 'None'
 
@@ -17496,13 +17535,18 @@ write_results(validation: 'Validate', filename: 'str', path: 'str | Path | None'
       `baseline`: an object with the baseline's `value` (or `null` when there were too few earlier
       runs for one), its `stat`, `window`, and `min_runs`, the number of earlier runs found
       (`n_found`), and the `runs` it was found from (each with its `run_id`, `time_end`, and
-      `measure`); for other steps it's `null`
+      `measure`); for a step that checks its measure with an [`anomaly()`](`pointblank.anomaly`),
+      the same object has the normal range's `lower` and `upper` bounds (with its center as the
+      `value`) and the `method` and `k` of the check in place of the `stat`; for other steps it's
+      `null`
 
     Values that JSON has no type for are written as an object with a `"$type"` field, which names
     the type of the value. These are kept as data:
 
     - `{"$type": "col", "name": ...}` for `col()` and `{"$type": "ref", "column": ...}` for `ref()`
-    - `{"$type": "baseline", "stat": ..., "window": ..., "min_runs": ...}` for `baseline()`
+    - `{"$type": "baseline", "stat": ..., "window": ..., "min_runs": ...}` for `baseline()` and
+      `{"$type": "anomaly", "window": ..., "method": ..., "k": ..., "min_runs": ...}` for
+      `anomaly()`
     - `{"$type": "tuple", "items": [...]}`, `{"$type": "set", "items": [...]}`, and
       `{"$type": "dict", "items": [[key, value], ...]}` for a dictionary with keys that aren't
       strings
@@ -17783,6 +17827,123 @@ baseline(stat: "Literal['last', 'mean', 'median', 'min', 'max']" = 'last', windo
     ref : Compare with a column of reference data instead.
     
 
+anomaly(window: 'int | None' = 30, method: "Literal['mad', 'iqr', 'zscore']" = 'mad', k: 'float | None' = None, min_runs: 'int' = 5) -> 'Anomaly'
+
+    Check that a measure of the table is in the normal range of its values in earlier runs.
+
+    A step that measures something about the table (its row count, its column count, the fraction
+    of Null values in a column, or the sum, average, or standard deviation of a column) usually
+    compares the measure with a fixed value. With `anomaly()` in place of that value, the step
+    checks that the measure isn't unusual for the earlier runs of the validation instead: the
+    range of normal values is found from the measure's values in the last `window=` runs, and the
+    step fails if the measure is outside of it. So `row_count_match(count=pb.anomaly())` flags a
+    day whose row count is far from those of the last 30 runs, without saying in advance what a
+    normal row count is.
+
+    The earlier runs are given to the validation with `Validate(history=)`, as with
+    [`baseline()`](`pointblank.baseline`). Where `baseline()` gives a single value that's then
+    compared with a tolerance, `anomaly()` gives a range that's found from the spread of the
+    earlier values, so it takes no `tol=`. It can be used in these places:
+
+    - `count=` of [`row_count_match()`](`pointblank.Validate.row_count_match`) and
+      [`col_count_match()`](`pointblank.Validate.col_count_match`)
+    - `p=` of [`col_pct_null()`](`pointblank.Validate.col_pct_null`)
+    - `value=` of the aggregate methods that check for equality:
+      [`col_sum_eq()`](`pointblank.Validate.col_sum_eq`),
+      [`col_avg_eq()`](`pointblank.Validate.col_avg_eq`), and
+      [`col_sd_eq()`](`pointblank.Validate.col_sd_eq`)
+
+    Parameters
+    ----------
+    window
+        The number of earlier runs to find the normal range from: the last `window=` runs that
+        have the measure. The default is `30`, and `None` uses all of them.
+    method
+        How the normal range is found from the earlier values (see *The Normal Range* below):
+        `"mad"` (the default) is the median plus or minus `k=` scaled median absolute deviations,
+        `"iqr"` is the quartiles widened by `k=` interquartile ranges, and `"zscore"` is the mean
+        plus or minus `k=` standard deviations.
+    k
+        How wide the normal range is, in units of the method's spread. The default, `None`, is `3`
+        for `"mad"` and `"zscore"` and `1.5` for `"iqr"` (the usual choices for each). A larger
+        `k=` flags fewer values.
+    min_runs
+        The number of earlier runs needed for a normal range. With fewer runs than this (as in the
+        first days of a new validation), the step passes and the report has a note saying so. The
+        default is `5`, since a spread can't be found from only one or two values.
+
+    Returns
+    -------
+    Anomaly
+        A marker for the expected range, which is resolved when the validation is interrogated.
+
+    The Normal Range
+    ----------------
+    The three methods are simple estimators, so that it's always possible to say why a value was
+    flagged:
+
+    - `"mad"`: the median of the earlier values, plus or minus `k=` times their median absolute
+      deviation (MAD, the median of the distances from the median), scaled by 1.4826 so that it
+      estimates the standard deviation of normally distributed values. The median and the MAD
+      aren't moved much by a few unusual values among the earlier runs, so this is a good default.
+    - `"iqr"`: from the first quartile minus `k=` interquartile ranges (IQR, the third quartile
+      minus the first) to the third quartile plus `k=` IQRs. These are the fences of a box plot,
+      and they are robust to unusual values as well.
+    - `"zscore"`: the mean of the earlier values, plus or minus `k=` standard deviations. The mean
+      and the standard deviation are moved by unusual values, so an earlier drop widens the range.
+
+    The range is limited to the values the measure can take: counts and standard deviations aren't
+    below 0, a fraction of Null values is between 0 and 1, and a range of counts is narrowed to
+    whole numbers. When most of the earlier values are the same, the spread is 0 with `"mad"` and
+    `"iqr"`, and the range is that value.
+
+    Examples
+    --------
+    Let's say that an `orders` table is validated every day. Here are ten days of runs, each
+    recording the table's row count:
+
+    ```python
+    import pointblank as pb
+    import polars as pl
+
+
+    def orders_on(n_rows):
+        return pl.DataFrame({"amount": [20.0] * n_rows})
+
+
+    runs = [
+        pb.Validate(data=orders_on(n), tbl_name="orders").row_count_match(count=100).interrogate()
+        for n in [98, 104, 101, 99, 103, 100, 97, 102, 105, 100]
+    ]
+
+    history = pb.MultiValidate(*runs)
+    ```
+
+    Today's table has 82 rows. The step checks that the row count is in the normal range of the
+    earlier runs:
+
+    ```python
+    validation = (
+        pb.Validate(data=orders_on(82), tbl_name="orders", history=history)
+        .row_count_match(count=pb.anomaly())
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    The VALUES column shows the normal range, found from the median and the MAD of the ten earlier
+    row counts, and 82 rows is well below it, so the step fails. The note below the table says how
+    the range was found. With `method="iqr"` or `method="zscore"`, and with a different `k=`, the
+    range is found in another way or made wider or narrower.
+
+    See Also
+    --------
+    baseline : Compare with a single value from earlier runs, with a tolerance.
+    Validate : The `history=` argument, which gives the earlier runs.
+    write_results : Keep the results of a run for later runs to compare with.
+    
+
 MultiValidate(*validations: 'Validate | PipelineResult', order: "Literal['time', 'given']" = 'time')
 
     Collect many interrogated validations and report on them together.
@@ -18048,7 +18209,7 @@ filter(self, tbl_name: 'str | list[str] | None' = None, label: 'str | list[str] 
         `multi.filter(metadata={"env": "prod"}).all_passed()` checks the production runs only.
         
 
-get_tabular_report(self, mode: "Literal['long', 'wide', 'summary']" = 'long', title: 'str | None' = ':default:', lang: 'str | None' = None, locale: 'str | None' = None, expand: "Literal['failing', 'above_threshold', 'all', 'none']" = 'failing', incl_header: 'bool | None' = None, incl_footer: 'bool | None' = None, incl_footer_timings: 'bool | None' = None, incl_footer_notes: 'bool | None' = None, incl_dimensions: 'bool | None' = None, max_runs: 'int | None' = 20, by: "Literal['tbl_name'] | None" = None) -> 'MultiValidateReport | GT'
+get_tabular_report(self, mode: "Literal['long', 'wide', 'summary']" = 'long', title: 'str | None' = ':default:', lang: 'str | None' = None, locale: 'str | None' = None, expand: "Literal['failing', 'above_threshold', 'all', 'none']" = 'failing', incl_header: 'bool | None' = None, incl_footer: 'bool | None' = None, incl_footer_timings: 'bool | None' = None, incl_footer_notes: 'bool | None' = None, incl_dimensions: 'bool | None' = None, max_runs: 'int | None' = 20, by: "Literal['tbl_name'] | None" = None, values: "Literal['fraction', 'measure']" = 'fraction') -> 'MultiValidateReport | GT'
 
         Get a report on all runs: each run's report on one page, a table of steps by runs, or a
         table of runs.
@@ -18119,6 +18280,26 @@ get_tabular_report(self, mode: "Literal['long', 'wide', 'summary']" = 'long', ti
         With many runs, only the most recent ones get a column (`max_runs=`, 20 by default), and
         a note below the table says how many were left out. The trend still covers all runs.
 
+        ## The measures over time
+
+        With `values="measure"`, the wide report shows what each step measured in each run,
+        rather than its fraction of passing test units. Only the steps that measure a value of the
+        table have rows: those of [`row_count_match()`](`pointblank.Validate.row_count_match`),
+        [`col_count_match()`](`pointblank.Validate.col_count_match`),
+        [`col_pct_null()`](`pointblank.Validate.col_pct_null`), and the aggregate methods (like
+        [`col_sum_eq()`](`pointblank.Validate.col_sum_eq`)). Each cell has the row count, the
+        column count, the percentage of Null values, or the sum, mean, or standard deviation of
+        the column, on the step's status color as before. The tooltip of a cell gives the measure
+        in full and what it was checked against, for a step with a baseline or an anomaly check
+        (see `Validate(history=)`).
+
+        The trend is a chart of the measure, scaled to its values (rather than from 0 to 1). For a
+        step with [`anomaly()`](`pointblank.anomaly`), the normal range of each run is a shaded
+        band, so the runs that fell outside of it stand out; for a step with
+        [`baseline()`](`pointblank.baseline`), the baseline of each run is a dashed line. The
+        change column has the change in the measure between its last two results (in gray, since
+        a measure going up or down isn't good or bad in itself).
+
         ## The summary report
 
         The summary report has a row for each run, with the values of the summary line of the
@@ -18177,6 +18358,10 @@ get_tabular_report(self, mode: "Literal['long', 'wide', 'summary']" = 'long', ti
         by
             For the summary report, `None` (the default) for a row for each run, or `"tbl_name"`
             for a row for each table, with the values of its latest run.
+        values
+            For the wide report, what the cells show: `"fraction"` (the default) for the fraction
+            of passing test units, or `"measure"` for the value the step measured (e.g., the row
+            count), for the steps that measure one (see *The measures over time*, above).
 
         Returns
         -------
@@ -18190,8 +18375,8 @@ get_tabular_report(self, mode: "Literal['long', 'wide', 'summary']" = 'long', ti
         Raises
         ------
         ValueError
-            If there are no runs, or if `mode=`, `expand=`, `lang=`, `max_runs=`, or `by=` isn't
-            valid.
+            If there are no runs, if `mode=`, `expand=`, `lang=`, `max_runs=`, `by=`, or `values=`
+            isn't valid, or if `values="measure"` is used with a report other than the wide one.
 
         Examples
         --------
@@ -18296,6 +18481,20 @@ get_dataframe(self, shape: "Literal['long', 'wide', 'summary']" = 'long', tbl_ty
         The other columns are those of `get_dataframe_report()`, from `active` and `step_number`
         to `segmented`. This table is the place to start for a dashboard, a log of results, or an
         analysis of how the results change between runs.
+
+        The last four columns are for the steps that measure a value of the table, like the row
+        count of [`row_count_match()`](`pointblank.Validate.row_count_match`), the fraction of
+        Null values of [`col_pct_null()`](`pointblank.Validate.col_pct_null`), or the sum of
+        [`col_sum_eq()`](`pointblank.Validate.col_sum_eq`):
+
+        - `measure`: the value that the step measured in the run
+        - `baseline`: the value of the step's [`baseline()`](`pointblank.baseline`), or the center
+          of the normal range of its [`anomaly()`](`pointblank.anomaly`)
+        - `baseline_lower` and `baseline_upper`: the ends of the normal range of an `anomaly()`
+
+        They're `None` for the other steps, and `baseline` is `None` for a step that was checked
+        against a fixed value (or that had no baseline yet). With these columns, the measures of a
+        step can be followed over the runs, as in the wide report with `values="measure"`.
 
         The step key is the same for steps that check the same thing in different runs, even if
         they have different step numbers (because steps were added or removed between the runs),
