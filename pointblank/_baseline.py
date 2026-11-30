@@ -7,33 +7,73 @@ from __future__ import annotations
 import copy
 import datetime
 import glob
+import math
+import numbers
 import statistics
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
 from pointblank._agg import is_valid_agg
 
 if TYPE_CHECKING:
     from pointblank.validate import Validate, _ValidationInfo
 
-__all__ = ["Baseline", "baseline"]
+__all__ = ["Anomaly", "Baseline", "anomaly", "baseline"]
 
 # The statistics a baseline can take of the earlier values of a measure
 _STATS = ("last", "mean", "median", "min", "max")
+
+# The ways an anomaly check can find the normal range of a measure, and their default `k=`
+_METHODS = ("mad", "iqr", "zscore")
+_DEFAULT_K = {"mad": 3, "iqr": 1.5, "zscore": 3}
+
+# The scale that makes the median absolute deviation of normally distributed values an estimate of
+# their standard deviation
+_MAD_SCALE = 1.4826
 
 # The methods whose expected value can be a baseline, and the argument that takes it
 _BASELINE_ARGS = {"row_count_match": "count", "col_count_match": "count", "col_pct_null": "p"}
 
 
+def _check_positive_int(name: str, value: Any, optional: bool = False) -> None:
+    if value is None and optional:
+        return
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError(f"`{name}=` must be a positive integer, not {value!r}.")
+
+
+class _HistoryMarker:
+    """
+    The base of the markers for an expected value that's found in the history of the validation:
+    `Baseline` (a value) and `Anomaly` (a range).
+    """
+
+    __slots__ = ()
+
+    # The name of the function that makes the marker (as in `pb.baseline()`)
+    _name: ClassVar[str]
+
+    def _args(self, quote: str) -> str:  # pragma: no cover
+        raise NotImplementedError
+
+    def __repr__(self) -> str:
+        return f"{self._name}({self._args(quote=chr(39))})"
+
+    def _to_code(self) -> str:
+        return f"pb.{self._name}({self._args(quote=chr(34))})"
+
+
 @dataclass(frozen=True, repr=False)
-class Baseline:
+class Baseline(_HistoryMarker):
     """
     A marker for an expected value that's found in the history of the validation.
 
     This is made by [`baseline()`](`pointblank.baseline`) and resolved to a number when the
     validation is interrogated (see `Validate(history=)`).
     """
+
+    _name: ClassVar[str] = "baseline"
 
     stat: Literal["last", "mean", "median", "min", "max"] = "last"
     window: int | None = None
@@ -44,12 +84,8 @@ class Baseline:
             raise ValueError(
                 f"`stat=` must be one of {', '.join(repr(s) for s in _STATS)}, not {self.stat!r}."
             )
-        for name in ("window", "min_runs"):
-            value = getattr(self, name)
-            if value is None and name == "window":
-                continue
-            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-                raise ValueError(f"`{name}=` must be a positive integer, not {value!r}.")
+        _check_positive_int("window", self.window, optional=True)
+        _check_positive_int("min_runs", self.min_runs)
         if self.window is not None and self.min_runs > self.window:
             raise ValueError(
                 f"`min_runs=` ({self.min_runs}) can't be more than `window=` ({self.window}), "
@@ -67,11 +103,67 @@ class Baseline:
             args.append(f"min_runs={self.min_runs}")
         return ", ".join(args)
 
-    def __repr__(self) -> str:
-        return f"baseline({self._args(quote=chr(39))})"
 
-    def _to_code(self) -> str:
-        return f"pb.baseline({self._args(quote=chr(34))})"
+@dataclass(frozen=True, repr=False)
+class Anomaly(_HistoryMarker):
+    """
+    A marker for a range of expected values (the normal range of a measure) that's found in the
+    history of the validation.
+
+    This is made by [`anomaly()`](`pointblank.anomaly`) and resolved to a range when the validation
+    is interrogated (see `Validate(history=)`).
+    """
+
+    _name: ClassVar[str] = "anomaly"
+
+    window: int | None = 30
+    method: Literal["mad", "iqr", "zscore"] = "mad"
+    k: float | None = None
+    min_runs: int = 5
+
+    def __post_init__(self) -> None:
+        if self.method not in _METHODS:
+            raise ValueError(
+                f"`method=` must be one of {', '.join(repr(m) for m in _METHODS)}, not "
+                f"{self.method!r}."
+            )
+        _check_positive_int("window", self.window, optional=True)
+        _check_positive_int("min_runs", self.min_runs)
+        if self.k is not None:
+            if (
+                isinstance(self.k, bool)
+                or not isinstance(self.k, numbers.Real)
+                or not math.isfinite(self.k)
+                or self.k <= 0
+            ):
+                raise ValueError(f"`k=` must be a positive number, not {self.k!r}.")
+            # Keep `k=` as a plain number (e.g., not a NumPy float), so that it renders as code
+            object.__setattr__(
+                self, "k", int(self.k) if isinstance(self.k, numbers.Integral) else float(self.k)
+            )
+        if self.window is not None and self.min_runs > self.window:
+            raise ValueError(
+                f"`min_runs=` ({self.min_runs}) can't be more than `window=` ({self.window}), "
+                "since only the last `window=` runs are used."
+            )
+
+    @property
+    def _k(self) -> int | float:
+        # The `k=` value used (the method's default if it wasn't given)
+        return _DEFAULT_K[self.method] if self.k is None else self.k
+
+    def _args(self, quote: str) -> str:
+        # The arguments that differ from the defaults, as code
+        args = []
+        if self.window != 30:
+            args.append(f"window={self.window}")
+        if self.method != "mad":
+            args.append(f"method={quote}{self.method}{quote}")
+        if self.k is not None:
+            args.append(f"k={self.k!r}")
+        if self.min_runs != 5:
+            args.append(f"min_runs={self.min_runs}")
+        return ", ".join(args)
 
 
 def baseline(
@@ -215,6 +307,137 @@ def baseline(
     return Baseline(stat=stat, window=window, min_runs=min_runs)
 
 
+def anomaly(
+    window: int | None = 30,
+    method: Literal["mad", "iqr", "zscore"] = "mad",
+    k: float | None = None,
+    min_runs: int = 5,
+) -> Anomaly:
+    """
+    Check that a measure of the table is in the normal range of its values in earlier runs.
+
+    A step that measures something about the table (its row count, its column count, the fraction
+    of Null values in a column, or the sum, average, or standard deviation of a column) usually
+    compares the measure with a fixed value. With `anomaly()` in place of that value, the step
+    checks that the measure isn't unusual for the earlier runs of the validation instead: the
+    range of normal values is found from the measure's values in the last `window=` runs, and the
+    step fails if the measure is outside of it. So `row_count_match(count=pb.anomaly())` flags a
+    day whose row count is far from those of the last 30 runs, without saying in advance what a
+    normal row count is.
+
+    The earlier runs are given to the validation with `Validate(history=)`, as with
+    [`baseline()`](`pointblank.baseline`). Where `baseline()` gives a single value that's then
+    compared with a tolerance, `anomaly()` gives a range that's found from the spread of the
+    earlier values, so it takes no `tol=`. It can be used in these places:
+
+    - `count=` of [`row_count_match()`](`pointblank.Validate.row_count_match`) and
+      [`col_count_match()`](`pointblank.Validate.col_count_match`)
+    - `p=` of [`col_pct_null()`](`pointblank.Validate.col_pct_null`)
+    - `value=` of the aggregate methods that check for equality:
+      [`col_sum_eq()`](`pointblank.Validate.col_sum_eq`),
+      [`col_avg_eq()`](`pointblank.Validate.col_avg_eq`), and
+      [`col_sd_eq()`](`pointblank.Validate.col_sd_eq`)
+
+    Parameters
+    ----------
+    window
+        The number of earlier runs to find the normal range from: the last `window=` runs that
+        have the measure. The default is `30`, and `None` uses all of them.
+    method
+        How the normal range is found from the earlier values (see *The Normal Range* below):
+        `"mad"` (the default) is the median plus or minus `k=` scaled median absolute deviations,
+        `"iqr"` is the quartiles widened by `k=` interquartile ranges, and `"zscore"` is the mean
+        plus or minus `k=` standard deviations.
+    k
+        How wide the normal range is, in units of the method's spread. The default, `None`, is `3`
+        for `"mad"` and `"zscore"` and `1.5` for `"iqr"` (the usual choices for each). A larger
+        `k=` flags fewer values.
+    min_runs
+        The number of earlier runs needed for a normal range. With fewer runs than this (as in the
+        first days of a new validation), the step passes and the report has a note saying so. The
+        default is `5`, since a spread can't be found from only one or two values.
+
+    Returns
+    -------
+    Anomaly
+        A marker for the expected range, which is resolved when the validation is interrogated.
+
+    The Normal Range
+    ----------------
+    The three methods are simple estimators, so that it's always possible to say why a value was
+    flagged:
+
+    - `"mad"`: the median of the earlier values, plus or minus `k=` times their median absolute
+      deviation (MAD, the median of the distances from the median), scaled by 1.4826 so that it
+      estimates the standard deviation of normally distributed values. The median and the MAD
+      aren't moved much by a few unusual values among the earlier runs, so this is a good default.
+    - `"iqr"`: from the first quartile minus `k=` interquartile ranges (IQR, the third quartile
+      minus the first) to the third quartile plus `k=` IQRs. These are the fences of a box plot,
+      and they are robust to unusual values as well.
+    - `"zscore"`: the mean of the earlier values, plus or minus `k=` standard deviations. The mean
+      and the standard deviation are moved by unusual values, so an earlier drop widens the range.
+
+    The range is limited to the values the measure can take: counts and standard deviations aren't
+    below 0, a fraction of Null values is between 0 and 1, and a range of counts is narrowed to
+    whole numbers. When most of the earlier values are the same, the spread is 0 with `"mad"` and
+    `"iqr"`, and the range is that value.
+
+    Examples
+    --------
+    ```{python}
+    #| echo: false
+    #| output: false
+    import pointblank as pb
+    pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+    ```
+
+    Let's say that an `orders` table is validated every day. Here are ten days of runs, each
+    recording the table's row count:
+
+    ```{python}
+    import pointblank as pb
+    import polars as pl
+
+
+    def orders_on(n_rows):
+        return pl.DataFrame({"amount": [20.0] * n_rows})
+
+
+    runs = [
+        pb.Validate(data=orders_on(n), tbl_name="orders").row_count_match(count=100).interrogate()
+        for n in [98, 104, 101, 99, 103, 100, 97, 102, 105, 100]
+    ]
+
+    history = pb.MultiValidate(*runs)
+    ```
+
+    Today's table has 82 rows. The step checks that the row count is in the normal range of the
+    earlier runs:
+
+    ```{python}
+    validation = (
+        pb.Validate(data=orders_on(82), tbl_name="orders", history=history)
+        .row_count_match(count=pb.anomaly())
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    The VALUES column shows the normal range, found from the median and the MAD of the ten earlier
+    row counts, and 82 rows is well below it, so the step fails. The note below the table says how
+    the range was found. With `method="iqr"` or `method="zscore"`, and with a different `k=`, the
+    range is found in another way or made wider or narrower.
+
+    See Also
+    --------
+    baseline : Compare with a single value from earlier runs, with a tolerance.
+    Validate : The `history=` argument, which gives the earlier runs.
+    write_results : Keep the results of a run for later runs to compare with.
+    """
+    return Anomaly(window=window, method=method, k=k, min_runs=min_runs)
+
+
 def _baseline_arg(assertion_type: str | None) -> str | None:
     """Get the argument that can take a baseline in a step of a method (or `None`)."""
     if assertion_type is None:
@@ -226,14 +449,42 @@ def _baseline_arg(assertion_type: str | None) -> str | None:
     return None
 
 
-def _baseline_marker(step: _ValidationInfo) -> Baseline | None:
-    """Get the baseline marker of a step (a `_ValidationInfo` object), or `None`."""
-    arg = _baseline_arg(step.assertion_type)
-    values = step.values
+def _baseline_marker(step: _ValidationInfo) -> Baseline | Anomaly | None:
+    """
+    Get the `baseline()` or `anomaly()` marker of a step (a `_ValidationInfo` object), or `None`.
+    """
+    return _values_marker(step.assertion_type, step.values)
+
+
+def _values_marker(assertion_type: str | None, values: Any) -> Baseline | Anomaly | None:
+    """Get the `baseline()` or `anomaly()` marker in the `values` of a step, or `None`."""
+    arg = _baseline_arg(assertion_type)
     if arg is None or not isinstance(values, dict):
         return None
     marker = values.get(arg)
-    return marker if isinstance(marker, Baseline) else None
+    return marker if isinstance(marker, (Baseline, Anomaly)) else None
+
+
+def _check_anomaly_step(method_name: str, tol: Any = 0, inverse: bool = False) -> None:
+    """
+    Check the arguments of a step whose expected value is an `anomaly()`: the range takes no
+    tolerance, and it's only for checks of equality (a range has no single value to be greater or
+    less than).
+    """
+    if is_valid_agg(method_name) and not method_name.endswith("_eq"):
+        raise ValueError(
+            f"`anomaly()` can't be the `value=` of {method_name}(), since a normal range has no "
+            "single value to compare with. Use it with the `_eq` method (e.g., "
+            f"{method_name.rsplit('_', 1)[0]}_eq()), or use `baseline()` for a comparison with "
+            "a value from earlier runs."
+        )
+    if tol is not None and tol != 0 and tol != (0, 0):
+        raise ValueError(
+            f"`tol=` can't be used with `anomaly()` in {method_name}(), since the width of the "
+            "normal range is set by `anomaly(k=)`."
+        )
+    if inverse:
+        raise ValueError(f"`inverse=True` can't be used with `anomaly()` in {method_name}().")
 
 
 def _check_history(history: Any) -> None:
@@ -358,11 +609,57 @@ def _baseline_stat(stat: str, values: list[int | float]) -> int | float:
     return max(values)
 
 
+def _anomaly_range(
+    method: str, k: int | float, values: list[int | float]
+) -> tuple[float, float, float]:
+    """
+    Get the center and the bounds of the normal range of a measure from its earlier values, by one
+    of the methods of `anomaly()`.
+    """
+    if method == "mad":
+        center = statistics.median(values)
+        mad = statistics.median([abs(value - center) for value in values])
+        spread = k * _MAD_SCALE * mad
+        return center, center - spread, center + spread
+    if method == "iqr":
+        center = statistics.median(values)
+        if len(values) > 1:
+            q1, _, q3 = statistics.quantiles(values, n=4, method="inclusive")
+        else:
+            q1 = q3 = values[0]
+        iqr = q3 - q1
+        return center, q1 - k * iqr, q3 + k * iqr
+    center = statistics.mean(values)
+    sd = statistics.stdev(values) if len(values) > 1 else 0
+    return center, center - k * sd, center + k * sd
+
+
+def _measure_range(
+    assertion_type: str, center: float, lower: float, upper: float
+) -> tuple[float, float]:
+    """
+    Limit the normal range of a measure to the values the measure can take: counts and standard
+    deviations aren't negative, a fraction of nulls is at most 1, and counts are whole numbers.
+    """
+    if assertion_type in ("row_count_match", "col_count_match", "col_pct_null") or (
+        is_valid_agg(assertion_type) and assertion_type.startswith("col_sd_")
+    ):
+        lower = max(lower, 0)
+    if assertion_type == "col_pct_null":
+        upper = min(upper, 1)
+    if assertion_type in ("row_count_match", "col_count_match"):
+        # Only whole counts are in the range (if none is, the count nearest the center is)
+        lower, upper = math.ceil(lower - 1e-9), math.floor(upper + 1e-9)
+        if lower > upper:
+            lower = upper = int(round(center))
+    return lower, upper
+
+
 def _resolve_baselines(validation: Validate) -> None:
     """
-    Find the baseline of every step of an interrogation that uses one, from the validation's
-    `history=` (read here, and only if a step uses a baseline), and set it as the step's
-    `baseline`. The steps must already have their measure keys.
+    Find the baseline (or the normal range) of every step of an interrogation that uses one, from
+    the validation's `history=` (read here, and only if a step uses a baseline), and set it as the
+    step's `baseline`. The steps must already have their measure keys.
     """
     steps = [
         (step, marker)
@@ -372,15 +669,16 @@ def _resolve_baselines(validation: Validate) -> None:
     if not steps:
         return
 
+    name = f"`{steps[0][1]._name}()`"
     if validation.tbl_name is None:
         raise ValueError(
-            "A step that uses `baseline()` needs the validation to have a `tbl_name=`, since the "
+            f"A step that uses {name} needs the validation to have a `tbl_name=`, since the "
             "earlier runs of the table are found by its name."
         )
     history = getattr(validation, "history", None)
     if history is None:
         raise ValueError(
-            "A step that uses `baseline()` needs the earlier runs of the validation, given with "
+            f"A step that uses {name} needs the earlier runs of the validation, given with "
             "`Validate(history=)` (a directory of results files written by `write_results()`, "
             "or a `MultiValidate` object)."
         )
@@ -397,14 +695,35 @@ def _resolve_baselines(validation: Validate) -> None:
         if step.measure_key is None:
             i = validation.validation_info.index(step) + 1
             raise ValueError(
-                f"The `baseline()` of step {i} can't be resolved, since what the step measures "
-                "can't be identified across runs (its `pre=` or `columns=` value can't be "
-                "described in full)."
+                f"The `{marker._name}()` of step {i} can't be resolved, since what the step "
+                "measures can't be identified across runs (its `pre=` or `columns=` value can't "
+                "be described in full)."
             )
         entries = measures.get(step.measure_key, [])
         if marker.window is not None:
             entries = entries[-marker.window :]
         found = len(entries)
+
+        if isinstance(marker, Anomaly):
+            center = lower = upper = None
+            if entries and found >= marker.min_runs:
+                values = [entry["measure"] for entry in entries]
+                center, lower, upper = _anomaly_range(marker.method, marker._k, values)
+                lower, upper = _measure_range(cast(str, step.assertion_type), center, lower, upper)
+            step.baseline = {
+                "value": center,
+                "lower": lower,
+                "upper": upper,
+                "method": marker.method,
+                "k": marker._k,
+                "window": marker.window,
+                "min_runs": marker.min_runs,
+                "n_found": found,
+                "runs": entries,
+            }
+            continue
+
+        marker = cast(Baseline, marker)
         if marker.stat == "last":
             entries = entries[-1:]
 
@@ -441,3 +760,9 @@ def _with_baseline(assertion_type: str, values: dict[str, Any], resolved: Any) -
     else:
         values["value"] = resolved
     return values
+
+
+def _in_range(measure: int | float, lower: int | float, upper: int | float) -> bool:
+    """Check that a measure is in a normal range (with a little slack for the rounding of floats)."""
+    slack = 1e-9 * max(1.0, abs(lower), abs(upper))
+    return lower - slack <= measure <= upper + slack
