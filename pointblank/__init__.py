@@ -100,6 +100,16 @@ from pointblank import rag
 from pointblank.schema import Schema, generate_dataset, schema_from_tbl
 from pointblank.segments import seg_group
 from pointblank.splits import SplitCheck, check_splits
+from pointblank.standard import (
+    Standard,
+    StandardResult,
+    in_schema,
+    tbl_contains,
+    tbl_ends_with,
+    tbl_everything,
+    tbl_matches,
+    tbl_starts_with,
+)
 from pointblank.synthetic import SyntheticCheck, check_synthetic
 from pointblank.thresholds import Actions, FinalActions, Thresholds, trend
 from pointblank.validate import (
@@ -142,6 +152,14 @@ __all__ = [
     "Pipeline",
     "PipelineResult",
     "ContractViolationError",
+    "Standard",
+    "StandardResult",
+    "tbl_starts_with",
+    "tbl_ends_with",
+    "tbl_contains",
+    "tbl_matches",
+    "tbl_everything",
+    "in_schema",
     "Comparison",
     "SchemaDiff",
     "compare",
