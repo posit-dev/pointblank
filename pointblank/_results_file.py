@@ -213,7 +213,7 @@ def _encode(value: Any, depth: int = 0) -> Any:
     """
     Get a value as JSON data, with a tag (a `"$type"` key) for those that JSON has no type for.
     """
-    from pointblank._baseline import Baseline
+    from pointblank._baseline import Anomaly, Baseline
     from pointblank.column import Column, ColumnLiteral, ColumnSelector, ReferenceColumn
     from pointblank.schema import Schema
     from pointblank.segments import Segment
@@ -281,6 +281,14 @@ def _encode(value: Any, depth: int = 0) -> Any:
             "window": value.window,
             "min_runs": value.min_runs,
         }
+    if isinstance(value, Anomaly):
+        return {
+            _TYPE: "anomaly",
+            "window": value.window,
+            "method": value.method,
+            "k": value.k,
+            "min_runs": value.min_runs,
+        }
     if isinstance(value, (Column, ColumnSelector)):
         return {_TYPE: "column_selector", "text": repr(value)}
     if isinstance(value, Thresholds):
@@ -338,7 +346,7 @@ def _decode(value: Any) -> Any:
     """
     Get a value back from its JSON data (see `_encode()`).
     """
-    from pointblank._baseline import Baseline
+    from pointblank._baseline import Anomaly, Baseline
     from pointblank.column import ReferenceColumn, col
     from pointblank.schema import Schema
     from pointblank.segments import Segment
@@ -381,6 +389,13 @@ def _decode(value: Any) -> Any:
             stat=value.get("stat", "last"),
             window=value.get("window"),
             min_runs=value.get("min_runs", 1),
+        )
+    if kind == "anomaly":
+        return Anomaly(
+            window=value.get("window", 30),
+            method=value.get("method", "mad"),
+            k=value.get("k"),
+            min_runs=value.get("min_runs", 5),
         )
     if kind == "thresholds":
         return _thresholds_from_record(value)
