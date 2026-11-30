@@ -47,8 +47,9 @@ def _missing_spec_from_dict(spec_def: dict) -> MissingSpec:
 # A column reference written directly as a step value (e.g., `value: pb.col("b")`)
 _COLUMN_REF_PATTERN = re.compile(r"\s*pb\.(col|ref)\(.*\)\s*", re.DOTALL)
 
-# A baseline written directly as the expected value of a step (e.g., `count: pb.baseline()`)
-_BASELINE_PATTERN = re.compile(r"\s*pb\.baseline\(.*\)\s*", re.DOTALL)
+# A baseline or an anomaly check written directly as the expected value of a step (e.g.,
+# `count: pb.baseline()` or `count: pb.anomaly()`)
+_BASELINE_PATTERN = re.compile(r"\s*pb\.(baseline|anomaly)\(.*\)\s*", re.DOTALL)
 
 
 class YAMLValidationError(Exception):
@@ -63,14 +64,15 @@ class YAMLValidationError(Exception):
 _PythonMode = Literal["deny", "allow", "source"]
 
 # The `pb` functions that YAML can use without `allow_python=True`: they only build column
-# references, column selectors, segment groups, baselines, and `active=` checks from literal
-# arguments, or load one of the bundled datasets
+# references, column selectors, segment groups, baselines, anomaly checks, and `active=` checks
+# from literal arguments, or load one of the bundled datasets
 _DECLARATIVE_PB_FUNCTIONS = frozenset(
     {
         "load_dataset",
         "col",
         "ref",
         "baseline",
+        "anomaly",
         "seg_group",
         "has_columns",
         "has_rows",
@@ -987,7 +989,8 @@ class YAMLValidator:
                 processed_parameters[key] = _eval_python_code(
                     value, namespaces=namespaces, python_mode=python_mode
                 )
-            # The same goes for a baseline as the expected value (e.g., `count: pb.baseline()`)
+            # The same goes for a baseline or an anomaly check as the expected value (e.g.,
+            # `count: pb.baseline()`)
             elif (
                 key == _baseline_arg(method_name)
                 and isinstance(value, str)
@@ -1166,7 +1169,7 @@ class YAMLValidator:
             validate_kwargs["version"] = config["version"]
 
         # Set the earlier runs (a directory or glob pattern of results files, or a list of
-        # paths) that `pb.baseline()` values are found from
+        # paths) that `pb.baseline()` values and `pb.anomaly()` ranges are found from
         if "history" in config:
             validate_kwargs["history"] = config["history"]
 
@@ -2726,7 +2729,7 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
                 and isinstance(step_params.get(key), str)
                 and _BASELINE_PATTERN.fullmatch(step_params[key])
             ):
-                # A baseline written directly (e.g., `count: pb.baseline()`)
+                # A baseline or an anomaly check written directly (e.g., `count: pb.anomaly()`)
                 param_parts.append(f"{key}={step_params[key].strip()}")
             elif key == "expressions" and method_name == "conjointly":
                 # The expressions are Python code, passed to `conjointly()` as positional
