@@ -265,3 +265,69 @@ def test_report_is_listed_after_run():
     result = CliRunner().invoke(cli, ["--help"])
     commands = [line.split()[0] for line in result.output.splitlines() if line.startswith("  ")]
     assert commands.index("report") == commands.index("run") + 1
+
+
+@pytest.fixture
+def measure_results(tmp_path):
+    # A week of runs of `orders`, with an anomaly check of the row count and a check of the
+    # fraction of Null values (the last run has far fewer rows)
+    directory = tmp_path / "measures"
+    runs = []
+    for day, n in enumerate([1000, 1040, 1010, 990, 1030, 1000, 800], start=1):
+        data = pl.DataFrame({"a": [None] + [1] * (n - 1)})
+        validation = (
+            pb.Validate(
+                data=data, tbl_name="orders", history=pb.MultiValidate(*runs), thresholds=(1,)
+            )
+            .row_count_match(count=pb.anomaly(min_runs=3))
+            .col_pct_null(columns="a", p=0.001, tol=0.5)
+            .col_vals_not_null(columns="a")
+            .interrogate()
+        )
+        validation.time_start = datetime.datetime(2026, 11, day, 1, tzinfo=datetime.timezone.utc)
+        validation.time_end = datetime.datetime(2026, 11, day, 2, tzinfo=datetime.timezone.utc)
+        runs.append(validation)
+        pb.write_results(validation, filename=f"day_{day}", path=directory)
+    return directory
+
+
+def test_values_measure(measure_results):
+    # `--values measure` gives the wide report, with the measures of the steps that have one
+    result = _run(str(measure_results), "--values", "measure")
+    assert result.exit_code == 0, result.output
+    assert "row_count_match" in result.output and "col_pct_null" in result.output
+    assert "col_vals_not_null" not in result.output
+    assert "1,040" in result.output and "800" in result.output and "0.12%" in result.output
+    assert "TREND" in result.output
+
+    # The sparkline is scaled to the measures
+    row = next(line for line in result.output.splitlines() if "row_count_match" in line)
+    assert "▁" in row and "█" in row
+
+    # In the locale of the report
+    german = _run(str(measure_results), "--values", "measure", "--lang", "de")
+    assert "1.040" in german.output and "0,12%" in german.output
+
+    assert "800" in _run(str(measure_results), "--values", "measure", "--mode", "wide").output
+
+    # The fractions are still the default
+    wide = _run(str(measure_results), "--mode", "wide")
+    assert "col_vals_not_null" in wide.output and "1,040" not in wide.output
+
+
+def test_values_measure_errors_and_html(measure_results, results, tmp_path):
+    for mode in ("summary", "long"):
+        result = _run(str(measure_results), "--values", "measure", "--mode", mode)
+        assert result.exit_code == 1
+        assert "only for the wide report" in result.output
+
+    # Runs without any measures
+    result = _run(str(results), "--values", "measure")
+    assert result.exit_code == 0, result.output
+    assert "NO STEPS THAT MEASURE A VALUE" in result.output
+
+    path = tmp_path / "measures.html"
+    result = _run(str(measure_results), "--values", "measure", "-o", str(path))
+    assert result.exit_code == 0, result.output
+    html = path.read_text(encoding="utf-8")
+    assert "1,040" in html and "(normal range)" in html and "<polygon" in html
