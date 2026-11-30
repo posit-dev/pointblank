@@ -460,7 +460,8 @@ def test_get_dataframe_polars(three_runs):
 
     assert isinstance(df, pl.DataFrame)
     assert df.columns[:5] == ["run", "tbl_name", "label", "time_end", "step_key"]
-    assert df.columns[5:] == three_runs[0].get_dataframe_report().columns
+    assert df.columns[5:-4] == three_runs[0].get_dataframe_report().columns
+    assert df.columns[-4:] == ["measure", "baseline", "baseline_lower", "baseline_upper"]
     assert df["step_key"].to_list() == [step.sha1 for step in three_runs[0].validation_info] * 3
     assert df["run"].to_list() == [1, 1, 2, 2, 3, 3]
     assert df["label"].to_list() == ["Monday"] * 2 + ["Tuesday"] * 2 + ["Wednesday"] * 2
@@ -1055,3 +1056,209 @@ def test_exported():
     assert "MultiValidate" in pb.__all__
     assert pb.MultiValidate.__module__ == "pointblank.multivalidate"
     assert Path(pb.__file__).parent.joinpath("multivalidate.py").exists()
+
+
+def _measure_runs(counts, tbl_name="orders"):
+    # A run for each row count, each with the earlier runs as its history: anomaly and baseline
+    # checks of the row count, a check of the fraction of Null values and of a sum, and a
+    # row-wise check (which has no measure)
+    runs = []
+    for day, n in enumerate(counts, start=1):
+        data = pl.DataFrame({"a": [2.0] * n, "b": [None] + [1] * (n - 1)})
+        validation = (
+            pb.Validate(
+                data=data,
+                tbl_name=tbl_name,
+                label=f"Day {day}",
+                history=pb.MultiValidate(*runs),
+                thresholds=(1,),
+            )
+            .row_count_match(count=pb.anomaly(min_runs=3))
+            .row_count_match(count=pb.baseline(), tol=0.05)
+            .col_pct_null(columns="b", p=0.01, tol=0.5)
+            .col_sum_eq(columns="a", value=pb.anomaly(min_runs=3))
+            .col_vals_gt(columns="a", value=0)
+            .interrogate()
+        )
+        validation.time_start = datetime.datetime(2026, 11, day, 1, tzinfo=datetime.timezone.utc)
+        validation.time_end = datetime.datetime(2026, 11, day, 2, tzinfo=datetime.timezone.utc)
+        runs.append(validation)
+    return runs
+
+
+MEASURE_COUNTS = [98, 104, 101, 99, 103, 100, 80]
+
+
+def _cell_text(cell):
+    return re.sub(r"<[^>]+>", "", cell)
+
+
+def test_wide_report_by_measure():
+    multi = pb.MultiValidate(*_measure_runs(MEASURE_COUNTS))
+    report = _wide(multi, values="measure")
+
+    # A row for each step that measures a value (not the row-wise check)
+    types = [_cell_text(cell).split()[-1] for cell in _cells(report, "type_upd")]
+    assert types == ["row_count_match()", "row_count_match()", "col_pct_null()", "col_sum_eq()"]
+
+    # The cells are the measures, in the status colors
+    counts = [_cell_text(_cells(report, f"run_{k}")[0]) for k in range(1, 8)]
+    assert counts == [str(n) for n in MEASURE_COUNTS]
+    assert [_cell_text(_cells(report, f"run_{k}")[2]) for k in (1, 7)] == ["1.02%", "1.25%"]
+    assert _cell_text(_cells(report, "run_7")[3]) == "160"
+    green, warning = SEVERITY_LEVEL_COLORS["green"], SEVERITY_LEVEL_COLORS["warning"]
+    assert _cell_status(_cells(report, "run_6")[0]) == green
+    assert _cell_status(_cells(report, "run_7")[0]) == warning
+
+    # The tooltip has the measure, and the normal range or the baseline it was checked against
+    anomaly_cell, baseline_cell = _cells(report, "run_7")[:2]
+    assert "STEP 1: 80 (WARNING)" in anomaly_cell
+    assert re.search(r"\d+ – \d+ \(normal range\)", anomaly_cell)
+    assert "100 (baseline)" in baseline_cell
+    # The first runs had no range or baseline yet
+    assert "normal range" not in _cells(report, "run_1")[0]
+    assert "(baseline)" not in _cells(report, "run_1")[1]
+
+    # The trend shows the normal ranges as a band, and the baselines as a dashed line
+    anomaly_trend, baseline_trend, pct_null_trend = _cells(report, "trend")[:3]
+    assert anomaly_trend.count("<polygon") == 1 and 'stroke-dasharray="3 2"' not in anomaly_trend
+    assert "<polygon" not in baseline_trend and 'stroke-dasharray="3 2"' in baseline_trend
+    assert "<polygon" not in pct_null_trend and 'stroke-dasharray="3 2"' not in pct_null_trend
+    assert anomaly_trend.count("<circle") == 7
+
+    # The change is the size of the change in the measure, in gray
+    change = _cells(report, "change")[0]
+    assert "&#9660;" in change and "20" in _cell_text(change)
+    assert "100 → 80 (6 → 7)" in change
+    assert "#777777" in change
+
+
+def test_wide_report_by_measure_options():
+    runs = _measure_runs(MEASURE_COUNTS)
+    multi = pb.MultiValidate(*runs)
+
+    # The numbers are in the locale
+    german = _wide(pb.MultiValidate(*_measure_runs([1000, 1200, 1100])), values="measure")
+    assert _cell_text(_cells(german, "run_1")[0]) == "1,000"
+    german = _wide(
+        pb.MultiValidate(*_measure_runs([1000, 1200, 1100])), values="measure", lang="de"
+    )
+    assert _cell_text(_cells(german, "run_1")[0]) == "1.000"
+    assert _cell_text(_cells(german, "run_1")[2]) == "0,1%"
+
+    # A right-to-left language turns the chart around
+    arabic = _wide(multi, values="measure", lang="ar")
+    assert 'transform="translate(96 0) scale(-1 1)"' in _cells(arabic, "trend")[0]
+
+    # `max_runs=` leaves out the earliest runs, as for the fractions
+    assert _wide(multi, values="measure", max_runs=2)._tbl_data.columns[3:5] == ["run_6", "run_7"]
+
+    with pytest.raises(ValueError, match="`values=`"):
+        _wide(multi, values="fractions")
+    with pytest.raises(ValueError, match="wide"):
+        multi.get_tabular_report(mode="summary", values="measure")
+    with pytest.raises(ValueError, match="wide"):
+        multi.get_tabular_report(values="measure")
+
+
+def test_wide_report_by_measure_from_results_files(tmp_path):
+    runs = _measure_runs(MEASURE_COUNTS)
+    for k, run in enumerate(runs):
+        pb.write_results(run, filename=f"run_{k}", path=tmp_path)
+    live = _wide(pb.MultiValidate(*runs), values="measure")
+    read = _wide(pb.MultiValidate.from_files(tmp_path), values="measure")
+
+    for col in ["run_1", "run_6", "run_7", "trend", "change"]:
+        assert _cells(read, col) == _cells(live, col)
+
+
+def test_wide_report_by_measure_without_measures(three_runs):
+    report = _wide(pb.MultiValidate(*three_runs), values="measure")
+    assert len(report._tbl_data) == 1
+    assert VALIDATION_REPORT_TEXT["no_measure_steps_text"]["en"] in report.as_raw_html()
+
+
+def test_wide_report_by_measure_unchanged_measure():
+    # A measure that's the same in every run is a flat line across the middle of the chart
+    report = _wide(pb.MultiValidate(*_measure_runs([100, 100, 100])), values="measure")
+    trend = _cells(report, "trend")[0]
+    assert len(set(re.findall(r'cy="([\d.]+)"', trend))) == 1
+    assert 'cy="15.0"' in trend
+    assert "=" in _cell_text(_cells(report, "change")[0])
+
+
+def test_measure_text():
+    from pointblank.multivalidate import _measure_text, _number_text
+
+    marks = (",", ".")
+    assert _number_text(1832.0866, short=False) == "1,832.09"
+    assert _number_text(0.123456, short=False) == "0.1235"
+    assert _number_text(12.5, short=False) == "12.5"
+    assert _number_text(1000, short=False) == "1,000"
+    assert _number_text(1832.0866, short=True) == "1,832"
+    assert _number_text(18.3456, short=True) == "18.35"
+    assert _number_text(123456, short=True) == "123K"
+    assert _number_text(1_834_000, short=True) == "1.83M"
+    assert _number_text(999_999, short=True) == "1M"
+    assert _number_text(-2.5e9, short=True) == "-2.5B"
+    assert _number_text(float("nan"), short=True) == "nan"
+
+    assert _measure_text(0.0009785, "pct_null", marks) == "0.09785%"
+    assert _measure_text(0.0009785, "pct_null", marks, short=True) == "0.1%"
+    assert _measure_text(0.00001, "pct_null", marks, short=True) == "0.001%"
+    assert _measure_text(0.5, "pct_null", marks, short=True) == "50%"
+    assert _measure_text(1234.5, "sum", (".", ","), short=True) == "1.234"
+    assert _measure_text(1234.5, "sum", (".", ",")) == "1.234,5"
+    assert _measure_text(1234.5, "sum", (" ", ",")) == "1 234,5"
+
+
+def test_get_dataframe_measures():
+    runs = _measure_runs(MEASURE_COUNTS)
+    multi = pb.MultiValidate(*runs)
+    cols = ["measure", "baseline", "baseline_lower", "baseline_upper"]
+
+    df = multi.get_dataframe()
+    assert df.columns[-4:] == cols
+    assert all(df.schema[col] == pl.Float64 for col in cols)
+
+    last = df.filter(pl.col("run") == 7)
+    assert last["measure"].to_list() == [80.0, 80.0, 0.0125, 160.0, None]
+    step = runs[6].validation_info
+    assert last["baseline"].to_list() == [
+        step[0].baseline["value"],
+        100.0,
+        None,
+        step[3].baseline["value"],
+        None,
+    ]
+    assert last["baseline_lower"].to_list() == [
+        step[0].baseline["lower"],
+        None,
+        None,
+        step[3].baseline["lower"],
+        None,
+    ]
+    assert last["baseline_upper"][0] == step[0].baseline["upper"]
+
+    # The first run has the measures, but no baselines yet
+    first = df.filter(pl.col("run") == 1)
+    assert first["measure"].to_list() == [98.0, 98.0, 1 / 98, 196.0, None]
+    assert first["baseline"].null_count() == 5
+
+    # The same in pandas and DuckDB
+    pandas_df = multi.get_dataframe(tbl_type="pandas")
+    assert list(pandas_df.columns[-4:]) == cols
+    assert all(str(pandas_df[col].dtype) == "float64" for col in cols)
+    assert pandas_df[cols].fillna(-1).values.tolist() == [
+        list(row) for row in df.select(cols).fill_null(-1).rows()
+    ]
+
+    duckdb_df = multi.get_dataframe(tbl_type="duckdb")
+    assert all(str(duckdb_df.schema()[col]) == "float64" for col in cols)
+    assert duckdb_df.to_polars().select(cols).equals(df.select(cols))
+
+    # Runs without any measures have the columns too
+    three = _run([1, 2, 3])
+    assert pb.MultiValidate(three).get_dataframe(tbl_type="duckdb").to_polars()[
+        "measure"
+    ].to_list() == [None, None]
