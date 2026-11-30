@@ -464,6 +464,28 @@ column named with a string is still an evaluation error. Tables outside
 the default schema are listed only for schemas named with `in_schema()`,
 and are named `schema.table`.
 
+Standards are kept as YAML (selectors become `python:` blocks, read
+without `allow_python=`), and a directory of them is a registry:
+
+```python
+email_standard.to_yaml("standards/email-fields.yaml")   # returns the YAML text too
+pb.Standard.from_yaml("standards/email-fields.yaml")    # to_dict()/from_dict() as well
+registry = pb.StandardsRegistry("standards/")           # subdirectories too; unique names
+registry.list_standards(); registry["email-fields"]
+results = registry.apply_all(con)                       # {name: StandardResult}
+```
+
+```bash
+pb standard apply standards/ --source duckdb:///warehouse.ddb --fail-on error
+pb standard apply email-fields.yaml -s landing/ -o report.html --write-results results/
+pb standard tables standards/ -s landing/               # what each standard would validate
+pb standard list standards/
+```
+
+With a directory of standards, `-o` and `--write-results` are
+directories (a report and a results subdirectory per standard). A table
+that couldn't be read fails `--fail-on` at any level.
+
 ## Related skills
 
 | Skill               | When to use it                                    |

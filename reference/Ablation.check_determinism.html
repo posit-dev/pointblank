@@ -1284,6 +1284,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.to_yaml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.to_yaml</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.from_yaml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.from_yaml</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.to_dict.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.to_dict</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.from_dict.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.from_dict</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/StandardResult.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">StandardResult</span></a>
   </div>
@@ -1298,6 +1322,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../reference/StandardResult.not_applicable_tables.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">StandardResult.not_applicable_tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.list_standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.list_standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.find_tables.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.find_tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.apply_all.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.apply_all</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -2309,7 +2357,7 @@ The largest difference in a metric that still counts as the same. Differences fr
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Here’s an <code>evaluate()</code> function that forgets to use its seed, so that its model starts from a different random weight every time.</p>
-<div id="e50d4b56" class="cell" data-execution_count="1">
+<div id="3ec1b8c3" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> random</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> warnings</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
@@ -2338,7 +2386,7 @@ The largest difference in a metric that still counts as the same. Differences fr
 <span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(caught[<span class="dv">0</span>].message)</span></code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>False
-`evaluate=` isn't deterministic: given the full table and the seed 0 twice, it returned different results (score: 1.3741227976905925 and 0.718343979287269). Use the seed for every source of randomness in training, or the ablation's comparisons will be noisier than they need to be.</code></pre>
+`evaluate=` isn't deterministic: given the full table and the seed 0 twice, it returned different results (score: 0.08886797602600893 and 0.7875135442516701). Use the seed for every source of randomness in training, or the ablation's comparisons will be noisier than they need to be.</code></pre>
 </div>
 </div>
 <p>Creating the generator with <code>random.Random(seed)</code> would fix it, and the check would then return <code>True</code>.</p>

@@ -1284,6 +1284,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.to_yaml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.to_yaml</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.from_yaml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.from_yaml</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.to_dict.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.to_dict</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.from_dict.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.from_dict</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/StandardResult.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">StandardResult</span></a>
   </div>
@@ -1298,6 +1322,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../reference/StandardResult.not_applicable_tables.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">StandardResult.not_applicable_tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.list_standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.list_standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.find_tables.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.find_tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.apply_all.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.apply_all</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -2296,7 +2344,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>With no custom adapters registered, the result lists the four built-in formats.</p>
-<div id="1c98bbe2" class="cell" data-execution_count="2">
+<div id="da1503c9" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>adapters <span class="op">=</span> pb.list_adapters()</span>
@@ -2307,7 +2355,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p>Each entry describes one adapter. Here’s the entry for the dbt adapter, which claims the <code>.yml</code> and <code>.yaml</code> file extensions and supports both directions.</p>
-<div id="0c2ae588" class="cell" data-execution_count="3">
+<div id="1d3ad07e" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>adapters[<span class="st">"dbt"</span>]</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="3">
 <pre><code>{'class': 'DbtAdapter',
@@ -2317,7 +2365,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p>Since the result is an ordinary dictionary, it’s easy to filter. This finds the formats that a contract can be exported to.</p>
-<div id="81038ab8" class="cell" data-execution_count="4">
+<div id="377a5891" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>[name <span class="cf">for</span> name, info <span class="kw">in</span> adapters.items() <span class="cf">if</span> info[<span class="st">"supports_export"</span>]]</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="4">
 <pre><code>['dbt', 'frictionless', 'json_schema', 'odcs']</code></pre>

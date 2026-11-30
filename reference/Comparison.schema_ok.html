@@ -1284,6 +1284,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.to_yaml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.to_yaml</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.from_yaml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.from_yaml</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.to_dict.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.to_dict</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.from_dict.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.from_dict</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/StandardResult.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">StandardResult</span></a>
   </div>
@@ -1298,6 +1322,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../reference/StandardResult.not_applicable_tables.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">StandardResult.not_applicable_tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.list_standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.list_standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.find_tables.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.find_tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.apply_all.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.apply_all</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -2274,7 +2322,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Here, the target table has the same rows as the source, plus a new <code>humidity</code> column.</p>
-<div id="4cdc5392" class="cell" data-execution_count="2">
+<div id="bf964c8a" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2289,14 +2337,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p>Every row has a status of <code>"match"</code>, but none of them pass, because the schema check failed. The cause is in the schema differences:</p>
-<div id="53ff70c9" class="cell" data-execution_count="3">
+<div id="96a46094" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>comparison.schema_diff.only_in_target</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="3">
 <pre><code>['humidity']</code></pre>
 </div>
 </div>
 <p>If the new column is expected, <code>schema="common"</code> compares the shared columns and lets the rows pass:</p>
-<div id="7480ef3a" class="cell" data-execution_count="4">
+<div id="e180e138" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>relaxed <span class="op">=</span> pb.compare(readings, readings_new, keys<span class="op">=</span><span class="st">"station"</span>, schema<span class="op">=</span><span class="st">"common"</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>relaxed.schema_ok, relaxed.n_passed</span></code></pre></div>

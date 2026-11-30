@@ -693,6 +693,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#steps-that-dont-apply" id="toc-steps-that-dont-apply" class="nav-link" data-scroll-target="#steps-that-dont-apply">Steps That Don’t Apply</a></li>
   <li><a href="#working-with-the-results" id="toc-working-with-the-results" class="nav-link" data-scroll-target="#working-with-the-results">Working with the Results</a></li>
   <li><a href="#trying-a-standard-on-one-table" id="toc-trying-a-standard-on-one-table" class="nav-link" data-scroll-target="#trying-a-standard-on-one-table">Trying a Standard on One Table</a></li>
+  <li><a href="#keeping-standards-in-yaml" id="toc-keeping-standards-in-yaml" class="nav-link" data-scroll-target="#keeping-standards-in-yaml">Keeping Standards in YAML</a></li>
+  <li><a href="#a-registry-of-standards" id="toc-a-registry-of-standards" class="nav-link" data-scroll-target="#a-registry-of-standards">A Registry of Standards</a></li>
+  <li><a href="#applying-standards-from-the-command-line" id="toc-applying-standards-from-the-command-line" class="nav-link" data-scroll-target="#applying-standards-from-the-command-line">Applying Standards from the Command Line</a></li>
   </ul>
 </nav>
     </div>
@@ -729,7 +732,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="writing-a-standard" class="level1">
 <h1>Writing a Standard</h1>
 <p>Let’s write a standard for email columns. An address must be present and must look like an address. The <a href="../../reference/matches.html#pointblank.matches" class="gdls-link"><code>matches()</code></a> column selector finds the email columns of each table: <code>email</code> in one table, <code>customer_email</code> and <code>billing_email</code> in another.</p>
-<div id="dd1212a4" class="cell" data-execution_count="2">
+<div id="06a27d60" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -754,7 +757,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="applying-a-standard" class="level1">
 <h1>Applying a Standard</h1>
 <p>The simplest source of tables is a dictionary of names to tables. Here are three tables: the <code>orders</code> table has a missing address and a malformed one, and the <code>products</code> table has no email column at all.</p>
-<div id="8b2df876" class="cell" data-execution_count="3">
+<div id="d430c9da" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>customers <span class="op">=</span> pl.DataFrame(</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    {</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">"customer_id"</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>],</span>
@@ -776,7 +779,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>result</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="3">
-<div class="pb-multi-validate" style="font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #333333; max-width: 1200px; margin: 0 auto;"><style>.pb-multi-validate details > summary { list-style: none; cursor: pointer; }.pb-multi-validate details > summary::-webkit-details-marker { display: none; }.pb-multi-validate details > summary:hover { background-color: #F5F7FA; }.pb-multi-validate details > summary:focus-visible { outline: 2px solid #4D90FE; outline-offset: -2px; }.pb-multi-validate .pb-mv-chevron { transition: transform 0.15s ease; }.pb-multi-validate details[dir="rtl"] > summary .pb-mv-chevron { transform: scaleX(-1); }.pb-multi-validate details[open] > summary .pb-mv-chevron { transform: rotate(90deg); }.pb-multi-validate .pb-mv-strip a:hover { opacity: 0.7; }</style><div style="font-size: 24px; color: #333333; padding: 10px 16px 6px 16px;">Pointblank Validations</div><div style="display: flex; align-items: flex-end; flex-wrap: wrap; gap: 32px; padding: 8px 16px 18px 16px;"><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">RUNS</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums;">3</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">Health Score</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums;"><span style="color: #A15C00;">86.36%</span></div></div><div style="flex: 1 1 240px; min-width: 0;"><div style="margin-bottom: 4px;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #888888; font-size: 11px;">2026-11-30 19:52:06 UTC</span></div><div class="pb-mv-strip" style="display: flex; gap: 2px;"><a href="#pb-mv-run-1" title="1. customers, Standard: email-fields v1.0.0 (PASS)" style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; background-color: #4CA64C;"></a><a href="#pb-mv-run-2" title="2. orders, Standard: email-fields v1.0.0 (ERROR)" style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; background-color: #EBBC14;"></a><a href="#pb-mv-run-3" title="3. products, Standard: email-fields v1.0.0 (PASS)" style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; background-color: #4CA64C;"></a></div></div></div><div style="display: flex; align-items: center; padding: 6px 12px 6px 16px; border-bottom: 1px solid #D3D3D3;"><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;"></span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">STEPS</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">PASS</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">FAIL</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">Health Score</span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;"></span></div></div></div><details id="pb-mv-run-1" style="border-inline-start: 4px solid #4CA64C; border-bottom: 1px solid #E6E6E6;"><summary><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px;"><div style="display: flex; align-items: center; gap: 10px; min-width: 0;"><svg class="pb-mv-chevron" width="10" height="10" viewbox="0 0 10 10" style="flex: none; display: block;" aria-hidden="true"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="#888888" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="flex: none; min-width: 1.6em; text-align: end; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #888888;">1</span><span style="flex: none;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">customers</span></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #333333;">Standard: email-fields v1.0.0</span></div><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #777777; font-size: 11px;">2026-11-30 19:52:06 UTC</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #BBBBBB;">0</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="display: inline-block; width: 44px; height: 6px; border-radius: 3px; background-color: #E8E8E8; overflow: hidden;"><span style="display: block; height: 100%; width: 100%; background-color: #2E7D32;"></span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #2E7D32; font-weight: 600;">100%</span></span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"></div></div></div></summary><div style="padding: 8px 16px 20px 16px; background-color: #FAFAFA; border-top: 1px solid #EEEEEE;"><div id="pb_tbl_1" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div class="pb-multi-validate" style="font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #333333; max-width: 1200px; margin: 0 auto;"><style>.pb-multi-validate details > summary { list-style: none; cursor: pointer; }.pb-multi-validate details > summary::-webkit-details-marker { display: none; }.pb-multi-validate details > summary:hover { background-color: #F5F7FA; }.pb-multi-validate details > summary:focus-visible { outline: 2px solid #4D90FE; outline-offset: -2px; }.pb-multi-validate .pb-mv-chevron { transition: transform 0.15s ease; }.pb-multi-validate details[dir="rtl"] > summary .pb-mv-chevron { transform: scaleX(-1); }.pb-multi-validate details[open] > summary .pb-mv-chevron { transform: rotate(90deg); }.pb-multi-validate .pb-mv-strip a:hover { opacity: 0.7; }</style><div style="font-size: 24px; color: #333333; padding: 10px 16px 6px 16px;">Standard: email-fields v1.0.0</div><div style="display: flex; align-items: flex-end; flex-wrap: wrap; gap: 32px; padding: 8px 16px 18px 16px;"><div style="flex: none; align-self: center;"><span style="background-color: #FF3300; color: white; font-weight: 700; font-size: 14px; letter-spacing: 1px; padding: 5px 14px; border-radius: 3px; text-transform: uppercase;">FAIL</span></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">TABLES</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #333333;">3</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">PASS</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #4CA64C;">1</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">FAIL</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #FF3300;">1</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">Not applicable</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #333333;">1</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">Health Score</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums;"><span style="color: #A15C00;">86.36%</span></div></div><div style="flex: 1 1 240px; min-width: 0;"><div style="margin-bottom: 4px;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #888888; font-size: 11px;">2026-11-30 21:40:12 UTC</span></div><div class="pb-mv-strip" style="display: flex; gap: 2px;"><a href="#pb-mv-run-1" title="1. customers (PASS)" style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; background-color: #4CA64C;"></a><a href="#pb-mv-run-2" title="2. orders (ERROR)" style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; background-color: #EBBC14;"></a><a href="#pb-mv-run-3" title="3. products (N/A)" style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; background-color: #CCCCCC;"></a></div></div></div><div style="display: flex; align-items: center; padding: 6px 12px 6px 16px; border-bottom: 1px solid #D3D3D3;"><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;"></span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">STEPS</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">PASS</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">FAIL</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">Health Score</span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;"></span></div></div></div><details id="pb-mv-run-1" style="border-inline-start: 4px solid #4CA64C; border-bottom: 1px solid #E6E6E6;"><summary><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px;"><div style="display: flex; align-items: center; gap: 10px; min-width: 0;"><svg class="pb-mv-chevron" width="10" height="10" viewbox="0 0 10 10" style="flex: none; display: block;" aria-hidden="true"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="#888888" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="flex: none; min-width: 1.6em; text-align: end; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #888888;">1</span><span style="flex: none;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">customers</span></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #333333;">Standard: email-fields v1.0.0</span></div><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #777777; font-size: 11px;">2026-11-30 21:40:12 UTC</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #BBBBBB;">0</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="display: inline-block; width: 44px; height: 6px; border-radius: 3px; background-color: #E8E8E8; overflow: hidden;"><span style="display: block; height: 100%; width: 100%; background-color: #2E7D32;"></span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #2E7D32; font-weight: 600;">100%</span></span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"></div></div></div></summary><div style="padding: 8px 16px 20px 16px; background-color: #FAFAFA; border-top: 1px solid #EEEEEE;"><div id="pb_tbl_1" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
@@ -977,7 +980,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 
 </div>
-</div></details><details open="" id="pb-mv-run-2" style="border-inline-start: 4px solid #EBBC14; border-bottom: 1px solid #E6E6E6;"><summary><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px;"><div style="display: flex; align-items: center; gap: 10px; min-width: 0;"><svg class="pb-mv-chevron" width="10" height="10" viewbox="0 0 10 10" style="flex: none; display: block;" aria-hidden="true"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="#888888" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="flex: none; min-width: 1.6em; text-align: end; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #888888;">2</span><span style="flex: none;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">orders</span></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #333333;">Standard: email-fields v1.0.0</span></div><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #777777; font-size: 11px;">2026-11-30 19:52:06 UTC</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">4</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333; font-weight: 600;">2</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="display: inline-block; width: 44px; height: 6px; border-radius: 3px; background-color: #E8E8E8; overflow: hidden;"><span style="display: block; height: 100%; width: 81.25%; background-color: #A15C00;"></span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #A15C00; font-weight: 600;">81.25%</span></span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"><span style="background-color: #EBBC14; color: white; font-weight: bold; padding: 2px 10px; font-size: 10px; border-radius: 2px; letter-spacing: 0.5px;">ERROR</span></div></div></div></summary><div style="padding: 8px 16px 20px 16px; background-color: #FAFAFA; border-top: 1px solid #EEEEEE;"><div id="pb_tbl_2" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+</div></details><details open="" id="pb-mv-run-2" style="border-inline-start: 4px solid #EBBC14; border-bottom: 1px solid #E6E6E6;"><summary><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px;"><div style="display: flex; align-items: center; gap: 10px; min-width: 0;"><svg class="pb-mv-chevron" width="10" height="10" viewbox="0 0 10 10" style="flex: none; display: block;" aria-hidden="true"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="#888888" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="flex: none; min-width: 1.6em; text-align: end; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #888888;">2</span><span style="flex: none;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">orders</span></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #333333;">Standard: email-fields v1.0.0</span></div><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #777777; font-size: 11px;">2026-11-30 21:40:12 UTC</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">4</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333; font-weight: 600;">2</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="display: inline-block; width: 44px; height: 6px; border-radius: 3px; background-color: #E8E8E8; overflow: hidden;"><span style="display: block; height: 100%; width: 81.25%; background-color: #A15C00;"></span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #A15C00; font-weight: 600;">81.25%</span></span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"><span style="background-color: #EBBC14; color: white; font-weight: bold; padding: 2px 10px; font-size: 10px; border-radius: 2px; letter-spacing: 0.5px;">ERROR</span></div></div></div></summary><div style="padding: 8px 16px 20px 16px; background-color: #FAFAFA; border-top: 1px solid #EEEEEE;"><div id="pb_tbl_2" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
@@ -1265,7 +1268,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 
 </div>
-</div></details><details id="pb-mv-run-3" style="border-inline-start: 4px solid #4CA64C; border-bottom: 1px solid #E6E6E6;"><summary><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px;"><div style="display: flex; align-items: center; gap: 10px; min-width: 0;"><svg class="pb-mv-chevron" width="10" height="10" viewbox="0 0 10 10" style="flex: none; display: block;" aria-hidden="true"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="#888888" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="flex: none; min-width: 1.6em; text-align: end; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #888888;">3</span><span style="flex: none;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">products</span></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #333333;">Standard: email-fields v1.0.0</span></div><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #777777; font-size: 11px;">2026-11-30 19:52:06 UTC</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #BBBBBB;">0</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #BBBBBB;">0</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="color: #BBBBBB;">—</span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"><span title="Not applicable" style="color: #777777; border: 1px solid #BBBBBB; font-weight: bold; padding: 1px 8px; font-size: 10px; border-radius: 2px; letter-spacing: 0.5px;">N/A</span></div></div></div></summary><div style="padding: 8px 16px 20px 16px; background-color: #FAFAFA; border-top: 1px solid #EEEEEE;"><div id="pb_tbl_3" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+</div></details><details id="pb-mv-run-3" style="border-inline-start: 4px solid #4CA64C; border-bottom: 1px solid #E6E6E6;"><summary><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px;"><div style="display: flex; align-items: center; gap: 10px; min-width: 0;"><svg class="pb-mv-chevron" width="10" height="10" viewbox="0 0 10 10" style="flex: none; display: block;" aria-hidden="true"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="#888888" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="flex: none; min-width: 1.6em; text-align: end; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #888888;">3</span><span style="flex: none;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">products</span></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #333333;">Standard: email-fields v1.0.0</span></div><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #777777; font-size: 11px;">2026-11-30 21:40:12 UTC</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #BBBBBB;">0</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #BBBBBB;">0</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="color: #BBBBBB;">—</span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"><span title="Not applicable" style="color: #777777; border: 1px solid #BBBBBB; font-weight: bold; padding: 1px 8px; font-size: 10px; border-radius: 2px; letter-spacing: 0.5px;">N/A</span></div></div></div></summary><div style="padding: 8px 16px 20px 16px; background-color: #FAFAFA; border-top: 1px solid #EEEEEE;"><div id="pb_tbl_3" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
@@ -1474,7 +1477,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p><a href="../../reference/Standard.apply.html#pointblank.Standard.apply" class="gdls-link"><code>apply()</code></a> gives a <a href="../../reference/StandardResult.html#pointblank.StandardResult" class="gdls-link"><code>StandardResult</code></a> with a validation for each table, all in one report. Each table’s section has its own validation report, named with the table’s name and labeled with the standard. The <code>orders</code> table’s section is open, since its steps failed: each of the standard’s steps was expanded into one step for each of its two email columns. The <code>products</code> table is marked <code>N/A</code>, since the standard doesn’t apply to it.</p>
 <p>Printing the result gives a summary of the tables:</p>
-<div id="18619bf4" class="cell" data-execution_count="4">
+<div id="fd40fd96" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(result)</span></code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>StandardResult: email-fields v1.0.0 (3 tables)
@@ -1485,7 +1488,7 @@ All passed: no (2 of 3 tables passed)</code></pre>
 </div>
 </div>
 <p>The verdicts are also available in code, which is what a scheduled job needs:</p>
-<div id="6309d2aa" class="cell" data-execution_count="5">
+<div id="d58513eb" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(result.passed)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(result.failing_tables())</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(result.not_applicable_tables())</span></code></pre></div>
@@ -1535,7 +1538,7 @@ All passed: no (2 of 3 tables passed)</code></pre>
 </table>
 <p>The name selectors aren’t case-sensitive by default (use <code>case_sensitive=True</code> to change that). Selectors are combined with <code>&amp;</code> (and), <code>|</code> (or), <code>-</code> (difference), and <code>~</code> (not), just as column selectors are. Without <code>applies_to=</code>, a standard applies to every table of the source.</p>
 <p>Before applying a standard to a large source, <a href="../../reference/Standard.find_tables.html#pointblank.Standard.find_tables" class="gdls-link"><code>find_tables()</code></a> shows which tables it would validate, without reading any of them:</p>
-<div id="b4c64d5b" class="cell" data-execution_count="6">
+<div id="4ed46fa0" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>tables <span class="op">=</span> {</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"customers"</span>: customers,</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"orders"</span>: orders,</span>
@@ -1548,7 +1551,7 @@ All passed: no (2 of 3 tables passed)</code></pre>
 <pre><code>['customers', 'orders', 'products']</code></pre>
 </div>
 </div>
-<p>The <code>applies_to=</code> of <a href="../../reference/Standard.apply.html#pointblank.Standard.apply" class="gdls-link gdls-code">apply()</a> and <a href="../../reference/Standard.find_tables.html#pointblank.Standard.find_tables" class="gdls-link gdls-code">find_tables()</a> takes precedence over the standard’s own, so one standard can be pointed at different groups of tables.</p>
+<p>The <code>applies_to=</code> of <a href="../../reference/Standard.apply.html#pointblank.Standard.apply" class="gdls-link gdls-code">apply()</a> and <code>find_tables()</code> takes precedence over the standard’s own, so one standard can be pointed at different groups of tables.</p>
 </section>
 <section id="sources-of-tables" class="level1">
 <h1>Sources of Tables</h1>
@@ -1556,7 +1559,7 @@ All passed: no (2 of 3 tables passed)</code></pre>
 <section id="a-directory-of-files" class="level2">
 <h2 class="anchored" data-anchor-id="a-directory-of-files">A Directory of Files</h2>
 <p>The <code>.csv</code> and <code>.parquet</code> files of a directory are its tables, named by the file names without their extensions. The files are read lazily (as Polars <code>LazyFrame</code>s), so the tables of a large directory aren’t all held in memory at once.</p>
-<div id="0effe8b0" class="cell" data-execution_count="7">
+<div id="7489371c" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1576,7 +1579,7 @@ All passed: no (2 of 3 tables passed)</code></pre>
 <section id="a-database" class="level2">
 <h2 class="anchored" data-anchor-id="a-database">A Database</h2>
 <p>An Ibis connection (or a connection string without a <code>::table</code> part, such as <code>"duckdb:///warehouse.ddb"</code>) gives the tables of a database. Let’s make a DuckDB database with a table in its default schema (<code>main</code>) and three in a <code>marts</code> schema.</p>
-<div id="6aee90ed" class="cell" data-execution_count="8">
+<div id="cda6c9e7" class="cell" data-execution_count="8">
 <div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> ibis</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>con <span class="op">=</span> ibis.duckdb.<span class="ex">connect</span>()</span>
@@ -1614,7 +1617,7 @@ All passed: no (2 of 3 tables passed)</code></pre>
 </div>
 </div>
 <p>The tables of the default schema are always listed. Those of another schema are listed when the selector names the schema with <a href="../../reference/in_schema.html#pointblank.in_schema" class="gdls-link"><code>in_schema()</code></a>, and they’re named with their schema (as with <code>marts.dim_customers</code>).</p>
-<div id="e15161a4" class="cell" data-execution_count="9">
+<div id="2d848ac3" class="cell" data-execution_count="9">
 <div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>dim_result <span class="op">=</span> dim_standard.<span class="bu">apply</span>(con)</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>dim_result.failing_tables()</span></code></pre></div>
@@ -1628,7 +1631,7 @@ All passed: no (2 of 3 tables passed)</code></pre>
 <section id="steps-that-dont-apply" class="level1">
 <h1>Steps That Don’t Apply</h1>
 <p>A standard is meant for tables with different columns, so a step whose column selector matches none of a table’s columns doesn’t apply to that table. The step stays in the table’s validation as an inactive step with a “Not applicable” note, so the report shows that it was considered:</p>
-<div id="0bf5c54e" class="cell" data-execution_count="10">
+<div id="ef280b7c" class="cell" data-execution_count="10">
 <div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>result[<span class="st">"products"</span>]</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="10">
 <div id="pb_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -1839,7 +1842,7 @@ All passed: no (2 of 3 tables passed)</code></pre>
 </div>
 <p>Inactive steps don’t count toward <a href="../../reference/Validate.all_passed.html#pointblank.Validate.all_passed" class="gdls-link"><code>all_passed()</code></a> or the health and dimension scores, so a table that a standard doesn’t apply to passes. That’s why <a href="../../reference/StandardResult.not_applicable_tables.html#pointblank.StandardResult.not_applicable_tables" class="gdls-link"><code>not_applicable_tables()</code></a> is worth a look: a table listed there wasn’t checked at all, which may mean that a selector is narrower than intended.</p>
 <p>A column that’s named with a string is required, though. If a table doesn’t have it, the step can’t be evaluated, which counts as a failure:</p>
-<div id="e3fd8a92" class="cell" data-execution_count="11">
+<div id="ce6b50e6" class="cell" data-execution_count="11">
 <div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>id_standard <span class="op">=</span> pb.Standard(</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">"order-ids"</span>,</span>
 <span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    steps<span class="op">=</span>[pb.Step(<span class="st">"col_vals_not_null"</span>, columns<span class="op">=</span><span class="st">"order_id"</span>)],</span>
@@ -1855,14 +1858,14 @@ All passed: no (2 of 3 tables passed)</code></pre>
 <section id="working-with-the-results" class="level1">
 <h1>Working with the Results</h1>
 <p>A <a href="../../reference/StandardResult.html#pointblank.StandardResult" class="gdls-link gdls-code">StandardResult</a> is a kind of <a href="../../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link"><code>MultiValidate</code></a> object, with a run for each table, so everything in the <a href="../../user-guide/post-interrogation/multiple-validations.html">Multiple Validations</a> guide works with it. The health score of each table shows how far each one is from meeting the standard:</p>
-<div id="d549d181" class="cell" data-execution_count="12">
+<div id="73fc7d1c" class="cell" data-execution_count="12">
 <div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>result.get_health_score(by<span class="op">=</span><span class="st">"tbl_name"</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="12">
 <pre><code>{'customers': 100.0, 'orders': 81.25}</code></pre>
 </div>
 </div>
 <p>The <code>products</code> table isn’t in the dictionary, since it has no steps to score. The scores of the data quality dimensions work the same way, with <a href="../../reference/MultiValidate.get_dimension_scores.html#pointblank.MultiValidate.get_dimension_scores" class="gdls-link"><code>get_dimension_scores(by="tbl_name")</code></a>, and <a href="../../reference/MultiValidate.get_dataframe.html#pointblank.MultiValidate.get_dataframe" class="gdls-link"><code>get_dataframe()</code></a> gives all the results as one DataFrame:</p>
-<div id="d8753d9e" class="cell" data-execution_count="13">
+<div id="e8d8474b" class="cell" data-execution_count="13">
 <div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>result.get_dataframe(shape<span class="op">=</span><span class="st">"summary"</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="13">
 <div><style>
@@ -1872,11 +1875,11 @@ All passed: no (2 of 3 tables passed)</code></pre>
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (3, 9)</small><table class="dataframe table table-sm table-striped small"><thead><tr><th>run</th><th>tbl_name</th><th>label</th><th>time_end</th><th>status</th><th>steps</th><th>steps_passed</th><th>steps_failed</th><th>health_score</th></tr><tr><td>i64</td><td>str</td><td>str</td><td>datetime[μs, UTC]</td><td>str</td><td>i64</td><td>i64</td><td>i64</td><td>f64</td></tr></thead><tbody><tr><td>1</td><td>"customers"</td><td>"Standard: email-fields v1.0.0"</td><td>2026-11-30 19:52:06.853573 UTC</td><td>"passed"</td><td>2</td><td>2</td><td>0</td><td>100.0</td></tr><tr><td>2</td><td>"orders"</td><td>"Standard: email-fields v1.0.0"</td><td>2026-11-30 19:52:06.881170 UTC</td><td>"error"</td><td>4</td><td>2</td><td>2</td><td>81.25</td></tr><tr><td>3</td><td>"products"</td><td>"Standard: email-fields v1.0.0"</td><td>2026-11-30 19:52:06.882076 UTC</td><td>"passed"</td><td>2</td><td>0</td><td>0</td><td>null</td></tr></tbody></table></div>
+<small>shape: (3, 9)</small><table class="dataframe table table-sm table-striped small"><thead><tr><th>run</th><th>tbl_name</th><th>label</th><th>time_end</th><th>status</th><th>steps</th><th>steps_passed</th><th>steps_failed</th><th>health_score</th></tr><tr><td>i64</td><td>str</td><td>str</td><td>datetime[μs, UTC]</td><td>str</td><td>i64</td><td>i64</td><td>i64</td><td>f64</td></tr></thead><tbody><tr><td>1</td><td>"customers"</td><td>"Standard: email-fields v1.0.0"</td><td>2026-11-30 21:40:12.571781 UTC</td><td>"passed"</td><td>2</td><td>2</td><td>0</td><td>100.0</td></tr><tr><td>2</td><td>"orders"</td><td>"Standard: email-fields v1.0.0"</td><td>2026-11-30 21:40:12.584381 UTC</td><td>"error"</td><td>4</td><td>2</td><td>2</td><td>81.25</td></tr><tr><td>3</td><td>"products"</td><td>"Standard: email-fields v1.0.0"</td><td>2026-11-30 21:40:12.584995 UTC</td><td>"passed"</td><td>2</td><td>0</td><td>0</td><td>null</td></tr></tbody></table></div>
 </div>
 </div>
 <p>Each table’s own validation is available by name, with all the methods of a <a href="../../reference/Validate.html#pointblank.Validate" class="gdls-link"><code>Validate</code></a> object. For instance, the rows of the <code>orders</code> table that failed the third step (the address check of <code>customer_email</code>) are:</p>
-<div id="868d126f" class="cell" data-execution_count="14">
+<div id="780d8f87" class="cell" data-execution_count="14">
 <div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>result[<span class="st">"orders"</span>].get_data_extracts(i<span class="op">=</span><span class="dv">3</span>, frame<span class="op">=</span><span class="va">True</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="14">
 <div><style>
@@ -1894,7 +1897,7 @@ All passed: no (2 of 3 tables passed)</code></pre>
 <section id="trying-a-standard-on-one-table" class="level1">
 <h1>Trying a Standard on One Table</h1>
 <p><a href="../../reference/Standard.validate.html#pointblank.Standard.validate" class="gdls-link"><code>validate()</code></a> checks a single table against a standard, which is a quick way to try a standard before applying it to a whole source. <a href="../../reference/Standard.to_validate.html#pointblank.Standard.to_validate" class="gdls-link"><code>to_validate()</code></a> compiles a standard into a <a href="../../reference/Validate.html#pointblank.Validate" class="gdls-link"><code>Validate</code></a> object without interrogating it, so that checks only one table needs can be added:</p>
-<div id="715de4ae" class="cell" data-execution_count="15">
+<div id="4b2e18b7" class="cell" data-execution_count="15">
 <div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>(</span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>    email_standard.to_validate(orders, tbl_name<span class="op">=</span><span class="st">"orders"</span>)</span>
 <span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_gt(columns<span class="op">=</span><span class="st">"order_id"</span>, value<span class="op">=</span><span class="dv">0</span>)</span>
@@ -2233,6 +2236,734 @@ All passed: no (2 of 3 tables passed)</code></pre>
 </div>
 </div>
 <p>The validation has the standard’s steps, thresholds, and metadata, followed by the added step.</p>
+</section>
+<section id="keeping-standards-in-yaml" class="level1">
+<h1>Keeping Standards in YAML</h1>
+<p>A standard that many teams depend on is best kept under version control, where changes to it are reviewed. <a href="../../reference/Standard.to_yaml.html#pointblank.Standard.to_yaml" class="gdls-link"><code>to_yaml()</code></a> writes a standard to a YAML file (and gives back the YAML text):</p>
+<div id="83d8e0ca" class="cell" data-execution_count="16">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>standards_dir <span class="op">=</span> Path(tempfile.mkdtemp())</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(email_standard.to_yaml(standards_dir <span class="op">/</span> <span class="st">"email-fields.yaml"</span>))</span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>standard:
+  name: email-fields
+  version: 1.0.0
+  owner: data-governance
+  steps:
+  - col_vals_not_null:
+      columns:
+        python: pb.matches('email')
+  - col_vals_regex:
+      columns:
+        python: pb.matches('email')
+      pattern: ^[^@\s]+@[^@\s]+\.\w+$
+  thresholds:
+    warning: 1
+    error: 0.2
+</code></pre>
+</div>
+</div>
+<p>The column selectors are written as <code>python:</code> blocks, and so is the <code>applies_to=</code> table selector. <a href="../../reference/Standard.from_yaml.html#pointblank.Standard.from_yaml" class="gdls-link"><code>from_yaml()</code></a> reads the file back into the same standard:</p>
+<div id="03b356c2" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>pb.Standard.from_yaml(standards_dir <span class="op">/</span> <span class="st">"email-fields.yaml"</span>) <span class="op">==</span> email_standard</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="17">
+<pre><code>True</code></pre>
+</div>
+</div>
+<p>The selector functions (and <code>pb.col()</code> and <code>pb.ref()</code>) are read without running any code, so a standard from someone else can be read safely. Any other Python code in a <code>python:</code> block is only run with <code>allow_python=True</code>, which is for standards you trust. A standard can also be written by hand. A step without arguments can be given by its method’s name alone, and <code>thresholds:</code> takes the same shorthands as <a href="../../reference/Validate.html#pointblank.Validate" class="gdls-link"><code>Validate(thresholds=)</code></a>:</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">standard</span><span class="kw">:</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">name</span><span class="kw">:</span><span class="at"> dimension-tables</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">version</span><span class="kw">:</span><span class="at"> </span><span class="fl">2.0.0</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">owner</span><span class="kw">:</span><span class="at"> data-platform</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">applies_to</span><span class="kw">:</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">python</span><span class="kw">:</span><span class="at"> pb.in_schema('marts') &amp; pb.tbl_starts_with('dim_')</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">steps</span><span class="kw">:</span></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> rows_distinct</span></span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="fu">col_vals_not_null</span><span class="kw">:</span></span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">columns</span><span class="kw">:</span></span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="fu">python</span><span class="kw">:</span><span class="at"> pb.everything()</span></span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">thresholds</span><span class="kw">:</span><span class="at"> </span><span class="dv">1</span></span></code></pre></div>
+<p><a href="../../reference/Standard.to_dict.html#pointblank.Standard.to_dict" class="gdls-link"><code>to_dict()</code></a> and <a href="../../reference/Standard.from_dict.html#pointblank.Standard.from_dict" class="gdls-link"><code>from_dict()</code></a> do the same with a dictionary, for standards kept in some other format (such as JSON).</p>
+</section>
+<section id="a-registry-of-standards" class="level1">
+<h1>A Registry of Standards</h1>
+<p>An organization usually has more than one standard. A <a href="../../reference/StandardsRegistry.html#pointblank.StandardsRegistry" class="gdls-link"><code>StandardsRegistry</code></a> reads every standard in a directory (its <code>.yaml</code> and <code>.yml</code> files, and those of its subdirectories, so standards can be grouped by team or domain). Let’s add a standard for ID columns to the directory:</p>
+<div id="b90ff3b6" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>pb.Standard(</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">"id-columns"</span>,</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>    version<span class="op">=</span><span class="st">"1.2.0"</span>,</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>    owner<span class="op">=</span><span class="st">"data-platform"</span>,</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>    steps<span class="op">=</span>[</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>        pb.Step(<span class="st">"col_vals_not_null"</span>, columns<span class="op">=</span>pb.ends_with(<span class="st">"_id"</span>)),</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>        pb.Step(<span class="st">"rows_distinct"</span>, columns_subset<span class="op">=</span>pb.ends_with(<span class="st">"_id"</span>)),</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>    ],</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>).to_yaml(standards_dir <span class="op">/</span> <span class="st">"id-columns.yaml"</span>)</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>registry <span class="op">=</span> pb.StandardsRegistry(standards_dir)</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a>registry</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="18">
+<pre><code>StandardsRegistry: /tmp/tmpc78qme15 (2 standards)
+  email-fields  v1.0.0, 2 steps, applies to every table  [email-fields.yaml]
+  id-columns    v1.2.0, 2 steps, applies to every table  [id-columns.yaml]</code></pre>
+</div>
+</div>
+<p>The names of the standards must be unique within a registry, and a file that can’t be read as a standard is an error that names the file, so a registry is a check of its files as well. <a href="../../reference/StandardsRegistry.apply_all.html#pointblank.StandardsRegistry.apply_all" class="gdls-link"><code>apply_all()</code></a> applies each standard to the tables of a source, and gives back the result of each one by name:</p>
+<div id="282f0ee3" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>results <span class="op">=</span> registry.apply_all(landing)</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>{name: result.failing_tables() <span class="cf">for</span> name, result <span class="kw">in</span> results.items()}</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="19">
+<pre><code>{'email-fields': ['orders'], 'id-columns': []}</code></pre>
+</div>
+</div>
+<p>Each result has its own report, with a header that tells whether the standard passed: the numbers of tables that passed, failed, weren’t applicable, and couldn’t be read, their health score, and a strip with a block for each table (which links to that table’s section):</p>
+<div id="4423e66f" class="cell" data-execution_count="20">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>results[<span class="st">"id-columns"</span>]</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="20">
+<div class="pb-multi-validate" style="font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #333333; max-width: 1200px; margin: 0 auto;"><style>.pb-multi-validate details > summary { list-style: none; cursor: pointer; }.pb-multi-validate details > summary::-webkit-details-marker { display: none; }.pb-multi-validate details > summary:hover { background-color: #F5F7FA; }.pb-multi-validate details > summary:focus-visible { outline: 2px solid #4D90FE; outline-offset: -2px; }.pb-multi-validate .pb-mv-chevron { transition: transform 0.15s ease; }.pb-multi-validate details[dir="rtl"] > summary .pb-mv-chevron { transform: scaleX(-1); }.pb-multi-validate details[open] > summary .pb-mv-chevron { transform: rotate(90deg); }.pb-multi-validate .pb-mv-strip a:hover { opacity: 0.7; }</style><div style="font-size: 24px; color: #333333; padding: 10px 16px 6px 16px;">Standard: id-columns v1.2.0</div><div style="display: flex; align-items: flex-end; flex-wrap: wrap; gap: 32px; padding: 8px 16px 18px 16px;"><div style="flex: none; align-self: center;"><span style="background-color: #4CA64C; color: white; font-weight: 700; font-size: 14px; letter-spacing: 1px; padding: 5px 14px; border-radius: 3px; text-transform: uppercase;">PASS</span></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">TABLES</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #333333;">3</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">PASS</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #4CA64C;">2</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">FAIL</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #BBBBBB;">0</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">Not applicable</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #333333;">1</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">Health Score</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums;"><span style="color: #2E7D32;">100%</span></div></div><div style="flex: 1 1 240px; min-width: 0;"><div style="margin-bottom: 4px;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #888888; font-size: 11px;">2026-11-30 21:40:14 UTC</span></div><div class="pb-mv-strip" style="display: flex; gap: 2px;"><a href="#pb-mv-run-1" title="1. customers (PASS)" style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; background-color: #4CA64C;"></a><a href="#pb-mv-run-2" title="2. orders (PASS)" style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; background-color: #4CA64C;"></a><a href="#pb-mv-run-3" title="3. products (N/A)" style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; background-color: #CCCCCC;"></a></div></div></div><div style="display: flex; align-items: center; padding: 6px 12px 6px 16px; border-bottom: 1px solid #D3D3D3;"><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;"></span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">STEPS</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">PASS</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">FAIL</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">Health Score</span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;"></span></div></div></div><details id="pb-mv-run-1" style="border-inline-start: 4px solid #4CA64C; border-bottom: 1px solid #E6E6E6;"><summary><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px;"><div style="display: flex; align-items: center; gap: 10px; min-width: 0;"><svg class="pb-mv-chevron" width="10" height="10" viewbox="0 0 10 10" style="flex: none; display: block;" aria-hidden="true"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="#888888" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="flex: none; min-width: 1.6em; text-align: end; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #888888;">1</span><span style="flex: none;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars (LazyFrame)</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">customers</span></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #333333;">Standard: id-columns v1.2.0</span></div><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #777777; font-size: 11px;">2026-11-30 21:40:14 UTC</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #BBBBBB;">0</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="display: inline-block; width: 44px; height: 6px; border-radius: 3px; background-color: #E8E8E8; overflow: hidden;"><span style="display: block; height: 100%; width: 100%; background-color: #2E7D32;"></span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #2E7D32; font-weight: 600;">100%</span></span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"></div></div></div></summary><div style="padding: 8px 16px 20px 16px; background-color: #FAFAFA; border-top: 1px solid #EEEEEE;"><div id="pb_tbl_1" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_tbl_1 table {
+          font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_tbl_1 thead, tbody, tfoot, tr, td, th { border-style: none; }
+ tr { background-color: transparent; }
+#pb_tbl_1 p { margin: 0; padding: 0; }
+ #pb_tbl_1 .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 90%; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: auto; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #pb_tbl_1 .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_tbl_1 .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #pb_tbl_1 .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #pb_tbl_1 .gt_heading { background-color: #FFFFFF; text-align: left; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_tbl_1 .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl_1 .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_tbl_1 .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; overflow-x: hidden; }
+ #pb_tbl_1 .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_tbl_1 .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_tbl_1 .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_tbl_1 .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_tbl_1 .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_tbl_1 .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #pb_tbl_1 .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #pb_tbl_1 .gt_from_md> :first-child { margin-top: 0; }
+ #pb_tbl_1 .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_tbl_1 .gt_row { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #pb_tbl_1 .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl_1 .gt_indent_1 { text-indent: 5px; }
+ #pb_tbl_1 .gt_indent_2 { text-indent: calc(5px * 2); }
+ #pb_tbl_1 .gt_indent_3 { text-indent: calc(5px * 3); }
+ #pb_tbl_1 .gt_indent_4 { text-indent: calc(5px * 4); }
+ #pb_tbl_1 .gt_indent_5 { text-indent: calc(5px * 5); }
+ #pb_tbl_1 .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #pb_tbl_1 .gt_row_group_first td { border-top-width: 2px; }
+ #pb_tbl_1 .gt_row_group_first th { border-top-width: 2px; }
+ #pb_tbl_1 .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #pb_tbl_1 .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl_1 .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl_1 .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #pb_tbl_1 .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl_1 .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl_1 .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #pb_tbl_1 .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #pb_tbl_1 .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl_1 .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_tbl_1 .gt_left { text-align: left; }
+ #pb_tbl_1 .gt_center { text-align: center; }
+ #pb_tbl_1 .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_tbl_1 .gt_font_normal { font-weight: normal; }
+ #pb_tbl_1 .gt_font_bold { font-weight: bold; }
+ #pb_tbl_1 .gt_font_italic { font-style: italic; }
+ #pb_tbl_1 .gt_super { font-size: 65%; }
+ #pb_tbl_1 .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl_1 .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl_1 .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl_1 .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_tbl_1 .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_tbl_1 .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_tbl_1-title" aria-describedby="pb_tbl_1-subtitle" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:4px;">
+  <col style="width:35px;">
+  <col style="width:190px;">
+  <col style="width:120px;">
+  <col style="width:120px;">
+  <col style="width:50px;">
+  <col style="width:50px;">
+  <col style="width:60px;">
+  <col style="width:60px;">
+  <col style="width:60px;">
+  <col style="width:30px;">
+  <col style="width:30px;">
+  <col style="width:30px;">
+  <col style="width:65px;">
+</colgroup>
+
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="14" class="gt_heading gt_title gt_font_normal" id="pb_tbl_1-title" style="color: #444444;font-size: 28px;text-align: left;font-weight: bold; text-align: left;"></td>
+  </tr>
+  <tr class="gt_heading">
+    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl_1-subtitle" style="text-align: left;"><div><span style="text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;">Standard: id-columns v1.2.0</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars (LazyFrame)</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">customers</span></div></div></td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-status_color"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-i"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-type_upd">STEP</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-columns_upd">COLUMNS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-values_upd">VALUES</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-tbl">TBL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-eval">EVAL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-test_units">UNITS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-pass">PASS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-fail">FAIL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-w_upd">W</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-e_upd">E</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-c_upd">C</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_1-extract_upd">EXT</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C; color: transparent;font-size: 0px;" headers="pb_tbl_1-status_color" class="gt_row gt_left">#4CA64C</td>
+    <td style="height: 40px; color: #666666;font-size: 13px;font-weight: bold;" headers="pb_tbl_1-i" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl_1-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
+<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_not_null</title>
+    <g id="pb_tbl_1-type_upd-0-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl_1-type_upd-0-col_vals_not_null" transform="translate(0.000000, 0.551724)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl_1-type_upd-0-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M40.6120805,47.037834 C37.4692348,47.037834 35.0126139,45.9348613 33.712234,44.0140597 C32.4118541,45.9348613 29.9552331,47.037834 26.8123883,47.037834 C22.6574397,47.037834 16.0646712,43.4437723 16.0646712,33.8021619 C16.0646712,29.3401361 17.4715879,18.962166 30.5035862,18.962166 C30.9454018,18.962166 31.3057481,19.3225124 31.3057481,19.7643279 L31.3057481,21.3686518 C31.3057481,21.8104674 30.9454018,22.1708138 30.5035862,22.1708138 C26.6400486,22.1708138 22.4819668,25.8118774 22.4819668,33.8021619 C22.4819668,37.5090277 23.7635456,43.0270243 27.2949384,43.0270243 C29.795428,43.0270243 31.224279,40.4231312 32.0985095,38.2861221 C30.5067194,35.6101596 29.7014243,33.1034035 29.7014243,30.8347892 C29.7014243,25.6238707 31.8603677,23.7751377 33.712234,23.7751377 C35.5641002,23.7751377 37.7230437,25.6238707 37.7230437,30.8347892 C37.7230437,33.1347383 36.9396828,35.5788255 35.3290916,38.2861221 C36.6294715,41.4321009 38.243196,43.0270243 40.1295295,43.0270243 C43.6609223,43.0270243 44.9425012,37.5090277 44.9425012,33.8021619 C44.9425012,25.8118774 40.7844193,22.1708138 36.9208817,22.1708138 C36.4759329,22.1708138 36.1187198,21.8104674 36.1187198,21.3686518 L36.1187198,19.7643279 C36.1187198,19.3225124 36.4759329,18.962166 36.9208817,18.962166 C49.9528801,18.962166 51.3597967,29.3401361 51.3597967,33.8021619 C51.3597967,43.4437723 44.7670282,47.037834 40.6120805,47.037834 Z" id="pb_tbl_1-type_upd-0-omega" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M33,7.93597705 C33.2761424,7.93597705 33.5,8.15983467 33.5,8.43597705 L33.5,57.564023 C33.5,57.8401653 33.2761424,58.064023 33,58.064023 C32.7238576,58.064023 32.5,57.8401653 32.5,57.564023 L32.5,8.43597705 C32.5,8.15983467 32.7238576,7.93597705 33,7.93597705 Z" id="pb_tbl_1-type_upd-0-line_black" fill="#000000" transform="translate(33.000000, 33.000000) rotate(-320.000000) translate(-33.000000, -33.000000) "></path>
+            <polygon id="pb_tbl_1-type_upd-0-line_white" fill="#FFFFFF" transform="translate(34.899496, 32.153303) rotate(-320.000000) translate(-34.899496, -32.153303) " points="34.3994962 8.54160469 35.3994962 8.54160469 35.3994962 55.7650019 34.3994962 55.7650019"></polygon>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 10px; display: inline-block; vertical-align: middle;">
+            <div>col_vals_not_null()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl_1-columns_upd" class="gt_row gt_left">customer_id</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl_1-values_upd" class="gt_row gt_left">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl_1-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl_1-tbl-0-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl_1-tbl-0-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl_1-tbl-0-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl_1-tbl-0-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl_1-tbl-0-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl_1-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl_1-test_units" class="gt_row gt_right">3</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl_1-pass" class="gt_row gt_right">3<br>1.00</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl_1-fail" class="gt_row gt_right">0<br>0.00</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl_1-w_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC;" headers="pb_tbl_1-e_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl_1-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px;" headers="pb_tbl_1-extract_upd" class="gt_row gt_center">—</td>
+  </tr>
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C; color: transparent;font-size: 0px;" headers="pb_tbl_1-status_color" class="gt_row gt_left">#4CA64C</td>
+    <td style="height: 40px; color: #666666;font-size: 13px;font-weight: bold;" headers="pb_tbl_1-i" class="gt_row gt_right">2</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl_1-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
+<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+    <title>rows_distinct</title>
+    <g id="pb_tbl_1-type_upd-1-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl_1-type_upd-1-rows_distinct" transform="translate(0.000000, 0.482759)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl_1-type_upd-1-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <g id="pb_tbl_1-type_upd-1-no_gemini" transform="translate(17.000000, 13.000000)">
+                <path d="M3.66705619,6.62107508 C3.12510104,6.64066386 2.67455974,7.04767444 2.60273432,7.58527682 C2.52873228,8.1228792 2.85303526,8.6343627 3.37104848,8.79760239 C4.40489909,9.15455286 6.70113553,9.87063021 9.86580595,10.364702 L9.86580595,30.7369976 C6.65978137,31.2332458 4.37225104,31.964559 3.37104848,32.3215095 C2.78991555,32.5282797 2.48520173,33.1681784 2.69197196,33.7493114 C2.8987422,34.3304443 3.53864094,34.6351581 4.11977387,34.4283879 C5.54975217,33.9190808 10.2031678,32.4608072 16.5172734,32.4608072 C22.7943781,32.4608072 27.5500901,33.8907855 29.0540706,34.4109757 C29.6352036,34.6133926 30.2707495,34.304326 30.4731664,33.7231931 C30.6755833,33.1420601 30.3665167,32.5065142 29.7853838,32.3040973 C28.7493568,31.9449704 26.4313554,31.2441283 23.2383897,30.7544098 L23.2383897,10.3821143 C26.4444143,9.88804243 28.745004,9.16108259 29.7679716,8.79760239 C30.3491045,8.59083215 30.6538184,7.95093341 30.4470481,7.36980048 C30.2402779,6.78866755 29.6003791,6.48395373 29.0192462,6.69072396 C27.5587963,7.20873774 22.9162637,8.65830464 16.6391589,8.65830464 C10.3707603,8.65830464 5.61287188,7.21309051 4.10236166,6.69072396 C3.96306391,6.6384873 3.81506005,6.61454548 3.66705619,6.62107508 Z M12.0945699,10.6432975 C13.4940771,10.789125 15.0198226,10.8870686 16.6391589,10.8870686 C18.1997289,10.8870686 19.6623552,10.7978311 21.0096257,10.6607098 L21.0096257,30.4584021 C19.623178,30.316928 18.1191975,30.2320433 16.5172734,30.2320433 C14.9327615,30.2320433 13.4570763,30.3191044 12.0945699,30.4584021 L12.0945699,10.6432975 Z" id="pb_tbl_1-type_upd-1-gemini" stroke="#000000" stroke-width="2" fill="#000000" fill-rule="nonzero"></path>
+                <path d="M16.6605354,-5.05929499 C16.9366778,-5.05929499 17.1605354,-4.83543737 17.1605354,-4.55929499 L17.1605354,44.5687509 C17.1605354,44.8448933 16.9366778,45.0687509 16.6605354,45.0687509 C16.384393,45.0687509 16.1605354,44.8448933 16.1605354,44.5687509 L16.1605354,-4.55929499 C16.1605354,-4.83543737 16.384393,-5.05929499 16.6605354,-5.05929499 Z" id="pb_tbl_1-type_upd-1-line_black" fill="#000000" transform="translate(16.660535, 20.004728) rotate(-320.000000) translate(-16.660535, -20.004728) "></path>
+                <polygon id="pb_tbl_1-type_upd-1-line_white" fill="#FFFFFF" transform="translate(18.560032, 19.158031) rotate(-320.000000) translate(-18.560032, -19.158031) " points="18.0600316 -4.45366735 19.0600316 -4.45366735 19.0600316 42.7697299 18.0600316 42.7697299"></polygon>
+            </g>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 11px; display: inline-block; vertical-align: middle;">
+            <div>rows_distinct()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl_1-columns_upd" class="gt_row gt_left">customer_id</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl_1-values_upd" class="gt_row gt_left">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl_1-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl_1-tbl-1-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl_1-tbl-1-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl_1-tbl-1-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl_1-tbl-1-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl_1-tbl-1-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl_1-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl_1-test_units" class="gt_row gt_right">3</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl_1-pass" class="gt_row gt_right">3<br>1.00</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl_1-fail" class="gt_row gt_right">0<br>0.00</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl_1-w_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC;" headers="pb_tbl_1-e_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl_1-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px;" headers="pb_tbl_1-extract_upd" class="gt_row gt_center">—</td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><div style="margin-top: 5px; margin-bottom: 5px; margin-left: 10px;"><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px; font-size: 11px;"><span style="color: #777; font-weight: bold; font-size: 9px; text-transform: uppercase; margin-right: 3px;">Owner:</span> data-platform</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px; font-size: 11px;"><span style="color: #777; font-weight: bold; font-size: 9px; text-transform: uppercase; margin-right: 3px;">Version:</span> 1.2.0</span></div></span></td></tr></tfoot>
+</table>
+
+</div>
+</div></details><details id="pb-mv-run-2" style="border-inline-start: 4px solid #4CA64C; border-bottom: 1px solid #E6E6E6;"><summary><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px;"><div style="display: flex; align-items: center; gap: 10px; min-width: 0;"><svg class="pb-mv-chevron" width="10" height="10" viewbox="0 0 10 10" style="flex: none; display: block;" aria-hidden="true"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="#888888" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="flex: none; min-width: 1.6em; text-align: end; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #888888;">2</span><span style="flex: none;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars (LazyFrame)</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">orders</span></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #333333;">Standard: id-columns v1.2.0</span></div><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #777777; font-size: 11px;">2026-11-30 21:40:14 UTC</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #BBBBBB;">0</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="display: inline-block; width: 44px; height: 6px; border-radius: 3px; background-color: #E8E8E8; overflow: hidden;"><span style="display: block; height: 100%; width: 100%; background-color: #2E7D32;"></span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #2E7D32; font-weight: 600;">100%</span></span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"></div></div></div></summary><div style="padding: 8px 16px 20px 16px; background-color: #FAFAFA; border-top: 1px solid #EEEEEE;"><div id="pb_tbl_2" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_tbl_2 table {
+          font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_tbl_2 thead, tbody, tfoot, tr, td, th { border-style: none; }
+ tr { background-color: transparent; }
+#pb_tbl_2 p { margin: 0; padding: 0; }
+ #pb_tbl_2 .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 90%; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: auto; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #pb_tbl_2 .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_tbl_2 .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #pb_tbl_2 .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #pb_tbl_2 .gt_heading { background-color: #FFFFFF; text-align: left; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_tbl_2 .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl_2 .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_tbl_2 .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; overflow-x: hidden; }
+ #pb_tbl_2 .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_tbl_2 .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_tbl_2 .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_tbl_2 .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_tbl_2 .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_tbl_2 .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #pb_tbl_2 .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #pb_tbl_2 .gt_from_md> :first-child { margin-top: 0; }
+ #pb_tbl_2 .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_tbl_2 .gt_row { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #pb_tbl_2 .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl_2 .gt_indent_1 { text-indent: 5px; }
+ #pb_tbl_2 .gt_indent_2 { text-indent: calc(5px * 2); }
+ #pb_tbl_2 .gt_indent_3 { text-indent: calc(5px * 3); }
+ #pb_tbl_2 .gt_indent_4 { text-indent: calc(5px * 4); }
+ #pb_tbl_2 .gt_indent_5 { text-indent: calc(5px * 5); }
+ #pb_tbl_2 .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #pb_tbl_2 .gt_row_group_first td { border-top-width: 2px; }
+ #pb_tbl_2 .gt_row_group_first th { border-top-width: 2px; }
+ #pb_tbl_2 .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #pb_tbl_2 .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl_2 .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl_2 .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #pb_tbl_2 .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl_2 .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl_2 .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #pb_tbl_2 .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #pb_tbl_2 .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl_2 .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_tbl_2 .gt_left { text-align: left; }
+ #pb_tbl_2 .gt_center { text-align: center; }
+ #pb_tbl_2 .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_tbl_2 .gt_font_normal { font-weight: normal; }
+ #pb_tbl_2 .gt_font_bold { font-weight: bold; }
+ #pb_tbl_2 .gt_font_italic { font-style: italic; }
+ #pb_tbl_2 .gt_super { font-size: 65%; }
+ #pb_tbl_2 .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl_2 .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl_2 .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl_2 .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_tbl_2 .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_tbl_2 .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_tbl_2-title" aria-describedby="pb_tbl_2-subtitle" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:4px;">
+  <col style="width:35px;">
+  <col style="width:190px;">
+  <col style="width:120px;">
+  <col style="width:120px;">
+  <col style="width:50px;">
+  <col style="width:50px;">
+  <col style="width:60px;">
+  <col style="width:60px;">
+  <col style="width:60px;">
+  <col style="width:30px;">
+  <col style="width:30px;">
+  <col style="width:30px;">
+  <col style="width:65px;">
+</colgroup>
+
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="14" class="gt_heading gt_title gt_font_normal" id="pb_tbl_2-title" style="color: #444444;font-size: 28px;text-align: left;font-weight: bold; text-align: left;"></td>
+  </tr>
+  <tr class="gt_heading">
+    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl_2-subtitle" style="text-align: left;"><div><span style="text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;">Standard: id-columns v1.2.0</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars (LazyFrame)</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">orders</span></div></div></td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-status_color"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-i"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-type_upd">STEP</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-columns_upd">COLUMNS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-values_upd">VALUES</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-tbl">TBL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-eval">EVAL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-test_units">UNITS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-pass">PASS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-fail">FAIL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-w_upd">W</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-e_upd">E</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-c_upd">C</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_2-extract_upd">EXT</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C; color: transparent;font-size: 0px;" headers="pb_tbl_2-status_color" class="gt_row gt_left">#4CA64C</td>
+    <td style="height: 40px; color: #666666;font-size: 13px;font-weight: bold;" headers="pb_tbl_2-i" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl_2-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
+<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_not_null</title>
+    <g id="pb_tbl_2-type_upd-0-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl_2-type_upd-0-col_vals_not_null" transform="translate(0.000000, 0.551724)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl_2-type_upd-0-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M40.6120805,47.037834 C37.4692348,47.037834 35.0126139,45.9348613 33.712234,44.0140597 C32.4118541,45.9348613 29.9552331,47.037834 26.8123883,47.037834 C22.6574397,47.037834 16.0646712,43.4437723 16.0646712,33.8021619 C16.0646712,29.3401361 17.4715879,18.962166 30.5035862,18.962166 C30.9454018,18.962166 31.3057481,19.3225124 31.3057481,19.7643279 L31.3057481,21.3686518 C31.3057481,21.8104674 30.9454018,22.1708138 30.5035862,22.1708138 C26.6400486,22.1708138 22.4819668,25.8118774 22.4819668,33.8021619 C22.4819668,37.5090277 23.7635456,43.0270243 27.2949384,43.0270243 C29.795428,43.0270243 31.224279,40.4231312 32.0985095,38.2861221 C30.5067194,35.6101596 29.7014243,33.1034035 29.7014243,30.8347892 C29.7014243,25.6238707 31.8603677,23.7751377 33.712234,23.7751377 C35.5641002,23.7751377 37.7230437,25.6238707 37.7230437,30.8347892 C37.7230437,33.1347383 36.9396828,35.5788255 35.3290916,38.2861221 C36.6294715,41.4321009 38.243196,43.0270243 40.1295295,43.0270243 C43.6609223,43.0270243 44.9425012,37.5090277 44.9425012,33.8021619 C44.9425012,25.8118774 40.7844193,22.1708138 36.9208817,22.1708138 C36.4759329,22.1708138 36.1187198,21.8104674 36.1187198,21.3686518 L36.1187198,19.7643279 C36.1187198,19.3225124 36.4759329,18.962166 36.9208817,18.962166 C49.9528801,18.962166 51.3597967,29.3401361 51.3597967,33.8021619 C51.3597967,43.4437723 44.7670282,47.037834 40.6120805,47.037834 Z" id="pb_tbl_2-type_upd-0-omega" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M33,7.93597705 C33.2761424,7.93597705 33.5,8.15983467 33.5,8.43597705 L33.5,57.564023 C33.5,57.8401653 33.2761424,58.064023 33,58.064023 C32.7238576,58.064023 32.5,57.8401653 32.5,57.564023 L32.5,8.43597705 C32.5,8.15983467 32.7238576,7.93597705 33,7.93597705 Z" id="pb_tbl_2-type_upd-0-line_black" fill="#000000" transform="translate(33.000000, 33.000000) rotate(-320.000000) translate(-33.000000, -33.000000) "></path>
+            <polygon id="pb_tbl_2-type_upd-0-line_white" fill="#FFFFFF" transform="translate(34.899496, 32.153303) rotate(-320.000000) translate(-34.899496, -32.153303) " points="34.3994962 8.54160469 35.3994962 8.54160469 35.3994962 55.7650019 34.3994962 55.7650019"></polygon>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 10px; display: inline-block; vertical-align: middle;">
+            <div>col_vals_not_null()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl_2-columns_upd" class="gt_row gt_left">order_id</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl_2-values_upd" class="gt_row gt_left">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl_2-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl_2-tbl-0-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl_2-tbl-0-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl_2-tbl-0-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl_2-tbl-0-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl_2-tbl-0-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl_2-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl_2-test_units" class="gt_row gt_right">4</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl_2-pass" class="gt_row gt_right">4<br>1.00</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl_2-fail" class="gt_row gt_right">0<br>0.00</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl_2-w_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC;" headers="pb_tbl_2-e_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl_2-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px;" headers="pb_tbl_2-extract_upd" class="gt_row gt_center">—</td>
+  </tr>
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C; color: transparent;font-size: 0px;" headers="pb_tbl_2-status_color" class="gt_row gt_left">#4CA64C</td>
+    <td style="height: 40px; color: #666666;font-size: 13px;font-weight: bold;" headers="pb_tbl_2-i" class="gt_row gt_right">2</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl_2-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
+<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+    <title>rows_distinct</title>
+    <g id="pb_tbl_2-type_upd-1-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl_2-type_upd-1-rows_distinct" transform="translate(0.000000, 0.482759)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl_2-type_upd-1-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <g id="pb_tbl_2-type_upd-1-no_gemini" transform="translate(17.000000, 13.000000)">
+                <path d="M3.66705619,6.62107508 C3.12510104,6.64066386 2.67455974,7.04767444 2.60273432,7.58527682 C2.52873228,8.1228792 2.85303526,8.6343627 3.37104848,8.79760239 C4.40489909,9.15455286 6.70113553,9.87063021 9.86580595,10.364702 L9.86580595,30.7369976 C6.65978137,31.2332458 4.37225104,31.964559 3.37104848,32.3215095 C2.78991555,32.5282797 2.48520173,33.1681784 2.69197196,33.7493114 C2.8987422,34.3304443 3.53864094,34.6351581 4.11977387,34.4283879 C5.54975217,33.9190808 10.2031678,32.4608072 16.5172734,32.4608072 C22.7943781,32.4608072 27.5500901,33.8907855 29.0540706,34.4109757 C29.6352036,34.6133926 30.2707495,34.304326 30.4731664,33.7231931 C30.6755833,33.1420601 30.3665167,32.5065142 29.7853838,32.3040973 C28.7493568,31.9449704 26.4313554,31.2441283 23.2383897,30.7544098 L23.2383897,10.3821143 C26.4444143,9.88804243 28.745004,9.16108259 29.7679716,8.79760239 C30.3491045,8.59083215 30.6538184,7.95093341 30.4470481,7.36980048 C30.2402779,6.78866755 29.6003791,6.48395373 29.0192462,6.69072396 C27.5587963,7.20873774 22.9162637,8.65830464 16.6391589,8.65830464 C10.3707603,8.65830464 5.61287188,7.21309051 4.10236166,6.69072396 C3.96306391,6.6384873 3.81506005,6.61454548 3.66705619,6.62107508 Z M12.0945699,10.6432975 C13.4940771,10.789125 15.0198226,10.8870686 16.6391589,10.8870686 C18.1997289,10.8870686 19.6623552,10.7978311 21.0096257,10.6607098 L21.0096257,30.4584021 C19.623178,30.316928 18.1191975,30.2320433 16.5172734,30.2320433 C14.9327615,30.2320433 13.4570763,30.3191044 12.0945699,30.4584021 L12.0945699,10.6432975 Z" id="pb_tbl_2-type_upd-1-gemini" stroke="#000000" stroke-width="2" fill="#000000" fill-rule="nonzero"></path>
+                <path d="M16.6605354,-5.05929499 C16.9366778,-5.05929499 17.1605354,-4.83543737 17.1605354,-4.55929499 L17.1605354,44.5687509 C17.1605354,44.8448933 16.9366778,45.0687509 16.6605354,45.0687509 C16.384393,45.0687509 16.1605354,44.8448933 16.1605354,44.5687509 L16.1605354,-4.55929499 C16.1605354,-4.83543737 16.384393,-5.05929499 16.6605354,-5.05929499 Z" id="pb_tbl_2-type_upd-1-line_black" fill="#000000" transform="translate(16.660535, 20.004728) rotate(-320.000000) translate(-16.660535, -20.004728) "></path>
+                <polygon id="pb_tbl_2-type_upd-1-line_white" fill="#FFFFFF" transform="translate(18.560032, 19.158031) rotate(-320.000000) translate(-18.560032, -19.158031) " points="18.0600316 -4.45366735 19.0600316 -4.45366735 19.0600316 42.7697299 18.0600316 42.7697299"></polygon>
+            </g>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 11px; display: inline-block; vertical-align: middle;">
+            <div>rows_distinct()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl_2-columns_upd" class="gt_row gt_left">order_id</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl_2-values_upd" class="gt_row gt_left">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl_2-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl_2-tbl-1-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl_2-tbl-1-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl_2-tbl-1-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl_2-tbl-1-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl_2-tbl-1-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl_2-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl_2-test_units" class="gt_row gt_right">4</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl_2-pass" class="gt_row gt_right">4<br>1.00</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5;" headers="pb_tbl_2-fail" class="gt_row gt_right">0<br>0.00</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3;" headers="pb_tbl_2-w_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC;" headers="pb_tbl_2-e_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3;" headers="pb_tbl_2-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px;" headers="pb_tbl_2-extract_upd" class="gt_row gt_center">—</td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><div style="margin-top: 5px; margin-bottom: 5px; margin-left: 10px;"><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px; font-size: 11px;"><span style="color: #777; font-weight: bold; font-size: 9px; text-transform: uppercase; margin-right: 3px;">Owner:</span> data-platform</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px; font-size: 11px;"><span style="color: #777; font-weight: bold; font-size: 9px; text-transform: uppercase; margin-right: 3px;">Version:</span> 1.2.0</span></div></span></td></tr></tfoot>
+</table>
+
+</div>
+</div></details><details id="pb-mv-run-3" style="border-inline-start: 4px solid #4CA64C; border-bottom: 1px solid #E6E6E6;"><summary><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px;"><div style="display: flex; align-items: center; gap: 10px; min-width: 0;"><svg class="pb-mv-chevron" width="10" height="10" viewbox="0 0 10 10" style="flex: none; display: block;" aria-hidden="true"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="#888888" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="flex: none; min-width: 1.6em; text-align: end; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #888888;">3</span><span style="flex: none;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars (LazyFrame)</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">products</span></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #333333;">Standard: id-columns v1.2.0</span></div><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #777777; font-size: 11px;">2026-11-30 21:40:14 UTC</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #BBBBBB;">0</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #BBBBBB;">0</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="color: #BBBBBB;">—</span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"><span title="Not applicable" style="color: #777777; border: 1px solid #BBBBBB; font-weight: bold; padding: 1px 8px; font-size: 10px; border-radius: 2px; letter-spacing: 0.5px;">N/A</span></div></div></div></summary><div style="padding: 8px 16px 20px 16px; background-color: #FAFAFA; border-top: 1px solid #EEEEEE;"><div id="pb_tbl_3" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_tbl_3 table {
+          font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_tbl_3 thead, tbody, tfoot, tr, td, th { border-style: none; }
+ tr { background-color: transparent; }
+#pb_tbl_3 p { margin: 0; padding: 0; }
+ #pb_tbl_3 .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 90%; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: auto; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #pb_tbl_3 .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_tbl_3 .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #pb_tbl_3 .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #pb_tbl_3 .gt_heading { background-color: #FFFFFF; text-align: left; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_tbl_3 .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl_3 .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_tbl_3 .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; overflow-x: hidden; }
+ #pb_tbl_3 .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_tbl_3 .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_tbl_3 .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_tbl_3 .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_tbl_3 .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_tbl_3 .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #pb_tbl_3 .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #pb_tbl_3 .gt_from_md> :first-child { margin-top: 0; }
+ #pb_tbl_3 .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_tbl_3 .gt_row { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #pb_tbl_3 .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl_3 .gt_indent_1 { text-indent: 5px; }
+ #pb_tbl_3 .gt_indent_2 { text-indent: calc(5px * 2); }
+ #pb_tbl_3 .gt_indent_3 { text-indent: calc(5px * 3); }
+ #pb_tbl_3 .gt_indent_4 { text-indent: calc(5px * 4); }
+ #pb_tbl_3 .gt_indent_5 { text-indent: calc(5px * 5); }
+ #pb_tbl_3 .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #pb_tbl_3 .gt_row_group_first td { border-top-width: 2px; }
+ #pb_tbl_3 .gt_row_group_first th { border-top-width: 2px; }
+ #pb_tbl_3 .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #pb_tbl_3 .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl_3 .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl_3 .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #pb_tbl_3 .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_tbl_3 .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl_3 .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #pb_tbl_3 .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #pb_tbl_3 .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl_3 .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_tbl_3 .gt_left { text-align: left; }
+ #pb_tbl_3 .gt_center { text-align: center; }
+ #pb_tbl_3 .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_tbl_3 .gt_font_normal { font-weight: normal; }
+ #pb_tbl_3 .gt_font_bold { font-weight: bold; }
+ #pb_tbl_3 .gt_font_italic { font-style: italic; }
+ #pb_tbl_3 .gt_super { font-size: 65%; }
+ #pb_tbl_3 .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl_3 .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl_3 .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl_3 .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_tbl_3 .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_tbl_3 .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_tbl_3-title" aria-describedby="pb_tbl_3-subtitle" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:4px;">
+  <col style="width:35px;">
+  <col style="width:190px;">
+  <col style="width:120px;">
+  <col style="width:120px;">
+  <col style="width:50px;">
+  <col style="width:50px;">
+  <col style="width:60px;">
+  <col style="width:60px;">
+  <col style="width:60px;">
+  <col style="width:30px;">
+  <col style="width:30px;">
+  <col style="width:30px;">
+  <col style="width:65px;">
+</colgroup>
+
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="14" class="gt_heading gt_title gt_font_normal" id="pb_tbl_3-title" style="color: #444444;font-size: 28px;text-align: left;font-weight: bold; text-align: left;"></td>
+  </tr>
+  <tr class="gt_heading">
+    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl_3-subtitle" style="text-align: left;"><div><span style="text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;">Standard: id-columns v1.2.0</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars (LazyFrame)</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">products</span></div></div></td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-status_color"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-i"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-type_upd">STEP</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-columns_upd">COLUMNS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-values_upd">VALUES</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-tbl">TBL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-eval">EVAL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-test_units">UNITS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-pass">PASS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-fail">FAIL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-w_upd">W</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-e_upd">E</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-c_upd">C</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl_3-extract_upd">EXT</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C66; color: transparent;font-size: 0px; background-color: #F2F2F2;" headers="pb_tbl_3-status_color" class="gt_row gt_left">#4CA64C66</td>
+    <td style="height: 40px; color: #666666;font-size: 13px;font-weight: bold; background-color: #F2F2F2;" headers="pb_tbl_3-i" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; background-color: #F2F2F2;" headers="pb_tbl_3-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
+<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_not_null</title>
+    <g id="pb_tbl_3-type_upd-0-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl_3-type_upd-0-col_vals_not_null" transform="translate(0.000000, 0.551724)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl_3-type_upd-0-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M40.6120805,47.037834 C37.4692348,47.037834 35.0126139,45.9348613 33.712234,44.0140597 C32.4118541,45.9348613 29.9552331,47.037834 26.8123883,47.037834 C22.6574397,47.037834 16.0646712,43.4437723 16.0646712,33.8021619 C16.0646712,29.3401361 17.4715879,18.962166 30.5035862,18.962166 C30.9454018,18.962166 31.3057481,19.3225124 31.3057481,19.7643279 L31.3057481,21.3686518 C31.3057481,21.8104674 30.9454018,22.1708138 30.5035862,22.1708138 C26.6400486,22.1708138 22.4819668,25.8118774 22.4819668,33.8021619 C22.4819668,37.5090277 23.7635456,43.0270243 27.2949384,43.0270243 C29.795428,43.0270243 31.224279,40.4231312 32.0985095,38.2861221 C30.5067194,35.6101596 29.7014243,33.1034035 29.7014243,30.8347892 C29.7014243,25.6238707 31.8603677,23.7751377 33.712234,23.7751377 C35.5641002,23.7751377 37.7230437,25.6238707 37.7230437,30.8347892 C37.7230437,33.1347383 36.9396828,35.5788255 35.3290916,38.2861221 C36.6294715,41.4321009 38.243196,43.0270243 40.1295295,43.0270243 C43.6609223,43.0270243 44.9425012,37.5090277 44.9425012,33.8021619 C44.9425012,25.8118774 40.7844193,22.1708138 36.9208817,22.1708138 C36.4759329,22.1708138 36.1187198,21.8104674 36.1187198,21.3686518 L36.1187198,19.7643279 C36.1187198,19.3225124 36.4759329,18.962166 36.9208817,18.962166 C49.9528801,18.962166 51.3597967,29.3401361 51.3597967,33.8021619 C51.3597967,43.4437723 44.7670282,47.037834 40.6120805,47.037834 Z" id="pb_tbl_3-type_upd-0-omega" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M33,7.93597705 C33.2761424,7.93597705 33.5,8.15983467 33.5,8.43597705 L33.5,57.564023 C33.5,57.8401653 33.2761424,58.064023 33,58.064023 C32.7238576,58.064023 32.5,57.8401653 32.5,57.564023 L32.5,8.43597705 C32.5,8.15983467 32.7238576,7.93597705 33,7.93597705 Z" id="pb_tbl_3-type_upd-0-line_black" fill="#000000" transform="translate(33.000000, 33.000000) rotate(-320.000000) translate(-33.000000, -33.000000) "></path>
+            <polygon id="pb_tbl_3-type_upd-0-line_white" fill="#FFFFFF" transform="translate(34.899496, 32.153303) rotate(-320.000000) translate(-34.899496, -32.153303) " points="34.3994962 8.54160469 35.3994962 8.54160469 35.3994962 55.7650019 34.3994962 55.7650019"></polygon>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 10px; display: inline-block; vertical-align: middle;">
+            <div>col_vals_not_null()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; background-color: #F2F2F2;" headers="pb_tbl_3-columns_upd" class="gt_row gt_left">EndsWith(text='_id', case_sensitive=False)</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; background-color: #F2F2F2;" headers="pb_tbl_3-values_upd" class="gt_row gt_left">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; background-color: #F2F2F2;" headers="pb_tbl_3-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl_3-tbl-0-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl_3-tbl-0-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl_3-tbl-0-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl_3-tbl-0-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl_3-tbl-0-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; background-color: #F2F2F2;" headers="pb_tbl_3-eval" class="gt_row gt_center">—</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; background-color: #F2F2F2;" headers="pb_tbl_3-test_units" class="gt_row gt_right">—</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; background-color: #F2F2F2;" headers="pb_tbl_3-pass" class="gt_row gt_right">—</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; background-color: #F2F2F2;" headers="pb_tbl_3-fail" class="gt_row gt_right">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; background-color: #F2F2F2;" headers="pb_tbl_3-w_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; background-color: #F2F2F2;" headers="pb_tbl_3-e_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; background-color: #F2F2F2;" headers="pb_tbl_3-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #F2F2F2;" headers="pb_tbl_3-extract_upd" class="gt_row gt_center">—</td>
+  </tr>
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C66; color: transparent;font-size: 0px; background-color: #F2F2F2;" headers="pb_tbl_3-status_color" class="gt_row gt_left">#4CA64C66</td>
+    <td style="height: 40px; color: #666666;font-size: 13px;font-weight: bold; background-color: #F2F2F2;" headers="pb_tbl_3-i" class="gt_row gt_right">2</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; background-color: #F2F2F2;" headers="pb_tbl_3-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
+<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+    <title>rows_distinct</title>
+    <g id="pb_tbl_3-type_upd-1-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl_3-type_upd-1-rows_distinct" transform="translate(0.000000, 0.482759)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl_3-type_upd-1-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <g id="pb_tbl_3-type_upd-1-no_gemini" transform="translate(17.000000, 13.000000)">
+                <path d="M3.66705619,6.62107508 C3.12510104,6.64066386 2.67455974,7.04767444 2.60273432,7.58527682 C2.52873228,8.1228792 2.85303526,8.6343627 3.37104848,8.79760239 C4.40489909,9.15455286 6.70113553,9.87063021 9.86580595,10.364702 L9.86580595,30.7369976 C6.65978137,31.2332458 4.37225104,31.964559 3.37104848,32.3215095 C2.78991555,32.5282797 2.48520173,33.1681784 2.69197196,33.7493114 C2.8987422,34.3304443 3.53864094,34.6351581 4.11977387,34.4283879 C5.54975217,33.9190808 10.2031678,32.4608072 16.5172734,32.4608072 C22.7943781,32.4608072 27.5500901,33.8907855 29.0540706,34.4109757 C29.6352036,34.6133926 30.2707495,34.304326 30.4731664,33.7231931 C30.6755833,33.1420601 30.3665167,32.5065142 29.7853838,32.3040973 C28.7493568,31.9449704 26.4313554,31.2441283 23.2383897,30.7544098 L23.2383897,10.3821143 C26.4444143,9.88804243 28.745004,9.16108259 29.7679716,8.79760239 C30.3491045,8.59083215 30.6538184,7.95093341 30.4470481,7.36980048 C30.2402779,6.78866755 29.6003791,6.48395373 29.0192462,6.69072396 C27.5587963,7.20873774 22.9162637,8.65830464 16.6391589,8.65830464 C10.3707603,8.65830464 5.61287188,7.21309051 4.10236166,6.69072396 C3.96306391,6.6384873 3.81506005,6.61454548 3.66705619,6.62107508 Z M12.0945699,10.6432975 C13.4940771,10.789125 15.0198226,10.8870686 16.6391589,10.8870686 C18.1997289,10.8870686 19.6623552,10.7978311 21.0096257,10.6607098 L21.0096257,30.4584021 C19.623178,30.316928 18.1191975,30.2320433 16.5172734,30.2320433 C14.9327615,30.2320433 13.4570763,30.3191044 12.0945699,30.4584021 L12.0945699,10.6432975 Z" id="pb_tbl_3-type_upd-1-gemini" stroke="#000000" stroke-width="2" fill="#000000" fill-rule="nonzero"></path>
+                <path d="M16.6605354,-5.05929499 C16.9366778,-5.05929499 17.1605354,-4.83543737 17.1605354,-4.55929499 L17.1605354,44.5687509 C17.1605354,44.8448933 16.9366778,45.0687509 16.6605354,45.0687509 C16.384393,45.0687509 16.1605354,44.8448933 16.1605354,44.5687509 L16.1605354,-4.55929499 C16.1605354,-4.83543737 16.384393,-5.05929499 16.6605354,-5.05929499 Z" id="pb_tbl_3-type_upd-1-line_black" fill="#000000" transform="translate(16.660535, 20.004728) rotate(-320.000000) translate(-16.660535, -20.004728) "></path>
+                <polygon id="pb_tbl_3-type_upd-1-line_white" fill="#FFFFFF" transform="translate(18.560032, 19.158031) rotate(-320.000000) translate(-18.560032, -19.158031) " points="18.0600316 -4.45366735 19.0600316 -4.45366735 19.0600316 42.7697299 18.0600316 42.7697299"></polygon>
+            </g>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 11px; display: inline-block; vertical-align: middle;">
+            <div>rows_distinct()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; background-color: #F2F2F2;" headers="pb_tbl_3-columns_upd" class="gt_row gt_left">E, n, d, s, W, i, t, h, (, t, e, x, t, =, ', _, i, d, ', ,,  , c, a, s, e, _, s, e, n, s, i, t, i, v, e, =, F, a, l, s, e, )</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; background-color: #F2F2F2;" headers="pb_tbl_3-values_upd" class="gt_row gt_left">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; background-color: #F2F2F2;" headers="pb_tbl_3-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl_3-tbl-1-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl_3-tbl-1-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl_3-tbl-1-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl_3-tbl-1-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl_3-tbl-1-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; background-color: #F2F2F2;" headers="pb_tbl_3-eval" class="gt_row gt_center">—</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; background-color: #F2F2F2;" headers="pb_tbl_3-test_units" class="gt_row gt_right">—</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; background-color: #F2F2F2;" headers="pb_tbl_3-pass" class="gt_row gt_right">—</td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; background-color: #F2F2F2;" headers="pb_tbl_3-fail" class="gt_row gt_right">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; background-color: #F2F2F2;" headers="pb_tbl_3-w_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; background-color: #F2F2F2;" headers="pb_tbl_3-e_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; background-color: #F2F2F2;" headers="pb_tbl_3-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; background-color: #F2F2F2;" headers="pb_tbl_3-extract_upd" class="gt_row gt_center">—</td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><div style="margin-top: 5px; margin-bottom: 5px; margin-left: 10px;"><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px; font-size: 11px;"><span style="color: #777; font-weight: bold; font-size: 9px; text-transform: uppercase; margin-right: 3px;">Owner:</span> data-platform</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px; font-size: 11px;"><span style="color: #777; font-weight: bold; font-size: 9px; text-transform: uppercase; margin-right: 3px;">Version:</span> 1.2.0</span></div></span></td></tr><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style="border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;">
+<strong>Notes</strong>
+<p><span style="font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;">Step 1</span> <span style="font-family: &quot;IBM Plex Mono&quot;, monospace; font-size: smaller;">(not_applicable)</span> Not applicable — The column expression <code style="font-family: &quot;IBM Plex Mono&quot;, monospace;">EndsWith(text='_id', case_sensitive=False)</code> does not resolve to any columns.</p>
+<p><span style="font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;">Step 2</span> <span style="font-family: &quot;IBM Plex Mono&quot;, monospace; font-size: smaller;">(not_applicable)</span> Not applicable — The column expression <code style="font-family: &quot;IBM Plex Mono&quot;, monospace;">EndsWith(text='_id', case_sensitive=False)</code> does not resolve to any columns.</p></span></td></tr></tfoot>
+</table>
+
+</div>
+</div></details></div>
+</div>
+</div>
+<p><a href="../../reference/StandardsRegistry.find_tables.html#pointblank.StandardsRegistry.find_tables" class="gdls-link"><code>find_tables()</code></a> shows the tables that each standard would validate, and a standard is available by name, as with <code>registry["id-columns"]</code>.</p>
+</section>
+<section id="applying-standards-from-the-command-line" class="level1">
+<h1>Applying Standards from the Command Line</h1>
+<p>A scheduled job doesn’t need a Python script to apply standards. The <code>pb standard apply</code> command applies a standard (a YAML file) or every standard of a directory to a source, and prints a summary of each result:</p>
+<div class="sourceCode" id="cb34"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> standard apply standards/ <span class="at">--source</span> landing/ <span class="at">--fail-on</span> error</span></code></pre></div>
+<pre><code> FAIL   Standard: email-fields v1.0.0
+Tables: 3   ● Pass: 1   ● Fail: 1   ○ Not applicable: 1
+
+     TABLE       STEPS   PASS   FAIL   HEALTH SCORE        LEVEL
+ ─────────────────────────────────────────────────────────────────
+  ●   orders          4      2      2   ━━━━━━━━── 81.25%   ERROR
+  ●   customers       2      2      0   ━━━━━━━━━━ 100%
+  ○   products        —      —      —   —                   N/A
+
+ PASS   Standard: id-columns v1.2.0
+Tables: 3   ● Pass: 2   ● Fail: 0   ○ Not applicable: 1
+
+     TABLE       STEPS   PASS   FAIL   HEALTH SCORE      LEVEL
+ ───────────────────────────────────────────────────────────────
+  ●   customers       2      2      0   ━━━━━━━━━━ 100%
+  ●   orders          2      2      0   ━━━━━━━━━━ 100%
+  ○   products        —      —      —   —                 N/A
+
+Exiting with error due to error or critical validation failures (Standard: email-fields v1.0.0)</code></pre>
+<p>The <code>--source</code> is a database connection string (without a <code>::table</code> part, as in <code>duckdb:///warehouse.ddb</code>), a directory, a glob pattern, or a file (give <code>--source</code> more than once for several files). With <code>--fail-on</code>, the exit code is 1 when a table reached that threshold level, or when a table couldn’t be read. These options save the results:</p>
+<ul>
+<li><code>--output-html</code> saves the HTML report (with a directory of standards, it’s a directory, with a report for each standard)</li>
+<li><code>--write-results</code> writes a results file for each table’s validation (with a directory of standards, in a subdirectory for each one), so that <a href="../../user-guide/the-pointblank-cli/cli-reporting-on-many-runs.html"><code>pb report</code></a> can follow the tables over time</li>
+</ul>
+<p>Two more commands help with keeping a registry: <code>pb standard list standards/</code> lists the standards of a directory, with their versions, owners, and files, and <code>pb standard tables standards/ --source landing/</code> lists the tables that each standard would validate, without reading any of them.</p>
 
 
 </section>

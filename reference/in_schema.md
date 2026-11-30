@@ -4,7 +4,7 @@ Select the tables in a database schema.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L497-L552)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L538-L593)
 
 ``` python
 in_schema(schema)

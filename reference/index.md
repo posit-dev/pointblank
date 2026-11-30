@@ -514,7 +514,7 @@ Write the reports to an HTML file.
 
 ## Data Standards
 
-Write a validation plan once and apply it to many tables with a [Standard](../reference/Standard.md#pointblank.Standard). Its steps use column selectors, so they check the matching columns of each table, and its table selectors ([tbl_matches()](../reference/tbl_matches.md#pointblank.tbl_matches), [in_schema()](../reference/in_schema.md#pointblank.in_schema), and the others) choose the tables of a database, a directory of files, or a dictionary of tables. [Standard.apply()](../reference/Standard.apply.md#pointblank.Standard.apply) validates each selected table separately and returns a [StandardResult](../reference/StandardResult.md#pointblank.StandardResult), which reports on all of the tables and tells which ones failed.
+Write a validation plan once and apply it to many tables with a [Standard](../reference/Standard.md#pointblank.Standard). Its steps use column selectors, so they check the matching columns of each table, and its table selectors ([tbl_matches()](../reference/tbl_matches.md#pointblank.tbl_matches), [in_schema()](../reference/in_schema.md#pointblank.in_schema), and the others) choose the tables of a database, a directory of files, or a dictionary of tables. [Standard.apply()](../reference/Standard.apply.md#pointblank.Standard.apply) validates each selected table separately and returns a [StandardResult](../reference/StandardResult.md#pointblank.StandardResult), which reports on all of the tables and tells which ones failed. Standards are kept as YAML files with [Standard.to_yaml()](../reference/Standard.to_yaml.md#pointblank.Standard.to_yaml), and a directory of them is a [StandardsRegistry](../reference/StandardsRegistry.md#pointblank.StandardsRegistry), whose standards are applied all at once.
 
 [Standard](Standard.md#pointblank.Standard)  
 A validation plan that's written once and applied to many tables.
@@ -531,6 +531,18 @@ Check a single table against the standard.
 [Standard.to_validate()](Standard.to_validate.md#pointblank.Standard.to_validate)  
 Compile the standard into a validation plan for a table, without running it.
 
+[Standard.to_yaml()](Standard.to_yaml.md#pointblank.Standard.to_yaml)  
+Write the standard as YAML.
+
+[Standard.from_yaml()](Standard.from_yaml.md#pointblank.Standard.from_yaml)  
+Read a standard from a YAML file.
+
+[Standard.to_dict()](Standard.to_dict.md#pointblank.Standard.to_dict)  
+Convert the standard to a dictionary.
+
+[Standard.from_dict()](Standard.from_dict.md#pointblank.Standard.from_dict)  
+Create a standard from a dictionary.
+
 [StandardResult](StandardResult.md#pointblank.StandardResult)  
 The results of applying a standard to the tables of a source.
 
@@ -539,6 +551,18 @@ Get the names of the tables that didn't pass.
 
 [StandardResult.not_applicable_tables()](StandardResult.not_applicable_tables.md#pointblank.StandardResult.not_applicable_tables)  
 Get the names of the tables that none of the standard's steps apply to.
+
+[StandardsRegistry](StandardsRegistry.md#pointblank.StandardsRegistry)  
+A directory of standards, kept as YAML files.
+
+[StandardsRegistry.list_standards()](StandardsRegistry.list_standards.md#pointblank.StandardsRegistry.list_standards)  
+Get the names of the standards in the registry.
+
+[StandardsRegistry.find_tables()](StandardsRegistry.find_tables.md#pointblank.StandardsRegistry.find_tables)  
+List the tables of a source that each standard of the registry applies to.
+
+[StandardsRegistry.apply_all()](StandardsRegistry.apply_all.md#pointblank.StandardsRegistry.apply_all)  
+Apply every standard of the registry to the tables of a source.
 
 [tbl_starts_with()](tbl_starts_with.md#pointblank.tbl_starts_with)  
 Select tables whose names start with some text.

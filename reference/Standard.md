@@ -4,7 +4,7 @@ A validation plan that's written once and applied to many tables.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L758-L1346)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L808-L1834)
 
 ``` python
 Standard(
@@ -133,19 +133,33 @@ result = email_standard.apply(
 result
 ```
 
-Pointblank Validations
+Standard: email-fields v1.0.0
 
-RUNS
+FAIL
+
+TABLES
 
 3
+
+PASS
+
+1
+
+FAIL
+
+1
+
+Not applicable
+
+1
 
 Health Score
 
 78.57%
 
-2026-11-30 19:59:39 UTC
+2026-11-30 21:40:11 UTC
 
-[](#pb-mv-run-1 "1. customers, Standard: email-fields v1.0.0 (PASS)")[](#pb-mv-run-2 "2. orders, Standard: email-fields v1.0.0 (ERROR)")[](#pb-mv-run-3 "3. products, Standard: email-fields v1.0.0 (PASS)")
+[](#pb-mv-run-1 "1. customers (PASS)")[](#pb-mv-run-2 "2. orders (ERROR)")[](#pb-mv-run-3 "3. products (N/A)")
 
 STEPS
 
@@ -157,7 +171,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)1PolarscustomersStandard: email-fields v1.0.0
 
-2026-11-30 19:59:39 UTC
+2026-11-30 21:40:11 UTC
 
 2
 
@@ -171,7 +185,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)2PolarsordersStandard: email-fields v1.0.0
 
-2026-11-30 19:59:39 UTC
+2026-11-30 21:40:11 UTC
 
 2
 
@@ -187,7 +201,7 @@ ERROR
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)3PolarsproductsStandard: email-fields v1.0.0
 
-2026-11-30 19:59:39 UTC
+2026-11-30 21:40:11 UTC
 
 2
 

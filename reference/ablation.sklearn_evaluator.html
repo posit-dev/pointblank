@@ -1287,6 +1287,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.to_yaml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.to_yaml</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.from_yaml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.from_yaml</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.to_dict.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.to_dict</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.from_dict.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.from_dict</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/StandardResult.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">StandardResult</span></a>
   </div>
@@ -1301,6 +1325,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../reference/StandardResult.not_applicable_tables.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">StandardResult.not_applicable_tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.list_standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.list_standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.find_tables.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.find_tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.apply_all.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.apply_all</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -2338,7 +2386,7 @@ A function for the <code>evaluate=</code> parameter of <a href="../reference/Abl
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Here’s a table of the temperatures of a process at different pressures, where one temperature in ten was recorded in degrees Fahrenheit rather than Celsius. The held-out data is clean. The model predicts the temperature from the pressure, and it’s scored in two ways: with R² (which the verdicts are based on) and with the mean absolute error.</p>
-<div id="52ab700c" class="cell" data-execution_count="2">
+<div id="ce916b5e" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2472,7 +2520,7 @@ A function for the <code>evaluate=</code> parameter of <a href="../reference/Abl
 </div>
 </div>
 <p>The default model, a gradient boosting model, is badly thrown off by the readings in degrees Fahrenheit: its R² on the held-out data is below zero, so it does worse than always predicting the average temperature. Removing those readings brings its R² close to <code>1</code>. The report for the other metric shows the same change in degrees:</p>
-<div id="7a0c3d25" class="cell" data-execution_count="3">
+<div id="96c8c852" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>ablation.get_tabular_report(metric<span class="op">=</span><span class="st">"neg_mean_absolute_error"</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="3">
 <div id="pb_ablation_report" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -2577,7 +2625,7 @@ A function for the <code>evaluate=</code> parameter of <a href="../reference/Abl
 </div>
 </div>
 <p>The mean absolute error drops from about 6 degrees to about 0.3 (the metric is negated, so that higher is better, as for every scikit-learn scorer). Whether a problem in the data matters depends on the model, though. Here’s the same ablation with a robust linear model, which gives less weight to the readings far from the line that it fits:</p>
-<div id="ce304fc0" class="cell" data-execution_count="4">
+<div id="9755ad8d" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> HuberRegressor</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>evaluate <span class="op">=</span> pb.ablation.sklearn_evaluator(</span>

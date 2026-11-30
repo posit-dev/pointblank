@@ -45,6 +45,7 @@ Full `--help` output
       validate       Perform single or multiple data validations.
       run            Run a Pointblank validation script or YAML configuration.
       report         Report on many validation runs from their results files.
+      standard       Apply data standards: validation plans written once and...
       compare        Compare two tables row by row.
       make-template  Create a validation script or YAML configuration template.
       pl             Execute Polars expressions and display results.
@@ -91,6 +92,9 @@ Show the version and exit.
 
 `report`  
 [Report on many validation runs from their results files.](report.md)
+
+`standard`  
+[Apply data standards: validation plans written once and applied to many tables.](standard.md)
 
 `edit`  
 [Edit an existing validation plan with a natural-language instruction (AI Validation Editor).](edit.md)

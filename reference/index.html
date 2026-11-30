@@ -1249,6 +1249,30 @@ ul.task-list li input[type="checkbox"] {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.to_yaml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.to_yaml</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.from_yaml.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.from_yaml</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.to_dict.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.to_dict</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/Standard.from_dict.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Standard.from_dict</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/StandardResult.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">StandardResult</span></a>
   </div>
@@ -1263,6 +1287,30 @@ ul.task-list li input[type="checkbox"] {
   <div class="sidebar-item-container"> 
   <a href="../reference/StandardResult.not_applicable_tables.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">StandardResult.not_applicable_tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.list_standards.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.list_standards</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.find_tables.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.find_tables</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/StandardsRegistry.apply_all.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">StandardsRegistry.apply_all</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -2968,7 +3016,7 @@ ul.task-list li input[type="checkbox"] {
 <section id="data-standards" class="level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="data-standards">Data Standards</h2>
 <div class="doc-description">
-<p>Write a validation plan once and apply it to many tables with a <a href="../reference/Standard.html#pointblank.Standard" class="gdls-link gdls-code">Standard</a>. Its steps use column selectors, so they check the matching columns of each table, and its table selectors (<a href="../reference/tbl_matches.html#pointblank.tbl_matches" class="gdls-link gdls-code">tbl_matches()</a>, <a href="../reference/in_schema.html#pointblank.in_schema" class="gdls-link gdls-code">in_schema()</a>, and the others) choose the tables of a database, a directory of files, or a dictionary of tables. <a href="../reference/Standard.apply.html#pointblank.Standard.apply" class="gdls-link gdls-code">Standard.apply()</a> validates each selected table separately and returns a <a href="../reference/StandardResult.html#pointblank.StandardResult" class="gdls-link gdls-code">StandardResult</a>, which reports on all of the tables and tells which ones failed.</p>
+<p>Write a validation plan once and apply it to many tables with a <a href="../reference/Standard.html#pointblank.Standard" class="gdls-link gdls-code">Standard</a>. Its steps use column selectors, so they check the matching columns of each table, and its table selectors (<a href="../reference/tbl_matches.html#pointblank.tbl_matches" class="gdls-link gdls-code">tbl_matches()</a>, <a href="../reference/in_schema.html#pointblank.in_schema" class="gdls-link gdls-code">in_schema()</a>, and the others) choose the tables of a database, a directory of files, or a dictionary of tables. <a href="../reference/Standard.apply.html#pointblank.Standard.apply" class="gdls-link gdls-code">Standard.apply()</a> validates each selected table separately and returns a <a href="../reference/StandardResult.html#pointblank.StandardResult" class="gdls-link gdls-code">StandardResult</a>, which reports on all of the tables and tells which ones failed. Standards are kept as YAML files with <a href="../reference/Standard.to_yaml.html#pointblank.Standard.to_yaml" class="gdls-link gdls-code">Standard.to_yaml()</a>, and a directory of them is a <a href="../reference/StandardsRegistry.html#pointblank.StandardsRegistry" class="gdls-link gdls-code">StandardsRegistry</a>, whose standards are applied all at once.</p>
 </div>
 <dl>
 <dt><a href="../reference/Standard.html#pointblank.Standard" class="doc-class doc-label doc-label-dataclass">Standard</a></dt>
@@ -2991,6 +3039,22 @@ ul.task-list li input[type="checkbox"] {
 <dd>
 <p>Compile the standard into a validation plan for a table, without running it.</p>
 </dd>
+<dt><a href="../reference/Standard.to_yaml.html#pointblank.Standard.to_yaml" class="doc-function doc-label doc-label-method">Standard.to_yaml()</a></dt>
+<dd>
+<p>Write the standard as YAML.</p>
+</dd>
+<dt><a href="../reference/Standard.from_yaml.html#pointblank.Standard.from_yaml" class="doc-function doc-label doc-label-method">Standard.from_yaml()</a></dt>
+<dd>
+<p>Read a standard from a YAML file.</p>
+</dd>
+<dt><a href="../reference/Standard.to_dict.html#pointblank.Standard.to_dict" class="doc-function doc-label doc-label-method">Standard.to_dict()</a></dt>
+<dd>
+<p>Convert the standard to a dictionary.</p>
+</dd>
+<dt><a href="../reference/Standard.from_dict.html#pointblank.Standard.from_dict" class="doc-function doc-label doc-label-method">Standard.from_dict()</a></dt>
+<dd>
+<p>Create a standard from a dictionary.</p>
+</dd>
 <dt><a href="../reference/StandardResult.html#pointblank.StandardResult" class="doc-class doc-label doc-label-class">StandardResult</a></dt>
 <dd>
 <p>The results of applying a standard to the tables of a source.</p>
@@ -3002,6 +3066,22 @@ ul.task-list li input[type="checkbox"] {
 <dt><a href="../reference/StandardResult.not_applicable_tables.html#pointblank.StandardResult.not_applicable_tables" class="doc-function doc-label doc-label-method">StandardResult.not_applicable_tables()</a></dt>
 <dd>
 <p>Get the names of the tables that none of the standard’s steps apply to.</p>
+</dd>
+<dt><a href="../reference/StandardsRegistry.html#pointblank.StandardsRegistry" class="doc-class doc-label doc-label-class">StandardsRegistry</a></dt>
+<dd>
+<p>A directory of standards, kept as YAML files.</p>
+</dd>
+<dt><a href="../reference/StandardsRegistry.list_standards.html#pointblank.StandardsRegistry.list_standards" class="doc-function doc-label doc-label-method">StandardsRegistry.list_standards()</a></dt>
+<dd>
+<p>Get the names of the standards in the registry.</p>
+</dd>
+<dt><a href="../reference/StandardsRegistry.find_tables.html#pointblank.StandardsRegistry.find_tables" class="doc-function doc-label doc-label-method">StandardsRegistry.find_tables()</a></dt>
+<dd>
+<p>List the tables of a source that each standard of the registry applies to.</p>
+</dd>
+<dt><a href="../reference/StandardsRegistry.apply_all.html#pointblank.StandardsRegistry.apply_all" class="doc-function doc-label doc-label-method">StandardsRegistry.apply_all()</a></dt>
+<dd>
+<p>Apply every standard of the registry to the tables of a source.</p>
 </dd>
 <dt><a href="../reference/tbl_starts_with.html#pointblank.tbl_starts_with" class="doc-function doc-label doc-label-function">tbl_starts_with()</a></dt>
 <dd>

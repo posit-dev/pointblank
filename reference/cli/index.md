@@ -43,3 +43,19 @@ Edit an existing validation plan with a natural-language instruction (AI Validat
 
 [pb pl](pl.md)  
 Execute Polars expressions and display results.
+
+## standard
+
+Apply data standards: validation plans written once and applied to many tables.
+
+[pb standard](standard.md)  
+Apply data standards: validation plans written once and applied to many tables.
+
+[pb standard apply](standard/apply.md)  
+Apply a standard (or a directory of standards) to the tables of a source.
+
+[pb standard tables](standard/tables.md)  
+List the tables of a source that a standard (or each of a directory of standards) applies to.
+
+[pb standard list](standard/list.md)  
+List the standards of a directory (or the standard of a YAML file).

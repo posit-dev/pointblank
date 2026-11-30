@@ -4,7 +4,7 @@ Check a single table against the standard.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1079-L1132)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1141-L1194)
 
 ``` python
 Standard.validate(

@@ -63,19 +63,33 @@ result = email_standard.apply({"customers": customers, "orders": orders, "produc
 result
 ```
 
-Pointblank Validations
+Standard: email-fields v1.0.0
 
-RUNS
+FAIL
+
+TABLES
 
 3
+
+PASS
+
+1
+
+FAIL
+
+1
+
+Not applicable
+
+1
 
 Health Score
 
 86.36%
 
-2026-11-30 19:52:06 UTC
+2026-11-30 21:40:12 UTC
 
-[](#pb-mv-run-1 "1. customers, Standard: email-fields v1.0.0 (PASS)")[](#pb-mv-run-2 "2. orders, Standard: email-fields v1.0.0 (ERROR)")[](#pb-mv-run-3 "3. products, Standard: email-fields v1.0.0 (PASS)")
+[](#pb-mv-run-1 "1. customers (PASS)")[](#pb-mv-run-2 "2. orders (ERROR)")[](#pb-mv-run-3 "3. products (N/A)")
 
 STEPS
 
@@ -87,7 +101,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)1PolarscustomersStandard: email-fields v1.0.0
 
-2026-11-30 19:52:06 UTC
+2026-11-30 21:40:12 UTC
 
 2
 
@@ -101,7 +115,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)2PolarsordersStandard: email-fields v1.0.0
 
-2026-11-30 19:52:06 UTC
+2026-11-30 21:40:12 UTC
 
 4
 
@@ -117,7 +131,7 @@ ERROR
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)3PolarsproductsStandard: email-fields v1.0.0
 
-2026-11-30 19:52:06 UTC
+2026-11-30 21:40:12 UTC
 
 2
 
@@ -194,7 +208,7 @@ email_standard.find_tables(tables, applies_to=pb.tbl_everything() - pb.tbl_ends_
 
     ['customers', 'orders', 'products']
 
-The `applies_to=` of [apply()](../../reference/Standard.apply.md#pointblank.Standard.apply) and [find_tables()](../../reference/Standard.find_tables.md#pointblank.Standard.find_tables) takes precedence over the standard's own, so one standard can be pointed at different groups of tables.
+The `applies_to=` of [apply()](../../reference/Standard.apply.md#pointblank.Standard.apply) and `find_tables()` takes precedence over the standard's own, so one standard can be pointed at different groups of tables.
 
 ## Sources of Tables
 
@@ -329,9 +343,9 @@ shape: (3, 9)
 | run | tbl_name | label | time_end | status | steps | steps_passed | steps_failed | health_score |
 |----|----|----|----|----|----|----|----|----|
 | i64 | str | str | datetime\[μs, UTC\] | str | i64 | i64 | i64 | f64 |
-| 1 | "customers" | "Standard: email-fields v1.0.0" | 2026-11-30 19:52:06.853573 UTC | "passed" | 2 | 2 | 0 | 100.0 |
-| 2 | "orders" | "Standard: email-fields v1.0.0" | 2026-11-30 19:52:06.881170 UTC | "error" | 4 | 2 | 2 | 81.25 |
-| 3 | "products" | "Standard: email-fields v1.0.0" | 2026-11-30 19:52:06.882076 UTC | "passed" | 2 | 0 | 0 | null |
+| 1 | "customers" | "Standard: email-fields v1.0.0" | 2026-11-30 21:40:12.571781 UTC | "passed" | 2 | 2 | 0 | 100.0 |
+| 2 | "orders" | "Standard: email-fields v1.0.0" | 2026-11-30 21:40:12.584381 UTC | "error" | 4 | 2 | 2 | 81.25 |
+| 3 | "products" | "Standard: email-fields v1.0.0" | 2026-11-30 21:40:12.584995 UTC | "passed" | 2 | 0 | 0 | null |
 
 Each table's own validation is available by name, with all the methods of a [`Validate`](../../reference/Validate.md#pointblank.Validate) object. For instance, the rows of the `orders` table that failed the third step (the address check of `customer_email`) are:
 
@@ -364,3 +378,220 @@ To follow the tables over time, write each table's validation to a results file 
 [TABLE]
 
 The validation has the standard's steps, thresholds, and metadata, followed by the added step.
+
+## Keeping Standards in YAML
+
+A standard that many teams depend on is best kept under version control, where changes to it are reviewed. [`to_yaml()`](../../reference/Standard.to_yaml.md#pointblank.Standard.to_yaml) writes a standard to a YAML file (and gives back the YAML text):
+
+``` python
+standards_dir = Path(tempfile.mkdtemp())
+
+print(email_standard.to_yaml(standards_dir / "email-fields.yaml"))
+```
+
+    standard:
+      name: email-fields
+      version: 1.0.0
+      owner: data-governance
+      steps:
+      - col_vals_not_null:
+          columns:
+            python: pb.matches('email')
+      - col_vals_regex:
+          columns:
+            python: pb.matches('email')
+          pattern: ^[^@\s]+@[^@\s]+\.\w+$
+      thresholds:
+        warning: 1
+        error: 0.2
+
+The column selectors are written as `python:` blocks, and so is the `applies_to=` table selector. [`from_yaml()`](../../reference/Standard.from_yaml.md#pointblank.Standard.from_yaml) reads the file back into the same standard:
+
+``` python
+pb.Standard.from_yaml(standards_dir / "email-fields.yaml") == email_standard
+```
+
+    True
+
+The selector functions (and `pb.col()` and `pb.ref()`) are read without running any code, so a standard from someone else can be read safely. Any other Python code in a `python:` block is only run with `allow_python=True`, which is for standards you trust. A standard can also be written by hand. A step without arguments can be given by its method's name alone, and `thresholds:` takes the same shorthands as [`Validate(thresholds=)`](../../reference/Validate.md#pointblank.Validate):
+
+``` yaml
+standard:
+  name: dimension-tables
+  version: 2.0.0
+  owner: data-platform
+  applies_to:
+    python: pb.in_schema('marts') & pb.tbl_starts_with('dim_')
+  steps:
+    - rows_distinct
+    - col_vals_not_null:
+        columns:
+          python: pb.everything()
+  thresholds: 1
+```
+
+[`to_dict()`](../../reference/Standard.to_dict.md#pointblank.Standard.to_dict) and [`from_dict()`](../../reference/Standard.from_dict.md#pointblank.Standard.from_dict) do the same with a dictionary, for standards kept in some other format (such as JSON).
+
+## A Registry of Standards
+
+An organization usually has more than one standard. A [`StandardsRegistry`](../../reference/StandardsRegistry.md#pointblank.StandardsRegistry) reads every standard in a directory (its `.yaml` and `.yml` files, and those of its subdirectories, so standards can be grouped by team or domain). Let's add a standard for ID columns to the directory:
+
+``` python
+pb.Standard(
+    name="id-columns",
+    version="1.2.0",
+    owner="data-platform",
+    steps=[
+        pb.Step("col_vals_not_null", columns=pb.ends_with("_id")),
+        pb.Step("rows_distinct", columns_subset=pb.ends_with("_id")),
+    ],
+).to_yaml(standards_dir / "id-columns.yaml")
+
+registry = pb.StandardsRegistry(standards_dir)
+
+registry
+```
+
+    StandardsRegistry: /tmp/tmpc78qme15 (2 standards)
+      email-fields  v1.0.0, 2 steps, applies to every table  [email-fields.yaml]
+      id-columns    v1.2.0, 2 steps, applies to every table  [id-columns.yaml]
+
+The names of the standards must be unique within a registry, and a file that can't be read as a standard is an error that names the file, so a registry is a check of its files as well. [`apply_all()`](../../reference/StandardsRegistry.apply_all.md#pointblank.StandardsRegistry.apply_all) applies each standard to the tables of a source, and gives back the result of each one by name:
+
+``` python
+results = registry.apply_all(landing)
+
+{name: result.failing_tables() for name, result in results.items()}
+```
+
+    {'email-fields': ['orders'], 'id-columns': []}
+
+Each result has its own report, with a header that tells whether the standard passed: the numbers of tables that passed, failed, weren't applicable, and couldn't be read, their health score, and a strip with a block for each table (which links to that table's section):
+
+``` python
+results["id-columns"]
+```
+
+Standard: id-columns v1.2.0
+
+PASS
+
+TABLES
+
+3
+
+PASS
+
+2
+
+FAIL
+
+0
+
+Not applicable
+
+1
+
+Health Score
+
+100%
+
+2026-11-30 21:40:14 UTC
+
+[](#pb-mv-run-1 "1. customers (PASS)")[](#pb-mv-run-2 "2. orders (PASS)")[](#pb-mv-run-3 "3. products (N/A)")
+
+STEPS
+
+PASS
+
+FAIL
+
+Health Score
+
+![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)1Polars (LazyFrame)customersStandard: id-columns v1.2.0
+
+2026-11-30 21:40:14 UTC
+
+2
+
+2
+
+0
+
+100%
+
+[TABLE]
+
+![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)2Polars (LazyFrame)ordersStandard: id-columns v1.2.0
+
+2026-11-30 21:40:14 UTC
+
+2
+
+2
+
+0
+
+100%
+
+[TABLE]
+
+![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)3Polars (LazyFrame)productsStandard: id-columns v1.2.0
+
+2026-11-30 21:40:14 UTC
+
+2
+
+0
+
+0
+
+--
+
+N/A
+
+|  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|----|----|----|----|----|----|----|----|----|----|----|----|----|----|
+| Standard: id-columns v1.2.0 Polars (LazyFrame)products |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  |  | STEP | COLUMNS | VALUES | TBL | EVAL | UNITS | PASS | FAIL | W | E | C | EXT |
+| \#4CA64C66 | 1 | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzBweCIgaGVpZ2h0PSIzMHB4IiB2aWV3Ym94PSIwIDAgNjcgNjciIHZlcnNpb249IjEuMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayI+CiAgICA8dGl0bGU+Y29sX3ZhbHNfbm90X251bGw8L3RpdGxlPgogICAgPGcgaWQ9InBiX3RibF8zLXR5cGVfdXBkLTAtSWNvbnMiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPgogICAgICAgIDxnIGlkPSJwYl90YmxfMy10eXBlX3VwZC0wLWNvbF92YWxzX25vdF9udWxsIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwLjAwMDAwMCwgMC41NTE3MjQpIj4KICAgICAgICAgICAgPHBhdGggZD0iTTU2LjcxMjIzNCwxIEM1OS4xOTc1MTUzLDEgNjEuNDQ3NTE1MywyLjAwNzM1OTMxIDYzLjA3NjE5NSwzLjYzNjAzODk3IEM2NC43MDQ4NzQ3LDUuMjY0NzE4NjMgNjUuNzEyMjM0LDcuNTE0NzE4NjMgNjUuNzEyMjM0LDEwIEw2NS43MTIyMzQsMTAgTDY1LjcxMjIzNCw2NSBMMTAuNzEyMjM0LDY1IEM4LjIyNjk1MjU5LDY1IDUuOTc2OTUyNTksNjMuOTkyNjQwNyA0LjM0ODI3Mjk0LDYyLjM2Mzk2MSBDMi43MTk1OTMyOCw2MC43MzUyODE0IDEuNzEyMjMzOTcsNTguNDg1MjgxNCAxLjcxMjIzMzk3LDU2IEwxLjcxMjIzMzk3LDU2IEwxLjcxMjIzMzk3LDEwIEMxLjcxMjIzMzk3LDcuNTE0NzE4NjMgMi43MTk1OTMyOCw1LjI2NDcxODYzIDQuMzQ4MjcyOTQsMy42MzYwMzg5NyBDNS45NzY5NTI1OSwyLjAwNzM1OTMxIDguMjI2OTUyNTksMSAxMC43MTIyMzQsMSBMMTAuNzEyMjM0LDEgWiIgaWQ9InBiX3RibF8zLXR5cGVfdXBkLTAtcmVjdGFuZ2xlIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0iI0ZGRkZGRiIgLz4KICAgICAgICAgICAgPHBhdGggZD0iTTQwLjYxMjA4MDUsNDcuMDM3ODM0IEMzNy40NjkyMzQ4LDQ3LjAzNzgzNCAzNS4wMTI2MTM5LDQ1LjkzNDg2MTMgMzMuNzEyMjM0LDQ0LjAxNDA1OTcgQzMyLjQxMTg1NDEsNDUuOTM0ODYxMyAyOS45NTUyMzMxLDQ3LjAzNzgzNCAyNi44MTIzODgzLDQ3LjAzNzgzNCBDMjIuNjU3NDM5Nyw0Ny4wMzc4MzQgMTYuMDY0NjcxMiw0My40NDM3NzIzIDE2LjA2NDY3MTIsMzMuODAyMTYxOSBDMTYuMDY0NjcxMiwyOS4zNDAxMzYxIDE3LjQ3MTU4NzksMTguOTYyMTY2IDMwLjUwMzU4NjIsMTguOTYyMTY2IEMzMC45NDU0MDE4LDE4Ljk2MjE2NiAzMS4zMDU3NDgxLDE5LjMyMjUxMjQgMzEuMzA1NzQ4MSwxOS43NjQzMjc5IEwzMS4zMDU3NDgxLDIxLjM2ODY1MTggQzMxLjMwNTc0ODEsMjEuODEwNDY3NCAzMC45NDU0MDE4LDIyLjE3MDgxMzggMzAuNTAzNTg2MiwyMi4xNzA4MTM4IEMyNi42NDAwNDg2LDIyLjE3MDgxMzggMjIuNDgxOTY2OCwyNS44MTE4Nzc0IDIyLjQ4MTk2NjgsMzMuODAyMTYxOSBDMjIuNDgxOTY2OCwzNy41MDkwMjc3IDIzLjc2MzU0NTYsNDMuMDI3MDI0MyAyNy4yOTQ5Mzg0LDQzLjAyNzAyNDMgQzI5Ljc5NTQyOCw0My4wMjcwMjQzIDMxLjIyNDI3OSw0MC40MjMxMzEyIDMyLjA5ODUwOTUsMzguMjg2MTIyMSBDMzAuNTA2NzE5NCwzNS42MTAxNTk2IDI5LjcwMTQyNDMsMzMuMTAzNDAzNSAyOS43MDE0MjQzLDMwLjgzNDc4OTIgQzI5LjcwMTQyNDMsMjUuNjIzODcwNyAzMS44NjAzNjc3LDIzLjc3NTEzNzcgMzMuNzEyMjM0LDIzLjc3NTEzNzcgQzM1LjU2NDEwMDIsMjMuNzc1MTM3NyAzNy43MjMwNDM3LDI1LjYyMzg3MDcgMzcuNzIzMDQzNywzMC44MzQ3ODkyIEMzNy43MjMwNDM3LDMzLjEzNDczODMgMzYuOTM5NjgyOCwzNS41Nzg4MjU1IDM1LjMyOTA5MTYsMzguMjg2MTIyMSBDMzYuNjI5NDcxNSw0MS40MzIxMDA5IDM4LjI0MzE5Niw0My4wMjcwMjQzIDQwLjEyOTUyOTUsNDMuMDI3MDI0MyBDNDMuNjYwOTIyMyw0My4wMjcwMjQzIDQ0Ljk0MjUwMTIsMzcuNTA5MDI3NyA0NC45NDI1MDEyLDMzLjgwMjE2MTkgQzQ0Ljk0MjUwMTIsMjUuODExODc3NCA0MC43ODQ0MTkzLDIyLjE3MDgxMzggMzYuOTIwODgxNywyMi4xNzA4MTM4IEMzNi40NzU5MzI5LDIyLjE3MDgxMzggMzYuMTE4NzE5OCwyMS44MTA0Njc0IDM2LjExODcxOTgsMjEuMzY4NjUxOCBMMzYuMTE4NzE5OCwxOS43NjQzMjc5IEMzNi4xMTg3MTk4LDE5LjMyMjUxMjQgMzYuNDc1OTMyOSwxOC45NjIxNjYgMzYuOTIwODgxNywxOC45NjIxNjYgQzQ5Ljk1Mjg4MDEsMTguOTYyMTY2IDUxLjM1OTc5NjcsMjkuMzQwMTM2MSA1MS4zNTk3OTY3LDMzLjgwMjE2MTkgQzUxLjM1OTc5NjcsNDMuNDQzNzcyMyA0NC43NjcwMjgyLDQ3LjAzNzgzNCA0MC42MTIwODA1LDQ3LjAzNzgzNCBaIiBpZD0icGJfdGJsXzMtdHlwZV91cGQtMC1vbWVnYSIgZmlsbD0iIzAwMDAwMCIgZmlsbC1ydWxlPSJub256ZXJvIiAvPgogICAgICAgICAgICA8cGF0aCBkPSJNMzMsNy45MzU5NzcwNSBDMzMuMjc2MTQyNCw3LjkzNTk3NzA1IDMzLjUsOC4xNTk4MzQ2NyAzMy41LDguNDM1OTc3MDUgTDMzLjUsNTcuNTY0MDIzIEMzMy41LDU3Ljg0MDE2NTMgMzMuMjc2MTQyNCw1OC4wNjQwMjMgMzMsNTguMDY0MDIzIEMzMi43MjM4NTc2LDU4LjA2NDAyMyAzMi41LDU3Ljg0MDE2NTMgMzIuNSw1Ny41NjQwMjMgTDMyLjUsOC40MzU5NzcwNSBDMzIuNSw4LjE1OTgzNDY3IDMyLjcyMzg1NzYsNy45MzU5NzcwNSAzMyw3LjkzNTk3NzA1IFoiIGlkPSJwYl90YmxfMy10eXBlX3VwZC0wLWxpbmVfYmxhY2siIGZpbGw9IiMwMDAwMDAiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMzLjAwMDAwMCwgMzMuMDAwMDAwKSByb3RhdGUoLTMyMC4wMDAwMDApIHRyYW5zbGF0ZSgtMzMuMDAwMDAwLCAtMzMuMDAwMDAwKSAiIC8+CiAgICAgICAgICAgIDxwb2x5Z29uIGlkPSJwYl90YmxfMy10eXBlX3VwZC0wLWxpbmVfd2hpdGUiIGZpbGw9IiNGRkZGRkYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM0Ljg5OTQ5NiwgMzIuMTUzMzAzKSByb3RhdGUoLTMyMC4wMDAwMDApIHRyYW5zbGF0ZSgtMzQuODk5NDk2LCAtMzIuMTUzMzAzKSAiIHBvaW50cz0iMzQuMzk5NDk2MiA4LjU0MTYwNDY5IDM1LjM5OTQ5NjIgOC41NDE2MDQ2OSAzNS4zOTk0OTYyIDU1Ljc2NTAwMTkgMzQuMzk5NDk2MiA1NS43NjUwMDE5Ij48L3BvbHlnb24+CiAgICAgICAgPC9nPgogICAgPC9nPgo8L3N2Zz4=) col_vals_not_null() | EndsWith(text='\_id', case_sensitive=False) | -- | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjVweCIgaGVpZ2h0PSIyNXB4IiB2aWV3Ym94PSIwIDAgMjUgMjUiIHZlcnNpb249IjEuMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgc3R5bGU9InZlcnRpY2FsLWFsaWduOiBtaWRkbGU7Ij4KICAgIDxnIGlkPSJwYl90YmxfMy10YmwtMC11bmNoYW5nZWQiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPgogICAgICAgIDxnIGlkPSJwYl90YmxfMy10YmwtMC11bmNoYW5nZWQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAuNTAwMDAwLCAwLjU3MDE0NykiPgogICAgICAgICAgICA8cmVjdCBpZD0icGJfdGJsXzMtdGJsLTAtUmVjdGFuZ2xlIiB4PSIwLjEyNTEzMjUwNiIgeT0iMCIgd2lkdGg9IjIzLjc0OTczNSIgaGVpZ2h0PSIyMy43ODk0NzM3IiAvPgogICAgICAgICAgICA8cGF0aCBkPSJNNS44MDM3NTA0Niw4LjE4MTk0NzM2IEMzLjc3MTkxODMyLDguMTgxOTQ3MzYgMi4xMTg3NTA0Niw5LjgzNDk1MzI4IDIuMTE4NzUwNDYsMTEuODY2OTQ3NCBDMi4xMTg3NTA0NiwxMy44OTg5NDE0IDMuNzcxOTE4MzIsMTUuNTUxOTQ3NCA1LjgwMzc1MDQ2LDE1LjU1MTk0NzQgQzcuODM1NTgyNiwxNS41NTE5NDc0IDkuNDg4NzUwNDYsMTMuODk4OTQxNCA5LjQ4ODc1MDQ2LDExLjg2Njk0NzQgQzkuNDg4NzUwNDYsOS44MzQ5NTMyOCA3LjgzNTUyODYzLDguMTgxOTQ3MzYgNS44MDM3NTA0Niw4LjE4MTk0NzM2IFogTTUuODAzNzUwNDYsMTQuODE0OTE1IEM0LjE3ODIxOTk3LDE0LjgxNDkxNSAyLjg1NTc4Mjg1LDEzLjQ5MjQ3NzggMi44NTU3ODI4NSwxMS44NjY5NDc0IEMyLjg1NTc4Mjg1LDEwLjI0MTQxNjkgNC4xNzgyMTk5Nyw4LjkxODk3OTc1IDUuODAzNzUwNDYsOC45MTg5Nzk3NSBDNy40MjkyODA5NSw4LjkxODk3OTc1IDguNzUxNzE4MDcsMTAuMjQxNDE2OSA4Ljc1MTcxODA3LDExLjg2Njk0NzQgQzguNzUxNzE4MDcsMTMuNDkyNDc3OCA3LjQyOTI4MDk1LDE0LjgxNDkxNSA1LjgwMzc1MDQ2LDE0LjgxNDkxNSBaIiBpZD0icGJfdGJsXzMtdGJsLTAtU2hhcGUiIGZpbGw9IiMwMDAwMDAiIGZpbGwtcnVsZT0ibm9uemVybyIgLz4KICAgICAgICAgICAgPHBhdGggZD0iTTEzLjk2MzgxODksOC42OTkzMzUgQzEzLjkzNjQ2MjEsOC43MDQzMDkyNSAxMy45MDkxMDU5LDguNzExNzY5NjggMTMuODg0MjM1OSw4LjcxOTIzMDc0IEMxMy43ODIyNzA0LDguNzM2NjM5NjcgMTMuNjg3NzY1NCw4Ljc3NjQzMTE1IDEzLjYwNTY5NTYsOC44Mzg2MDUxOCBMMTAuMjQzMzE1NiwxMS4zODUyNTk4IEMxMC4wNzY2ODg2LDExLjUwNDYzNDMgOS45NzcyMDk5MywxMS42OTg2MTgxIDkuOTc3MjA5OTMsMTEuOTAyNTQ5MSBDOS45NzcyMDk5MywxMi4xMDY0ODA3IDEwLjA3NjY4ODYsMTIuMzAwNDYzOSAxMC4yNDMzMTU2LDEyLjQxOTgzODMgTDEzLjYwNTY5NTYsMTQuOTY2NDkzIEMxMy44OTE2OTcsMTUuMTgwMzcyNSAxNC4yOTcwNzI5LDE1LjEyMzE3MjEgMTQuNTEwOTUxNywxNC44MzcxNzA3IEMxNC43MjQ4MzEzLDE0LjU1MTE2OTIgMTQuNjY3NjMwOSwxNC4xNDU3OTQgMTQuMzgxNjI5NCwxMy45MzE5MTQ1IEwxMi41MzEzMjU3LDEyLjUzOTIxMjcgTDIxLjg4MTI0OTUsMTIuNTM5MjEyNyBMMjEuODgxMjQ5NSwxMS4yNjU4ODU0IEwxMi41MzEzMjU3LDExLjI2NTg4NTQgTDE0LjM4MTYyOTQsOS44NzMxODM2NCBDMTQuNjM3Nzg3Miw5LjcxNjUwNDUzIDE0Ljc0OTcwMDYsOS40MDA2NjAxNCAxNC42NDc3MzUxLDkuMTE3MTQ1NTMgQzE0LjU0ODI1NjQsOC44MzM2MzE1NiAxNC4yNjIyNTUsOC42NTk1NDM1MiAxMy45NjM4MTg5LDguNjk5MzM1IFoiIGlkPSJwYl90YmxfMy10YmwtMC1hcnJvdyIgZmlsbD0iIzAwMDAwMCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTUuOTI5MjMwLCAxMS44OTQ3MzcpIHJvdGF0ZSgtMTgwLjAwMDAwMCkgdHJhbnNsYXRlKC0xNS45MjkyMzAsIC0xMS44OTQ3MzcpICIgLz4KICAgICAgICA8L2c+CiAgICA8L2c+Cjwvc3ZnPg==) | -- | -- | -- | -- | -- | -- | -- | -- |
+| \#4CA64C66 | 2 | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzBweCIgaGVpZ2h0PSIzMHB4IiB2aWV3Ym94PSIwIDAgNjcgNjciIHZlcnNpb249IjEuMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayI+CiAgICA8dGl0bGU+cm93c19kaXN0aW5jdDwvdGl0bGU+CiAgICA8ZyBpZD0icGJfdGJsXzMtdHlwZV91cGQtMS1JY29ucyIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CiAgICAgICAgPGcgaWQ9InBiX3RibF8zLXR5cGVfdXBkLTEtcm93c19kaXN0aW5jdCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMC4wMDAwMDAsIDAuNDgyNzU5KSI+CiAgICAgICAgICAgIDxwYXRoIGQ9Ik01Ni43MTIyMzQsMSBDNTkuMTk3NTE1MywxIDYxLjQ0NzUxNTMsMi4wMDczNTkzMSA2My4wNzYxOTUsMy42MzYwMzg5NyBDNjQuNzA0ODc0Nyw1LjI2NDcxODYzIDY1LjcxMjIzNCw3LjUxNDcxODYzIDY1LjcxMjIzNCwxMCBMNjUuNzEyMjM0LDEwIEw2NS43MTIyMzQsNjUgTDEwLjcxMjIzNCw2NSBDOC4yMjY5NTI1OSw2NSA1Ljk3Njk1MjU5LDYzLjk5MjY0MDcgNC4zNDgyNzI5NCw2Mi4zNjM5NjEgQzIuNzE5NTkzMjgsNjAuNzM1MjgxNCAxLjcxMjIzMzk3LDU4LjQ4NTI4MTQgMS43MTIyMzM5Nyw1NiBMMS43MTIyMzM5Nyw1NiBMMS43MTIyMzM5NywxMCBDMS43MTIyMzM5Nyw3LjUxNDcxODYzIDIuNzE5NTkzMjgsNS4yNjQ3MTg2MyA0LjM0ODI3Mjk0LDMuNjM2MDM4OTcgQzUuOTc2OTUyNTksMi4wMDczNTkzMSA4LjIyNjk1MjU5LDEgMTAuNzEyMjM0LDEgTDEwLjcxMjIzNCwxIFoiIGlkPSJwYl90YmxfMy10eXBlX3VwZC0xLXJlY3RhbmdsZSIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9IiNGRkZGRkYiIC8+CiAgICAgICAgICAgIDxnIGlkPSJwYl90YmxfMy10eXBlX3VwZC0xLW5vX2dlbWluaSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTcuMDAwMDAwLCAxMy4wMDAwMDApIj4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0zLjY2NzA1NjE5LDYuNjIxMDc1MDggQzMuMTI1MTAxMDQsNi42NDA2NjM4NiAyLjY3NDU1OTc0LDcuMDQ3Njc0NDQgMi42MDI3MzQzMiw3LjU4NTI3NjgyIEMyLjUyODczMjI4LDguMTIyODc5MiAyLjg1MzAzNTI2LDguNjM0MzYyNyAzLjM3MTA0ODQ4LDguNzk3NjAyMzkgQzQuNDA0ODk5MDksOS4xNTQ1NTI4NiA2LjcwMTEzNTUzLDkuODcwNjMwMjEgOS44NjU4MDU5NSwxMC4zNjQ3MDIgTDkuODY1ODA1OTUsMzAuNzM2OTk3NiBDNi42NTk3ODEzNywzMS4yMzMyNDU4IDQuMzcyMjUxMDQsMzEuOTY0NTU5IDMuMzcxMDQ4NDgsMzIuMzIxNTA5NSBDMi43ODk5MTU1NSwzMi41MjgyNzk3IDIuNDg1MjAxNzMsMzMuMTY4MTc4NCAyLjY5MTk3MTk2LDMzLjc0OTMxMTQgQzIuODk4NzQyMiwzNC4zMzA0NDQzIDMuNTM4NjQwOTQsMzQuNjM1MTU4MSA0LjExOTc3Mzg3LDM0LjQyODM4NzkgQzUuNTQ5NzUyMTcsMzMuOTE5MDgwOCAxMC4yMDMxNjc4LDMyLjQ2MDgwNzIgMTYuNTE3MjczNCwzMi40NjA4MDcyIEMyMi43OTQzNzgxLDMyLjQ2MDgwNzIgMjcuNTUwMDkwMSwzMy44OTA3ODU1IDI5LjA1NDA3MDYsMzQuNDEwOTc1NyBDMjkuNjM1MjAzNiwzNC42MTMzOTI2IDMwLjI3MDc0OTUsMzQuMzA0MzI2IDMwLjQ3MzE2NjQsMzMuNzIzMTkzMSBDMzAuNjc1NTgzMywzMy4xNDIwNjAxIDMwLjM2NjUxNjcsMzIuNTA2NTE0MiAyOS43ODUzODM4LDMyLjMwNDA5NzMgQzI4Ljc0OTM1NjgsMzEuOTQ0OTcwNCAyNi40MzEzNTU0LDMxLjI0NDEyODMgMjMuMjM4Mzg5NywzMC43NTQ0MDk4IEwyMy4yMzgzODk3LDEwLjM4MjExNDMgQzI2LjQ0NDQxNDMsOS44ODgwNDI0MyAyOC43NDUwMDQsOS4xNjEwODI1OSAyOS43Njc5NzE2LDguNzk3NjAyMzkgQzMwLjM0OTEwNDUsOC41OTA4MzIxNSAzMC42NTM4MTg0LDcuOTUwOTMzNDEgMzAuNDQ3MDQ4MSw3LjM2OTgwMDQ4IEMzMC4yNDAyNzc5LDYuNzg4NjY3NTUgMjkuNjAwMzc5MSw2LjQ4Mzk1MzczIDI5LjAxOTI0NjIsNi42OTA3MjM5NiBDMjcuNTU4Nzk2Myw3LjIwODczNzc0IDIyLjkxNjI2MzcsOC42NTgzMDQ2NCAxNi42MzkxNTg5LDguNjU4MzA0NjQgQzEwLjM3MDc2MDMsOC42NTgzMDQ2NCA1LjYxMjg3MTg4LDcuMjEzMDkwNTEgNC4xMDIzNjE2Niw2LjY5MDcyMzk2IEMzLjk2MzA2MzkxLDYuNjM4NDg3MyAzLjgxNTA2MDA1LDYuNjE0NTQ1NDggMy42NjcwNTYxOSw2LjYyMTA3NTA4IFogTTEyLjA5NDU2OTksMTAuNjQzMjk3NSBDMTMuNDk0MDc3MSwxMC43ODkxMjUgMTUuMDE5ODIyNiwxMC44ODcwNjg2IDE2LjYzOTE1ODksMTAuODg3MDY4NiBDMTguMTk5NzI4OSwxMC44ODcwNjg2IDE5LjY2MjM1NTIsMTAuNzk3ODMxMSAyMS4wMDk2MjU3LDEwLjY2MDcwOTggTDIxLjAwOTYyNTcsMzAuNDU4NDAyMSBDMTkuNjIzMTc4LDMwLjMxNjkyOCAxOC4xMTkxOTc1LDMwLjIzMjA0MzMgMTYuNTE3MjczNCwzMC4yMzIwNDMzIEMxNC45MzI3NjE1LDMwLjIzMjA0MzMgMTMuNDU3MDc2MywzMC4zMTkxMDQ0IDEyLjA5NDU2OTksMzAuNDU4NDAyMSBMMTIuMDk0NTY5OSwxMC42NDMyOTc1IFoiIGlkPSJwYl90YmxfMy10eXBlX3VwZC0xLWdlbWluaSIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9IiMwMDAwMDAiIGZpbGwtcnVsZT0ibm9uemVybyIgLz4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNi42NjA1MzU0LC01LjA1OTI5NDk5IEMxNi45MzY2Nzc4LC01LjA1OTI5NDk5IDE3LjE2MDUzNTQsLTQuODM1NDM3MzcgMTcuMTYwNTM1NCwtNC41NTkyOTQ5OSBMMTcuMTYwNTM1NCw0NC41Njg3NTA5IEMxNy4xNjA1MzU0LDQ0Ljg0NDg5MzMgMTYuOTM2Njc3OCw0NS4wNjg3NTA5IDE2LjY2MDUzNTQsNDUuMDY4NzUwOSBDMTYuMzg0MzkzLDQ1LjA2ODc1MDkgMTYuMTYwNTM1NCw0NC44NDQ4OTMzIDE2LjE2MDUzNTQsNDQuNTY4NzUwOSBMMTYuMTYwNTM1NCwtNC41NTkyOTQ5OSBDMTYuMTYwNTM1NCwtNC44MzU0MzczNyAxNi4zODQzOTMsLTUuMDU5Mjk0OTkgMTYuNjYwNTM1NCwtNS4wNTkyOTQ5OSBaIiBpZD0icGJfdGJsXzMtdHlwZV91cGQtMS1saW5lX2JsYWNrIiBmaWxsPSIjMDAwMDAwIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNi42NjA1MzUsIDIwLjAwNDcyOCkgcm90YXRlKC0zMjAuMDAwMDAwKSB0cmFuc2xhdGUoLTE2LjY2MDUzNSwgLTIwLjAwNDcyOCkgIiAvPgogICAgICAgICAgICAgICAgPHBvbHlnb24gaWQ9InBiX3RibF8zLXR5cGVfdXBkLTEtbGluZV93aGl0ZSIgZmlsbD0iI0ZGRkZGRiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTguNTYwMDMyLCAxOS4xNTgwMzEpIHJvdGF0ZSgtMzIwLjAwMDAwMCkgdHJhbnNsYXRlKC0xOC41NjAwMzIsIC0xOS4xNTgwMzEpICIgcG9pbnRzPSIxOC4wNjAwMzE2IC00LjQ1MzY2NzM1IDE5LjA2MDAzMTYgLTQuNDUzNjY3MzUgMTkuMDYwMDMxNiA0Mi43Njk3Mjk5IDE4LjA2MDAzMTYgNDIuNzY5NzI5OSI+PC9wb2x5Z29uPgogICAgICAgICAgICA8L2c+CiAgICAgICAgPC9nPgogICAgPC9nPgo8L3N2Zz4=) rows_distinct() | E, n, d, s, W, i, t, h, (, t, e, x, t, =, ', \_, i, d, ', ,, , c, a, s, e, \_, s, e, n, s, i, t, i, v, e, =, F, a, l, s, e, ) | -- | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjVweCIgaGVpZ2h0PSIyNXB4IiB2aWV3Ym94PSIwIDAgMjUgMjUiIHZlcnNpb249IjEuMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgc3R5bGU9InZlcnRpY2FsLWFsaWduOiBtaWRkbGU7Ij4KICAgIDxnIGlkPSJwYl90YmxfMy10YmwtMS11bmNoYW5nZWQiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPgogICAgICAgIDxnIGlkPSJwYl90YmxfMy10YmwtMS11bmNoYW5nZWQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAuNTAwMDAwLCAwLjU3MDE0NykiPgogICAgICAgICAgICA8cmVjdCBpZD0icGJfdGJsXzMtdGJsLTEtUmVjdGFuZ2xlIiB4PSIwLjEyNTEzMjUwNiIgeT0iMCIgd2lkdGg9IjIzLjc0OTczNSIgaGVpZ2h0PSIyMy43ODk0NzM3IiAvPgogICAgICAgICAgICA8cGF0aCBkPSJNNS44MDM3NTA0Niw4LjE4MTk0NzM2IEMzLjc3MTkxODMyLDguMTgxOTQ3MzYgMi4xMTg3NTA0Niw5LjgzNDk1MzI4IDIuMTE4NzUwNDYsMTEuODY2OTQ3NCBDMi4xMTg3NTA0NiwxMy44OTg5NDE0IDMuNzcxOTE4MzIsMTUuNTUxOTQ3NCA1LjgwMzc1MDQ2LDE1LjU1MTk0NzQgQzcuODM1NTgyNiwxNS41NTE5NDc0IDkuNDg4NzUwNDYsMTMuODk4OTQxNCA5LjQ4ODc1MDQ2LDExLjg2Njk0NzQgQzkuNDg4NzUwNDYsOS44MzQ5NTMyOCA3LjgzNTUyODYzLDguMTgxOTQ3MzYgNS44MDM3NTA0Niw4LjE4MTk0NzM2IFogTTUuODAzNzUwNDYsMTQuODE0OTE1IEM0LjE3ODIxOTk3LDE0LjgxNDkxNSAyLjg1NTc4Mjg1LDEzLjQ5MjQ3NzggMi44NTU3ODI4NSwxMS44NjY5NDc0IEMyLjg1NTc4Mjg1LDEwLjI0MTQxNjkgNC4xNzgyMTk5Nyw4LjkxODk3OTc1IDUuODAzNzUwNDYsOC45MTg5Nzk3NSBDNy40MjkyODA5NSw4LjkxODk3OTc1IDguNzUxNzE4MDcsMTAuMjQxNDE2OSA4Ljc1MTcxODA3LDExLjg2Njk0NzQgQzguNzUxNzE4MDcsMTMuNDkyNDc3OCA3LjQyOTI4MDk1LDE0LjgxNDkxNSA1LjgwMzc1MDQ2LDE0LjgxNDkxNSBaIiBpZD0icGJfdGJsXzMtdGJsLTEtU2hhcGUiIGZpbGw9IiMwMDAwMDAiIGZpbGwtcnVsZT0ibm9uemVybyIgLz4KICAgICAgICAgICAgPHBhdGggZD0iTTEzLjk2MzgxODksOC42OTkzMzUgQzEzLjkzNjQ2MjEsOC43MDQzMDkyNSAxMy45MDkxMDU5LDguNzExNzY5NjggMTMuODg0MjM1OSw4LjcxOTIzMDc0IEMxMy43ODIyNzA0LDguNzM2NjM5NjcgMTMuNjg3NzY1NCw4Ljc3NjQzMTE1IDEzLjYwNTY5NTYsOC44Mzg2MDUxOCBMMTAuMjQzMzE1NiwxMS4zODUyNTk4IEMxMC4wNzY2ODg2LDExLjUwNDYzNDMgOS45NzcyMDk5MywxMS42OTg2MTgxIDkuOTc3MjA5OTMsMTEuOTAyNTQ5MSBDOS45NzcyMDk5MywxMi4xMDY0ODA3IDEwLjA3NjY4ODYsMTIuMzAwNDYzOSAxMC4yNDMzMTU2LDEyLjQxOTgzODMgTDEzLjYwNTY5NTYsMTQuOTY2NDkzIEMxMy44OTE2OTcsMTUuMTgwMzcyNSAxNC4yOTcwNzI5LDE1LjEyMzE3MjEgMTQuNTEwOTUxNywxNC44MzcxNzA3IEMxNC43MjQ4MzEzLDE0LjU1MTE2OTIgMTQuNjY3NjMwOSwxNC4xNDU3OTQgMTQuMzgxNjI5NCwxMy45MzE5MTQ1IEwxMi41MzEzMjU3LDEyLjUzOTIxMjcgTDIxLjg4MTI0OTUsMTIuNTM5MjEyNyBMMjEuODgxMjQ5NSwxMS4yNjU4ODU0IEwxMi41MzEzMjU3LDExLjI2NTg4NTQgTDE0LjM4MTYyOTQsOS44NzMxODM2NCBDMTQuNjM3Nzg3Miw5LjcxNjUwNDUzIDE0Ljc0OTcwMDYsOS40MDA2NjAxNCAxNC42NDc3MzUxLDkuMTE3MTQ1NTMgQzE0LjU0ODI1NjQsOC44MzM2MzE1NiAxNC4yNjIyNTUsOC42NTk1NDM1MiAxMy45NjM4MTg5LDguNjk5MzM1IFoiIGlkPSJwYl90YmxfMy10YmwtMS1hcnJvdyIgZmlsbD0iIzAwMDAwMCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTUuOTI5MjMwLCAxMS44OTQ3MzcpIHJvdGF0ZSgtMTgwLjAwMDAwMCkgdHJhbnNsYXRlKC0xNS45MjkyMzAsIC0xMS44OTQ3MzcpICIgLz4KICAgICAgICA8L2c+CiAgICA8L2c+Cjwvc3ZnPg==) | -- | -- | -- | -- | -- | -- | -- | -- |
+|  Owner: data-platformVersion: 1.2.0 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+|  **Notes** STEP 1 (not_applicable) Not applicable -- The column expression `EndsWith(text='_id', case_sensitive=False)` does not resolve to any columns. STEP 2 (not_applicable) Not applicable -- The column expression `EndsWith(text='_id', case_sensitive=False)` does not resolve to any columns. |  |  |  |  |  |  |  |  |  |  |  |  |  |
+
+[`find_tables()`](../../reference/StandardsRegistry.find_tables.md#pointblank.StandardsRegistry.find_tables) shows the tables that each standard would validate, and a standard is available by name, as with `registry["id-columns"]`.
+
+## Applying Standards from the Command Line
+
+A scheduled job doesn't need a Python script to apply standards. The `pb standard apply` command applies a standard (a YAML file) or every standard of a directory to a source, and prints a summary of each result:
+
+``` bash
+pb standard apply standards/ --source landing/ --fail-on error
+```
+
+     FAIL   Standard: email-fields v1.0.0
+    Tables: 3   ● Pass: 1   ● Fail: 1   ○ Not applicable: 1
+
+         TABLE       STEPS   PASS   FAIL   HEALTH SCORE        LEVEL
+     ─────────────────────────────────────────────────────────────────
+      ●   orders          4      2      2   ━━━━━━━━── 81.25%   ERROR
+      ●   customers       2      2      0   ━━━━━━━━━━ 100%
+      ○   products        --      --      --   --                   N/A
+
+     PASS   Standard: id-columns v1.2.0
+    Tables: 3   ● Pass: 2   ● Fail: 0   ○ Not applicable: 1
+
+         TABLE       STEPS   PASS   FAIL   HEALTH SCORE      LEVEL
+     ───────────────────────────────────────────────────────────────
+      ●   customers       2      2      0   ━━━━━━━━━━ 100%
+      ●   orders          2      2      0   ━━━━━━━━━━ 100%
+      ○   products        --      --      --   --                 N/A
+
+    Exiting with error due to error or critical validation failures (Standard: email-fields v1.0.0)
+
+The `--source` is a database connection string (without a `::table` part, as in `duckdb:///warehouse.ddb`), a directory, a glob pattern, or a file (give `--source` more than once for several files). With `--fail-on`, the exit code is 1 when a table reached that threshold level, or when a table couldn't be read. These options save the results:
+
+- `--output-html` saves the HTML report (with a directory of standards, it's a directory, with a report for each standard)
+- `--write-results` writes a results file for each table's validation (with a directory of standards, in a subdirectory for each one), so that [`pb report`](../the-pointblank-cli/cli-reporting-on-many-runs.md) can follow the tables over time
+
+Two more commands help with keeping a registry: `pb standard list standards/` lists the standards of a directory, with their versions, owners, and files, and `pb standard tables standards/ --source landing/` lists the tables that each standard would validate, without reading any of them.

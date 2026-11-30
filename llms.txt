@@ -218,7 +218,7 @@
 - [MultiValidateReport.write_html](https://posit-dev.github.io/pointblank/reference/MultiValidateReport.write_html.html): Write the reports to an HTML file
 
 #### Data Standards
-> Write a validation plan once and apply it to many tables with a `Standard`. Its steps use column selectors, so they check the matching columns of each table, and its table selectors (`tbl_matches()`, `in_schema()`, and the others) choose the tables of a database, a directory of files, or a dictionary of tables. `Standard.apply()` validates each selected table separately and returns a `StandardResult`, which reports on all of the tables and tells which ones failed.
+> Write a validation plan once and apply it to many tables with a `Standard`. Its steps use column selectors, so they check the matching columns of each table, and its table selectors (`tbl_matches()`, `in_schema()`, and the others) choose the tables of a database, a directory of files, or a dictionary of tables. `Standard.apply()` validates each selected table separately and returns a `StandardResult`, which reports on all of the tables and tells which ones failed. Standards are kept as YAML files with `Standard.to_yaml()`, and a directory of them is a `StandardsRegistry`, whose standards are applied all at once.
 
 
 - [Standard](https://posit-dev.github.io/pointblank/reference/Standard.html): A validation plan that's written once and applied to many tables
@@ -226,9 +226,17 @@
 - [Standard.find_tables](https://posit-dev.github.io/pointblank/reference/Standard.find_tables.html): List the tables of a source that the standard applies to
 - [Standard.validate](https://posit-dev.github.io/pointblank/reference/Standard.validate.html): Check a single table against the standard
 - [Standard.to_validate](https://posit-dev.github.io/pointblank/reference/Standard.to_validate.html): Compile the standard into a validation plan for a table, without running it
+- [Standard.to_yaml](https://posit-dev.github.io/pointblank/reference/Standard.to_yaml.html): Write the standard as YAML
+- [Standard.from_yaml](https://posit-dev.github.io/pointblank/reference/Standard.from_yaml.html): Read a standard from a YAML file
+- [Standard.to_dict](https://posit-dev.github.io/pointblank/reference/Standard.to_dict.html): Convert the standard to a dictionary
+- [Standard.from_dict](https://posit-dev.github.io/pointblank/reference/Standard.from_dict.html): Create a standard from a dictionary
 - [StandardResult](https://posit-dev.github.io/pointblank/reference/StandardResult.html): The results of applying a standard to the tables of a source
 - [StandardResult.failing_tables](https://posit-dev.github.io/pointblank/reference/StandardResult.failing_tables.html): Get the names of the tables that didn't pass
 - [StandardResult.not_applicable_tables](https://posit-dev.github.io/pointblank/reference/StandardResult.not_applicable_tables.html): Get the names of the tables that none of the standard's steps apply to
+- [StandardsRegistry](https://posit-dev.github.io/pointblank/reference/StandardsRegistry.html): A directory of standards, kept as YAML files
+- [StandardsRegistry.list_standards](https://posit-dev.github.io/pointblank/reference/StandardsRegistry.list_standards.html): Get the names of the standards in the registry
+- [StandardsRegistry.find_tables](https://posit-dev.github.io/pointblank/reference/StandardsRegistry.find_tables.html): List the tables of a source that each standard of the registry applies to
+- [StandardsRegistry.apply_all](https://posit-dev.github.io/pointblank/reference/StandardsRegistry.apply_all.html): Apply every standard of the registry to the tables of a source
 - [tbl_starts_with](https://posit-dev.github.io/pointblank/reference/tbl_starts_with.html): Select tables whose names start with some text
 - [tbl_ends_with](https://posit-dev.github.io/pointblank/reference/tbl_ends_with.html): Select tables whose names end with some text
 - [tbl_contains](https://posit-dev.github.io/pointblank/reference/tbl_contains.html): Select tables whose names contain some text

@@ -4,7 +4,7 @@ Select tables whose names end with some text.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L274-L324)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L315-L365)
 
 ``` python
 tbl_ends_with(

@@ -259,6 +259,38 @@ ul.task-list li input[type="checkbox"] {
  <span class="menu-text"><span class="doc-object-name doc-function doc-label doc-label-cli">pb report</span></span></a>
   </div>
 </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">standard</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../reference/cli/standard.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="doc-object-name doc-function doc-label doc-label-cli-group">pb standard</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../reference/cli/standard/apply.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="doc-object-name doc-function doc-label doc-label-cli">pb standard apply</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../reference/cli/standard/tables.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="doc-object-name doc-function doc-label doc-label-cli">pb standard tables</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../reference/cli/standard/list.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="doc-object-name doc-function doc-label doc-label-cli">pb standard list</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../../reference/cli/edit.html" class="sidebar-item-text sidebar-link">
@@ -282,6 +314,7 @@ ul.task-list li input[type="checkbox"] {
    
   <ul class="collapse">
   <li><a href="#commands" id="toc-commands" class="nav-link active" data-scroll-target="#commands">Commands</a></li>
+  <li><a href="#standard" id="toc-standard" class="nav-link" data-scroll-target="#standard">standard</a></li>
   </ul>
 </nav>
     </div>
@@ -367,6 +400,30 @@ Edit an existing validation plan with a natural-language instruction (AI Validat
 <dt><a href="../../reference/cli/pl.html" class="doc-function doc-label doc-label-cli">pb pl</a></dt>
 <dd>
 Execute Polars expressions and display results.
+</dd>
+</dl>
+</section>
+<section id="standard" class="level2 doc-group">
+<h2 class="doc-group anchored" data-anchor-id="standard">standard</h2>
+<div class="doc-description">
+<p>Apply data standards: validation plans written once and applied to many tables.</p>
+</div>
+<dl>
+<dt><a href="../../reference/cli/standard.html" class="doc-function doc-label doc-label-cli-group">pb standard</a></dt>
+<dd>
+Apply data standards: validation plans written once and applied to many tables.
+</dd>
+<dt><a href="../../reference/cli/standard/apply.html" class="doc-function doc-label doc-label-cli">pb standard apply</a></dt>
+<dd>
+Apply a standard (or a directory of standards) to the tables of a source.
+</dd>
+<dt><a href="../../reference/cli/standard/tables.html" class="doc-function doc-label doc-label-cli">pb standard tables</a></dt>
+<dd>
+List the tables of a source that a standard (or each of a directory of standards) applies to.
+</dd>
+<dt><a href="../../reference/cli/standard/list.html" class="doc-function doc-label doc-label-cli">pb standard list</a></dt>
+<dd>
+List the standards of a directory (or the standard of a YAML file).
 </dd>
 </dl>
 

@@ -4,7 +4,7 @@ Select tables whose names start with some text.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L214-L271)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L255-L312)
 
 ``` python
 tbl_starts_with(

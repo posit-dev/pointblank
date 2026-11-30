@@ -4,7 +4,7 @@ Select tables whose names match a regular expression.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L383-L448)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L424-L489)
 
 ``` python
 tbl_matches(

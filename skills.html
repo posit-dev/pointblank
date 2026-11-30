@@ -675,36 +675,58 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-396"><a href="#cb1-396" aria-hidden="true" tabindex="-1"></a>the default schema are listed only for schemas named with <span class="in">`in_schema()`</span>,</span>
 <span id="cb1-397"><a href="#cb1-397" aria-hidden="true" tabindex="-1"></a>and are named <span class="in">`schema.table`</span>.</span>
 <span id="cb1-398"><a href="#cb1-398" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-399"><a href="#cb1-399" aria-hidden="true" tabindex="-1"></a><span class="fu">## Related skills</span></span>
-<span id="cb1-400"><a href="#cb1-400" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-401"><a href="#cb1-401" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Skill               <span class="pp">|</span> When to use it                                    <span class="pp">|</span></span>
-<span id="cb1-402"><a href="#cb1-402" aria-hidden="true" tabindex="-1"></a><span class="pp">| -------------------</span> <span class="pp">| -------------------------------------------------</span> <span class="pp">|</span></span>
-<span id="cb1-403"><a href="#cb1-403" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> write-validation    <span class="pp">|</span> Detailed guidance on choosing and composing steps <span class="pp">|</span></span>
-<span id="cb1-404"><a href="#cb1-404" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> define-contracts    <span class="pp">|</span> Contract and Pipeline boundary validation         <span class="pp">|</span></span>
-<span id="cb1-405"><a href="#cb1-405" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> scan-and-profile    <span class="pp">|</span> Profile data before writing validation rules      <span class="pp">|</span></span>
-<span id="cb1-406"><a href="#cb1-406" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> validate-yaml       <span class="pp">|</span> Define validation plans in YAML                   <span class="pp">|</span></span>
-<span id="cb1-407"><a href="#cb1-407" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> generate-data       <span class="pp">|</span> Create synthetic test data from schemas           <span class="pp">|</span></span>
-<span id="cb1-408"><a href="#cb1-408" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> draft-validation    <span class="pp">|</span> LLM-assisted validation drafting and editing      <span class="pp">|</span></span>
-<span id="cb1-409"><a href="#cb1-409" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> check-training-data <span class="pp">|</span> Text/RAG/ML data checks, ablation, data cards     <span class="pp">|</span></span>
-<span id="cb1-410"><a href="#cb1-410" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-411"><a href="#cb1-411" aria-hidden="true" tabindex="-1"></a><span class="fu">## Gotchas</span></span>
-<span id="cb1-412"><a href="#cb1-412" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-413"><a href="#cb1-413" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Call `.interrogate()` last.** Validation methods only define steps;</span>
-<span id="cb1-414"><a href="#cb1-414" aria-hidden="true" tabindex="-1"></a>   nothing executes until <span class="in">`interrogate()`</span> is called.</span>
-<span id="cb1-415"><a href="#cb1-415" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Column selectors are case-insensitive by default.** Pass</span>
-<span id="cb1-416"><a href="#cb1-416" aria-hidden="true" tabindex="-1"></a>   <span class="in">`case_sensitive=True`</span> to <span class="in">`starts_with()`</span>, <span class="in">`contains()`</span>, etc. if</span>
-<span id="cb1-417"><a href="#cb1-417" aria-hidden="true" tabindex="-1"></a>   needed.</span>
-<span id="cb1-418"><a href="#cb1-418" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Threshold fractions vs counts.** A threshold of <span class="in">`0.05`</span> is reached</span>
-<span id="cb1-419"><a href="#cb1-419" aria-hidden="true" tabindex="-1"></a>   when 5% or more of test units fail; a threshold of <span class="in">`5`</span> is reached</span>
-<span id="cb1-420"><a href="#cb1-420" aria-hidden="true" tabindex="-1"></a>   when 5 or more fail.</span>
-<span id="cb1-421"><a href="#cb1-421" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**`na_pass=False` is the default.** Null values count as failures</span>
-<span id="cb1-422"><a href="#cb1-422" aria-hidden="true" tabindex="-1"></a>   unless you set <span class="in">`na_pass=True`</span>.</span>
-<span id="cb1-423"><a href="#cb1-423" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Database tables require Ibis.** Use <span class="in">`pb.connect_to_table()`</span> with a</span>
-<span id="cb1-424"><a href="#cb1-424" aria-hidden="true" tabindex="-1"></a>   connection string to get an Ibis table object.</span>
-<span id="cb1-425"><a href="#cb1-425" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>**File paths work directly.** Pass <span class="in">`"data.csv"`</span> or <span class="in">`"data.parquet"`</span></span>
-<span id="cb1-426"><a href="#cb1-426" aria-hidden="true" tabindex="-1"></a>   as <span class="in">`data=`</span> and Pointblank reads it automatically.</span>
-<span id="cb1-427"><a href="#cb1-427" aria-hidden="true" tabindex="-1"></a><span class="ss">7. </span>**Reports render as HTML.** In notebooks, just evaluate the Validate</span>
-<span id="cb1-428"><a href="#cb1-428" aria-hidden="true" tabindex="-1"></a>   object. In scripts, call <span class="in">`get_tabular_report()`</span> explicitly.</span></code></pre></div>
+<span id="cb1-399"><a href="#cb1-399" aria-hidden="true" tabindex="-1"></a>Standards are kept as YAML (selectors become <span class="in">`python:`</span> blocks, read</span>
+<span id="cb1-400"><a href="#cb1-400" aria-hidden="true" tabindex="-1"></a>without <span class="in">`allow_python=`</span>), and a directory of them is a registry:</span>
+<span id="cb1-401"><a href="#cb1-401" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-402"><a href="#cb1-402" aria-hidden="true" tabindex="-1"></a><span class="in">```python</span></span>
+<span id="cb1-403"><a href="#cb1-403" aria-hidden="true" tabindex="-1"></a>email_standard.to_yaml(<span class="st">"standards/email-fields.yaml"</span>)   <span class="co"># returns the YAML text too</span></span>
+<span id="cb1-404"><a href="#cb1-404" aria-hidden="true" tabindex="-1"></a>pb.Standard.from_yaml(<span class="st">"standards/email-fields.yaml"</span>)    <span class="co"># to_dict()/from_dict() as well</span></span>
+<span id="cb1-405"><a href="#cb1-405" aria-hidden="true" tabindex="-1"></a>registry <span class="op">=</span> pb.StandardsRegistry(<span class="st">"standards/"</span>)           <span class="co"># subdirectories too; unique names</span></span>
+<span id="cb1-406"><a href="#cb1-406" aria-hidden="true" tabindex="-1"></a>registry.list_standards()<span class="op">;</span> registry[<span class="st">"email-fields"</span>]</span>
+<span id="cb1-407"><a href="#cb1-407" aria-hidden="true" tabindex="-1"></a>results <span class="op">=</span> registry.apply_all(con)                       <span class="co"># {name: StandardResult}</span></span>
+<span id="cb1-408"><a href="#cb1-408" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb1-409"><a href="#cb1-409" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-410"><a href="#cb1-410" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
+<span id="cb1-411"><a href="#cb1-411" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> standard apply standards/ <span class="at">--source</span> duckdb:///warehouse.ddb <span class="at">--fail-on</span> error</span>
+<span id="cb1-412"><a href="#cb1-412" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> standard apply email-fields.yaml <span class="at">-s</span> landing/ <span class="at">-o</span> report.html <span class="at">--write-results</span> results/</span>
+<span id="cb1-413"><a href="#cb1-413" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> standard tables standards/ <span class="at">-s</span> landing/               <span class="co"># what each standard would validate</span></span>
+<span id="cb1-414"><a href="#cb1-414" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> standard list standards/</span>
+<span id="cb1-415"><a href="#cb1-415" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb1-416"><a href="#cb1-416" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-417"><a href="#cb1-417" aria-hidden="true" tabindex="-1"></a>With a directory of standards, <span class="in">`-o`</span> and <span class="in">`--write-results`</span> are</span>
+<span id="cb1-418"><a href="#cb1-418" aria-hidden="true" tabindex="-1"></a>directories (a report and a results subdirectory per standard). A table</span>
+<span id="cb1-419"><a href="#cb1-419" aria-hidden="true" tabindex="-1"></a>that couldn't be read fails <span class="in">`--fail-on`</span> at any level.</span>
+<span id="cb1-420"><a href="#cb1-420" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-421"><a href="#cb1-421" aria-hidden="true" tabindex="-1"></a><span class="fu">## Related skills</span></span>
+<span id="cb1-422"><a href="#cb1-422" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-423"><a href="#cb1-423" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Skill               <span class="pp">|</span> When to use it                                    <span class="pp">|</span></span>
+<span id="cb1-424"><a href="#cb1-424" aria-hidden="true" tabindex="-1"></a><span class="pp">| -------------------</span> <span class="pp">| -------------------------------------------------</span> <span class="pp">|</span></span>
+<span id="cb1-425"><a href="#cb1-425" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> write-validation    <span class="pp">|</span> Detailed guidance on choosing and composing steps <span class="pp">|</span></span>
+<span id="cb1-426"><a href="#cb1-426" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> define-contracts    <span class="pp">|</span> Contract and Pipeline boundary validation         <span class="pp">|</span></span>
+<span id="cb1-427"><a href="#cb1-427" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> scan-and-profile    <span class="pp">|</span> Profile data before writing validation rules      <span class="pp">|</span></span>
+<span id="cb1-428"><a href="#cb1-428" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> validate-yaml       <span class="pp">|</span> Define validation plans in YAML                   <span class="pp">|</span></span>
+<span id="cb1-429"><a href="#cb1-429" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> generate-data       <span class="pp">|</span> Create synthetic test data from schemas           <span class="pp">|</span></span>
+<span id="cb1-430"><a href="#cb1-430" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> draft-validation    <span class="pp">|</span> LLM-assisted validation drafting and editing      <span class="pp">|</span></span>
+<span id="cb1-431"><a href="#cb1-431" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> check-training-data <span class="pp">|</span> Text/RAG/ML data checks, ablation, data cards     <span class="pp">|</span></span>
+<span id="cb1-432"><a href="#cb1-432" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-433"><a href="#cb1-433" aria-hidden="true" tabindex="-1"></a><span class="fu">## Gotchas</span></span>
+<span id="cb1-434"><a href="#cb1-434" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-435"><a href="#cb1-435" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Call `.interrogate()` last.** Validation methods only define steps;</span>
+<span id="cb1-436"><a href="#cb1-436" aria-hidden="true" tabindex="-1"></a>   nothing executes until <span class="in">`interrogate()`</span> is called.</span>
+<span id="cb1-437"><a href="#cb1-437" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Column selectors are case-insensitive by default.** Pass</span>
+<span id="cb1-438"><a href="#cb1-438" aria-hidden="true" tabindex="-1"></a>   <span class="in">`case_sensitive=True`</span> to <span class="in">`starts_with()`</span>, <span class="in">`contains()`</span>, etc. if</span>
+<span id="cb1-439"><a href="#cb1-439" aria-hidden="true" tabindex="-1"></a>   needed.</span>
+<span id="cb1-440"><a href="#cb1-440" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Threshold fractions vs counts.** A threshold of <span class="in">`0.05`</span> is reached</span>
+<span id="cb1-441"><a href="#cb1-441" aria-hidden="true" tabindex="-1"></a>   when 5% or more of test units fail; a threshold of <span class="in">`5`</span> is reached</span>
+<span id="cb1-442"><a href="#cb1-442" aria-hidden="true" tabindex="-1"></a>   when 5 or more fail.</span>
+<span id="cb1-443"><a href="#cb1-443" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**`na_pass=False` is the default.** Null values count as failures</span>
+<span id="cb1-444"><a href="#cb1-444" aria-hidden="true" tabindex="-1"></a>   unless you set <span class="in">`na_pass=True`</span>.</span>
+<span id="cb1-445"><a href="#cb1-445" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Database tables require Ibis.** Use <span class="in">`pb.connect_to_table()`</span> with a</span>
+<span id="cb1-446"><a href="#cb1-446" aria-hidden="true" tabindex="-1"></a>   connection string to get an Ibis table object.</span>
+<span id="cb1-447"><a href="#cb1-447" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>**File paths work directly.** Pass <span class="in">`"data.csv"`</span> or <span class="in">`"data.parquet"`</span></span>
+<span id="cb1-448"><a href="#cb1-448" aria-hidden="true" tabindex="-1"></a>   as <span class="in">`data=`</span> and Pointblank reads it automatically.</span>
+<span id="cb1-449"><a href="#cb1-449" aria-hidden="true" tabindex="-1"></a><span class="ss">7. </span>**Reports render as HTML.** In notebooks, just evaluate the Validate</span>
+<span id="cb1-450"><a href="#cb1-450" aria-hidden="true" tabindex="-1"></a>   object. In scripts, call <span class="in">`get_tabular_report()`</span> explicitly.</span></code></pre></div>
 </pre>
 <h3 id="pointblank-references-column-selectors-md" class="gd-skills-file-heading anchored">references/column-selectors.md</h3>
 <pre class="gd-skills-raw"><div class="sourceCode" id="cb2"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># Column selectors reference</span></span>

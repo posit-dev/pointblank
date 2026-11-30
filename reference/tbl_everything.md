@@ -4,7 +4,7 @@ Select every table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L451-L494)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L492-L535)
 
 ``` python
 tbl_everything()

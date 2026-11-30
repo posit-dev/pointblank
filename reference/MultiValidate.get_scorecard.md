@@ -4,7 +4,7 @@ Get a scorecard of the data quality dimensions, with how each one changed over t
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2266-L2396)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2275-L2405)
 
 ``` python
 MultiValidate.get_scorecard(

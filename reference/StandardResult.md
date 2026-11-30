@@ -4,7 +4,7 @@ The results of applying a standard to the tables of a source.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1366-L1638)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1988-L2272)
 
 ``` python
 StandardResult(
@@ -59,19 +59,33 @@ result = id_standard.apply(
 result
 ```
 
-Pointblank Validations
+Standard: id-columns
 
-RUNS
+FAIL
+
+TABLES
 
 3
+
+PASS
+
+1
+
+FAIL
+
+1
+
+Not applicable
+
+1
 
 Health Score
 
 83.33%
 
-2026-11-30 20:00:20 UTC
+2026-11-30 21:40:50 UTC
 
-[](#pb-mv-run-1 "1. orders, Standard: id-columns (FAIL)")[](#pb-mv-run-2 "2. customers, Standard: id-columns (PASS)")[](#pb-mv-run-3 "3. countries, Standard: id-columns (PASS)")
+[](#pb-mv-run-1 "1. orders (FAIL)")[](#pb-mv-run-2 "2. customers (PASS)")[](#pb-mv-run-3 "3. countries (N/A)")
 
 STEPS
 
@@ -83,7 +97,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)1PolarsordersStandard: id-columns
 
-2026-11-30 20:00:20 UTC
+2026-11-30 21:40:50 UTC
 
 2
 
@@ -97,7 +111,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)2PolarscustomersStandard: id-columns
 
-2026-11-30 20:00:20 UTC
+2026-11-30 21:40:50 UTC
 
 1
 
@@ -111,7 +125,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)3PolarscountriesStandard: id-columns
 
-2026-11-30 20:00:20 UTC
+2026-11-30 21:40:50 UTC
 
 1
 

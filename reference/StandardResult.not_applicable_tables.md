@@ -4,7 +4,7 @@ Get the names of the tables that none of the standard's steps apply to.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1538-L1584)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2172-L2218)
 
 ``` python
 StandardResult.not_applicable_tables()

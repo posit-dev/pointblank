@@ -4,7 +4,7 @@ Compile the standard into a validation plan for a table, without running it.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L994-L1077)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1056-L1139)
 
 ``` python
 Standard.to_validate(

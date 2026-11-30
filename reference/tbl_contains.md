@@ -4,7 +4,7 @@ Select tables whose names contain some text.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L327-L380)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L368-L421)
 
 ``` python
 tbl_contains(
