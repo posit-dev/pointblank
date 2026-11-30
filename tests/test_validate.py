@@ -887,6 +887,7 @@ def test_validation_plan_and_interrogation(request, tbl_fixture) -> None:
         "measure",
         "measure_key",
         "baseline",
+        "trend",
     ]
 
     # Check the attributes of the `validation_info` object
@@ -984,6 +985,7 @@ def test_validation_plan_and_interrogation(request, tbl_fixture) -> None:
         "measure",
         "measure_key",
         "baseline",
+        "trend",
     ]
 
     # Check the attributes of the `validation_info` object
