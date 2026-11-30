@@ -4,7 +4,7 @@ Get the HTML text of the reports.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2238-L2264)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2542-L2568)
 
 ``` python
 MultiValidateReport.as_raw_html(make_page=False)

@@ -4,7 +4,7 @@ Get the results of every step of every run as a DataFrame.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1519-L1833)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1528-L1879)
 
 ``` python
 MultiValidate.get_dataframe(
@@ -14,7 +14,7 @@ MultiValidate.get_dataframe(
 )
 ```
 
-By default, the [get_dataframe()](../reference/MultiValidate.get_dataframe.md#pointblank.MultiValidate.get_dataframe) method stacks the results of the runs (from [`Validate.get_dataframe_report()`](../reference/Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report)) in one table, with a row for each step of each run. With `shape="wide"`, it gives the table that the wide report shows instead: a row for each step, and a column for each run. With `shape="summary"`, it gives the table that the summary report shows: a row for each run (or for each table). All three are described below.
+By default, the [get_dataframe()](../reference/MultiValidate.get_dataframe.md#pointblank.MultiValidate.get_dataframe) method stacks the results of the runs (from [`Validate.get_dataframe_report()`](../reference/Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report)) in one table, with a row for each step of each run. With `shape="wide"`, it gives the table that the wide report shows instead: a row for each step, and a column for each run. With `shape="summary"`, it gives the table that the summary report shows: a row for each run (or for each table), and with `shape="dimensions"`, the scores of the data quality dimensions of each run. All four are described below.
 
 ## The long table
 
@@ -62,10 +62,21 @@ With `shape="summary"`, there's a row for each run, in the order of the [MultiVa
 
 With `by="tbl_name"`, there's a row for each table instead (in the order the tables first appear), with the values of the table's latest run. The `run` column is replaced by `runs` (the number of runs of the table) and `latest_run` (the run number of its latest run).
 
+## The dimensions table
+
+With `shape="dimensions"`, there's a row for each data quality dimension of each run (in the order of the runs), with the dimension's score in the run, as in the scorecard of [`get_scorecard()`](../reference/MultiValidate.get_scorecard.md#pointblank.MultiValidate.get_scorecard). Its columns are:
+
+- `run`, `tbl_name`, `label`, and `time_end`: as in the long table
+- `dimension`: the dimension (e.g., `"completeness"`)
+- `n_passed` and `n`: the numbers of passing and of all test units of the run's steps in the dimension
+- `score`: the dimension's score, from `0` to `100` (the share of its test units that passed, as in [`Validate.get_dimension_scores()`](../reference/Validate.get_dimension_scores.md#pointblank.Validate.get_dimension_scores))
+
+A run has a row for each dimension of its steps that have a result (an inactive step, or one that couldn't be evaluated, has none). With this table, the scores of the dimensions can be followed over the runs in a chart or a dashboard.
+
 ## Parameters
 
-`shape: Literal["long", "wide", "summary"] = "long"`  
-The shape of the table: `"long"` (the default) for a row for each step of each run, `"wide"` for a row for each step and a column for each run, or `"summary"` for a row for each run.
+`shape: Literal["long", "wide", "summary", "dimensions"] = "long"`  
+The shape of the table: `"long"` (the default) for a row for each step of each run, `"wide"` for a row for each step and a column for each run, `"summary"` for a row for each run, or `"dimensions"` for a row for each data quality dimension of each run.
 
 `tbl_type: Literal["polars", "pandas", "duckdb"] = "polars"`  
 The type of table to return: `"polars"` (the default), `"pandas"`, or `"duckdb"` (an Ibis table, as in [get_dataframe_report()](../reference/Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report)).
@@ -76,7 +87,7 @@ For the summary table, `None` (the default) for a row for each run, or `"tbl_nam
 ## Returns
 
 `Any`  
-A table with a row for each step of each run (or, with `shape="wide"`, a row for each step, and with `shape="summary"`, a row for each run or table).
+A table with a row for each step of each run (or, with `shape="wide"`, a row for each step, with `shape="summary"`, a row for each run or table, and with `shape="dimensions"`, a row for each dimension of each run).
 
 ## Raises
 
@@ -181,3 +192,24 @@ shape: (2, 5)
 | 2   | "failed" | 2     | 1            | 83.33        |
 
 The second run has a failing step (with no thresholds set, its status is `"failed"`), so its health score is lower. Filtering on `status` is a quick way to find the runs that need a closer look.
+
+The dimensions table has the score of each dimension in each run:
+
+``` python
+(
+    pb.MultiValidate(first, second)
+    .get_dataframe(shape="dimensions")
+    .select("run", "dimension", "n_passed", "n", "score")
+)
+```
+
+shape: (3, 5)
+
+| run | dimension      | n_passed | n   | score |
+|-----|----------------|----------|-----|-------|
+| i64 | str            | i64      | i64 | f64   |
+| 1   | "validity"     | 3        | 3   | 100.0 |
+| 2   | "completeness" | 3        | 3   | 100.0 |
+| 2   | "validity"     | 2        | 3   | 66.67 |
+
+The first run has only the validity step, and the second has a completeness step as well (all three values of `a` are there), while its validity score dropped to about 67%.

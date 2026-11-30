@@ -4,7 +4,7 @@ Determine if every step of every run passed.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1930-L1964)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2025-L2059)
 
 ``` python
 MultiValidate.all_passed()

@@ -1216,6 +1216,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/MultiValidate.get_dimension_scores.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MultiValidate.get_dimension_scores</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/MultiValidate.get_scorecard.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MultiValidate.get_scorecard</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/MultiValidateReport.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MultiValidateReport</span></a>
   </div>
@@ -2223,7 +2235,7 @@ The core designation: <code>"Req"</code> (required), <code>"Exp"</code> (expecte
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Specifications are usually taken from a template. Here is the one for <code>AESER</code> in the Adverse Events (AE) template:</p>
-<div id="425de6dc" class="cell" data-execution_count="1">
+<div id="bf17c334" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>aeser <span class="op">=</span> pb.get_sdtm_domain(<span class="st">"AE"</span>).get_variable(<span class="st">"AESER"</span>)</span>

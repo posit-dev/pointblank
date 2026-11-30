@@ -4,7 +4,7 @@ The validation reports of the runs of a [MultiValidate](../reference/MultiValida
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2219-L2281)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2523-L2585)
 
 ``` python
 MultiValidateReport(

@@ -447,7 +447,7 @@ Get the 'critical' level status for each validation step.
 
 ## Multiple Validations
 
-Write the results of each run to a JSON file with [write_results()](../reference/write_results.md#pointblank.write_results) (and read one back with [read_results()](../reference/read_results.md#pointblank.read_results)), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using [baseline()](../reference/baseline.md#pointblank.baseline) as an expected value, or check that it's in the normal range of the earlier runs with [anomaly()](../reference/anomaly.md#pointblank.anomaly). With [trend()](../reference/trend.md#pointblank.trend) in a step's thresholds, a level is also reached when the fraction of failing test units rises above its usual value.
+Write the results of each run to a JSON file with [write_results()](../reference/write_results.md#pointblank.write_results) (and read one back with [read_results()](../reference/read_results.md#pointblank.read_results)), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using [baseline()](../reference/baseline.md#pointblank.baseline) as an expected value, or check that it's in the normal range of the earlier runs with [anomaly()](../reference/anomaly.md#pointblank.anomaly). With [trend()](../reference/trend.md#pointblank.trend) in a step's thresholds, a level is also reached when the fraction of failing test units rises above its usual value. The scores of the data quality dimensions can be followed over the runs with [MultiValidate.get_scorecard()](../reference/MultiValidate.get_scorecard.md#pointblank.MultiValidate.get_scorecard).
 
 [write_results()](write_results.md#pointblank.write_results)  
 Write the results of an interrogated validation to a JSON file.
@@ -496,6 +496,12 @@ Determine if any run reached a threshold level.
 
 [MultiValidate.get_health_score()](MultiValidate.get_health_score.md#pointblank.MultiValidate.get_health_score)  
 Get the health score of all runs together, or of each run or table.
+
+[MultiValidate.get_dimension_scores()](MultiValidate.get_dimension_scores.md#pointblank.MultiValidate.get_dimension_scores)  
+Get the score of each data quality dimension over all runs, or for each run or table.
+
+[MultiValidate.get_scorecard()](MultiValidate.get_scorecard.md#pointblank.MultiValidate.get_scorecard)  
+Get a scorecard of the data quality dimensions, with how each one changed over the runs.
 
 [MultiValidateReport](MultiValidateReport.md#pointblank.MultiValidateReport)  
 The validation reports of the runs of a [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object, on one page.

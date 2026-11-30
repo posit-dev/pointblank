@@ -1219,6 +1219,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/MultiValidate.get_dimension_scores.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MultiValidate.get_dimension_scores</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/MultiValidate.get_scorecard.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MultiValidate.get_scorecard</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/MultiValidateReport.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MultiValidateReport</span></a>
   </div>
@@ -2241,7 +2253,7 @@ If the required library for the chosen <code>tbl_type=</code> is not installed.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Create a validation, interrogate, and get the results as a Polars DataFrame:</p>
-<div id="4013d16e" class="cell" data-execution_count="1">
+<div id="ffe1ed37" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
@@ -2267,7 +2279,7 @@ If the required library for the chosen <code>tbl_type=</code> is not installed.
 </div>
 </div>
 <p>Get the results as a Pandas DataFrame instead:</p>
-<div id="342e4f3f" class="cell" data-execution_count="2">
+<div id="be653ce3" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>validation.get_dataframe_report(tbl_type<span class="op">=</span><span class="st">"pandas"</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="2">
 <div>

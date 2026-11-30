@@ -30225,7 +30225,7 @@ threshold met.
 
 ## Multiple Validations
 
-Write the results of each run to a JSON file with `write_results()` (and read one back with `read_results()`), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a `MultiValidate` object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using `baseline()` as an expected value, or check that it's in the normal range of the earlier runs with `anomaly()`. With `trend()` in a step's thresholds, a level is also reached when the fraction of failing test units rises above its usual value.
+Write the results of each run to a JSON file with `write_results()` (and read one back with `read_results()`), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a `MultiValidate` object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using `baseline()` as an expected value, or check that it's in the normal range of the earlier runs with `anomaly()`. With `trend()` in a step's thresholds, a level is also reached when the fraction of failing test units rises above its usual value. The scores of the data quality dimensions can be followed over the runs with `MultiValidate.get_scorecard()`.
 
 
 
@@ -30986,8 +30986,10 @@ every run's report on one page, or makes a table of steps by runs or a table of 
 the whole set is OK (with
 [`all_passed()`](`pointblank.MultiValidate.all_passed`),
 [`above_threshold()`](`pointblank.MultiValidate.above_threshold`), and
-[`get_health_score()`](`pointblank.MultiValidate.get_health_score`)), and what all the results
-are as a single DataFrame (with [`get_dataframe()`](`pointblank.MultiValidate.get_dataframe`)).
+[`get_health_score()`](`pointblank.MultiValidate.get_health_score`)), how the scores of the
+data quality dimensions changed over the runs (with
+[`get_scorecard()`](`pointblank.MultiValidate.get_scorecard`)), and what all the results are as
+a single DataFrame (with [`get_dataframe()`](`pointblank.MultiValidate.get_dataframe`)).
 
 This is useful when many validations run separately, such as the jobs of an ETL process that
 each validate their own table, or the same validation run on a schedule. Each job can save its
@@ -31622,7 +31624,7 @@ multi.add(sensors).get_tabular_report(mode="summary", by="tbl_name")
 The `readings` row has the values of Wednesday's run, with the number of runs (`3`) and a
 trend of their health scores, and the `sensors` row has those of its only run.
 
-get_dataframe(self, shape: Literal['long', 'wide', 'summary'] = 'long', tbl_type: Literal['polars', 'pandas', 'duckdb'] = 'polars', by: Literal['tbl_name'] | None = None) -> Any
+get_dataframe(self, shape: Literal['long', 'wide', 'summary', 'dimensions'] = 'long', tbl_type: Literal['polars', 'pandas', 'duckdb'] = 'polars', by: Literal['tbl_name'] | None = None) -> Any
 
 Get the results of every step of every run as a DataFrame.
 
@@ -31633,7 +31635,8 @@ By default, the `get_dataframe()` method stacks the results of the runs (from
 table, with a row for each step of each run. With `shape="wide"`, it gives the table that
 the wide report shows instead: a row for each step, and a column for each run. With
 `shape="summary"`, it gives the table that the summary report shows: a row for each run
-(or for each table). All three are described below.
+(or for each table), and with `shape="dimensions"`, the scores of the data quality
+dimensions of each run. All four are described below.
 
 ## The long table
 
@@ -31711,16 +31714,33 @@ With `by="tbl_name"`, there's a row for each table instead (in the order the tab
 appear), with the values of the table's latest run. The `run` column is replaced by
 `runs` (the number of runs of the table) and `latest_run` (the run number of its latest
 run).
+
+## The dimensions table
+
+With `shape="dimensions"`, there's a row for each data quality dimension of each run (in
+the order of the runs), with the dimension's score in the run, as in the scorecard of
+[`get_scorecard()`](`pointblank.MultiValidate.get_scorecard`). Its columns are:
+
+- `run`, `tbl_name`, `label`, and `time_end`: as in the long table
+- `dimension`: the dimension (e.g., `"completeness"`)
+- `n_passed` and `n`: the numbers of passing and of all test units of the run's steps in
+  the dimension
+- `score`: the dimension's score, from `0` to `100` (the share of its test units that
+  passed, as in [`Validate.get_dimension_scores()`](`pointblank.Validate.get_dimension_scores`))
+
+A run has a row for each dimension of its steps that have a result (an inactive step, or
+one that couldn't be evaluated, has none). With this table, the scores of the dimensions
+can be followed over the runs in a chart or a dashboard.
 :::
 
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[shape]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal[[&quot;long&quot;]{.st}, [&quot;wide&quot;]{.st}, [&quot;summary&quot;]{.st}]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;long&quot;]{.st}]{.doc-parameter-default}</code>
+<code>[shape]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal[[&quot;long&quot;]{.st}, [&quot;wide&quot;]{.st}, [&quot;summary&quot;]{.st}, [&quot;dimensions&quot;]{.st}]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;long&quot;]{.st}]{.doc-parameter-default}</code>
 
 :   The shape of the table: `"long"` (the default) for a row for each step of each run,
-    `"wide"` for a row for each step and a column for each run, or `"summary"` for a row
-    for each run.
+    `"wide"` for a row for each step and a column for each run, `"summary"` for a row for
+    each run, or `"dimensions"` for a row for each data quality dimension of each run.
 
 <code>[tbl_type]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal[[&quot;polars&quot;]{.st}, [&quot;pandas&quot;]{.st}, [&quot;duckdb&quot;]{.st}]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;polars&quot;]{.st}]{.doc-parameter-default}</code>
 
@@ -31739,7 +31759,8 @@ run).
 <code> [Any]{.doc-parameter-annotation}</code>
 
 :   A table with a row for each step of each run (or, with `shape="wide"`, a row for each
-    step, and with `shape="summary"`, a row for each run or table).
+    step, with `shape="summary"`, a row for each run or table, and with
+    `shape="dimensions"`, a row for each dimension of each run).
 :::
 
 ## Raises {.doc-raises}
@@ -31827,6 +31848,19 @@ The summary table has a row for each run:
 The second run has a failing step (with no thresholds set, its status is `"failed"`), so
 its health score is lower. Filtering on `status` is a quick way to find the runs that need
 a closer look.
+
+The dimensions table has the score of each dimension in each run:
+
+```{python}
+(
+    pb.MultiValidate(first, second)
+    .get_dataframe(shape="dimensions")
+    .select("run", "dimension", "n_passed", "n", "score")
+)
+```
+
+The first run has only the validity step, and the second has a completeness step as well
+(all three values of `a` are there), while its validity score dropped to about 67%.
 
 all_passed(self) -> bool
 
@@ -32110,6 +32144,223 @@ multi.get_health_score(by="tbl_name")
 ```
 
 The `orders` table passed seven of its eight test units, and `customers` one of two.
+
+get_dimension_scores(self, by: Literal['run', 'tbl_name', 'label'] | None = None) -> dict[Any, Any]
+
+Get the score of each data quality dimension over all runs, or for each run or table.
+
+::: {.doc-text}
+
+Each step of a validation has a data quality dimension (like `"completeness"` or
+`"validity"`), and a dimension's score is the share of its test units that passed, as a
+percentage from `0` to `100` (see
+[`Validate.get_dimension_scores()`](`pointblank.Validate.get_dimension_scores`)). Here,
+the scores are computed over the steps of all runs, so a run with more test units counts
+for more. With `by=`, there are scores for each run, each table, or each label instead,
+and `by="run"` gives the scores of each run, to follow how each dimension changed from run
+to run.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal[[&quot;run&quot;]{.st}, [&quot;tbl_name&quot;]{.st}, [&quot;label&quot;]{.st}] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   How to group the runs: `None` (the default) for the scores over all runs, `"run"` for
+    the scores of each run (by run number), `"tbl_name"` for the scores of each table name
+    (over all runs of the table), or `"label"` for the scores of each label.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [dict[Any, Any]]{.doc-parameter-annotation}</code>
+
+:   A dictionary of the score of each dimension, or, with `by=`, a dictionary of such
+    dictionaries by run number, table name, or label. A group without steps that can be
+    scored is left out.
+:::
+
+## Examples {.doc-examples}
+
+Here are three nightly runs of a validation of an `orders` table, with a check for
+missing emails (completeness) and a check that the amounts are positive (validity):
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+def check(n_missing, n_negative):
+    orders = pl.DataFrame(
+        {
+            "email": [None] * n_missing + ["a@example.com"] * (100 - n_missing),
+            "amount": [-1.0] * n_negative + [20.0] * (100 - n_negative),
+        }
+    )
+    return (
+        pb.Validate(data=orders, tbl_name="orders")
+        .col_vals_not_null(columns="email")
+        .col_vals_gt(columns="amount", value=0)
+        .interrogate()
+    )
+
+multi = pb.MultiValidate(check(1, 0), check(2, 1), check(1, 6))
+
+multi.get_dimension_scores(by="run")
+```
+
+Completeness stays at 98% to 99% in every run, while validity drops to 94% in the third
+run, when six of the amounts are negative. Over all the runs together, the scores are the
+shares of the test units of all three:
+
+```{python}
+multi.get_dimension_scores()
+```
+
+For a chart of the scores over the runs, use
+[`get_scorecard()`](`pointblank.MultiValidate.get_scorecard`), or
+`get_dataframe(shape="dimensions")` for a table of them.
+
+get_scorecard(self, title: str | None = ':default:', lang: str | None = None) -> GT
+
+Get a scorecard of the data quality dimensions, with how each one changed over the runs.
+
+::: {.doc-text}
+
+The scorecard has a row for each data quality dimension of the runs (like completeness or
+validity), with the score of the latest run, a small chart of the score over all the runs,
+and the change from the run before. It answers the questions a single run's scorecard (see
+[`Validate.get_scorecard()`](`pointblank.Validate.get_scorecard`)) can't: is this score
+normal for the table, and did it just change?
+
+Each row has:
+
+- **dimension**: the dimension, as a badge in its color
+- **score**: the dimension's score in the latest run (the share of its test units that
+  passed), as a bar and a percentage, or an em dash if the latest run has no steps in the
+  dimension
+- **trend**: the score in each run that has the dimension, from the first run to the
+  latest; the chart goes from 100% at the top down to the lowest score rounded down to a
+  multiple of 10% (90% at the highest), so that a drop of a few points stands out
+- **change**: the change in the score from the run before (of those with the dimension)
+  to the latest run, in percentage points, in green for a rise and red for a drop (with
+  both scores and their run numbers in the tooltip)
+- **units**: the numbers of passing and of all test units of the dimension in the latest
+  run
+
+The runs are grouped by table (`tbl_name=` of `Validate`), and the latest run of a table
+is its last in the order of the `MultiValidate` object (as in the summary report of
+[`get_tabular_report()`](`pointblank.MultiValidate.get_tabular_report`)). With one table,
+the header has the health score of its latest run. With several, each table has a group
+of rows, and its label has that health score.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[title]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;:default:&quot;]{.st}]{.doc-parameter-default}</code>
+
+:   The title of the scorecard. The default, `":default:"`, gives a title in the language
+    of the scorecard, with the name of the table if all runs have the same one. Use
+    `":tbl_name:"` for just the name of the table, `":none:"` (or `None`) for no title, or
+    provide your own text (which can have Markdown).
+
+<code>[lang]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   The language of the scorecard, as a two-letter code (e.g., `"fr"`). By default, it's
+    the language of the first run.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [GT]{.doc-parameter-annotation}</code>
+
+:   A GT table (from the Great Tables package), which can be styled further or saved like
+    any other.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [ValueError]{.doc-parameter-annotation}</code>
+
+:   If there are no runs, or if `lang=` isn't a supported language.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Here's a week of nightly runs of a validation of an `orders` table, with a check for
+missing emails (completeness), a check that the amounts are positive (validity), and a
+check for duplicate rows (uniqueness). On the last night, some of the amounts are
+negative:
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+def orders_on(night, n_missing, n_negative):
+    orders = pl.DataFrame(
+        {
+            "id": range(1000),
+            "email": [None] * n_missing + ["a@example.com"] * (1000 - n_missing),
+            "amount": [-1.0] * n_negative + [20.0] * (1000 - n_negative),
+        }
+    )
+    return (
+        pb.Validate(data=orders, tbl_name="orders", label=f"Night {night}")
+        .col_vals_not_null(columns="email")
+        .col_vals_gt(columns="amount", value=0)
+        .rows_distinct()
+        .interrogate()
+    )
+
+missing = [10, 12, 9, 11, 10, 13, 12]
+negative = [2, 1, 3, 2, 2, 1, 59]
+
+multi = pb.MultiValidate(
+    *[orders_on(night, m, n) for night, (m, n) in enumerate(zip(missing, negative), start=1)]
+)
+```
+
+```{python}
+#| echo: false
+#| output: false
+# The runs above all ended a moment ago; give them the times of the nightly runs of a week
+import datetime
+
+for k, run in enumerate(multi._runs):
+    run.time_end = datetime.datetime(2026, 11, 23 + k, 2, 0, tzinfo=datetime.timezone.utc)
+```
+
+Its scorecard has a row for each of the three dimensions:
+
+```{python}
+multi.get_scorecard()
+```
+
+Validity was about 99.8% every night, and fell by 5.8 points on the last one, which the
+trend and the change show at a glance. Completeness moved by a fraction of a point, as
+it does from night to night. The same scores are in
+[`get_dimension_scores(by="run")`](`pointblank.MultiValidate.get_dimension_scores`) and in
+`get_dataframe(shape="dimensions")`, for a chart or a dashboard of your own.
+
+## See Also {.doc-see-also}
+
+[](`~MultiValidate.get_dimension_scores`) 
+
+:   Get the scores of the dimensions, by run or table.
+
+[](`~Validate.get_scorecard`) 
+
+:   Get a scorecard of the dimensions of a single run.
 
 MultiValidateReport(html: str, title: str)
 
@@ -60240,6 +60491,78 @@ except AssertionError as e:
     print(e)
 ```
 
+## Scores over Time
+
+A score means the most next to its earlier values: 97% validity is fine for a table that's always
+there, and a problem for one that's usually at 99.9%. With the runs of a validation in a
+[`MultiValidate`](`pointblank.MultiValidate`) object (see
+[Multiple Validations](multiple-validations.qmd)), the scores of every run can be compared. Here
+are five nightly runs of the checks on `sales`, where refunds started to be recorded as negative
+amounts on the last night:
+
+```{python}
+def sales_on(night, n_missing, n_negative):
+    nightly = pl.DataFrame({
+        "order_id": range(1000),
+        "amount": (
+            [None] * n_missing + [-5.0] * n_negative + [50.0] * (1000 - n_missing - n_negative)
+        ),
+        "email": ["a@ex.com"] * 1000,
+    })
+    return (
+        pb.Validate(data=nightly, tbl_name="sales", label=f"Night {night}")
+        .col_vals_not_null(columns="amount")
+        .col_vals_gt(columns="amount", value=0)
+        .col_vals_regex(columns="email", pattern=r"^[^@]+@[^@]+\.[^@]+$")
+        .rows_distinct(columns_subset=["order_id"])
+        .interrogate()
+    )
+
+nights = pb.MultiValidate(
+    sales_on(1, 4, 1), sales_on(2, 6, 0), sales_on(3, 3, 2), sales_on(4, 5, 1), sales_on(5, 4, 46)
+)
+```
+
+```{python}
+#| echo: false
+#| output: false
+# The runs above all ended a moment ago; give them the times of nightly runs
+import datetime
+
+for k, run in enumerate(nights._runs):
+    run.time_end = datetime.datetime(2026, 11, 23 + k, 2, 0, tzinfo=datetime.timezone.utc)
+```
+
+The scorecard of a `MultiValidate` object has the scores of the latest run, a trend of each
+dimension over the runs, and the change from the run before:
+
+```{python}
+nights.get_scorecard()
+```
+
+Validity fell by more than two points on the last night, while completeness and uniqueness held
+steady. Each trend is drawn from 100% down to 90% (or lower, for a score below that), so a drop of
+a point or two is easy to see. With runs of several tables, the scorecard has a group of rows for
+each one.
+
+The scores of each run are also available as a dictionary, with
+[`get_dimension_scores(by="run")`](`pointblank.MultiValidate.get_dimension_scores`) (or by table
+or label), and as a DataFrame with a row for each dimension of each run (here, of the last two
+runs):
+
+```{python}
+(
+    nights.get_dataframe(shape="dimensions")
+    .filter(pl.col("run") >= 4)
+    .select("run", "label", "dimension", "n_passed", "n", "score")
+)
+```
+
+The runs can be collected from the results files of separate jobs with
+[`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`), since those files keep the
+dimension of each step. So a directory of results files is all the history needed to follow the
+scores of a table.
+
 ## Accessing Scores Programmatically
 
 The scores are also included in the summary available to
@@ -61417,6 +61740,12 @@ passing test units over all the runs, or for each run, table, or label with `by=
 multi.get_health_score(by="tbl_name")
 ```
 
+The scores of the data quality dimensions (completeness, validity, and so on) are in
+[`get_dimension_scores()`](`pointblank.MultiValidate.get_dimension_scores`), with the same `by=`,
+and [`get_scorecard()`](`pointblank.MultiValidate.get_scorecard`) shows how they changed from run
+to run (see
+[Quality Dimensions & Scoring](quality-dimensions-and-scoring.qmd#scores-over-time)).
+
 To stop a pipeline, use [`assert_below_threshold()`](`pointblank.MultiValidate.assert_below_threshold`)
 (or [`assert_passing()`](`pointblank.MultiValidate.assert_passing`), for the strictest check). It
 raises an `AssertionError` that names every run and step that reached the level:
@@ -61441,13 +61770,14 @@ Each row also has a `step_key`, the key that matches a step across the runs, so 
 follows a step over time. For the steps that measure a value, the `measure` column has the value
 (and the `baseline` columns have what it was checked against, for a step with a `baseline()` or
 an `anomaly()`). With `shape="wide"` and `shape="summary"`, the DataFrame has the values
-of the wide and summary reports instead:
+of the wide and summary reports instead (and with `shape="dimensions"`, the score of each data
+quality dimension in each run):
 
 ```{python}
 multi.get_dataframe(shape="summary", by="tbl_name")
 ```
 
-All three shapes can be Polars, Pandas, or DuckDB tables (through `tbl_type=`).
+All four shapes can be Polars, Pandas, or DuckDB tables (through `tbl_type=`).
 
 ## Results from Separate Jobs
 

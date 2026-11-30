@@ -241,6 +241,73 @@ except AssertionError as e:
 
     Dimension health score(s) below the required minimum: validity in status='paid' (71.43% < 75%), validity in status='pending' (50% < 75%)
 
+## Scores over Time
+
+A score means the most next to its earlier values: 97% validity is fine for a table that's always there, and a problem for one that's usually at 99.9%. With the runs of a validation in a [`MultiValidate`](../../reference/MultiValidate.md#pointblank.MultiValidate) object (see [Multiple Validations](multiple-validations.md)), the scores of every run can be compared. Here are five nightly runs of the checks on `sales`, where refunds started to be recorded as negative amounts on the last night:
+
+``` python
+def sales_on(night, n_missing, n_negative):
+    nightly = pl.DataFrame({
+        "order_id": range(1000),
+        "amount": (
+            [None] * n_missing + [-5.0] * n_negative + [50.0] * (1000 - n_missing - n_negative)
+        ),
+        "email": ["a@ex.com"] * 1000,
+    })
+    return (
+        pb.Validate(data=nightly, tbl_name="sales", label=f"Night {night}")
+        .col_vals_not_null(columns="amount")
+        .col_vals_gt(columns="amount", value=0)
+        .col_vals_regex(columns="email", pattern=r"^[^@]+@[^@]+\.[^@]+$")
+        .rows_distinct(columns_subset=["order_id"])
+        .interrogate()
+    )
+
+nights = pb.MultiValidate(
+    sales_on(1, 4, 1), sales_on(2, 6, 0), sales_on(3, 3, 2), sales_on(4, 5, 1), sales_on(5, 4, 46)
+)
+```
+
+The scorecard of a [MultiValidate](../../reference/MultiValidate.md#pointblank.MultiValidate) object has the scores of the latest run, a trend of each dimension over the runs, and the change from the run before:
+
+``` python
+nights.get_scorecard()
+```
+
+| Dimension Scores -- `sales` |  |  |  |  |
+|----|----|----|----|----|
+| Health Score: 98.65%2026-11-23 02:00:00 UTC - 2026-11-27 02:00:00 UTC |  |  |  |  |
+| DIMENSION | SCORE | TREND | CHANGE | UNITS |
+| Completeness | 99.6% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PHBvbHlsaW5lIHBvaW50cz0iNC4wLDQuOSAyNi4wLDUuMyA0OC4wLDQuNyA3MC4wLDUuMSA5Mi4wLDQuOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQjBCMEIwIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PC9wb2x5bGluZT48Y2lyY2xlIGN4PSI0LjAiIGN5PSI0LjkiIHI9IjIuNCIgZmlsbD0iIzNDNkU5QSIgc3Ryb2tlPSIjM0M2RTlBIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iMjYuMCIgY3k9IjUuMyIgcj0iMi40IiBmaWxsPSIjM0M2RTlBIiBzdHJva2U9IiMzQzZFOUEiIHN0cm9rZS13aWR0aD0iMC42Ij48L2NpcmNsZT48Y2lyY2xlIGN4PSI0OC4wIiBjeT0iNC43IiByPSIyLjQiIGZpbGw9IiMzQzZFOUEiIHN0cm9rZT0iIzNDNkU5QSIgc3Ryb2tlLXdpZHRoPSIwLjYiPjwvY2lyY2xlPjxjaXJjbGUgY3g9IjcwLjAiIGN5PSI1LjEiIHI9IjIuNCIgZmlsbD0iIzNDNkU5QSIgc3Ryb2tlPSIjM0M2RTlBIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iOTIuMCIgY3k9IjQuOSIgcj0iMi40IiBmaWxsPSIjM0M2RTlBIiBzdHJva2U9IiMzQzZFOUEiIHN0cm9rZS13aWR0aD0iMC42Ij48L2NpcmNsZT48L3N2Zz4=) | ▲ 0.1 | 996 / 1000 |
+| Validity | 97.5% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PHBvbHlsaW5lIHBvaW50cz0iNC4wLDQuNSAyNi4wLDQuNyA0OC4wLDQuNSA3MC4wLDQuNyA5Mi4wLDkuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQjBCMEIwIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PC9wb2x5bGluZT48Y2lyY2xlIGN4PSI0LjAiIGN5PSI0LjUiIHI9IjIuNCIgZmlsbD0iIzRFOUE2QiIgc3Ryb2tlPSIjNEU5QTZCIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iMjYuMCIgY3k9IjQuNyIgcj0iMi40IiBmaWxsPSIjNEU5QTZCIiBzdHJva2U9IiM0RTlBNkIiIHN0cm9rZS13aWR0aD0iMC42Ij48L2NpcmNsZT48Y2lyY2xlIGN4PSI0OC4wIiBjeT0iNC41IiByPSIyLjQiIGZpbGw9IiM0RTlBNkIiIHN0cm9rZT0iIzRFOUE2QiIgc3Ryb2tlLXdpZHRoPSIwLjYiPjwvY2lyY2xlPjxjaXJjbGUgY3g9IjcwLjAiIGN5PSI0LjciIHI9IjIuNCIgZmlsbD0iIzRFOUE2QiIgc3Ryb2tlPSIjNEU5QTZCIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iOTIuMCIgY3k9IjkuNSIgcj0iMi40IiBmaWxsPSIjNEU5QTZCIiBzdHJva2U9IiM0RTlBNkIiIHN0cm9rZS13aWR0aD0iMC42Ij48L2NpcmNsZT48L3N2Zz4=) | ▼ 2.2 | 1950 / 2000 |
+| Uniqueness | 100% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PHBvbHlsaW5lIHBvaW50cz0iNC4wLDQuMCAyNi4wLDQuMCA0OC4wLDQuMCA3MC4wLDQuMCA5Mi4wLDQuMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQjBCMEIwIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PC9wb2x5bGluZT48Y2lyY2xlIGN4PSI0LjAiIGN5PSI0LjAiIHI9IjIuNCIgZmlsbD0iIzhFNkZCNSIgc3Ryb2tlPSIjOEU2RkI1IiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iMjYuMCIgY3k9IjQuMCIgcj0iMi40IiBmaWxsPSIjOEU2RkI1IiBzdHJva2U9IiM4RTZGQjUiIHN0cm9rZS13aWR0aD0iMC42Ij48L2NpcmNsZT48Y2lyY2xlIGN4PSI0OC4wIiBjeT0iNC4wIiByPSIyLjQiIGZpbGw9IiM4RTZGQjUiIHN0cm9rZT0iIzhFNkZCNSIgc3Ryb2tlLXdpZHRoPSIwLjYiPjwvY2lyY2xlPjxjaXJjbGUgY3g9IjcwLjAiIGN5PSI0LjAiIHI9IjIuNCIgZmlsbD0iIzhFNkZCNSIgc3Ryb2tlPSIjOEU2RkI1IiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iOTIuMCIgY3k9IjQuMCIgcj0iMi40IiBmaWxsPSIjOEU2RkI1IiBzdHJva2U9IiM4RTZGQjUiIHN0cm9rZS13aWR0aD0iMC42Ij48L2NpcmNsZT48L3N2Zz4=) | = | 1000 / 1000 |
+
+Validity fell by more than two points on the last night, while completeness and uniqueness held steady. Each trend is drawn from 100% down to 90% (or lower, for a score below that), so a drop of a point or two is easy to see. With runs of several tables, the scorecard has a group of rows for each one.
+
+The scores of each run are also available as a dictionary, with [`get_dimension_scores(by="run")`](../../reference/MultiValidate.get_dimension_scores.md#pointblank.MultiValidate.get_dimension_scores) (or by table or label), and as a DataFrame with a row for each dimension of each run (here, of the last two runs):
+
+``` python
+(
+    nights.get_dataframe(shape="dimensions")
+    .filter(pl.col("run") >= 4)
+    .select("run", "label", "dimension", "n_passed", "n", "score")
+)
+```
+
+shape: (6, 6)
+
+| run | label     | dimension      | n_passed | n    | score |
+|-----|-----------|----------------|----------|------|-------|
+| i64 | str       | str            | i64      | i64  | f64   |
+| 4   | "Night 4" | "completeness" | 995      | 1000 | 99.5  |
+| 4   | "Night 4" | "validity"     | 1994     | 2000 | 99.7  |
+| 4   | "Night 4" | "uniqueness"   | 1000     | 1000 | 100.0 |
+| 5   | "Night 5" | "completeness" | 996      | 1000 | 99.6  |
+| 5   | "Night 5" | "validity"     | 1950     | 2000 | 97.5  |
+| 5   | "Night 5" | "uniqueness"   | 1000     | 1000 | 100.0 |
+
+The runs can be collected from the results files of separate jobs with [`MultiValidate.from_files()`](../../reference/MultiValidate.from_files.md#pointblank.MultiValidate.from_files), since those files keep the dimension of each step. So a directory of results files is all the history needed to follow the scores of a table.
+
 ## Accessing Scores Programmatically
 
 The scores are also included in the summary available to [`FinalActions`](../../reference/FinalActions.md#pointblank.FinalActions) via [`get_validation_summary()`](../../reference/get_validation_summary.md#pointblank.get_validation_summary), under the `dimension_scores` and `overall_health_score` keys. This makes it easy to log or trend the health score over time:

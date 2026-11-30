@@ -686,6 +686,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#the-scorecard" id="toc-the-scorecard" class="nav-link" data-scroll-target="#the-scorecard">The Scorecard</a></li>
   <li><a href="#enforcing-minimum-scores" id="toc-enforcing-minimum-scores" class="nav-link" data-scroll-target="#enforcing-minimum-scores">Enforcing Minimum Scores</a></li>
   <li><a href="#scores-by-segment" id="toc-scores-by-segment" class="nav-link" data-scroll-target="#scores-by-segment">Scores by Segment</a></li>
+  <li><a href="#scores-over-time" id="toc-scores-over-time" class="nav-link" data-scroll-target="#scores-over-time">Scores over Time</a></li>
   <li><a href="#accessing-scores-programmatically" id="toc-accessing-scores-programmatically" class="nav-link" data-scroll-target="#accessing-scores-programmatically">Accessing Scores Programmatically</a></li>
   <li><a href="#localized-dimensions" id="toc-localized-dimensions" class="nav-link" data-scroll-target="#localized-dimensions">Localized Dimensions</a></li>
   </ul>
@@ -764,7 +765,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="dimensions-in-the-validation-report" class="level1">
 <h1>Dimensions in the Validation Report</h1>
 <p>The dimension display in the validation report is <strong>opt-in</strong>: pass <code>incl_dimensions=True</code> to <a href="../../reference/Validate.get_tabular_report.html#pointblank.Validate.get_tabular_report" class="gdls-link"><code>get_tabular_report()</code></a> (or set it globally with <code>pb.config(report_incl_dimensions=True)</code>). Consider a validation of some sales data that touches several dimensions:</p>
-<div id="8f474ea6" class="cell" data-execution_count="2">
+<div id="05db8b02" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1160,7 +1161,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center">—</td>
   </tr>
 </tbody>
-<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><style>@keyframes pb-health-pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 var(--pb-glow-color);}50%{transform:scale(var(--pb-scale));box-shadow:0 0 var(--pb-glow) 1px var(--pb-glow-color);}}</style><div style="padding: 3px 2px 8px 2px; border-bottom: 1px dotted #D3D3D3;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; padding-right: 8px; vertical-align: middle;">Health Score</span><span style="display: inline-block; padding: 1px 9px; border-radius: 5px; background-color: #A15C00; color: #FFFFFF; font-weight: 700; font-size: 13px; vertical-align: middle; --pb-scale: 1.076; --pb-glow: 16px; --pb-glow-color: #A15C00; animation: pb-health-pulse 0.95s ease-in-out infinite;">84%</span><div style="padding-top: 3px;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; padding-right: 8px; vertical-align: middle;">Dimension Scores</span><span style="display: inline-block; margin: 2px 10px 2px 0; white-space: nowrap;"><span style="background-color: #3C6E9A; color: #FFFFFF; padding: 2px 7px; border-radius: 8px; font-size: 10px; font-weight: 600; line-height: 1; display: inline-block; vertical-align: middle;">Completeness</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #444444; padding-left: 5px; vertical-align: middle;">90%</span></span><span style="display: inline-block; margin: 2px 10px 2px 0; white-space: nowrap;"><span style="background-color: #4E9A6B; color: #FFFFFF; padding: 2px 7px; border-radius: 8px; font-size: 10px; font-weight: 600; line-height: 1; display: inline-block; vertical-align: middle;">Validity</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #444444; padding-left: 5px; vertical-align: middle;">83.33%</span></span><span style="display: inline-block; margin: 2px 10px 2px 0; white-space: nowrap;"><span style="background-color: #8E6FB5; color: #FFFFFF; padding: 2px 7px; border-radius: 8px; font-size: 10px; font-weight: 600; line-height: 1; display: inline-block; vertical-align: middle;">Uniqueness</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #444444; padding-left: 5px; vertical-align: middle;">80%</span></span><span style="display: inline-block; margin: 2px 10px 2px 0; white-space: nowrap;"><span style="background-color: #7A7A8C; color: #FFFFFF; padding: 2px 7px; border-radius: 8px; font-size: 10px; font-weight: 600; line-height: 1; display: inline-block; vertical-align: middle;">Volume</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #444444; padding-left: 5px; vertical-align: middle;">100%</span></span></div></div></span></td></tr><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><div style="margin-top: 5px; margin-bottom: 5px;"><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin-left: 10px; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-11-30 17:59:04 UTC</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">&lt; 1 s</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 1px 5px -1px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-11-30 17:59:04 UTC</span></div></span></td></tr></tfoot>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><style>@keyframes pb-health-pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 var(--pb-glow-color);}50%{transform:scale(var(--pb-scale));box-shadow:0 0 var(--pb-glow) 1px var(--pb-glow-color);}}</style><div style="padding: 3px 2px 8px 2px; border-bottom: 1px dotted #D3D3D3;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; padding-right: 8px; vertical-align: middle;">Health Score</span><span style="display: inline-block; padding: 1px 9px; border-radius: 5px; background-color: #A15C00; color: #FFFFFF; font-weight: 700; font-size: 13px; vertical-align: middle; --pb-scale: 1.076; --pb-glow: 16px; --pb-glow-color: #A15C00; animation: pb-health-pulse 0.95s ease-in-out infinite;">84%</span><div style="padding-top: 3px;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; padding-right: 8px; vertical-align: middle;">Dimension Scores</span><span style="display: inline-block; margin: 2px 10px 2px 0; white-space: nowrap;"><span style="background-color: #3C6E9A; color: #FFFFFF; padding: 2px 7px; border-radius: 8px; font-size: 10px; font-weight: 600; line-height: 1; display: inline-block; vertical-align: middle;">Completeness</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #444444; padding-left: 5px; vertical-align: middle;">90%</span></span><span style="display: inline-block; margin: 2px 10px 2px 0; white-space: nowrap;"><span style="background-color: #4E9A6B; color: #FFFFFF; padding: 2px 7px; border-radius: 8px; font-size: 10px; font-weight: 600; line-height: 1; display: inline-block; vertical-align: middle;">Validity</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #444444; padding-left: 5px; vertical-align: middle;">83.33%</span></span><span style="display: inline-block; margin: 2px 10px 2px 0; white-space: nowrap;"><span style="background-color: #8E6FB5; color: #FFFFFF; padding: 2px 7px; border-radius: 8px; font-size: 10px; font-weight: 600; line-height: 1; display: inline-block; vertical-align: middle;">Uniqueness</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #444444; padding-left: 5px; vertical-align: middle;">80%</span></span><span style="display: inline-block; margin: 2px 10px 2px 0; white-space: nowrap;"><span style="background-color: #7A7A8C; color: #FFFFFF; padding: 2px 7px; border-radius: 8px; font-size: 10px; font-weight: 600; line-height: 1; display: inline-block; vertical-align: middle;">Volume</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #444444; padding-left: 5px; vertical-align: middle;">100%</span></span></div></div></span></td></tr><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><div style="margin-top: 5px; margin-bottom: 5px;"><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin-left: 10px; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-11-30 18:45:27 UTC</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">&lt; 1 s</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 1px 5px -1px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-11-30 18:45:27 UTC</span></div></span></td></tr></tfoot>
 </table>
 
 </div>
@@ -1176,7 +1177,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="overriding-a-steps-dimension" class="level1">
 <h1>Overriding a Step’s Dimension</h1>
 <p>Automatic inference covers the common cases, but you can set a dimension explicitly with the <code>dimension=</code> parameter on any validation method. This is useful for multi-faceted checks. For example, treating a particular range check as a <em>consistency</em> rule rather than plain validity:</p>
-<div id="8682ec35" class="cell" data-execution_count="3">
+<div id="87be146c" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>validation_override <span class="op">=</span> (</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>sales, tbl_name<span class="op">=</span><span class="st">"sales"</span>)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_gt(columns<span class="op">=</span><span class="st">"amount"</span>, value<span class="op">=</span><span class="dv">0</span>, dimension<span class="op">=</span><span class="st">"consistency"</span>)</span>
@@ -1189,7 +1190,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p>You can also remap dimensions globally (for every step of a given type) with <code>config()</code>:</p>
-<div id="38b0ce01" class="cell" data-execution_count="4">
+<div id="8b1cf461" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>pb.config(dimension_map<span class="op">=</span>{<span class="st">"col_vals_gt"</span>: <span class="st">"consistency"</span>})</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Now `col_vals_gt` steps are categorized as "consistency" everywhere</span></span>
@@ -1213,13 +1214,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="health-scores" class="level1">
 <h1>Health Scores</h1>
 <p>After interrogation, two methods surface the scores:</p>
-<div id="cda441b3" class="cell" data-execution_count="5">
+<div id="c16751f4" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>validation.get_dimension_scores()</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="5">
 <pre><code>{'completeness': 90.0, 'validity': 83.33, 'uniqueness': 80.0, 'volume': 100.0}</code></pre>
 </div>
 </div>
-<div id="255b148d" class="cell" data-execution_count="6">
+<div id="a7284aa6" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>validation.get_health_score()</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="6">
 <pre><code>84.31</code></pre>
@@ -1242,7 +1243,7 @@ Note
 <section id="weighting-dimensions" class="level2">
 <h2 class="anchored" data-anchor-id="weighting-dimensions">Weighting Dimensions</h2>
 <p>Some organizations consider certain dimensions more critical than others. Provide per-dimension weights with <code>config(dimension_weights=...)</code> to scale each dimension’s contribution to the overall score (a dimension not listed keeps a weight of <code>1.0</code>):</p>
-<div id="df1e5e2d" class="cell" data-execution_count="7">
+<div id="fb23422b" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>pb.config(dimension_weights<span class="op">=</span>{<span class="st">"completeness"</span>: <span class="fl">3.0</span>})</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>validation_weighted <span class="op">=</span> (</span>
@@ -1266,7 +1267,7 @@ Note
 <section id="the-scorecard" class="level1">
 <h1>The Scorecard</h1>
 <p>For a compact, standalone summary (well suited to dashboards or an executive overview) use <a href="../../reference/Validate.get_scorecard.html#pointblank.Validate.get_scorecard" class="gdls-link"><code>get_scorecard()</code></a>. It shows the overall health score prominently along with a per-dimension breakdown (a color-coded bar, the score, and passing/total test units):</p>
-<div id="a497b4af" class="cell" data-execution_count="8">
+<div id="d8a673b5" class="cell" data-execution_count="8">
 <div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>validation.get_scorecard()</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="8">
 <div id="pb_scorecard" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -1388,7 +1389,7 @@ Note
 <section id="enforcing-minimum-scores" class="level1">
 <h1>Enforcing Minimum Scores</h1>
 <p>In automated pipelines and CI you often want to <em>fail the run</em> when a dimension slips below an acceptable level. Call <a href="../../reference/Validate.assert_dimension_scores.html#pointblank.Validate.assert_dimension_scores" class="gdls-link"><code>assert_dimension_scores()</code></a> with per-dimension minimums; it raises an <code>AssertionError</code> if any dimension is below its minimum (here, uniqueness is <code>80%</code>):</p>
-<div id="3cbf3583" class="cell" data-execution_count="9">
+<div id="5e77b207" class="cell" data-execution_count="9">
 <div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    validation.assert_dimension_scores(thresholds<span class="op">=</span>{<span class="st">"uniqueness"</span>: <span class="dv">95</span>})</span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">AssertionError</span> <span class="im">as</span> e:</span>
@@ -1398,7 +1399,7 @@ Note
 </div>
 </div>
 <p>Dimensions present in the thresholds but absent from the validation are ignored, and a call where every dimension meets its minimum simply returns without raising. You can also set the minimums globally with <code>config(dimension_thresholds=...)</code>, and then call the method without arguments:</p>
-<div id="341cd22a" class="cell" data-execution_count="10">
+<div id="bdf16e3c" class="cell" data-execution_count="10">
 <div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>pb.config(dimension_thresholds<span class="op">=</span>{<span class="st">"completeness"</span>: <span class="dv">95</span>})</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
@@ -1418,7 +1419,7 @@ Note
 <section id="scores-by-segment" class="level1">
 <h1>Scores by Segment</h1>
 <p>A single score for a table can hide a part of it that’s much worse than the rest: one region, one source, or one language of a corpus. When steps are <a href="../../user-guide/validation-plan/segmentation.html">segmented</a> by a column, <code>by=</code> gives the scores of each of its values. Here, the checks are segmented by the status of the order:</p>
-<div id="3f3ceea2" class="cell" data-execution_count="11">
+<div id="6b2e30ba" class="cell" data-execution_count="11">
 <div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>by_status <span class="op">=</span> (</span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>sales, tbl_name<span class="op">=</span><span class="st">"sales"</span>)</span>
 <span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_not_null(columns<span class="op">=</span><span class="st">"amount"</span>, segments<span class="op">=</span><span class="st">"status"</span>)</span>
@@ -1434,14 +1435,14 @@ Note
  'refund': {'completeness': 100.0, 'validity': 100.0}}</code></pre>
 </div>
 </div>
-<div id="cb9688a5" class="cell" data-execution_count="12">
+<div id="2674f5d9" class="cell" data-execution_count="12">
 <div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>by_status.get_health_score(by<span class="op">=</span><span class="st">"status"</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="12">
 <pre><code>{'paid': 76.19, 'pending': 66.67, 'refund': 100.0}</code></pre>
 </div>
 </div>
 <p>The scores of each segment come from the steps segmented by that column only, since a step that isn’t segmented checks the whole table. The scorecard has a row for each segment, with its health score and a pill for the score of each dimension:</p>
-<div id="133f9350" class="cell" data-execution_count="13">
+<div id="b24b4cd5" class="cell" data-execution_count="13">
 <div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>by_status.get_scorecard(by<span class="op">=</span><span class="st">"status"</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="13">
 <div id="pb_scorecard" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -1559,7 +1560,7 @@ Note
 </div>
 </div>
 <p>And <a href="../../reference/Validate.assert_dimension_scores.html#pointblank.Validate.assert_dimension_scores" class="gdls-link gdls-code">assert_dimension_scores()</a> checks the minimums in every segment, so that a pipeline fails when any segment falls short (here, the paid and the pending orders):</p>
-<div id="a7efaa79" class="cell" data-execution_count="14">
+<div id="706e0cfe" class="cell" data-execution_count="14">
 <div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>    by_status.assert_dimension_scores(thresholds<span class="op">=</span>{<span class="st">"validity"</span>: <span class="dv">75</span>}, by<span class="op">=</span><span class="st">"status"</span>)</span>
 <span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">AssertionError</span> <span class="im">as</span> e:</span>
@@ -1569,26 +1570,195 @@ Note
 </div>
 </div>
 </section>
+<section id="scores-over-time" class="level1">
+<h1>Scores over Time</h1>
+<p>A score means the most next to its earlier values: 97% validity is fine for a table that’s always there, and a problem for one that’s usually at 99.9%. With the runs of a validation in a <a href="../../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link"><code>MultiValidate</code></a> object (see <a href="../../user-guide/post-interrogation/multiple-validations.html">Multiple Validations</a>), the scores of every run can be compared. Here are five nightly runs of the checks on <code>sales</code>, where refunds started to be recorded as negative amounts on the last night:</p>
+<div id="24ea4ecd" class="cell" data-execution_count="15">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sales_on(night, n_missing, n_negative):</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    nightly <span class="op">=</span> pl.DataFrame({</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">"order_id"</span>: <span class="bu">range</span>(<span class="dv">1000</span>),</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">"amount"</span>: (</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>            [<span class="va">None</span>] <span class="op">*</span> n_missing <span class="op">+</span> [<span class="op">-</span><span class="fl">5.0</span>] <span class="op">*</span> n_negative <span class="op">+</span> [<span class="fl">50.0</span>] <span class="op">*</span> (<span class="dv">1000</span> <span class="op">-</span> n_missing <span class="op">-</span> n_negative)</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>        ),</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">"email"</span>: [<span class="st">"a@ex.com"</span>] <span class="op">*</span> <span class="dv">1000</span>,</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>    })</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>        pb.Validate(data<span class="op">=</span>nightly, tbl_name<span class="op">=</span><span class="st">"sales"</span>, label<span class="op">=</span><span class="ss">f"Night </span><span class="sc">{</span>night<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>        .col_vals_not_null(columns<span class="op">=</span><span class="st">"amount"</span>)</span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a>        .col_vals_gt(columns<span class="op">=</span><span class="st">"amount"</span>, value<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>        .col_vals_regex(columns<span class="op">=</span><span class="st">"email"</span>, pattern<span class="op">=</span><span class="vs">r"</span><span class="dv">^</span><span class="pp">[^@]</span><span class="op">+</span><span class="vs">@</span><span class="pp">[^@]</span><span class="op">+</span><span class="ch">\.</span><span class="pp">[^@]</span><span class="op">+</span><span class="dv">$</span><span class="vs">"</span>)</span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a>        .rows_distinct(columns_subset<span class="op">=</span>[<span class="st">"order_id"</span>])</span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>        .interrogate()</span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a>nights <span class="op">=</span> pb.MultiValidate(</span>
+<span id="cb27-19"><a href="#cb27-19" aria-hidden="true" tabindex="-1"></a>    sales_on(<span class="dv">1</span>, <span class="dv">4</span>, <span class="dv">1</span>), sales_on(<span class="dv">2</span>, <span class="dv">6</span>, <span class="dv">0</span>), sales_on(<span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">2</span>), sales_on(<span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">1</span>), sales_on(<span class="dv">5</span>, <span class="dv">4</span>, <span class="dv">46</span>)</span>
+<span id="cb27-20"><a href="#cb27-20" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<p>The scorecard of a <a href="../../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object has the scores of the latest run, a trend of each dimension over the runs, and the change from the run before:</p>
+<div id="b2477745" class="cell" data-execution_count="17">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>nights.get_scorecard()</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="17">
+<div id="pb_scorecard" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_scorecard table {
+          font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_scorecard thead, tbody, tfoot, tr, td, th { border-style: none; }
+ tr { background-color: transparent; }
+#pb_scorecard p { margin: 0; padding: 0; }
+ #pb_scorecard .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 90%; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: auto; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #pb_scorecard .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_scorecard .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #pb_scorecard .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #pb_scorecard .gt_heading { background-color: #FFFFFF; text-align: left; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_scorecard .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_scorecard .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #pb_scorecard .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; overflow-x: hidden; }
+ #pb_scorecard .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: normal; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_scorecard .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_scorecard .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_scorecard .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_scorecard .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_scorecard .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #pb_scorecard .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #pb_scorecard .gt_from_md> :first-child { margin-top: 0; }
+ #pb_scorecard .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_scorecard .gt_row { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #pb_scorecard .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; }
+ #pb_scorecard .gt_indent_1 { text-indent: 5px; }
+ #pb_scorecard .gt_indent_2 { text-indent: calc(5px * 2); }
+ #pb_scorecard .gt_indent_3 { text-indent: calc(5px * 3); }
+ #pb_scorecard .gt_indent_4 { text-indent: calc(5px * 4); }
+ #pb_scorecard .gt_indent_5 { text-indent: calc(5px * 5); }
+ #pb_scorecard .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #pb_scorecard .gt_row_group_first td { border-top-width: 2px; }
+ #pb_scorecard .gt_row_group_first th { border-top-width: 2px; }
+ #pb_scorecard .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #pb_scorecard .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_scorecard .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_scorecard .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #pb_scorecard .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #pb_scorecard .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #pb_scorecard .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #pb_scorecard .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #pb_scorecard .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_scorecard .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_scorecard .gt_left { text-align: left; }
+ #pb_scorecard .gt_center { text-align: center; }
+ #pb_scorecard .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_scorecard .gt_font_normal { font-weight: normal; }
+ #pb_scorecard .gt_font_bold { font-weight: bold; }
+ #pb_scorecard .gt_font_italic { font-style: italic; }
+ #pb_scorecard .gt_super { font-size: 65%; }
+ #pb_scorecard .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_scorecard .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_scorecard .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_scorecard .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #pb_scorecard .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_scorecard .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_scorecard-title" aria-describedby="pb_scorecard-subtitle" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:130px;">
+  <col style="width:170px;">
+  <col style="width:112px;">
+  <col style="width:80px;">
+  <col style="width:100px;">
+</colgroup>
+
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="5" class="gt_heading gt_title gt_font_normal" id="pb_scorecard-title" style="color: #444444;font-size: 24px;text-align: left;font-weight: bold; text-align: left;">Dimension Scores — <code>sales</code></td>
+  </tr>
+  <tr class="gt_heading">
+    <td colspan="5" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_scorecard-subtitle" style="text-align: left;"><div style="padding-top: 4px; padding-bottom: 4px;"><span style="font-weight: 600; color: #444444; font-size: 13px; vertical-align: middle;">Health Score:</span> <span style="font-weight: 700; font-size: 22px; vertical-align: middle; margin-inline-end: 14px; color: #2E7D32;">98.65%</span><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #888888; vertical-align: middle;">2026-11-23 02:00:00 UTC – 2026-11-27 02:00:00 UTC</span></div></td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_scorecard-dimension">DIMENSION</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_scorecard-score">SCORE</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_scorecard-trend">TREND</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_scorecard-change">CHANGE</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_scorecard-units">UNITS</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="height: 40px;" headers="pb_scorecard-dimension" class="gt_row gt_left"><span style="background-color: #3C6E9A; color: #FFFFFF; padding: 3px 9px; border-radius: 9px; font-size: 11px; font-weight: 600; white-space: nowrap; line-height: 1; display: inline-block; vertical-align: middle;">Completeness</span></td>
+    <td style="height: 40px;" headers="pb_scorecard-score" class="gt_row gt_left"><div style="display: flex; align-items: center; gap: 8px;"><div style="background: #EEEEEE; border-radius: 4px; width: 100px; height: 12px; overflow: hidden; flex: none;"><div style="background: #3C6E9A; width: 99.6%; height: 100%;"></div></div><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #444444; font-weight: 600;">99.6%</span></div></td>
+    <td style="height: 40px; border-left: 1px solid #D3D3D3;" headers="pb_scorecard-trend" class="gt_row gt_center"><svg width="96" height="30" viewbox="0 0 96 30" style="display: block; margin: 0 auto;" aria-hidden="true"><line x1="4" y1="26.0" x2="92" y2="26.0" stroke="#E6E6E6" stroke-width="1" stroke-dasharray="2 2"></line><line x1="4" y1="4.0" x2="92" y2="4.0" stroke="#E6E6E6" stroke-width="1" stroke-dasharray="2 2"></line><polyline points="4.0,4.9 26.0,5.3 48.0,4.7 70.0,5.1 92.0,4.9" fill="none" stroke="#B0B0B0" stroke-width="1.2" stroke-linejoin="round"></polyline><circle cx="4.0" cy="4.9" r="2.4" fill="#3C6E9A" stroke="#3C6E9A" stroke-width="0.6"></circle><circle cx="26.0" cy="5.3" r="2.4" fill="#3C6E9A" stroke="#3C6E9A" stroke-width="0.6"></circle><circle cx="48.0" cy="4.7" r="2.4" fill="#3C6E9A" stroke="#3C6E9A" stroke-width="0.6"></circle><circle cx="70.0" cy="5.1" r="2.4" fill="#3C6E9A" stroke="#3C6E9A" stroke-width="0.6"></circle><circle cx="92.0" cy="4.9" r="2.4" fill="#3C6E9A" stroke="#3C6E9A" stroke-width="0.6"></circle></svg></td>
+    <td style="height: 40px;" headers="pb_scorecard-change" class="gt_row gt_center"><span title="99.5% → 99.6% (4 → 5)" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: #4CA64C; white-space: nowrap;"><span style="font-size: 9px;">▲</span>&nbsp;0.1</span></td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 12px;" headers="pb_scorecard-units" class="gt_row gt_right">996 / 1000</td>
+  </tr>
+  <tr>
+    <td style="height: 40px;" headers="pb_scorecard-dimension" class="gt_row gt_left"><span style="background-color: #4E9A6B; color: #FFFFFF; padding: 3px 9px; border-radius: 9px; font-size: 11px; font-weight: 600; white-space: nowrap; line-height: 1; display: inline-block; vertical-align: middle;">Validity</span></td>
+    <td style="height: 40px;" headers="pb_scorecard-score" class="gt_row gt_left"><div style="display: flex; align-items: center; gap: 8px;"><div style="background: #EEEEEE; border-radius: 4px; width: 100px; height: 12px; overflow: hidden; flex: none;"><div style="background: #4E9A6B; width: 97.5%; height: 100%;"></div></div><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #444444; font-weight: 600;">97.5%</span></div></td>
+    <td style="height: 40px; border-left: 1px solid #D3D3D3;" headers="pb_scorecard-trend" class="gt_row gt_center"><svg width="96" height="30" viewbox="0 0 96 30" style="display: block; margin: 0 auto;" aria-hidden="true"><line x1="4" y1="26.0" x2="92" y2="26.0" stroke="#E6E6E6" stroke-width="1" stroke-dasharray="2 2"></line><line x1="4" y1="4.0" x2="92" y2="4.0" stroke="#E6E6E6" stroke-width="1" stroke-dasharray="2 2"></line><polyline points="4.0,4.5 26.0,4.7 48.0,4.5 70.0,4.7 92.0,9.5" fill="none" stroke="#B0B0B0" stroke-width="1.2" stroke-linejoin="round"></polyline><circle cx="4.0" cy="4.5" r="2.4" fill="#4E9A6B" stroke="#4E9A6B" stroke-width="0.6"></circle><circle cx="26.0" cy="4.7" r="2.4" fill="#4E9A6B" stroke="#4E9A6B" stroke-width="0.6"></circle><circle cx="48.0" cy="4.5" r="2.4" fill="#4E9A6B" stroke="#4E9A6B" stroke-width="0.6"></circle><circle cx="70.0" cy="4.7" r="2.4" fill="#4E9A6B" stroke="#4E9A6B" stroke-width="0.6"></circle><circle cx="92.0" cy="9.5" r="2.4" fill="#4E9A6B" stroke="#4E9A6B" stroke-width="0.6"></circle></svg></td>
+    <td style="height: 40px;" headers="pb_scorecard-change" class="gt_row gt_center"><span title="99.7% → 97.5% (4 → 5)" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: #FF3300; white-space: nowrap;"><span style="font-size: 9px;">▼</span>&nbsp;2.2</span></td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 12px;" headers="pb_scorecard-units" class="gt_row gt_right">1950 / 2000</td>
+  </tr>
+  <tr>
+    <td style="height: 40px;" headers="pb_scorecard-dimension" class="gt_row gt_left"><span style="background-color: #8E6FB5; color: #FFFFFF; padding: 3px 9px; border-radius: 9px; font-size: 11px; font-weight: 600; white-space: nowrap; line-height: 1; display: inline-block; vertical-align: middle;">Uniqueness</span></td>
+    <td style="height: 40px;" headers="pb_scorecard-score" class="gt_row gt_left"><div style="display: flex; align-items: center; gap: 8px;"><div style="background: #EEEEEE; border-radius: 4px; width: 100px; height: 12px; overflow: hidden; flex: none;"><div style="background: #8E6FB5; width: 100%; height: 100%;"></div></div><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #444444; font-weight: 600;">100%</span></div></td>
+    <td style="height: 40px; border-left: 1px solid #D3D3D3;" headers="pb_scorecard-trend" class="gt_row gt_center"><svg width="96" height="30" viewbox="0 0 96 30" style="display: block; margin: 0 auto;" aria-hidden="true"><line x1="4" y1="26.0" x2="92" y2="26.0" stroke="#E6E6E6" stroke-width="1" stroke-dasharray="2 2"></line><line x1="4" y1="4.0" x2="92" y2="4.0" stroke="#E6E6E6" stroke-width="1" stroke-dasharray="2 2"></line><polyline points="4.0,4.0 26.0,4.0 48.0,4.0 70.0,4.0 92.0,4.0" fill="none" stroke="#B0B0B0" stroke-width="1.2" stroke-linejoin="round"></polyline><circle cx="4.0" cy="4.0" r="2.4" fill="#8E6FB5" stroke="#8E6FB5" stroke-width="0.6"></circle><circle cx="26.0" cy="4.0" r="2.4" fill="#8E6FB5" stroke="#8E6FB5" stroke-width="0.6"></circle><circle cx="48.0" cy="4.0" r="2.4" fill="#8E6FB5" stroke="#8E6FB5" stroke-width="0.6"></circle><circle cx="70.0" cy="4.0" r="2.4" fill="#8E6FB5" stroke="#8E6FB5" stroke-width="0.6"></circle><circle cx="92.0" cy="4.0" r="2.4" fill="#8E6FB5" stroke="#8E6FB5" stroke-width="0.6"></circle></svg></td>
+    <td style="height: 40px;" headers="pb_scorecard-change" class="gt_row gt_center"><span title="100% → 100% (4 → 5)" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; color: #999999; white-space: nowrap;"><span style="font-size: 13px;">=</span></span></td>
+    <td style="height: 40px; color: black;font-family: IBM Plex Mono;font-size: 12px;" headers="pb_scorecard-units" class="gt_row gt_right">1000 / 1000</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+</div>
+</div>
+<p>Validity fell by more than two points on the last night, while completeness and uniqueness held steady. Each trend is drawn from 100% down to 90% (or lower, for a score below that), so a drop of a point or two is easy to see. With runs of several tables, the scorecard has a group of rows for each one.</p>
+<p>The scores of each run are also available as a dictionary, with <a href="../../reference/MultiValidate.get_dimension_scores.html#pointblank.MultiValidate.get_dimension_scores" class="gdls-link"><code>get_dimension_scores(by="run")</code></a> (or by table or label), and as a DataFrame with a row for each dimension of each run (here, of the last two runs):</p>
+<div id="8ecc9520" class="cell" data-execution_count="18">
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>(</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>    nights.get_dataframe(shape<span class="op">=</span><span class="st">"dimensions"</span>)</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">filter</span>(pl.col(<span class="st">"run"</span>) <span class="op">&gt;=</span> <span class="dv">4</span>)</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>    .select(<span class="st">"run"</span>, <span class="st">"label"</span>, <span class="st">"dimension"</span>, <span class="st">"n_passed"</span>, <span class="st">"n"</span>, <span class="st">"score"</span>)</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="18">
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (6, 6)</small><table class="dataframe table table-sm table-striped small"><thead><tr><th>run</th><th>label</th><th>dimension</th><th>n_passed</th><th>n</th><th>score</th></tr><tr><td>i64</td><td>str</td><td>str</td><td>i64</td><td>i64</td><td>f64</td></tr></thead><tbody><tr><td>4</td><td>"Night 4"</td><td>"completeness"</td><td>995</td><td>1000</td><td>99.5</td></tr><tr><td>4</td><td>"Night 4"</td><td>"validity"</td><td>1994</td><td>2000</td><td>99.7</td></tr><tr><td>4</td><td>"Night 4"</td><td>"uniqueness"</td><td>1000</td><td>1000</td><td>100.0</td></tr><tr><td>5</td><td>"Night 5"</td><td>"completeness"</td><td>996</td><td>1000</td><td>99.6</td></tr><tr><td>5</td><td>"Night 5"</td><td>"validity"</td><td>1950</td><td>2000</td><td>97.5</td></tr><tr><td>5</td><td>"Night 5"</td><td>"uniqueness"</td><td>1000</td><td>1000</td><td>100.0</td></tr></tbody></table></div>
+</div>
+</div>
+<p>The runs can be collected from the results files of separate jobs with <a href="../../reference/MultiValidate.from_files.html#pointblank.MultiValidate.from_files" class="gdls-link"><code>MultiValidate.from_files()</code></a>, since those files keep the dimension of each step. So a directory of results files is all the history needed to follow the scores of a table.</p>
+</section>
 <section id="accessing-scores-programmatically" class="level1">
 <h1>Accessing Scores Programmatically</h1>
 <p>The scores are also included in the summary available to <a href="../../reference/FinalActions.html#pointblank.FinalActions" class="gdls-link"><code>FinalActions</code></a> via <a href="../../reference/get_validation_summary.html#pointblank.get_validation_summary" class="gdls-link"><code>get_validation_summary()</code></a>, under the <code>dimension_scores</code> and <code>overall_health_score</code> keys. This makes it easy to log or trend the health score over time:</p>
-<div id="d939f7f0" class="cell" data-execution_count="15">
-<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> log_health():</span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    summary <span class="op">=</span> pb.get_validation_summary()</span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Overall health score: </span><span class="sc">{</span>summary[<span class="st">'overall_health_score'</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"By dimension: </span><span class="sc">{</span>summary[<span class="st">'dimension_scores'</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>(</span>
-<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>sales, final_actions<span class="op">=</span>pb.FinalActions(log_health))</span>
-<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>    .col_vals_not_null(columns<span class="op">=</span><span class="st">"amount"</span>)</span>
-<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>    .col_vals_gt(columns<span class="op">=</span><span class="st">"amount"</span>, value<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
-<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div id="5f78ac95" class="cell" data-execution_count="19">
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> log_health():</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>    summary <span class="op">=</span> pb.get_validation_summary()</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Overall health score: </span><span class="sc">{</span>summary[<span class="st">'overall_health_score'</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"By dimension: </span><span class="sc">{</span>summary[<span class="st">'dimension_scores'</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>(</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>sales, final_actions<span class="op">=</span>pb.FinalActions(log_health))</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>    .col_vals_not_null(columns<span class="op">=</span><span class="st">"amount"</span>)</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>    .col_vals_gt(columns<span class="op">=</span><span class="st">"amount"</span>, value<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Overall health score: 80.0
 By dimension: {'completeness': 90.0, 'validity': 70.0}</code></pre>
 </div>
-<div class="cell-output cell-output-display" data-execution_count="15">
+<div class="cell-output cell-output-display" data-execution_count="19">
 <div id="pb_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
@@ -1678,7 +1848,7 @@ By dimension: {'completeness': 90.0, 'validity': 70.0}</code></pre>
     <td colspan="14" class="gt_heading gt_title gt_font_normal" id="pb_tbl-title" style="color: #444444;font-size: 28px;text-align: left;font-weight: bold; text-align: left;">Pointblank Validation</td>
   </tr>
   <tr class="gt_heading">
-    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style="text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;">2026-11-30|17:59:04</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 10px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 10px 2px 10px; font-size: 10px;">Polars</span></div></div></td>
+    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style="text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;">2026-11-30|18:45:28</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 10px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 10px 2px 10px; font-size: 10px;">Polars</span></div></div></td>
   </tr>
 <tr class="gt_col_headings">
   <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-status_color"></th>
@@ -1783,7 +1953,7 @@ By dimension: {'completeness': 90.0, 'validity': 70.0}</code></pre>
     <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLG9yZGVyX2lkLGFtb3VudCxlbWFpbCxzdGF0dXMKMiwyLC01LjAsaW52YWxpZCxwYWlkCjQsNCwwLjAsZEBleC5jb20scGFpZAoxMCwxMCwsakBleC5jb20scGFpZAo=" download="extract_0002.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
   </tr>
 </tbody>
-<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><div style="margin-top: 5px; margin-bottom: 5px;"><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin-left: 10px; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-11-30 17:59:04 UTC</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">&lt; 1 s</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 1px 5px -1px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-11-30 17:59:04 UTC</span></div></span></td></tr></tfoot>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><div style="margin-top: 5px; margin-bottom: 5px;"><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin-left: 10px; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-11-30 18:45:28 UTC</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">&lt; 1 s</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 1px 5px -1px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-11-30 18:45:28 UTC</span></div></span></td></tr></tfoot>
 </table>
 
 </div>

@@ -192,7 +192,7 @@
 - [Validate.critical](https://posit-dev.github.io/pointblank/reference/Validate.critical.html): Get the 'critical' level status for each validation step
 
 #### Multiple Validations
-> Write the results of each run to a JSON file with `write_results()` (and read one back with `read_results()`), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a `MultiValidate` object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using `baseline()` as an expected value, or check that it's in the normal range of the earlier runs with `anomaly()`. With `trend()` in a step's thresholds, a level is also reached when the fraction of failing test units rises above its usual value.
+> Write the results of each run to a JSON file with `write_results()` (and read one back with `read_results()`), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a `MultiValidate` object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using `baseline()` as an expected value, or check that it's in the normal range of the earlier runs with `anomaly()`. With `trend()` in a step's thresholds, a level is also reached when the fraction of failing test units rises above its usual value. The scores of the data quality dimensions can be followed over the runs with `MultiValidate.get_scorecard()`.
 
 
 - [write_results](https://posit-dev.github.io/pointblank/reference/write_results.html): Write the results of an interrogated validation to a JSON file
@@ -211,6 +211,8 @@
 - [MultiValidate.assert_below_threshold](https://posit-dev.github.io/pointblank/reference/MultiValidate.assert_below_threshold.html): Raise an `AssertionError` if any run reached a threshold level
 - [MultiValidate.above_threshold](https://posit-dev.github.io/pointblank/reference/MultiValidate.above_threshold.html): Determine if any run reached a threshold level
 - [MultiValidate.get_health_score](https://posit-dev.github.io/pointblank/reference/MultiValidate.get_health_score.html): Get the health score of all runs together, or of each run or table
+- [MultiValidate.get_dimension_scores](https://posit-dev.github.io/pointblank/reference/MultiValidate.get_dimension_scores.html): Get the score of each data quality dimension over all runs, or for each run or table
+- [MultiValidate.get_scorecard](https://posit-dev.github.io/pointblank/reference/MultiValidate.get_scorecard.html): Get a scorecard of the data quality dimensions, with how each one changed over the runs
 - [MultiValidateReport](https://posit-dev.github.io/pointblank/reference/MultiValidateReport.html): The validation reports of the runs of a `MultiValidate` object, on one page
 - [MultiValidateReport.as_raw_html](https://posit-dev.github.io/pointblank/reference/MultiValidateReport.as_raw_html.html): Get the HTML text of the reports
 - [MultiValidateReport.write_html](https://posit-dev.github.io/pointblank/reference/MultiValidateReport.write_html.html): Write the reports to an HTML file

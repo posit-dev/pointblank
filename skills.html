@@ -627,53 +627,56 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-348"><a href="#cb1-348" aria-hidden="true" tabindex="-1"></a>                                          <span class="co"># baseline_lower, baseline_upper)</span></span>
 <span id="cb1-349"><a href="#cb1-349" aria-hidden="true" tabindex="-1"></a>multi.get_dataframe(shape<span class="op">=</span><span class="st">"wide"</span>)         <span class="co"># one row per step, a fraction-passed column per run</span></span>
 <span id="cb1-350"><a href="#cb1-350" aria-hidden="true" tabindex="-1"></a>multi.get_dataframe(shape<span class="op">=</span><span class="st">"summary"</span>, by<span class="op">=</span><span class="st">"tbl_name"</span>)  <span class="co"># the summary as data (in run order)</span></span>
-<span id="cb1-351"><a href="#cb1-351" aria-hidden="true" tabindex="-1"></a>multi.all_passed(), multi.above_threshold(level<span class="op">=</span><span class="st">"error"</span>)</span>
-<span id="cb1-352"><a href="#cb1-352" aria-hidden="true" tabindex="-1"></a>multi.get_health_score(by<span class="op">=</span><span class="st">"tbl_name"</span>)</span>
-<span id="cb1-353"><a href="#cb1-353" aria-hidden="true" tabindex="-1"></a>multi.assert_below_threshold(level<span class="op">=</span><span class="st">"error"</span>)  <span class="co"># fail a CI job</span></span>
-<span id="cb1-354"><a href="#cb1-354" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb1-355"><a href="#cb1-355" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-356"><a href="#cb1-356" aria-hidden="true" tabindex="-1"></a>From the terminal, <span class="in">`pb report`</span> reads results files (JSON only, never</span>
-<span id="cb1-357"><a href="#cb1-357" aria-hidden="true" tabindex="-1"></a>pickles) from files, directories, or globs:</span>
+<span id="cb1-351"><a href="#cb1-351" aria-hidden="true" tabindex="-1"></a>multi.get_dataframe(shape<span class="op">=</span><span class="st">"dimensions"</span>)   <span class="co"># one row per run and dimension (n_passed, n, score)</span></span>
+<span id="cb1-352"><a href="#cb1-352" aria-hidden="true" tabindex="-1"></a>multi.all_passed(), multi.above_threshold(level<span class="op">=</span><span class="st">"error"</span>)</span>
+<span id="cb1-353"><a href="#cb1-353" aria-hidden="true" tabindex="-1"></a>multi.get_health_score(by<span class="op">=</span><span class="st">"tbl_name"</span>)</span>
+<span id="cb1-354"><a href="#cb1-354" aria-hidden="true" tabindex="-1"></a>multi.get_dimension_scores(by<span class="op">=</span><span class="st">"run"</span>)      <span class="co"># {1: {"completeness": 99.0, ...}, 2: {...}}</span></span>
+<span id="cb1-355"><a href="#cb1-355" aria-hidden="true" tabindex="-1"></a>multi.get_scorecard()                     <span class="co"># per dimension: latest score, trend, change, units</span></span>
+<span id="cb1-356"><a href="#cb1-356" aria-hidden="true" tabindex="-1"></a>multi.assert_below_threshold(level<span class="op">=</span><span class="st">"error"</span>)  <span class="co"># fail a CI job</span></span>
+<span id="cb1-357"><a href="#cb1-357" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb1-358"><a href="#cb1-358" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-359"><a href="#cb1-359" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
-<span id="cb1-360"><a href="#cb1-360" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/                                  <span class="co"># summary table of runs</span></span>
-<span id="cb1-361"><a href="#cb1-361" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">--by</span> tbl_name <span class="at">--fail-on</span> error    <span class="co"># latest run per table; exit 1 if it failed</span></span>
-<span id="cb1-362"><a href="#cb1-362" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report <span class="st">"results/*_orders.json"</span> <span class="at">--mode</span> wide       <span class="co"># steps by runs</span></span>
-<span id="cb1-363"><a href="#cb1-363" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">--values</span> measure                 <span class="co"># measures by runs (implies --mode wide)</span></span>
-<span id="cb1-364"><a href="#cb1-364" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">-o</span> report.html                   <span class="co"># save the HTML report (--mode summary|wide|long)</span></span>
-<span id="cb1-365"><a href="#cb1-365" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run checks.yaml <span class="at">--write-results</span> results/         <span class="co"># write a results file per validation</span></span>
-<span id="cb1-366"><a href="#cb1-366" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb1-367"><a href="#cb1-367" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-368"><a href="#cb1-368" aria-hidden="true" tabindex="-1"></a><span class="fu">## Related skills</span></span>
-<span id="cb1-369"><a href="#cb1-369" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-370"><a href="#cb1-370" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Skill               <span class="pp">|</span> When to use it                                    <span class="pp">|</span></span>
-<span id="cb1-371"><a href="#cb1-371" aria-hidden="true" tabindex="-1"></a><span class="pp">| -------------------</span> <span class="pp">| -------------------------------------------------</span> <span class="pp">|</span></span>
-<span id="cb1-372"><a href="#cb1-372" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> write-validation    <span class="pp">|</span> Detailed guidance on choosing and composing steps <span class="pp">|</span></span>
-<span id="cb1-373"><a href="#cb1-373" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> define-contracts    <span class="pp">|</span> Contract and Pipeline boundary validation         <span class="pp">|</span></span>
-<span id="cb1-374"><a href="#cb1-374" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> scan-and-profile    <span class="pp">|</span> Profile data before writing validation rules      <span class="pp">|</span></span>
-<span id="cb1-375"><a href="#cb1-375" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> validate-yaml       <span class="pp">|</span> Define validation plans in YAML                   <span class="pp">|</span></span>
-<span id="cb1-376"><a href="#cb1-376" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> generate-data       <span class="pp">|</span> Create synthetic test data from schemas           <span class="pp">|</span></span>
-<span id="cb1-377"><a href="#cb1-377" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> draft-validation    <span class="pp">|</span> LLM-assisted validation drafting and editing      <span class="pp">|</span></span>
-<span id="cb1-378"><a href="#cb1-378" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> check-training-data <span class="pp">|</span> Text/RAG/ML data checks, ablation, data cards     <span class="pp">|</span></span>
-<span id="cb1-379"><a href="#cb1-379" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-380"><a href="#cb1-380" aria-hidden="true" tabindex="-1"></a><span class="fu">## Gotchas</span></span>
-<span id="cb1-381"><a href="#cb1-381" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-382"><a href="#cb1-382" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Call `.interrogate()` last.** Validation methods only define steps;</span>
-<span id="cb1-383"><a href="#cb1-383" aria-hidden="true" tabindex="-1"></a>   nothing executes until <span class="in">`interrogate()`</span> is called.</span>
-<span id="cb1-384"><a href="#cb1-384" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Column selectors are case-insensitive by default.** Pass</span>
-<span id="cb1-385"><a href="#cb1-385" aria-hidden="true" tabindex="-1"></a>   <span class="in">`case_sensitive=True`</span> to <span class="in">`starts_with()`</span>, <span class="in">`contains()`</span>, etc. if</span>
-<span id="cb1-386"><a href="#cb1-386" aria-hidden="true" tabindex="-1"></a>   needed.</span>
-<span id="cb1-387"><a href="#cb1-387" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Threshold fractions vs counts.** A threshold of <span class="in">`0.05`</span> is reached</span>
-<span id="cb1-388"><a href="#cb1-388" aria-hidden="true" tabindex="-1"></a>   when 5% or more of test units fail; a threshold of <span class="in">`5`</span> is reached</span>
-<span id="cb1-389"><a href="#cb1-389" aria-hidden="true" tabindex="-1"></a>   when 5 or more fail.</span>
-<span id="cb1-390"><a href="#cb1-390" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**`na_pass=False` is the default.** Null values count as failures</span>
-<span id="cb1-391"><a href="#cb1-391" aria-hidden="true" tabindex="-1"></a>   unless you set <span class="in">`na_pass=True`</span>.</span>
-<span id="cb1-392"><a href="#cb1-392" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Database tables require Ibis.** Use <span class="in">`pb.connect_to_table()`</span> with a</span>
-<span id="cb1-393"><a href="#cb1-393" aria-hidden="true" tabindex="-1"></a>   connection string to get an Ibis table object.</span>
-<span id="cb1-394"><a href="#cb1-394" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>**File paths work directly.** Pass <span class="in">`"data.csv"`</span> or <span class="in">`"data.parquet"`</span></span>
-<span id="cb1-395"><a href="#cb1-395" aria-hidden="true" tabindex="-1"></a>   as <span class="in">`data=`</span> and Pointblank reads it automatically.</span>
-<span id="cb1-396"><a href="#cb1-396" aria-hidden="true" tabindex="-1"></a><span class="ss">7. </span>**Reports render as HTML.** In notebooks, just evaluate the Validate</span>
-<span id="cb1-397"><a href="#cb1-397" aria-hidden="true" tabindex="-1"></a>   object. In scripts, call <span class="in">`get_tabular_report()`</span> explicitly.</span></code></pre></div>
+<span id="cb1-359"><a href="#cb1-359" aria-hidden="true" tabindex="-1"></a>From the terminal, <span class="in">`pb report`</span> reads results files (JSON only, never</span>
+<span id="cb1-360"><a href="#cb1-360" aria-hidden="true" tabindex="-1"></a>pickles) from files, directories, or globs:</span>
+<span id="cb1-361"><a href="#cb1-361" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-362"><a href="#cb1-362" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
+<span id="cb1-363"><a href="#cb1-363" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/                                  <span class="co"># summary table of runs</span></span>
+<span id="cb1-364"><a href="#cb1-364" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">--by</span> tbl_name <span class="at">--fail-on</span> error    <span class="co"># latest run per table; exit 1 if it failed</span></span>
+<span id="cb1-365"><a href="#cb1-365" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report <span class="st">"results/*_orders.json"</span> <span class="at">--mode</span> wide       <span class="co"># steps by runs</span></span>
+<span id="cb1-366"><a href="#cb1-366" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">--values</span> measure                 <span class="co"># measures by runs (implies --mode wide)</span></span>
+<span id="cb1-367"><a href="#cb1-367" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> report results/ <span class="at">-o</span> report.html                   <span class="co"># save the HTML report (--mode summary|wide|long)</span></span>
+<span id="cb1-368"><a href="#cb1-368" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run checks.yaml <span class="at">--write-results</span> results/         <span class="co"># write a results file per validation</span></span>
+<span id="cb1-369"><a href="#cb1-369" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb1-370"><a href="#cb1-370" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-371"><a href="#cb1-371" aria-hidden="true" tabindex="-1"></a><span class="fu">## Related skills</span></span>
+<span id="cb1-372"><a href="#cb1-372" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-373"><a href="#cb1-373" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Skill               <span class="pp">|</span> When to use it                                    <span class="pp">|</span></span>
+<span id="cb1-374"><a href="#cb1-374" aria-hidden="true" tabindex="-1"></a><span class="pp">| -------------------</span> <span class="pp">| -------------------------------------------------</span> <span class="pp">|</span></span>
+<span id="cb1-375"><a href="#cb1-375" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> write-validation    <span class="pp">|</span> Detailed guidance on choosing and composing steps <span class="pp">|</span></span>
+<span id="cb1-376"><a href="#cb1-376" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> define-contracts    <span class="pp">|</span> Contract and Pipeline boundary validation         <span class="pp">|</span></span>
+<span id="cb1-377"><a href="#cb1-377" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> scan-and-profile    <span class="pp">|</span> Profile data before writing validation rules      <span class="pp">|</span></span>
+<span id="cb1-378"><a href="#cb1-378" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> validate-yaml       <span class="pp">|</span> Define validation plans in YAML                   <span class="pp">|</span></span>
+<span id="cb1-379"><a href="#cb1-379" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> generate-data       <span class="pp">|</span> Create synthetic test data from schemas           <span class="pp">|</span></span>
+<span id="cb1-380"><a href="#cb1-380" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> draft-validation    <span class="pp">|</span> LLM-assisted validation drafting and editing      <span class="pp">|</span></span>
+<span id="cb1-381"><a href="#cb1-381" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> check-training-data <span class="pp">|</span> Text/RAG/ML data checks, ablation, data cards     <span class="pp">|</span></span>
+<span id="cb1-382"><a href="#cb1-382" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-383"><a href="#cb1-383" aria-hidden="true" tabindex="-1"></a><span class="fu">## Gotchas</span></span>
+<span id="cb1-384"><a href="#cb1-384" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-385"><a href="#cb1-385" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>**Call `.interrogate()` last.** Validation methods only define steps;</span>
+<span id="cb1-386"><a href="#cb1-386" aria-hidden="true" tabindex="-1"></a>   nothing executes until <span class="in">`interrogate()`</span> is called.</span>
+<span id="cb1-387"><a href="#cb1-387" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>**Column selectors are case-insensitive by default.** Pass</span>
+<span id="cb1-388"><a href="#cb1-388" aria-hidden="true" tabindex="-1"></a>   <span class="in">`case_sensitive=True`</span> to <span class="in">`starts_with()`</span>, <span class="in">`contains()`</span>, etc. if</span>
+<span id="cb1-389"><a href="#cb1-389" aria-hidden="true" tabindex="-1"></a>   needed.</span>
+<span id="cb1-390"><a href="#cb1-390" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>**Threshold fractions vs counts.** A threshold of <span class="in">`0.05`</span> is reached</span>
+<span id="cb1-391"><a href="#cb1-391" aria-hidden="true" tabindex="-1"></a>   when 5% or more of test units fail; a threshold of <span class="in">`5`</span> is reached</span>
+<span id="cb1-392"><a href="#cb1-392" aria-hidden="true" tabindex="-1"></a>   when 5 or more fail.</span>
+<span id="cb1-393"><a href="#cb1-393" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>**`na_pass=False` is the default.** Null values count as failures</span>
+<span id="cb1-394"><a href="#cb1-394" aria-hidden="true" tabindex="-1"></a>   unless you set <span class="in">`na_pass=True`</span>.</span>
+<span id="cb1-395"><a href="#cb1-395" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Database tables require Ibis.** Use <span class="in">`pb.connect_to_table()`</span> with a</span>
+<span id="cb1-396"><a href="#cb1-396" aria-hidden="true" tabindex="-1"></a>   connection string to get an Ibis table object.</span>
+<span id="cb1-397"><a href="#cb1-397" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>**File paths work directly.** Pass <span class="in">`"data.csv"`</span> or <span class="in">`"data.parquet"`</span></span>
+<span id="cb1-398"><a href="#cb1-398" aria-hidden="true" tabindex="-1"></a>   as <span class="in">`data=`</span> and Pointblank reads it automatically.</span>
+<span id="cb1-399"><a href="#cb1-399" aria-hidden="true" tabindex="-1"></a><span class="ss">7. </span>**Reports render as HTML.** In notebooks, just evaluate the Validate</span>
+<span id="cb1-400"><a href="#cb1-400" aria-hidden="true" tabindex="-1"></a>   object. In scripts, call <span class="in">`get_tabular_report()`</span> explicitly.</span></code></pre></div>
 </pre>
 <h3 id="pointblank-references-column-selectors-md" class="gd-skills-file-heading anchored">references/column-selectors.md</h3>
 <pre class="gd-skills-raw"><div class="sourceCode" id="cb2"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu"># Column selectors reference</span></span>

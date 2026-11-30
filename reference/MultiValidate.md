@@ -4,7 +4,7 @@ Collect many interrogated validations and report on them together.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L114-L2216)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L121-L2520)
 
 ``` python
 MultiValidate(
@@ -13,7 +13,7 @@ MultiValidate(
 )
 ```
 
-A [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object holds a set of interrogated [`Validate`](../reference/Validate.md#pointblank.Validate) objects (the *runs*) and answers questions about all of them at once: what happened in each run (with [`get_tabular_report()`](../reference/MultiValidate.get_tabular_report.md#pointblank.MultiValidate.get_tabular_report), which puts every run's report on one page, or makes a table of steps by runs or a table of runs), whether the whole set is OK (with [`all_passed()`](../reference/MultiValidate.all_passed.md#pointblank.MultiValidate.all_passed), [`above_threshold()`](../reference/MultiValidate.above_threshold.md#pointblank.MultiValidate.above_threshold), and [`get_health_score()`](../reference/MultiValidate.get_health_score.md#pointblank.MultiValidate.get_health_score)), and what all the results are as a single DataFrame (with [`get_dataframe()`](../reference/MultiValidate.get_dataframe.md#pointblank.MultiValidate.get_dataframe)).
+A [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object holds a set of interrogated [`Validate`](../reference/Validate.md#pointblank.Validate) objects (the *runs*) and answers questions about all of them at once: what happened in each run (with [`get_tabular_report()`](../reference/MultiValidate.get_tabular_report.md#pointblank.MultiValidate.get_tabular_report), which puts every run's report on one page, or makes a table of steps by runs or a table of runs), whether the whole set is OK (with [`all_passed()`](../reference/MultiValidate.all_passed.md#pointblank.MultiValidate.all_passed), [`above_threshold()`](../reference/MultiValidate.above_threshold.md#pointblank.MultiValidate.above_threshold), and [`get_health_score()`](../reference/MultiValidate.get_health_score.md#pointblank.MultiValidate.get_health_score)), how the scores of the data quality dimensions changed over the runs (with [`get_scorecard()`](../reference/MultiValidate.get_scorecard.md#pointblank.MultiValidate.get_scorecard)), and what all the results are as a single DataFrame (with [`get_dataframe()`](../reference/MultiValidate.get_dataframe.md#pointblank.MultiValidate.get_dataframe)).
 
 This is useful when many validations run separately, such as the jobs of an ETL process that each validate their own table, or the same validation run on a schedule. Each job can save its interrogated validation with [`write_results()`](../reference/write_results.md#pointblank.write_results), and a later step can collect the files with [`from_files()`](../reference/MultiValidate.from_files.md#pointblank.MultiValidate.from_files) (or the `pb report` command) to make one report. A [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object never interrogates anything itself, so it only needs the results (not the tables that were validated).
 
@@ -76,7 +76,7 @@ Health Score
 
 99.8%
 
-2026-11-30 18:02:52 UTC
+2026-11-30 18:48:30 UTC
 
 [](#pb-mv-run-1 "1. small_table (ERROR)")[](#pb-mv-run-2 "2. game_revenue (PASS)")
 
@@ -90,7 +90,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)1Polarssmall_table
 
-2026-11-30 18:02:52 UTC
+2026-11-30 18:48:30 UTC
 
 2
 
@@ -106,7 +106,7 @@ ERROR
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)2Polarsgame_revenue
 
-2026-11-30 18:02:52 UTC
+2026-11-30 18:48:30 UTC
 
 2
 

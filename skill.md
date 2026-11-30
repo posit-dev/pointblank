@@ -348,8 +348,11 @@ multi.get_dataframe()                     # one row per run and step (+ measure,
                                           # baseline_lower, baseline_upper)
 multi.get_dataframe(shape="wide")         # one row per step, a fraction-passed column per run
 multi.get_dataframe(shape="summary", by="tbl_name")  # the summary as data (in run order)
+multi.get_dataframe(shape="dimensions")   # one row per run and dimension (n_passed, n, score)
 multi.all_passed(), multi.above_threshold(level="error")
 multi.get_health_score(by="tbl_name")
+multi.get_dimension_scores(by="run")      # {1: {"completeness": 99.0, ...}, 2: {...}}
+multi.get_scorecard()                     # per dimension: latest score, trend, change, units
 multi.assert_below_threshold(level="error")  # fail a CI job
 ```
 
