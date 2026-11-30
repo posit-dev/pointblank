@@ -510,7 +510,8 @@ reference:
         selectors (`tbl_matches()`, `in_schema()`, and the others) choose the tables of a database,
         a directory of files, or a dictionary of tables. `Standard.apply()` validates each selected
         table separately and returns a `StandardResult`, which reports on all of the tables and
-        tells which ones failed.
+        tells which ones failed. Standards are kept as YAML files with `Standard.to_yaml()`, and a
+        directory of them is a `StandardsRegistry`, whose standards are applied all at once.
       contents:
         - name: Standard
           members: false
@@ -518,10 +519,19 @@ reference:
         - Standard.find_tables
         - Standard.validate
         - Standard.to_validate
+        - Standard.to_yaml
+        - Standard.from_yaml
+        - Standard.to_dict
+        - Standard.from_dict
         - name: StandardResult
           members: false
         - StandardResult.failing_tables
         - StandardResult.not_applicable_tables
+        - name: StandardsRegistry
+          members: false
+        - StandardsRegistry.list_standards
+        - StandardsRegistry.find_tables
+        - StandardsRegistry.apply_all
         - tbl_starts_with
         - tbl_ends_with
         - tbl_contains

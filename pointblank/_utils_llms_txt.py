@@ -218,9 +218,17 @@ def _get_api_text() -> str:
         "Standard.find_tables",
         "Standard.validate",
         "Standard.to_validate",
+        "Standard.to_yaml",
+        "Standard.from_yaml",
+        "Standard.to_dict",
+        "Standard.from_dict",
         "StandardResult",
         "StandardResult.failing_tables",
         "StandardResult.not_applicable_tables",
+        "StandardsRegistry",
+        "StandardsRegistry.list_standards",
+        "StandardsRegistry.find_tables",
+        "StandardsRegistry.apply_all",
         "tbl_starts_with",
         "tbl_ends_with",
         "tbl_contains",
@@ -392,7 +400,12 @@ returns a `StandardResult`: a `MultiValidate` object with a run for each table, 
 `failing_tables()`, `not_applicable_tables()`, and `errors` (the tables that couldn't be read). A
 step whose column selector matches none of a table's columns is not applicable to that table (an
 inactive step with a note) rather than an error. `find_tables()` lists the tables that `apply()`
-would validate, without reading them."""
+would validate, without reading them. `Standard.to_yaml()` and `Standard.from_yaml()` keep a
+standard as a YAML file (its selectors as `python:` blocks, which are read without `allow_python=`),
+and a `StandardsRegistry` reads a directory of these files, with `list_standards()`,
+`find_tables()`, and `apply_all()` (a `StandardResult` for each standard). On the command line,
+`pb standard apply <file or directory> --source <source>` applies standards, with `--fail-on` for
+the exit code."""
 
     yaml_desc = """The *YAML* group contains functions that allow for the use of YAML to orchestrate
 validation workflows. The `yaml_interrogate()` function can be used to run a validation workflow

@@ -901,16 +901,12 @@ class MultiValidate:
         if title is None or title in (":none:", ":tbl_name:"):
             title_html = ""
         elif title == ":default:":
-            title_html = html_module.escape(
-                _get_report_text("pointblank_multi_validation_title_text", title_lang)
-            )
+            title_html = html_module.escape(self._default_title(title_lang))
         else:
             title_html = commonmark.commonmark(title)
 
         page_title = (
-            _get_report_text("pointblank_multi_validation_title_text", title_lang)
-            if title is None or title.startswith(":")
-            else title
+            self._default_title(title_lang) if title is None or title.startswith(":") else title
         )
 
         # The values at the end of the summary lines are in columns of fixed widths, so that they
@@ -1015,6 +1011,10 @@ class MultiValidate:
         )
 
         return MultiValidateReport(html=html, title=page_title)
+
+    def _default_title(self, lang: str) -> str:
+        # The title of the reports with `title=":default:"` (and of the page of the long report)
+        return _get_report_text("pointblank_multi_validation_title_text", lang)
 
     def _overview_html(self, lang: str) -> str:
         # The band at the top of the report: the number of runs, the health score of all of them,
@@ -1342,7 +1342,9 @@ class MultiValidate:
             )
 
         if incl_header:
-            title_html = _wide_title_html(title=title, tbl_names=tbl_names, lang=lang)
+            title_html = _wide_title_html(
+                title=title, tbl_names=tbl_names, lang=lang, default=self._default_title(lang)
+            )
             gt_tbl = gt_tbl.tab_header(
                 title=html(title_html),
                 subtitle=html(_wide_subtitle_html(runs=runs[first_shown:], lang=lang)),
@@ -1520,7 +1522,14 @@ class MultiValidate:
         if incl_header:
             tbl_names = list(dict.fromkeys(validation.tbl_name for validation in runs))
             gt_tbl = gt_tbl.tab_header(
-                title=html(_wide_title_html(title=title, tbl_names=tbl_names, lang=lang)),
+                title=html(
+                    _wide_title_html(
+                        title=title,
+                        tbl_names=tbl_names,
+                        lang=lang,
+                        default=self._default_title(lang),
+                    )
+                ),
                 subtitle=html(_summary_subtitle_html(runs=runs, statuses=statuses, lang=lang)),
             )
 
@@ -2758,6 +2767,141 @@ def _not_applicable_html(lang: str) -> str:
     )
 
 
+def _estate_overview_html(
+    runs: list[Validate], errors: dict[str, Exception], passed: bool, lang: str
+) -> str:
+    # The band at the top of the report of a standard's results: whether every table passed, the
+    # numbers of tables that passed, failed, weren't applicable, and couldn't be read, the health
+    # score of all of them, and a strip with a block for each table (linking to its section)
+    def text(key: str) -> str:
+        return html_module.escape(_get_report_text(key, lang))
+
+    def tile(caption: str, n: int, color: str = "#333333") -> str:
+        return (
+            '<div style="flex: none;">'
+            f'<div style="{_CAPTION_STYLE} margin-inline-end: 0;">{caption}</div>'
+            '<div style="font-size: 22px; font-weight: 600; line-height: 1.3; '
+            f'font-variant-numeric: tabular-nums; color: {color if n else "#BBBBBB"};">{n}</div>'
+            "</div>"
+        )
+
+    not_applicable = [validation for validation in runs if _run_not_applicable(validation)]
+    applicable = [validation for validation in runs if not _run_not_applicable(validation)]
+    n_pass = sum(1 for validation in applicable if validation.all_passed())
+    n_fail = len(applicable) - n_pass
+    n_tables = len(runs) + len(errors)
+
+    # The verdict, as a badge in the status color
+    verdict = _get_report_text("report_col_pass" if passed else "report_col_fail", lang)
+    verdict_color = _STATUS_COLORS["passed"] if passed else SEVERITY_LEVEL_COLORS["critical"]
+    verdict_html = (
+        '<div style="flex: none; align-self: center;">'
+        f'<span style="background-color: {verdict_color}; color: white; font-weight: 700; '
+        "font-size: 14px; letter-spacing: 1px; padding: 5px 14px; border-radius: 3px; "
+        f'text-transform: uppercase;">{html_module.escape(verdict)}</span></div>'
+    )
+
+    tiles = [
+        tile(text("report_col_tables"), n_tables),
+        tile(text("report_col_pass"), n_pass, color=_STATUS_COLORS["passed"]),
+        tile(text("report_col_fail"), n_fail, color=SEVERITY_LEVEL_COLORS["critical"]),
+    ]
+    if not_applicable:
+        words = NOTES_TEXT["step_not_applicable"]
+        tiles.append(tile(html_module.escape(words.get(lang, words["en"])), len(not_applicable)))
+    if errors:
+        tiles.append(
+            tile(text("report_tables_unreadable"), len(errors), SEVERITY_LEVEL_COLORS["critical"])
+        )
+
+    # Without any test units to score, there's no health score to show
+    steps = [step for validation in runs for step in validation.validation_info]
+    if _aggregate_dimension_units(steps):
+        score = _compute_health_score(steps, dimension_weights=_dimension_weights())
+        score_html = f'<span style="color: {_health_score_color(score)};">{score:g}%</span>'
+    else:
+        score_html = '<span style="color: #AAAAAA;">&mdash;</span>'
+    tiles.append(
+        '<div style="flex: none;">'
+        f'<div style="{_CAPTION_STYLE} margin-inline-end: 0;">{text("report_health_score")}</div>'
+        '<div style="font-size: 22px; font-weight: 600; line-height: 1.3; '
+        f'font-variant-numeric: tabular-nums;">{score_html}</div>'
+        "</div>"
+    )
+
+    # A table that isn't applicable is gray, and one that couldn't be read is striped (and links
+    # to the list of those tables)
+    block_style = "flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; "
+    blocks = []
+    for k, validation in enumerate(runs, start=1):
+        if _run_not_applicable(validation):
+            label, color = "N/A", "#CCCCCC"
+        else:
+            status = _run_status(validation)
+            label, color = _status_label(status, lang), _STATUS_COLORS[status]
+        tooltip = f"{k}. {validation.tbl_name or ''} ({label})"
+        blocks.append(
+            f'<a href="#pb-mv-run-{k}" title="{html_module.escape(tooltip)}" '
+            f'style="{block_style}background-color: {color};"></a>'
+        )
+    critical = SEVERITY_LEVEL_COLORS["critical"]
+    for name in errors:
+        tooltip = f"{name} ({_get_report_text('report_tables_unreadable', lang)})"
+        blocks.append(
+            f'<a href="#pb-mv-unreadable" title="{html_module.escape(tooltip)}" '
+            f'style="{block_style}background: repeating-linear-gradient(45deg, {critical}, '
+            f"{critical} 3px, #FFFFFF 3px, #FFFFFF 5px); border: 1px solid {critical}; "
+            'box-sizing: border-box;"></a>'
+        )
+
+    span = ""
+    if runs:
+        times = sorted(_format_time(validation) for validation in runs)
+        span = times[0] if times[0] == times[-1] else f"{times[0]} &ndash; {times[-1]}"
+
+    strip = (
+        '<div style="flex: 1 1 240px; min-width: 0;">'
+        '<div style="margin-bottom: 4px;">'
+        f'<span dir="ltr" style="{_VALUE_STYLE} color: #888888; font-size: 11px;">'
+        f"{span}</span></div>"
+        '<div class="pb-mv-strip" style="display: flex; gap: 2px;">'
+        f"{''.join(blocks)}</div>"
+        "</div>"
+    )
+
+    band = (
+        f"<div{_dir_attr(lang)} "
+        'style="display: flex; align-items: flex-end; flex-wrap: wrap; gap: 32px; '
+        'padding: 8px 16px 18px 16px;">'
+        f"{verdict_html}{''.join(tiles)}{strip}"
+        "</div>"
+    )
+    if not errors:
+        return band
+
+    # The tables that couldn't be read have no section, so they're listed with their errors
+    items = []
+    for name, error in errors.items():
+        message = f"{type(error).__name__}: {error}"
+        if len(message) > 300:
+            message = message[:297] + "..."
+        items.append(
+            '<div style="display: flex; gap: 12px; align-items: baseline; padding: 3px 0;">'
+            f'<code style="flex: none; font-size: 13px;">{html_module.escape(name)}</code>'
+            f'<span dir="ltr" style="{_VALUE_STYLE} color: #777777; font-size: 11px; '
+            f'overflow-wrap: anywhere;">{html_module.escape(message)}</span>'
+            "</div>"
+        )
+    unreadable = (
+        f'<div id="pb-mv-unreadable"{_dir_attr(lang)} '
+        f'style="margin: 0 0 12px 0; padding: 8px 16px; border-inline-start: 4px solid {critical}; '
+        'background-color: #FFF6F4;">'
+        f'<div style="{_CAPTION_STYLE} margin-bottom: 4px;">{text("report_tables_unreadable")}</div>'
+        f"{''.join(items)}</div>"
+    )
+    return band + unreadable
+
+
 def _table_html(validation: Validate) -> str:
     # The table type badge and the table name (just the name for a table type without a badge)
     tbl_name = html_module.escape(validation.tbl_name) if validation.tbl_name else None
@@ -3334,11 +3478,15 @@ def _change_html(change: tuple[int, float, int, float] | None, formatted: dict[f
     )
 
 
-def _wide_title_html(title: str | None, tbl_names: list[str | None], lang: str) -> str:
+def _wide_title_html(
+    title: str | None, tbl_names: list[str | None], lang: str, default: str | None = None
+) -> str:
     if title is None or title == ":none:":
         return ""
     if title == ":default:":
-        return html_module.escape(_get_report_text("pointblank_multi_validation_title_text", lang))
+        if default is None:
+            default = _get_report_text("pointblank_multi_validation_title_text", lang)
+        return html_module.escape(default)
     if title == ":tbl_name:":
         if len(tbl_names) == 1 and tbl_names[0]:
             return f"<code>{html_module.escape(tbl_names[0])}</code>"

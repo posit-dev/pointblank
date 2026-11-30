@@ -19270,7 +19270,12 @@ returns a `StandardResult`: a `MultiValidate` object with a run for each table, 
 `failing_tables()`, `not_applicable_tables()`, and `errors` (the tables that couldn't be read). A
 step whose column selector matches none of a table's columns is not applicable to that table (an
 inactive step with a note) rather than an error. `find_tables()` lists the tables that `apply()`
-would validate, without reading them.
+would validate, without reading them. `Standard.to_yaml()` and `Standard.from_yaml()` keep a
+standard as a YAML file (its selectors as `python:` blocks, which are read without `allow_python=`),
+and a `StandardsRegistry` reads a directory of these files, with `list_standards()`,
+`find_tables()`, and `apply_all()` (a `StandardResult` for each standard). On the command line,
+`pb standard apply <file or directory> --source <source>` applies standards, with `--fail-on` for
+the exit code.
 
 Standard(name: 'str', steps: 'list[Step] | Steps' = <factory>, applies_to: 'TableSelector | None' = None, version: 'str | None' = None, owner: 'str | None' = None, consumers: 'str | list[str] | None' = None, description: 'str | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None) -> None
 
@@ -19741,6 +19746,308 @@ to_validate(self, data: 'IntoDataFrame', tbl_name: 'str | None' = None) -> 'Vali
         table has, flags the negative amount.
         
 
+to_yaml(self, path: 'str | Path | None' = None) -> 'str'
+
+        Write the standard as YAML.
+
+        YAML is the natural way to keep a standard: it can sit in version control, so changes
+        to the rules go through review, and other teams can read it without running Python. This
+        method writes the standard under a top-level `standard:` key, with the fields in a fixed
+        order (the name and metadata first, then `applies_to`, the steps, and the thresholds).
+        [`from_yaml()`](`pointblank.Standard.from_yaml`) reads the file back into an equal
+        `Standard`, and a [`StandardsRegistry`](`pointblank.StandardsRegistry`) reads a whole
+        directory of them.
+
+        Column selectors and the `applies_to=` table selector are written as `python:` blocks
+        with the code that makes them, which is read back without `allow_python=True` (see
+        [`to_dict()`](`pointblank.Standard.to_dict`)). Other step arguments must be plain data
+        (strings, numbers, booleans, dates, lists, and dictionaries), so expressions and
+        functions can't be written.
+
+        Parameters
+        ----------
+        path
+            An optional path to write the YAML to. Any missing parent directories are created,
+            and an existing file is overwritten. If `None` (the default), nothing is written.
+
+        Returns
+        -------
+        str
+            The YAML text. It's returned whether or not `path=` is given.
+
+        Raises
+        ------
+        ValueError
+            If a step argument can't be represented in YAML (for example, a Polars expression).
+            Nothing is written to `path=` in this case.
+
+        Examples
+        --------
+        Let's write a standard for the email columns of the tables in a `marts` schema.
+
+        ```python
+        import pointblank as pb
+
+        email_standard = pb.Standard(
+            name="email-fields",
+            version="1.0.0",
+            owner="data-governance",
+            steps=[
+                pb.Step("col_vals_not_null", columns=pb.matches("email")),
+                pb.Step("col_vals_regex", columns=pb.matches("email"), pattern="^[^@]+@[^@]+$"),
+            ],
+            applies_to=pb.in_schema("marts"),
+            thresholds=pb.Thresholds(warning=1, error=0.1),
+        )
+
+        print(email_standard.to_yaml())
+        ```
+
+        The selectors are written as `python:` blocks. With a path, the file is written too,
+        and reading it back gives a standard equal to the original:
+
+        ```python
+        import tempfile
+        from pathlib import Path
+
+        standard_path = Path(tempfile.mkdtemp()) / "standards" / "email-fields.yaml"
+
+        _ = email_standard.to_yaml(standard_path)
+
+        pb.Standard.from_yaml(standard_path) == email_standard
+        ```
+
+        A directory of such files is a registry of standards, which
+        [`StandardsRegistry`](`pointblank.StandardsRegistry`) applies all at once.
+        
+
+from_yaml(path: 'str | Path', allow_python: 'bool' = False) -> 'Standard'
+
+        Read a standard from a YAML file.
+
+        Keeping standards in YAML files makes them data: they can be reviewed and versioned
+        like any other change, shared between teams, and collected in a directory that a
+        [`StandardsRegistry`](`pointblank.StandardsRegistry`) reads. The file holds the standard
+        under a top-level `standard:` key, as [`to_yaml()`](`pointblank.Standard.to_yaml`)
+        writes it, or has the standard's fields at the top level. A hand-written standard might
+        look like this:
+
+        ```yaml
+        standard:
+          name: email-fields
+          version: 1.0.0
+          owner: data-governance
+          applies_to:
+            python: pb.in_schema("marts") & pb.tbl_matches("^(customers|orders)$")
+          steps:
+          - col_vals_not_null:
+              columns:
+                python: pb.matches("email")
+          - col_vals_regex:
+              columns:
+                python: pb.matches("email")
+              pattern: ^[^@]+@[^@]+$
+          thresholds:
+            warning: 1
+        ```
+
+        The `python:` blocks make the selectors. Code that only calls the selector functions
+        with literal arguments (combined with `&`, `|`, `-`, and `~`) is read without being run.
+        Other code is only run with `allow_python=True` (see
+        [`from_dict()`](`pointblank.Standard.from_dict`)).
+
+        Parameters
+        ----------
+        path
+            The path to the YAML file.
+        allow_python
+            Whether to run Python code that isn't in the subset that's read without running it.
+            Only allow it for standards you trust. The default is `False`.
+
+        Returns
+        -------
+        Standard
+            A new `Standard` object.
+
+        Raises
+        ------
+        FileNotFoundError
+            If no file exists at `path=`.
+        ValueError
+            If the file is empty or a field has an invalid value (see
+            [`from_dict()`](`pointblank.Standard.from_dict`)).
+        YAMLValidationError
+            If a block has Python code that isn't allowed to run, or running it fails.
+
+        Examples
+        --------
+        Let's write a standard for the key columns of the staging tables to a file and read it.
+
+        ```python
+        import pointblank as pb
+        import polars as pl
+        import tempfile
+        from pathlib import Path
+
+        standard_yaml = '''
+        standard:
+          name: staging-keys
+          applies_to:
+            python: pb.tbl_starts_with("stg_")
+          steps:
+          - col_vals_not_null:
+              columns:
+                python: pb.ends_with("_id")
+        '''
+
+        standard_path = Path(tempfile.mkdtemp()) / "staging-keys.yaml"
+        standard_path.write_text(standard_yaml)
+
+        keys_standard = pb.Standard.from_yaml(standard_path)
+
+        keys_standard
+        ```
+
+        The standard works just like one written in Python:
+
+        ```python
+        keys_standard.apply(
+            {
+                "stg_orders": pl.DataFrame({"order_id": [1, 2], "customer_id": [7, None]}),
+                "stg_customers": pl.DataFrame({"customer_id": [7, 8]}),
+                "orders": pl.DataFrame({"order_id": [None]}),
+            }
+        ).failing_tables()
+        ```
+
+        The missing customer ID fails the `stg_orders` table, and the `orders` table isn't a
+        staging table, so it wasn't validated.
+        
+
+to_dict(self) -> 'dict[str, Any]'
+
+        Convert the standard to a dictionary.
+
+        This method gives the standard as plain Python data, ready to be written as JSON or
+        stored in a configuration system. It's the structure that
+        [`to_yaml()`](`pointblank.Standard.to_yaml`) writes, without the top-level `standard`
+        key, and [`from_dict()`](`pointblank.Standard.from_dict`) turns it back into a
+        `Standard`.
+
+        The dictionary always has a `"name"` key, and the other fields are only included when
+        they're set. Each step becomes a single-key mapping from the method's name to its
+        arguments (as with [`Step.to_dict()`](`pointblank.Step.to_dict`)), or just the method's
+        name for a step without arguments (like `"rows_distinct"`), and the thresholds
+        become a mapping of the levels that are set. Column selectors (like
+        [`matches()`](`pointblank.matches`)) and the `applies_to=` table selector become
+        `{"python": <code>}` blocks with the code that makes them (e.g.,
+        `{"python": "pb.matches('email')"}`). That code is in the subset of Python that's read
+        back without `allow_python=True`, so a standard with selectors can be shared as data.
+
+        Returns
+        -------
+        dict[str, Any]
+            A dictionary representation of the standard.
+
+        Examples
+        --------
+        Let's convert a standard for the ID columns of the staging tables.
+
+        ```python
+        import pointblank as pb
+
+        id_standard = pb.Standard(
+            name="staging-ids",
+            version="1.2.0",
+            owner="data-platform",
+            steps=[pb.Step("col_vals_not_null", columns=pb.ends_with("_id"))],
+            applies_to=pb.tbl_starts_with("stg_") - pb.tbl_ends_with("_tmp"),
+            thresholds=pb.Thresholds(warning=1),
+        )
+
+        id_standard.to_dict()
+        ```
+
+        The selectors are written as the code that makes them, and the unset fields (like
+        `consumers`) are left out. The dictionary converts directly to JSON with
+        `json.dumps()`.
+        
+
+from_dict(data: 'dict[str, Any]', allow_python: 'bool' = False) -> 'Standard'
+
+        Create a standard from a dictionary.
+
+        This is the reverse of [`to_dict()`](`pointblank.Standard.to_dict`). Use it when a
+        standard comes from somewhere other than a YAML file, such as a JSON document or a
+        configuration service. To read a YAML file, use
+        [`from_yaml()`](`pointblank.Standard.from_yaml`).
+
+        The keys are the standard's parameter names, and only `"name"` is required. `"steps"`
+        is a list of single-key mappings from a method's name to its arguments, `"thresholds"`
+        maps any of `"warning"`, `"error"`, and `"critical"` to a value (or is a number or a list
+        of the levels, as with `Validate(thresholds=)`), and `"applies_to"` is a
+        `{"python": <code>}` block that makes a table selector. A column selector in a step's
+        arguments is a `{"python": <code>}` block too.
+
+        The code of a block is read without being run when it only calls the selector functions
+        (`pb.matches()`, `pb.tbl_starts_with()`, `pb.in_schema()`, and the others) with literal
+        arguments, combined with `&`, `|`, `-`, and `~`. Any other code is only run with
+        `allow_python=True`, since it can do anything the Python session can.
+
+        Parameters
+        ----------
+        data
+            A dictionary describing a standard, in the form produced by
+            [`to_dict()`](`pointblank.Standard.to_dict`).
+        allow_python
+            Whether to run Python code that isn't in the subset that's read without running it
+            (e.g., a Polars expression in a `col_vals_expr` step). Only allow it for standards
+            you trust. The default is `False`.
+
+        Returns
+        -------
+        Standard
+            A new `Standard` object.
+
+        Raises
+        ------
+        ValueError
+            If `"name"` is missing, a key isn't one of the standard's fields, or a step names
+            something other than a validation method.
+        TypeError
+            If `"steps"` isn't a list, or `"applies_to"` doesn't make a table selector.
+        YAMLValidationError
+            If a block has Python code that isn't allowed to run, or running it fails.
+
+        Examples
+        --------
+        Suppose a standard arrives as JSON from a configuration service. Once it's parsed, it's
+        a dictionary that `from_dict()` turns into a `Standard`:
+
+        ```python
+        import json
+        import pointblank as pb
+
+        standard_json = '''
+        {
+          "name": "amount-columns",
+          "owner": "finance",
+          "applies_to": {"python": "pb.tbl_contains('payment')"},
+          "steps": [
+            {"col_vals_ge": {"columns": {"python": "pb.ends_with('_amount')"}, "value": 0}}
+          ]
+        }
+        '''
+
+        amount_standard = pb.Standard.from_dict(json.loads(standard_json))
+
+        amount_standard
+        ```
+
+        The selectors were read from the blocks without running any code, so the standard is
+        ready to be applied to the payment tables of a source.
+        
+
 StandardResult(*validations: 'Validate | PipelineResult', standard: 'Standard | None' = None, errors: 'dict[str, Exception] | None' = None, order: "Literal['time', 'given']" = 'given')
 
     The results of applying a standard to the tables of a source.
@@ -19907,6 +20214,247 @@ not_applicable_tables(self) -> 'list[str]'
 
         The `regions` table has no column ending with `"_date"`, so the standard checked nothing
         in it.
+        
+
+StandardsRegistry(path: 'str | Path', allow_python: 'bool' = False)
+
+    A directory of standards, kept as YAML files.
+
+    A `StandardsRegistry` reads every standard in a directory (the `.yaml` and `.yml` files
+    written by [`Standard.to_yaml()`](`pointblank.Standard.to_yaml`), or written by hand) and
+    applies them all to a source at once. Keeping an organization's standards in one directory
+    under version control makes them the shared, reviewed definition of what its tables should
+    look like, and a scheduled job can apply the whole registry with
+    [`apply_all()`](`pointblank.StandardsRegistry.apply_all`) (or with
+    `pb standard apply <directory> --source <source>` on the command line).
+
+    The files of subdirectories are read too, so standards can be grouped by domain or team.
+    Files and directories whose names start with a dot are skipped. Each file holds one
+    standard, and the names of the standards must be unique within the registry.
+
+    Parameters
+    ----------
+    path
+        The directory of the standards.
+    allow_python
+        Whether to run Python code in the standards that isn't in the subset that's read
+        without running it (see [`Standard.from_yaml()`](`pointblank.Standard.from_yaml`)).
+        Only allow it for standards you trust. The default is `False`.
+
+    Returns
+    -------
+    StandardsRegistry
+        A registry of the standards of the directory, read when it's created.
+
+    Raises
+    ------
+    FileNotFoundError
+        If the directory doesn't exist.
+    NotADirectoryError
+        If `path=` isn't a directory.
+    ValueError
+        If a file can't be read as a standard (the message names the file), or two files have
+        standards of the same name.
+
+    Warns
+    -----
+    UserWarning
+        If the directory has no standards.
+
+    Examples
+    --------
+    Let's write two standards to a directory: one for email columns and one for the uniqueness
+    of the dimension tables.
+
+    ```python
+    import pointblank as pb
+    import polars as pl
+    import tempfile
+    from pathlib import Path
+
+    standards_dir = Path(tempfile.mkdtemp())
+
+    pb.Standard(
+        name="email-fields",
+        steps=[pb.Step("col_vals_regex", columns=pb.matches("email"), pattern="^[^@]+@[^@]+$")],
+    ).to_yaml(standards_dir / "email-fields.yaml")
+
+    pb.Standard(
+        name="dimension-keys",
+        steps=[pb.Step("rows_distinct")],
+        applies_to=pb.tbl_starts_with("dim_"),
+    ).to_yaml(standards_dir / "dimensions" / "dimension-keys.yaml")
+
+    registry = pb.StandardsRegistry(standards_dir)
+
+    registry
+    ```
+
+    The standard in the subdirectory was read too. Applying the registry to a source applies
+    each standard to the tables it selects:
+
+    ```python
+    tables = {
+        "dim_customers": pl.DataFrame({"id": [1, 1], "email": ["a@x.com", "a@x.com"]}),
+        "orders": pl.DataFrame({"id": [7], "contact_email": ["not-an-address"]}),
+    }
+
+    results = registry.apply_all(tables)
+
+    {name: result.failing_tables() for name, result in results.items()}
+    ```
+
+    The duplicate row fails `dim_customers` against the dimension standard, and the malformed
+    address fails `orders` against the email standard.
+    
+
+list_standards(self) -> 'list[str]'
+
+        Get the names of the standards in the registry.
+
+        Returns
+        -------
+        list[str]
+            The names of the standards, in the order of their files (sorted by path, with the
+            files of a directory before those of its subdirectories).
+
+        Examples
+        --------
+        Here's a registry of two standards, written with
+        [`Standard.to_yaml()`](`pointblank.Standard.to_yaml`):
+
+        ```python
+        import pointblank as pb
+        import tempfile
+        from pathlib import Path
+
+        standards_dir = Path(tempfile.mkdtemp())
+
+        pb.Standard(name="baseline", steps=[pb.Step("rows_distinct")]).to_yaml(
+            standards_dir / "baseline.yaml"
+        )
+        pb.Standard(
+            name="id-columns", steps=[pb.Step("col_vals_not_null", columns=pb.ends_with("_id"))]
+        ).to_yaml(standards_dir / "id-columns.yaml")
+
+        pb.StandardsRegistry(standards_dir).list_standards()
+        ```
+
+        A standard is then available by name, as with `registry["baseline"]`.
+        
+
+find_tables(self, source: 'Any') -> 'dict[str, list[str]]'
+
+        List the tables of a source that each standard of the registry applies to.
+
+        This is [`Standard.find_tables()`](`pointblank.Standard.find_tables`) for every
+        standard of the registry: it finds the tables of a source and selects those that each
+        standard would validate, without reading or validating any of them.
+
+        Parameters
+        ----------
+        source
+            The tables: a dictionary of names to tables, an Ibis connection or a connection
+            string, a directory, a glob pattern, or a list of files (see the *Sources of Tables*
+            section of [`Standard`](`pointblank.Standard`)).
+
+        Returns
+        -------
+        dict[str, list[str]]
+            The names of the selected tables, by the name of each standard.
+
+        Examples
+        --------
+        A registry with a standard for the staging tables and one for every table:
+
+        ```python
+        import pointblank as pb
+        import polars as pl
+        import tempfile
+        from pathlib import Path
+
+        standards_dir = Path(tempfile.mkdtemp())
+
+        pb.Standard(
+            name="staging", steps=[pb.Step("rows_distinct")], applies_to=pb.tbl_starts_with("stg_")
+        ).to_yaml(standards_dir / "staging.yaml")
+        pb.Standard(name="baseline", steps=[pb.Step("rows_complete")]).to_yaml(
+            standards_dir / "baseline.yaml"
+        )
+
+        tables = {"stg_orders": pl.DataFrame({"id": [1]}), "orders": pl.DataFrame({"id": [1]})}
+
+        pb.StandardsRegistry(standards_dir).find_tables(tables)
+        ```
+
+        Both tables get the baseline standard, and only `stg_orders` gets the staging standard.
+        
+
+apply_all(self, source: 'Any') -> 'dict[str, StandardResult]'
+
+        Apply every standard of the registry to the tables of a source.
+
+        Each standard is applied with [`Standard.apply()`](`pointblank.Standard.apply`), so it
+        validates the tables of the source that its `applies_to=` selector chooses, each table
+        separately. A connection string is connected to once, for all the standards.
+
+        Parameters
+        ----------
+        source
+            The tables: a dictionary of names to tables, an Ibis connection or a connection
+            string, a directory, a glob pattern, or a list of files (see the *Sources of Tables*
+            section of [`Standard`](`pointblank.Standard`)).
+
+        Returns
+        -------
+        dict[str, StandardResult]
+            The [`StandardResult`](`pointblank.StandardResult`) of each standard, by the
+            standard's name (in the order of
+            [`list_standards()`](`pointblank.StandardsRegistry.list_standards`)).
+
+        Examples
+        --------
+        Let's make a registry with a standard for amount columns and one for ID columns, and
+        apply both to three tables.
+
+        ```python
+        import pointblank as pb
+        import polars as pl
+        import tempfile
+        from pathlib import Path
+
+        standards_dir = Path(tempfile.mkdtemp())
+
+        pb.Standard(
+            name="amounts",
+            steps=[pb.Step("col_vals_ge", columns=pb.ends_with("_amount"), value=0)],
+        ).to_yaml(standards_dir / "amounts.yaml")
+        pb.Standard(
+            name="ids",
+            steps=[pb.Step("col_vals_not_null", columns=pb.ends_with("_id"))],
+        ).to_yaml(standards_dir / "ids.yaml")
+
+        tables = {
+            "orders": pl.DataFrame({"order_id": [1, 2], "order_amount": [20.0, -5.0]}),
+            "refunds": pl.DataFrame({"refund_id": [1, None], "refund_amount": [3.0, 4.0]}),
+            "regions": pl.DataFrame({"region": ["EU", "US"]}),
+        }
+
+        results = pb.StandardsRegistry(standards_dir).apply_all(tables)
+
+        results["amounts"]
+        ```
+
+        Each standard has its own result, with its own report. The verdicts of all the
+        standards can be gathered in code:
+
+        ```python
+        {name: result.failing_tables() for name, result in results.items()}
+        ```
+
+        The negative amount fails `orders` against the amounts standard, and the missing ID
+        fails `refunds` against the ID standard. The `regions` table has neither kind of
+        column, so neither standard applies to it.
         
 
 tbl_starts_with(text: 'str', case_sensitive: 'bool' = False) -> 'TableSelector'
