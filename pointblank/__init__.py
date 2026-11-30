@@ -19,6 +19,7 @@ from pointblank.adapters import (
     register_adapter,
 )
 from pointblank.assistant import assistant
+from pointblank._baseline import baseline
 from pointblank.column import (
     col,
     contains,
@@ -151,6 +152,7 @@ __all__ = [
     "MissingSpec",
     "col",
     "ref",
+    "baseline",
     "expr_col",
     "col_summary_tbl",
     "starts_with",
