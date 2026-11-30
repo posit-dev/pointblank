@@ -473,11 +473,13 @@ reference:
         with `read_results()`), then collect interrogated validations (e.g., from parallel jobs, or
         from results files) in a `MultiValidate` object, and get one report, one DataFrame of
         results, and one verdict for all of them. A new run can compare what its steps measure
-        with earlier runs by using `baseline()` as an expected value.
+        with earlier runs by using `baseline()` as an expected value, or check that it's in the
+        normal range of the earlier runs with `anomaly()`.
       contents:
         - write_results
         - read_results
         - baseline
+        - anomaly
         - name: MultiValidate
           members: false
         - MultiValidate.from_files
