@@ -37,6 +37,7 @@ class OrderedGroup(click.Group):
             "validate",
             "run",
             "report",
+            "standard",
             "compare",
             "make-template",
             # Data Manipulation
@@ -5892,6 +5893,431 @@ def report(
         sys.exit(1)
 
 
+def _file_stem(name: str, default: str) -> str:
+    """A name made safe for a file name (letters, digits, dots, underscores, and dashes)."""
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._") or default
+
+
+def _load_standards(path: str, allow_python: bool) -> list[Any]:
+    """The standard in a YAML file, or the standards of a directory (a registry)."""
+    import warnings
+
+    if not Path(path).is_dir():
+        return [pb.Standard.from_yaml(path, allow_python=allow_python)]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        registry = pb.StandardsRegistry(path, allow_python=allow_python)
+    if not len(registry):
+        raise ValueError(f"The directory {path!r} has no standards (.yaml or .yml files).")
+    return list(registry)
+
+
+def _standard_source(sources: tuple[str, ...]) -> Any:
+    """The source of `--source`: one source, or a list of files when there are several."""
+    source: Any = sources[0] if len(sources) == 1 else list(sources)
+    if isinstance(source, str) and "://" in source and not Path(source).exists():
+        # A database is connected to once, for all the standards
+        from pointblank.standard import _connect
+
+        source = _connect(source)
+    return source
+
+
+def _with_warnings(function: Callable[[], Any]) -> Any:
+    """Call a function, printing its warnings (e.g., of a directory without tables) in yellow."""
+    import warnings
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        value = function()
+    for warning in caught:
+        console.print(f"[yellow]Warning: {escape(str(warning.message))}[/yellow]", highlight=False)
+    return value
+
+
+def _standard_failure(result: Any, fail_on: str) -> str | None:
+    """The reason to exit with an error for the `--fail-on` of `pb standard apply`."""
+    if result.errors:
+        n = len(result.errors)
+        return f"{n} table{'s' if n != 1 else ''} that couldn't be read"
+    return _report_failure(list(result), fail_on)
+
+
+def _rich_print_standard_result(result: Any, lang: str) -> None:
+    """Print a standard's verdict, and a row for each table (those needing attention first)."""
+    from rich.box import SIMPLE_HEAD
+
+    from pointblank._constants_translations import NOTES_TEXT
+    from pointblank.multivalidate import _STATUS_ORDER, _run_not_applicable, _summary_rows
+    from pointblank.validate import _get_report_text
+
+    def text(key: str) -> str:
+        return _get_report_text(key, lang)
+
+    words = NOTES_TEXT["step_not_applicable"]
+    not_applicable_text = words.get(lang, words["en"])
+    unreadable_text = text("report_tables_unreadable")
+
+    runs = list(result)
+    rows = _summary_rows(runs, by=None)
+    for row, validation in zip(rows, runs):
+        row["not_applicable"] = _run_not_applicable(validation)
+    # The tables that aren't applicable go last, since nothing was checked
+    rows.sort(key=lambda row: (row["not_applicable"], _STATUS_ORDER.index(row["status"])))
+
+    def make_table(bar: int, compact: bool) -> Table:
+        table = Table(
+            show_header=True, header_style="bold cyan", box=SIMPLE_HEAD, collapse_padding=compact
+        )
+        table.add_column("", no_wrap=True)
+        table.add_column(text("report_col_table"), no_wrap=True)
+        for key in ("report_col_steps", "report_col_pass", "report_col_fail"):
+            table.add_column(text(key), justify="right", no_wrap=True)
+        health = text("report_health_score").upper()
+        table.add_column(health if bar else health.replace(" ", "\n", 1), no_wrap=True)
+        table.add_column(text("report_col_level"), no_wrap=True)
+
+        for row in rows:
+            name = f"[bold]{escape(row['tbl_name'] or '')}[/bold]"
+            if row["not_applicable"]:
+                dim = "[bright_black]—[/bright_black]"
+                table.add_row(
+                    "[bright_black]○[/bright_black]",
+                    name,
+                    dim,
+                    dim,
+                    dim,
+                    dim,
+                    "[bright_black]N/A[/bright_black]",
+                )
+                continue
+            style = _REPORT_STATUS_STYLES[row["status"]]
+            table.add_row(
+                f"[{style}]●[/{style}]",
+                name,
+                _report_count_text(row["steps"]),
+                _report_count_text(row["steps_passed"]),
+                _report_count_text(row["steps_failed"], emphasize=True),
+                _report_health_text(row["health_score"], bar_width=bar),
+                _report_level_text(row["status"]),
+            )
+        return table
+
+    # The verdict, and the numbers of tables that passed, failed, weren't applicable, and
+    # couldn't be read
+    n_na = sum(1 for row in rows if row["not_applicable"])
+    n_pass = sum(1 for row in rows if not row["not_applicable"] and row["status"] == "passed")
+    n_fail = len(rows) - n_na - n_pass
+    n_tables = len(rows) + len(result.errors)
+    if result.passed:
+        verdict = f"[bold white on green] {escape(text('report_col_pass'))} [/bold white on green]"
+    else:
+        verdict = f"[bold white on red] {escape(text('report_col_fail'))} [/bold white on red]"
+
+    def count(caption: str, n: int) -> str:
+        return f"{escape(caption.capitalize())}: [bold]{n}[/bold]"
+
+    parts = [count(text("report_col_tables"), n_tables)]
+    parts.append(f"[green]●[/green] {count(text('report_col_pass'), n_pass)}")
+    parts.append(f"[red]●[/red] {count(text('report_col_fail'), n_fail)}")
+    if n_na:
+        parts.append(f"[bright_black]○[/bright_black] {count(not_applicable_text, n_na)}")
+    if result.errors:
+        parts.append(f"[red]✗[/red] {count(unreadable_text, len(result.errors))}")
+
+    console.print()
+    heading = result.standard._label() if result.standard is not None else ""
+    console.print(f"{verdict}  [bold]{escape(heading)}[/bold]", highlight=False)
+    console.print("   ".join(parts), highlight=False)
+    if rows:
+        _, table = _report_fit(
+            [
+                lambda bar=bar, compact=compact: make_table(bar, compact)
+                for bar, compact in [(10, False), (5, False), (0, True)]
+            ]
+        )
+        console.print(table)
+    elif not result.errors:
+        console.print("[bright_black]The standard applies to none of the tables.[/bright_black]")
+
+    if result.errors:
+        console.print(f"[red]{escape(unreadable_text)}:[/red]")
+        width = max(len(name) for name in result.errors)
+        for name, error in result.errors.items():
+            message = f"{type(error).__name__}: {error}"
+            console.print(
+                f"  [bold]{escape(name.ljust(width))}[/bold]  "
+                f"[bright_black]{escape(message)}[/bright_black]",
+                highlight=False,
+            )
+
+
+@cli.group(name="standard")
+def standard_group() -> None:
+    """
+    Apply data standards: validation plans written once and applied to many tables.
+
+    A standard is a YAML file written by pb.Standard.to_yaml() (or by hand), and a
+    directory of these files is a registry of standards (pb.StandardsRegistry). Each
+    standard chooses the tables of a source it applies to (with its applies_to selector)
+    and validates each one separately.
+
+    Examples:
+
+    \b
+    pb standard apply email-fields.yaml --source warehouse/
+    pb standard apply standards/ --source duckdb:///warehouse.ddb --fail-on error
+    pb standard tables standards/ --source duckdb:///warehouse.ddb
+    pb standard list standards/
+    """
+    pass
+
+
+_SOURCE_HELP = (
+    "The tables: a database connection string (without a ::table part, e.g., "
+    "duckdb:///warehouse.ddb), a directory of CSV and Parquet files, a glob pattern, or a file "
+    "(give --source more than once for several files)"
+)
+
+_STANDARD_ALLOW_PYTHON_HELP = (
+    "Run Python code in the standards (python: blocks beyond the column and table selectors). "
+    "The code has full access to your system, so only use this with standards you trust"
+)
+
+
+@standard_group.command(name="apply")
+@click.argument("standard_path", metavar="STANDARD", type=click.Path(exists=True), required=False)
+@click.option("--source", "-s", "sources", multiple=True, help=_SOURCE_HELP)
+@click.option(
+    "--output-html",
+    "-o",
+    type=click.Path(),
+    help=(
+        "Save the HTML report to file (with a directory of standards, a directory with a report "
+        "for each standard)"
+    ),
+)
+@click.option(
+    "--write-results",
+    type=click.Path(file_okay=False),
+    help=(
+        "Write a results file for each table's validation to this directory, for 'pb report' "
+        "(with a directory of standards, a subdirectory for each standard)"
+    ),
+)
+@click.option(
+    "--fail-on",
+    type=click.Choice(["critical", "error", "warning", "any"], case_sensitive=False),
+    help=(
+        "Exit with non-zero code when a table reached this threshold level ('any' also counts "
+        "failing test units and steps that couldn't be evaluated) or a table couldn't be read"
+    ),
+)
+@click.option("--lang", help="The language of the reports, as a two-letter code (e.g., 'fr')")
+@click.option("--allow-python", is_flag=True, help=_STANDARD_ALLOW_PYTHON_HELP)
+def standard_apply(
+    standard_path: str | None,
+    sources: tuple[str, ...],
+    output_html: str | None,
+    write_results: str | None,
+    fail_on: str | None,
+    lang: str | None,
+    allow_python: bool,
+) -> None:
+    """
+    Apply a standard (or a directory of standards) to the tables of a source.
+
+    STANDARD is a YAML file of a standard, or a directory of them (a registry, whose
+    subdirectories are read too). Each standard validates the tables of the source that
+    its applies_to selector chooses, and a summary of each standard's result is printed:
+    its verdict and a row for each table.
+
+    With --output-html, the HTML report of the result is saved. With a directory of
+    standards, --output-html is a directory, and each standard's report is saved in it
+    (named by the standard). With --write-results, a results file is written for each
+    table's validation, so that a scheduled job keeps the history of its runs for
+    'pb report'.
+
+    Python code in a standard (beyond the column and table selectors, which are always
+    read) isn't run unless you use --allow-python.
+
+    Examples:
+
+    \b
+    pb standard apply email-fields.yaml --source landing/
+    pb standard apply email-fields.yaml -s orders.parquet -s customers.parquet
+    pb standard apply standards/ --source duckdb:///warehouse.ddb -o reports/
+    pb standard apply standards/ --source duckdb:///warehouse.ddb --fail-on error
+    pb standard apply standards/ --source "landing/*.parquet" --write-results results/
+    """
+    try:
+        if standard_path is None or not sources:
+            _show_concise_help("standard apply", None)
+            return
+
+        from pointblank.validate import _normalize_reporting_language
+
+        is_registry = Path(standard_path).is_dir()
+        standards = _load_standards(standard_path, allow_python=allow_python)
+        source = _standard_source(sources)
+        results = [_with_warnings(lambda s=standard: s.apply(source)) for standard in standards]
+
+        for result in results:
+            report_lang = (
+                _normalize_reporting_language(lang=lang)
+                if lang is not None
+                else (list(result)[0]._normalized_lang() if len(result) else "en")
+            )
+            _rich_print_standard_result(result, lang=report_lang)
+
+        if output_html:
+            for result in results:
+                if not len(result):
+                    console.print(
+                        "[yellow]Warning: No HTML report was saved for "
+                        f"{escape(result.standard._label())}, since none of the tables were "
+                        "validated[/yellow]",
+                        highlight=False,
+                    )
+                    continue
+                path = Path(output_html)
+                if is_registry:
+                    path = path / f"{_file_stem(result.standard.name, 'standard')}.html"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                result.get_tabular_report(lang=lang).write_html(str(path))
+                console.print(f"[green]✓[/green] HTML report saved to: {path}", highlight=False)
+
+        if write_results:
+            for result in results:
+                directory = Path(write_results)
+                if is_registry:
+                    directory = directory / _file_stem(result.standard.name, "standard")
+                directory.mkdir(parents=True, exist_ok=True)
+                _write_run_results(list(result), str(directory))
+
+        if fail_on:
+            for result in results:
+                reason = _standard_failure(result, fail_on)
+                if reason:
+                    console.print(
+                        f"[red]Exiting with error due to {reason} "
+                        f"({escape(result.standard._label())})[/red]",
+                        highlight=False,
+                    )
+                    sys.exit(1)
+
+    except Exception as e:
+        console.print(f"[red]Error:[/red] {escape(str(e))}", highlight=False)
+        sys.exit(1)
+
+
+@standard_group.command(name="tables")
+@click.argument("standard_path", metavar="STANDARD", type=click.Path(exists=True), required=False)
+@click.option("--source", "-s", "sources", multiple=True, help=_SOURCE_HELP)
+@click.option("--allow-python", is_flag=True, help=_STANDARD_ALLOW_PYTHON_HELP)
+def standard_tables(
+    standard_path: str | None, sources: tuple[str, ...], allow_python: bool
+) -> None:
+    """
+    List the tables of a source that a standard (or each of a directory of standards)
+    applies to.
+
+    The tables are found and selected with each standard's applies_to selector, without
+    reading or validating any of them, so this is a quick check of a standard's selector
+    before applying it.
+
+    Examples:
+
+    \b
+    pb standard tables dimension-tables.yaml --source duckdb:///warehouse.ddb
+    pb standard tables standards/ --source landing/
+    """
+    try:
+        if standard_path is None or not sources:
+            _show_concise_help("standard tables", None)
+            return
+
+        standards = _load_standards(standard_path, allow_python=allow_python)
+        source = _standard_source(sources)
+        for standard in standards:
+            tables = _with_warnings(lambda s=standard: s.find_tables(source))
+            n = len(tables)
+            console.print()
+            console.print(
+                f"[bold]{escape(standard._label())}[/bold]  "
+                f"[bright_black]{n} table{'s' if n != 1 else ''}[/bright_black]",
+                highlight=False,
+            )
+            if not tables:
+                console.print("  [bright_black]None of the tables[/bright_black]")
+            for name in tables:
+                console.print(f"  {escape(name)}", highlight=False)
+
+    except Exception as e:
+        console.print(f"[red]Error:[/red] {escape(str(e))}", highlight=False)
+        sys.exit(1)
+
+
+@standard_group.command(name="list")
+@click.argument("standard_path", metavar="STANDARD", type=click.Path(exists=True), required=False)
+@click.option("--allow-python", is_flag=True, help=_STANDARD_ALLOW_PYTHON_HELP)
+def standard_list(standard_path: str | None, allow_python: bool) -> None:
+    """
+    List the standards of a directory (or the standard of a YAML file).
+
+    Each standard is shown with its version, owner, number of steps, the tables it applies
+    to, and its file. A standard that can't be read is an error, with the file named, so
+    this also checks the files of a registry.
+
+    Examples:
+
+    \b
+    pb standard list standards/
+    pb standard list email-fields.yaml
+    """
+    try:
+        if standard_path is None:
+            _show_concise_help("standard list", None)
+            return
+
+        from rich.box import SIMPLE_HEAD
+
+        standards = _load_standards(standard_path, allow_python=allow_python)
+        root = Path(standard_path)
+        if root.is_dir():
+            # The standards of a registry are in the order of its files
+            from pointblank.standard import _standard_files
+
+            files = {}
+            for file, standard in zip(_standard_files(root), standards):
+                files[standard.name] = file.relative_to(root)
+        else:
+            files = {standards[0].name: Path(root.name)}
+
+        table = Table(show_header=True, header_style="bold cyan", box=SIMPLE_HEAD)
+        for column in ("Standard", "Version", "Owner", "Steps", "Applies to", "File"):
+            table.add_column(column, justify="right" if column == "Steps" else "left")
+        for standard in standards:
+            table.add_row(
+                f"[bold]{escape(standard.name)}[/bold]",
+                escape(str(standard.version or "")),
+                escape(str(standard.owner or "")),
+                str(len(standard.steps)),
+                escape(repr(standard.applies_to))
+                if standard.applies_to is not None
+                else "[bright_black]every table[/bright_black]",
+                f"[bright_black]{escape(str(files[standard.name]))}[/bright_black]",
+            )
+        n = len(standards)
+        console.print()
+        console.print(f"[bold]{n} standard{'s' if n != 1 else ''}[/bold]", highlight=False)
+        console.print(table)
+
+    except Exception as e:
+        console.print(f"[red]Error:[/red] {escape(str(e))}", highlight=False)
+        sys.exit(1)
+
+
 def _print_unified_diff(diff: str) -> None:
     """Print a unified diff with basic color coding."""
     for line in diff.splitlines():
@@ -6771,6 +7197,50 @@ def _show_concise_help(command_name: str, ctx: click.Context | None) -> None:
         console.print()
         console.print(
             "[dim]Use [bold]pb report --help[/bold] for complete options and examples[/dim]"
+        )
+
+    elif command_name == "standard apply":
+        console.print(
+            "[bold cyan]pb standard apply[/bold cyan] - Apply a standard (or a directory of "
+            "standards) to the tables of a source"
+        )
+        console.print()
+        console.print("[bold yellow]Usage:[/bold yellow]")
+        console.print("  pb standard apply email-fields.yaml --source landing/")
+        console.print("  pb standard apply standards/ --source duckdb:///warehouse.ddb")
+        console.print()
+        console.print("[bold yellow]Key Options:[/bold yellow]")
+        console.print("  -s, --source SRC  The tables: a connection string, directory, or files")
+        console.print("  -o, --output-html Save the HTML report to file")
+        console.print("  --write-results   Write a results file for each table, for pb report")
+        console.print("  --fail-on LEVEL   Exit with error on critical/error/warning/any")
+        console.print()
+        console.print(
+            "[dim]Use [bold]pb standard apply --help[/bold] for complete options and examples[/dim]"
+        )
+
+    elif command_name == "standard tables":
+        console.print(
+            "[bold cyan]pb standard tables[/bold cyan] - List the tables that a standard applies to"
+        )
+        console.print()
+        console.print("[bold yellow]Usage:[/bold yellow]")
+        console.print("  pb standard tables email-fields.yaml --source landing/")
+        console.print("  pb standard tables standards/ --source duckdb:///warehouse.ddb")
+        console.print()
+        console.print(
+            "[dim]Use [bold]pb standard tables --help[/bold] for complete options and "
+            "examples[/dim]"
+        )
+
+    elif command_name == "standard list":
+        console.print("[bold cyan]pb standard list[/bold cyan] - List the standards of a directory")
+        console.print()
+        console.print("[bold yellow]Usage:[/bold yellow]")
+        console.print("  pb standard list standards/")
+        console.print()
+        console.print(
+            "[dim]Use [bold]pb standard list --help[/bold] for complete options and examples[/dim]"
         )
 
     elif command_name == "make-template":
