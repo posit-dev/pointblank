@@ -33,6 +33,7 @@ from pointblank._step_keys import (
     _step_key,
     _step_measure,
 )
+from pointblank._constants_translations import NOTES_TEXT
 from pointblank._report_text import _locale_marks
 from pointblank._utils import _check_any_df_lib, _select_df_lib
 from pointblank._utils_html import _create_table_type_html, _fmt_raw_html
@@ -962,7 +963,11 @@ class MultiValidate:
                 is_open = expand == "all"
 
             summary_html = _run_summary_html(
-                validation=validation, k=k, status=status, widths=widths
+                validation=validation,
+                k=k,
+                status=status,
+                widths=widths,
+                lang=run._normalized_lang(),
             )
             sections.append(
                 f'<details{" open" if is_open else ""} id="pb-mv-run-{k}"'
@@ -2734,6 +2739,25 @@ def _level_html(status: str) -> str:
     )
 
 
+def _run_not_applicable(validation: Validate) -> bool:
+    # Whether none of a run's steps apply to its table (each is an inactive step with a "Not
+    # applicable" note, as in the validations of a `Standard`)
+    steps = validation.validation_info
+    return bool(steps) and all(step.notes and "not_applicable" in step.notes for step in steps)
+
+
+def _not_applicable_html(lang: str) -> str:
+    # A gray badge for a run that none of its steps apply to, with the localized words as its
+    # tooltip
+    words = NOTES_TEXT["step_not_applicable"]
+    words = words.get(lang, words["en"])
+    return (
+        f'<span title="{html_module.escape(words)}" style="color: #777777; '
+        "border: 1px solid #BBBBBB; font-weight: bold; padding: 1px 8px; font-size: 10px; "
+        'border-radius: 2px; letter-spacing: 0.5px;">N/A</span>'
+    )
+
+
 def _table_html(validation: Validate) -> str:
     # The table type badge and the table name (just the name for a table type without a badge)
     tbl_name = html_module.escape(validation.tbl_name) if validation.tbl_name else None
@@ -2825,7 +2849,9 @@ def _summary_subtitle_html(runs: list[Validate], statuses: list[str], lang: str)
     )
 
 
-def _run_summary_html(validation: Validate, k: int, status: str, widths: dict[str, int]) -> str:
+def _run_summary_html(
+    validation: Validate, k: int, status: str, widths: dict[str, int], lang: str = "en"
+) -> str:
     # The line that summarizes a run, at the top of its section of the report
     n_steps, n_pass, n_fail = _step_counts(validation)
 
@@ -2857,7 +2883,9 @@ def _run_summary_html(validation: Validate, k: int, status: str, widths: dict[st
         "pass": _count_html(n_pass),
         "fail": _count_html(n_fail, emphasize=True),
         "health": _health_html(_run_health_score(validation)),
-        "level": _level_html(status),
+        "level": _not_applicable_html(lang)
+        if _run_not_applicable(validation)
+        else _level_html(status),
     }
 
     return (

@@ -503,6 +503,32 @@ reference:
         - MultiValidateReport.as_raw_html
         - MultiValidateReport.write_html
 
+    - title: Data Standards
+      desc: >
+        Write a validation plan once and apply it to many tables with a `Standard`. Its steps use
+        column selectors, so they check the matching columns of each table, and its table
+        selectors (`tbl_matches()`, `in_schema()`, and the others) choose the tables of a database,
+        a directory of files, or a dictionary of tables. `Standard.apply()` validates each selected
+        table separately and returns a `StandardResult`, which reports on all of the tables and
+        tells which ones failed.
+      contents:
+        - name: Standard
+          members: false
+        - Standard.apply
+        - Standard.find_tables
+        - Standard.validate
+        - Standard.to_validate
+        - name: StandardResult
+          members: false
+        - StandardResult.failing_tables
+        - StandardResult.not_applicable_tables
+        - tbl_starts_with
+        - tbl_ends_with
+        - tbl_contains
+        - tbl_matches
+        - tbl_everything
+        - in_schema
+
     - title: Inspection and Assistance
       desc: >
         Functions for getting to grips with a new data table. Use `DataScan` for a quick overview,
