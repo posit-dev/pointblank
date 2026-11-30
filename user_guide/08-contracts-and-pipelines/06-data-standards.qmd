@@ -1,0 +1,310 @@
+---
+title: Data Standards
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False)
+```
+
+A [data contract](contracts.qmd) describes one particular table. Many data quality rules aren't
+about one table, though: *every* email column should hold valid addresses, *every* dimension
+table should have unique rows, and *every* `*_id` column should be complete. Writing those rules
+into a contract for each table means copying them again and again, and remembering to copy them
+for each new table.
+
+A **data standard** is a validation plan that's written once and applied to many tables.
+Pointblank's `Standard` class combines:
+
+1. **Validation steps** that use column selectors, so each step checks the matching columns of
+   each table (whatever they're called)
+2. **A table selector** that chooses the tables to validate: all the tables in a database schema,
+   every table whose name follows a pattern, or every file in a directory
+3. **Metadata**: a name, a version, an owner, and the consumers who depend on the standard
+
+Applying a standard finds the tables, validates each one separately, and gives back one result for
+all of them. The tables are found anew each time, so a standard applied on a schedule picks up new
+tables without any change to it.
+
+## Writing a Standard
+
+Let's write a standard for email columns. An address must be present and must look like an
+address. The [`matches()`](`pointblank.matches`) column selector finds the email columns of each
+table: `email` in one table, `customer_email` and `billing_email` in another.
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+email_standard = pb.Standard(
+    name="email-fields",
+    version="1.0.0",
+    owner="data-governance",
+    steps=[
+        pb.Step("col_vals_not_null", columns=pb.matches("email")),
+        pb.Step("col_vals_regex", columns=pb.matches("email"), pattern=r"^[^@\s]+@[^@\s]+\.\w+$"),
+    ],
+    thresholds=pb.Thresholds(warning=1, error=0.2),
+)
+
+email_standard
+```
+
+The steps are [`Step`](`pointblank.Step`) objects, as in a contract, and any validation method can
+be used. A [`Steps`](`pointblank.Steps`) object works too, so a step library that's already used
+with [`add_steps()`](`pointblank.Validate.add_steps`) can become a standard.
+
+## Applying a Standard
+
+The simplest source of tables is a dictionary of names to tables. Here are three tables: the
+`orders` table has a missing address and a malformed one, and the `products` table has no email
+column at all.
+
+```{python}
+customers = pl.DataFrame(
+    {
+        "customer_id": [1, 2, 3],
+        "email": ["ana@example.com", "bo@example.org", "cy@example.net"],
+    }
+)
+
+orders = pl.DataFrame(
+    {
+        "order_id": [10, 11, 12, 13],
+        "customer_email": ["ana@example.com", None, "bo@example", "cy@example.net"],
+        "billing_email": ["ana@example.com"] * 4,
+    }
+)
+
+products = pl.DataFrame({"sku": ["A-1", "B-2"], "price": [9.99, 24.50]})
+
+result = email_standard.apply({"customers": customers, "orders": orders, "products": products})
+
+result
+```
+
+[`apply()`](`pointblank.Standard.apply`) gives a [`StandardResult`](`pointblank.StandardResult`)
+with a validation for each table, all in one report. Each table's section has its own validation
+report, named with the table's name and labeled with the standard. The `orders` table's section is
+open, since its steps failed: each of the standard's steps was expanded into one step for each of
+its two email columns. The `products` table is marked `N/A`, since the standard doesn't apply to
+it.
+
+Printing the result gives a summary of the tables:
+
+```{python}
+print(result)
+```
+
+The verdicts are also available in code, which is what a scheduled job needs:
+
+```{python}
+print(result.passed)
+print(result.failing_tables())
+print(result.not_applicable_tables())
+```
+
+## Choosing the Tables
+
+A standard's `applies_to=` argument takes a **table selector**, which is to the tables of a source
+what a column selector is to the columns of a table:
+
+| Table selector | Selects the tables |
+|----------------|--------------------|
+| [`tbl_starts_with()`](`pointblank.tbl_starts_with`) | whose names start with some text |
+| [`tbl_ends_with()`](`pointblank.tbl_ends_with`) | whose names end with some text |
+| [`tbl_contains()`](`pointblank.tbl_contains`) | whose names contain some text |
+| [`tbl_matches()`](`pointblank.tbl_matches`) | whose names match a regular expression |
+| [`tbl_everything()`](`pointblank.tbl_everything`) | every table |
+| [`in_schema()`](`pointblank.in_schema`) | in a database schema |
+
+The name selectors aren't case-sensitive by default (use `case_sensitive=True` to change that).
+Selectors are combined with `&` (and), `|` (or), `-` (difference), and `~` (not), just as column
+selectors are. Without `applies_to=`, a standard applies to every table of the source.
+
+Before applying a standard to a large source, [`find_tables()`](`pointblank.Standard.find_tables`)
+shows which tables it would validate, without reading any of them:
+
+```{python}
+tables = {
+    "customers": customers,
+    "orders": orders,
+    "orders_tmp": orders,
+    "products": products,
+}
+
+email_standard.find_tables(tables, applies_to=pb.tbl_everything() - pb.tbl_ends_with("_tmp"))
+```
+
+The `applies_to=` of `apply()` and `find_tables()` takes precedence over the standard's own, so one
+standard can be pointed at different groups of tables.
+
+## Sources of Tables
+
+Besides a dictionary, the source of a standard can be a database, a directory of files, a glob
+pattern, or a list of files.
+
+### A Directory of Files
+
+The `.csv` and `.parquet` files of a directory are its tables, named by the file names without
+their extensions. The files are read lazily (as Polars `LazyFrame`s), so the tables of a large
+directory aren't all held in memory at once.
+
+```{python}
+import tempfile
+from pathlib import Path
+
+landing = Path(tempfile.mkdtemp())
+
+customers.write_csv(landing / "customers.csv")
+orders.write_parquet(landing / "orders.parquet")
+products.write_csv(landing / "products.csv")
+
+email_standard.apply(landing).failing_tables()
+```
+
+A glob pattern such as `"data/marts/*.parquet"` selects some of the files of a directory, and a list
+of paths names the files exactly.
+
+### A Database
+
+An Ibis connection (or a connection string without a `::table` part, such as
+`"duckdb:///warehouse.ddb"`) gives the tables of a database. Let's make a DuckDB database with a
+table in its default schema (`main`) and three in a `marts` schema.
+
+```{python}
+import ibis
+
+con = ibis.duckdb.connect()
+con.raw_sql("CREATE SCHEMA marts")
+
+con.create_table("raw_events", pl.DataFrame({"event_id": [1, 1, 2]}))
+con.create_table(
+    "dim_customers",
+    pl.DataFrame({"customer_id": [1, 2, 3], "region": ["EU", "US", None]}),
+    database="marts",
+)
+con.create_table(
+    "dim_products",
+    pl.DataFrame({"product_id": [10, 11], "category": ["toys", "books"]}),
+    database="marts",
+)
+con.create_table(
+    "fct_sales",
+    pl.DataFrame({"customer_id": [1, 2, 2], "product_id": [10, 10, 11]}),
+    database="marts",
+)
+
+dim_standard = pb.Standard(
+    name="dimension-tables",
+    steps=[
+        pb.Step("rows_distinct"),
+        pb.Step("col_vals_not_null", columns=pb.everything()),
+    ],
+    applies_to=pb.in_schema("marts") & pb.tbl_starts_with("dim_"),
+)
+
+dim_standard.find_tables(con)
+```
+
+The tables of the default schema are always listed. Those of another schema are listed when the
+selector names the schema with [`in_schema()`](`pointblank.in_schema`), and they're named with
+their schema (as with `marts.dim_customers`).
+
+```{python}
+dim_result = dim_standard.apply(con)
+
+dim_result.failing_tables()
+```
+
+The missing region fails the `dim_customers` table. A table that can't be read (such as a view
+whose query fails) doesn't stop the others from being validated: it's recorded in the result's
+`errors` dictionary, with the exception that was raised, and it counts as a failing table.
+
+## Steps That Don't Apply
+
+A standard is meant for tables with different columns, so a step whose column selector matches
+none of a table's columns doesn't apply to that table. The step stays in the table's validation as
+an inactive step with a "Not applicable" note, so the report shows that it was considered:
+
+```{python}
+result["products"]
+```
+
+Inactive steps don't count toward [`all_passed()`](`pointblank.Validate.all_passed`) or the health
+and dimension scores, so a table that a standard doesn't apply to passes. That's why
+[`not_applicable_tables()`](`pointblank.StandardResult.not_applicable_tables`) is worth a look: a
+table listed there wasn't checked at all, which may mean that a selector is narrower than intended.
+
+A column that's named with a string is required, though. If a table doesn't have it, the step
+can't be evaluated, which counts as a failure:
+
+```{python}
+id_standard = pb.Standard(
+    name="order-ids",
+    steps=[pb.Step("col_vals_not_null", columns="order_id")],
+)
+
+id_standard.apply({"customers": customers, "orders": orders}).failing_tables()
+```
+
+So use a column selector for a column that some tables may not have, and a column name for a
+column that every table must have.
+
+## Working with the Results
+
+A `StandardResult` is a kind of [`MultiValidate`](`pointblank.MultiValidate`) object, with a run
+for each table, so everything in the [Multiple
+Validations](../post-interrogation/multiple-validations.qmd) guide works with it. The health score
+of each table shows how far each one is from meeting the standard:
+
+```{python}
+result.get_health_score(by="tbl_name")
+```
+
+The `products` table isn't in the dictionary, since it has no steps to score. The scores of the
+data quality dimensions work the same way, with
+[`get_dimension_scores(by="tbl_name")`](`pointblank.MultiValidate.get_dimension_scores`), and
+[`get_dataframe()`](`pointblank.MultiValidate.get_dataframe`) gives all the results as one
+DataFrame:
+
+```{python}
+result.get_dataframe(shape="summary")
+```
+
+Each table's own validation is available by name, with all the methods of a
+[`Validate`](`pointblank.Validate`) object. For instance, the rows of the `orders` table that failed
+the third step (the address check of `customer_email`) are:
+
+```{python}
+result["orders"].get_data_extracts(i=3, frame=True)
+```
+
+To follow the tables over time, write each table's validation to a results file with
+[`write_results()`](`pointblank.write_results`) after each run. Reading the files back with
+[`StandardResult.from_files()`](`pointblank.MultiValidate.from_files`) brings back all the reports,
+and
+[`get_scorecard()`](`pointblank.MultiValidate.get_scorecard`) shows the trend of each table's
+dimension scores.
+
+## Trying a Standard on One Table
+
+[`validate()`](`pointblank.Standard.validate`) checks a single table against a standard, which is
+a quick way to try a standard before applying it to a whole source.
+[`to_validate()`](`pointblank.Standard.to_validate`) compiles a standard into a
+[`Validate`](`pointblank.Validate`) object without interrogating it, so that checks only one table
+needs can be added:
+
+```{python}
+(
+    email_standard.to_validate(orders, tbl_name="orders")
+    .col_vals_gt(columns="order_id", value=0)
+    .interrogate()
+)
+```
+
+The validation has the standard's steps, thresholds, and metadata, followed by the added step.
