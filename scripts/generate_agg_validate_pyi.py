@@ -107,7 +107,7 @@ def _extract_body(func) -> str:
 SIGNATURE = """
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -119,10 +119,11 @@ SIGNATURE = """
 DOCSTRING = """
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | None): Target value to validate
+                against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, or baseline() for
+                the aggregate in earlier runs (given with Validate(history=)). If None and
+                reference data is set on the Validate object, defaults to ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -146,6 +147,7 @@ IMPORT_HEADER = """
 from pointblank import Actions, Thresholds
 from pointblank._utils import _PBUnresolvedColumn
 from pointblank.column import Column, ReferenceColumn
+from pointblank._baseline import Baseline
 from pointblank._typing import Tolerance
 """
 
@@ -168,11 +170,14 @@ if invalid:
 with VALIDATE_PYI_PATH.open() as f:
     content = f.read()
 
-# Remove the GENERATED section if it exists (but keep everything before it)
+# Remove the GENERATED section if it exists (but keep everything around it)
 if "# === GENERATED START ===" in content:
-    content = content[: content.find("# === GENERATED START ===")].rstrip()
-else:
-    content = content.rstrip()
+    start = content.rfind("\n", 0, content.find("# === GENERATED START ===")) + 1
+    end_marker = "# === GENERATED END ===\n"
+    end = content.find(end_marker)
+    end = len(content) if end == -1 else end + len(end_marker)
+    content = content[:start] + content[end:]
+content = content.rstrip()
 
 # Add the private functions ahead of the first class or function
 private_stubs = _private_function_stubs(content)
@@ -184,42 +189,50 @@ if private_stubs:
     lines = content.splitlines()
     content = "\n".join([*lines[:lineno], private_stubs, *lines[lineno:]])
 
-# Ensure content ends with newline before appending generated section
-content += "\n"
-
 ## Create grid of aggs and comparators
+generated = ["    # === GENERATED START ===\n"]
+for agg_name, comp_name in itertools.product(
+    AGGREGATOR_REGISTRY.keys(), COMPARATOR_REGISTRY.keys()
+):
+    method = f"col_{agg_name}_{comp_name}"
+
+    # Extract examples from the doctest registry using robust AST parsing
+    doctest_fn = _TEST_FUNCTION_REGISTRY[method]
+    body: str = _extract_body(doctest_fn)
+
+    # Add >>> to each line in the body so doctest can run it
+    body_with_arrows: str = "\n".join(f"\t>>> {line}" for line in body.split("\n"))
+
+    # Build docstring
+    meth_body = (
+        f'"""Assert the values in a column '
+        f"{agg_name.replace('_', ' ')} to a value "
+        f"{comp_name.replace('_', ' ')} some `value`.\n"
+        f"{DOCSTRING}"
+        f"{body_with_arrows}\n"
+        f'"""\n'
+    )
+
+    # Build the .pyi stub method
+    temp = f"    def {method}({SIGNATURE}\t) -> {CLS}:\n        {meth_body}        ...\n\n"
+
+    generated.append(temp)
+
+generated.append("    # === GENERATED END ===\n")
+
+# Add the generated methods at the end of the `Validate` class (which needn't be the last class of
+# the module)
+validate_cls = next(
+    n for n in ast.parse(content).body if isinstance(n, ast.ClassDef) and n.name == "Validate"
+)
+lines = content.splitlines(keepends=True)
 with VALIDATE_PYI_PATH.open("w") as f:
-    f.write(content)
-    f.write("    # === GENERATED START ===\n")
-
-    for agg_name, comp_name in itertools.product(
-        AGGREGATOR_REGISTRY.keys(), COMPARATOR_REGISTRY.keys()
-    ):
-        method = f"col_{agg_name}_{comp_name}"
-
-        # Extract examples from the doctest registry using robust AST parsing
-        doctest_fn = _TEST_FUNCTION_REGISTRY[method]
-        body: str = _extract_body(doctest_fn)
-
-        # Add >>> to each line in the body so doctest can run it
-        body_with_arrows: str = "\n".join(f"\t>>> {line}" for line in body.split("\n"))
-
-        # Build docstring
-        meth_body = (
-            f'"""Assert the values in a column '
-            f"{agg_name.replace('_', ' ')} to a value "
-            f"{comp_name.replace('_', ' ')} some `value`.\n"
-            f"{DOCSTRING}"
-            f"{body_with_arrows}\n"
-            f'"""\n'
-        )
-
-        # Build the .pyi stub method
-        temp = f"    def {method}({SIGNATURE}\t) -> {CLS}:\n        {meth_body}        ...\n\n"
-
-        f.write(temp)
-
-    f.write("    # === GENERATED END ===\n")
+    f.write("".join(lines[: validate_cls.end_lineno]).rstrip("\n") + "\n\n")
+    f.write("".join(generated))
+    rest = "".join(lines[validate_cls.end_lineno :]).strip("\n")
+    if rest:
+        f.write("\n\n" + rest)
+    f.write("\n")
 
 ## Run formatter on the generated file:
 subprocess.run(["uv", "run", "ruff", "format", str(VALIDATE_PYI_PATH)])

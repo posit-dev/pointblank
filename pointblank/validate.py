@@ -111,6 +111,13 @@ from pointblank._interrogation import (
     row_count_match_details,
     rows_complete,
 )
+from pointblank._baseline import (
+    Baseline,
+    _baseline_arg,
+    _check_history,
+    _resolve_baselines,
+    _with_baseline,
+)
 from pointblank._results_file import StoredValue, _results_record, _validation_from_record
 from pointblank._step_keys import _measure_key, _step_key, _step_measure
 from pointblank._typing import SegmentSpec
@@ -184,6 +191,7 @@ if TYPE_CHECKING:
 
     from pointblank._typing import AbsoluteBounds, Tolerance, _CompliantValue, _CompliantValues
     from pointblank.ablation import Ablation
+    from pointblank.multivalidate import MultiValidate
     from pointblank.steps import Steps
 
 
@@ -1659,11 +1667,17 @@ def write_results(
       same for steps that measure the same value of the same column, with the same `pre=` and
       segment, whatever they compare it with); for other steps both are `null`, and `measure` is
       `null` for a step that couldn't be evaluated
+    - for a step that compares its measure with a [`baseline()`](`pointblank.baseline`),
+      `baseline`: an object with the baseline's `value` (or `null` when there were too few earlier
+      runs for one), its `stat`, `window`, and `min_runs`, the number of earlier runs found
+      (`n_found`), and the `runs` it was found from (each with its `run_id`, `time_end`, and
+      `measure`); for other steps it's `null`
 
     Values that JSON has no type for are written as an object with a `"$type"` field, which names
     the type of the value. These are kept as data:
 
     - `{"$type": "col", "name": ...}` for `col()` and `{"$type": "ref", "column": ...}` for `ref()`
+    - `{"$type": "baseline", "stat": ..., "window": ..., "min_runs": ...}` for `baseline()`
     - `{"$type": "tuple", "items": [...]}`, `{"$type": "set", "items": [...]}`, and
       `{"$type": "dict", "items": [[key, value], ...]}` for a dictionary with keys that aren't
       strings
@@ -4743,6 +4757,11 @@ class _ValidationInfo:
     measure_key
         The key of what the step measures, which identifies the measure across runs (as the step
         key identifies the step; see `_measure_key()`). It's set when the step is interrogated.
+    baseline
+        For a step whose expected value is a [`baseline()`](`pointblank.baseline`), the baseline
+        found in the history of the validation at interrogation: the value (`None` if there were
+        too few earlier runs), the `stat`, `window`, and `min_runs` of the baseline, and the runs
+        used (their `run_id`, `time_end`, and `measure`, oldest first).
     """
 
     @classmethod
@@ -4750,7 +4769,7 @@ class _ValidationInfo:
         cls,
         assertion_type: str,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn,
+        value: float | Column | ReferenceColumn | Baseline,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool | None = False,
@@ -4823,6 +4842,7 @@ class _ValidationInfo:
     notes: dict[str, dict[str, str]] | None = None
     measure: int | float | None = None
     measure_key: str | None = None
+    baseline: dict[str, Any] | None = None
 
     def get_val_info(self) -> dict[str, Any] | None:
         return self.val_info
@@ -4863,6 +4883,7 @@ class _ValidationInfo:
             "notes",
             "measure",
             "measure_key",
+            "baseline",
         ):
             setattr(self, name, None)
         # The settings of `col_vals_increasing()` and `col_vals_decreasing()` are held in
@@ -5325,11 +5346,16 @@ def _validation_info_to_step(
     elif at == "row_count_match":
         values = cast(dict[str, Any], vi.values or {})
         params["count"] = values.get("count")
-        # The tolerance is held as absolute bounds (integers), which `tol=` reads as absolute row
-        # counts, so they reproduce the same check
-        lower, upper = values.get("abs_tol_bounds") or (0, 0)
-        if lower or upper:
-            params["tol"] = lower if lower == upper else (lower, upper)
+        if isinstance(values.get("count"), Baseline):
+            # The tolerance of a baseline count is kept as given (it can be relative to the count)
+            if values.get("tol"):
+                params["tol"] = values["tol"]
+        else:
+            # The tolerance is held as absolute bounds (integers), which `tol=` reads as absolute
+            # row counts, so they reproduce the same check
+            lower, upper = values.get("abs_tol_bounds") or (0, 0)
+            if lower or upper:
+                params["tol"] = lower if lower == upper else (lower, upper)
         if values.get("inverse"):
             params["inverse"] = True
     elif at == "col_count_match":
@@ -5665,6 +5691,8 @@ def _render_code_value(value: Any) -> str:
         return repr(value)
     if isinstance(value, ReferenceColumn):
         return f"pb.ref({json.dumps(value.column_name)})"
+    if isinstance(value, Baseline):
+        return value._to_code()
     if isinstance(value, Column):
         name = _column_to_name(value)
         return f"pb.col({json.dumps(name)})" if name is not None else json.dumps(str(value))
@@ -5795,6 +5823,24 @@ _REFERENCE_PLACEHOLDER_NOTE = (
     "`your_reference_data` was emitted and must be replaced with the reference data."
 )
 
+_HISTORY_PLACEHOLDER_NOTE = (
+    "The `history=` value is a `MultiValidate` object that cannot be serialized; the placeholder "
+    "`your_history` was emitted and must be replaced with the earlier runs."
+)
+
+
+def _history_source(history: Any) -> str | list[str] | None:
+    """
+    Get the `history=` value of a validation as it's written by `to_code()` and `to_yaml()`: a
+    path or glob pattern as a string, or a list of them (`None` for a `MultiValidate` object, or
+    no history).
+    """
+    if isinstance(history, (str, Path)):
+        return str(history)
+    if isinstance(history, (list, tuple)):
+        return [str(item) for item in history]
+    return None
+
 
 def _value_to_yaml(value: Any, warnings_out: list[str]) -> Any:
     """Convert a Python value into a YAML-safe structure for `to_yaml()`."""
@@ -5817,6 +5863,10 @@ def _value_to_yaml(value: Any, warnings_out: list[str]) -> Any:
         # A column reference used as a comparison value must round-trip as a Python expression,
         # not a bare string (which YAML would treat as a literal).
         return {"python": f"pb.ref({value.column_name!r})"}
+    if isinstance(value, Baseline):
+        # Written directly (e.g., `count: pb.baseline()`), which `yaml_interrogate()` reads as a
+        # baseline without needing `allow_python=True`
+        return value._to_code()
     if isinstance(value, Column):
         name = _column_to_name(value)
         return {"python": f"pb.col({name!r})"} if name is not None else str(value)
@@ -6325,6 +6375,22 @@ class Validate:
         An optional string representing the version of the validation plan or data contract. This
         supports semantic versioning (e.g., `"1.0.0"`, `"2.1.0"`) and is useful for tracking changes
         to validation rules over time and for organizational governance.
+    history
+        The earlier runs of the validation, for the steps that compare what they measure with a
+        [`baseline()`](`pointblank.baseline`) (e.g., `row_count_match(count=pb.baseline(),
+        tol=0.1)`). This can be a directory of results files written by
+        [`write_results()`](`pointblank.write_results`) (all of its `.json` files are read), a glob
+        pattern (e.g., `"results/*_orders.json"`), a list of paths to results files, or a
+        [`MultiValidate`](`pointblank.MultiValidate`) object. A directory that doesn't exist yet
+        (or a pattern that matches no files) is an empty history, so the first run of a
+        validation can write its results to the directory its history is read from. The history
+        is read at the start of [`interrogate()`](`pointblank.Validate.interrogate`), and only if
+        a step uses a baseline. The runs used are those with the same `tbl_name=` that ended
+        before the interrogation started. The history is only read, never written to; keep the
+        results of each run with `write_results()`. Only results files are read (never the
+        pickles of `write_file()`, since reading a pickle can run code); for pickles you trust,
+        give a `MultiValidate` object made with
+        [`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`).
 
     Returns
     -------
@@ -6814,6 +6880,7 @@ class Validate:
     owner: str | None = None
     consumers: str | list[str] | None = None
     version: str | None = None
+    history: str | Path | list[str | Path] | tuple[str | Path, ...] | MultiValidate | None = None
 
     def _normalized_thresholds(self) -> Thresholds:
         # `__post_init__()` normalizes the `thresholds=` value to a `Thresholds` object
@@ -6951,6 +7018,10 @@ class Validate:
                 f"Received type: {type(self.version).__name__}"
             )
 
+        # Check the `history` parameter (it's read at interrogation, and only if a step uses a
+        # baseline)
+        _check_history(self.history)
+
         # TODO: Add functionality to obtain the column names and types from the table
         self.col_names: list[str] | None = None
         self.col_types: list[str] | None = None
@@ -7009,6 +7080,7 @@ class Validate:
             - A numeric literal (int or float)
             - A `Column` object for cross-column comparison
             - A `ReferenceColumn` object for reference data comparison
+            - A `Baseline` object for comparison with earlier runs (given with `history=`)
             - None to automatically use `ref(column)` when reference data is set
         tol
             Tolerance for the comparison. Defaults to 0.
@@ -13109,7 +13181,7 @@ class Validate:
     def col_pct_null(
         self,
         columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
-        p: float,
+        p: float | Baseline,
         tol: Tolerance = 0,
         thresholds: int | float | None | bool | tuple | dict | Thresholds = None,
         actions: Actions | None = None,
@@ -13136,7 +13208,9 @@ class Validate:
             generated for each column.
         p
             The expected percentage of Null values in the column, expressed as a decimal between
-            `0.0` and `1.0`. For example, `p=0.5` means 50% of values should be Null.
+            `0.0` and `1.0`. For example, `p=0.5` means 50% of values should be Null. It can also
+            be a [`baseline()`](`pointblank.baseline`), which takes the percentage of Null values
+            in earlier runs of the validation (given with `Validate(history=)`).
         tol
             The tolerance allowed when comparing the actual percentage of Null values to the
             expected percentage `p=`. The validation passes if the actual percentage falls within
@@ -17378,7 +17452,7 @@ class Validate:
 
     def row_count_match(
         self,
-        count: int | Any,
+        count: int | Baseline | Any,
         tol: Tolerance = 0,
         inverse: bool = False,
         pre: Callable | None = None,
@@ -17404,7 +17478,10 @@ class Validate:
         count
             The expected row count of the table. This can be an integer value, a Polars or Pandas
             DataFrame object, or an Ibis backend table. If a DataFrame/table is provided, the row
-            count of that object will be used as the expected count.
+            count of that object will be used as the expected count. It can also be a
+            [`baseline()`](`pointblank.baseline`), which takes the row count of earlier runs of
+            the validation (given with `Validate(history=)`), e.g., `count=pb.baseline()` with
+            `tol=0.1` for a row count within 10% of the last run's.
         tol
             The tolerance allowable for the row count match. This can be specified as a single
             numeric value (integer or float) or as a tuple of two integers representing the lower
@@ -17600,16 +17677,22 @@ class Validate:
             else _normalize_thresholds_creation(thresholds)
         )
 
-        # If `count` is a DataFrame or table then use the row count of the DataFrame as
-        # the expected count
-        if _is_value_a_df(count) or "ibis.expr.types.relations.Table" in str(type(count)):
-            count = get_row_count(count)
+        if isinstance(count, Baseline):
+            # The count is found at interrogation, so the tolerance (which can be relative to the
+            # count) is kept and turned into bounds then
+            _derive_bounds(ref=0, tol=tol)
+            values = {"count": count, "inverse": inverse, "abs_tol_bounds": None, "tol": tol}
+        else:
+            # If `count` is a DataFrame or table then use the row count of the DataFrame as
+            # the expected count
+            if _is_value_a_df(count) or "ibis.expr.types.relations.Table" in str(type(count)):
+                count = get_row_count(count)
 
-        # Check the integrity of tolerance
-        bounds: AbsoluteBounds = _derive_bounds(ref=int(count), tol=tol)
+            # Check the integrity of tolerance
+            bounds: AbsoluteBounds = _derive_bounds(ref=int(count), tol=tol)
 
-        # Package up the `count=` and boolean params into a dictionary for later interrogation
-        values = {"count": count, "inverse": inverse, "abs_tol_bounds": bounds}
+            # Package up the `count=` and boolean params into a dictionary for later interrogation
+            values = {"count": count, "inverse": inverse, "abs_tol_bounds": bounds}
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -18105,7 +18188,7 @@ class Validate:
 
     def col_count_match(
         self,
-        count: int | Any,
+        count: int | Baseline | Any,
         inverse: bool = False,
         pre: Callable | None = None,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
@@ -18130,7 +18213,9 @@ class Validate:
         count
             The expected column count of the table. This can be an integer value, a Polars or Pandas
             DataFrame object, or an Ibis backend table. If a DataFrame/table is provided, the column
-            count of that object will be used as the expected count.
+            count of that object will be used as the expected count. It can also be a
+            [`baseline()`](`pointblank.baseline`), which takes the column count of earlier runs of
+            the validation (given with `Validate(history=)`).
         inverse
             Should the validation step be inverted? If `True`, then the expectation is that the
             column count of the target table should not match the specified `count=` value.
@@ -19949,6 +20034,10 @@ class Validate:
             validation.sha1 = _step_key(validation)
             validation.measure_key = _measure_key(validation)
 
+        # A step that compares what it measures with a `baseline()` gets the baseline from the
+        # earlier runs in `history=` (read here, and only if a step uses a baseline)
+        _resolve_baselines(cast(Any, self))
+
         for validation in self.validation_info:
             # Set the `i` value for the validation step (this is 1-indexed)
             index_value = self.validation_info.index(validation) + 1
@@ -19959,6 +20048,12 @@ class Validate:
             assertion_type = cast(str, validation.assertion_type)  # every step has a type
             column = validation.column
             value = cast(Any, validation.values)
+            # A step with a baseline is checked as if the baseline's value had been given (its
+            # `values` keep the `baseline()` marker, so that the step is the same when it's
+            # interrogated again or serialized)
+            baseline_info = validation.baseline
+            if baseline_info is not None and baseline_info["value"] is not None:
+                value = _with_baseline(assertion_type, value, baseline_info["value"])
             inclusive = validation.inclusive
             na_pass = validation.na_pass
             threshold = cast(Thresholds, validation.thresholds)  # steps are normalized on creation
@@ -20340,10 +20435,41 @@ class Validate:
             # ------------------------------------------------
 
             # Apply error handling only to data quality validations, not programming error validations
+            # Say where the baseline of the step came from (a step with no baseline yet gets a
+            # note saying so once it has measured the table)
+            if baseline_info is not None and baseline_info["value"] is not None:
+                baseline_note = _create_baseline_note(baseline_info, lang=self._normalized_lang())
+                validation._add_note(
+                    key="baseline", markdown=baseline_note[0], text=baseline_note[1]
+                )
+
             if assertion_type != "specially":
                 try:
+                    # A step with no baseline yet (too few earlier runs) only measures the table,
+                    # so that the measure is kept for later runs, and passes
+                    if baseline_info is not None and baseline_info["value"] is None:
+                        validation.val_info = _measure_without_baseline(
+                            assertion_type=assertion_type,
+                            data_tbl=data_tbl_step,
+                            column=column,
+                            values=value,
+                        )
+                        validation.all_passed = True
+                        validation.n = 1
+                        validation.n_passed = 1
+                        validation.n_failed = 0
+
+                        baseline_note = _create_baseline_note(
+                            baseline_info, lang=self._normalized_lang()
+                        )
+                        validation._add_note(
+                            key="baseline", markdown=baseline_note[0], text=baseline_note[1]
+                        )
+
+                        results_tbl = None
+
                     # validations requiring `_column_test_prep()`
-                    if assertion_type in [
+                    elif assertion_type in [
                         "col_vals_gt",
                         "col_vals_lt",
                         "col_vals_eq",
@@ -23307,6 +23433,17 @@ class Validate:
                 )
             )
             warnings_out.append(_REFERENCE_PLACEHOLDER_NOTE)
+        history = _history_source(self.history)
+        if history is not None:
+            validate_args.append((f"history={_render_code_value(history)}", None))
+        elif self.history is not None:
+            validate_args.append(
+                (
+                    "history=your_history",
+                    "  # Replace your_history with the earlier runs (e.g., a MultiValidate object)",
+                )
+            )
+            warnings_out.append(_HISTORY_PLACEHOLDER_NOTE)
 
         # Values such as `Decimal("2.2")` and `datetime.time(9, 30)` need their own imports, which
         # go first as standard-library imports (`import datetime`, then `from decimal ...`)
@@ -23451,6 +23588,14 @@ class Validate:
         elif self.reference is not None:
             config["reference"] = "your_reference_data"
             warnings_out.append(_REFERENCE_PLACEHOLDER_NOTE)
+        history = _history_source(self.history)
+        if history is not None:
+            config["history"] = history
+        elif self.history is not None:
+            warnings_out.append(
+                "A `MultiValidate` object given as `history=` cannot be serialized to YAML and "
+                "was omitted; give `history:` a directory of results files instead."
+            )
         if self.actions is not None:
             warnings_out.append(
                 "Table-level `actions=` cannot be serialized to YAML and were omitted."
@@ -26639,6 +26784,18 @@ class Validate:
             if legend_html and hasattr(step_report, "tab_source_note"):
                 step_report = step_report.tab_source_note(source_note=html(legend_html))
 
+        # A step with a baseline gets a note on where the baseline came from, with the values of
+        # the earlier runs it was found from
+        step_baseline = getattr(self.validation_info[i - 1], "baseline", None)
+        if step_baseline is not None and hasattr(step_report, "tab_source_note"):
+            step_report = cast(Any, step_report).tab_source_note(
+                source_note=html(
+                    _baseline_history_html(
+                        step_baseline, assertion_type=assertion_type, lang=lang, locale=locale
+                    )
+                )
+            )
+
         # pyrefly: ignore[bad-return]  # returns a message string or None (the stub says GT)
         return step_report
 
@@ -28795,6 +28952,176 @@ def _agg_target_value(values: Any, column: Any) -> Any:
     return value
 
 
+def _measure_without_baseline(
+    assertion_type: str, data_tbl: Any, column: Any, values: dict[str, Any]
+) -> dict[str, Any]:
+    """
+    Measure the table for a step whose baseline has no value yet (there were too few earlier
+    runs), giving the step's `val_info` with no expected value, so that the measure is kept for
+    later runs.
+    """
+    if assertion_type == "row_count_match":
+        return {
+            "passed": True,
+            "actual": get_row_count(data_tbl),
+            "count": None,
+            "min_val": None,
+            "max_val": None,
+            "inverse": values.get("inverse", False),
+        }
+    if assertion_type == "col_count_match":
+        return {
+            "passed": True,
+            "actual": get_column_count(data_tbl),
+            "count": None,
+            "inverse": values.get("inverse", False),
+        }
+    if assertion_type == "col_pct_null":
+        details = col_pct_null_details(
+            data_tbl=data_tbl,
+            column=cast(str, column),
+            p=0,
+            bound_finder=partial(_derive_bounds, tol=0),
+        )
+        return {**details, "passed": True, "p": None, "min_null": None, "max_null": None}
+
+    agg, _ = resolve_agg_registries(assertion_type)
+    vec = nw.from_native(data_tbl).select(cast(Any, column))
+    return {
+        "actual": agg(vec),
+        "target": None,
+        "tol": values.get("tol", 0),
+        "lower_bound": None,
+        "upper_bound": None,
+    }
+
+
+def _baseline_run_time(time_end: str) -> datetime.datetime:
+    # The time a run of the history ended (as written in the step's `baseline`), in UTC
+    time = datetime.datetime.fromisoformat(time_end)
+    if time.tzinfo is not None:
+        time = time.astimezone(datetime.timezone.utc)
+    return time
+
+
+def _baseline_run_labels(time_ends: list[str]) -> list[str]:
+    # Labels for the times that runs of the history ended: their dates, or their times (to the
+    # minute or the second) when that's needed to tell the runs apart
+    times = [_baseline_run_time(time_end) for time_end in time_ends]
+    for fmt in ["%Y-%m-%d", "%Y-%m-%d %H:%M UTC", "%Y-%m-%d %H:%M:%S UTC"]:
+        labels = [time.strftime(fmt) for time in times]
+        if len(set(labels)) == len(labels):
+            break
+    return labels
+
+
+def _create_baseline_note(baseline: dict[str, Any], lang: str) -> tuple[str, str]:
+    """
+    Get the note (as HTML and as text) on where the baseline of a step came from: the run or the
+    range of runs it was found from, or that there were too few earlier runs for one.
+    """
+
+    def template(key: str) -> str:
+        entry = NOTES_TEXT[key]
+        return entry.get(lang, entry["en"])
+
+    runs = baseline.get("runs") or []
+    if baseline.get("value") is None or not runs:
+        text = template("baseline_note_none").format(
+            n=baseline.get("n_found", len(runs)), min_runs=baseline.get("min_runs", 1)
+        )
+    elif baseline.get("stat") == "last" or len(runs) == 1:
+        text = template("baseline_note_last").format(
+            date=_baseline_run_time(runs[-1]["time_end"]).strftime("%Y-%m-%d %H:%M UTC")
+        )
+    else:
+        first, last = _baseline_run_labels([runs[0]["time_end"], runs[-1]["time_end"]])
+        text = template(f"baseline_note_{baseline['stat']}").format(
+            first=first, last=last, n=len(runs)
+        )
+    return html_module.escape(text), text
+
+
+def _baseline_history_html(
+    baseline: dict[str, Any], assertion_type: str, lang: str, locale: str
+) -> str:
+    """
+    Get a source note for the step report of a step with a baseline: where the baseline came from
+    and the values of the measure in the earlier runs it was found from (up to the last 10).
+    """
+    note_html, _ = _create_baseline_note(baseline, lang=lang)
+    runs = baseline.get("runs") or []
+    items = []
+    labels = _baseline_run_labels([entry["time_end"] for entry in runs[-10:]])
+    for entry, label in zip(runs[-10:], labels):
+        measure = entry["measure"]
+        value_text = (
+            _step_report_fmt_pct(measure)
+            if assertion_type == "col_pct_null"
+            else _baseline_value_text(measure, locale=locale)
+        )
+        items.append(
+            f"{html_module.escape(label)}: <strong>{html_module.escape(value_text)}</strong>"
+        )
+    if len(runs) > 10:
+        items.insert(0, "&hellip;")
+    history_html = f"<br>{' &middot; '.join(items)}" if items else ""
+    return (
+        "<div style='font-size: 10px; color: #555555; padding-top: 4px;'>"
+        f"{note_html}{history_html}</div>"
+    )
+
+
+def _baseline_value_text(value: int | float, locale: str) -> str:
+    """Format the value of a baseline (e.g., `1,032`) for the validation report."""
+    df_lib = _select_df_lib(preference="polars")
+    if isinstance(value, int) or float(value).is_integer() and abs(value) < 1e15:
+        return _format_integer_safe(int(value), locale=locale, df_lib=df_lib)
+    if not math.isfinite(value):  # pragma: no cover
+        return str(value)  # pragma: no cover
+    # About four significant digits, and at least two decimals
+    magnitude = math.floor(math.log10(abs(value)))
+    decimals = min(max(2, 3 - magnitude), 10)
+    return _format_number_safe(
+        float(value), decimals=decimals, drop_trailing_zeros=True, locale=locale, df_lib=df_lib
+    )
+
+
+class _BaselineText:
+    # The resolved value of a baseline in the VALUES cell of the validation report, standing in
+    # for the `baseline()` marker (which is shown as is when there's no value)
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+    def __repr__(self) -> str:
+        return self.text
+
+    __str__ = __repr__
+
+
+def _values_with_baseline_text(
+    assertion_type: str, values: Any, baseline: dict[str, Any] | None, lang: str, locale: str
+) -> Any:
+    """
+    Get the `values` of a step for the VALUES cell of the validation report, with a resolved
+    baseline in place of its marker (e.g., `1,032 (baseline)`).
+    """
+    if baseline is None or baseline.get("value") is None or not isinstance(values, dict):
+        return values
+    arg = _baseline_arg(assertion_type)
+    if arg is None or not isinstance(values.get(arg), Baseline):
+        return values
+    value = baseline["value"]
+    if assertion_type in ("row_count_match", "col_count_match"):
+        # The count is checked as a whole number (see `_with_baseline()`)
+        value = int(round(value))
+    text = (
+        f"{_baseline_value_text(value, locale=locale)} ({_get_report_text('baseline_label', lang)})"
+    )
+    return {**values, arg: _BaselineText(text)}
+
+
 def _create_text_agg(
     lang: str,
     assertion_type: str,
@@ -29078,6 +29405,12 @@ def _create_text_col_pct_null(
     type_ = _expect_failure_type(for_failure=for_failure)
 
     column_text = _prep_column_text(column=column)
+
+    # A baseline that wasn't resolved (there were too few earlier runs) has no value to show
+    if isinstance(value.get("p"), Baseline):
+        return EXPECT_FAIL_TEXT["col_pct_null_expectation_text_baseline"][lang].format(
+            column_text=column_text, baseline=f"`{value['p']}`"
+        )
 
     # Use locale for number formatting, defaulting to lang if not provided
     fmt_locale = locale if locale else lang
@@ -30669,11 +31002,23 @@ def _add_report_step_text(
     # Create a list to store the transformed values
     values_upd = []
 
-    values = validation_info_dict["values"]
     assertion_type = validation_info_dict["assertion_type"]
     inclusive = validation_info_dict["inclusive"]
     active = validation_info_dict["active"]
     eval_error = validation_info_dict["eval_error"]
+
+    # A resolved baseline is shown as its value (e.g., `1,032 (baseline)`) in place of the
+    # `baseline()` marker
+    values = [
+        _values_with_baseline_text(
+            assertion_type=at,
+            values=v,
+            baseline=getattr(step, "baseline", None),
+            lang=lang,
+            locale=locale,
+        )
+        for at, v, step in zip(assertion_type, validation_info_dict["values"], validation_info)
+    ]
 
     # Iterate over the values in the `values` entry
     for i, value in enumerate(values):
@@ -33291,6 +33636,10 @@ def _step_report_aggregate(
     if target is not None:
         target_display = f"{target:,.6g}" if isinstance(target, float) else f"{target:,}"
         assertion_text = f"{agg_display}({column_display}) {comp_symbol} {target_display}"
+    elif isinstance(values.get("value"), Baseline):
+        # There was no baseline yet
+        target_display = _step_report_target_text(None, values["value"])
+        assertion_text = f"{agg_display}({column_display}) {comp_symbol} {target_display}"
     else:
         assertion_text = f"{agg_display}({column_display}) {comp_symbol} ?"  # pragma: no cover
 
@@ -33405,6 +33754,14 @@ def _step_report_fmt_pct(p: float | None) -> str:
     if p is None:
         return "&mdash;"
     return f"{p * 100:,.4g}%"
+
+
+def _step_report_target_text(value: Any, given: Any) -> str:
+    # The expected value of a step in the assertion text of its step report, or the `baseline()` it
+    # was to come from when there was no baseline yet
+    if value is None and isinstance(given, Baseline):
+        return html_module.escape(repr(given))
+    return _step_report_fmt_value(value)
 
 
 def _step_report_md_escape(text: Any) -> str:
@@ -33637,14 +33994,21 @@ def _step_report_table_level(
         count = info.get("count", params.get("count"))
         operator = "&ne;" if info.get("inverse", params.get("inverse")) else "="
         noun = "ROWS" if assertion_type == "row_count_match" else "COLUMNS"
-        assertion_text = f"{noun} {operator} {_step_report_fmt_value(count)}"
+        assertion_text = f"{noun} {operator} {_step_report_target_text(count, params.get('count'))}"
         actual = info.get("actual")
         cells = [
             ("actual", "ACTUAL", _step_report_fmt_value(actual), "200px"),
             ("target", "EXPECTED", _step_report_fmt_value(count), "200px"),
         ]
         if assertion_type == "row_count_match":
-            lower_tol, upper_tol = params.get("abs_tol_bounds", (0, 0))
+            abs_tol_bounds = params.get("abs_tol_bounds")
+            if abs_tol_bounds is not None:
+                lower_tol, upper_tol = abs_tol_bounds
+            elif info.get("min_val") is not None and info.get("max_val") is not None:
+                # The bounds of a `baseline()` count are found at interrogation
+                lower_tol, upper_tol = count - info["min_val"], info["max_val"] - count
+            else:
+                lower_tol, upper_tol = 0, 0
             if lower_tol == 0 and upper_tol == 0:
                 tol_display = "&mdash;"
             elif lower_tol == upper_tol:
@@ -33661,7 +34025,12 @@ def _step_report_table_level(
 
     elif assertion_type == "col_pct_null":
         p = info.get("p", params.get("p"))
-        assertion_text = f"PCT_NULL({column_html}) = {_step_report_fmt_pct(p)}"
+        p_text = (
+            _step_report_fmt_pct(p)
+            if p is not None or not isinstance(params.get("p"), Baseline)
+            else _step_report_target_text(None, params["p"])
+        )
+        assertion_text = f"PCT_NULL({column_html}) = {p_text}"
         n_null = info.get("n_null")
         total_rows = info.get("total_rows")
         min_null = info.get("min_null")
@@ -34556,7 +34925,9 @@ def _generate_agg_docstring(name: str) -> str:
         [`col()`](`pointblank.col`) object naming another column, in which case the target is the
         {agg_name} of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
         a column in the reference data (set with `Validate(reference=)`), in which case the target
-        is the {agg_name} of that column there, or (4) `None` (the default), which is shorthand for
+        is the {agg_name} of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+        which case the target is the {agg_name} of the column in earlier runs of the validation
+        (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
         `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
@@ -34791,7 +35162,7 @@ def make_agg_validator(name: str):
     def agg_validator(
         self: Validate,
         columns: str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
-        value: float | int | Column | ReferenceColumn | None = None,
+        value: float | int | Column | ReferenceColumn | Baseline | None = None,
         tol: float = 0,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool | None = None,

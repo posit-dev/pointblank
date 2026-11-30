@@ -235,6 +235,11 @@ files are safe to read from any source, and they're the better choice for keepin
 validation.
 :::
 
+A directory of results files is also the history of a validation, which a later run can compare
+its measures with: with `Validate(history=)` and [`baseline()`](`pointblank.baseline`), a row count
+or a column's sum can be checked against its value in earlier runs rather than a fixed value (see
+[Comparing with Earlier Runs](09-comparing-with-earlier-runs.qmd)).
+
 ## Wrapping Up
 
 A `MultiValidate` object turns many separate validations into one view: the long report for

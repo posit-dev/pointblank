@@ -115,7 +115,8 @@ def _check_not_reference_column(value: Any, param_name: str) -> None:
 
     A `ref()` value is only supported by the aggregate methods (like `col_sum_eq()`), which compare
     a single aggregate value of the target table with that of the reference table. A row-wise
-    comparison method can't use it, since the rows of the two tables don't line up.
+    comparison method can't use it, since the rows of the two tables don't line up. Nor can it use
+    a `baseline()`, which is a value measured in earlier runs.
 
     Parameters
     ----------
@@ -127,8 +128,9 @@ def _check_not_reference_column(value: Any, param_name: str) -> None:
     Raises
     ------
     TypeError
-        When `value` is a `ref()` column.
+        When `value` is a `ref()` column or a `baseline()`.
     """
+    from pointblank._baseline import Baseline
     from pointblank.column import ReferenceColumn
 
     if isinstance(value, ReferenceColumn):
@@ -137,6 +139,13 @@ def _check_not_reference_column(value: Any, param_name: str) -> None:
             "row-wise comparison. To compare an aggregate of a column with the reference table, "
             "use an aggregate method like `col_sum_eq()` or `col_avg_ge()`; to compare with "
             "another column of the same table, use `col()`."
+        )
+    if isinstance(value, Baseline):
+        raise TypeError(
+            f"`{param_name}=` can't be a `baseline()` in a row-wise comparison. A baseline is a "
+            "value that a step measured in earlier runs, so it's used by the steps that measure "
+            "a value of the table: `row_count_match()`, `col_count_match()`, `col_pct_null()`, "
+            "and the aggregate methods like `col_sum_eq()` or `col_avg_ge()`."
         )
 
 

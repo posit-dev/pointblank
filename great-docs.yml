@@ -472,10 +472,12 @@ reference:
         Write the results of each run to a JSON file with `write_results()` (and read one back
         with `read_results()`), then collect interrogated validations (e.g., from parallel jobs, or
         from results files) in a `MultiValidate` object, and get one report, one DataFrame of
-        results, and one verdict for all of them.
+        results, and one verdict for all of them. A new run can compare what its steps measure
+        with earlier runs by using `baseline()` as an expected value.
       contents:
         - write_results
         - read_results
+        - baseline
         - name: MultiValidate
           members: false
         - MultiValidate.from_files

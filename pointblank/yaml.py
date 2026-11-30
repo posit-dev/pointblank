@@ -17,6 +17,7 @@ import narwhals as nw
 import yaml
 
 from pointblank._agg import is_valid_agg
+from pointblank._baseline import _baseline_arg
 from pointblank._utils import _is_lib_present
 from pointblank.column import Column, ColumnSelector
 from pointblank.missing import MissingSpec, _missing_spec_to_code
@@ -46,6 +47,9 @@ def _missing_spec_from_dict(spec_def: dict) -> MissingSpec:
 # A column reference written directly as a step value (e.g., `value: pb.col("b")`)
 _COLUMN_REF_PATTERN = re.compile(r"\s*pb\.(col|ref)\(.*\)\s*", re.DOTALL)
 
+# A baseline written directly as the expected value of a step (e.g., `count: pb.baseline()`)
+_BASELINE_PATTERN = re.compile(r"\s*pb\.baseline\(.*\)\s*", re.DOTALL)
+
 
 class YAMLValidationError(Exception):
     """Exception raised for YAML validation errors."""
@@ -59,13 +63,14 @@ class YAMLValidationError(Exception):
 _PythonMode = Literal["deny", "allow", "source"]
 
 # The `pb` functions that YAML can use without `allow_python=True`: they only build column
-# references, column selectors, segment groups, and `active=` checks from literal arguments, or
-# load one of the bundled datasets
+# references, column selectors, segment groups, baselines, and `active=` checks from literal
+# arguments, or load one of the bundled datasets
 _DECLARATIVE_PB_FUNCTIONS = frozenset(
     {
         "load_dataset",
         "col",
         "ref",
+        "baseline",
         "seg_group",
         "has_columns",
         "has_rows",
@@ -536,6 +541,7 @@ class YAMLValidator:
             "consumers",
             "version",
             "reference",
+            "history",
             "ablation",
         }
 
@@ -981,6 +987,15 @@ class YAMLValidator:
                 processed_parameters[key] = _eval_python_code(
                     value, namespaces=namespaces, python_mode=python_mode
                 )
+            # The same goes for a baseline as the expected value (e.g., `count: pb.baseline()`)
+            elif (
+                key == _baseline_arg(method_name)
+                and isinstance(value, str)
+                and _BASELINE_PATTERN.fullmatch(value)
+            ):
+                processed_parameters[key] = _eval_python_code(
+                    value, namespaces=namespaces, python_mode=python_mode
+                )
             elif key == "missing":
                 # Pass the raw value through (a spec name, inline mapping, or MissingSpec); it is
                 # resolved to a MissingSpec below, after the loop
@@ -1149,6 +1164,11 @@ class YAMLValidator:
         # Set version if provided (governance)
         if "version" in config:
             validate_kwargs["version"] = config["version"]
+
+        # Set the earlier runs (a directory or glob pattern of results files, or a list of
+        # paths) that `pb.baseline()` values are found from
+        if "history" in config:
+            validate_kwargs["history"] = config["history"]
 
         # Set final_actions if provided
         if "final_actions" in config:
@@ -2604,6 +2624,10 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
     if "version" in config:
         validate_args.append(f"version={_literal_code(str(config['version']))}")
 
+    # Add history if present
+    if "history" in config:
+        validate_args.append(f"history={_literal_code(config['history'])}")
+
     # Add reference if present
     if "reference" in config:
         ref_spec = config["reference"]
@@ -2695,6 +2719,14 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
                 and _COLUMN_REF_PATTERN.fullmatch(step_params[key])
             ):
                 # A column reference written directly (e.g., `value: pb.col("b")`)
+                param_parts.append(f"{key}={step_params[key].strip()}")
+            elif (
+                key == _baseline_arg(method_name)
+                and isinstance(step_params, dict)
+                and isinstance(step_params.get(key), str)
+                and _BASELINE_PATTERN.fullmatch(step_params[key])
+            ):
+                # A baseline written directly (e.g., `count: pb.baseline()`)
                 param_parts.append(f"{key}={step_params[key].strip()}")
             elif key == "expressions" and method_name == "conjointly":
                 # The expressions are Python code, passed to `conjointly()` as positional

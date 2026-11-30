@@ -208,6 +208,7 @@ def _key_text(value: Any, sort_items: bool = False) -> str:
     # The text of a value for a step key. It's the code `to_code()` would write for the value
     # (which is the same in every session), with callables as their source code and tables and
     # other objects (whose text would depend on the data or the session) as their type
+    from pointblank._baseline import Baseline
     from pointblank.column import Column, ReferenceColumn
     from pointblank.missing import MissingSpec
     from pointblank.schema import Schema
@@ -239,6 +240,7 @@ def _key_text(value: Any, sort_items: bool = False) -> str:
             decimal.Decimal,
             Column,
             ReferenceColumn,
+            Baseline,
             Thresholds,
             Schema,
             MissingSpec,

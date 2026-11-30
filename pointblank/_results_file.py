@@ -67,6 +67,7 @@ _STEP_FIELDS = (
     ("f_passed", "f_passed"),
     ("f_failed", "f_failed"),
     ("measure", "measure"),
+    ("baseline", "baseline"),
     ("warning", "warning"),
     ("error", "error"),
     ("critical", "critical"),
@@ -212,6 +213,7 @@ def _encode(value: Any, depth: int = 0) -> Any:
     """
     Get a value as JSON data, with a tag (a `"$type"` key) for those that JSON has no type for.
     """
+    from pointblank._baseline import Baseline
     from pointblank.column import Column, ColumnLiteral, ColumnSelector, ReferenceColumn
     from pointblank.schema import Schema
     from pointblank.segments import Segment
@@ -272,6 +274,13 @@ def _encode(value: Any, depth: int = 0) -> Any:
         return {_TYPE: "col", "name": value.exprs}
     if isinstance(value, ReferenceColumn):
         return {_TYPE: "ref", "column": value.column_name}
+    if isinstance(value, Baseline):
+        return {
+            _TYPE: "baseline",
+            "stat": value.stat,
+            "window": value.window,
+            "min_runs": value.min_runs,
+        }
     if isinstance(value, (Column, ColumnSelector)):
         return {_TYPE: "column_selector", "text": repr(value)}
     if isinstance(value, Thresholds):
@@ -329,6 +338,7 @@ def _decode(value: Any) -> Any:
     """
     Get a value back from its JSON data (see `_encode()`).
     """
+    from pointblank._baseline import Baseline
     from pointblank.column import ReferenceColumn, col
     from pointblank.schema import Schema
     from pointblank.segments import Segment
@@ -366,6 +376,12 @@ def _decode(value: Any) -> Any:
         return col(value["name"])
     if kind == "ref":
         return ReferenceColumn(column_name=value["column"])
+    if kind == "baseline":
+        return Baseline(
+            stat=value.get("stat", "last"),
+            window=value.get("window"),
+            min_runs=value.get("min_runs", 1),
+        )
     if kind == "thresholds":
         return _thresholds_from_record(value)
     if kind == "seg_group":
