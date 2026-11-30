@@ -107,7 +107,7 @@ def _extract_body(func) -> str:
 SIGNATURE = """
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -119,10 +119,11 @@ SIGNATURE = """
 DOCSTRING = """
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | None): Target value to validate
+                against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, or baseline() for
+                the aggregate in earlier runs (given with Validate(history=)). If None and
+                reference data is set on the Validate object, defaults to ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -146,6 +147,7 @@ IMPORT_HEADER = """
 from pointblank import Actions, Thresholds
 from pointblank._utils import _PBUnresolvedColumn
 from pointblank.column import Column, ReferenceColumn
+from pointblank._baseline import Baseline
 from pointblank._typing import Tolerance
 """
 
