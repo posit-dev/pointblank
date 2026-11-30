@@ -4,7 +4,7 @@ Determine if any run reached a threshold level.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2061-L2105)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2066-L2110)
 
 ``` python
 MultiValidate.above_threshold(level="warning")

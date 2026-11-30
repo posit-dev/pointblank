@@ -97,6 +97,12 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/data-standards.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/importing-contracts.html</loc>
     <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -980,6 +986,54 @@
   </url>
   <url>
     <loc>https://posit-dev.github.io/pointblank/reference/SplitCheck.to_dict.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/Standard.apply.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/Standard.find_tables.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/Standard.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/Standard.to_validate.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/Standard.validate.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/StandardResult.failing_tables.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/StandardResult.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/StandardResult.not_applicable_tables.html</loc>
     <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -1904,6 +1958,12 @@
   </url>
   <url>
     <loc>https://posit-dev.github.io/pointblank/reference/import_metadata.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/in_schema.html</loc>
     <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -2888,6 +2948,36 @@
   </url>
   <url>
     <loc>https://posit-dev.github.io/pointblank/reference/string_field.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/tbl_contains.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/tbl_ends_with.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/tbl_everything.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/tbl_matches.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/tbl_starts_with.html</loc>
     <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

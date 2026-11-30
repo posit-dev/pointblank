@@ -512,6 +512,52 @@ Get the HTML text of the reports.
 [MultiValidateReport.write_html()](MultiValidateReport.write_html.md#pointblank.MultiValidateReport.write_html)  
 Write the reports to an HTML file.
 
+## Data Standards
+
+Write a validation plan once and apply it to many tables with a [Standard](../reference/Standard.md#pointblank.Standard). Its steps use column selectors, so they check the matching columns of each table, and its table selectors ([tbl_matches()](../reference/tbl_matches.md#pointblank.tbl_matches), [in_schema()](../reference/in_schema.md#pointblank.in_schema), and the others) choose the tables of a database, a directory of files, or a dictionary of tables. [Standard.apply()](../reference/Standard.apply.md#pointblank.Standard.apply) validates each selected table separately and returns a [StandardResult](../reference/StandardResult.md#pointblank.StandardResult), which reports on all of the tables and tells which ones failed.
+
+[Standard](Standard.md#pointblank.Standard)  
+A validation plan that's written once and applied to many tables.
+
+[Standard.apply()](Standard.apply.md#pointblank.Standard.apply)  
+Validate every table of a source that the standard applies to.
+
+[Standard.find_tables()](Standard.find_tables.md#pointblank.Standard.find_tables)  
+List the tables of a source that the standard applies to.
+
+[Standard.validate()](Standard.validate.md#pointblank.Standard.validate)  
+Check a single table against the standard.
+
+[Standard.to_validate()](Standard.to_validate.md#pointblank.Standard.to_validate)  
+Compile the standard into a validation plan for a table, without running it.
+
+[StandardResult](StandardResult.md#pointblank.StandardResult)  
+The results of applying a standard to the tables of a source.
+
+[StandardResult.failing_tables()](StandardResult.failing_tables.md#pointblank.StandardResult.failing_tables)  
+Get the names of the tables that didn't pass.
+
+[StandardResult.not_applicable_tables()](StandardResult.not_applicable_tables.md#pointblank.StandardResult.not_applicable_tables)  
+Get the names of the tables that none of the standard's steps apply to.
+
+[tbl_starts_with()](tbl_starts_with.md#pointblank.tbl_starts_with)  
+Select tables whose names start with some text.
+
+[tbl_ends_with()](tbl_ends_with.md#pointblank.tbl_ends_with)  
+Select tables whose names end with some text.
+
+[tbl_contains()](tbl_contains.md#pointblank.tbl_contains)  
+Select tables whose names contain some text.
+
+[tbl_matches()](tbl_matches.md#pointblank.tbl_matches)  
+Select tables whose names match a regular expression.
+
+[tbl_everything()](tbl_everything.md#pointblank.tbl_everything)  
+Select every table.
+
+[in_schema()](in_schema.md#pointblank.in_schema)  
+Select the tables in a database schema.
+
 ## Inspection and Assistance
 
 Functions for getting to grips with a new data table. Use [DataScan](../reference/DataScan.md#pointblank.DataScan) for a quick overview, [preview()](../reference/preview.md#pointblank.preview) for first/last rows, [col_summary_tbl()](../reference/col_summary_tbl.md#pointblank.col_summary_tbl) for column summaries, and [missing_vals_tbl()](../reference/missing_vals_tbl.md#pointblank.missing_vals_tbl) for missing value analysis.

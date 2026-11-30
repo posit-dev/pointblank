@@ -256,7 +256,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-text">
 <p>This is the usual way to apply a contract. It compiles the contract into a validation plan for the table and interrogates it right away. This is the same as calling <a href="../reference/pointblank.Contract.to_validate.html" class="gdls-link"><code>to_validate()</code></a> and then <a href="../reference/Validate.interrogate.html#pointblank.Validate.interrogate" class="gdls-link"><code>interrogate()</code></a>. The result is an ordinary interrogated <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link"><code>Validate</code></a> object. You can display it as a report, inspect individual steps with <a href="../reference/Validate.get_step_report.html#pointblank.Validate.get_step_report" class="gdls-link"><code>get_step_report()</code></a>, pull out failing rows with <a href="../reference/Validate.get_data_extracts.html#pointblank.Validate.get_data_extracts" class="gdls-link"><code>get_data_extracts()</code></a>, or check the outcome in code.</p>
-<p>A failing contract doesn’t raise an error or warning here, whatever the contract’s <code>on_violation=</code> setting is. That setting is applied by <a href="../reference/Pipeline.html#pointblank.Pipeline" class="gdls-link"><code>Pipeline</code></a>. When you call <a href="../reference/pointblank.Contract.validate.html" class="gdls-link gdls-code">validate()</a> yourself, check the result with a method like <a href="../reference/Validate.all_passed.html#pointblank.Validate.all_passed" class="gdls-link"><code>all_passed()</code></a>, <a href="../reference/Validate.assert_passing.html#pointblank.Validate.assert_passing" class="gdls-link"><code>assert_passing()</code></a>, or <a href="../reference/Validate.assert_below_threshold.html#pointblank.Validate.assert_below_threshold" class="gdls-link"><code>assert_below_threshold()</code></a>. To add checks before the validation runs, use <a href="../reference/pointblank.Contract.to_validate.html" class="gdls-link"><code>to_validate()</code></a> instead.</p>
+<p>A failing contract doesn’t raise an error or warning here, whatever the contract’s <code>on_violation=</code> setting is. That setting is applied by <a href="../reference/Pipeline.html#pointblank.Pipeline" class="gdls-link"><code>Pipeline</code></a>. When you call <code>validate()</code> yourself, check the result with a method like <a href="../reference/Validate.all_passed.html#pointblank.Validate.all_passed" class="gdls-link"><code>all_passed()</code></a>, <a href="../reference/Validate.assert_passing.html#pointblank.Validate.assert_passing" class="gdls-link"><code>assert_passing()</code></a>, or <a href="../reference/Validate.assert_below_threshold.html#pointblank.Validate.assert_below_threshold" class="gdls-link"><code>assert_below_threshold()</code></a>. To add checks before the validation runs, use <a href="../reference/pointblank.Contract.to_validate.html" class="gdls-link"><code>to_validate()</code></a> instead.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -294,7 +294,7 @@ If a step’s arguments don’t fit its validation method (for example, a misspe
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Here’s a contract for a sensor readings feed. Each reading needs a sensor ID, the temperature must be within a plausible range, and the feed must have five rows. Any failing test unit counts as an error.</p>
-<div id="335daec6" class="cell" data-execution_count="2">
+<div id="0e2f94ee" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -566,8 +566,8 @@ If a step’s arguments don’t fit its validation method (for example, a misspe
 </div>
 </div>
 </div>
-<p>The row count is right, but the report shows two problems: one reading has no sensor ID, and one temperature (85.0) is out of range. Both steps reach the error threshold. Because <a href="../reference/pointblank.Contract.validate.html" class="gdls-link gdls-code">validate()</a> doesn’t raise, a script or scheduled job decides what happens next. For example, it could test whether any step reached the error level:</p>
-<div id="5a2c96dd" class="cell" data-execution_count="3">
+<p>The row count is right, but the report shows two problems: one reading has no sensor ID, and one temperature (85.0) is out of range. Both steps reach the error threshold. Because <code>validate()</code> doesn’t raise, a script or scheduled job decides what happens next. For example, it could test whether any step reached the error level:</p>
+<div id="5c342c92" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>validation.above_threshold(level<span class="op">=</span><span class="st">"error"</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="3">
 <pre><code>True</code></pre>

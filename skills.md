@@ -161,6 +161,7 @@ skills/pointblank/
 | Keep each run's results as JSON      | `write_results`, `read_results`           |
 | Compare with earlier runs            | `Validate(history=)`, `baseline`, `anomaly`, `trend` |
 | Enforce contracts in a pipeline      | `Contract`, `Pipeline`                    |
+| Apply one plan to many tables        | `Standard`, `tbl_matches`, `in_schema`    |
 | Generate test data                   | `Schema.generate`, field classes          |
 | Draft validation with an LLM         | `DraftValidation`                         |
 | See which checks matter to a model   | `Ablation`                                |
@@ -435,6 +436,33 @@ pb report results/ --values measure                 # measures by runs (implies 
 pb report results/ -o report.html                   # save the HTML report (--mode summary|wide|long)
 pb run checks.yaml --write-results results/         # write a results file per validation
 ```
+
+### Data standards
+
+Write a plan once and apply it to many tables (a dict of tables, an
+Ibis connection or connection string, a directory of CSV/Parquet files,
+a glob, or a list of files). Each table gets its own validation:
+
+```python
+email_standard = pb.Standard(
+    name="email-fields", version="1.0.0", owner="governance",
+    steps=[pb.Step("col_vals_not_null", columns=pb.matches("email"))],  # or a Steps object
+    applies_to=pb.in_schema("marts") & ~pb.tbl_ends_with("_tmp"),       # default: every table
+)
+email_standard.find_tables(con)          # names apply() would validate (reads nothing)
+result = email_standard.apply(con)       # StandardResult (a MultiValidate, a run per table)
+result.passed, result.failing_tables(), result.not_applicable_tables()
+result["marts.customers"]                # that table's Validate; result.tables is a dict
+result.errors                            # {name: exception} for tables that couldn't be read
+result.get_health_score(by="tbl_name")   # and every other MultiValidate report
+email_standard.validate(tbl, tbl_name="orders")  # one table; to_validate() to add steps first
+```
+
+A selector that matches no columns of a table makes the step inactive
+("Not applicable", and `N/A` in the report), not an error; a missing
+column named with a string is still an evaluation error. Tables outside
+the default schema are listed only for schemas named with `in_schema()`,
+and are named `schema.table`.
 
 ## Related skills
 

@@ -4,7 +4,7 @@ Does the column average satisfy a less than or equal to comparison?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1480-L1523)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1482-L1525)
 
 ``` python
 Validate.col_avg_le(

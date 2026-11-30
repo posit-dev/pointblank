@@ -217,6 +217,25 @@
 - [MultiValidateReport.as_raw_html](https://posit-dev.github.io/pointblank/reference/MultiValidateReport.as_raw_html.html): Get the HTML text of the reports
 - [MultiValidateReport.write_html](https://posit-dev.github.io/pointblank/reference/MultiValidateReport.write_html.html): Write the reports to an HTML file
 
+#### Data Standards
+> Write a validation plan once and apply it to many tables with a `Standard`. Its steps use column selectors, so they check the matching columns of each table, and its table selectors (`tbl_matches()`, `in_schema()`, and the others) choose the tables of a database, a directory of files, or a dictionary of tables. `Standard.apply()` validates each selected table separately and returns a `StandardResult`, which reports on all of the tables and tells which ones failed.
+
+
+- [Standard](https://posit-dev.github.io/pointblank/reference/Standard.html): A validation plan that's written once and applied to many tables
+- [Standard.apply](https://posit-dev.github.io/pointblank/reference/Standard.apply.html): Validate every table of a source that the standard applies to
+- [Standard.find_tables](https://posit-dev.github.io/pointblank/reference/Standard.find_tables.html): List the tables of a source that the standard applies to
+- [Standard.validate](https://posit-dev.github.io/pointblank/reference/Standard.validate.html): Check a single table against the standard
+- [Standard.to_validate](https://posit-dev.github.io/pointblank/reference/Standard.to_validate.html): Compile the standard into a validation plan for a table, without running it
+- [StandardResult](https://posit-dev.github.io/pointblank/reference/StandardResult.html): The results of applying a standard to the tables of a source
+- [StandardResult.failing_tables](https://posit-dev.github.io/pointblank/reference/StandardResult.failing_tables.html): Get the names of the tables that didn't pass
+- [StandardResult.not_applicable_tables](https://posit-dev.github.io/pointblank/reference/StandardResult.not_applicable_tables.html): Get the names of the tables that none of the standard's steps apply to
+- [tbl_starts_with](https://posit-dev.github.io/pointblank/reference/tbl_starts_with.html): Select tables whose names start with some text
+- [tbl_ends_with](https://posit-dev.github.io/pointblank/reference/tbl_ends_with.html): Select tables whose names end with some text
+- [tbl_contains](https://posit-dev.github.io/pointblank/reference/tbl_contains.html): Select tables whose names contain some text
+- [tbl_matches](https://posit-dev.github.io/pointblank/reference/tbl_matches.html): Select tables whose names match a regular expression
+- [tbl_everything](https://posit-dev.github.io/pointblank/reference/tbl_everything.html): Select every table
+- [in_schema](https://posit-dev.github.io/pointblank/reference/in_schema.html): Select the tables in a database schema
+
 #### Inspection and Assistance
 > Functions for getting to grips with a new data table. Use `DataScan` for a quick overview, `preview()` for first/last rows, `col_summary_tbl()` for column summaries, and `missing_vals_tbl()` for missing value analysis.
 

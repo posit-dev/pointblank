@@ -4,7 +4,7 @@ Get the score of each data quality dimension over all runs, or for each run or t
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2179-L2259)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2184-L2264)
 
 ``` python
 MultiValidate.get_dimension_scores(by=None)
