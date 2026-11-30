@@ -6985,6 +6985,11 @@ class Validate:
         self._results_only: bool = False
         self._results_file: dict[str, Any] | None = None
 
+        # Whether a step whose column selector matches no columns is not applicable (an inactive
+        # step) rather than a step that couldn't be evaluated; set for the validations of a
+        # `Standard`, which are compiled for tables with different columns
+        self._unmatched_not_applicable: bool = False
+
         # Check input of the `thresholds=` argument
         _check_thresholds(thresholds=self.thresholds)
 
@@ -20270,8 +20275,11 @@ class Validate:
             # Skip the validation step if it is not active but still record the time of processing
             if not validation.active:
                 # If no note was already set by callable resolution above, this is a
-                # plain `active=False` — attach a note explaining the explicit deactivation
-                if not validation.notes or "active_check" not in validation.notes:
+                # plain `active=False` — attach a note explaining the explicit deactivation (a
+                # step that's not applicable has a note of its own)
+                if not validation.notes or not (
+                    "active_check" in validation.notes or "not_applicable" in validation.notes
+                ):
                     step_skipped = NOTES_TEXT.get("active_check_step_skipped", {}).get(
                         self._normalized_locale(), "Step skipped"
                     )
@@ -27326,6 +27334,7 @@ class Validate:
                 continue
 
             # Evaluate the column expression
+            resolve_failed = False
             try:
                 # Get the table for this step, it can either be:
                 # 1. the target table itself
@@ -27336,8 +27345,9 @@ class Validate:
                 else:
                     table = _apply_pre_to_target(validation.pre, self.data)
 
-                # Get the columns from the table as a list
-                columns = list(table.columns)
+                # Get the columns from the table as a list (without the warning that Polars gives
+                # for the columns of a LazyFrame)
+                columns = _get_column_names_safe(table)
 
                 # Evaluate the column expression
                 if isinstance(column_expr, ColumnSelectorNarwhals):
@@ -27348,6 +27358,7 @@ class Validate:
                     columns_resolved = column_expr.resolve(columns=columns, table=table)
 
             except Exception:  # pragma: no cover
+                resolve_failed = True
                 validation.eval_error = True
                 columns_resolved = []
                 # Store columns list for note generation
@@ -27356,6 +27367,34 @@ class Validate:
                     columns = list(table.columns) if "table" in locals() else []
                 except Exception:
                     columns = []
+
+            # In the validation of a `Standard`, a step whose selector matches none of the table's
+            # columns doesn't apply to the table, so it's kept as an inactive step with a note
+            if (
+                not columns_resolved
+                and not resolve_failed
+                and getattr(self, "_unmatched_not_applicable", False)
+            ):
+                validation.active = False
+                validation.column = str(column_expr)
+                validation.column_spec = column_expr
+                not_applicable = NOTES_TEXT["step_not_applicable"]
+                not_applicable = not_applicable.get(self._normalized_locale(), not_applicable["en"])
+                no_columns_html = _create_no_columns_resolved_note_html(
+                    column_expr=html_module.escape(str(column_expr)),
+                    available_columns=columns,
+                    locale=self._normalized_locale(),
+                )
+                no_columns_text = _create_no_columns_resolved_note_text(
+                    column_expr=str(column_expr), available_columns=columns
+                )
+                validation._add_note(
+                    key="not_applicable",
+                    markdown=f"{html_module.escape(not_applicable)} &mdash; {no_columns_html}",
+                    text=f"{not_applicable} — {no_columns_text}",
+                )
+                expanded_validation_info.append(validation)
+                continue
 
             # If no columns were resolved, then create a patched validation step with the
             # `eval_error` and `column` attributes set
