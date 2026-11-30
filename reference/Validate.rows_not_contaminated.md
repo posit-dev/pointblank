@@ -4,7 +4,7 @@ Validate whether the text of rows doesn't overlap with a reference, such as a be
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L15898-L16149)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L15972-L16223)
 
 ``` python
 Validate.rows_not_contaminated(

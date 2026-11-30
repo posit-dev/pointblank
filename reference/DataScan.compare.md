@@ -12,7 +12,7 @@ DataScan.compare(baseline)
 
 Tables that are refreshed regularly (a monthly extract, a nightly load, a model's input data) can change in ways that no single row reveals: a column is dropped, a type changes, or the values shift to a different range. Comparing a scan of the current table with a scan of an earlier version that's known to be good finds those changes. The baseline is often a profile saved earlier with [`save_to_json()`](../reference/DataScan.save_to_json.md#pointblank.DataScan.save_to_json) and brought back with [`load_from_json()`](../reference/DataScan.load_from_json.md#pointblank.DataScan.load_from_json).
 
-The scan this method is called on is the *current* one, and `baseline` is the one it's compared against. The result is a [`DataScanDiff`](../reference/DataScanDiff.md#pointblank.DataScanDiff), which has the differences as attributes, as a dictionary through [`to_dict()`](../reference/DataScanDiff.md#pointblank.DataScanDiff.to_dict), and as a report through [`get_tabular_report()`](../reference/DataScanDiff.md#pointblank.DataScanDiff.get_tabular_report).
+The scan this method is called on is the *current* one, and [baseline](../reference/baseline.md#pointblank.baseline) is the one it's compared against. The result is a [`DataScanDiff`](../reference/DataScanDiff.md#pointblank.DataScanDiff), which has the differences as attributes, as a dictionary through [`to_dict()`](../reference/DataScanDiff.md#pointblank.DataScanDiff.to_dict), and as a report through [`get_tabular_report()`](../reference/DataScanDiff.md#pointblank.DataScanDiff.get_tabular_report).
 
 This compares profiles, not rows. To find out which rows of two tables differ, use [`compare()`](../reference/compare.md#pointblank.compare) instead.
 

@@ -4,7 +4,7 @@ Propose AI-generated improvements to this validation plan.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L23845-L23912)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L23990-L24057)
 
 ``` python
 Validate.suggest_improvements(

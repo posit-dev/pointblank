@@ -213,7 +213,7 @@ def custom_action():
 )
 ```
 
-    Data quality issue found (2026-11-29 19:27:48.918407).
+    Data quality issue found (2026-11-30 05:06:45.359006).
 
 [TABLE]
 

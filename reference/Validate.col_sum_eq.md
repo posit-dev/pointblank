@@ -4,7 +4,7 @@ Does the column sum satisfy an equal to comparison?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1067-L1107)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1072-L1113)
 
 ``` python
 Validate.col_sum_eq(
@@ -30,8 +30,8 @@ Null values are left out of the computation. The column must be numeric, and a n
 `columns: _PBUnresolvedColumn`  
 A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) or a column selector (e.g., [`starts_with()`](../reference/starts_with.md#pointblank.starts_with)) to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column. The columns must contain numeric data for the sum to be computed.
 
-`value: float | Column | ReferenceColumn | None = None`  
-The target to compare the column sum against. This can be: (1) a number, (2) a [`col()`](../reference/col.md#pointblank.col) object naming another column, in which case the target is the sum of that column in the same table, (3) a [`ref()`](../reference/ref.md#pointblank.ref) object naming a column in the reference data (set with `Validate(reference=)`), in which case the target is the sum of that column there, or (4) `None` (the default), which is shorthand for [ref()](../reference/ref.md#pointblank.ref) of the same column. Using `None` without reference data raises a `ValueError`. [col()](../reference/col.md#pointblank.col) takes a single column name here, not a column selector.
+`value: float | Column | ReferenceColumn | Baseline | None = None`  
+The target to compare the column sum against. This can be: (1) a number, (2) a [`col()`](../reference/col.md#pointblank.col) object naming another column, in which case the target is the sum of that column in the same table, (3) a [`ref()`](../reference/ref.md#pointblank.ref) object naming a column in the reference data (set with `Validate(reference=)`), in which case the target is the sum of that column there, (4) a [`baseline()`](../reference/baseline.md#pointblank.baseline), in which case the target is the sum of the column in earlier runs of the validation (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for [ref()](../reference/ref.md#pointblank.ref) of the same column. Using `None` without reference data raises a `ValueError`. [col()](../reference/col.md#pointblank.col) takes a single column name here, not a column selector.
 
 `tol: Tolerance = 0`  
 The tolerance around the target. The default is `0`, an exact comparison. A value below `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more is an absolute amount (`tol=2` allows `2` either way). A tuple of two values, `(lower, upper)`, sets the two sides separately, with each value read the same way. See the *Understanding Tolerance* section for how the tolerance applies to each comparison.
@@ -207,4 +207,4 @@ validation
 
 [TABLE]
 
-With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 == 451` (the sum of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](../reference/ref.md#pointblank.ref), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
+With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 == 451` (the sum of `revenue` in `current`, then in [baseline](../reference/baseline.md#pointblank.baseline)), so it fails. Step 2 names the target column with [`ref()`](../reference/ref.md#pointblank.ref), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.

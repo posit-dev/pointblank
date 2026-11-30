@@ -20,6 +20,7 @@ version: "1.0.0"                       # OPTIONAL: Validation version (governanc
 reference:                             # OPTIONAL: Reference table for comparison validations
   python: |
     pb.load_dataset("ref_table")
+history: "results/"                    # OPTIONAL: Earlier runs for `pb.baseline()` values
 thresholds:                            # OPTIONAL: Global failure thresholds
   warning: 0.1
   error: 0.2

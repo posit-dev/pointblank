@@ -4,7 +4,7 @@ Validate whether the column count of the table matches a specified count.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18106-L18295)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18189-L18380)
 
 ``` python
 Validate.col_count_match(
@@ -25,8 +25,8 @@ We also have the option to invert the validation step by setting `inverse=True`.
 
 ## Parameters
 
-`count: int | Any`  
-The expected column count of the table. This can be an integer value, a Polars or Pandas DataFrame object, or an Ibis backend table. If a DataFrame/table is provided, the column count of that object will be used as the expected count.
+`count: int | Baseline | Any`  
+The expected column count of the table. This can be an integer value, a Polars or Pandas DataFrame object, or an Ibis backend table. If a DataFrame/table is provided, the column count of that object will be used as the expected count. It can also be a [`baseline()`](../reference/baseline.md#pointblank.baseline), which takes the column count of earlier runs of the validation (given with `Validate(history=)`).
 
 `inverse: bool = False`  
 Should the validation step be inverted? If `True`, then the expectation is that the column count of the target table should not match the specified `count=` value.

@@ -159,6 +159,7 @@ skills/pointblank/
 | Compare two tables (diff)            | `compare`, `tbl_match(keys=...)`          |
 | Define validation in YAML            | `yaml_interrogate`                        |
 | Keep each run's results as JSON      | `write_results`, `read_results`           |
+| Compare with earlier runs            | `Validate(history=)`, `baseline`          |
 | Enforce contracts in a pipeline      | `Contract`, `Pipeline`                    |
 | Generate test data                   | `Schema.generate`, field classes          |
 | Draft validation with an LLM         | `DraftValidation`                         |
@@ -322,6 +323,30 @@ Steps that measure a value (`row_count_match`, `col_count_match`,
 `col_pct_null`, `col_sum_*`/`col_avg_*`/`col_sd_*`) also record it in the
 file as `measure` (with a `measure_key` shared by steps measuring the same
 thing), so a directory of results files is the history of each measure.
+
+Those steps can compare the measure with its earlier values instead of a
+fixed value: give the earlier runs with `history=` (a directory, glob, or
+list of results files, or a `MultiValidate`) and use `pb.baseline()` as
+the value. Runs of the same `tbl_name` that ended before this one are used:
+
+```python
+validation = (
+    pb.Validate(data=df, tbl_name="orders", history="results/")
+    .row_count_match(count=pb.baseline(), tol=0.1)          # within 10% of the last run
+    .col_sum_ge(columns="amount", value=pb.baseline(stat="median", window=7), tol=0.2)
+    .col_pct_null(columns="email", p=pb.baseline(min_runs=3), tol=0.01)
+    .interrogate()
+)
+pb.write_results(validation, filename=f"{today}_orders", path="results")  # history for next time
+```
+
+`stat=` is `"last"` (default), `"mean"`, `"median"`, `"min"`, or `"max"`;
+`window=` uses the last N runs that have the measure; with fewer than
+`min_runs=` (default 1) earlier runs, the step passes with a "No baseline
+yet" note. The report shows the value as `101 (baseline)`, with a note on
+where it came from. `tbl_name=` and `history=` are required with a
+baseline, and a `history=` directory that doesn't exist yet is empty.
+Not allowed in row-wise checks like `col_vals_gt()` (`TypeError`).
 
 A validation read with `read_results()` has no table or runnable plan:
 `interrogate()`, `get_data_extracts()`, `get_sundered_data()`,
@@ -724,7 +749,10 @@ These take only `columns`, `value`, `tol`, `thresholds`, `brief`,
 `actions`, `active`, and `dimension` (no `pre`, `segments`, or
 `na_pass`). When `Validate(reference=...)` is set and `value=None`,
 they compare against the same column of the reference table; use
-`value=pb.ref("other_col")` for a differently named column.
+`value=pb.ref("other_col")` for a differently named column. With
+`Validate(tbl_name=..., history=...)`, `value=pb.baseline()` compares with
+the value in earlier runs (also `count=` of `row_count_match` and
+`col_count_match`, and `p=` of `col_pct_null`).
 
 ## Missing values
 
@@ -1255,6 +1283,15 @@ metadata={...})`: JSON with the run's metadata and the steps' results (no
 table or extracts). `pb.read_results()` gives back a validation with all
 the reports and verdicts (but `interrogate()` and the methods that need
 the data raise an error).
+
+To compare a measure with earlier runs rather than a fixed value, give
+the results files as `Validate(tbl_name="orders", history="results/")`
+and use `pb.baseline()` as `count=` (`row_count_match`,
+`col_count_match`), `p=` (`col_pct_null`), or `value=` (the aggregate
+methods), e.g. `row_count_match(count=pb.baseline(), tol=0.1)` or
+`col_avg_le(columns="amount", value=pb.baseline(stat="median",
+window=7), tol=0.2)`. With no earlier runs yet, the step passes with a
+note.
 
 To report on many runs at once, collect them with
 `pb.MultiValidate.from_files("results/*.json")` (`.pkl` files of
@@ -1842,6 +1879,9 @@ brief: true
 # Optional reference table (for aggregate checks with no value)
 reference: data/orders_last_week.csv
 
+# Optional earlier runs (results files), for `count: pb.baseline()` and the like
+history: results/
+
 # Optional named missing-value specs (used by `missing: survey` in steps)
 missing_specs:
   survey:
@@ -2002,7 +2042,7 @@ since it can do anything the Python session can. Without permission,
 `yaml_interrogate()` raises `YAMLValidationError`.
 
 Always allowed (no `allow_python` needed): `pb.load_dataset()`,
-`pb.col()`, `pb.ref()`, `pb.seg_group()`, `pb.has_columns()`,
+`pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.seg_group()`, `pb.has_columns()`,
 `pb.has_rows()`, the column selectors, `Decimal(...)`,
 `datetime.date/time/datetime/timedelta(...)`, and `ZoneInfo(...)`.
 
@@ -2188,6 +2228,7 @@ plan. Unknown top-level keys raise a `YAMLValidationError`.
 | `df_library`     | `str`               | no       | `"polars"` | `polars`, `pandas`, or `duckdb`    |
 | `brief`          | `bool \| str`       | no       | `null`     | Global brief setting               |
 | `reference`      | `str \| python:`    | no       | `null`     | Reference table (same forms as `tbl`) |
+| `history`        | `str \| list[str]`  | no       | `null`     | Earlier runs for `pb.baseline()`: a directory, glob, or paths of results files |
 | `thresholds`     | `dict`              | no       | `null`     | Global thresholds                  |
 | `actions`        | `dict`              | no       | `null`     | Global actions                     |
 | `final_actions`  | `list`              | no       | `null`     | Post-validation actions            |
@@ -2214,6 +2255,7 @@ forms:
 |------------------|-------------------------------------------------------------------|
 | `columns`        | A name or a list of names                                         |
 | `value`, `left`, `right` | A literal, an ISO date string, or `pb.col("other")` / `pb.ref("col")` |
+| `count`, `p`, `value` | `pb.baseline(...)`, in `row_count_match`, `col_count_match`, `col_pct_null`, and the aggregate methods |
 | `set`            | A list                                                            |
 | `inclusive`      | A two-item list, e.g. `[true, false]`                             |
 | `tol`            | A number, or a two-item `[lower, upper]` list                     |
@@ -2249,7 +2291,7 @@ steps:
 ```
 
 These are evaluated without `allow_python`: `pb.load_dataset()`,
-`pb.col()`, `pb.ref()`, `pb.seg_group()`, `pb.has_columns()`,
+`pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.seg_group()`, `pb.has_columns()`,
 `pb.has_rows()`, the column selectors, `Decimal(...)`,
 `datetime.date/time/datetime/timedelta(...)`, and `ZoneInfo(...)`.
 

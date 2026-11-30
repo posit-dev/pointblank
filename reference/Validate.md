@@ -4,7 +4,7 @@ Workflow for defining a set of validations on a table and interrogating for resu
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L6217-L27377)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L6267-L27534)
 
 ``` python
 Validate(
@@ -21,6 +21,7 @@ Validate(
     owner=None,
     consumers=None,
     version=None,
+    history=None,
     _reference_source=...,
     _saved_tbl_type=...,
     _results_only=...,
@@ -79,6 +80,9 @@ An optional string or list of strings identifying who depends on or consumes thi
 
 `version: str | None = None`  
 An optional string representing the version of the validation plan or data contract. This supports semantic versioning (e.g., `"1.0.0"`, `"2.1.0"`) and is useful for tracking changes to validation rules over time and for organizational governance.
+
+`history: str | Path | list[str | Path] | tuple[str | Path, …] | MultiValidate | None = None`  
+The earlier runs of the validation, for the steps that compare what they measure with a [`baseline()`](../reference/baseline.md#pointblank.baseline) (e.g., `row_count_match(count=pb.baseline(), tol=0.1)`). This can be a directory of results files written by [`write_results()`](../reference/write_results.md#pointblank.write_results) (all of its `.json` files are read), a glob pattern (e.g., `"results/*_orders.json"`), a list of paths to results files, or a [`MultiValidate`](../reference/MultiValidate.md#pointblank.MultiValidate) object. A directory that doesn't exist yet (or a pattern that matches no files) is an empty history, so the first run of a validation can write its results to the directory its history is read from. The history is read at the start of [`interrogate()`](../reference/Validate.interrogate.md#pointblank.Validate.interrogate), and only if a step uses a baseline. The runs used are those with the same `tbl_name=` that ended before the interrogation started. The history is only read, never written to; keep the results of each run with [write_results()](../reference/write_results.md#pointblank.write_results). Only results files are read (never the pickles of [write_file()](../reference/write_file.md#pointblank.write_file), since reading a pickle can run code); for pickles you trust, give a [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object made with [`MultiValidate.from_files()`](../reference/MultiValidate.from_files.md#pointblank.MultiValidate.from_files).
 
 ## Returns
 

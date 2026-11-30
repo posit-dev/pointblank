@@ -9,7 +9,7 @@ When performing data validation, use the `Validate` class to get the process sta
 
 
 
-Validate(data: IntoDataFrame, reference: IntoFrame | None = None, tbl_name: str | None = None, label: str | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, final_actions: FinalActions | None = None, brief: str | bool | None = None, lang: str | None = None, locale: str | None = None, owner: str | None = None, consumers: str | list[str] | None = None, version: str | None = None, _reference_source: str | None = ..., _saved_tbl_type: str | None = ..., _results_only: bool = ..., _results_file: dict[str, Any] | None = ..., col_names: list[str] | None = ..., col_types: list[str] | None = ..., time_start: datetime.datetime | None = ..., time_end: datetime.datetime | None = ..., validation_info: list[_ValidationInfo] = ...)
+Validate(data: IntoDataFrame, reference: IntoFrame | None = None, tbl_name: str | None = None, label: str | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, final_actions: FinalActions | None = None, brief: str | bool | None = None, lang: str | None = None, locale: str | None = None, owner: str | None = None, consumers: str | list[str] | None = None, version: str | None = None, history: str | Path | list[str | Path] | tuple[str | Path, ...] | MultiValidate | None = None, _reference_source: str | None = ..., _saved_tbl_type: str | None = ..., _results_only: bool = ..., _results_file: dict[str, Any] | None = ..., col_names: list[str] | None = ..., col_types: list[str] | None = ..., time_start: datetime.datetime | None = ..., time_end: datetime.datetime | None = ..., validation_info: list[_ValidationInfo] = ...)
 
 Workflow for defining a set of validations on a table and interrogating for results.
 
@@ -148,6 +148,24 @@ table based on passing and failing rows.
 :   An optional string representing the version of the validation plan or data contract. This
     supports semantic versioning (e.g., `"1.0.0"`, `"2.1.0"`) and is useful for tracking changes
     to validation rules over time and for organizational governance.
+
+<code>[history]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path | list[str | Path] | tuple[str | Path, ...] | MultiValidate | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   The earlier runs of the validation, for the steps that compare what they measure with a
+    [`baseline()`](`pointblank.baseline`) (e.g., `row_count_match(count=pb.baseline(),
+    tol=0.1)`). This can be a directory of results files written by
+    [`write_results()`](`pointblank.write_results`) (all of its `.json` files are read), a glob
+    pattern (e.g., `"results/*_orders.json"`), a list of paths to results files, or a
+    [`MultiValidate`](`pointblank.MultiValidate`) object. A directory that doesn't exist yet
+    (or a pattern that matches no files) is an empty history, so the first run of a
+    validation can write its results to the directory its history is read from. The history
+    is read at the start of [`interrogate()`](`pointblank.Validate.interrogate`), and only if
+    a step uses a baseline. The runs used are those with the same `tbl_name=` that ended
+    before the interrogation started. The history is only read, never written to; keep the
+    results of each run with `write_results()`. Only results files are read (never the
+    pickles of `write_file()`, since reading a pickle can run code); for pickles you trust,
+    give a `MultiValidate` object made with
+    [`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`).
 :::
 
 ## Returns {.doc-returns}
@@ -4931,7 +4949,7 @@ interrogated.
     can be chained.
 :::
 
-col_pct_null(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, p: float, tol: Tolerance = 0, thresholds: int | float | None | bool | tuple | dict | Thresholds = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_pct_null(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, p: float | Baseline, tol: Tolerance = 0, thresholds: int | float | None | bool | tuple | dict | Thresholds = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_pct_null()` step to the collection.
 
@@ -5170,7 +5188,7 @@ interrogated.
     can be chained.
 :::
 
-row_count_match(self, count: int | Any, tol: Tolerance = 0, inverse: bool = False, pre: Callable | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+row_count_match(self, count: int | Baseline | Any, tol: Tolerance = 0, inverse: bool = False, pre: Callable | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `row_count_match()` step to the collection.
 
@@ -5194,7 +5212,7 @@ interrogated.
     can be chained.
 :::
 
-col_count_match(self, count: int | Any, inverse: bool = False, pre: Callable | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_count_match(self, count: int | Baseline | Any, inverse: bool = False, pre: Callable | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_count_match()` step to the collection.
 
@@ -13823,7 +13841,7 @@ validation
 The validation table reports one passing validation step (the check for column `b`) and one
 failing validation step (the check for column `c`, which doesn't exist).
 
-col_pct_null(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, p: float, tol: Tolerance = 0, thresholds: int | float | None | bool | tuple | dict | Thresholds = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_pct_null(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, p: float | Baseline, tol: Tolerance = 0, thresholds: int | float | None | bool | tuple | dict | Thresholds = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate whether a column has a specific percentage of Null values.
 
@@ -13847,10 +13865,12 @@ every backend.
     multiple columns are supplied or resolved, there will be a separate validation step
     generated for each column.
 
-<code>[p]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float]{.doc-parameter-annotation}</code>
+<code>[p]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Baseline]{.doc-parameter-annotation}</code>
 
 :   The expected percentage of Null values in the column, expressed as a decimal between
-    `0.0` and `1.0`. For example, `p=0.5` means 50% of values should be Null.
+    `0.0` and `1.0`. For example, `p=0.5` means 50% of values should be Null. It can also
+    be a [`baseline()`](`pointblank.baseline`), which takes the percentage of Null values
+    in earlier runs of the validation (given with `Validate(history=)`).
 
 <code>[tol]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Tolerance]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[0]{.dv}]{.doc-parameter-default}</code>
 
@@ -15456,7 +15476,7 @@ validation
 The validation table shows that the schema matches the table. The single test unit passed
 since the table columns and their types match the schema.
 
-row_count_match(self, count: int | Any, tol: Tolerance = 0, inverse: bool = False, pre: Callable | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+row_count_match(self, count: int | Baseline | Any, tol: Tolerance = 0, inverse: bool = False, pre: Callable | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate whether the row count of the table matches a specified count.
 
@@ -15474,11 +15494,14 @@ count.
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[count]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int | Any]{.doc-parameter-annotation}</code>
+<code>[count]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int | Baseline | Any]{.doc-parameter-annotation}</code>
 
 :   The expected row count of the table. This can be an integer value, a Polars or Pandas
     DataFrame object, or an Ibis backend table. If a DataFrame/table is provided, the row
-    count of that object will be used as the expected count.
+    count of that object will be used as the expected count. It can also be a
+    [`baseline()`](`pointblank.baseline`), which takes the row count of earlier runs of
+    the validation (given with `Validate(history=)`), e.g., `count=pb.baseline()` with
+    `tol=0.1` for a row count within 10% of the last run's.
 
 <code>[tol]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Tolerance]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[0]{.dv}]{.doc-parameter-default}</code>
 
@@ -15679,7 +15702,7 @@ The single test unit fails because two rows is well outside the range of 8 to 18
 table should be about the same size as another table, `count=` can also take that table
 directly and use its row count as the expected value.
 
-col_count_match(self, count: int | Any, inverse: bool = False, pre: Callable | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_count_match(self, count: int | Baseline | Any, inverse: bool = False, pre: Callable | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate whether the column count of the table matches a specified count.
 
@@ -15697,11 +15720,13 @@ specified count.
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[count]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int | Any]{.doc-parameter-annotation}</code>
+<code>[count]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int | Baseline | Any]{.doc-parameter-annotation}</code>
 
 :   The expected column count of the table. This can be an integer value, a Polars or Pandas
     DataFrame object, or an Ibis backend table. If a DataFrame/table is provided, the column
-    count of that object will be used as the expected count.
+    count of that object will be used as the expected count. It can also be a
+    [`baseline()`](`pointblank.baseline`), which takes the column count of earlier runs of
+    the validation (given with `Validate(history=)`).
 
 <code>[inverse]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
 
@@ -19523,7 +19548,7 @@ These validation methods check aggregated column values (sums, averages, standar
 
 
 
-col_sum_gt(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_sum_gt(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column sum satisfy a greater than comparison?
 
@@ -19562,13 +19587,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the sum to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column sum against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     sum of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the sum of that column there, or (4) `None` (the default), which is shorthand for
+    is the sum of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the sum of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -19795,7 +19822,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 > 451` (the sum of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sum_lt(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_sum_lt(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column sum satisfy a less than comparison?
 
@@ -19834,13 +19861,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the sum to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column sum against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     sum of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the sum of that column there, or (4) `None` (the default), which is shorthand for
+    is the sum of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the sum of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -20067,7 +20096,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 < 451` (the sum of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sum_ge(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_sum_ge(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column sum satisfy a greater than or equal to comparison?
 
@@ -20106,13 +20135,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the sum to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column sum against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     sum of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the sum of that column there, or (4) `None` (the default), which is shorthand for
+    is the sum of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the sum of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -20339,7 +20370,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 >= 451` (the sum of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sum_le(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_sum_le(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column sum satisfy a less than or equal to comparison?
 
@@ -20378,13 +20409,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the sum to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column sum against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     sum of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the sum of that column there, or (4) `None` (the default), which is shorthand for
+    is the sum of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the sum of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -20611,7 +20644,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 <= 451` (the sum of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sum_eq(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_sum_eq(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column sum satisfy an equal to comparison?
 
@@ -20650,13 +20683,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the sum to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column sum against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     sum of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the sum of that column there, or (4) `None` (the default), which is shorthand for
+    is the sum of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the sum of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -20883,7 +20918,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 == 451` (the sum of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_gt(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_avg_gt(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column average satisfy a greater than comparison?
 
@@ -20922,13 +20957,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the average to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column average against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     average of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the average of that column there, or (4) `None` (the default), which is shorthand for
+    is the average of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the average of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -21155,7 +21192,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 > 112.75` (the average of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_lt(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_avg_lt(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column average satisfy a less than comparison?
 
@@ -21194,13 +21231,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the average to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column average against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     average of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the average of that column there, or (4) `None` (the default), which is shorthand for
+    is the average of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the average of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -21427,7 +21466,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 < 112.75` (the average of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_ge(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_avg_ge(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column average satisfy a greater than or equal to comparison?
 
@@ -21466,13 +21505,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the average to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column average against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     average of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the average of that column there, or (4) `None` (the default), which is shorthand for
+    is the average of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the average of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -21699,7 +21740,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 >= 112.75` (the average of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_le(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_avg_le(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column average satisfy a less than or equal to comparison?
 
@@ -21738,13 +21779,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the average to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column average against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     average of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the average of that column there, or (4) `None` (the default), which is shorthand for
+    is the average of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the average of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -21971,7 +22014,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 <= 112.75` (the average of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_eq(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_avg_eq(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column average satisfy an equal to comparison?
 
@@ -22010,13 +22053,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the average to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column average against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     average of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the average of that column there, or (4) `None` (the default), which is shorthand for
+    is the average of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the average of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -22243,7 +22288,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 == 112.75` (the average of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_gt(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_sd_gt(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column standard deviation satisfy a greater than comparison?
 
@@ -22282,13 +22327,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the standard deviation to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column standard deviation against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     standard deviation of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the standard deviation of that column there, or (4) `None` (the default), which is shorthand for
+    is the standard deviation of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the standard deviation of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -22515,7 +22562,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `25.0684 > 26.1454` (the standard deviation of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_lt(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_sd_lt(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column standard deviation satisfy a less than comparison?
 
@@ -22554,13 +22601,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the standard deviation to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column standard deviation against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     standard deviation of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the standard deviation of that column there, or (4) `None` (the default), which is shorthand for
+    is the standard deviation of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the standard deviation of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -22787,7 +22836,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `25.0684 < 26.1454` (the standard deviation of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_ge(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_sd_ge(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column standard deviation satisfy a greater than or equal to comparison?
 
@@ -22826,13 +22875,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the standard deviation to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column standard deviation against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     standard deviation of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the standard deviation of that column there, or (4) `None` (the default), which is shorthand for
+    is the standard deviation of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the standard deviation of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -23059,7 +23110,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `25.0684 >= 26.1454` (the standard deviation of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_le(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_sd_le(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column standard deviation satisfy a less than or equal to comparison?
 
@@ -23098,13 +23149,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the standard deviation to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column standard deviation against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     standard deviation of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the standard deviation of that column there, or (4) `None` (the default), which is shorthand for
+    is the standard deviation of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the standard deviation of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -23331,7 +23384,7 @@ validation
 
 With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `25.0684 <= 26.1454` (the standard deviation of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_eq(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_sd_eq(self, columns: _PBUnresolvedColumn, value: float | Column | ReferenceColumn | Baseline | None = None, tol: Tolerance = 0, thresholds: float | bool | tuple | dict | Thresholds | None = None, brief: str | bool = False, actions: Actions | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Does the column standard deviation satisfy an equal to comparison?
 
@@ -23370,13 +23423,15 @@ subset.
     columns are supplied or resolved, there will be a separate validation step generated for
     each column. The columns must contain numeric data for the standard deviation to be computed.
 
-<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Column | ReferenceColumn | Baseline | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The target to compare the column standard deviation against. This can be: (1) a number, (2) a
     [`col()`](`pointblank.col`) object naming another column, in which case the target is the
     standard deviation of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
     a column in the reference data (set with `Validate(reference=)`), in which case the target
-    is the standard deviation of that column there, or (4) `None` (the default), which is shorthand for
+    is the standard deviation of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+    which case the target is the standard deviation of the column in earlier runs of the validation
+    (given with `Validate(history=)`), or (5) `None` (the default), which is shorthand for
     `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
     `col()` takes a single column name here, not a column selector.
 
@@ -30108,7 +30163,7 @@ threshold met.
 
 ## Multiple Validations
 
-Write the results of each run to a JSON file with `write_results()` (and read one back with `read_results()`), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a `MultiValidate` object, and get one report, one DataFrame of results, and one verdict for all of them.
+Write the results of each run to a JSON file with `write_results()` (and read one back with `read_results()`), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a `MultiValidate` object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using `baseline()` as an expected value.
 
 
 
@@ -30192,11 +30247,17 @@ A results file is a JSON object with these fields:
   same for steps that measure the same value of the same column, with the same `pre=` and
   segment, whatever they compare it with); for other steps both are `null`, and `measure` is
   `null` for a step that couldn't be evaluated
+- for a step that compares its measure with a [`baseline()`](`pointblank.baseline`),
+  `baseline`: an object with the baseline's `value` (or `null` when there were too few earlier
+  runs for one), its `stat`, `window`, and `min_runs`, the number of earlier runs found
+  (`n_found`), and the `runs` it was found from (each with its `run_id`, `time_end`, and
+  `measure`); for other steps it's `null`
 
 Values that JSON has no type for are written as an object with a `"$type"` field, which names
 the type of the value. These are kept as data:
 
 - `{"$type": "col", "name": ...}` for `col()` and `{"$type": "ref", "column": ...}` for `ref()`
+- `{"$type": "baseline", "stat": ..., "window": ..., "min_runs": ...}` for `baseline()`
 - `{"$type": "tuple", "items": [...]}`, `{"$type": "set", "items": [...]}`, and
   `{"$type": "dict", "items": [[key, value], ...]}` for a dictionary with keys that aren't
   strings
@@ -30385,6 +30446,161 @@ The first step has 6 failing test units, so not all of the steps passed.
 [](`~read_file`) 
 
 :   Load a whole validation object saved with `write_file()`.
+
+baseline(stat: Literal['last', 'mean', 'median', 'min', 'max'] = 'last', window: int | None = None, min_runs: int = 1) -> Baseline
+
+Use a value from earlier runs of the validation as the expected value of a step.
+
+::: {.doc-text}
+
+A step that measures something about the table (its row count, its column count, the fraction
+of Null values in a column, or the sum, average, or standard deviation of a column) usually
+compares the measure with a fixed value. With `baseline()` in place of that value, the step
+compares the measure with what it was in earlier runs instead: "the row count is within 10% of
+the last run's", or "the sum of `amount` is within 20% of the median of the last 7 runs".
+
+The earlier runs are given to the validation with `Validate(history=)`, as a directory (or a
+glob pattern, or a list of paths) of results files written by
+[`write_results()`](`pointblank.write_results`), or as a
+[`MultiValidate`](`pointblank.MultiValidate`) object. At interrogation, the baseline is
+resolved to a number from the runs of the same table (the same `tbl_name=`) that ended before
+this run started, and the step then runs as if that number had been given: `tol=` and the
+comparison apply as they always do. So `col_sum_ge(columns="amount", value=pb.baseline(),
+tol=0.05)` checks that the sum didn't fall more than 5% below that of the last run.
+
+`baseline()` can be used in these places:
+
+- `count=` of [`row_count_match()`](`pointblank.Validate.row_count_match`) and
+  [`col_count_match()`](`pointblank.Validate.col_count_match`)
+- `p=` of [`col_pct_null()`](`pointblank.Validate.col_pct_null`)
+- `value=` of the aggregate methods, like
+  [`col_sum_eq()`](`pointblank.Validate.col_sum_eq`),
+  [`col_avg_gt()`](`pointblank.Validate.col_avg_gt`), and
+  [`col_sd_le()`](`pointblank.Validate.col_sd_le`)
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[stat]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal[[&quot;last&quot;]{.st}, [&quot;mean&quot;]{.st}, [&quot;median&quot;]{.st}, [&quot;min&quot;]{.st}, [&quot;max&quot;]{.st}]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;last&quot;]{.st}]{.doc-parameter-default}</code>
+
+:   How the earlier values of the measure are summarized: `"last"` (the default) takes the
+    value of the latest run, and `"mean"`, `"median"`, `"min"`, and `"max"` take the mean,
+    median, lowest, or highest value of the runs in the window.
+
+<code>[window]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   The number of earlier runs to use: the last `window=` runs that have the measure. The
+    default, `None`, uses all of them. This has no effect with `stat="last"`.
+
+<code>[min_runs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}</code>
+
+:   The number of earlier runs needed for a baseline. With fewer runs than this (as on the
+    first run of a new validation), there's no baseline to compare with, so the step passes
+    and the report has a note saying so. The default is `1`.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Baseline]{.doc-parameter-annotation}</code>
+
+:   A marker for the expected value, which is resolved when the validation is interrogated.
+:::
+
+## Finding The Earlier Values {.doc-finding-the-earlier-values}
+
+The values of a measure are found in the earlier runs by a key made from what is measured:
+the measure (e.g., the row count, or the sum), the column, and the step's `pre=` and segment.
+The value being compared with, the tolerance, and the comparison aren't part of the key, so
+the history of a measure isn't lost when the check around it changes. A `row_count_match()`
+step with `count=1000` in earlier runs and `count=pb.baseline()` now shares the history of the
+row count, and `col_sum_eq()` and `col_sum_ge()` steps on the same column share the history
+of the sum.
+
+Runs that don't have the measure aren't counted: those without a step for it, those whose step
+couldn't be evaluated, and those written by versions of Pointblank before measures were kept
+in results files. A step that uses a baseline raises an error at interrogation if the
+validation has no `tbl_name=` or no `history=`, since the earlier runs couldn't be found
+without them.
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Let's say that an `orders` table is validated every day. Here are three days of runs, each
+checking the table's row count against a fixed value:
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+
+def orders_on(n_rows):
+    return pl.DataFrame({"amount": [20.0] * n_rows})
+
+
+runs = [
+    pb.Validate(data=orders_on(n), tbl_name="orders").row_count_match(count=100).interrogate()
+    for n in [98, 104, 101]
+]
+
+history = pb.MultiValidate(*runs)
+```
+
+Today's table has 82 rows. Rather than a fixed count, the step can compare the row count with
+that of the last run, allowing 10% either way:
+
+```{python}
+validation = (
+    pb.Validate(data=orders_on(82), tbl_name="orders", history=history)
+    .row_count_match(count=pb.baseline(), tol=0.1)
+    .interrogate()
+)
+
+validation
+```
+
+The last run had 101 rows, which is the expected value shown in the report, and 82 rows is
+more than 10% fewer, so the step fails. The note below the table says where the baseline came
+from.
+
+A baseline can also summarize several runs. Here, the sum of `amount` is compared with the
+median of the last three runs, which is steadier than the value of any one of them:
+
+```{python}
+validation = (
+    pb.Validate(data=orders_on(82), tbl_name="orders", history=history)
+    .col_sum_eq(columns="amount", value=pb.baseline(stat="median", window=3), tol=0.2)
+    .interrogate()
+)
+
+validation
+```
+
+None of the earlier runs had a step for the sum of `amount`, so there's no baseline yet. The
+step passes, with a note saying so, and the sum it measured becomes part of the history once
+this run's results are kept (with `write_results()`, in a directory that's given to
+`history=` next time).
+
+## See Also {.doc-see-also}
+
+[](`~Validate`) 
+
+:   The `history=` argument, which gives the earlier runs.
+
+[](`~write_results`) 
+
+:   Keep the results of a run for later runs to compare with.
+
+[](`~ref`) 
+
+:   Compare with a column of reference data instead.
 
 MultiValidate(*validations: Validate | PipelineResult, order: Literal['time', 'given'] = 'time')
 
@@ -60842,6 +61058,11 @@ files are safe to read from any source, and they're the better choice for keepin
 validation.
 :::
 
+A directory of results files is also the history of a validation, which a later run can compare
+its measures with: with `Validate(history=)` and [`baseline()`](`pointblank.baseline`), a row count
+or a column's sum can be checked against its value in earlier runs rather than a fixed value (see
+[Comparing with Earlier Runs](09-comparing-with-earlier-runs.qmd)).
+
 ## Wrapping Up
 
 A `MultiValidate` object turns many separate validations into one view: the long report for
@@ -60849,6 +61070,251 @@ everything that happened, the wide report for how each step changed, and the sum
 which runs and tables need attention. The roll-up methods give a verdict for a pipeline, and
 `get_dataframe()` gives the results for anything else. With results files, the jobs that validate
 the data and the step that reports on them can be as far apart as needed.
+
+
+### Comparing with Earlier Runs
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Some checks are hard to write with a fixed value. A table of orders grows a little every day, so
+`row_count_match(count=1000)` is wrong by next week, and a check on the sum of the order amounts
+can't know in advance what a normal day looks like. What these checks are really asking is "is
+this run like the ones before it?", and the answer depends on the earlier runs, not on a number
+written into the validation.
+
+For that, Pointblank can take the expected value of a step from the history of the validation.
+The earlier runs are given with `Validate(history=)`, and [`baseline()`](`pointblank.baseline`)
+takes the place of the fixed value. When the validation is interrogated, the baseline is resolved
+to a number from the earlier runs, and the step is checked as if that number had been given.
+
+## Comparing with the Last Run
+
+Let's say that an `orders` table is validated every day. Here are three days of runs, each with a
+check on the row count:
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+
+def orders_on(n_rows, amount=20.0):
+    return pl.DataFrame({"amount": [amount] * n_rows})
+
+
+runs = [
+    pb.Validate(data=orders_on(n_rows), tbl_name="orders", label=day)
+    .row_count_match(count=100, tol=0.1)
+    .interrogate()
+    for day, n_rows in [("Monday", 98), ("Tuesday", 104), ("Wednesday", 101)]
+]
+
+history = pb.MultiValidate(*runs)
+```
+
+```{python}
+#| echo: false
+#| output: false
+# The runs above all ended a moment ago; give them the times of the nightly runs of a week
+import datetime
+
+for k, run in enumerate(runs):
+    run.time_end = datetime.datetime(2026, 11, 23 + k, 2, 0, tzinfo=datetime.timezone.utc)
+```
+
+On Thursday, the table has 82 rows. Instead of a fixed count, the row count is compared with that
+of the last run, with 10% allowed either way:
+
+```{python}
+validation = (
+    pb.Validate(data=orders_on(82), tbl_name="orders", label="Thursday", history=history)
+    .row_count_match(count=pb.baseline(), tol=0.1)
+    .interrogate()
+)
+
+validation
+```
+
+The VALUES column shows `101 (baseline)`, the row count of Wednesday's run, and 82 rows is more
+than 10% fewer than that, so the step fails. The note below the table says where the baseline
+came from. The `tol=` argument works as it always does, so a check that the row count didn't drop
+by more than 10% (but can grow freely) is `tol=(0.1, 0)`.
+
+The earlier runs are the runs of the same table (the same `tbl_name=`) that ended before this run
+started. A validation that uses `baseline()` needs a `tbl_name=` and a `history=`, and
+interrogating one without them raises an error.
+
+## Summarizing Several Runs
+
+The value of a single run can be unusual itself. With `stat=`, the baseline summarizes the earlier
+runs instead: `"mean"`, `"median"`, `"min"`, or `"max"` (the default is `"last"`). With `window=`,
+only the last few runs that have the measure are used:
+
+```{python}
+validation = (
+    pb.Validate(data=orders_on(82), tbl_name="orders", label="Thursday", history=history)
+    .row_count_match(count=pb.baseline(stat="median", window=3), tol=0.2)
+    .row_count_match(count=pb.baseline(stat="min"), tol=(0.1, 0))
+    .interrogate()
+)
+
+validation
+```
+
+The median of the last three row counts is 101, and 82 rows is within 20% of that, so the first
+step passes. The second step compares with the lowest count of all the runs (98), allowing it to
+fall by at most 10%, and it fails.
+
+`baseline()` can be the expected value in these places:
+
+- `count=` of [`row_count_match()`](`pointblank.Validate.row_count_match`) and
+  [`col_count_match()`](`pointblank.Validate.col_count_match`)
+- `p=` of [`col_pct_null()`](`pointblank.Validate.col_pct_null`)
+- `value=` of the aggregate methods, like [`col_sum_eq()`](`pointblank.Validate.col_sum_eq`),
+  [`col_avg_ge()`](`pointblank.Validate.col_avg_ge`), and
+  [`col_sd_le()`](`pointblank.Validate.col_sd_le`)
+
+Row-wise comparisons, like [`col_vals_gt()`](`pointblank.Validate.col_vals_gt`), compare each
+value of a column, so there's no single measure to take from the earlier runs, and they raise an
+error when given a baseline.
+
+## When There's No Baseline Yet
+
+The first run of a new validation has no earlier runs to compare with, and neither does a step
+that was just added to a validation. Such a step passes, and a note says that there was no
+baseline yet. Here, none of the earlier runs had a step for the sum of `amount`:
+
+```{python}
+validation = (
+    pb.Validate(data=orders_on(82), tbl_name="orders", label="Thursday", history=history)
+    .col_sum_eq(columns="amount", value=pb.baseline(), tol=0.2)
+    .interrogate()
+)
+
+validation
+```
+
+The step still measures the sum, so the next run has a value to compare with (as long as this
+run's results are kept, which is covered below). With `min_runs=`, a baseline needs a number of
+earlier runs: `pb.baseline(stat="mean", min_runs=5)` passes with a note until five earlier runs
+have the measure, so that a mean of only one or two values isn't used.
+
+## The Step Report
+
+The step report of a step with a baseline shows the values of the earlier runs that the baseline
+was found from:
+
+```{python}
+validation = (
+    pb.Validate(data=orders_on(82), tbl_name="orders", label="Thursday", history=history)
+    .row_count_match(count=pb.baseline(stat="mean"), tol=0.1)
+    .interrogate()
+)
+
+validation.get_step_report(i=1)
+```
+
+The table compares the row count of the run with the baseline and its tolerance, and the note
+below it lists the earlier runs (up to the last ten) with their values.
+
+## Keeping the History in Results Files
+
+A `MultiValidate` object is handy for trying things out, but a validation that runs every day
+usually runs in a separate job each time. Each job keeps its results with
+[`write_results()`](`pointblank.write_results`), and the next job gives the directory of those
+results files to `history=`:
+
+```{python}
+import tempfile
+from pathlib import Path
+
+results_dir = Path(tempfile.mkdtemp()) / "results"
+
+for run in runs:
+    pb.write_results(run, filename=f"{run.label}_orders", path=results_dir)
+```
+
+Thursday's job reads the history from the directory, and then adds its own results to it for the
+runs that come after:
+
+```{python}
+validation = (
+    pb.Validate(data=orders_on(82), tbl_name="orders", label="Thursday", history=results_dir)
+    .row_count_match(count=pb.baseline(stat="median", window=7), tol=0.1)
+    .interrogate()
+)
+
+pb.write_results(validation, filename="Thursday_orders", path=results_dir)
+
+validation
+```
+
+The median of the three earlier row counts (101) is the baseline, as it was with the
+`MultiValidate` object. A job like this works from its very first run, too: when the `results`
+directory doesn't exist yet, that counts as an empty history, so the step passes with a note, and
+`write_results()` then creates the directory with the first results file.
+
+`history=` also takes a glob pattern (like `"results/*_orders.json"`) or a list of paths. It only
+reads results files, never the `.pkl` files of [`write_file()`](`pointblank.write_file`), since
+reading a pickle can run code that's in it. The history is only read from, never written to, so
+keeping each run's results is up to the job (with `write_results()`, or with the
+`--write-results` option of `pb run`).
+
+The results file of a run with a baseline keeps the baseline as well: its value, how it was
+found, and the earlier values it was found from. A report made later from the file (with
+[`read_results()`](`pointblank.read_results`) or
+[`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`)) shows the same `(baseline)` value
+and note as the original run.
+
+## How the Earlier Values Are Found
+
+The values of a measure are matched across runs by what is measured: the measure (the row count,
+the sum, and so on), the column, and the step's `pre=` and segment. The value it's compared with,
+the tolerance, and the comparison aren't part of the match. So a validation that had
+`row_count_match(count=100)` until last week and has `row_count_match(count=pb.baseline())` now
+already has a history, and `col_sum_eq()` and `col_sum_ge()` steps on the same column share the
+history of the sum.
+
+Runs that don't have the measure are skipped: those without a step for it, those whose step
+couldn't be evaluated, and those whose results files were written by versions of Pointblank
+before measures were kept. The `window=` counts only the runs that have the measure.
+
+## In YAML
+
+In a YAML configuration, `history:` gives the directory (or glob, or list of paths) of the earlier
+runs, and `pb.baseline()` can be written as the value. Both work without `allow_python`:
+
+```yaml
+tbl: orders.csv
+tbl_name: orders
+history: results/
+steps:
+  - row_count_match:
+      count: pb.baseline(stat="median", window=7)
+      tol: 0.1
+  - col_sum_ge:
+      columns: amount
+      value: pb.baseline()
+      tol: 0.2
+```
+
+Run it on a schedule with `pb run orders.yaml --write-results results/`, and every run compares
+with the ones before it and leaves its own results for the next. The
+[`to_code()`](`pointblank.Validate.to_code`) and [`to_yaml()`](`pointblank.Validate.to_yaml`)
+methods keep both the `history=` and the baselines (a `MultiValidate` given as `history=` can't be
+written out, so it's left as a placeholder in code and left out of YAML).
+
+## Wrapping Up
+
+With `history=` and `baseline()`, a validation compares what it measures with what it measured
+before, rather than with fixed values that need updating as the data changes. Start with
+`pb.baseline()` and a tolerance for the last run, or use `stat=` and `window=` for a steadier
+baseline. Keep each run's results in a directory that's given to `history=`, and the history
+builds up on its own, starting from a first run that passes with a note.
 
 
 ### Previewing Data
@@ -64284,6 +64750,7 @@ version: "1.0.0"                       # OPTIONAL: Validation version (governanc
 reference:                             # OPTIONAL: Reference table for comparison validations
   python: |
     pb.load_dataset("ref_table")
+history: "results/"                    # OPTIONAL: Earlier runs for `pb.baseline()` values
 thresholds:                            # OPTIONAL: Global failure thresholds
   warning: 0.1
   error: 0.2
@@ -68915,6 +69382,10 @@ pb run orders.yaml --write-results results/
 
 Each file is named by the time its interrogation ended (in UTC) and the table name, so that the
 files of a directory sort by time and the file of an earlier run is never overwritten.
+
+The same directory can be the history that later runs compare with. A YAML config with
+`history: results/` and `count: pb.baseline()` in a step checks the row count against that of the
+last run (see [Comparing with Earlier Runs](../03-post-interrogation/09-comparing-with-earlier-runs.qmd)).
 
 For the examples on this page, three tables (`orders`, `customers`, and `payments`) were validated
 every night for a week, and each run wrote its file to the `results/` directory:

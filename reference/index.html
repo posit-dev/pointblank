@@ -1097,6 +1097,12 @@ ul.task-list li input[type="checkbox"] {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/baseline.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">baseline</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/MultiValidate.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MultiValidate</span></a>
   </div>
@@ -2753,7 +2759,7 @@ ul.task-list li input[type="checkbox"] {
 <section id="multiple-validations" class="level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="multiple-validations">Multiple Validations</h2>
 <div class="doc-description">
-<p>Write the results of each run to a JSON file with <a href="../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a> (and read one back with <a href="../reference/read_results.html#pointblank.read_results" class="gdls-link gdls-code">read_results()</a>), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a <a href="../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object, and get one report, one DataFrame of results, and one verdict for all of them.</p>
+<p>Write the results of each run to a JSON file with <a href="../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a> (and read one back with <a href="../reference/read_results.html#pointblank.read_results" class="gdls-link gdls-code">read_results()</a>), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a <a href="../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using <a href="../reference/baseline.html#pointblank.baseline" class="gdls-link gdls-code">baseline()</a> as an expected value.</p>
 </div>
 <dl>
 <dt><a href="../reference/write_results.html#pointblank.write_results" class="doc-function doc-label doc-label-function">write_results()</a></dt>
@@ -2763,6 +2769,10 @@ ul.task-list li input[type="checkbox"] {
 <dt><a href="../reference/read_results.html#pointblank.read_results" class="doc-function doc-label doc-label-function">read_results()</a></dt>
 <dd>
 <p>Read the results of a validation from a file written by <a href="../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a>.</p>
+</dd>
+<dt><a href="../reference/baseline.html#pointblank.baseline" class="doc-function doc-label doc-label-function">baseline()</a></dt>
+<dd>
+<p>Use a value from earlier runs of the validation as the expected value of a step.</p>
 </dd>
 <dt><a href="../reference/MultiValidate.html#pointblank.MultiValidate" class="doc-class doc-label doc-label-class">MultiValidate</a></dt>
 <dd>

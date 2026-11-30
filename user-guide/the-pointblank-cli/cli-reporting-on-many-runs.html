@@ -419,6 +419,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Multiple Validations</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../user-guide/post-interrogation/comparing-with-earlier-runs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Comparing with Earlier Runs</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -725,6 +731,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run orders.yaml <span class="at">--write-results</span> results/</span></code></pre></div>
 <pre><code>✓ Results saved to: results/20261129T020014Z_orders.json</code></pre>
 <p>Each file is named by the time its interrogation ended (in UTC) and the table name, so that the files of a directory sort by time and the file of an earlier run is never overwritten.</p>
+<p>The same directory can be the history that later runs compare with. A YAML config with <code>history: results/</code> and <code>count: pb.baseline()</code> in a step checks the row count against that of the last run (see <a href="../../user-guide/post-interrogation/comparing-with-earlier-runs.html">Comparing with Earlier Runs</a>).</p>
 <p>For the examples on this page, three tables (<code>orders</code>, <code>customers</code>, and <code>payments</code>) were validated every night for a week, and each run wrote its file to the <code>results/</code> directory:</p>
 <pre><code>results/
 ├── 2026-11-23_customers.json

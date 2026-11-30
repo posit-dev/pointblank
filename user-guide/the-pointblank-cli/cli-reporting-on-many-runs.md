@@ -33,6 +33,8 @@ pb run orders.yaml --write-results results/
 
 Each file is named by the time its interrogation ended (in UTC) and the table name, so that the files of a directory sort by time and the file of an earlier run is never overwritten.
 
+The same directory can be the history that later runs compare with. A YAML config with `history: results/` and `count: pb.baseline()` in a step checks the row count against that of the last run (see [Comparing with Earlier Runs](../post-interrogation/comparing-with-earlier-runs.md)).
+
 For the examples on this page, three tables (`orders`, `customers`, and `payments`) were validated every night for a week, and each run wrote its file to the `results/` directory:
 
     results/

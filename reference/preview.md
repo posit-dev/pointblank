@@ -4,7 +4,7 @@ Display a table preview that shows some rows from the top, some from the bottom.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L2533-L2796)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L2547-L2810)
 
 ``` python
 preview(
