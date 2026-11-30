@@ -308,3 +308,139 @@ needs can be added:
 ```
 
 The validation has the standard's steps, thresholds, and metadata, followed by the added step.
+
+## Keeping Standards in YAML
+
+A standard that many teams depend on is best kept under version control, where changes to it are
+reviewed. [`to_yaml()`](`pointblank.Standard.to_yaml`) writes a standard to a YAML file (and gives
+back the YAML text):
+
+```{python}
+standards_dir = Path(tempfile.mkdtemp())
+
+print(email_standard.to_yaml(standards_dir / "email-fields.yaml"))
+```
+
+The column selectors are written as `python:` blocks, and so is the `applies_to=` table selector.
+[`from_yaml()`](`pointblank.Standard.from_yaml`) reads the file back into the same standard:
+
+```{python}
+pb.Standard.from_yaml(standards_dir / "email-fields.yaml") == email_standard
+```
+
+The selector functions (and `pb.col()` and `pb.ref()`) are read without running any code, so a
+standard from someone else can be read safely. Any other Python code in a `python:` block is only
+run with `allow_python=True`, which is for standards you trust. A standard can also be written by
+hand. A step without arguments can be given by its method's name alone, and `thresholds:` takes the
+same shorthands as [`Validate(thresholds=)`](`pointblank.Validate`):
+
+```yaml
+standard:
+  name: dimension-tables
+  version: 2.0.0
+  owner: data-platform
+  applies_to:
+    python: pb.in_schema('marts') & pb.tbl_starts_with('dim_')
+  steps:
+    - rows_distinct
+    - col_vals_not_null:
+        columns:
+          python: pb.everything()
+  thresholds: 1
+```
+
+[`to_dict()`](`pointblank.Standard.to_dict`) and [`from_dict()`](`pointblank.Standard.from_dict`)
+do the same with a dictionary, for standards kept in some other format (such as JSON).
+
+## A Registry of Standards
+
+An organization usually has more than one standard. A
+[`StandardsRegistry`](`pointblank.StandardsRegistry`) reads every standard in a directory (its
+`.yaml` and `.yml` files, and those of its subdirectories, so standards can be grouped by team or
+domain). Let's add a standard for ID columns to the directory:
+
+```{python}
+pb.Standard(
+    name="id-columns",
+    version="1.2.0",
+    owner="data-platform",
+    steps=[
+        pb.Step("col_vals_not_null", columns=pb.ends_with("_id")),
+        pb.Step("rows_distinct", columns_subset=pb.ends_with("_id")),
+    ],
+).to_yaml(standards_dir / "id-columns.yaml")
+
+registry = pb.StandardsRegistry(standards_dir)
+
+registry
+```
+
+The names of the standards must be unique within a registry, and a file that can't be read as a
+standard is an error that names the file, so a registry is a check of its files as well.
+[`apply_all()`](`pointblank.StandardsRegistry.apply_all`) applies each standard to the tables of a
+source, and gives back the result of each one by name:
+
+```{python}
+results = registry.apply_all(landing)
+
+{name: result.failing_tables() for name, result in results.items()}
+```
+
+Each result has its own report, with a header that tells whether the standard passed: the numbers
+of tables that passed, failed, weren't applicable, and couldn't be read, their health score, and a
+strip with a block for each table (which links to that table's section):
+
+```{python}
+results["id-columns"]
+```
+
+[`find_tables()`](`pointblank.StandardsRegistry.find_tables`) shows the tables that each standard
+would validate, and a standard is available by name, as with `registry["id-columns"]`.
+
+## Applying Standards from the Command Line
+
+A scheduled job doesn't need a Python script to apply standards. The `pb standard apply` command
+applies a standard (a YAML file) or every standard of a directory to a source, and prints a summary
+of each result:
+
+```bash
+pb standard apply standards/ --source landing/ --fail-on error
+```
+
+```
+ FAIL   Standard: email-fields v1.0.0
+Tables: 3   ● Pass: 1   ● Fail: 1   ○ Not applicable: 1
+
+     TABLE       STEPS   PASS   FAIL   HEALTH SCORE        LEVEL
+ ─────────────────────────────────────────────────────────────────
+  ●   orders          4      2      2   ━━━━━━━━── 81.25%   ERROR
+  ●   customers       2      2      0   ━━━━━━━━━━ 100%
+  ○   products        —      —      —   —                   N/A
+
+ PASS   Standard: id-columns v1.2.0
+Tables: 3   ● Pass: 2   ● Fail: 0   ○ Not applicable: 1
+
+     TABLE       STEPS   PASS   FAIL   HEALTH SCORE      LEVEL
+ ───────────────────────────────────────────────────────────────
+  ●   customers       2      2      0   ━━━━━━━━━━ 100%
+  ●   orders          2      2      0   ━━━━━━━━━━ 100%
+  ○   products        —      —      —   —                 N/A
+
+Exiting with error due to error or critical validation failures (Standard: email-fields v1.0.0)
+```
+
+The `--source` is a database connection string (without a `::table` part, as in
+`duckdb:///warehouse.ddb`), a directory, a glob pattern, or a file (give `--source` more than once
+for several files). With `--fail-on`, the exit code is 1 when a table reached that threshold level,
+or when a table couldn't be read. These options save the results:
+
+- `--output-html` saves the HTML report (with a directory of standards, it's a directory, with a
+  report for each standard)
+- `--write-results` writes a results file for each table's validation (with a directory of
+  standards, in a subdirectory for each one), so that
+  [`pb report`](../the-pointblank-cli/cli-reporting-on-many-runs.qmd) can follow the tables
+  over time
+
+Two more commands help with keeping a registry: `pb standard list standards/` lists the standards of
+a directory, with their versions, owners, and files, and `pb standard tables standards/ --source
+landing/` lists the tables that each standard would validate, without reading any of them.
