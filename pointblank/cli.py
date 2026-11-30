@@ -5490,22 +5490,63 @@ def _rich_print_report_summary(
     console.print(table)
 
 
-def _rich_print_report_wide(multi: Any, title: str | None, lang: str, max_runs: int | None) -> None:
-    """Print the wide report: a row for each step and a column for each of the latest runs."""
+def _rich_print_report_wide(
+    multi: Any,
+    title: str | None,
+    lang: str,
+    max_runs: int | None,
+    values: str = "fraction",
+    locale: str = "en",
+) -> None:
+    """Print the wide report: a row for each step and a column for each of the latest runs (with
+    `values="measure"`, a row for each step that measures a value, with its measures)."""
     from rich.box import SIMPLE_HEAD
 
+    from pointblank._report_text import _locale_marks
+    from pointblank._step_keys import _measure_name
     from pointblank.validate import _get_report_text
-    from pointblank.multivalidate import _row_results, _run_time, _wide_rows
+    from pointblank.multivalidate import (
+        _is_measure_row,
+        _measure_text,
+        _row_measures,
+        _row_results,
+        _run_time,
+        _wide_rows,
+    )
 
     runs = list(multi)
     first_allowed = 0 if max_runs is None else max(0, len(runs) - max_runs)
+    by_measure = values == "measure"
+    marks = _locale_marks(locale)
 
     def text(key: str) -> str:
         return _get_report_text(key, lang)
 
+    def row_results(row: Any) -> list[Any]:
+        if by_measure:
+            return [None if m is None else (m.status, m.value) for m in _row_measures(row, runs)]
+        return _row_results(row, runs)
+
+    def spark_points(results: list[Any]) -> list[Any]:
+        # The trend covers the runs allowed by `max_runs`, even those without a column; the
+        # measures are scaled from the lowest to the highest of them
+        points = [
+            result for k, result in enumerate(results) if result is not None and k >= first_allowed
+        ]
+        if not by_measure:
+            return points
+        numbers = [value for _, value in points if value is not None]
+        lo, hi = (min(numbers), max(numbers)) if numbers else (0, 0)
+        return [
+            (status, None if value is None else (value - lo) / (hi - lo) if hi > lo else 0.5)
+            for status, value in points
+        ]
+
     def make_table(first_shown: int) -> Table:
         shown = range(first_shown, len(runs))
         rows = [row for row in _wide_rows(runs) if any(k in row.steps for k in shown)]
+        if by_measure:
+            rows = [row for row in rows if _is_measure_row(row, runs)]
         tbl_names = list(dict.fromkeys(row.tbl_name for row in rows))
         grouped = len(tbl_names) > 1
         if grouped:
@@ -5529,7 +5570,8 @@ def _rich_print_report_wide(multi: Any, title: str | None, lang: str, max_runs: 
         for row in rows:
             latest = max(row.steps)
             step = runs[latest].validation_info[row.steps[latest]]
-            results = _row_results(row, runs)
+            results = row_results(row)
+            measure_name = _measure_name(step.assertion_type)
 
             cells = []
             if grouped:
@@ -5548,15 +5590,14 @@ def _rich_print_report_wide(multi: Any, title: str | None, lang: str, max_runs: 
                     status, value = result
                     style = _REPORT_STATUS_STYLES[status]
                     weight = "" if status == "passed" else "bold "
-                    cells.append(f"[{weight}{style}]{value:.2f}[/{weight}{style}]")
+                    value_text = (
+                        _measure_text(value, measure_name, marks, short=True)
+                        if by_measure
+                        else f"{value:.2f}"
+                    )
+                    cells.append(f"[{weight}{style}]{value_text}[/{weight}{style}]")
 
-            # The trend covers the runs allowed by `max_runs`, even those without a column
-            points = [
-                result
-                for k, result in enumerate(results)
-                if result is not None and k >= first_allowed
-            ]
-            cells.append(_report_spark_text(points))
+            cells.append(_report_spark_text(spark_points(results)))
             table.add_row(*cells)
         return table
 
@@ -5569,6 +5610,9 @@ def _rich_print_report_wide(multi: Any, title: str | None, lang: str, max_runs: 
     console.print()
     if heading:
         console.print(f"[bold]{escape(heading)}[/bold]")
+    if by_measure and not table.row_count:
+        console.print(f"[bright_black]{escape(text('no_measure_steps_text'))}[/]", highlight=False)
+        return
     console.print(table)
     if first_shown:
         left_out = (
@@ -5697,6 +5741,17 @@ def _report_failure(runs: list[Any], fail_on: str) -> str | None:
     show_default=True,
     help="The number of most recent runs in the wide report (and in the trends in the terminal)",
 )
+@click.option(
+    "--values",
+    type=click.Choice(["fraction", "measure"], case_sensitive=False),
+    default="fraction",
+    show_default=True,
+    help=(
+        "What the wide report shows for each step: the fraction of test units that passed, or "
+        "the value that the step measured (for the steps that measure one, like row_count_match); "
+        "'measure' gives the wide report if --mode isn't given"
+    ),
+)
 def report(
     files: tuple[str, ...],
     mode: str,
@@ -5706,6 +5761,7 @@ def report(
     title: str | None,
     lang: str | None,
     max_runs: int,
+    values: str,
 ) -> None:
     """
     Report on many validation runs from their results files.
@@ -5719,6 +5775,9 @@ def report(
     first; with --by tbl_name, it has a row for each table, with the values of its latest
     run and a trend of the health scores of its runs. The wide report has a row for each
     step and a column for each run. The long report adds the failing steps of each run.
+    With --values measure, the wide report has a row for each step that measures a value
+    (like the row count of row_count_match) and shows the measure of each run instead of
+    the fraction of test units that passed.
 
     Pickles written by pb.write_file() (.pkl files) aren't read, since reading a pickle
     can run code that's in it. To report on pickles you trust, use
@@ -5734,6 +5793,7 @@ def report(
     pb report results/                       # Summary of every run in results/
     pb report results/ --by tbl_name         # One row for each table
     pb report "results/*.json" --mode wide   # Steps by runs
+    pb report results/ --values measure      # The measures of the steps by runs
     pb report results/ -o report.html        # Save the HTML report
     pb report results/ --by tbl_name --fail-on error
     """
@@ -5747,6 +5807,14 @@ def report(
 
         mode = mode.lower()
         by_arg = "tbl_name" if by.lower() == "tbl_name" else None
+        values = values.lower()
+        if values == "measure":
+            # The measures are only in the wide report, so it's the one given without --mode
+            mode_source = click.get_current_context().get_parameter_source("mode")
+            if mode_source == click.core.ParameterSource.DEFAULT:
+                mode = "wide"
+            elif mode != "wide":
+                raise ValueError("--values measure is only for the wide report (--mode wide).")
 
         paths = _report_paths(files)
         multi = pb.MultiValidate(*[pb.read_results(path) for path in paths])
@@ -5758,6 +5826,7 @@ def report(
             else runs[0]._normalized_lang()
         )
         report_title = title if title is not None else ":default:"
+        report_locale = lang if lang is not None else runs[0]._normalized_locale()
 
         if output_html:
             gt_or_report = multi.get_tabular_report(
@@ -5766,6 +5835,7 @@ def report(
                 lang=lang,
                 max_runs=max_runs,
                 by=cast(Any, by_arg),
+                values=cast(Any, values),
             )
             if mode == "long":
                 gt_or_report.write_html(output_html)
@@ -5780,7 +5850,14 @@ def report(
                 highlight=False,
             )
         elif mode == "wide":
-            _rich_print_report_wide(multi, title=report_title, lang=report_lang, max_runs=max_runs)
+            _rich_print_report_wide(
+                multi,
+                title=report_title,
+                lang=report_lang,
+                max_runs=max_runs,
+                values=values,
+                locale=report_locale,
+            )
         else:
             _rich_print_report_summary(
                 multi,
