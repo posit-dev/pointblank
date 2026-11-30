@@ -578,9 +578,19 @@ class YAMLValidator:
                 raise YAMLValidationError("'thresholds' must be a dictionary")
 
             for key, value in thresholds.items():
+                if key == "trend":
+                    # The arguments of `pb.trend()` (checked when the `Thresholds` is made)
+                    if not isinstance(value, dict):
+                        raise YAMLValidationError(
+                            "'trend' in 'thresholds' must be a dictionary of the arguments of "
+                            "`pb.trend()` (e.g., `trend: {warning: 0.02}`)"
+                        )
+                    continue
+
                 if key not in ["warning", "error", "critical"]:
                     raise YAMLValidationError(
-                        f"Invalid threshold key: {key}. Must be 'warning', 'error', or 'critical'"
+                        f"Invalid threshold key: {key}. Must be 'warning', 'error', 'critical', "
+                        "or 'trend'"
                     )
 
                 if not isinstance(value, (int, float)):
@@ -2318,6 +2328,24 @@ def _data_source_code(spec: str, df_library: str) -> tuple[str, str | None]:
     return quoted, None
 
 
+def _thresholds_code(thresholds: dict) -> str:
+    """
+    Get the code of a `pb.Thresholds()` for the `thresholds:` dictionary of a YAML configuration,
+    with its `trend:` (if any) as a `pb.trend()`.
+    """
+    params = []
+    for key, value in thresholds.items():
+        if key == "trend" and isinstance(value, dict):
+            trend_args = ", ".join(
+                f"{name}={_literal_code(item) if isinstance(item, str) else item}"
+                for name, item in value.items()
+            )
+            params.append(f"trend=pb.trend({trend_args})")
+        else:
+            params.append(f"{key}={value}")
+    return "pb.Thresholds(" + ", ".join(params) + ")"
+
+
 def yaml_to_python(yaml: Union[str, Path]) -> str:
     """Convert YAML validation configuration to equivalent Python code.
 
@@ -2568,12 +2596,7 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
 
     # Add `thresholds=` if present: format as `pb.Thresholds()` for an idiomatic style
     if "thresholds" in config:
-        thresholds_dict = config["thresholds"]
-        threshold_params = []
-        for key, value in thresholds_dict.items():
-            threshold_params.append(f"{key}={value}")
-        thresholds_str = "pb.Thresholds(" + ", ".join(threshold_params) + ")"
-        validate_args.append(f"thresholds={thresholds_str}")
+        validate_args.append(f"thresholds={_thresholds_code(config['thresholds'])}")
 
     # Add `actions=` if present: format as `pb.Actions()` for an idiomatic style
     if "actions" in config:
@@ -2815,11 +2838,7 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
             elif key == "thresholds":
                 # Handle thresholds parameter: format as `pb.Thresholds()`
                 if isinstance(value, dict):
-                    threshold_params = []
-                    for threshold_key, threshold_value in value.items():
-                        threshold_params.append(f"{threshold_key}={threshold_value}")
-                    thresholds_str = "pb.Thresholds(" + ", ".join(threshold_params) + ")"
-                    param_parts.append(f"thresholds={thresholds_str}")
+                    param_parts.append(f"thresholds={_thresholds_code(value)}")
                 else:
                     param_parts.append(f"thresholds={value}")
             elif isinstance(value, str):
