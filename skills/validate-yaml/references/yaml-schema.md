@@ -19,6 +19,7 @@ plan. Unknown top-level keys raise a `YAMLValidationError`.
 | `df_library`     | `str`               | no       | `"polars"` | `polars`, `pandas`, or `duckdb`    |
 | `brief`          | `bool \| str`       | no       | `null`     | Global brief setting               |
 | `reference`      | `str \| python:`    | no       | `null`     | Reference table (same forms as `tbl`) |
+| `history`        | `str \| list[str]`  | no       | `null`     | Earlier runs for `pb.baseline()`: a directory, glob, or paths of results files |
 | `thresholds`     | `dict`              | no       | `null`     | Global thresholds                  |
 | `actions`        | `dict`              | no       | `null`     | Global actions                     |
 | `final_actions`  | `list`              | no       | `null`     | Post-validation actions            |
@@ -45,6 +46,7 @@ forms:
 |------------------|-------------------------------------------------------------------|
 | `columns`        | A name or a list of names                                         |
 | `value`, `left`, `right` | A literal, an ISO date string, or `pb.col("other")` / `pb.ref("col")` |
+| `count`, `p`, `value` | `pb.baseline(...)`, in `row_count_match`, `col_count_match`, `col_pct_null`, and the aggregate methods |
 | `set`            | A list                                                            |
 | `inclusive`      | A two-item list, e.g. `[true, false]`                             |
 | `tol`            | A number, or a two-item `[lower, upper]` list                     |
@@ -80,7 +82,7 @@ steps:
 ```
 
 These are evaluated without `allow_python`: `pb.load_dataset()`,
-`pb.col()`, `pb.ref()`, `pb.seg_group()`, `pb.has_columns()`,
+`pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.seg_group()`, `pb.has_columns()`,
 `pb.has_rows()`, the column selectors, `Decimal(...)`,
 `datetime.date/time/datetime/timedelta(...)`, and `ZoneInfo(...)`.
 

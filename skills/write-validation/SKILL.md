@@ -337,6 +337,15 @@ table or extracts). `pb.read_results()` gives back a validation with all
 the reports and verdicts (but `interrogate()` and the methods that need
 the data raise an error).
 
+To compare a measure with earlier runs rather than a fixed value, give
+the results files as `Validate(tbl_name="orders", history="results/")`
+and use `pb.baseline()` as `count=` (`row_count_match`,
+`col_count_match`), `p=` (`col_pct_null`), or `value=` (the aggregate
+methods), e.g. `row_count_match(count=pb.baseline(), tol=0.1)` or
+`col_avg_le(columns="amount", value=pb.baseline(stat="median",
+window=7), tol=0.2)`. With no earlier runs yet, the step passes with a
+note.
+
 To report on many runs at once, collect them with
 `pb.MultiValidate.from_files("results/*.json")` (`.pkl` files of
 `write_file()` work too, or pass interrogated validations to
