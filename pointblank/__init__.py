@@ -103,6 +103,7 @@ from pointblank.splits import SplitCheck, check_splits
 from pointblank.standard import (
     Standard,
     StandardResult,
+    StandardsRegistry,
     in_schema,
     tbl_contains,
     tbl_ends_with,
@@ -154,6 +155,7 @@ __all__ = [
     "ContractViolationError",
     "Standard",
     "StandardResult",
+    "StandardsRegistry",
     "tbl_starts_with",
     "tbl_ends_with",
     "tbl_contains",
