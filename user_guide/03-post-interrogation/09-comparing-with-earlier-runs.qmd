@@ -48,6 +48,16 @@ runs = [
 history = pb.MultiValidate(*runs)
 ```
 
+```{python}
+#| echo: false
+#| output: false
+# The runs above all ended a moment ago; give them the times of the nightly runs of a week
+import datetime
+
+for k, run in enumerate(runs):
+    run.time_end = datetime.datetime(2026, 11, 23 + k, 2, 0, tzinfo=datetime.timezone.utc)
+```
+
 On Thursday, the table has 82 rows. Instead of a fixed count, the row count is compared with that
 of the last run, with 10% allowed either way:
 
@@ -156,23 +166,29 @@ from pathlib import Path
 
 results_dir = Path(tempfile.mkdtemp()) / "results"
 
-days = [("Monday", 98), ("Tuesday", 104), ("Wednesday", 101), ("Thursday", 82)]
+for run in runs:
+    pb.write_results(run, filename=f"{run.label}_orders", path=results_dir)
+```
 
-for k, (day, n_rows) in enumerate(days, start=1):
-    validation = (
-        pb.Validate(data=orders_on(n_rows), tbl_name="orders", label=day, history=results_dir)
-        .row_count_match(count=pb.baseline(stat="median", window=7), tol=0.1)
-        .interrogate()
-    )
-    pb.write_results(validation, filename=f"{k:02d}_orders", path=results_dir)
+Thursday's job reads the history from the directory, and then adds its own results to it for the
+runs that come after:
+
+```{python}
+validation = (
+    pb.Validate(data=orders_on(82), tbl_name="orders", label="Thursday", history=results_dir)
+    .row_count_match(count=pb.baseline(stat="median", window=7), tol=0.1)
+    .interrogate()
+)
+
+pb.write_results(validation, filename="Thursday_orders", path=results_dir)
 
 validation
 ```
 
-On Monday, the `results` directory doesn't exist yet. That counts as an empty history, so the
-step passes with a note, and `write_results()` then creates the directory with the first results
-file. Each later run reads the files of the runs before it, and on Thursday, the median of the
-three earlier row counts (101) is the baseline.
+The median of the three earlier row counts (101) is the baseline, as it was with the
+`MultiValidate` object. A job like this works from its very first run, too: when the `results`
+directory doesn't exist yet, that counts as an empty history, so the step passes with a note, and
+`write_results()` then creates the directory with the first results file.
 
 `history=` also takes a glob pattern (like `"results/*_orders.json"`) or a list of paths. It only
 reads results files, never the `.pkl` files of [`write_file()`](`pointblank.write_file`), since
