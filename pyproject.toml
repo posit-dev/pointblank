@@ -161,7 +161,7 @@ pb = "pointblank.cli:cli"
 
 [tool.pytest.ini_options]
 minversion = "6.0"
-addopts = "-ra --cov=pointblank"
+addopts = "-ra"
 testpaths = ["tests"]
 markers = [
     "otel: OpenTelemetry integration tests",
@@ -191,6 +191,9 @@ project-includes = ["pointblank"]
 exclude_also = ["if TYPE_CHECKING:"]
 
 [tool.coverage.run]
+source = ["pointblank"]
+# sys.monitoring tracer: much faster on Python 3.12+; coverage falls back to ctrace (with a warning) elsewhere
+core = "sysmon"
 omit = [
     "pointblank/_typing.py",
     "pointblank/data/validations/preprocessing_functions.py",

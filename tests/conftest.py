@@ -1,4 +1,22 @@
+import functools
+
+import great_tables._formats as _gt_formats
+import great_tables._locale as _gt_locale
 import pytest
+
+
+# great_tables re-parses its locale CSVs from disk on every formatter call, which dominated the
+# runtime of report-rendering tests. Callers only read the data, so memoizing is safe.
+# shortcut: patches private great_tables names; drop once great_tables caches these upstream.
+for _name in (
+    "_get_locales_data",
+    "_get_default_locales_data",
+    "_get_currencies_data",
+    "_get_flags_data",
+):
+    _cached = functools.cache(getattr(_gt_locale, _name))
+    setattr(_gt_locale, _name, _cached)
+    setattr(_gt_formats, _name, _cached)
 
 
 def pytest_collection_modifyitems(config, items):
