@@ -195,6 +195,7 @@ def _get_api_text() -> str:
         "write_results",
         "read_results",
         "baseline",
+        "anomaly",
         "MultiValidate",
         "MultiValidate.from_files",
         "MultiValidate.add",
@@ -321,7 +322,9 @@ each validation it runs, and `pb report` reports on a directory of results files
 an error with `--fail-on`. A new run can be compared with earlier ones: give `Validate(history=)` a
 directory of results files (or a `MultiValidate` object) and use `baseline()` as the expected value
 of `row_count_match()`, `col_count_match()`, `col_pct_null()`, or an aggregate method (e.g.,
-`row_count_match(count=pb.baseline(), tol=0.1)`, or `pb.baseline(stat="median", window=7)`)."""
+`row_count_match(count=pb.baseline(), tol=0.1)`, or `pb.baseline(stat="median", window=7)`), or
+use `anomaly()` to check that the measure is in the normal range of the earlier runs (e.g.,
+`row_count_match(count=pb.anomaly())`, with a MAD, IQR, or z-score range)."""
 
     inspect_desc = """The *Inspection and Assistance* group contains functions that are helpful for
 getting to grips on a new data table. Use the `DataScan` class to get a quick overview of the data,
