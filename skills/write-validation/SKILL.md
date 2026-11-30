@@ -344,7 +344,12 @@ and use `pb.baseline()` as `count=` (`row_count_match`,
 methods), e.g. `row_count_match(count=pb.baseline(), tol=0.1)` or
 `col_avg_le(columns="amount", value=pb.baseline(stat="median",
 window=7), tol=0.2)`. With no earlier runs yet, the step passes with a
-note.
+note. To flag a measure that's unusual for the earlier runs, without
+choosing a tolerance, use `pb.anomaly()` instead (e.g.,
+`row_count_match(count=pb.anomaly())` or `col_sum_eq(columns="amount",
+value=pb.anomaly(method="iqr"))`): the step checks that the measure is in
+the normal range of the last 30 runs (median ± 3 scaled MADs by default),
+and passes with a note until there are 5 earlier runs.
 
 To report on many runs at once, collect them with
 `pb.MultiValidate.from_files("results/*.json")` (`.pkl` files of

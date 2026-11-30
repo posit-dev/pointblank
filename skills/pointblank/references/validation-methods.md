@@ -117,7 +117,9 @@ they compare against the same column of the reference table; use
 `value=pb.ref("other_col")` for a differently named column. With
 `Validate(tbl_name=..., history=...)`, `value=pb.baseline()` compares with
 the value in earlier runs (also `count=` of `row_count_match` and
-`col_count_match`, and `p=` of `col_pct_null`).
+`col_count_match`, and `p=` of `col_pct_null`). With the `_eq` methods,
+`value=pb.anomaly()` checks that the aggregate is in the normal range of
+the earlier runs (`method="mad"`, `"iqr"`, or `"zscore"`; no `tol=`).
 
 ## Missing values
 
