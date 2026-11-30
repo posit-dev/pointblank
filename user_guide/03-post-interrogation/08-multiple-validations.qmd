@@ -116,6 +116,12 @@ runs, and the change column gives its change between its last two results. Steps
 across the runs by a key made from what they check, so a step stays in its row even when steps
 are added or removed from the validation between runs.
 
+With `values="measure"`, the wide report shows what the steps measured (like the row count of a
+`row_count_match()` step) rather than their fractions passed, for the steps that measure a value.
+That view is covered in
+[Comparing with Earlier Runs](09-comparing-with-earlier-runs.qmd#following-the-measures-over-time),
+since it goes with checks that compare a measure with its history.
+
 ### The Summary Report
 
 The summary report has a row for each run, with the runs that most need attention first (those
@@ -177,7 +183,9 @@ results.select("run", "tbl_name", "label", "step_number", "units", "failed_n", "
 ```
 
 Each row also has a `step_key`, the key that matches a step across the runs, so grouping by it
-follows a step over time. With `shape="wide"` and `shape="summary"`, the DataFrame has the values
+follows a step over time. For the steps that measure a value, the `measure` column has the value
+(and the `baseline` columns have what it was checked against, for a step with a `baseline()` or
+an `anomaly()`). With `shape="wide"` and `shape="summary"`, the DataFrame has the values
 of the wide and summary reports instead:
 
 ```{python}
@@ -237,8 +245,9 @@ validation.
 
 A directory of results files is also the history of a validation, which a later run can compare
 its measures with: with `Validate(history=)` and [`baseline()`](`pointblank.baseline`), a row count
-or a column's sum can be checked against its value in earlier runs rather than a fixed value (see
-[Comparing with Earlier Runs](09-comparing-with-earlier-runs.qmd)).
+or a column's sum can be checked against its value in earlier runs rather than a fixed value, and
+with [`anomaly()`](`pointblank.anomaly`) it can be checked to be in the normal range of those runs
+(see [Comparing with Earlier Runs](09-comparing-with-earlier-runs.qmd)).
 
 ## Wrapping Up
 
