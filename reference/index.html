@@ -1109,6 +1109,12 @@ ul.task-list li input[type="checkbox"] {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/trend.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">trend</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/MultiValidate.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">MultiValidate</span></a>
   </div>
@@ -2765,7 +2771,7 @@ ul.task-list li input[type="checkbox"] {
 <section id="multiple-validations" class="level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="multiple-validations">Multiple Validations</h2>
 <div class="doc-description">
-<p>Write the results of each run to a JSON file with <a href="../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a> (and read one back with <a href="../reference/read_results.html#pointblank.read_results" class="gdls-link gdls-code">read_results()</a>), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a <a href="../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using <a href="../reference/baseline.html#pointblank.baseline" class="gdls-link gdls-code">baseline()</a> as an expected value, or check that it’s in the normal range of the earlier runs with <a href="../reference/anomaly.html#pointblank.anomaly" class="gdls-link gdls-code">anomaly()</a>.</p>
+<p>Write the results of each run to a JSON file with <a href="../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a> (and read one back with <a href="../reference/read_results.html#pointblank.read_results" class="gdls-link gdls-code">read_results()</a>), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a <a href="../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using <a href="../reference/baseline.html#pointblank.baseline" class="gdls-link gdls-code">baseline()</a> as an expected value, or check that it’s in the normal range of the earlier runs with <a href="../reference/anomaly.html#pointblank.anomaly" class="gdls-link gdls-code">anomaly()</a>. With <a href="../reference/trend.html#pointblank.trend" class="gdls-link gdls-code">trend()</a> in a step’s thresholds, a level is also reached when the fraction of failing test units rises above its usual value.</p>
 </div>
 <dl>
 <dt><a href="../reference/write_results.html#pointblank.write_results" class="doc-function doc-label doc-label-function">write_results()</a></dt>
@@ -2783,6 +2789,10 @@ ul.task-list li input[type="checkbox"] {
 <dt><a href="../reference/anomaly.html#pointblank.anomaly" class="doc-function doc-label doc-label-function">anomaly()</a></dt>
 <dd>
 <p>Check that a measure of the table is in the normal range of its values in earlier runs.</p>
+</dd>
+<dt><a href="../reference/trend.html#pointblank.trend" class="doc-function doc-label doc-label-function">trend()</a></dt>
+<dd>
+<p>Reach a threshold level when a step’s failure rate rises above its usual rate.</p>
 </dd>
 <dt><a href="../reference/MultiValidate.html#pointblank.MultiValidate" class="doc-class doc-label doc-label-class">MultiValidate</a></dt>
 <dd>

@@ -173,7 +173,7 @@ Health Score
 
 83.33%
 
-2026-11-30 14:52:54 UTC
+2026-11-30 18:02:45 UTC
 
 [](#pb-mv-run-1 "1. readings, Monday (PASS)")[](#pb-mv-run-2 "2. readings, Tuesday (PASS)")[](#pb-mv-run-3 "3. readings, Wednesday (ERROR)")
 
@@ -187,7 +187,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)1PolarsreadingsMonday
 
-2026-11-30 14:52:54 UTC
+2026-11-30 18:02:45 UTC
 
 2
 
@@ -201,7 +201,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)2PolarsreadingsTuesday
 
-2026-11-30 14:52:54 UTC
+2026-11-30 18:02:45 UTC
 
 2
 
@@ -215,7 +215,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)3PolarsreadingsWednesday
 
-2026-11-30 14:52:54 UTC
+2026-11-30 18:02:45 UTC
 
 2
 
@@ -251,7 +251,7 @@ Puntuación de salud
 
 83.33%
 
-2026-11-30 14:52:54 UTC
+2026-11-30 18:02:45 UTC
 
 [](#pb-mv-run-1 "1. readings, Monday (PASA)")[](#pb-mv-run-2 "2. readings, Tuesday (PASA)")[](#pb-mv-run-3 "3. readings, Wednesday (ERROR)")
 
@@ -265,7 +265,7 @@ Puntuación de salud
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)1PolarsreadingsMonday
 
-2026-11-30 14:52:54 UTC
+2026-11-30 18:02:45 UTC
 
 2
 
@@ -279,7 +279,7 @@ Puntuación de salud
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)2PolarsreadingsTuesday
 
-2026-11-30 14:52:54 UTC
+2026-11-30 18:02:45 UTC
 
 2
 
@@ -293,7 +293,7 @@ Puntuación de salud
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)3PolarsreadingsWednesday
 
-2026-11-30 14:52:54 UTC
+2026-11-30 18:02:45 UTC
 
 2
 
@@ -327,11 +327,11 @@ multi.get_tabular_report(mode="summary")
 
 | Pointblank Validations |  |  |  |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|----|----|----|
-| 1ERROR2PASS2026-11-30 14:52:54 UTC |  |  |  |  |  |  |  |  |  |
+| 1ERROR2PASS2026-11-30 18:02:45 UTC |  |  |  |  |  |  |  |  |  |
 |  |  | TABLE | LABEL | TIME | STEPS | PASS | FAIL | HEALTH SCORE | LEVEL |
-| \#EBBC14 | 3 | Polarsreadings | Wednesday | 2026-11-30 14:52:54 UTC | 2 | 0 | 2 | 50% | ERROR |
-| \#4CA64C | 1 | Polarsreadings | Monday | 2026-11-30 14:52:54 UTC | 2 | 2 | 0 | 100% |  |
-| \#4CA64C | 2 | Polarsreadings | Tuesday | 2026-11-30 14:52:54 UTC | 2 | 2 | 0 | 100% |  |
+| \#EBBC14 | 3 | Polarsreadings | Wednesday | 2026-11-30 18:02:45 UTC | 2 | 0 | 2 | 50% | ERROR |
+| \#4CA64C | 1 | Polarsreadings | Monday | 2026-11-30 18:02:45 UTC | 2 | 2 | 0 | 100% |  |
+| \#4CA64C | 2 | Polarsreadings | Tuesday | 2026-11-30 18:02:45 UTC | 2 | 2 | 0 | 100% |  |
 
 Wednesday's run is at the top, since it's the only one that reached a threshold level. With runs of several tables, `by="tbl_name"` gives a row for each table instead. Here, a run of a second table is added:
 
@@ -347,9 +347,9 @@ multi.add(sensors).get_tabular_report(mode="summary", by="tbl_name")
 
 | Pointblank Validations |  |  |  |  |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|----|----|----|----|
-| 1ERROR1PASS2026-11-30 14:52:54 UTC - 2026-11-30 14:52:56 UTC |  |  |  |  |  |  |  |  |  |  |
+| 1ERROR1PASS2026-11-30 18:02:45 UTC - 2026-11-30 18:02:46 UTC |  |  |  |  |  |  |  |  |  |  |
 |  | TABLE | LABEL | RUNS | TIME | STEPS | PASS | FAIL | HEALTH SCORE | TREND | LEVEL |
-| \#EBBC14 | Polarsreadings | Wednesday | 3 | 2026-11-30 14:52:54 UTC | 2 | 0 | 2 | 50% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PHBvbHlsaW5lIHBvaW50cz0iNC4wLDQuMCA0OC4wLDQuMCA5Mi4wLDE1LjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0IwQjBCMCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjwvcG9seWxpbmU+PGNpcmNsZSBjeD0iNC4wIiBjeT0iNC4wIiByPSIyLjQiIGZpbGw9IiM0Q0E2NEMiIHN0cm9rZT0iIzRDQTY0QyIgc3Ryb2tlLXdpZHRoPSIwLjYiPjwvY2lyY2xlPjxjaXJjbGUgY3g9IjQ4LjAiIGN5PSI0LjAiIHI9IjIuNCIgZmlsbD0iIzRDQTY0QyIgc3Ryb2tlPSIjNENBNjRDIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iOTIuMCIgY3k9IjE1LjAiIHI9IjIuNCIgZmlsbD0iI0VCQkMxNCIgc3Ryb2tlPSIjRUJCQzE0IiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PC9zdmc+) | ERROR |
-| \#4CA64C | Polarssensors | Wednesday | 1 | 2026-11-30 14:52:56 UTC | 1 | 1 | 0 | 100% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PGNpcmNsZSBjeD0iNDguMCIgY3k9IjQuMCIgcj0iMi40IiBmaWxsPSIjNENBNjRDIiBzdHJva2U9IiM0Q0E2NEMiIHN0cm9rZS13aWR0aD0iMC42Ij48L2NpcmNsZT48L3N2Zz4=) |  |
+| \#EBBC14 | Polarsreadings | Wednesday | 3 | 2026-11-30 18:02:45 UTC | 2 | 0 | 2 | 50% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PHBvbHlsaW5lIHBvaW50cz0iNC4wLDQuMCA0OC4wLDQuMCA5Mi4wLDE1LjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0IwQjBCMCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjwvcG9seWxpbmU+PGNpcmNsZSBjeD0iNC4wIiBjeT0iNC4wIiByPSIyLjQiIGZpbGw9IiM0Q0E2NEMiIHN0cm9rZT0iIzRDQTY0QyIgc3Ryb2tlLXdpZHRoPSIwLjYiPjwvY2lyY2xlPjxjaXJjbGUgY3g9IjQ4LjAiIGN5PSI0LjAiIHI9IjIuNCIgZmlsbD0iIzRDQTY0QyIgc3Ryb2tlPSIjNENBNjRDIiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PGNpcmNsZSBjeD0iOTIuMCIgY3k9IjE1LjAiIHI9IjIuNCIgZmlsbD0iI0VCQkMxNCIgc3Ryb2tlPSIjRUJCQzE0IiBzdHJva2Utd2lkdGg9IjAuNiI+PC9jaXJjbGU+PC9zdmc+) | ERROR |
+| \#4CA64C | Polarssensors | Wednesday | 1 | 2026-11-30 18:02:46 UTC | 1 | 1 | 0 | 100% | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTYiIGhlaWdodD0iMzAiIHZpZXdib3g9IjAgMCA5NiAzMCIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyBtYXJnaW46IDAgYXV0bzsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48bGluZSB4MT0iNCIgeTE9IjI2LjAiIHgyPSI5MiIgeTI9IjI2LjAiIHN0cm9rZT0iI0U2RTZFNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiPjwvbGluZT48bGluZSB4MT0iNCIgeTE9IjQuMCIgeDI9IjkyIiB5Mj0iNC4wIiBzdHJva2U9IiNFNkU2RTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiAyIj48L2xpbmU+PGNpcmNsZSBjeD0iNDguMCIgY3k9IjQuMCIgcj0iMi40IiBmaWxsPSIjNENBNjRDIiBzdHJva2U9IiM0Q0E2NEMiIHN0cm9rZS13aWR0aD0iMC42Ij48L2NpcmNsZT48L3N2Zz4=) |  |
 
 The `readings` row has the values of Wednesday's run, with the number of runs (`3`) and a trend of their health scores, and the `sensors` row has those of its only run.

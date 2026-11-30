@@ -646,7 +646,7 @@ installation requirements, see the [`connect_to_table()`](`pointblank.connect_to
 function. This function handles all the connection logic and provides helpful error messages
 when table specifications are missing or backend dependencies are not installed.
 
-Thresholds(warning: int | float | bool | None = None, error: int | float | bool | None = None, critical: int | float | bool | None = None)
+Thresholds(warning: int | float | bool | None = None, error: int | float | bool | None = None, critical: int | float | bool | None = None, trend: Trend | dict | None = None)
 
 Definition of threshold values.
 
@@ -677,6 +677,14 @@ that level (defined through the [`Actions`](`pointblank.Actions`) class).
 
 :   The threshold for the 'critical' level. This can be an absolute count or a fraction of the
     total. Using `True` will set this threshold value to `1`.
+
+<code>[trend]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Trend | dict | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Rises in the fraction of failing test units that also reach the levels, made with
+    [`trend()`](`pointblank.trend`) (or a dictionary of its arguments): a step reaches a level
+    when its failing fraction rose by the given amount from the usual rate of its earlier runs
+    (see *Thresholds for a Rise in the Failure Rate* below). The default, `None`, uses only the
+    fixed thresholds.
 :::
 
 ## Returns {.doc-returns}
@@ -689,6 +697,23 @@ that level (defined through the [`Actions`](`pointblank.Actions`) class).
     [`col_vals_gt()`](`pointblank.Validate.col_vals_gt`) (so that threshold values are scoped to
     individual validation steps, overriding any global thresholds).
 :::
+
+## Thresholds For A Rise In The Failure Rate {.doc-thresholds-for-a-rise-in-the-failure-rate}
+
+A fixed threshold is the same on every run, but a step's usual failure rate can be well below
+it, so that a large change goes unnoticed. With `trend=`, a level is also reached when the
+step's fraction of failing test units is at least a set amount above its usual rate in earlier
+runs of the validation (given with `Validate(history=)`):
+
+```python
+pb.Thresholds(warning=0.05, error=0.10, trend=pb.trend(warning=0.02, error=0.05))
+```
+
+Here, a step reaches the 'warning' level when 5% or more of its test units fail, or when its
+failing fraction is 2 percentage points or more above its median in the last 7 runs; the
+'error' level works the same way with 10% and 5 points. A level can have only a rise (e.g.,
+`pb.Thresholds(trend=pb.trend(warning=0.02))`). See [`trend()`](`pointblank.trend`) for how the
+usual rate is found.
 
 ## Examples {.doc-examples}
 
@@ -30200,7 +30225,7 @@ threshold met.
 
 ## Multiple Validations
 
-Write the results of each run to a JSON file with `write_results()` (and read one back with `read_results()`), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a `MultiValidate` object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using `baseline()` as an expected value, or check that it's in the normal range of the earlier runs with `anomaly()`.
+Write the results of each run to a JSON file with `write_results()` (and read one back with `read_results()`), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a `MultiValidate` object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using `baseline()` as an expected value, or check that it's in the normal range of the earlier runs with `anomaly()`. With `trend()` in a step's thresholds, a level is also reached when the fraction of failing test units rises above its usual value.
 
 
 
@@ -30789,6 +30814,164 @@ range is found in another way or made wider or narrower.
 [](`~write_results`) 
 
 :   Keep the results of a run for later runs to compare with.
+
+trend(warning: float | None = None, error: float | None = None, critical: float | None = None, stat: Literal['last', 'mean', 'median', 'min', 'max'] = 'median', window: int | None = 7, min_runs: int = 3) -> Trend
+
+Reach a threshold level when a step's failure rate rises above its usual rate.
+
+::: {.doc-text}
+
+The levels of [`Thresholds`](`pointblank.Thresholds`) are fixed: a step reaches the warning
+level when, say, 5% of its test units fail. A step that usually has 1% failing and suddenly
+has 4% stays below that, although something has clearly changed. With `trend()` as the
+`trend=` of the thresholds, a step also reaches a level when its fraction of failing test units
+rose by a set amount from what it was in earlier runs of the validation. So
+`pb.Thresholds(warning=0.05, trend=pb.trend(warning=0.02))` gives a warning when 5% or more of
+the test units fail, or when the fraction failing is 2 percentage points (or more) above its
+median in the last 7 runs.
+
+The earlier runs are given to the validation with `Validate(history=)`, as for
+[`baseline()`](`pointblank.baseline`): a directory (or a glob pattern, or a list of paths) of
+results files written by [`write_results()`](`pointblank.write_results`), or a
+[`MultiValidate`](`pointblank.MultiValidate`) object. The runs used are those of the same
+table (the same `tbl_name=`) that ended before this run started.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[warning]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   The rise in the fraction of failing test units that reaches the 'warning' level, as a
+    number greater than 0 and at most 1 (`0.02` is a rise of 2 percentage points). The default,
+    `None`, is no rise for the level (its fixed threshold still applies).
+
+<code>[error]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   The rise that reaches the 'error' level.
+
+<code>[critical]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   The rise that reaches the 'critical' level.
+
+<code>[stat]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal[[&quot;last&quot;]{.st}, [&quot;mean&quot;]{.st}, [&quot;median&quot;]{.st}, [&quot;min&quot;]{.st}, [&quot;max&quot;]{.st}]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;median&quot;]{.st}]{.doc-parameter-default}</code>
+
+:   How the failing fractions of the step in the earlier runs are summarized into the usual
+    rate: `"median"` (the default), `"mean"`, `"min"`, `"max"`, or `"last"` (the fraction of
+    the latest run).
+
+<code>[window]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[7]{.dv}]{.doc-parameter-default}</code>
+
+:   The number of earlier runs to use: the last `window=` runs that have the step. The default
+    is `7`, and `None` uses all of them. This has no effect with `stat="last"`.
+
+<code>[min_runs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[3]{.dv}]{.doc-parameter-default}</code>
+
+:   The number of earlier runs needed for a usual rate. With fewer runs than this (as in the
+    first days of a new validation), only the fixed thresholds apply. The default is `3`.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Trend]{.doc-parameter-annotation}</code>
+
+:   The rises, for the `trend=` argument of [`Thresholds`](`pointblank.Thresholds`).
+:::
+
+## Finding The Earlier Failure Rates {.doc-finding-the-earlier-failure-rates}
+
+A step is found in the earlier runs by its step key, which is made from what the step checks
+(its method, columns, values, `pre=`, and segment) and not from its thresholds, actions, or
+brief. Adding a trend to the thresholds of a step, or changing it, keeps the step's history.
+Runs in which the step wasn't evaluated, was inactive, or had no test units aren't counted.
+
+A trend can be part of the global thresholds of `Validate(thresholds=)`, so that every step
+reaches a level when its failure rate rises, or of the `thresholds=` of a single step. The
+validation needs a `tbl_name=` and a `history=` for the earlier runs to be found, and
+interrogating one without them raises an error.
+
+When a rise reaches a level, the report has a note on the step with the fraction failing and
+the usual rate it was compared with. The level is reached as with a fixed threshold: actions
+for the level are run, and the level counts in `assert_below_threshold()` and in the reports
+of [`MultiValidate`](`pointblank.MultiValidate`) and `pb report`.
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Let's say that an `orders` table is validated every day, and that about 1% of its rows have
+no email address. Here are a week of runs with the check of the `email` column:
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+
+def orders_with(n_missing):
+    return pl.DataFrame({"email": [None] * n_missing + ["a@example.com"] * (500 - n_missing)})
+
+
+runs = [
+    pb.Validate(data=orders_with(n), tbl_name="orders")
+    .col_vals_not_null(columns="email")
+    .interrogate()
+    for n in [5, 4, 6, 5, 5, 7, 4]
+]
+
+history = pb.MultiValidate(*runs)
+```
+
+```{python}
+#| echo: false
+#| output: false
+# The runs above all ended a moment ago; give them the times of the nightly runs of a week
+import datetime
+
+for k, run in enumerate(runs):
+    run.time_end = datetime.datetime(2026, 11, 23 + k, 2, 0, tzinfo=datetime.timezone.utc)
+```
+
+Today, 20 of the 500 rows (4%) have no email address. That's below a fixed warning threshold
+of 5%, but it's a rise of 3 percentage points from the usual rate:
+
+```{python}
+validation = (
+    pb.Validate(
+        data=orders_with(20),
+        tbl_name="orders",
+        history=history,
+        thresholds=pb.Thresholds(warning=0.05, trend=pb.trend(warning=0.02)),
+    )
+    .col_vals_not_null(columns="email")
+    .interrogate()
+)
+
+validation
+```
+
+The step reached the warning level, and the note below the table says that the fraction
+failing rose from 1% (the median of the last 7 runs) to 4%. Without the trend, the step would
+have passed below every threshold.
+
+## See Also {.doc-see-also}
+
+[](`~Thresholds`) 
+
+:   The fixed thresholds, which take a trend as `trend=`.
+
+[](`~baseline`) 
+
+:   Compare what a step measures with earlier runs instead.
+
+[](`~Validate`) 
+
+:   The `history=` argument, which gives the earlier runs.
 
 MultiValidate(*validations: Validate | PipelineResult, order: Literal['time', 'given'] = 'time')
 
@@ -53500,6 +53683,16 @@ Here's a simple preview of how thresholds and actions work together:
 )
 ```
 
+## Thresholds Relative to Earlier Runs
+
+A fixed threshold can't tell a normal day from an unusual one when the usual fraction of failing
+test units is well below it. For a validation that runs regularly, the `trend=` argument of
+`Thresholds` adds a rise for each level: with
+`pb.Thresholds(warning=0.05, trend=pb.trend(warning=0.02))`, the warning level is also reached
+when the fraction of failing test units is 2 percentage points above its usual value in the
+earlier runs. This needs the history of the validation, and it's covered in
+[Comparing with Earlier Runs](../post-interrogation/comparing-with-earlier-runs.qmd#watching-the-failure-rate).
+
 ## Conclusion
 
 Thresholds are a powerful feature that transform Pointblank from a simple validation tool into a
@@ -61690,6 +61883,78 @@ That's a place to start for a chart of your own or for a dashboard. In the termi
 results/ --values measure` prints the wide report of the measures of the results files in the
 `results` directory.
 
+## Watching the Failure Rate
+
+A row-wise check, like [`col_vals_not_null()`](`pointblank.Validate.col_vals_not_null`), has no
+single measure to compare with earlier runs, but it does have a fraction of failing test units,
+and the [thresholds](../validation-plan/thresholds.qmd) of the step say how large that
+fraction can be. A fixed threshold is a compromise, though. Say that about 1% of the emails in a
+`customers` table are missing on a normal day, and the warning threshold is 5% so that a normal
+day doesn't warn. When 4% are missing, four times as many as usual, nothing warns.
+
+With the `trend=` argument of [`Thresholds`](`pointblank.Thresholds`), a level is also reached
+when the fraction rises above its usual value by a given amount. Here's a week of runs with 4 to 7
+missing emails of 500:
+
+```{python}
+def customers_on(n_missing):
+    return pl.DataFrame({"email": [None] * n_missing + ["a@example.com"] * (500 - n_missing)})
+
+
+week = [
+    pb.Validate(data=customers_on(n_missing), tbl_name="customers", label=f"Day {day}")
+    .col_vals_not_null(columns="email")
+    .interrogate()
+    for day, n_missing in enumerate([5, 4, 6, 5, 5, 7, 4], start=1)
+]
+```
+
+```{python}
+#| echo: false
+#| output: false
+for k, run in enumerate(week):
+    run.time_end = datetime.datetime(2026, 11, 23 + k, 2, 0, tzinfo=datetime.timezone.utc)
+```
+
+On the next day, 20 emails are missing (4%). The warning threshold stays at 5%, and
+[`trend()`](`pointblank.trend`) adds a warning for a rise of 2 percentage points:
+
+```{python}
+validation = (
+    pb.Validate(
+        data=customers_on(20),
+        tbl_name="customers",
+        label="Day 8",
+        history=pb.MultiValidate(*week),
+        thresholds=pb.Thresholds(warning=0.05, error=0.10, trend=pb.trend(warning=0.02)),
+    )
+    .col_vals_not_null(columns="email")
+    .interrogate()
+)
+
+validation
+```
+
+The usual fraction is the median of the earlier runs (1%), and 4% is 3 points above it, so the
+warning level is reached even though 4% is below the fixed threshold. The note below the table
+says how much the fraction rose and which runs the usual fraction came from. In the header, the
+rise is shown next to the fixed threshold of its level (`↑0.02`).
+
+The rises are in points of the fraction, not relative to it: `warning=0.02` is reached by a rise
+from 1% to 3%, and from 30% to 32%. A level is reached when the fraction is at or above the fixed
+threshold, or when it rose by at least the level's rise, and a level can have a rise without a
+fixed threshold (as in `pb.Thresholds(warning=0.05, trend=pb.trend(error=0.03))`). Reaching a
+level by a rise is the same as reaching it by a fixed threshold, so the level's
+[actions](../validation-plan/actions.qmd) run, and
+[`assert_below_threshold()`](`pointblank.Validate.assert_below_threshold`) raises for it.
+
+The `stat=`, `window=`, and `min_runs=` arguments of `trend()` work as they do for `baseline()`,
+but with other defaults: the usual fraction is the median of the last seven runs, and it needs at
+least three of them. With fewer earlier runs, only the fixed thresholds apply. Thresholds with a
+trend can be given to `Validate(thresholds=)` for all of the steps, or to the `thresholds=` of a
+single step, and each step's fraction is compared with that step's own history. Like a baseline,
+a trend needs a `tbl_name=` and a `history=`.
+
 ## How the Earlier Values Are Found
 
 The values of a measure are matched across runs by what is measured: the measure (the row count,
@@ -61702,6 +61967,11 @@ history of the sum.
 Runs that don't have the measure are skipped: those without a step for it, those whose step
 couldn't be evaluated, and those whose results files were written by versions of Pointblank
 before measures were kept. The `window=` counts only the runs that have the measure.
+
+The fractions of failing test units for a `trend()` are matched by the step key, as in the wide
+report: a step's method, columns, comparison values, `pre=`, and segment. The thresholds aren't
+part of the step key, so adding a `trend()` to a step keeps its history, but changing what the step
+checks starts a new one. Runs whose step couldn't be evaluated or wasn't active are skipped.
 
 ## In YAML
 
@@ -61726,6 +61996,26 @@ steps:
       value: pb.anomaly(method="iqr")
 ```
 
+A `trend()` is written as a `trend:` dictionary of its arguments in `thresholds:`, either for the
+whole validation or for a step:
+
+```yaml
+tbl: customers.csv
+tbl_name: customers
+history: results/
+thresholds:
+  warning: 0.05
+  error: 0.10
+  trend:
+    warning: 0.02
+steps:
+  - col_vals_not_null:
+      columns: email
+      thresholds:
+        warning: 0.02
+        trend: {warning: 0.01, stat: mean, window: 14}
+```
+
 Run it on a schedule with `pb run orders.yaml --write-results results/`, and every run compares
 with the ones before it and leaves its own results for the next. The
 [`to_code()`](`pointblank.Validate.to_code`) and [`to_yaml()`](`pointblank.Validate.to_yaml`)
@@ -61738,9 +62028,11 @@ With `history=` and `baseline()`, a validation compares what it measures with wh
 before, rather than with fixed values that need updating as the data changes. Start with
 `pb.baseline()` and a tolerance for the last run, or use `stat=` and `window=` for a steadier
 baseline. To flag the values that are unusual for the earlier runs without choosing a tolerance,
-use `pb.anomaly()`. Keep each run's results in a directory that's given to `history=`, and the
-history builds up on its own, starting from a first run that passes with a note. To see how the
-measures have moved over the runs, use the wide report with `values="measure"`.
+use `pb.anomaly()`. For row-wise checks, `pb.Thresholds(trend=pb.trend())` reaches a level when
+the fraction of failing test units rises above its usual value, even while it's below the fixed
+thresholds. Keep each run's results in a directory that's given to `history=`, and the history
+builds up on its own, starting from a first run that passes with a note. To see how the measures
+have moved over the runs, use the wide report with `values="measure"`.
 
 
 ### Previewing Data

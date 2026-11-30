@@ -4,13 +4,14 @@ Definition of threshold values.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/thresholds.py#L9-L188)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/thresholds.py#L259-L477)
 
 ``` python
 Thresholds(
     warning=None,
     error=None,
     critical=None,
+    trend=None,
 )
 ```
 
@@ -27,10 +28,23 @@ The threshold for the 'error' level. This can be an absolute count or a fraction
 `critical: int | float | bool | None = None`  
 The threshold for the 'critical' level. This can be an absolute count or a fraction of the total. Using `True` will set this threshold value to `1`.
 
+`trend: Trend | dict | None = None`  
+Rises in the fraction of failing test units that also reach the levels, made with [`trend()`](../reference/trend.md#pointblank.trend) (or a dictionary of its arguments): a step reaches a level when its failing fraction rose by the given amount from the usual rate of its earlier runs (see *Thresholds for a Rise in the Failure Rate* below). The default, `None`, uses only the fixed thresholds.
+
 ## Returns
 
 `Thresholds`  
 A [Thresholds](../reference/Thresholds.md#pointblank.Thresholds) object. This can be used when using the [`Validate`](../reference/Validate.md#pointblank.Validate) class (to set thresholds globally) or when defining validation steps like [`col_vals_gt()`](../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt) (so that threshold values are scoped to individual validation steps, overriding any global thresholds).
+
+## Thresholds For A Rise In The Failure Rate
+
+A fixed threshold is the same on every run, but a step's usual failure rate can be well below it, so that a large change goes unnoticed. With `trend=`, a level is also reached when the step's fraction of failing test units is at least a set amount above its usual rate in earlier runs of the validation (given with `Validate(history=)`):
+
+``` python
+pb.Thresholds(warning=0.05, error=0.10, trend=pb.trend(warning=0.02, error=0.05))
+```
+
+Here, a step reaches the 'warning' level when 5% or more of its test units fail, or when its failing fraction is 2 percentage points or more above its median in the last 7 runs; the 'error' level works the same way with 10% and 5 points. A level can have only a rise (e.g., `pb.Thresholds(trend=pb.trend(warning=0.02))`). See [`trend()`](../reference/trend.md#pointblank.trend) for how the usual rate is found.
 
 ## Examples
 

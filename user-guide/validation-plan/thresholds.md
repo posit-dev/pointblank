@@ -282,6 +282,10 @@ Here's a simple preview of how thresholds and actions work together:
 
 [TABLE]
 
+## Thresholds Relative to Earlier Runs
+
+A fixed threshold can't tell a normal day from an unusual one when the usual fraction of failing test units is well below it. For a validation that runs regularly, the `trend=` argument of [Thresholds](../../reference/Thresholds.md#pointblank.Thresholds) adds a rise for each level: with `pb.Thresholds(warning=0.05, trend=pb.trend(warning=0.02))`, the warning level is also reached when the fraction of failing test units is 2 percentage points above its usual value in the earlier runs. This needs the history of the validation, and it's covered in [Comparing with Earlier Runs](../post-interrogation/comparing-with-earlier-runs.md#watching-the-failure-rate).
+
 ## Conclusion
 
 Thresholds are a powerful feature that transform Pointblank from a simple validation tool into a sophisticated data quality monitoring system. By setting appropriate thresholds, you can:

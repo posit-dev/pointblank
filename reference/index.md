@@ -447,7 +447,7 @@ Get the 'critical' level status for each validation step.
 
 ## Multiple Validations
 
-Write the results of each run to a JSON file with [write_results()](../reference/write_results.md#pointblank.write_results) (and read one back with [read_results()](../reference/read_results.md#pointblank.read_results)), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using [baseline()](../reference/baseline.md#pointblank.baseline) as an expected value, or check that it's in the normal range of the earlier runs with [anomaly()](../reference/anomaly.md#pointblank.anomaly).
+Write the results of each run to a JSON file with [write_results()](../reference/write_results.md#pointblank.write_results) (and read one back with [read_results()](../reference/read_results.md#pointblank.read_results)), then collect interrogated validations (e.g., from parallel jobs, or from results files) in a [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object, and get one report, one DataFrame of results, and one verdict for all of them. A new run can compare what its steps measure with earlier runs by using [baseline()](../reference/baseline.md#pointblank.baseline) as an expected value, or check that it's in the normal range of the earlier runs with [anomaly()](../reference/anomaly.md#pointblank.anomaly). With [trend()](../reference/trend.md#pointblank.trend) in a step's thresholds, a level is also reached when the fraction of failing test units rises above its usual value.
 
 [write_results()](write_results.md#pointblank.write_results)  
 Write the results of an interrogated validation to a JSON file.
@@ -460,6 +460,9 @@ Use a value from earlier runs of the validation as the expected value of a step.
 
 [anomaly()](anomaly.md#pointblank.anomaly)  
 Check that a measure of the table is in the normal range of its values in earlier runs.
+
+[trend()](trend.md#pointblank.trend)  
+Reach a threshold level when a step's failure rate rises above its usual rate.
 
 [MultiValidate](MultiValidate.md#pointblank.MultiValidate)  
 Collect many interrogated validations and report on them together.

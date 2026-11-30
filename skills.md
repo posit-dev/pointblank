@@ -159,7 +159,7 @@ skills/pointblank/
 | Compare two tables (diff)            | `compare`, `tbl_match(keys=...)`          |
 | Define validation in YAML            | `yaml_interrogate`                        |
 | Keep each run's results as JSON      | `write_results`, `read_results`           |
-| Compare with earlier runs            | `Validate(history=)`, `baseline`, `anomaly` |
+| Compare with earlier runs            | `Validate(history=)`, `baseline`, `anomaly`, `trend` |
 | Enforce contracts in a pipeline      | `Contract`, `Pipeline`                    |
 | Generate test data                   | `Schema.generate`, field classes          |
 | Draft validation with an LLM         | `DraftValidation`                         |
@@ -369,6 +369,28 @@ whole numbers ≥ 0, a fraction of nulls is in [0, 1]). The report shows
 `94 - 108 (normal range)`, and the step report the range and its center.
 Only with `row_count_match`, `col_count_match`, `col_pct_null`, and the
 `_eq` aggregate methods; not with `tol=` or `inverse=True` (`ValueError`).
+
+For row-wise checks, thresholds can also be relative to the earlier runs:
+`trend=` of `Thresholds` adds a rise (in points of the fraction) for each
+level, compared with the usual fraction of failing test units of the step:
+
+```python
+validation = (
+    pb.Validate(
+        data=df, tbl_name="customers", history="results/",
+        thresholds=pb.Thresholds(warning=0.05, error=0.10, trend=pb.trend(warning=0.02)),
+    )
+    .col_vals_not_null(columns="email")   # 4% failing, usually 1%: warning reached
+    .interrogate()
+)
+```
+
+A level is reached at `f_failed >= fixed` or `f_failed >= usual + rise`;
+the usual value is the `stat=` (default `"median"`) of the last `window=`
+(default 7) runs, matched by step key, and needs `min_runs=` (default 3)
+of them, else only the fixed thresholds apply. A level can have only a
+rise. A reached rise adds a "Trend" note; the header shows `0.05 ↑0.02`.
+In YAML: `thresholds: {warning: 0.05, trend: {warning: 0.02}}`.
 
 A validation read with `read_results()` has no table or runnable plan:
 `interrogate()`, `get_data_extracts()`, `get_sundered_data()`,

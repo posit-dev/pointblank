@@ -4,7 +4,7 @@ Get the 'error' level status for each validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L22777-L22881)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L22824-L22928)
 
 ``` python
 Validate.error(

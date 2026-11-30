@@ -4,7 +4,7 @@ Definition of action values.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/thresholds.py#L294-L504)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/thresholds.py#L583-L793)
 
 ``` python
 Actions(
@@ -125,7 +125,7 @@ validation = (
 validation
 ```
 
-    Data quality issue found (2026-11-30 14:45:50.982114).
+    Data quality issue found (2026-11-30 17:57:30.606830).
 
 [TABLE]
 

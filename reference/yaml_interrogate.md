@@ -4,7 +4,7 @@ Execute a YAML-based validation workflow.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/yaml.py#L1682-L2073)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/yaml.py#L1692-L2083)
 
 ``` python
 yaml_interrogate(
