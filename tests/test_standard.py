@@ -132,10 +132,10 @@ def test_selector_reprs():
     assert repr(pb.tbl_everything()) == "tbl_everything()"
     selector = (pb.in_schema("marts") & pb.tbl_starts_with("dim_")) | ~pb.tbl_ends_with("_tmp")
     assert repr(selector) == (
-        "((in_schema('marts') & tbl_starts_with('dim_')) | ~tbl_ends_with('_tmp'))"
+        "(in_schema('marts') & tbl_starts_with('dim_')) | ~tbl_ends_with('_tmp')"
     )
     assert repr(pb.tbl_contains("a") - pb.tbl_contains("b")) == (
-        "(tbl_contains('a') - tbl_contains('b'))"
+        "tbl_contains('a') - tbl_contains('b')"
     )
 
 
@@ -601,3 +601,276 @@ def test_results_files(tables, tmp_path):
     assert loaded.failing_tables() == ["orders"]
     assert loaded.not_applicable_tables() == ["products"]
     assert repr(loaded).startswith("StandardResult (3 tables)")
+
+
+# ─── YAML ───────────────────────────────────────────────────────────────────────
+
+
+def test_selector_code_round_trips():
+    from pointblank.yaml import _eval_declarative_code
+
+    selectors = [
+        pb.tbl_starts_with("dim_"),
+        pb.tbl_ends_with("_tmp", case_sensitive=True),
+        pb.tbl_contains("orders"),
+        pb.tbl_matches(r"^stg_\d+$"),
+        pb.tbl_everything(),
+        pb.in_schema("marts"),
+        (pb.in_schema("marts") & pb.tbl_starts_with("dim_")) | ~pb.tbl_matches("x|y"),
+        pb.tbl_everything() - (pb.tbl_ends_with("_tmp") | pb.tbl_contains("bak")),
+    ]
+    for selector in selectors:
+        code = selector._code()
+        assert code.startswith(("pb.", "(pb.", "~pb."))
+        assert repr(_eval_declarative_code(code)) == repr(selector)
+
+    # Regular expressions are written as raw strings
+    assert pb.tbl_matches(r"^stg_\d+$")._code() == r"pb.tbl_matches(r'^stg_\d+$')"
+    assert repr(pb.tbl_matches("it's")) == """tbl_matches("it's")"""
+
+
+def test_to_dict_and_from_dict():
+    standard = _email_standard(applies_to=pb.in_schema("marts") & pb.tbl_starts_with("dim_"))
+    data = standard.to_dict()
+
+    assert data["name"] == "email-fields"
+    assert data["consumers"] == ["analytics"]
+    assert data["applies_to"] == {"python": "pb.in_schema('marts') & pb.tbl_starts_with('dim_')"}
+    assert data["steps"][0] == {"col_vals_not_null": {"columns": {"python": "pb.matches('email')"}}}
+    assert data["thresholds"] == {"warning": 1, "error": 0.2}
+    assert pb.Standard.from_dict(data) == standard
+
+    # The optional fields are left out
+    minimal = pb.Standard(name="ids", steps=[pb.Step("rows_distinct")])
+    assert minimal.to_dict() == {"name": "ids", "steps": ["rows_distinct"]}
+    assert pb.Standard.from_dict(minimal.to_dict()) == minimal
+
+
+def test_yaml_round_trip(tmp_path):
+    standard = pb.Standard(
+        name="mixed",
+        version="2.1",
+        description="Selectors of every kind",
+        steps=[
+            pb.Step("col_vals_not_null", columns=pb.starts_with("id") | pb.ends_with("_id")),
+            pb.Step("col_vals_gt", columns=pb.contains("amount") - pb.matches("tax"), value=0),
+            pb.Step("col_vals_le", columns=pb.first_n(2, offset=1), value=pb.col("limit")),
+            pb.Step("col_vals_ge", columns=~pb.everything(), value=0),
+            pb.Step("rows_distinct", thresholds=(1, 2)),
+        ],
+        applies_to=pb.tbl_everything() - pb.tbl_ends_with("_tmp"),
+        thresholds=pb.Thresholds(warning=0.1),
+    )
+    path = tmp_path / "standards" / "mixed.yaml"
+    text = standard.to_yaml(path)
+
+    assert path.read_text(encoding="utf-8") == text
+    assert text.startswith("standard:\n  name: mixed\n")
+    assert "python: pb.tbl_everything() - pb.tbl_ends_with('_tmp')" in text
+    assert pb.Standard.from_yaml(path) == standard
+    assert pb.Standard.from_yaml(str(path)).to_yaml() == text
+
+    # The `standard` key at the top level is optional
+    path.write_text(
+        "name: plain\nsteps:\n  - rows_distinct\n  - col_vals_not_null:\n"
+        "      columns:\n        python: pb.ends_with('_id')\n"
+        "applies_to:\n  python: pb.tbl_starts_with('dim_')\nthresholds: 3\n",
+        encoding="utf-8",
+    )
+    plain = pb.Standard.from_yaml(path)
+    assert plain.name == "plain"
+    assert len(plain.steps) == 2
+    assert repr(plain.applies_to) == "tbl_starts_with('dim_')"
+    assert plain.thresholds == pb.Thresholds(warning=3)
+
+
+def test_from_yaml_errors(tmp_path):
+    path = tmp_path / "standard.yaml"
+    with pytest.raises(FileNotFoundError):
+        pb.Standard.from_yaml(path)
+
+    path.write_text("", encoding="utf-8")
+    with pytest.raises(ValueError, match="empty"):
+        pb.Standard.from_yaml(path)
+
+    path.write_text("- rows_distinct\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="mapping"):
+        pb.Standard.from_yaml(path)
+
+    with pytest.raises(TypeError):
+        pb.Standard.from_dict(["name"])
+    with pytest.raises(ValueError, match="tables"):
+        pb.Standard.from_dict({"name": "x", "steps": ["rows_distinct"], "tables": "dim_*"})
+    with pytest.raises(ValueError, match="name"):
+        pb.Standard.from_dict({"steps": ["rows_distinct"]})
+    with pytest.raises(TypeError, match="table selector"):
+        pb.Standard.from_dict(
+            {"name": "x", "steps": ["rows_distinct"], "applies_to": {"python": "'dim_'"}}
+        )
+    with pytest.raises(TypeError):
+        pb.Standard.from_dict({"name": "x", "steps": "rows_distinct"})
+    with pytest.raises(TypeError, match="mapping"):
+        pb.Standard.from_dict({"name": "x", "steps": [3]})
+
+
+def test_from_yaml_python_code(tmp_path):
+    from pointblank.yaml import YAMLValidationError
+
+    path = tmp_path / "standard.yaml"
+    path.write_text(
+        "name: code\nsteps:\n  - col_vals_gt:\n      columns: a\n"
+        "      value:\n        python: len('abc')\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(YAMLValidationError, match="allow_python=True"):
+        pb.Standard.from_yaml(path)
+    assert pb.Standard.from_yaml(path, allow_python=True).steps[0].kwargs["value"] == 3
+
+
+def test_to_yaml_needs_serializable_steps():
+    standard = pb.Standard(
+        name="callable", steps=[pb.Step("col_vals_gt", columns="a", value=0, pre=lambda df: df)]
+    )
+    with pytest.raises((TypeError, ValueError)):
+        standard.to_yaml()
+
+
+# ─── Registry ───────────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def registry_dir(tmp_path):
+    directory = tmp_path / "standards"
+    _email_standard().to_yaml(directory / "email-fields.yaml")
+    pb.Standard(
+        name="dimension-keys",
+        steps=[pb.Step("rows_distinct")],
+        applies_to=pb.tbl_starts_with("dim_"),
+    ).to_yaml(directory / "dims" / "dimension-keys.yml")
+    # Hidden files and directories and other files are skipped
+    (directory / ".drafts").mkdir()
+    pb.Standard(name="draft", steps=[pb.Step("rows_distinct")]).to_yaml(
+        directory / ".drafts" / "draft.yaml"
+    )
+    (directory / "README.md").write_text("The standards")
+    return directory
+
+
+def test_registry(registry_dir, tables):
+    registry = pb.StandardsRegistry(registry_dir)
+
+    assert registry.list_standards() == ["email-fields", "dimension-keys"]
+    assert len(registry) == 2
+    assert "email-fields" in registry and "draft" not in registry
+    assert registry["email-fields"] == _email_standard()
+    assert [standard.name for standard in registry] == ["email-fields", "dimension-keys"]
+    assert list(registry.standards) == ["email-fields", "dimension-keys"]
+    with pytest.raises(KeyError, match="'email-fields', 'dimension-keys'"):
+        registry["nope"]
+
+    text = repr(registry).splitlines()
+    assert text[0].endswith("(2 standards)")
+    assert "v1.0.0, 2 steps, applies to every table  [email-fields.yaml]" in text[1]
+    assert "applies to tbl_starts_with('dim_')" in text[2]
+
+    tables = {**tables, "dim_regions": pl.DataFrame({"id": [1, 1]})}
+    assert registry.find_tables(tables) == {
+        "email-fields": ["customers", "orders", "products", "dim_regions"],
+        "dimension-keys": ["dim_regions"],
+    }
+    results = registry.apply_all(tables)
+    assert list(results) == ["email-fields", "dimension-keys"]
+    assert isinstance(results["email-fields"], pb.StandardResult)
+    assert results["email-fields"].failing_tables() == ["orders"]
+    assert results["dimension-keys"].failing_tables() == ["dim_regions"]
+
+
+def test_registry_with_a_connection_string(registry_dir, tables, tmp_path):
+    pytest.importorskip("ibis")
+    import ibis
+
+    database = tmp_path / "warehouse.ddb"
+    con = ibis.duckdb.connect(database)
+    con.create_table("customers", tables["customers"])
+    con.create_table("dim_regions", pl.DataFrame({"id": [1, 2]}))
+    con.disconnect()
+
+    results = pb.StandardsRegistry(registry_dir).apply_all(f"duckdb://{database}")
+    assert results["email-fields"].passed
+    assert list(results["dimension-keys"].tables) == ["dim_regions"]
+
+
+def test_registry_errors(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        pb.StandardsRegistry(tmp_path / "nope")
+    (tmp_path / "file.yaml").write_text("name: x\nsteps: [rows_distinct]\n")
+    with pytest.raises(NotADirectoryError, match="from_yaml"):
+        pb.StandardsRegistry(tmp_path / "file.yaml")
+
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.warns(UserWarning, match="has no standards"):
+        assert len(pb.StandardsRegistry(empty)) == 0
+
+    duplicates = tmp_path / "duplicates"
+    pb.Standard(name="same", steps=[pb.Step("rows_distinct")]).to_yaml(duplicates / "a.yaml")
+    pb.Standard(name="same", steps=[pb.Step("rows_complete")]).to_yaml(duplicates / "b.yaml")
+    with pytest.raises(ValueError, match="Two standards are named 'same'"):
+        pb.StandardsRegistry(duplicates)
+
+    broken = tmp_path / "broken"
+    broken.mkdir()
+    (broken / "bad.yaml").write_text("name: bad\nsteps: [not_a_method]\n")
+    with pytest.raises(ValueError, match="bad.yaml"):
+        pb.StandardsRegistry(broken)
+
+
+# ─── The report ─────────────────────────────────────────────────────────────────
+
+
+def test_report_has_an_estate_header(tables):
+    source = {**tables, "missing": "missing.csv"}
+    result = _email_standard().apply(source)
+    report = result.get_tabular_report()
+    html = report._repr_html_() if hasattr(report, "_repr_html_") else str(report)
+
+    assert "Standard: email-fields v1.0.0" in html
+    assert ">FAIL<" in html
+    for caption in ["TABLES", "Not applicable", "Couldn&#x27;t be read"]:
+        assert caption in html
+    assert 'id="pb-mv-unreadable"' in html
+    assert "FileNotFoundError" in html
+    assert 'href="#pb-mv-unreadable"' in html
+
+    # A standard that every table passes
+    clean = _email_standard().apply({"customers": tables["customers"]})
+    html = clean._repr_html_()
+    assert ">PASS<" in html
+    assert "pb-mv-unreadable" not in html
+    assert "Couldn&#x27;t be read" not in html and "Not applicable" not in html
+
+
+def test_report_title_and_language(tables):
+    result = _email_standard().apply(tables)
+    assert result._default_title("en") == "Standard: email-fields v1.0.0"
+    for mode in ("wide", "summary"):
+        assert "Standard: email-fields v1.0.0" in result.get_tabular_report(mode=mode).as_raw_html()
+
+    html = result.get_tabular_report(lang="fr")._repr_html_()
+    assert "ÉCHEC" in html and "Non applicable" in html
+
+    # A title that's given is used
+    html = result.get_tabular_report(title="Nightly")._repr_html_()
+    assert "Nightly" in html
+
+    # A MultiValidate keeps its own title
+    assert pb.MultiValidate(*result)._default_title("en") == "Pointblank Validations"
+
+
+def test_unreadable_file_is_an_error(tmp_path, tables):
+    tables["customers"].write_csv(tmp_path / "customers.csv")
+    (tmp_path / "broken.parquet").write_text("not a parquet file")
+    result = _email_standard().apply(tmp_path)
+    assert list(result.tables) == ["customers"]
+    assert list(result.errors) == ["broken"]
+    assert result.failing_tables() == ["broken"]
