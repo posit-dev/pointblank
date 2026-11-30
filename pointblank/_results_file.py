@@ -68,6 +68,7 @@ _STEP_FIELDS = (
     ("f_failed", "f_failed"),
     ("measure", "measure"),
     ("baseline", "baseline"),
+    ("trend", "trend"),
     ("warning", "warning"),
     ("error", "error"),
     ("critical", "critical"),
@@ -193,10 +194,16 @@ def _table_type(value: Any) -> str | None:
 def _thresholds_record(thresholds: Any) -> dict[str, Any] | None:
     if thresholds is None:
         return None
-    return {
+    record = {
         level: _encode(getattr(thresholds, level, None))
         for level in ("warning", "error", "critical")
     }
+    # The `trend()` of the thresholds, as the arguments that differ from the defaults (only when
+    # there is one, so that the record of other thresholds is as before)
+    trend = getattr(thresholds, "trend", None)
+    if trend is not None:
+        record["trend"] = _encode(trend._as_dict())
+    return record
 
 
 def _thresholds_from_record(record: Any) -> Any:
@@ -204,8 +211,10 @@ def _thresholds_from_record(record: Any) -> Any:
 
     if record is None:
         return None
+    trend = record.get("trend")
     return Thresholds(
-        **{level: _decode(record.get(level)) for level in ("warning", "error", "critical")}
+        **{level: _decode(record.get(level)) for level in ("warning", "error", "critical")},
+        trend=None if trend is None else _decode(trend),
     )
 
 
