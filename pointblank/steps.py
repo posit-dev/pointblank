@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
     from pathlib import Path
 
-    from pointblank._baseline import Baseline
+    from pointblank._baseline import Anomaly, Baseline
     from pointblank._typing import SegmentSpec, Tolerance
     from pointblank.column import Column, ColumnSelector, ColumnSelectorNarwhals
     from pointblank.missing import MissingSpec
@@ -1442,7 +1442,7 @@ class Steps:
     def col_pct_null(
         self,
         columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
-        p: float | Baseline,
+        p: float | Baseline | Anomaly,
         tol: Tolerance = 0,
         thresholds: int | float | None | bool | tuple | dict | Thresholds = None,
         actions: Actions | None = None,
@@ -1876,7 +1876,7 @@ class Steps:
 
     def row_count_match(
         self,
-        count: int | Baseline | Any,
+        count: int | Baseline | Anomaly | Any,
         tol: Tolerance = 0,
         inverse: bool = False,
         pre: Callable | None = None,
@@ -1964,7 +1964,7 @@ class Steps:
 
     def col_count_match(
         self,
-        count: int | Baseline | Any,
+        count: int | Baseline | Anomaly | Any,
         inverse: bool = False,
         pre: Callable | None = None,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
