@@ -194,6 +194,7 @@ def _get_api_text() -> str:
     multi_validation_exported = [
         "write_results",
         "read_results",
+        "baseline",
         "MultiValidate",
         "MultiValidate.from_files",
         "MultiValidate.add",
@@ -317,7 +318,10 @@ results as a DataFrame in the same three shapes (`get_dataframe()`), and roll-up
 `all_passed()`, `above_threshold()`, `get_health_score()`, `assert_passing()`, and
 `assert_below_threshold()`. From the terminal, `pb run --write-results` writes a results file for
 each validation it runs, and `pb report` reports on a directory of results files and can exit with
-an error with `--fail-on`."""
+an error with `--fail-on`. A new run can be compared with earlier ones: give `Validate(history=)` a
+directory of results files (or a `MultiValidate` object) and use `baseline()` as the expected value
+of `row_count_match()`, `col_count_match()`, `col_pct_null()`, or an aggregate method (e.g.,
+`row_count_match(count=pb.baseline(), tol=0.1)`, or `pb.baseline(stat="median", window=7)`)."""
 
     inspect_desc = """The *Inspection and Assistance* group contains functions that are helpful for
 getting to grips on a new data table. Use the `DataScan` class to get a quick overview of the data,
