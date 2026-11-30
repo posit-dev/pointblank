@@ -374,6 +374,78 @@ That's a place to start for a chart of your own or for a dashboard. In the termi
 results/ --values measure` prints the wide report of the measures of the results files in the
 `results` directory.
 
+## Watching the Failure Rate
+
+A row-wise check, like [`col_vals_not_null()`](`pointblank.Validate.col_vals_not_null`), has no
+single measure to compare with earlier runs, but it does have a fraction of failing test units,
+and the [thresholds](../validation-plan/thresholds.qmd) of the step say how large that
+fraction can be. A fixed threshold is a compromise, though. Say that about 1% of the emails in a
+`customers` table are missing on a normal day, and the warning threshold is 5% so that a normal
+day doesn't warn. When 4% are missing, four times as many as usual, nothing warns.
+
+With the `trend=` argument of [`Thresholds`](`pointblank.Thresholds`), a level is also reached
+when the fraction rises above its usual value by a given amount. Here's a week of runs with 4 to 7
+missing emails of 500:
+
+```{python}
+def customers_on(n_missing):
+    return pl.DataFrame({"email": [None] * n_missing + ["a@example.com"] * (500 - n_missing)})
+
+
+week = [
+    pb.Validate(data=customers_on(n_missing), tbl_name="customers", label=f"Day {day}")
+    .col_vals_not_null(columns="email")
+    .interrogate()
+    for day, n_missing in enumerate([5, 4, 6, 5, 5, 7, 4], start=1)
+]
+```
+
+```{python}
+#| echo: false
+#| output: false
+for k, run in enumerate(week):
+    run.time_end = datetime.datetime(2026, 11, 23 + k, 2, 0, tzinfo=datetime.timezone.utc)
+```
+
+On the next day, 20 emails are missing (4%). The warning threshold stays at 5%, and
+[`trend()`](`pointblank.trend`) adds a warning for a rise of 2 percentage points:
+
+```{python}
+validation = (
+    pb.Validate(
+        data=customers_on(20),
+        tbl_name="customers",
+        label="Day 8",
+        history=pb.MultiValidate(*week),
+        thresholds=pb.Thresholds(warning=0.05, error=0.10, trend=pb.trend(warning=0.02)),
+    )
+    .col_vals_not_null(columns="email")
+    .interrogate()
+)
+
+validation
+```
+
+The usual fraction is the median of the earlier runs (1%), and 4% is 3 points above it, so the
+warning level is reached even though 4% is below the fixed threshold. The note below the table
+says how much the fraction rose and which runs the usual fraction came from. In the header, the
+rise is shown next to the fixed threshold of its level (`↑0.02`).
+
+The rises are in points of the fraction, not relative to it: `warning=0.02` is reached by a rise
+from 1% to 3%, and from 30% to 32%. A level is reached when the fraction is at or above the fixed
+threshold, or when it rose by at least the level's rise, and a level can have a rise without a
+fixed threshold (as in `pb.Thresholds(warning=0.05, trend=pb.trend(error=0.03))`). Reaching a
+level by a rise is the same as reaching it by a fixed threshold, so the level's
+[actions](../validation-plan/actions.qmd) run, and
+[`assert_below_threshold()`](`pointblank.Validate.assert_below_threshold`) raises for it.
+
+The `stat=`, `window=`, and `min_runs=` arguments of `trend()` work as they do for `baseline()`,
+but with other defaults: the usual fraction is the median of the last seven runs, and it needs at
+least three of them. With fewer earlier runs, only the fixed thresholds apply. Thresholds with a
+trend can be given to `Validate(thresholds=)` for all of the steps, or to the `thresholds=` of a
+single step, and each step's fraction is compared with that step's own history. Like a baseline,
+a trend needs a `tbl_name=` and a `history=`.
+
 ## How the Earlier Values Are Found
 
 The values of a measure are matched across runs by what is measured: the measure (the row count,
@@ -386,6 +458,11 @@ history of the sum.
 Runs that don't have the measure are skipped: those without a step for it, those whose step
 couldn't be evaluated, and those whose results files were written by versions of Pointblank
 before measures were kept. The `window=` counts only the runs that have the measure.
+
+The fractions of failing test units for a `trend()` are matched by the step key, as in the wide
+report: a step's method, columns, comparison values, `pre=`, and segment. The thresholds aren't
+part of the step key, so adding a `trend()` to a step keeps its history, but changing what the step
+checks starts a new one. Runs whose step couldn't be evaluated or wasn't active are skipped.
 
 ## In YAML
 
@@ -410,6 +487,26 @@ steps:
       value: pb.anomaly(method="iqr")
 ```
 
+A `trend()` is written as a `trend:` dictionary of its arguments in `thresholds:`, either for the
+whole validation or for a step:
+
+```yaml
+tbl: customers.csv
+tbl_name: customers
+history: results/
+thresholds:
+  warning: 0.05
+  error: 0.10
+  trend:
+    warning: 0.02
+steps:
+  - col_vals_not_null:
+      columns: email
+      thresholds:
+        warning: 0.02
+        trend: {warning: 0.01, stat: mean, window: 14}
+```
+
 Run it on a schedule with `pb run orders.yaml --write-results results/`, and every run compares
 with the ones before it and leaves its own results for the next. The
 [`to_code()`](`pointblank.Validate.to_code`) and [`to_yaml()`](`pointblank.Validate.to_yaml`)
@@ -422,6 +519,8 @@ With `history=` and `baseline()`, a validation compares what it measures with wh
 before, rather than with fixed values that need updating as the data changes. Start with
 `pb.baseline()` and a tolerance for the last run, or use `stat=` and `window=` for a steadier
 baseline. To flag the values that are unusual for the earlier runs without choosing a tolerance,
-use `pb.anomaly()`. Keep each run's results in a directory that's given to `history=`, and the
-history builds up on its own, starting from a first run that passes with a note. To see how the
-measures have moved over the runs, use the wide report with `values="measure"`.
+use `pb.anomaly()`. For row-wise checks, `pb.Thresholds(trend=pb.trend())` reaches a level when
+the fraction of failing test units rises above its usual value, even while it's below the fixed
+thresholds. Keep each run's results in a directory that's given to `history=`, and the history
+builds up on its own, starting from a first run that passes with a note. To see how the measures
+have moved over the runs, use the wide report with `values="measure"`.

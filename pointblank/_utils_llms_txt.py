@@ -196,6 +196,7 @@ def _get_api_text() -> str:
         "read_results",
         "baseline",
         "anomaly",
+        "trend",
         "MultiValidate",
         "MultiValidate.from_files",
         "MultiValidate.add",
@@ -324,7 +325,9 @@ directory of results files (or a `MultiValidate` object) and use `baseline()` as
 of `row_count_match()`, `col_count_match()`, `col_pct_null()`, or an aggregate method (e.g.,
 `row_count_match(count=pb.baseline(), tol=0.1)`, or `pb.baseline(stat="median", window=7)`), or
 use `anomaly()` to check that the measure is in the normal range of the earlier runs (e.g.,
-`row_count_match(count=pb.anomaly())`, with a MAD, IQR, or z-score range)."""
+`row_count_match(count=pb.anomaly())`, with a MAD, IQR, or z-score range). With `trend()` in the
+thresholds, a level is also reached when a step's fraction of failing test units rises above its
+usual value in the earlier runs (e.g., `pb.Thresholds(warning=0.05, trend=pb.trend(warning=0.02))`)."""
 
     inspect_desc = """The *Inspection and Assistance* group contains functions that are helpful for
 getting to grips on a new data table. Use the `DataScan` class to get a quick overview of the data,

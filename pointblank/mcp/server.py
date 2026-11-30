@@ -448,7 +448,7 @@ def create_validator(
     }
 
     if thresholds_dict:
-        validator_params["thresholds"] = pb.Thresholds(**thresholds_dict)
+        validator_params["thresholds"] = pb.Thresholds(**cast(Dict[str, Any], thresholds_dict))
     if brief is not None:
         validator_params["brief"] = brief
     if lang:

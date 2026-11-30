@@ -552,15 +552,12 @@ def _history_runs(history: Any) -> list[Validate]:
     return [read_results(path) for path in paths]
 
 
-def _measure_history(
+def _earlier_runs(
     runs: list[Validate], tbl_name: str, before: datetime.datetime, current: Validate
-) -> dict[str, list[dict[str, Any]]]:
+) -> list[Validate]:
     """
-    Get the values of the measures in the earlier runs of a table, oldest first, by measure key.
-
-    The runs used are those of the table that ended before the time `before` (the start of the
-    current run, which is never one of them). For each run, the first step with a measure key is
-    taken as the measure's value (two steps with the same key measured the same thing).
+    Get the earlier runs of a table, oldest first: those of the table that ended before the time
+    `before` (the start of the current run, which is never one of them).
     """
     from pointblank.multivalidate import _run_time
 
@@ -576,9 +573,23 @@ def _measure_history(
         and _run_time(run) < before
     ]
     earlier.sort(key=_run_time)
+    return earlier
+
+
+def _measure_history(
+    runs: list[Validate], tbl_name: str, before: datetime.datetime, current: Validate
+) -> dict[str, list[dict[str, Any]]]:
+    """
+    Get the values of the measures in the earlier runs of a table, oldest first, by measure key.
+
+    The runs used are those of the table that ended before the time `before` (the start of the
+    current run, which is never one of them). For each run, the first step with a measure key is
+    taken as the measure's value (two steps with the same key measured the same thing).
+    """
+    from pointblank.multivalidate import _run_time
 
     history: dict[str, list[dict[str, Any]]] = {}
-    for run in earlier:
+    for run in _earlier_runs(runs, tbl_name=tbl_name, before=before, current=current):
         run_id = (getattr(run, "_results_file", None) or {}).get("run_id")
         seen: set[str] = set()
         for step in run.validation_info:
@@ -592,6 +603,44 @@ def _measure_history(
                     "run_id": run_id,
                     "time_end": _run_time(run).isoformat(),
                     "measure": measure,
+                }
+            )
+    return history
+
+
+def _failure_history(runs: list[Validate]) -> dict[str, list[dict[str, Any]]]:
+    """
+    Get the failing fractions of the steps in earlier runs (as given by `_earlier_runs()`), oldest
+    first, by step key.
+
+    A run's step is counted only if it was evaluated and had test units. For each run, the first
+    step with a step key is taken (two steps with the same key checked the same thing).
+    """
+    from pointblank.multivalidate import _run_time
+
+    history: dict[str, list[dict[str, Any]]] = {}
+    for run in runs:
+        run_id = (getattr(run, "_results_file", None) or {}).get("run_id")
+        seen: set[str] = set()
+        for step in run.validation_info:
+            key = getattr(step, "sha1", None)
+            f_failed = getattr(step, "f_failed", None)
+            if (
+                key is None
+                or key in seen
+                or step.eval_error
+                or step.active is False
+                or not step.n
+                or f_failed is None
+                or isinstance(f_failed, bool)
+            ):
+                continue
+            seen.add(key)
+            history.setdefault(key, []).append(
+                {
+                    "run_id": run_id,
+                    "time_end": _run_time(run).isoformat(),
+                    "f_failed": float(f_failed),
                 }
             )
     return history
@@ -655,21 +704,36 @@ def _measure_range(
     return lower, upper
 
 
-def _resolve_baselines(validation: Validate) -> None:
+def _step_trend(step: _ValidationInfo) -> Any:
+    """Get the `trend()` of the thresholds of a step (a `_ValidationInfo` object), or `None`."""
+    from pointblank.thresholds import Thresholds
+
+    thresholds = step.thresholds
+    return thresholds._trend() if isinstance(thresholds, Thresholds) else None
+
+
+def _resolve_history(validation: Validate) -> None:
     """
-    Find the baseline (or the normal range) of every step of an interrogation that uses one, from
-    the validation's `history=` (read here, and only if a step uses a baseline), and set it as the
-    step's `baseline`. The steps must already have their measure keys.
+    Resolve what the steps of an interrogation take from the validation's `history=` (which is read
+    here, and only if a step needs it): the baseline (or the normal range) of every step that uses
+    one, set as the step's `baseline`, and the usual failing fraction of every step whose
+    thresholds have a `trend()`, set as the step's `trend`. The steps must already have their step
+    keys and measure keys.
     """
     steps = [
         (step, marker)
         for step in validation.validation_info
         if (marker := _baseline_marker(step)) is not None
     ]
-    if not steps:
+    trend_steps = [
+        (step, spec)
+        for step in validation.validation_info
+        if (spec := _step_trend(step)) is not None
+    ]
+    if not steps and not trend_steps:
         return
 
-    name = f"`{steps[0][1]._name}()`"
+    name = f"`{steps[0][1]._name}()`" if steps else "a `trend()` in its thresholds"
     if validation.tbl_name is None:
         raise ValueError(
             f"A step that uses {name} needs the validation to have a `tbl_name=`, since the "
@@ -684,12 +748,42 @@ def _resolve_baselines(validation: Validate) -> None:
         )
 
     time_start = validation.time_start or datetime.datetime.now(datetime.timezone.utc)
-    measures = _measure_history(
+    earlier = _earlier_runs(
         _history_runs(history),
         tbl_name=validation.tbl_name,
         before=time_start,
         current=validation,
     )
+    measures = (
+        _measure_history(
+            earlier, tbl_name=validation.tbl_name, before=time_start, current=validation
+        )
+        if steps
+        else {}
+    )
+
+    if trend_steps:
+        failures = _failure_history(earlier)
+        for step, spec in trend_steps:
+            # A step that can't be identified across runs has no history to compare with
+            entries = failures.get(step.sha1, []) if step.sha1 is not None else []
+            if spec.window is not None:
+                entries = entries[-spec.window :]
+            found = len(entries)
+            if spec.stat == "last":
+                entries = entries[-1:]
+            value = None
+            if entries and found >= spec.min_runs:
+                value = _baseline_stat(spec.stat, [entry["f_failed"] for entry in entries])
+            step.trend = {
+                "value": value,
+                "stat": spec.stat,
+                "window": spec.window,
+                "min_runs": spec.min_runs,
+                "n_found": found,
+                "runs": entries,
+                "reached": [],
+            }
 
     for step, marker in steps:
         if step.measure_key is None:
@@ -739,6 +833,21 @@ def _resolve_baselines(validation: Validate) -> None:
             "n_found": found,
             "runs": entries,
         }
+
+
+def _trend_levels_reached(spec: Any, f_failed: float, usual: float) -> list[str]:
+    """
+    Get the threshold levels that a step's failing fraction reached by rising from its usual
+    fraction in earlier runs: those whose rise in the `trend()` is at most the step's rise.
+    """
+    # A little leeway, so that a rise of exactly the level's amount isn't lost to rounding (e.g.,
+    # 0.03 - 0.01 is less than 0.02 as floats)
+    rise = f_failed - usual + 1e-12
+    return [
+        level
+        for level in ("warning", "error", "critical")
+        if getattr(spec, level) is not None and rise >= getattr(spec, level)
+    ]
 
 
 def _with_baseline(assertion_type: str, values: dict[str, Any], resolved: Any) -> dict[str, Any]:

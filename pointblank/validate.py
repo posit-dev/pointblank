@@ -119,7 +119,8 @@ from pointblank._baseline import (
     _check_history,
     _HistoryMarker,
     _in_range,
-    _resolve_baselines,
+    _resolve_history,
+    _trend_levels_reached,
     _values_marker,
     _with_baseline,
 )
@@ -4775,6 +4776,13 @@ class _ValidationInfo:
         [`anomaly()`](`pointblank.anomaly`), the normal range found instead: its `lower` and
         `upper` bounds and its center as the `value` (all `None` if there were too few earlier
         runs), the `method`, `k`, `window`, and `min_runs` of the check, and the runs used.
+    trend
+        For a step whose thresholds have a [`trend()`](`pointblank.trend`), the usual failing
+        fraction found in the history of the validation at interrogation: the `value` (`None` if
+        there were too few earlier runs), the `stat`, `window`, and `min_runs` of the trend, the
+        number of earlier runs found (`n_found`), the runs used (their `run_id`, `time_end`, and
+        `f_failed`, oldest first), and the levels that the rise in the failing fraction reached
+        (`reached`).
     """
 
     @classmethod
@@ -4856,6 +4864,7 @@ class _ValidationInfo:
     measure: int | float | None = None
     measure_key: str | None = None
     baseline: dict[str, Any] | None = None
+    trend: dict[str, Any] | None = None
 
     def get_val_info(self) -> dict[str, Any] | None:
         return self.val_info
@@ -4897,6 +4906,7 @@ class _ValidationInfo:
             "measure",
             "measure_key",
             "baseline",
+            "trend",
         ):
             setattr(self, name, None)
         # The settings of `col_vals_increasing()` and `col_vals_decreasing()` are held in
@@ -5138,6 +5148,10 @@ def _thresholds_as_dict(thresholds: Thresholds | None) -> dict[str, Any]:
         value = getattr(thresholds, level, None)
         if value is not None:
             result[level] = value
+    # A `trend()` is kept as the arguments that differ from its defaults (as in YAML)
+    trend = thresholds._trend()
+    if trend is not None:
+        result["trend"] = trend._as_dict()
     return result
 
 
@@ -5788,7 +5802,11 @@ def _render_thresholds_code(thresholds: Thresholds) -> str:
     parts = [
         f"{level}={_render_code_value(value)}"
         for level, value in _thresholds_as_dict(thresholds).items()
+        if level != "trend"
     ]
+    trend = thresholds._trend()
+    if trend is not None:
+        parts.append(f"trend={trend._to_code()}")
     return "pb.Thresholds(" + ", ".join(parts) + ")"
 
 
@@ -20065,8 +20083,9 @@ class Validate:
             validation.measure_key = _measure_key(validation)
 
         # A step that compares what it measures with a `baseline()` gets the baseline from the
-        # earlier runs in `history=` (read here, and only if a step uses a baseline)
-        _resolve_baselines(cast(Any, self))
+        # earlier runs in `history=`, and a step whose thresholds have a `trend()` gets its usual
+        # failing fraction from them (the history is read here, and only if a step needs it)
+        _resolve_history(cast(Any, self))
 
         for validation in self.validation_info:
             # Set the `i` value for the validation step (this is 1-indexed)
@@ -21451,6 +21470,34 @@ class Validate:
                         level=level,
                     ),
                 )
+
+            # A step whose thresholds have a `trend()` also reaches a level when its failing
+            # fraction rose by the level's rise from its usual fraction in earlier runs
+            trend_info = validation.trend
+            trend_spec = threshold._trend()
+            if (
+                trend_info is not None
+                and trend_info["value"] is not None
+                and trend_spec is not None
+                and validation.f_failed is not None
+            ):
+                reached = _trend_levels_reached(
+                    trend_spec, f_failed=validation.f_failed, usual=trend_info["value"]
+                )
+                for level in reached:
+                    setattr(validation, level, True)
+                for level in ("warning", "error", "critical"):
+                    if (
+                        getattr(trend_spec, level) is not None
+                        and getattr(validation, level) is None
+                    ):
+                        setattr(validation, level, False)
+                trend_info["reached"] = reached
+                if reached:
+                    trend_note = _create_trend_note(
+                        trend_info, f_failed=validation.f_failed, lang=self._normalized_lang()
+                    )
+                    validation._add_note(key="trend", markdown=trend_note[0], text=trend_note[1])
 
             # Add note for local thresholds (if they differ from global thresholds)
             if threshold != self._normalized_thresholds():
@@ -29142,6 +29189,21 @@ def _create_baseline_note(baseline: dict[str, Any], lang: str) -> tuple[str, str
     return html_module.escape(text), text
 
 
+def _create_trend_note(trend: dict[str, Any], f_failed: float, lang: str) -> tuple[str, str]:
+    """
+    Get the note (as HTML and as text) on a step whose failing fraction rose enough from its usual
+    fraction in earlier runs to reach a threshold level: the two fractions, and where the usual
+    fraction came from.
+    """
+    entry = NOTES_TEXT["trend_note"]
+    text = entry.get(lang, entry["en"]).format(
+        before=f"{trend['value'] * 100:.3g}%", now=f"{f_failed * 100:.3g}%"
+    )
+    _, source = _create_baseline_note(trend, lang=lang)
+    text = f"{text} {source}"
+    return html_module.escape(text), text
+
+
 def _baseline_history_html(
     baseline: dict[str, Any], assertion_type: str, lang: str, locale: str
 ) -> str:
@@ -32017,6 +32079,12 @@ def _create_thresholds_html(thresholds: Thresholds, locale: str, df_lib=None) ->
         )
     )
 
+    # A level's rise in a `trend()` follows its fixed threshold (e.g., `0.05 ↑0.02`)
+    warning, error, critical = (
+        _with_trend_rise(text, thresholds, level=level, locale=locale, df_lib=df_lib)
+        for text, level in ((warning, "warning"), (error, "error"), (critical, "critical"))
+    )
+
     warning_color = SEVERITY_LEVEL_COLORS["warning"]
     error_color = SEVERITY_LEVEL_COLORS["error"]
     critical_color = SEVERITY_LEVEL_COLORS["critical"]
@@ -32055,6 +32123,29 @@ def _create_thresholds_html(thresholds: Thresholds, locale: str, df_lib=None) ->
         "</span>"
         "</span>"
     )
+
+
+def _with_trend_rise(
+    text: str, thresholds: Thresholds, level: str, locale: str, df_lib=None, plain: bool = False
+) -> str:
+    """
+    Add the rise of a level in the `trend()` of the thresholds (if any) to the text of the level's
+    fixed threshold: `0.05 ↑0.02`, or `↑0.02` for a level with only a rise.
+    """
+    trend = thresholds._trend()
+    rise = None if trend is None else getattr(trend, level)
+    if rise is None:
+        return text
+    if plain:
+        rise_text = f"{rise:.4f}".rstrip("0").rstrip(".")
+    else:
+        rise_text = _format_number_safe(
+            rise, decimals=4, drop_trailing_zeros=True, locale=locale, df_lib=df_lib
+        )
+    arrow = "↑" if plain else "&uarr;"
+    if text in ("&mdash;", "—"):
+        return f"{arrow}{rise_text}"
+    return f"{text} {arrow}{rise_text}"
 
 
 def _create_local_threshold_note_html(thresholds: Thresholds, locale: str = "en") -> str:
@@ -32126,20 +32217,32 @@ def _create_local_threshold_note_html(thresholds: Thresholds, locale: str = "en"
     # Build threshold parts with colored letters in monospace font
     threshold_parts = []
 
+    # The rises of the levels in a `trend()` (if any) follow their fixed thresholds
+    trend = thresholds._trend()
+    warning, error, critical = (
+        _with_trend_rise(text, thresholds, level=level, locale=locale, df_lib=df_lib)
+        for text, level in ((warning, "warning"), (error, "error"), (critical, "critical"))
+    )
+
+    def level_is_set(level: str) -> bool:
+        return getattr(thresholds, level) is not None or (
+            trend is not None and getattr(trend, level) is not None
+        )
+
     # Add warning threshold if set
-    if thresholds.warning is not None:
+    if level_is_set("warning"):
         threshold_parts.append(
             f'<span style="color: {warning_color}; font-weight: bold;">W</span>:{warning}'
         )
 
     # Add error threshold if set
-    if thresholds.error is not None:
+    if level_is_set("error"):
         threshold_parts.append(
             f'<span style="color: {error_color}; font-weight: bold;">E</span>:{error}'
         )
 
     # Add critical threshold if set
-    if thresholds.critical is not None:
+    if level_is_set("critical"):
         threshold_parts.append(
             f'<span style="color: {critical_color}; font-weight: bold;">C</span>:{critical}'
         )
@@ -32189,18 +32292,22 @@ def _create_local_threshold_note_text(thresholds: Thresholds) -> str:
             return "—"  # pragma: no cover
 
     parts = []
+    trend = thresholds._trend()
 
-    if thresholds.warning is not None:
-        warning = _format_threshold_value(thresholds.warning_fraction, thresholds.warning_count)
-        parts.append(f"W: {warning}")
-
-    if thresholds.error is not None:
-        error = _format_threshold_value(thresholds.error_fraction, thresholds.error_count)
-        parts.append(f"E: {error}")
-
-    if thresholds.critical is not None:
-        critical = _format_threshold_value(thresholds.critical_fraction, thresholds.critical_count)
-        parts.append(f"C: {critical}")
+    # Each level that has a fixed threshold or a rise in a `trend()` (e.g., `W: 0.05 ↑0.02`)
+    for level, letter in (("warning", "W"), ("error", "E"), ("critical", "C")):
+        has_rise = trend is not None and getattr(trend, level) is not None
+        if getattr(thresholds, level) is None and not has_rise:
+            continue
+        value = (
+            _format_threshold_value(
+                getattr(thresholds, f"{level}_fraction"), getattr(thresholds, f"{level}_count")
+            )
+            if getattr(thresholds, level) is not None
+            else "—"
+        )
+        value = _with_trend_rise(value, thresholds, level=level, locale="en", plain=True)
+        parts.append(f"{letter}: {value}")
 
     if parts:
         return "Step-specific thresholds set: " + ", ".join(parts)

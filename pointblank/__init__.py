@@ -101,7 +101,7 @@ from pointblank.schema import Schema, generate_dataset, schema_from_tbl
 from pointblank.segments import seg_group
 from pointblank.splits import SplitCheck, check_splits
 from pointblank.synthetic import SyntheticCheck, check_synthetic
-from pointblank.thresholds import Actions, FinalActions, Thresholds
+from pointblank.thresholds import Actions, FinalActions, Thresholds, trend
 from pointblank.validate import (
     Validate,
     config,
@@ -154,6 +154,7 @@ __all__ = [
     "ref",
     "baseline",
     "anomaly",
+    "trend",
     "expr_col",
     "col_summary_tbl",
     "starts_with",
