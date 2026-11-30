@@ -8,11 +8,12 @@ import copy
 import datetime
 import glob
 import html as html_module
+import math
 import unicodedata
 from dataclasses import dataclass, field
 from importlib.metadata import version
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, overload
 
 import commonmark
 from great_tables import GT, from_column, google_font, html, loc, style
@@ -23,9 +24,11 @@ from pointblank._step_keys import (
     _is_current_measure_key,
     _is_current_step_key,
     _measure_key,
+    _measure_name,
     _step_key,
     _step_measure,
 )
+from pointblank._report_text import _locale_marks
 from pointblank._utils import _check_any_df_lib, _select_df_lib
 from pointblank._utils_html import _create_table_type_html, _fmt_raw_html
 from pointblank.pipeline import PipelineResult
@@ -47,7 +50,9 @@ from pointblank.validate import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
+
+    from pointblank.validate import _ValidationInfo
 
 __all__ = ["MultiValidate", "MultiValidateReport"]
 
@@ -534,6 +539,7 @@ class MultiValidate:
         incl_dimensions: bool | None = None,
         max_runs: int | None = 20,
         by: Literal["tbl_name"] | None = None,
+        values: Literal["fraction", "measure"] = "fraction",
     ) -> MultiValidateReport: ...
 
     @overload
@@ -551,6 +557,7 @@ class MultiValidate:
         incl_dimensions: bool | None = None,
         max_runs: int | None = 20,
         by: Literal["tbl_name"] | None = None,
+        values: Literal["fraction", "measure"] = "fraction",
     ) -> GT: ...
 
     def get_tabular_report(
@@ -567,6 +574,7 @@ class MultiValidate:
         incl_dimensions: bool | None = None,
         max_runs: int | None = 20,
         by: Literal["tbl_name"] | None = None,
+        values: Literal["fraction", "measure"] = "fraction",
     ) -> MultiValidateReport | GT:
         """
         Get a report on all runs: each run's report on one page, a table of steps by runs, or a
@@ -638,6 +646,26 @@ class MultiValidate:
         With many runs, only the most recent ones get a column (`max_runs=`, 20 by default), and
         a note below the table says how many were left out. The trend still covers all runs.
 
+        ## The measures over time
+
+        With `values="measure"`, the wide report shows what each step measured in each run,
+        rather than its fraction of passing test units. Only the steps that measure a value of the
+        table have rows: those of [`row_count_match()`](`pointblank.Validate.row_count_match`),
+        [`col_count_match()`](`pointblank.Validate.col_count_match`),
+        [`col_pct_null()`](`pointblank.Validate.col_pct_null`), and the aggregate methods (like
+        [`col_sum_eq()`](`pointblank.Validate.col_sum_eq`)). Each cell has the row count, the
+        column count, the percentage of Null values, or the sum, mean, or standard deviation of
+        the column, on the step's status color as before. The tooltip of a cell gives the measure
+        in full and what it was checked against, for a step with a baseline or an anomaly check
+        (see `Validate(history=)`).
+
+        The trend is a chart of the measure, scaled to its values (rather than from 0 to 1). For a
+        step with [`anomaly()`](`pointblank.anomaly`), the normal range of each run is a shaded
+        band, so the runs that fell outside of it stand out; for a step with
+        [`baseline()`](`pointblank.baseline`), the baseline of each run is a dashed line. The
+        change column has the change in the measure between its last two results (in gray, since
+        a measure going up or down isn't good or bad in itself).
+
         ## The summary report
 
         The summary report has a row for each run, with the values of the summary line of the
@@ -696,6 +724,10 @@ class MultiValidate:
         by
             For the summary report, `None` (the default) for a row for each run, or `"tbl_name"`
             for a row for each table, with the values of its latest run.
+        values
+            For the wide report, what the cells show: `"fraction"` (the default) for the fraction
+            of passing test units, or `"measure"` for the value the step measured (e.g., the row
+            count), for the steps that measure one (see *The measures over time*, above).
 
         Returns
         -------
@@ -709,8 +741,8 @@ class MultiValidate:
         Raises
         ------
         ValueError
-            If there are no runs, or if `mode=`, `expand=`, `lang=`, `max_runs=`, or `by=` isn't
-            valid.
+            If there are no runs, if `mode=`, `expand=`, `lang=`, `max_runs=`, `by=`, or `values=`
+            isn't valid, or if `values="measure"` is used with a report other than the wide one.
 
         Examples
         --------
@@ -803,6 +835,12 @@ class MultiValidate:
         if by not in (None, "tbl_name"):
             raise ValueError(f'`by=` must be None or "tbl_name", not {by!r}.')
 
+        if values not in ("fraction", "measure"):
+            raise ValueError(f'`values=` must be "fraction" or "measure", not {values!r}.')
+
+        if values == "measure" and mode != "wide":
+            raise ValueError('`values="measure"` is only for the wide report (`mode="wide"`).')
+
         if not self._runs:
             raise ValueError("There are no validations in the `MultiValidate` object to report.")
 
@@ -845,6 +883,7 @@ class MultiValidate:
                 incl_footer=(
                     global_config.report_incl_footer if incl_footer is None else incl_footer
                 ),
+                values=values,
             )
 
         # The shared title is in the language of the report (or that of the first run)
@@ -1026,9 +1065,11 @@ class MultiValidate:
         max_runs: int | None,
         incl_header: bool,
         incl_footer: bool,
+        values: Literal["fraction", "measure"] = "fraction",
     ) -> GT:
         # The wide report: a row for each step (matched across the runs by its key) and a column
-        # for each of the most recent runs, then the trend and change columns
+        # for each of the most recent runs, then the trend and change columns; with
+        # `values="measure"`, a row for each step that measures a value, with its measures
         _check_any_df_lib(method_used="get_tabular_report")
         df_lib = _select_df_lib(preference="polars")
 
@@ -1040,7 +1081,10 @@ class MultiValidate:
         shown = range(first_shown, len(runs))
         run_cols = [f"run_{k + 1}" for k in shown]
 
+        by_measure = values == "measure"
         rows = [row for row in _wide_rows(runs) if any(k in row.steps for k in shown)]
+        if by_measure:
+            rows = [row for row in rows if _is_measure_row(row, runs)]
 
         # With the runs of several tables, the steps of each table are a group of rows
         tbl_names = list(dict.fromkeys(row.tbl_name for row in rows))
@@ -1065,11 +1109,25 @@ class MultiValidate:
                 step_text[k] = info
             return step_text[k]
 
-        # All the numbers in the table are formatted at once
-        results = [_row_results(row, runs) for row in rows]
+        # With `values="measure"`, each result is a measure (and what it was checked against)
+        measures: list[list[_Measure | None]] = []
+        if by_measure:
+            measures = [_row_measures(row, runs) for row in rows]
+            results = [
+                [None if m is None else (m.status, m.value) for m in row_measures]
+                for row_measures in measures
+            ]
+        else:
+            results = [_row_results(row, runs) for row in rows]
         changes = [_last_change(row_results) for row_results in results]
+        marks = _locale_marks(locale)
+
+        # All the fractions in the table are formatted at once (the measures are formatted one
+        # by one, with the locale's marks)
         numbers = {0.01}
         for row_results, change in zip(results, changes):
+            if by_measure:
+                break
             for k in shown:
                 result = row_results[k]
                 if result is not None and result[1] is not None:
@@ -1079,6 +1137,8 @@ class MultiValidate:
         formatted = dict(zip(sorted(numbers), _format_numbers(sorted(numbers), locale, df_lib)))
 
         step_label = _get_report_text("report_col_step", lang)
+        range_label = _get_report_text("anomaly_label", lang)
+        baseline_label = _get_report_text("baseline_label", lang)
         names = _run_names(runs[first_shown:])
 
         data: dict[str, list[str]] = {
@@ -1091,10 +1151,18 @@ class MultiValidate:
             "change": [],
         }
 
-        for row, row_results, change in zip(rows, results, changes):
+        for i_row, (row, row_results, change) in enumerate(zip(rows, results, changes)):
             latest = max(row.steps)
             text = text_of(latest)
             j = row.steps[latest]
+            measure_name = _measure_name(runs[latest].validation_info[j].assertion_type)
+
+            def full(value: float, measure_name: str | None = measure_name) -> str:
+                return _measure_text(value, measure_name, marks)
+
+            def short(value: float, measure_name: str | None = measure_name) -> str:
+                return _measure_text(value, measure_name, marks, short=True)
+
             data["group"].append(row.tbl_name or "")
             data["type_upd"].append(text["type_upd"][j])
             data["columns_upd"].append(text["columns_upd"][j])
@@ -1115,7 +1183,28 @@ class MultiValidate:
                     _format_time(runs[k]),
                     f"{step_label} {step.i}",
                 ]
-                if status in _STATUS_COLORS:
+                if status in _STATUS_COLORS and by_measure:
+                    measure = measures[i_row][k]
+                    assert measure is not None
+                    tooltip[-1] += (
+                        f": {full(value)} ({_status_label(status, lang)})"
+                        if value is not None
+                        else f" ({_status_label(status, lang)})"
+                    )
+                    if measure.lower is not None and measure.upper is not None:
+                        tooltip.append(
+                            f"{full(measure.lower)} – {full(measure.upper)} ({range_label})"
+                        )
+                    elif measure.baseline is not None:
+                        tooltip.append(f"{full(measure.baseline)} ({baseline_label})")
+                    data[col].append(
+                        _result_cell_html(
+                            status=status,
+                            text=short(value) if value is not None else "&mdash;",
+                            tooltip="\n".join(tooltip),
+                        )
+                    )
+                elif status in _STATUS_COLORS:
                     tooltip[-1] += (
                         f": {step.n_passed} / {step.n} ({_status_label(status, lang)})"
                         if step.n is not None
@@ -1135,14 +1224,27 @@ class MultiValidate:
                         )
                     )
 
-            data["trend"].append(_trend_svg(row_results, first_shown=first_shown, is_rtl=is_rtl))
-            data["change"].append(_change_html(change, formatted))
+            data["trend"].append(
+                _trend_svg(
+                    row_results,
+                    first_shown=first_shown,
+                    is_rtl=is_rtl,
+                    measures=measures[i_row] if by_measure else None,
+                )
+            )
+            data["change"].append(
+                _measure_change_html(change, text=full, short_text=short)
+                if by_measure
+                else _change_html(change, formatted)
+            )
 
         if not rows:
             # Without any steps, the table has a row that says so
             for col in data:
                 data[col].append("")
-            data["type_upd"][0] = _get_report_text("no_validation_steps_text", lang)
+            data["type_upd"][0] = _get_report_text(
+                "no_measure_steps_text" if by_measure else "no_validation_steps_text", lang
+            )
 
         if not grouped:
             data.pop("group")
@@ -1444,6 +1546,20 @@ class MultiValidate:
         to `segmented`. This table is the place to start for a dashboard, a log of results, or an
         analysis of how the results change between runs.
 
+        The last four columns are for the steps that measure a value of the table, like the row
+        count of [`row_count_match()`](`pointblank.Validate.row_count_match`), the fraction of
+        Null values of [`col_pct_null()`](`pointblank.Validate.col_pct_null`), or the sum of
+        [`col_sum_eq()`](`pointblank.Validate.col_sum_eq`):
+
+        - `measure`: the value that the step measured in the run
+        - `baseline`: the value of the step's [`baseline()`](`pointblank.baseline`), or the center
+          of the normal range of its [`anomaly()`](`pointblank.anomaly`)
+        - `baseline_lower` and `baseline_upper`: the ends of the normal range of an `anomaly()`
+
+        They're `None` for the other steps, and `baseline` is `None` for a step that was checked
+        against a fixed value (or that had no baseline yet). With these columns, the measures of a
+        step can be followed over the runs, as in the wide report with `values="measure"`.
+
         The step key is the same for steps that check the same thing in different runs, even if
         they have different step numbers (because steps were added or removed between the runs),
         so it's what to group by to follow a step over the runs. It's a hash of the step's method,
@@ -1628,13 +1744,23 @@ class MultiValidate:
         step_keys = [
             {step.i: step.sha1 for step in validation.validation_info} for validation in self._runs
         ]
+        # The measure of each step and what it was checked against, by step number (only the
+        # numbers that aren't `None`)
+        measures: list[dict[str, dict[int, float]]] = []
+        for validation in self._runs:
+            numbers: dict[str, dict[int, float]] = {name: {} for name in _MEASURE_COLS}
+            for step in validation.validation_info:
+                for name, number in zip(_MEASURE_COLS, _step_measures(step)):
+                    if number is not None and step.i is not None:
+                        numbers[name][step.i] = float(number)
+            measures.append(numbers)
         reports = [validation.get_dataframe_report(tbl_type=tbl_type) for validation in self._runs]
 
         if tbl_type == "polars":
             import polars as pl
 
             frames = []
-            for info, keys, report in zip(run_info, step_keys, reports):
+            for info, keys, numbers, report in zip(run_info, step_keys, measures, reports):
                 frames.append(
                     report.select(
                         pl.lit(info["run"], dtype=pl.Int64).alias("run"),
@@ -1645,6 +1771,12 @@ class MultiValidate:
                         .replace_strict(keys, default=None, return_dtype=pl.String)
                         .alias("step_key"),
                         pl.all(),
+                        *(
+                            pl.col("step_number")
+                            .replace_strict(numbers[name], default=None, return_dtype=pl.Float64)
+                            .alias(name)
+                            for name in _MEASURE_COLS
+                        ),
                     )
                 )
             return pl.concat(frames, how="vertical")
@@ -1653,18 +1785,35 @@ class MultiValidate:
             import pandas as pd
 
             frames = []
-            for info, keys, report in zip(run_info, step_keys, reports):
+            for info, keys, numbers, report in zip(run_info, step_keys, measures, reports):
                 frame = report.copy()
                 for position, (name, value) in enumerate(info.items()):
                     frame.insert(position, name, value)
                 frame.insert(len(info), "step_key", frame["step_number"].map(keys))
+                for name in _MEASURE_COLS:
+                    frame[name] = frame["step_number"].map(numbers[name]).astype("float64")
                 frames.append(frame)
             return pd.concat(frames, ignore_index=True)
 
         import ibis
 
         tables = []
-        for info, keys, report in zip(run_info, step_keys, reports):
+        for info, keys, numbers, report in zip(run_info, step_keys, measures, reports):
+            # The measures are joined from a table (rather than written into the query as
+            # literals, which DuckDB reads as decimals, losing some of their digits)
+            step_numbers = [i for i in keys if i is not None]
+            measure_tbl = ibis.memtable(
+                {
+                    "_step": step_numbers,
+                    **{
+                        name: [numbers[name].get(i) for i in step_numbers] for name in _MEASURE_COLS
+                    },
+                },
+                schema={"_step": "int64", **{name: "float64" for name in _MEASURE_COLS}},
+            )
+            report = report.left_join(measure_tbl, report.step_number == measure_tbl._step).drop(
+                "_step"
+            )
             cases = [(report.step_number == i, key) for i, key in keys.items() if key is not None]
             tables.append(
                 report.select(
@@ -2477,6 +2626,106 @@ def _last_change(
     return k_prev, f_prev, k_last, f_last
 
 
+class _Measure(NamedTuple):
+    # A step's measure in a run, with what it was checked against: the normal range of an
+    # `anomaly()` (`lower` and `upper`), or the value of a `baseline()`
+    status: str
+    value: float | None
+    lower: float | None = None
+    upper: float | None = None
+    baseline: float | None = None
+
+
+def _is_measure_row(row: _WideRow, runs: list[Validate]) -> bool:
+    # Whether a row's step measures a value of the table (as `row_count_match()` does)
+    latest = max(row.steps)
+    return _measure_name(runs[latest].validation_info[row.steps[latest]].assertion_type) is not None
+
+
+def _row_measures(row: _WideRow, runs: list[Validate]) -> list[_Measure | None]:
+    # The status and measure of a row's step in each run (`None` for a run without it)
+    results: list[_Measure | None] = [None] * len(runs)
+    for k, j in row.steps.items():
+        step = runs[k].validation_info[j]
+        status = _step_status(step)
+        value = step.measure if status in _STATUS_COLORS else None
+        base, lower, upper = _step_baseline(step)
+        if isinstance(step.baseline, dict) and "method" in step.baseline:
+            # The center of the range isn't shown, only the range
+            base = None
+        results[k] = _Measure(status, value, lower, upper, base)
+    return results
+
+
+_MEASURE_COLS = ("measure", "baseline", "baseline_lower", "baseline_upper")
+
+
+def _step_measures(step: _ValidationInfo) -> tuple[float | None, ...]:
+    # The values of the measure columns of the long table for a step
+    return (step.measure, *_step_baseline(step))
+
+
+def _step_baseline(step: _ValidationInfo) -> tuple[float | None, float | None, float | None]:
+    # What a step's measure was checked against: the value of its `baseline()` (or the center of
+    # its `anomaly()` range), and the ends of the `anomaly()` range (`None` without them)
+    baseline = step.baseline
+    if not isinstance(baseline, dict) or baseline.get("value") is None:
+        return None, None, None
+    value = baseline["value"]
+    if "method" in baseline:
+        return value, baseline.get("lower"), baseline.get("upper")
+    if step.assertion_type in ("row_count_match", "col_count_match"):
+        # The count is checked as a whole number
+        value = int(round(value))
+    return value, None, None
+
+
+def _number_text(value: float, short: bool, max_decimals: int | None = None) -> str:
+    # A number in Python's format (e.g., `1,832.09`), with about four significant digits and at
+    # least two decimals (as for the value of a baseline in the single report), or with
+    # `short=True`, with at most about four significant digits (and large numbers made compact,
+    # e.g., `1.83M`); `max_decimals=` limits the decimals of a short number (but a small number
+    # keeps its first significant digit)
+    value = float(value)
+    if not math.isfinite(value):
+        return str(value)
+    if short and abs(value) >= 1e5:
+        exp = min(4, int(math.log10(abs(value)) // 3))
+        for _ in range(2):
+            scaled = value / 10 ** (3 * exp)
+            text = f"{scaled:.{max(0, 2 - math.floor(math.log10(abs(scaled))))}f}"
+            # A number that rounds up to 1,000 of its unit gets the next unit
+            if abs(float(text)) < 1000 or exp == 4:
+                break
+            exp += 1
+        return _drop_zeros(text) + "KMBT"[exp - 1]
+    if value.is_integer() and abs(value) < 1e15:
+        return f"{int(value):,}"
+    magnitude = math.floor(math.log10(abs(value)))
+    decimals = min(max(0, 3 - magnitude) if short else max(2, 3 - magnitude), 10)
+    if short and max_decimals is not None:
+        decimals = min(decimals, max(max_decimals, -magnitude))
+    return _drop_zeros(f"{value:,.{decimals}f}")
+
+
+def _drop_zeros(text: str) -> str:
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def _measure_text(
+    value: float, measure: str | None, marks: tuple[str, str], short: bool = False
+) -> str:
+    # A measure in the locale (e.g., `1,032`, or `2.44%` for a fraction of nulls), given the
+    # locale's thousands separator and decimal mark
+    suffix, max_decimals = "", None
+    if measure == "pct_null":
+        # A short percentage has at most two decimals (e.g., `0.1%` rather than `0.09785%`)
+        value, suffix, max_decimals = value * 100, "%", 2
+    sep, dec = marks
+    text = _number_text(value, short=short, max_decimals=max_decimals)
+    return text.replace(",", "\0").replace(".", dec).replace("\0", sep) + suffix
+
+
 def _format_numbers(values: list[float], locale: str, df_lib: Any) -> list[str]:
     # Format numbers with two decimals in the locale, all in one table (rather than one for each)
     gt_tbl = GT(df_lib.DataFrame({"value": values})).fmt_number(
@@ -2545,11 +2794,17 @@ def _no_result_cell_html(eval_error: bool, tooltip: str) -> str:
 
 
 def _trend_svg(
-    results: list[tuple[str, float | None] | None], first_shown: int, is_rtl: bool
+    results: list[tuple[str, float | None] | None],
+    first_shown: int,
+    is_rtl: bool,
+    measures: list[_Measure | None] | None = None,
 ) -> str:
     # A small chart of a step's fraction passed over the runs that have it, with a point in the
     # status color for each result (a run where the step has no result breaks the line); if some
-    # runs were left out of the table, a dotted line separates them from those in it
+    # runs were left out of the table, a dotted line separates them from those in it. With
+    # `measures=`, it's a chart of the step's measure instead, scaled to the measure's values,
+    # with the normal range of an `anomaly()` as a band and the value of a `baseline()` as a
+    # dashed line
     runs_with_step = [k for k, result in enumerate(results) if result is not None]
     if not any(results[k][1] is not None for k in runs_with_step):  # type: ignore[index]
         return ""
@@ -2557,18 +2812,39 @@ def _trend_svg(
     width, height, pad = 96, 30, 4
     m = len(runs_with_step)
 
+    lo, hi = 0.0, 1.0
+    if measures is not None:
+        numbers = [
+            number
+            for k in runs_with_step
+            for number in measures[k][1:]  # type: ignore[index]
+            if number is not None
+        ]
+        lo, hi = min(numbers), max(numbers)
+        if hi == lo:
+            # A measure that didn't change is a line across the middle
+            spread = abs(lo) * 0.1 or 1
+            lo, hi = lo - spread, hi + spread
+
     def x(i: int) -> float:
         return pad + (width - 2 * pad) * (i / (m - 1) if m > 1 else 0.5)
 
     def y(f: float) -> float:
-        return pad + (height - 2 * pad) * (1 - f)
+        return pad + (height - 2 * pad) * (hi - f) / (hi - lo)
 
-    # A dashed line at the bottom and the top (where every test unit passed)
-    parts = [
-        f'<line x1="{pad}" y1="{y(f):.1f}" x2="{width - pad}" y2="{y(f):.1f}" '
-        'stroke="#E6E6E6" stroke-width="1" stroke-dasharray="2 2"/>'
-        for f in (0, 1)
-    ]
+    if measures is None:
+        # A dashed line at the bottom and the top (where every test unit passed)
+        parts = [
+            f'<line x1="{pad}" y1="{y(f):.1f}" x2="{width - pad}" y2="{y(f):.1f}" '
+            'stroke="#E6E6E6" stroke-width="1" stroke-dasharray="2 2"/>'
+            for f in (0, 1)
+        ]
+    else:
+        parts = _baseline_trend_parts(
+            [measures[k] for k in runs_with_step],  # type: ignore[misc]
+            x=x,
+            y=y,
+        )
 
     n_hidden = sum(1 for k in runs_with_step if k < first_shown)
     if 0 < n_hidden < m:
@@ -2611,6 +2887,78 @@ def _trend_svg(
     return (
         f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
         f'style="display: block; margin: 0 auto;" aria-hidden="true">{content}</svg>'
+    )
+
+
+def _baseline_trend_parts(
+    measures: list[_Measure], x: Callable[[int], float], y: Callable[[float], float]
+) -> list[str]:
+    # The parts of the chart of a measure for what the measure was checked against in each run:
+    # the normal ranges as a band, and the baselines as a dashed line (a run alone, without the
+    # run before or after it, gets a short band or line of its own)
+    parts = []
+    bands: list[list[tuple[float, float, float]]] = [[]]
+    lines: list[list[tuple[float, float]]] = [[]]
+    for i, measure in enumerate(measures):
+        if measure.lower is not None and measure.upper is not None:
+            bands[-1].append((x(i), y(measure.upper), y(measure.lower)))
+        else:
+            bands.append([])
+        if measure.baseline is not None:
+            lines[-1].append((x(i), y(measure.baseline)))
+        else:
+            lines.append([])
+
+    for band in bands:
+        if len(band) == 1:
+            cx, top, bottom = band[0]
+            band = [(cx - 3, top, bottom), (cx + 3, top, bottom)]
+        if band:
+            points = [(px, top) for px, top, _ in band]
+            points += [(px, bottom) for px, _, bottom in reversed(band)]
+            parts.append(
+                f'<polygon points="{" ".join(f"{px:.1f},{py:.1f}" for px, py in points)}" '
+                f'fill="{SEVERITY_LEVEL_COLORS["green"]}" fill-opacity="0.18"/>'
+            )
+
+    for line in lines:
+        if len(line) == 1:
+            cx, cy = line[0]
+            line = [(cx - 3, cy), (cx + 3, cy)]
+        if line:
+            parts.append(
+                f'<polyline points="{" ".join(f"{px:.1f},{py:.1f}" for px, py in line)}" '
+                'fill="none" stroke="#909090" stroke-width="1" stroke-dasharray="3 2"/>'
+            )
+
+    return parts
+
+
+def _measure_change_html(
+    change: tuple[int, float, int, float] | None,
+    text: Callable[[float], str],
+    short_text: Callable[[float], str],
+) -> str:
+    # The change in a measure between the last two results of a step, as an arrow and its size
+    # (gray, since a measure going up or down isn't good or bad in itself), with the two results
+    # and their runs in the tooltip
+    if change is None:
+        return ""
+
+    k_prev, prev, k_last, last = change
+    tooltip = f"{text(prev)} → {text(last)} ({k_prev + 1} → {k_last + 1})"
+
+    if last == prev:
+        symbol, size = '<span style="font-size: 13px;">=</span>', ""
+    else:
+        arrow = "&#9650;" if last > prev else "&#9660;"
+        size = short_text(abs(last - prev))
+        symbol = f'<span style="font-size: 9px;">{arrow}</span>'
+
+    return (
+        f'<span title="{html_module.escape(tooltip)}" style="font-family: {_MONO_FONT}; '
+        f'font-size: 11px; font-weight: 600; color: #777777; white-space: nowrap;">'
+        f"{symbol}{'&nbsp;' + size if size else ''}</span>"
     )
 
 
