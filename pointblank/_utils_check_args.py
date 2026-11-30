@@ -116,7 +116,7 @@ def _check_not_reference_column(value: Any, param_name: str) -> None:
     A `ref()` value is only supported by the aggregate methods (like `col_sum_eq()`), which compare
     a single aggregate value of the target table with that of the reference table. A row-wise
     comparison method can't use it, since the rows of the two tables don't line up. Nor can it use
-    a `baseline()`, which is a value measured in earlier runs.
+    a `baseline()` or an `anomaly()`, which are about a value measured in earlier runs.
 
     Parameters
     ----------
@@ -128,9 +128,9 @@ def _check_not_reference_column(value: Any, param_name: str) -> None:
     Raises
     ------
     TypeError
-        When `value` is a `ref()` column or a `baseline()`.
+        When `value` is a `ref()` column, a `baseline()`, or an `anomaly()`.
     """
-    from pointblank._baseline import Baseline
+    from pointblank._baseline import Anomaly, Baseline
     from pointblank.column import ReferenceColumn
 
     if isinstance(value, ReferenceColumn):
@@ -146,6 +146,14 @@ def _check_not_reference_column(value: Any, param_name: str) -> None:
             "value that a step measured in earlier runs, so it's used by the steps that measure "
             "a value of the table: `row_count_match()`, `col_count_match()`, `col_pct_null()`, "
             "and the aggregate methods like `col_sum_eq()` or `col_avg_ge()`."
+        )
+    if isinstance(value, Anomaly):
+        raise TypeError(
+            f"`{param_name}=` can't be an `anomaly()` in a row-wise comparison. An anomaly check "
+            "compares a value that a step measures with the values it measured in earlier runs, "
+            "so it's used by the steps that measure a value of the table: `row_count_match()`, "
+            "`col_count_match()`, `col_pct_null()`, and the `_eq` aggregate methods like "
+            "`col_sum_eq()`."
         )
 
 
