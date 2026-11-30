@@ -474,12 +474,14 @@ reference:
         from results files) in a `MultiValidate` object, and get one report, one DataFrame of
         results, and one verdict for all of them. A new run can compare what its steps measure
         with earlier runs by using `baseline()` as an expected value, or check that it's in the
-        normal range of the earlier runs with `anomaly()`.
+        normal range of the earlier runs with `anomaly()`. With `trend()` in a step's thresholds,
+        a level is also reached when the fraction of failing test units rises above its usual value.
       contents:
         - write_results
         - read_results
         - baseline
         - anomaly
+        - trend
         - name: MultiValidate
           members: false
         - MultiValidate.from_files
