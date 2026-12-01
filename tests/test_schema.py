@@ -12,6 +12,7 @@ from pointblank.field import float_field, string_field
 
 import pandas as pd
 import polars as pl
+import pyarrow as pa
 import ibis
 
 # pandas 3 reads datetimes at microsecond resolution and gives strings its `str` dtype
@@ -675,3 +676,60 @@ def test_schema_from_ibis_pyspark_table_uses_ibis_dtypes():
 
     # A PySpark DataFrame keeps its Narwhals dtypes
     assert Schema(tbl=spark_df).columns[:2] == [("name", "String"), ("tags", "List(String)")]
+
+
+def test_schema_from_pyarrow_table():
+    """Test schema extraction from a PyArrow table (#619)."""
+    tbl_pa = pa.table({"x": [1, 2, 3, 4], "y": [4.5, 5.5, 6.5, 7.5], "z": ["a", "b", "c", "d"]})
+
+    schema = Schema(tbl=tbl_pa)
+
+    assert schema.columns == [
+        ("x", "Int64"),
+        ("y", "Float64"),
+        ("z", "String"),
+    ]
+
+    assert str(type(schema.tbl)) == "<class 'pyarrow.lib.Table'>"
+
+
+def test_col_schema_match_pyarrow_table():
+    """Test col_schema_match() on a PyArrow table (#619)."""
+    tbl_pa = pa.table({"x": [1, 2, 3, 4], "y": [4.5, 5.5, 6.5, 7.5], "z": ["a", "b", "c", "d"]})
+
+    # matching schema passes
+    result = (
+        Validate(tbl_pa)
+        .col_schema_match(Schema(columns=[("x", "Int64"), ("y", "Float64"), ("z", "String")]))
+        .interrogate()
+    )
+    assert result.all_passed()
+
+    # a wrong dtype fails the step
+    result_mismatch = (
+        Validate(tbl_pa)
+        .col_schema_match(Schema(columns=[("x", "Float64"), ("y", "Float64"), ("z", "String")]))
+        .interrogate()
+    )
+    assert not result_mismatch.all_passed()
+
+    # a partial match with complete=False passes
+    result_partial = (
+        Validate(tbl_pa)
+        .col_schema_match(Schema(columns=[("x", "Int64")]), complete=False)
+        .interrogate()
+    )
+    assert result_partial.all_passed()
+
+
+def test_pyarrow_dtype_names_consistent_with_schema_from_tbl():
+    """Schema(tbl=...) on PyArrow should give Narwhals dtype names, consistent with
+    Schema.from_table()/schema_from_tbl() on other eager backends (#619)."""
+    tbl_pa = pa.table({"x": [1, 2, 3, 4], "z": ["a", "b", "c", "d"]})
+    tbl_pl = pl.DataFrame({"x": [1, 2, 3, 4], "z": ["a", "b", "c", "d"]})
+
+    assert Schema(tbl=tbl_pa).columns == Schema(tbl=tbl_pl).columns
+
+    # a schema collected from a PyArrow table validates an equivalent polars table
+    schema_pa = Schema(tbl=tbl_pa)
+    assert Validate(tbl_pl).col_schema_match(schema_pa).interrogate().all_passed()
