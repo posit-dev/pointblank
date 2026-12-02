@@ -469,12 +469,8 @@ class Schema:
             self.columns = list(schema_dict.items())  # pragma: no cover
 
         elif table_type == "pyarrow":
-            # Convert PyArrow Table to Narwhals to get schema
-            nw_df = nw.from_native(self.tbl)
-            if _is_lazy_frame(data=nw_df):
-                schema_dict = dict(nw_df.collect_schema())
-            else:
-                schema_dict = dict(nw_df.schema.items())
+            # A PyArrow table gets Narwhals's dtype names (the same as for a Polars DataFrame)
+            schema_dict = dict(nw.from_native(cast("Any", self.tbl)).schema.items())
             schema_dict = {k: str(v) for k, v in schema_dict.items()}
             self.columns = list(schema_dict.items())
 
