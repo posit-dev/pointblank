@@ -84,7 +84,8 @@ class DataScan:
     ----------------------------------------
     For each column, the following measures are provided:
 
-    - `n_missing`: the number of missing values in the column
+    - `n_missing`: the number of missing values in the column (NaN in a float column counts as
+    missing and is left out of the other statistics)
     - `n_unique`: the number of distinct values in the column (if there are missing values, they
     count as one more distinct value)
 
@@ -246,6 +247,12 @@ class DataScan:
             except NotImplementedError:
                 profile.skipped_columns[column] = str(native_dtype)
                 continue
+
+            # NaN is treated as missing: it's counted in `n_missing` and left out of the other
+            # statistics, as on pandas (otherwise Polars, PyArrow and Ibis tables get a NaN mean,
+            # skewed quantiles and NaN counted as a value)
+            if native_dtype.is_float():
+                col_data = col_data.with_columns(nw.col(column).fill_nan(None))
 
             col_profile = ColumnProfile(colname=column, coltype=str(native_dtype))
 
@@ -1444,7 +1451,8 @@ def _extract_numeric_values(scan: DataScan, colname: str) -> list[float] | None:
     try:
         col = cast(Any, scan.nw_data).get_column(colname)
         vals = col.drop_nulls().to_list()
-        return [float(v) for v in vals if v is not None]
+        # NaN is left out, as it is from the profile's statistics
+        return [x for x in (float(v) for v in vals if v is not None) if x == x]
     except Exception:
         return None
 
