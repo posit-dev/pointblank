@@ -722,6 +722,25 @@ def test_col_schema_match_pyarrow_table():
     assert result_partial.all_passed()
 
 
+def test_col_schema_match_pyarrow_table_with_nulls():
+    # The example from #619: an integer column with a null keeps its dtype
+    tbl_pa = pa.table({"a": [1, 2, None], "b": ["x", "y", "z"]})
+    schema = Schema(columns=[("a", "Int64"), ("b", "String")])
+
+    assert Schema(tbl=tbl_pa).columns == [("a", "Int64"), ("b", "String")]
+    assert Validate(tbl_pa).col_schema_match(schema).interrogate().all_passed()
+
+    # PyArrow's own dtype names only differ in case
+    native = Schema(columns=[("a", "int64"), ("b", "string")])
+    assert not Validate(tbl_pa).col_schema_match(native).interrogate().all_passed()
+    assert (
+        Validate(tbl_pa)
+        .col_schema_match(native, case_sensitive_dtypes=False)
+        .interrogate()
+        .all_passed()
+    )
+
+
 def test_pyarrow_dtype_names_consistent_with_schema_from_tbl():
     """Schema(tbl=...) on PyArrow should give Narwhals dtype names, consistent with
     Schema.from_table()/schema_from_tbl() on other eager backends (#619)."""
