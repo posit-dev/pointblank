@@ -103,7 +103,7 @@ Treat two nulls as different values
 `strict`: any schema difference fails all rows; `common`: compare shared columns only
 
 `--dup-keys: [flag|compare] = flag`  
-`compare` also compares rows with duplicated keys pairwise in the report
+[compare](../../reference/compare.md#pointblank.compare) also compares rows with duplicated keys pairwise in the report
 
 `--order-by: TEXT`  
 Comma-separated columns defining row order (positional mode)

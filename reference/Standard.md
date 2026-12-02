@@ -83,7 +83,7 @@ A column named with a string is required, though: if a table doesn't have it, th
 
 ## Examples
 
-Let's write a standard for every column of an email address, wherever it appears: an address must be present and must look like an address. The `matches()` selector finds the email columns of each table, whatever they're called.
+Let's write a standard for every column of an email address, wherever it appears: an address must be present and must look like an address. The [matches()](../reference/matches.md#pointblank.matches) selector finds the email columns of each table, whatever they're called.
 
 ``` python
 import pointblank as pb
@@ -157,7 +157,7 @@ Health Score
 
 78.57%
 
-2026-12-02 14:02:32 UTC
+2026-12-02 14:56:50 UTC
 
 [](#pb-mv-run-1 "1. customers (PASS)")[](#pb-mv-run-2 "2. orders (ERROR)")[](#pb-mv-run-3 "3. products (N/A)")
 
@@ -171,7 +171,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)1PolarscustomersStandard: email-fields v1.0.0
 
-2026-12-02 14:02:32 UTC
+2026-12-02 14:56:50 UTC
 
 2
 
@@ -185,7 +185,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)2PolarsordersStandard: email-fields v1.0.0
 
-2026-12-02 14:02:32 UTC
+2026-12-02 14:56:50 UTC
 
 2
 
@@ -201,7 +201,7 @@ ERROR
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)3PolarsproductsStandard: email-fields v1.0.0
 
-2026-12-02 14:02:32 UTC
+2026-12-02 14:56:50 UTC
 
 2
 

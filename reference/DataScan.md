@@ -4,7 +4,7 @@ Get a summary of a dataset.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L40-L1265)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L40-L1272)
 
 ``` python
 DataScan(
@@ -40,7 +40,7 @@ Optionally, the name of the table could be provided as `tbl_name`. It's shown in
 
 For each column, the following measures are provided:
 
-- `n_missing`: the number of missing values in the column
+- `n_missing`: the number of missing values in the column (NaN in a float column counts as missing and is left out of the other statistics)
 - `n_unique`: the number of distinct values in the column (if there are missing values, they count as one more distinct value)
 
 The report also shows each count as a fraction of the number of rows in the table.

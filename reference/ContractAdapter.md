@@ -294,10 +294,10 @@ Format-specific options, such as which table of a multi-table document to use, a
 #### Parameters
 
 `source: Any`  
-The `source=` value given to `import_contract()`, typically a file path string or a dictionary.
+The `source=` value given to [import_contract()](../reference/import_contract.md#pointblank.import_contract), typically a file path string or a dictionary.
 
 `**kwargs: Any`  
-Any other keyword arguments given to `import_contract()`.
+Any other keyword arguments given to [import_contract()](../reference/import_contract.md#pointblank.import_contract).
 
 #### Returns
 
@@ -371,13 +371,13 @@ The built-in adapters return a dictionary, which suits JSON and YAML formats, bu
 #### Parameters
 
 `validation_or_contract: Any`  
-The [Contract](../reference/Contract.md#pointblank.Contract) or [Validate](../reference/Validate.md#pointblank.Validate) object given to `export_contract()`.
+The [Contract](../reference/Contract.md#pointblank.Contract) or [Validate](../reference/Validate.md#pointblank.Validate) object given to [export_contract()](../reference/export_contract.md#pointblank.export_contract).
 
 `destination: str | None = None`  
 The file path to write to, or `None` to only return the document.
 
 `**kwargs: Any`  
-Any other keyword arguments given to `export_contract()`.
+Any other keyword arguments given to [export_contract()](../reference/export_contract.md#pointblank.export_contract).
 
 #### Returns
 
