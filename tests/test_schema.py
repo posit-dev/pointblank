@@ -690,7 +690,7 @@ def test_schema_from_pyarrow_table():
         ("z", "String"),
     ]
 
-    assert str(type(schema.tbl)) == "<class 'pyarrow.lib.Table'>"
+    assert isinstance(schema.tbl, pa.Table)
 
 
 def test_col_schema_match_pyarrow_table():
