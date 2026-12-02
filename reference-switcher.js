@@ -47,6 +47,13 @@
         return '<i class="bi ' + meta.icon + '"></i>';
     }
 
+    // The directory of the API, CLI and MCP references as a path segment, such as
+    // `/reference/`. `reference.output` sets it.
+    function refDir() {
+        var meta = document.querySelector('meta[name="gd-reference-dir"]');
+        return '/' + ((meta && meta.content) || 'reference') + '/';
+    }
+
     function getEnabledSections() {
         // Read from body data attribute (set by build)
         var attr = document.body.getAttribute('data-gd-ref-sections');
@@ -55,12 +62,12 @@
         }
         // Fallback: detect from DOM
         var sections = ['api'];
-        if (document.querySelector('a[href*="/reference/cli/"]') ||
-            window.location.pathname.indexOf('/reference/cli/') !== -1) {
+        if (document.querySelector('a[href*="' + refDir() + 'cli/"]') ||
+            window.location.pathname.indexOf(refDir() + 'cli/') !== -1) {
             sections.push('cli');
         }
-        if (document.querySelector('a[href*="/reference/mcp/"]') ||
-            window.location.pathname.indexOf('/reference/mcp/') !== -1) {
+        if (document.querySelector('a[href*="' + refDir() + 'mcp/"]') ||
+            window.location.pathname.indexOf(refDir() + 'mcp/') !== -1) {
             sections.push('mcp');
         }
         return sections;
@@ -68,9 +75,9 @@
 
     function getCurrentSection() {
         var path = window.location.pathname;
-        if (path.indexOf('/reference/mcp/') !== -1) return 'mcp';
-        if (path.indexOf('/reference/cli/') !== -1) return 'cli';
-        if (path.indexOf('/reference/') !== -1) return 'api';
+        if (path.indexOf(refDir() + 'mcp/') !== -1) return 'mcp';
+        if (path.indexOf(refDir() + 'cli/') !== -1) return 'cli';
+        if (path.indexOf(refDir()) !== -1) return 'api';
         return null;
     }
 
@@ -201,8 +208,8 @@
     // ── Navigation ─────────────────────────────────────────────────────────
 
     function navigateToReference(refType) {
-        var basePath = window.location.pathname.split('/reference/')[0];
+        var basePath = window.location.pathname.split(refDir())[0];
         var meta = SECTIONS[refType] || { path: refType + '/' };
-        window.location.href = basePath + '/reference/' + meta.path + 'index.html';
+        window.location.href = basePath + refDir() + meta.path + 'index.html';
     }
 })();

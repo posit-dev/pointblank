@@ -87,7 +87,7 @@ Health Score
 
 86.36%
 
-2026-11-30 21:40:12 UTC
+2026-12-02 14:02:32 UTC
 
 [](#pb-mv-run-1 "1. customers (PASS)")[](#pb-mv-run-2 "2. orders (ERROR)")[](#pb-mv-run-3 "3. products (N/A)")
 
@@ -101,7 +101,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)1PolarscustomersStandard: email-fields v1.0.0
 
-2026-11-30 21:40:12 UTC
+2026-12-02 14:02:32 UTC
 
 2
 
@@ -115,7 +115,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)2PolarsordersStandard: email-fields v1.0.0
 
-2026-11-30 21:40:12 UTC
+2026-12-02 14:02:32 UTC
 
 4
 
@@ -131,7 +131,7 @@ ERROR
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)3PolarsproductsStandard: email-fields v1.0.0
 
-2026-11-30 21:40:12 UTC
+2026-12-02 14:02:32 UTC
 
 2
 
@@ -343,9 +343,9 @@ shape: (3, 9)
 | run | tbl_name | label | time_end | status | steps | steps_passed | steps_failed | health_score |
 |----|----|----|----|----|----|----|----|----|
 | i64 | str | str | datetime\[μs, UTC\] | str | i64 | i64 | i64 | f64 |
-| 1 | "customers" | "Standard: email-fields v1.0.0" | 2026-11-30 21:40:12.571781 UTC | "passed" | 2 | 2 | 0 | 100.0 |
-| 2 | "orders" | "Standard: email-fields v1.0.0" | 2026-11-30 21:40:12.584381 UTC | "error" | 4 | 2 | 2 | 81.25 |
-| 3 | "products" | "Standard: email-fields v1.0.0" | 2026-11-30 21:40:12.584995 UTC | "passed" | 2 | 0 | 0 | null |
+| 1 | "customers" | "Standard: email-fields v1.0.0" | 2026-12-02 14:02:32.645497 UTC | "passed" | 2 | 2 | 0 | 100.0 |
+| 2 | "orders" | "Standard: email-fields v1.0.0" | 2026-12-02 14:02:32.655442 UTC | "error" | 4 | 2 | 2 | 81.25 |
+| 3 | "products" | "Standard: email-fields v1.0.0" | 2026-12-02 14:02:32.655979 UTC | "passed" | 2 | 0 | 0 | null |
 
 Each table's own validation is available by name, with all the methods of a [`Validate`](../../reference/Validate.md#pointblank.Validate) object. For instance, the rows of the `orders` table that failed the third step (the address check of `customer_email`) are:
 
@@ -452,7 +452,7 @@ registry = pb.StandardsRegistry(standards_dir)
 registry
 ```
 
-    StandardsRegistry: /tmp/tmpc78qme15 (2 standards)
+    StandardsRegistry: /tmp/tmpg9_3nwle (2 standards)
       email-fields  v1.0.0, 2 steps, applies to every table  [email-fields.yaml]
       id-columns    v1.2.0, 2 steps, applies to every table  [id-columns.yaml]
 
@@ -496,7 +496,7 @@ Health Score
 
 100%
 
-2026-11-30 21:40:14 UTC
+2026-12-02 14:02:35 UTC
 
 [](#pb-mv-run-1 "1. customers (PASS)")[](#pb-mv-run-2 "2. orders (PASS)")[](#pb-mv-run-3 "3. products (N/A)")
 
@@ -510,7 +510,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)1Polars (LazyFrame)customersStandard: id-columns v1.2.0
 
-2026-11-30 21:40:14 UTC
+2026-12-02 14:02:35 UTC
 
 2
 
@@ -524,7 +524,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)2Polars (LazyFrame)ordersStandard: id-columns v1.2.0
 
-2026-11-30 21:40:14 UTC
+2026-12-02 14:02:35 UTC
 
 2
 
@@ -538,7 +538,7 @@ Health Score
 
 ![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)3Polars (LazyFrame)productsStandard: id-columns v1.2.0
 
-2026-11-30 21:40:14 UTC
+2026-12-02 14:02:35 UTC
 
 2
 
