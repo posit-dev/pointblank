@@ -47,9 +47,9 @@ class Schema:
         dtypes), or a dictionary containing column and dtype information. If any of these inputs are
         provided here, it will take precedence over any column arguments provided via `**kwargs`.
     tbl
-        A DataFrame (Polars or Pandas) or an Ibis table object from which the schema will be
-        collected. Read the *Supported Input Table Types* section for details on the supported
-        table types.
+        A DataFrame (Polars or Pandas), a PyArrow table, or an Ibis table object from which the
+        schema will be collected. Read the *Supported Input Table Types* section for details on
+        the supported table types.
     **kwargs
         Individual column arguments that are in the form of `column=dtype` or
         `column=[dtype1, dtype2, ...]`. These will be ignored if the `columns=` parameter is not
@@ -66,6 +66,7 @@ class Schema:
 
     - Polars DataFrame (`"polars"`)
     - Pandas DataFrame (`"pandas"`)
+    - PyArrow table (`"pyarrow"`)
     - PySpark table (`"pyspark"`)
     - DuckDB table (`"duckdb"`)*
     - MySQL table (`"mysql"`)*
@@ -80,7 +81,7 @@ class Schema:
     The table types marked with an asterisk need to be prepared as Ibis tables (with type of
     `ibis.expr.types.relations.Table`). Furthermore, using `Schema(tbl=)` with these types of tables
     requires the Ibis library (`v9.5.0` or above) to be installed. If the input table is a Polars or
-    Pandas DataFrame, the availability of Ibis is not needed.
+    Pandas DataFrame or a PyArrow table, the availability of Ibis is not needed.
 
     An Ibis table's dtypes have Ibis's names (e.g., `"string"`, `"int64"`, `"array<string>"`)
     whichever backend holds the table, so a schema for an Ibis table on one backend (e.g., DuckDB)
@@ -90,6 +91,12 @@ class Schema:
     precision (`"timestamp(6)"` on DuckDB but `"timestamp"` on PySpark); with
     `full_match_dtypes=False` in [`col_schema_match()`](`pointblank.Validate.col_schema_match`), a
     dtype of `"timestamp"` matches both.
+
+    A PyArrow table's dtypes have the same names as in Polars (e.g., `"Int64"` and `"String"`
+    rather than PyArrow's own `"int64"` and `"string"`), so a schema for a PyArrow table also works
+    with the same data in a Polars DataFrame. PyArrow names that differ only in case (like
+    `"int64"` and `"string"`) still match with `case_sensitive_dtypes=False` in
+    [`col_schema_match()`](`pointblank.Validate.col_schema_match`).
 
     Additional Notes on Schema Construction
     ---------------------------------------
@@ -460,6 +467,12 @@ class Schema:
                 schema_dict = dict(nw_df.schema.items())  # pragma: no cover
             schema_dict = {k: str(v) for k, v in schema_dict.items()}  # pragma: no cover
             self.columns = list(schema_dict.items())  # pragma: no cover
+
+        elif table_type == "pyarrow":
+            # A PyArrow table gets Narwhals's dtype names (the same as for a Polars DataFrame)
+            schema_dict = dict(nw.from_native(cast("Any", self.tbl)).schema.items())
+            schema_dict = {k: str(v) for k, v in schema_dict.items()}
+            self.columns = list(schema_dict.items())
 
         else:
             raise ValueError(  # pragma: no cover
