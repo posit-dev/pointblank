@@ -1451,7 +1451,8 @@ def _extract_numeric_values(scan: DataScan, colname: str) -> list[float] | None:
     try:
         col = cast(Any, scan.nw_data).get_column(colname)
         vals = col.drop_nulls().to_list()
-        return [float(v) for v in vals if v is not None]
+        # NaN is left out, as it is from the profile's statistics
+        return [x for x in (float(v) for v in vals if v is not None) if x == x]
     except Exception:
         return None
 
