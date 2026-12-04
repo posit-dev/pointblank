@@ -96,6 +96,12 @@ Brief
   step number), and `{auto}` (Pointblank's generated description). Generated briefs use the
   **report language**. [Learn more](../validation-plan/briefs.qmd).
 
+ccflow integration
+: ccflow is a framework for configuring and running workflows, made up of models that are called
+  and return results. The `ValidationModel` of `pointblank.integrations.ccflow` is such a model: it
+  runs a **composed configuration** and returns the interrogated validation, so a validation can be
+  one step of a ccflow workflow. [Learn more](../integrations/ccflow-integration.qmd).
+
 CDISC (Clinical Data Interchange Standards Consortium)
 : The organization that sets data standards for clinical trials, including **SDTM**, **ADaM**, and
   **Define-XML**. Pointblank can read CDISC metadata, check that datasets have the expected
@@ -109,6 +115,13 @@ Chat format check
   order. Added with `~~pointblank.Validate.col_vals_chat_format()`. The **step report** gives the
   problem with each failing row. [Learn
   more](../advanced-validation/text-checks.qmd#chat-conversations).
+
+Check collection
+: A named set of **validation steps** in a YAML file, kept in a `pointblank/checks/` directory so
+  that any **composed configuration** can select it by name. The steps can have placeholders that
+  each config fills in with its own column names or values. Collections can also be shared in a
+  Python package, and used in a **contract** or with `hydra_steps()`. [Learn
+  more](../yaml/hydra-composition.qmd).
 
 CLI (command-line interface)
 : The `pb` command, which you run in a terminal to use Pointblank without writing Python. `pb
@@ -160,6 +173,14 @@ Composable steps
   with `Validate.add_steps()`. This lets you write common checks once and reuse them for many
   tables. Some Pointblank functions make a set of steps for you (see **step bundle**). [Learn
   more](../advanced-validation/composable-steps.qmd).
+
+Composed configuration
+: A **YAML workflow** built from parts with Hydra. Its `defaults:` list selects options, such as a
+  table, a set of **thresholds**, or **check collections**, from directories of YAML files, and
+  any of these can be changed for one run with an override (for example,
+  `pointblank/thresholds=strict`). You run one with `hydra_interrogate()` or `pb run`, and see
+  the full configuration it makes with `hydra_compose()` or `pb compose`. [Learn
+  more](../yaml/hydra-composition.qmd).
 
 Conformance report
 : The results of checking a set of clinical trial datasets against **CDISC** rules, given by
@@ -522,7 +543,8 @@ Preview
 : A way to write Python code inside a **YAML workflow**, for settings that need it, such as `tbl`,
   `pre`, `expr`, and `actions`. The code isn't sandboxed, so it only runs if you allow it with
   `allow_python=True` (or `pb run --allow-python`). A few simple calls, such as `pb.col()` and
-  `pb.load_dataset()`, work without it. [Learn more](../yaml/yaml-reference.qmd).
+  `pb.load_dataset()`, work without it. The `_target_` mappings of a **composed configuration**,
+  which make Python objects, need it too. [Learn more](../yaml/yaml-reference.qmd).
 
 Quality dimension
 : A category describing what kind of data quality a step measures. The categories are
@@ -877,5 +899,6 @@ YAML workflow
   **validation steps**, the **thresholds**, and other settings. This makes validations easy to
   store in version control and share with people who don't write Python. You run one with
   `yaml_interrogate()` or with `pb run` on the command line, and you can convert one to Python
-  with `yaml_to_python()`. See also **validation template** and **`python:` block**. [Learn
+  with `yaml_to_python()`. See also **validation template**, **`python:` block**, and **composed
+  configuration**. [Learn
   more](../yaml/yaml-validation-workflows.qmd).
