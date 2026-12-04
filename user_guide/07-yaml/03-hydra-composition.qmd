@@ -205,7 +205,9 @@ print(yaml.safe_dump(composed, sort_keys=False))
 
 The result is a plain YAML config with nothing left to compose. If you save it to a file, it
 runs with `yaml_interrogate()` or `pb run` on a machine that doesn't have Hydra installed, and
-it can be reviewed as the full definition of what a run checks.
+it can be reviewed as the full definition of what a run checks. The exception is a config with
+`_target_` mappings (see [Use Python Objects in a Config](#use-python-objects-in-a-config)):
+these are left as they're written, and only a composed config can run them.
 
 ## Keep Config Groups in Another Directory
 
@@ -325,12 +327,25 @@ Here `tbl` is what `polars.read_parquet("data/orders.parquet")` returns. With
 `_partial_: true` the callable isn't called, so `pre` is the function
 `polars.DataFrame.head` with `n=5` filled in.
 
-A target is imported and called whenever the config is run. Only run composed configs that you
-trust, as you would a Python script.
+A target imports and calls Python code, so like a `python:` block it isn't run unless you allow
+it (see the next section). `pb compose` and `hydra_compose()` never run a target: they leave it in
+the composed config as it's written.
 
 ## Allow Python Code
 
-Python code in `python:` blocks is handled as it is in any YAML config: it isn't run unless you
-pass `allow_python=True` to `hydra_interrogate()` or use `pb run --allow-python`. See
-[Allowing Python Code to Run](yaml-validation-workflows.qmd#allowing-python-code-to-run). This
-doesn't apply to `_target_`, which needs no permission.
+Python code in a composed config, in `python:` blocks and in `_target_` mappings, isn't run
+unless you pass `allow_python=True` to `hydra_interrogate()` (or to `Contract.from_yaml()` or
+`Pipeline.from_yaml()`) or use `pb run --allow-python`. Without it, a config with such code raises
+an error. The code runs with full access to your system, so only allow it for configs that you
+trust, as you would a Python script.
+
+```python
+validation = pb.hydra_interrogate("config/orders.yaml", allow_python=True)
+```
+
+```bash
+pb run config/orders.yaml --allow-python
+```
+
+See
+[Allowing Python Code to Run](yaml-validation-workflows.qmd#allowing-python-code-to-run).
