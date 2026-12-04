@@ -229,6 +229,15 @@ This shows a preview of each extract for those validation steps where extracts w
 2, 3, and 4). Individual CSV files with extracted rows for those steps were written to the
 `worldcities_failures` directory.
 
+To keep the results of every run (say, of a nightly job), use `--write-results` with a directory.
+Each run writes a results file to it, named by the time and the table name, and `pb report` turns
+the directory into a report on all of the runs (see
+[Reporting on Many Runs](03-cli-reporting-on-many-runs.qmd)):
+
+```bash
+pb run worldcities_validation.py --write-results results/
+```
+
 ### Controlling Failure Behavior
 
 It's possible to use the `--fail-on` option to control when the command should exit with an error,
@@ -267,4 +276,5 @@ the table.
 Pointblank’s CLI gives you powerful tools for validating your data, whether you need a quick check
 or a custom workflow. Use `pb validate` for fast, one-liner checks and `pb run` for more advanced,
 scriptable validation logic. With clear output and flexible options, you can catch data issues early
-and keep your workflows running smoothly.
+and keep your workflows running smoothly. When the validations run on a schedule, `pb report` reports
+on all of their runs at once (see [Reporting on Many Runs](03-cli-reporting-on-many-runs.qmd)).

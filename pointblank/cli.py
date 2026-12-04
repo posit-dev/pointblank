@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+import datetime
 import os
+import re
 import shutil
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast, Literal
 
 import click
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 
@@ -33,6 +37,8 @@ class OrderedGroup(click.Group):
             "validate",
             "run",
             "compose",
+            "report",
+            "standard",
             "compare",
             "make-template",
             # Data Manipulation
@@ -98,7 +104,7 @@ def _load_data_source(data_source: str) -> Any:
 
 def _is_piped_data_source(data_source: str) -> bool:
     """Check if the data source is from a piped pb command."""
-    return (
+    return bool(
         data_source
         and ("pb_pipe_" in data_source)
         and (data_source.startswith("/var/folders/") or data_source.startswith("/tmp/"))
@@ -1007,6 +1013,14 @@ def _step_note_text(step: Any) -> str | None:
     return None
 
 
+def _level_is_set(thresholds: Any, level: str) -> bool:
+    # A level is set by a fixed threshold or by a rise in the thresholds' `trend()`
+    if getattr(thresholds, level, None) is not None:
+        return True
+    trend = getattr(thresholds, "trend", None)
+    return trend is not None and getattr(trend, level, None) is not None
+
+
 def _display_validation_summary(validation: Any) -> None:
     """Display a validation summary in a compact Rich table format."""
     try:
@@ -1163,7 +1177,7 @@ def _display_validation_summary(validation: Any) -> None:
                         hasattr(step, "thresholds")
                         and step.thresholds
                         and hasattr(step.thresholds, "warning")
-                        and step.thresholds.warning is not None
+                        and _level_is_set(step.thresholds, "warning")
                     ):
                         w_status = (  # pragma: no cover
                             "[bright_black]●[/bright_black]"  # pragma: no cover
@@ -1178,7 +1192,7 @@ def _display_validation_summary(validation: Any) -> None:
                         hasattr(step, "thresholds")
                         and step.thresholds
                         and hasattr(step.thresholds, "error")
-                        and step.thresholds.error is not None
+                        and _level_is_set(step.thresholds, "error")
                     ):
                         e_status = "[yellow]●[/yellow]" if step.error else "[yellow]○[/yellow]"
                     else:
@@ -1189,7 +1203,7 @@ def _display_validation_summary(validation: Any) -> None:
                         hasattr(step, "thresholds")
                         and step.thresholds
                         and hasattr(step.thresholds, "critical")
-                        and step.thresholds.critical is not None
+                        and _level_is_set(step.thresholds, "critical")
                     ):
                         c_status = "[red]●[/red]" if step.critical else "[red]○[/red]"
                     else:
@@ -1435,8 +1449,6 @@ def preview(
     Tables with >15 columns automatically show first 7 and last 7 columns with indicators.
     """
     try:
-        import sys
-
         # Handle piped input
         if data_source is None:
             if not sys.stdin.isatty():  # pragma: no cover
@@ -1672,7 +1684,6 @@ def scan(
     - Piped data from pb pl command
     """
     try:
-        import sys
         import time
 
         start_time = time.time()
@@ -1709,6 +1720,7 @@ def scan(
             # Check if this is a piped data source and create friendly display name
             is_piped_data = _is_piped_data_source(data_source)
 
+            display_source = data_source
             if is_piped_data:
                 if data_source.endswith(".parquet"):
                     display_source = "Parquet file via `pb pl`"
@@ -1807,8 +1819,6 @@ def missing(data_source: str | None, output_html: str | None) -> None:
     - Piped data from pb pl command
     """
     try:
-        import sys
-
         # Handle piped input
         if data_source is None:
             if not sys.stdin.isatty():  # pragma: no cover
@@ -2037,8 +2047,6 @@ def validate(
     pb validate data.csv --check rows-distinct --check rows-complete
     """
     try:
-        import sys
-
         # Handle --list-checks option early (doesn't need data source)
         if list_checks:
             console.print("[bold bright_cyan]Available Validation Checks:[/bold bright_cyan]")
@@ -2090,7 +2098,6 @@ def validate(
             console.print(
                 "  [bright_blue]pb validate data.csv --check col-vals-gt --column age --value 18[/bright_blue]"
             )
-            import sys
 
             sys.exit(0)
 
@@ -2124,7 +2131,6 @@ def validate(
                 return
 
         # Handle backward compatibility and parameter conversion
-        import sys
 
         # Convert parameter tuples to lists, handling default case
         if not checks:
@@ -2261,9 +2267,10 @@ def validate(
             # Add each check to the validation chain
             for i, check in enumerate(checks_list):
                 # Get corresponding mapped parameters for this check
-                column = mapped_columns[i] if i < len(mapped_columns) else None
+                # A missing parameter is None here, which the validation step reports
+                column: Any = mapped_columns[i] if i < len(mapped_columns) else None
                 set_val = mapped_sets[i] if i < len(mapped_sets) else None
-                value = mapped_values[i] if i < len(mapped_values) else None
+                value: Any = mapped_values[i] if i < len(mapped_values) else None
 
                 if check == "rows-distinct":
                     validation = validation.rows_distinct()
@@ -2275,7 +2282,7 @@ def validate(
                     validation = validation.col_exists(columns=column)
                 elif check == "col-vals-in-set":
                     # Parse the comma-separated set values
-                    allowed_values = [v.strip() for v in set_val.split(",")]
+                    allowed_values = [v.strip() for v in cast(str, set_val).split(",")]
                     validation = validation.col_vals_in_set(columns=column, set=allowed_values)
                 elif check == "col-vals-gt":
                     validation = validation.col_vals_gt(columns=column, value=value)
@@ -2380,7 +2387,6 @@ def validate(
         # Exit with appropriate code if requested
         if exit_code and not all_passed:
             console.print("[dim]Exiting with non-zero code due to validation failure[/dim]")
-            import sys
 
             sys.exit(1)
 
@@ -2498,15 +2504,16 @@ def _compare_load_source(data_source: str, duckdb_con: Any = None) -> Any:
     return data_source
 
 
-def _fmt_compare_value(value: Any, width: int = 30) -> str:
+def _fmt_compare_value(value: Any, width: int = 30, text: str | None = None) -> str:
+    """A value for the terminal summary (`text=` gives its display text, e.g. from
+    `_pair_texts()`, which keeps the difference between a changed pair of values visible)."""
     from rich.markup import escape
 
-    if value is None or (isinstance(value, float) and value != value):
+    from pointblank._compare_report import _is_null, _value_text
+
+    if _is_null(value):
         return "[dim italic]NULL[/dim italic]"
-    text = f"{value:.6g}" if isinstance(value, float) else str(value)
-    if len(text) > width:
-        text = text[: width - 1] + "…"
-    return escape(text)
+    return escape(text if text is not None else _value_text(value, width))
 
 
 def _compare_section(title: str) -> None:
@@ -2522,6 +2529,8 @@ def _compare_sample_title(title: str, shown: int, total: int) -> str:
 def _rich_print_comparison(cmp: Any, limit: int) -> None:
     """Print a terminal summary of a `Comparison`."""
     from rich.markup import escape
+
+    from pointblank._compare_report import _Ctx, _pair_texts, _summary_text
 
     status_style = {
         "match": "green",
@@ -2545,10 +2554,22 @@ def _rich_print_comparison(cmp: Any, limit: int) -> None:
         verdict = (
             f"[bold red]DIFFERENT[/bold red]: {cmp.n_failed:,} of {cmp.n:,} rows fail ({pct:.1f}%)"
         )
-        if not cmp.schema_ok:
+        if cmp._nothing_compared:
+            if not cmp.schema_ok:
+                verdict += "\n[red]Schema differs[/red]"
+            verdict += (
+                "\n[red]No columns compared[/red] "
+                "(no shared columns to compare: all rows count as failing)"
+            )
+        elif not cmp.schema_ok:
             verdict += (
                 "\n[red]Schema differs[/red] (strict schema check: all rows count as failing)"
             )
+    # (the terminal summary is in English)
+    ctx = _Ctx(unit=cmp.unit)
+    summary = _summary_text(cmp, ctx)
+    if summary is not None:
+        verdict += f"\n{escape(summary)}"
 
     header = (
         f"[bold]{escape(cmp.source_name)}[/bold] ({cmp.n_source_rows:,} rows) → "
@@ -2626,11 +2647,13 @@ def _rich_print_comparison(cmp: Any, limit: int) -> None:
             key = ", ".join(_fmt_compare_value(row[k]) for k in key_cols)
             for i, spec in enumerate(cmp._specs):
                 if row.get(f"__pb_d_{i}"):
+                    old, new = row[f"{spec.source}_source"], row[f"{spec.source}_target"]
+                    old_text, new_text = _pair_texts(old, new, width=30)
                     changed_tbl.add_row(
                         key,
                         escape(spec.source),
-                        _fmt_compare_value(row[f"{spec.source}_source"]),
-                        _fmt_compare_value(row[f"{spec.source}_target"]),
+                        _fmt_compare_value(old, text=old_text),
+                        _fmt_compare_value(new, text=new_text),
                     )
                     key = ""
         console.print(changed_tbl)
@@ -2639,6 +2662,18 @@ def _rich_print_comparison(cmp: Any, limit: int) -> None:
     for status, title in (("missing", "Missing from target"), ("extra", "Extra in target")):
         count = cmp.n_missing if status == "missing" else cmp.n_extra
         if not count:
+            continue
+        other_rows = cmp.n_target_rows if status == "missing" else cmp.n_source_rows
+        if other_rows == 0 or cmp._nothing_compared:
+            # (a sample would only repeat a table, or have no values)
+            _compare_section(_compare_sample_title(title, count, count))
+            if other_rows == 0:
+                note = ctx.t(
+                    "summary_target_empty" if status == "missing" else "summary_source_empty"
+                )
+            else:
+                note = ctx.t("no_values_note")
+            console.print(f"[dim]{escape(note)}[/dim]")
             continue
         frame = cmp._fetch(status, limit)
         columns = [c for c in frame.columns if not c.startswith("__pb_")][:8]
@@ -2749,8 +2784,8 @@ def compare(
     tolerance: tuple[str, ...],
     normalize: tuple[str, ...],
     null_unequal: bool,
-    schema: str,
-    dup_keys: str,
+    schema: Literal["strict", "common"],
+    dup_keys: Literal["flag", "compare"],
     order_by: str | None,
     partitions: int | None,
     engine: str,
@@ -3592,7 +3627,7 @@ def _rich_print_missing_table(gt_table: Any, original_data: Any = None) -> None:
 
 def _map_parameters_to_checks(
     checks_list: list[str], columns_list: list[str], sets_list: list[str], values_list: list[float]
-) -> tuple[list[str], list[str], list[float]]:
+) -> tuple[list[str | None], list[str | None], list[float | None]]:
     """
     Map parameters to checks intelligently, handling flexible parameter ordering.
 
@@ -3609,9 +3644,9 @@ def _map_parameters_to_checks(
         Tuple of (mapped_columns, mapped_sets, mapped_values) where each list
         has the same length as checks_list
     """
-    mapped_columns = []
-    mapped_sets = []
-    mapped_values = []
+    mapped_columns: list[str | None] = []
+    mapped_sets: list[str | None] = []
+    mapped_values: list[float | None] = []
 
     # Keep track of which parameters we've used
     column_index = 0
@@ -3704,9 +3739,9 @@ def _not_evaluated_message(check: str, source: str) -> str:
 def _display_validation_result(
     validation: Any,
     checks_list: list[str],
-    columns_list: list[str],
-    sets_list: list[str],
-    values_list: list[float],
+    columns_list: list[str | None],
+    sets_list: list[str | None],
+    values_list: list[float | None],
     data_source: str,
     step_index: int,
     total_checks: int,
@@ -4693,6 +4728,14 @@ def _has_defaults_list(yaml_file: str) -> bool:
 @click.option("--output-html", type=click.Path(), help="Save HTML validation report to file")
 @click.option("--output-json", type=click.Path(), help="Save JSON validation summary to file")
 @click.option(
+    "--write-results",
+    type=click.Path(file_okay=False),
+    help=(
+        "Write a results file for each validation to this directory (for 'pb report' and "
+        "MultiValidate.from_files())"
+    ),
+)
+@click.option(
     "--show-extract", is_flag=True, help="Show extract of failing rows if validation fails"
 )
 @click.option(
@@ -4726,6 +4769,7 @@ def run(
     config_dir: str | None,
     output_html: str | None,
     output_json: str | None,
+    write_results: str | None,
     show_extract: bool,
     write_extract: str | None,
     limit: int,
@@ -4756,6 +4800,10 @@ def run(
     config can name Python objects with '_target_', which are imported and called without
     --allow-python, so only run composed configs that you trust.
 
+    With --write-results, a results file is written for each validation to the
+    directory (named by the time the interrogation ended and the table name), so
+    that a scheduled job keeps the history of its runs for 'pb report'.
+
     To get started quickly, use 'pb make-template' to create templates.
 
     DATA can be:
@@ -4777,6 +4825,7 @@ def run(
     pb run validation_config.yaml --data small_table --output-html report.html
     pb run validation_script.py --show-extract --fail-on error
     pb run validation_config.yaml --write-extract extracts_folder --fail-on critical
+    pb run validation_config.yaml --write-results results/  # Keep the run's results
     pb run trusted_config.yaml --allow-python  # Run Python code in the YAML
     pb run composed_config.yaml pointblank/thresholds=strict thresholds.warning=0.2
     pb run pointblank/tbl=small_table pointblank/checks=[ids] --config-dir config
@@ -4824,7 +4873,7 @@ def run(
                 console.print(f"[green]✓[/green] Loaded data override: {data}")
 
         # Process based on file type
-        validations = []
+        validations: list[Any] = []
 
         if is_yaml_file:
             # Handle YAML configuration file
@@ -5202,6 +5251,9 @@ def run(
             except Exception as e:
                 console.print(f"[yellow]Warning: Could not save JSON report: {e}[/yellow]")
 
+        if write_results:
+            _write_run_results(validations, write_results)
+
         # Check if we should fail based on threshold
         if fail_on:
             should_exit = False
@@ -5231,6 +5283,1124 @@ def run(
 
     except Exception as e:
         console.print(f"[red]Error:[/red] {e}")
+        sys.exit(1)
+
+
+def _write_run_results(validations: list[Any], directory: str) -> None:
+    # Write a results file for each interrogated validation of `pb run`, named by the time the
+    # interrogation ended and the table name (so that the files of a directory sort by time)
+    from pointblank.validate import Validate, write_results
+
+    for i, validation in enumerate(validations, 1):
+        name = f"validation {i}" if len(validations) > 1 else "the validation"
+        if not isinstance(validation, Validate) or validation.time_end is None:
+            console.print(
+                f"[yellow]Warning: No results file was written for {name}, since it isn't an "
+                "interrogated validation[/yellow]"
+            )
+            continue
+
+        time_end = validation.time_end
+        if time_end.tzinfo is not None:
+            time_end = time_end.astimezone(datetime.timezone.utc)
+        tbl_name = re.sub(r"[^A-Za-z0-9._-]+", "_", validation.tbl_name or "").strip("._")
+        stem = f"{time_end:%Y%m%dT%H%M%SZ}_{tbl_name or 'validation'}"
+
+        # A file that's already there (e.g., of a run that ended in the same second) is kept
+        filename, k = stem, 1
+        while (Path(directory) / f"{filename}.json").exists():
+            k += 1
+            filename = f"{stem}_{k}"
+
+        try:
+            write_results(validation, filename, path=directory)
+        except Exception as e:
+            console.print(f"[yellow]Warning: Could not write the results of {name}: {e}[/yellow]")
+            continue
+        console.print(f"[green]✓[/green] Results saved to: {Path(directory) / f'{filename}.json'}")
+
+
+# The colors of the statuses of runs and steps in the terminal (as in `pb run`)
+_REPORT_STATUS_STYLES = {
+    "critical": "red",
+    "error": "yellow",
+    "warning": "bright_black",
+    "failed": "pale_green3",
+    "passed": "green",
+    "eval_error": "red",
+    "inactive": "bright_black",
+}
+
+_SPARK_CHARS = "▁▂▃▄▅▆▇█"
+
+
+def _report_paths(files: tuple[str, ...]) -> list[Path]:
+    """Expand the FILES of `pb report` (files, directories, and glob patterns) into paths."""
+    import glob
+
+    paths: list[Path] = []
+    for item in files:
+        path = Path(item)
+        if path.is_dir():
+            found = sorted(path.glob("*.json"))
+            if not found:
+                raise FileNotFoundError(f"No results files (.json) were found in {item!r}.")
+        elif any(char in item for char in "*?["):
+            found = [Path(file) for file in sorted(glob.glob(item))]
+            if not found:
+                raise FileNotFoundError(f"No files were found with {item!r}.")
+        elif not path.exists():
+            raise FileNotFoundError(f"Results file not found: {item}")
+        else:
+            found = [path]
+        paths.extend(found)
+
+    # Only results files are read, since a pickle of `write_file()` can run code when it's read
+    for path in paths:
+        if path.suffix.lower() == ".pkl":
+            raise ValueError(
+                f"{path} is a file of pb.write_file() (a Python pickle), and pb report only reads "
+                "results files (.json), since reading a pickle can run code that's in it. Save "
+                "the results with pb.write_results() instead, or, for pickles you trust, collect "
+                "them in Python with pb.MultiValidate.from_files()."
+            )
+        if path.suffix.lower() != ".json":
+            raise ValueError(
+                f"{path} isn't a results file (.json). pb report reads the files written by "
+                "pb.write_results()."
+            )
+
+    return paths
+
+
+def _report_count_text(n: int, emphasize: bool = False) -> str:
+    """A count, with zeros dimmed so that the counts that matter stand out."""
+    if n == 0:
+        return "[bright_black]0[/bright_black]"
+    return f"[bold]{n}[/bold]" if emphasize else str(n)
+
+
+def _report_health_text(score: float | None, bar_width: int = 10) -> str:
+    """A health score with a small bar (an em dash without a score)."""
+    if score is None:
+        return "[bright_black]—[/bright_black]"
+    style = "green" if score >= 90 else "yellow" if score >= 75 else "red"
+    if not bar_width:
+        return f"[{style}]{score:g}%[/{style}]"
+    filled = round(min(score, 100) / 100 * bar_width)
+    return (
+        f"[{style}]{'━' * filled}[/{style}]"
+        f"[bright_black]{'─' * (bar_width - filled)}[/bright_black] "
+        f"[{style}]{score:g}%[/{style}]"
+    )
+
+
+def _report_fit(variants: list[Callable[[], Table]]) -> tuple[int, Table]:
+    """The first table (from the widest to the most compact) that fits the terminal."""
+    # A table is measured without a limit, since its width is otherwise capped at the terminal's
+    unlimited = console.options.update_width(1_000_000)
+    k, table = 0, Table()
+    for k, make_table in enumerate(variants):
+        table = make_table()
+        if console.measure(table, options=unlimited).maximum <= console.width:
+            break
+    return k, table
+
+
+def _report_spark_text(points: list[tuple[str, float | None]]) -> str:
+    """A sparkline of fractions (from 0 to 1), each in its status color (a dot without one)."""
+    chars = []
+    for status, value in points:
+        style = _REPORT_STATUS_STYLES[status]
+        if value is None:
+            chars.append(f"[{style}]·[/{style}]")
+        else:
+            level = min(len(_SPARK_CHARS) - 1, int(value * (len(_SPARK_CHARS) - 1) + 0.5))
+            chars.append(f"[{style}]{_SPARK_CHARS[level]}[/{style}]")
+    return "".join(chars)
+
+
+def _report_level_text(status: str) -> str:
+    """The highest threshold level reached (nothing below the warning level)."""
+    if status not in ("critical", "error", "warning"):
+        return ""
+    style = _REPORT_STATUS_STYLES[status]
+    return f"[bold {style}]{status.upper()}[/bold {style}]"
+
+
+def _report_columns_text(step: Any) -> str:
+    """The columns of a step, separated by commas."""
+    column = step.column
+    if column is None:
+        return "—"
+    if isinstance(column, (list, tuple)):
+        return escape(", ".join(str(x) for x in column))
+    return escape(str(column))
+
+
+def _report_title(multi: Any, title: str | None, lang: str) -> str | None:
+    """The title of the terminal report, as in the HTML report."""
+    from pointblank.validate import _get_report_text
+
+    if title is None or title == ":none:":
+        return None
+    if title == ":default:":
+        return _get_report_text("pointblank_multi_validation_title_text", lang)
+    if title == ":tbl_name:":
+        tbl_names = {validation.tbl_name for validation in multi}
+        return str(tbl_names.pop()) if len(tbl_names) == 1 and None not in tbl_names else None
+    return title
+
+
+def _report_tally_text(statuses: list[str], times: list[str], lang: str) -> str:
+    """The number of rows with each status, and the times of the first and last runs."""
+    from rich.text import Text
+
+    from pointblank.multivalidate import _STATUS_ORDER, _status_label
+
+    parts = []
+    for status in _STATUS_ORDER:
+        n = statuses.count(status)
+        if n:
+            style = _REPORT_STATUS_STYLES[status]
+            parts.append(f"[{style}]●[/{style}] {n} {escape(_status_label(status, lang))}")
+    times = sorted(times)
+    span = times[0] if times[0] == times[-1] else f"{times[0]} – {times[-1]}"
+
+    # The times go on a line of their own when the line would be too long
+    tally = "   ".join(parts)
+    line = f"{tally}   [bright_black]{span}[/bright_black]"
+    if Text.from_markup(line).cell_len > console.width:
+        line = f"{tally}\n[bright_black]{span}[/bright_black]"
+    return line
+
+
+def _rich_print_report_summary(
+    multi: Any, by: str | None, title: str | None, lang: str, max_runs: int | None
+) -> None:
+    """Print the summary report: a row for each run (or table), those needing attention first."""
+    from rich.box import SIMPLE_HEAD
+
+    from pointblank.validate import _get_report_text
+    from pointblank.multivalidate import (
+        _STATUS_ORDER,
+        _format_time,
+        _run_health_score,
+        _run_status,
+        _summary_rows,
+    )
+
+    runs = list(multi)
+    rows = _summary_rows(runs, by=cast(Any, by))
+    rows.sort(key=lambda row: _STATUS_ORDER.index(row["status"]))
+
+    def text(key: str) -> str:
+        return _get_report_text(key, lang)
+
+    trends = {}
+    if by is not None:
+        for row in rows:
+            group = row["group"] if max_runs is None else row["group"][-max_runs:]
+            points = []
+            for k in group:
+                score = _run_health_score(runs[k])
+                points.append((_run_status(runs[k]), None if score is None else score / 100))
+            trends[row["group"][-1]] = points
+
+    def make_table(time: bool, bar: int, label: int, trend: int, compact: bool) -> Table:
+        # `bar`, `label`, and `trend` are the widths of the health bar, the labels, and the
+        # trend (no column without a label or trend width)
+        table = Table(
+            show_header=True, header_style="bold cyan", box=SIMPLE_HEAD, collapse_padding=compact
+        )
+        table.add_column("", no_wrap=True)
+        if by is None:
+            table.add_column("", justify="right", no_wrap=True)
+        table.add_column(text("report_col_table"), no_wrap=True)
+        if label:
+            table.add_column(
+                text("report_col_label"), max_width=label, no_wrap=True, overflow="ellipsis"
+            )
+        if by is not None and trend:
+            table.add_column(text("report_col_runs"), justify="right", no_wrap=True)
+        if time:
+            table.add_column(text("report_col_time"), style="bright_black", no_wrap=True)
+        for key in ("report_col_steps", "report_col_pass", "report_col_fail"):
+            table.add_column(text(key), justify="right", no_wrap=True)
+        # Without its bar, the score is narrower than its header, which goes on two lines
+        health = text("report_health_score").upper()
+        table.add_column(health if bar else health.replace(" ", "\n", 1), no_wrap=True)
+        if by is not None and trend:
+            table.add_column(text("report_col_trend"), no_wrap=True)
+        table.add_column(text("report_col_level"), no_wrap=True)
+
+        for row in rows:
+            style = _REPORT_STATUS_STYLES[row["status"]]
+            cells = [f"[{style}]●[/{style}]"]
+            if by is None:
+                cells.append(f"[bright_black]{row['run']}[/bright_black]")
+            cells.append(f"[bold]{escape(row['tbl_name'])}[/bold]" if row["tbl_name"] else "")
+            if label:
+                cells.append(escape(row["label"]) if row["label"] else "")
+            if by is not None and trend:
+                cells.append(str(row["runs"]))
+            if time:
+                cells.append(_format_time(runs[row["latest_run"] - 1]))
+            cells += [
+                _report_count_text(row["steps"]),
+                _report_count_text(row["steps_passed"]),
+                _report_count_text(row["steps_failed"], emphasize=True),
+                _report_health_text(row["health_score"], bar_width=bar),
+            ]
+            if by is not None and trend:
+                cells.append(_report_spark_text(trends[row["group"][-1]][-trend:]))
+            cells.append(_report_level_text(row["status"]))
+            table.add_row(*cells)
+        return table
+
+    # In a narrow terminal, the time of each run is left out first (the tally has the times of
+    # the first and last runs), then the health bar and trend are shortened and the labels are
+    # cut short, and last, the labels and the trend are left out
+    layouts: list[dict[str, Any]] = [
+        dict(time=True, bar=10, label=32, trend=len(runs), compact=False),
+        dict(time=False, bar=10, label=32, trend=len(runs), compact=False),
+        dict(time=False, bar=5, label=24, trend=10, compact=False),
+        dict(time=False, bar=0, label=16, trend=10, compact=True),
+        dict(time=False, bar=0, label=10, trend=5, compact=True),
+        dict(time=False, bar=0, label=0, trend=5, compact=True),
+        dict(time=False, bar=0, label=0, trend=0, compact=True),
+    ]
+    _, table = _report_fit([lambda layout=layout: make_table(**layout) for layout in layouts])
+
+    heading = _report_title(multi, title=title, lang=lang)
+    console.print()
+    if heading:
+        console.print(f"[bold]{escape(heading)}[/bold]")
+    console.print(
+        _report_tally_text(
+            [row["status"] for row in rows], [_format_time(v) for v in runs], lang=lang
+        ),
+        highlight=False,
+    )
+    console.print(table)
+
+
+def _rich_print_report_wide(
+    multi: Any,
+    title: str | None,
+    lang: str,
+    max_runs: int | None,
+    values: str = "fraction",
+    locale: str = "en",
+) -> None:
+    """Print the wide report: a row for each step and a column for each of the latest runs (with
+    `values="measure"`, a row for each step that measures a value, with its measures)."""
+    from rich.box import SIMPLE_HEAD
+
+    from pointblank._report_text import _locale_marks
+    from pointblank._step_keys import _measure_name
+    from pointblank.validate import _get_report_text
+    from pointblank.multivalidate import (
+        _is_measure_row,
+        _measure_text,
+        _row_measures,
+        _row_results,
+        _run_time,
+        _wide_rows,
+    )
+
+    runs = list(multi)
+    first_allowed = 0 if max_runs is None else max(0, len(runs) - max_runs)
+    by_measure = values == "measure"
+    marks = _locale_marks(locale)
+
+    def text(key: str) -> str:
+        return _get_report_text(key, lang)
+
+    def row_results(row: Any) -> list[Any]:
+        if by_measure:
+            return [None if m is None else (m.status, m.value) for m in _row_measures(row, runs)]
+        return _row_results(row, runs)
+
+    def spark_points(results: list[Any]) -> list[Any]:
+        # The trend covers the runs allowed by `max_runs`, even those without a column; the
+        # measures are scaled from the lowest to the highest of them
+        points = [
+            result for k, result in enumerate(results) if result is not None and k >= first_allowed
+        ]
+        if not by_measure:
+            return points
+        numbers = [value for _, value in points if value is not None]
+        lo, hi = (min(numbers), max(numbers)) if numbers else (0, 0)
+        return [
+            (status, None if value is None else (value - lo) / (hi - lo) if hi > lo else 0.5)
+            for status, value in points
+        ]
+
+    def make_table(first_shown: int) -> Table:
+        shown = range(first_shown, len(runs))
+        rows = [row for row in _wide_rows(runs) if any(k in row.steps for k in shown)]
+        if by_measure:
+            rows = [row for row in rows if _is_measure_row(row, runs)]
+        tbl_names = list(dict.fromkeys(row.tbl_name for row in rows))
+        grouped = len(tbl_names) > 1
+        if grouped:
+            rows.sort(key=lambda row: tbl_names.index(row.tbl_name))
+
+        table = Table(show_header=True, header_style="bold cyan", box=SIMPLE_HEAD)
+        if grouped:
+            table.add_column(text("report_col_table"), style="bold", no_wrap=True)
+        table.add_column(text("report_col_step"), no_wrap=True)
+        table.add_column(text("report_col_columns"), max_width=24, overflow="ellipsis")
+        for k in shown:
+            time_end = _run_time(runs[k])
+            table.add_column(
+                f"{k + 1}\n[bright_black]{time_end:%m-%d}\n{time_end:%H:%M}[/bright_black]",
+                justify="right",
+                no_wrap=True,
+            )
+        table.add_column(text("report_col_trend"), no_wrap=True)
+
+        previous = object()
+        for row in rows:
+            latest = max(row.steps)
+            step = runs[latest].validation_info[row.steps[latest]]
+            results = row_results(row)
+            measure_name = _measure_name(step.assertion_type)
+
+            cells = []
+            if grouped:
+                cells.append(escape(row.tbl_name or "") if row.tbl_name != previous else "")
+                previous = row.tbl_name
+            cells += [escape(step.assertion_type), _report_columns_text(step)]
+
+            for k in shown:
+                result = results[k]
+                if result is None:
+                    cells.append("")
+                elif result[1] is None:
+                    style = _REPORT_STATUS_STYLES[result[0]]
+                    cells.append(f"[{style}]—[/{style}]")
+                else:
+                    status, value = result
+                    style = _REPORT_STATUS_STYLES[status]
+                    weight = "" if status == "passed" else "bold "
+                    value_text = (
+                        _measure_text(value, measure_name, marks, short=True)
+                        if by_measure
+                        else f"{value:.2f}"
+                    )
+                    cells.append(f"[{weight}{style}]{value_text}[/{weight}{style}]")
+
+            cells.append(_report_spark_text(spark_points(results)))
+            table.add_row(*cells)
+        return table
+
+    # In a narrow terminal, only the latest runs that fit have columns (at least one)
+    starts = range(first_allowed, len(runs))
+    k, table = _report_fit([lambda start=start: make_table(start) for start in starts])
+    first_shown = starts[k]
+
+    heading = _report_title(multi, title=title, lang=lang)
+    console.print()
+    if heading:
+        console.print(f"[bold]{escape(heading)}[/bold]")
+    if by_measure and not table.row_count:
+        console.print(f"[bright_black]{escape(text('no_measure_steps_text'))}[/]", highlight=False)
+        return
+    console.print(table)
+    if first_shown:
+        left_out = (
+            f"The {first_shown} earliest run{'s' if first_shown > 1 else ''} "
+            f"{'are' if first_shown > 1 else 'is'} left out"
+        )
+        reason = (
+            "use --max-runs to show more"
+            if first_shown == first_allowed
+            else "to fit the terminal's width"
+        )
+        console.print(f"[bright_black]{left_out} ({reason}).[/]", highlight=False)
+
+
+def _rich_print_report_failing_steps(multi: Any, lang: str) -> None:
+    """Print the failing steps of each run that had any (for the long report)."""
+    from rich.box import SIMPLE_HEAD
+
+    from pointblank.validate import _get_report_text
+    from pointblank.multivalidate import _format_time, _run_status, _step_status
+
+    def text(key: str) -> str:
+        return _get_report_text(key, lang)
+
+    for k, validation in enumerate(multi, start=1):
+        steps = [
+            step for step in validation.validation_info if step.eval_error or (step.n_failed or 0)
+        ]
+        if not steps:
+            continue
+
+        status = _run_status(validation)
+        style = _REPORT_STATUS_STYLES[status]
+        name = " · ".join(
+            escape(str(part)) for part in (validation.tbl_name, validation.label) if part
+        )
+        console.print()
+        console.print(
+            f"[{style}]●[/{style}] [bold]{k}[/bold]"
+            + (f" {name}" if name else "")
+            + f"  [bright_black]{_format_time(validation)}[/bright_black]"
+            + (f"  {_report_level_text(status)}" if _report_level_text(status) else ""),
+            highlight=False,
+        )
+
+        table = Table(show_header=True, header_style="bold cyan", box=SIMPLE_HEAD)
+        table.add_column("", style="bright_black", justify="right")
+        table.add_column(text("report_col_step"), no_wrap=True)
+        table.add_column(text("report_col_columns"), max_width=24, overflow="ellipsis")
+        table.add_column(text("report_col_units"), justify="right")
+        table.add_column(text("report_col_fail"), justify="right")
+        table.add_column(text("report_col_level"), no_wrap=True)
+        for step in steps:
+            if step.eval_error:
+                units, failed = "—", "[red]—[/red]"
+            else:
+                units, failed = _format_units(step.n), _format_pass_fail(step.n_failed, step.n)
+            table.add_row(
+                str(step.i),
+                escape(step.assertion_type),
+                _report_columns_text(step),
+                units,
+                failed,
+                _report_level_text(_step_status(step)),
+            )
+        console.print(table)
+
+
+def _report_failure(runs: list[Any], fail_on: str) -> str | None:
+    """The reason to exit with an error for `--fail-on` (as in `pb run`), if there is one."""
+    steps = [step for validation in runs for step in validation.validation_info]
+    critical = any(step.critical for step in steps)
+    error = any(step.error for step in steps)
+    warning = any(step.warning for step in steps)
+    failed = any((step.n_failed or 0) > 0 for step in steps)
+    eval_error = any(step.eval_error for step in steps)
+
+    fail_on = fail_on.lower()
+    if fail_on == "critical" and critical:
+        return "critical validation failures"
+    if fail_on == "error" and (critical or error):
+        return "error or critical validation failures"
+    if fail_on == "warning" and (critical or error or warning):
+        return "warning, error, or critical validation failures"
+    if fail_on == "any" and (failed or eval_error):
+        return "validation failures" if failed else "steps that couldn't be evaluated"
+    return None
+
+
+@cli.command()
+@click.argument("files", nargs=-1, type=str)
+@click.option(
+    "--mode",
+    type=click.Choice(["summary", "wide", "long"], case_sensitive=False),
+    default="summary",
+    show_default=True,
+    help=(
+        "The kind of report: a table of runs (summary), a table of steps by runs (wide), or each "
+        "run's report (long)"
+    ),
+)
+@click.option(
+    "--by",
+    type=click.Choice(["run", "tbl_name"], case_sensitive=False),
+    default="run",
+    show_default=True,
+    help="For the summary report, a row for each run, or for each table (its latest run)",
+)
+@click.option(
+    "--output-html", "-o", type=click.Path(), help="Save the HTML report to file (as a web page)"
+)
+@click.option(
+    "--fail-on",
+    type=click.Choice(["critical", "error", "warning", "any"], case_sensitive=False),
+    help=(
+        "Exit with non-zero code when a run in the report reached this threshold level ('any' "
+        "also counts failing test units and steps that couldn't be evaluated)"
+    ),
+)
+@click.option("--title", help="The title of the report (default: 'Pointblank Validations')")
+@click.option("--lang", help="The language of the report, as a two-letter code (e.g., 'fr')")
+@click.option(
+    "--max-runs",
+    type=click.IntRange(min=1),
+    default=20,
+    show_default=True,
+    help="The number of most recent runs in the wide report (and in the trends in the terminal)",
+)
+@click.option(
+    "--values",
+    type=click.Choice(["fraction", "measure"], case_sensitive=False),
+    default="fraction",
+    show_default=True,
+    help=(
+        "What the wide report shows for each step: the fraction of test units that passed, or "
+        "the value that the step measured (for the steps that measure one, like row_count_match); "
+        "'measure' gives the wide report if --mode isn't given"
+    ),
+)
+def report(
+    files: tuple[str, ...],
+    mode: str,
+    by: str,
+    output_html: str | None,
+    fail_on: str | None,
+    title: str | None,
+    lang: str | None,
+    max_runs: int,
+    values: str,
+) -> None:
+    """
+    Report on many validation runs from their results files.
+
+    FILES are results files written by pb.write_results() (.json files), directories
+    (all of their .json files are read), or glob patterns. The runs are ordered by the
+    time their interrogation ended.
+
+    Without --output-html, the report is printed as a table in the terminal. The summary
+    report (the default) has a row for each run, with the runs that most need attention
+    first; with --by tbl_name, it has a row for each table, with the values of its latest
+    run and a trend of the health scores of its runs. The wide report has a row for each
+    step and a column for each run. The long report adds the failing steps of each run.
+    With --values measure, the wide report has a row for each step that measures a value
+    (like the row count of row_count_match) and shows the measure of each run instead of
+    the fraction of test units that passed.
+
+    Pickles written by pb.write_file() (.pkl files) aren't read, since reading a pickle
+    can run code that's in it. To report on pickles you trust, use
+    pb.MultiValidate.from_files() in Python.
+
+    With --fail-on, the exit code is 1 when the runs in the report reached the threshold
+    level (every run, or with --by tbl_name in the summary report, the latest run of each
+    table).
+
+    Examples:
+
+    \b
+    pb report results/                       # Summary of every run in results/
+    pb report results/ --by tbl_name         # One row for each table
+    pb report "results/*.json" --mode wide   # Steps by runs
+    pb report results/ --values measure      # The measures of the steps by runs
+    pb report results/ -o report.html        # Save the HTML report
+    pb report results/ --by tbl_name --fail-on error
+    """
+    try:
+        if not files:
+            _show_concise_help("report", None)
+            return
+
+        from pointblank.multivalidate import _summary_rows
+        from pointblank.validate import _normalize_reporting_language
+
+        mode = mode.lower()
+        by_arg = "tbl_name" if by.lower() == "tbl_name" else None
+        values = values.lower()
+        if values == "measure":
+            # The measures are only in the wide report, so it's the one given without --mode
+            mode_source = click.get_current_context().get_parameter_source("mode")
+            if mode_source == click.core.ParameterSource.DEFAULT:
+                mode = "wide"
+            elif mode != "wide":
+                raise ValueError("--values measure is only for the wide report (--mode wide).")
+
+        paths = _report_paths(files)
+        multi = pb.MultiValidate(*[pb.read_results(path) for path in paths])
+        runs = list(multi)
+
+        report_lang = (
+            _normalize_reporting_language(lang=lang)
+            if lang is not None
+            else runs[0]._normalized_lang()
+        )
+        report_title = title if title is not None else ":default:"
+        report_locale = lang if lang is not None else runs[0]._normalized_locale()
+
+        if output_html:
+            gt_or_report = multi.get_tabular_report(
+                mode=cast(Any, mode),
+                title=report_title,
+                lang=lang,
+                max_runs=max_runs,
+                by=cast(Any, by_arg),
+                values=cast(Any, values),
+            )
+            if mode == "long":
+                gt_or_report.write_html(output_html)
+            else:
+                Path(output_html).write_text(
+                    gt_or_report.as_raw_html(make_page=True), encoding="utf-8"
+                )
+            n = len(runs)
+            console.print(
+                f"[green]✓[/green] HTML report on {n} run{'s' if n != 1 else ''} saved to: "
+                f"{output_html}",
+                highlight=False,
+            )
+        elif mode == "wide":
+            _rich_print_report_wide(
+                multi,
+                title=report_title,
+                lang=report_lang,
+                max_runs=max_runs,
+                values=values,
+                locale=report_locale,
+            )
+        else:
+            _rich_print_report_summary(
+                multi,
+                by=by_arg if mode == "summary" else None,
+                title=report_title,
+                lang=report_lang,
+                max_runs=max_runs,
+            )
+            if mode == "long":
+                _rich_print_report_failing_steps(multi, lang=report_lang)
+
+        if fail_on:
+            # The runs in the report: by table, the latest run of each
+            checked = runs
+            if mode == "summary" and by_arg is not None:
+                checked = [runs[row["latest_run"] - 1] for row in _summary_rows(runs, by=by_arg)]
+            reason = _report_failure(checked, fail_on)
+            if reason:
+                console.print(f"[red]Exiting with error due to {reason}[/red]")
+                sys.exit(1)
+
+    except Exception as e:
+        console.print(f"[red]Error:[/red] {escape(str(e))}", highlight=False)
+        sys.exit(1)
+
+
+def _file_stem(name: str, default: str) -> str:
+    """A name made safe for a file name (letters, digits, dots, underscores, and dashes)."""
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._") or default
+
+
+def _load_standards(path: str, allow_python: bool) -> list[Any]:
+    """The standard in a YAML file, or the standards of a directory (a registry)."""
+    import warnings
+
+    if not Path(path).is_dir():
+        return [pb.Standard.from_yaml(path, allow_python=allow_python)]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        registry = pb.StandardsRegistry(path, allow_python=allow_python)
+    if not len(registry):
+        raise ValueError(f"The directory {path!r} has no standards (.yaml or .yml files).")
+    return list(registry)
+
+
+def _standard_source(sources: tuple[str, ...]) -> Any:
+    """The source of `--source`: one source, or a list of files when there are several."""
+    source: Any = sources[0] if len(sources) == 1 else list(sources)
+    if isinstance(source, str) and "://" in source and not Path(source).exists():
+        # A database is connected to once, for all the standards
+        from pointblank.standard import _connect
+
+        source = _connect(source)
+    return source
+
+
+def _with_warnings(function: Callable[[], Any]) -> Any:
+    """Call a function, printing its warnings (e.g., of a directory without tables) in yellow."""
+    import warnings
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        value = function()
+    for warning in caught:
+        console.print(f"[yellow]Warning: {escape(str(warning.message))}[/yellow]", highlight=False)
+    return value
+
+
+def _standard_failure(result: Any, fail_on: str) -> str | None:
+    """The reason to exit with an error for the `--fail-on` of `pb standard apply`."""
+    if result.errors:
+        n = len(result.errors)
+        return f"{n} table{'s' if n != 1 else ''} that couldn't be read"
+    return _report_failure(list(result), fail_on)
+
+
+def _rich_print_standard_result(result: Any, lang: str) -> None:
+    """Print a standard's verdict, and a row for each table (those needing attention first)."""
+    from rich.box import SIMPLE_HEAD
+
+    from pointblank._constants_translations import NOTES_TEXT
+    from pointblank.multivalidate import _STATUS_ORDER, _run_not_applicable, _summary_rows
+    from pointblank.validate import _get_report_text
+
+    def text(key: str) -> str:
+        return _get_report_text(key, lang)
+
+    words = NOTES_TEXT["step_not_applicable"]
+    not_applicable_text = words.get(lang, words["en"])
+    unreadable_text = text("report_tables_unreadable")
+
+    runs = list(result)
+    rows = _summary_rows(runs, by=None)
+    for row, validation in zip(rows, runs):
+        row["not_applicable"] = _run_not_applicable(validation)
+    # The tables that aren't applicable go last, since nothing was checked
+    rows.sort(key=lambda row: (row["not_applicable"], _STATUS_ORDER.index(row["status"])))
+
+    def make_table(bar: int, compact: bool) -> Table:
+        table = Table(
+            show_header=True, header_style="bold cyan", box=SIMPLE_HEAD, collapse_padding=compact
+        )
+        table.add_column("", no_wrap=True)
+        table.add_column(text("report_col_table"), no_wrap=True)
+        for key in ("report_col_steps", "report_col_pass", "report_col_fail"):
+            table.add_column(text(key), justify="right", no_wrap=True)
+        health = text("report_health_score").upper()
+        table.add_column(health if bar else health.replace(" ", "\n", 1), no_wrap=True)
+        table.add_column(text("report_col_level"), no_wrap=True)
+
+        for row in rows:
+            name = f"[bold]{escape(row['tbl_name'] or '')}[/bold]"
+            if row["not_applicable"]:
+                dim = "[bright_black]—[/bright_black]"
+                table.add_row(
+                    "[bright_black]○[/bright_black]",
+                    name,
+                    dim,
+                    dim,
+                    dim,
+                    dim,
+                    "[bright_black]N/A[/bright_black]",
+                )
+                continue
+            style = _REPORT_STATUS_STYLES[row["status"]]
+            table.add_row(
+                f"[{style}]●[/{style}]",
+                name,
+                _report_count_text(row["steps"]),
+                _report_count_text(row["steps_passed"]),
+                _report_count_text(row["steps_failed"], emphasize=True),
+                _report_health_text(row["health_score"], bar_width=bar),
+                _report_level_text(row["status"]),
+            )
+        return table
+
+    # The verdict, and the numbers of tables that passed, failed, weren't applicable, and
+    # couldn't be read
+    n_na = sum(1 for row in rows if row["not_applicable"])
+    n_pass = sum(1 for row in rows if not row["not_applicable"] and row["status"] == "passed")
+    n_fail = len(rows) - n_na - n_pass
+    n_tables = len(rows) + len(result.errors)
+    if result.passed:
+        verdict = f"[bold white on green] {escape(text('report_col_pass'))} [/bold white on green]"
+    else:
+        verdict = f"[bold white on red] {escape(text('report_col_fail'))} [/bold white on red]"
+
+    def count(caption: str, n: int) -> str:
+        return f"{escape(caption.capitalize())}: [bold]{n}[/bold]"
+
+    parts = [count(text("report_col_tables"), n_tables)]
+    parts.append(f"[green]●[/green] {count(text('report_col_pass'), n_pass)}")
+    parts.append(f"[red]●[/red] {count(text('report_col_fail'), n_fail)}")
+    if n_na:
+        parts.append(f"[bright_black]○[/bright_black] {count(not_applicable_text, n_na)}")
+    if result.errors:
+        parts.append(f"[red]✗[/red] {count(unreadable_text, len(result.errors))}")
+
+    console.print()
+    heading = result.standard._label() if result.standard is not None else ""
+    console.print(f"{verdict}  [bold]{escape(heading)}[/bold]", highlight=False)
+    console.print("   ".join(parts), highlight=False)
+    if rows:
+        _, table = _report_fit(
+            [
+                lambda bar=bar, compact=compact: make_table(bar, compact)
+                for bar, compact in [(10, False), (5, False), (0, True)]
+            ]
+        )
+        console.print(table)
+    elif not result.errors:
+        console.print("[bright_black]The standard applies to none of the tables.[/bright_black]")
+
+    if result.errors:
+        console.print(f"[red]{escape(unreadable_text)}:[/red]")
+        width = max(len(name) for name in result.errors)
+        for name, error in result.errors.items():
+            message = f"{type(error).__name__}: {error}"
+            console.print(
+                f"  [bold]{escape(name.ljust(width))}[/bold]  "
+                f"[bright_black]{escape(message)}[/bright_black]",
+                highlight=False,
+            )
+
+
+@cli.group(name="standard")
+def standard_group() -> None:
+    """
+    Apply data standards: validation plans written once and applied to many tables.
+
+    A standard is a YAML file written by pb.Standard.to_yaml() (or by hand), and a
+    directory of these files is a registry of standards (pb.StandardsRegistry). Each
+    standard chooses the tables of a source it applies to (with its applies_to selector)
+    and validates each one separately.
+
+    Examples:
+
+    \b
+    pb standard apply email-fields.yaml --source warehouse/
+    pb standard apply standards/ --source duckdb:///warehouse.ddb --fail-on error
+    pb standard tables standards/ --source duckdb:///warehouse.ddb
+    pb standard list standards/
+    """
+    pass
+
+
+_SOURCE_HELP = (
+    "The tables: a database connection string (without a ::table part, e.g., "
+    "duckdb:///warehouse.ddb), a directory of CSV and Parquet files, a glob pattern, or a file "
+    "(give --source more than once for several files)"
+)
+
+_STANDARD_ALLOW_PYTHON_HELP = (
+    "Run Python code in the standards (python: blocks beyond the column and table selectors). "
+    "The code has full access to your system, so only use this with standards you trust"
+)
+
+
+@standard_group.command(name="apply")
+@click.argument("standard_path", metavar="STANDARD", type=click.Path(exists=True), required=False)
+@click.option("--source", "-s", "sources", multiple=True, help=_SOURCE_HELP)
+@click.option(
+    "--output-html",
+    "-o",
+    type=click.Path(),
+    help=(
+        "Save the HTML report to file (with a directory of standards, a directory with a report "
+        "for each standard)"
+    ),
+)
+@click.option(
+    "--write-results",
+    type=click.Path(file_okay=False),
+    help=(
+        "Write a results file for each table's validation to this directory, for 'pb report' "
+        "(with a directory of standards, a subdirectory for each standard)"
+    ),
+)
+@click.option(
+    "--fail-on",
+    type=click.Choice(["critical", "error", "warning", "any"], case_sensitive=False),
+    help=(
+        "Exit with non-zero code when a table reached this threshold level ('any' also counts "
+        "failing test units and steps that couldn't be evaluated) or a table couldn't be read"
+    ),
+)
+@click.option("--lang", help="The language of the reports, as a two-letter code (e.g., 'fr')")
+@click.option("--allow-python", is_flag=True, help=_STANDARD_ALLOW_PYTHON_HELP)
+def standard_apply(
+    standard_path: str | None,
+    sources: tuple[str, ...],
+    output_html: str | None,
+    write_results: str | None,
+    fail_on: str | None,
+    lang: str | None,
+    allow_python: bool,
+) -> None:
+    """
+    Apply a standard (or a directory of standards) to the tables of a source.
+
+    STANDARD is a YAML file of a standard, or a directory of them (a registry, whose
+    subdirectories are read too). Each standard validates the tables of the source that
+    its applies_to selector chooses, and a summary of each standard's result is printed:
+    its verdict and a row for each table.
+
+    With --output-html, the HTML report of the result is saved. With a directory of
+    standards, --output-html is a directory, and each standard's report is saved in it
+    (named by the standard). With --write-results, a results file is written for each
+    table's validation, so that a scheduled job keeps the history of its runs for
+    'pb report'.
+
+    Python code in a standard (beyond the column and table selectors, which are always
+    read) isn't run unless you use --allow-python.
+
+    Examples:
+
+    \b
+    pb standard apply email-fields.yaml --source landing/
+    pb standard apply email-fields.yaml -s orders.parquet -s customers.parquet
+    pb standard apply standards/ --source duckdb:///warehouse.ddb -o reports/
+    pb standard apply standards/ --source duckdb:///warehouse.ddb --fail-on error
+    pb standard apply standards/ --source "landing/*.parquet" --write-results results/
+    """
+    try:
+        if standard_path is None or not sources:
+            _show_concise_help("standard apply", None)
+            return
+
+        from pointblank.validate import _normalize_reporting_language
+
+        is_registry = Path(standard_path).is_dir()
+        standards = _load_standards(standard_path, allow_python=allow_python)
+        source = _standard_source(sources)
+        results = [_with_warnings(lambda s=standard: s.apply(source)) for standard in standards]
+
+        for result in results:
+            report_lang = (
+                _normalize_reporting_language(lang=lang)
+                if lang is not None
+                else (list(result)[0]._normalized_lang() if len(result) else "en")
+            )
+            _rich_print_standard_result(result, lang=report_lang)
+
+        if output_html:
+            for result in results:
+                if not len(result):
+                    console.print(
+                        "[yellow]Warning: No HTML report was saved for "
+                        f"{escape(result.standard._label())}, since none of the tables were "
+                        "validated[/yellow]",
+                        highlight=False,
+                    )
+                    continue
+                path = Path(output_html)
+                if is_registry:
+                    path = path / f"{_file_stem(result.standard.name, 'standard')}.html"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                result.get_tabular_report(lang=lang).write_html(str(path))
+                console.print(f"[green]✓[/green] HTML report saved to: {path}", highlight=False)
+
+        if write_results:
+            for result in results:
+                directory = Path(write_results)
+                if is_registry:
+                    directory = directory / _file_stem(result.standard.name, "standard")
+                directory.mkdir(parents=True, exist_ok=True)
+                _write_run_results(list(result), str(directory))
+
+        if fail_on:
+            for result in results:
+                reason = _standard_failure(result, fail_on)
+                if reason:
+                    console.print(
+                        f"[red]Exiting with error due to {reason} "
+                        f"({escape(result.standard._label())})[/red]",
+                        highlight=False,
+                    )
+                    sys.exit(1)
+
+    except Exception as e:
+        console.print(f"[red]Error:[/red] {escape(str(e))}", highlight=False)
+        sys.exit(1)
+
+
+@standard_group.command(name="tables")
+@click.argument("standard_path", metavar="STANDARD", type=click.Path(exists=True), required=False)
+@click.option("--source", "-s", "sources", multiple=True, help=_SOURCE_HELP)
+@click.option("--allow-python", is_flag=True, help=_STANDARD_ALLOW_PYTHON_HELP)
+def standard_tables(
+    standard_path: str | None, sources: tuple[str, ...], allow_python: bool
+) -> None:
+    """
+    List the tables of a source that a standard (or each of a directory of standards)
+    applies to.
+
+    The tables are found and selected with each standard's applies_to selector, without
+    reading or validating any of them, so this is a quick check of a standard's selector
+    before applying it.
+
+    Examples:
+
+    \b
+    pb standard tables dimension-tables.yaml --source duckdb:///warehouse.ddb
+    pb standard tables standards/ --source landing/
+    """
+    try:
+        if standard_path is None or not sources:
+            _show_concise_help("standard tables", None)
+            return
+
+        standards = _load_standards(standard_path, allow_python=allow_python)
+        source = _standard_source(sources)
+        for standard in standards:
+            tables = _with_warnings(lambda s=standard: s.find_tables(source))
+            n = len(tables)
+            console.print()
+            console.print(
+                f"[bold]{escape(standard._label())}[/bold]  "
+                f"[bright_black]{n} table{'s' if n != 1 else ''}[/bright_black]",
+                highlight=False,
+            )
+            if not tables:
+                console.print("  [bright_black]None of the tables[/bright_black]")
+            for name in tables:
+                console.print(f"  {escape(name)}", highlight=False)
+
+    except Exception as e:
+        console.print(f"[red]Error:[/red] {escape(str(e))}", highlight=False)
+        sys.exit(1)
+
+
+@standard_group.command(name="list")
+@click.argument("standard_path", metavar="STANDARD", type=click.Path(exists=True), required=False)
+@click.option("--allow-python", is_flag=True, help=_STANDARD_ALLOW_PYTHON_HELP)
+def standard_list(standard_path: str | None, allow_python: bool) -> None:
+    """
+    List the standards of a directory (or the standard of a YAML file).
+
+    Each standard is shown with its version, owner, number of steps, the tables it applies
+    to, and its file. A standard that can't be read is an error, with the file named, so
+    this also checks the files of a registry.
+
+    Examples:
+
+    \b
+    pb standard list standards/
+    pb standard list email-fields.yaml
+    """
+    try:
+        if standard_path is None:
+            _show_concise_help("standard list", None)
+            return
+
+        from rich.box import SIMPLE_HEAD
+
+        standards = _load_standards(standard_path, allow_python=allow_python)
+        root = Path(standard_path)
+        if root.is_dir():
+            # The standards of a registry are in the order of its files
+            from pointblank.standard import _standard_files
+
+            files = {}
+            for file, standard in zip(_standard_files(root), standards):
+                files[standard.name] = file.relative_to(root)
+        else:
+            files = {standards[0].name: Path(root.name)}
+
+        table = Table(show_header=True, header_style="bold cyan", box=SIMPLE_HEAD)
+        for column in ("Standard", "Version", "Owner", "Steps", "Applies to", "File"):
+            table.add_column(column, justify="right" if column == "Steps" else "left")
+        for standard in standards:
+            table.add_row(
+                f"[bold]{escape(standard.name)}[/bold]",
+                escape(str(standard.version or "")),
+                escape(str(standard.owner or "")),
+                str(len(standard.steps)),
+                escape(repr(standard.applies_to))
+                if standard.applies_to is not None
+                else "[bright_black]every table[/bright_black]",
+                f"[bright_black]{escape(str(files[standard.name]))}[/bright_black]",
+            )
+        n = len(standards)
+        console.print()
+        console.print(f"[bold]{n} standard{'s' if n != 1 else ''}[/bold]", highlight=False)
+        console.print(table)
+
+    except Exception as e:
+        console.print(f"[red]Error:[/red] {escape(str(e))}", highlight=False)
         sys.exit(1)
 
 
@@ -5907,7 +7077,6 @@ def _handle_pl_info(result: Any, expression: str, output_html: str | None) -> No
 def _handle_pl_pipe(result: Any, pipe_format: str) -> None:
     """Handle piped output from Polars results."""
     try:
-        import sys
         import tempfile
 
         # Create a temporary file to store the data
@@ -6043,7 +7212,7 @@ def _edit_with_vscode() -> str | None:
         Path(temp_file).unlink(missing_ok=True)
 
 
-def _show_concise_help(command_name: str, ctx: click.Context) -> None:
+def _show_concise_help(command_name: str, ctx: click.Context | None) -> None:
     """Show concise help for a command when required arguments are missing."""
 
     if command_name == "info":
@@ -6140,6 +7309,69 @@ def _show_concise_help(command_name: str, ctx: click.Context) -> None:
         console.print("  --fail-on LEVEL   Exit with error on critical/error/warning/any")
         console.print()
         console.print("[dim]Use [bold]pb run --help[/bold] for complete options and examples[/dim]")
+
+    elif command_name == "report":
+        console.print(
+            "[bold cyan]pb report[/bold cyan] - Report on many validation runs from results files"
+        )
+        console.print()
+        console.print("[bold yellow]Usage:[/bold yellow]")
+        console.print("  pb report results/")
+        console.print('  pb report "results/*.json" --mode wide')
+        console.print()
+        console.print("[bold yellow]Key Options:[/bold yellow]")
+        console.print("  --mode MODE       Report kind: summary (default), wide, or long")
+        console.print("  --by tbl_name     One row for each table, with its latest run")
+        console.print("  -o, --output-html Save the HTML report to file")
+        console.print("  --fail-on LEVEL   Exit with error on critical/error/warning/any")
+        console.print()
+        console.print(
+            "[dim]Use [bold]pb report --help[/bold] for complete options and examples[/dim]"
+        )
+
+    elif command_name == "standard apply":
+        console.print(
+            "[bold cyan]pb standard apply[/bold cyan] - Apply a standard (or a directory of "
+            "standards) to the tables of a source"
+        )
+        console.print()
+        console.print("[bold yellow]Usage:[/bold yellow]")
+        console.print("  pb standard apply email-fields.yaml --source landing/")
+        console.print("  pb standard apply standards/ --source duckdb:///warehouse.ddb")
+        console.print()
+        console.print("[bold yellow]Key Options:[/bold yellow]")
+        console.print("  -s, --source SRC  The tables: a connection string, directory, or files")
+        console.print("  -o, --output-html Save the HTML report to file")
+        console.print("  --write-results   Write a results file for each table, for pb report")
+        console.print("  --fail-on LEVEL   Exit with error on critical/error/warning/any")
+        console.print()
+        console.print(
+            "[dim]Use [bold]pb standard apply --help[/bold] for complete options and examples[/dim]"
+        )
+
+    elif command_name == "standard tables":
+        console.print(
+            "[bold cyan]pb standard tables[/bold cyan] - List the tables that a standard applies to"
+        )
+        console.print()
+        console.print("[bold yellow]Usage:[/bold yellow]")
+        console.print("  pb standard tables email-fields.yaml --source landing/")
+        console.print("  pb standard tables standards/ --source duckdb:///warehouse.ddb")
+        console.print()
+        console.print(
+            "[dim]Use [bold]pb standard tables --help[/bold] for complete options and "
+            "examples[/dim]"
+        )
+
+    elif command_name == "standard list":
+        console.print("[bold cyan]pb standard list[/bold cyan] - List the standards of a directory")
+        console.print()
+        console.print("[bold yellow]Usage:[/bold yellow]")
+        console.print("  pb standard list standards/")
+        console.print()
+        console.print(
+            "[dim]Use [bold]pb standard list --help[/bold] for complete options and examples[/dim]"
+        )
 
     elif command_name == "make-template":
         console.print(

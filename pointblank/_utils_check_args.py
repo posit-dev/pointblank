@@ -115,7 +115,8 @@ def _check_not_reference_column(value: Any, param_name: str) -> None:
 
     A `ref()` value is only supported by the aggregate methods (like `col_sum_eq()`), which compare
     a single aggregate value of the target table with that of the reference table. A row-wise
-    comparison method can't use it, since the rows of the two tables don't line up.
+    comparison method can't use it, since the rows of the two tables don't line up. Nor can it use
+    a `baseline()` or an `anomaly()`, which are about a value measured in earlier runs.
 
     Parameters
     ----------
@@ -127,8 +128,9 @@ def _check_not_reference_column(value: Any, param_name: str) -> None:
     Raises
     ------
     TypeError
-        When `value` is a `ref()` column.
+        When `value` is a `ref()` column, a `baseline()`, or an `anomaly()`.
     """
+    from pointblank._baseline import Anomaly, Baseline
     from pointblank.column import ReferenceColumn
 
     if isinstance(value, ReferenceColumn):
@@ -137,6 +139,21 @@ def _check_not_reference_column(value: Any, param_name: str) -> None:
             "row-wise comparison. To compare an aggregate of a column with the reference table, "
             "use an aggregate method like `col_sum_eq()` or `col_avg_ge()`; to compare with "
             "another column of the same table, use `col()`."
+        )
+    if isinstance(value, Baseline):
+        raise TypeError(
+            f"`{param_name}=` can't be a `baseline()` in a row-wise comparison. A baseline is a "
+            "value that a step measured in earlier runs, so it's used by the steps that measure "
+            "a value of the table: `row_count_match()`, `col_count_match()`, `col_pct_null()`, "
+            "and the aggregate methods like `col_sum_eq()` or `col_avg_ge()`."
+        )
+    if isinstance(value, Anomaly):
+        raise TypeError(
+            f"`{param_name}=` can't be an `anomaly()` in a row-wise comparison. An anomaly check "
+            "compares a value that a step measures with the values it measured in earlier runs, "
+            "so it's used by the steps that measure a value of the table: `row_count_match()`, "
+            "`col_count_match()`, `col_pct_null()`, and the `_eq` aggregate methods like "
+            "`col_sum_eq()`."
         )
 
 
@@ -219,13 +236,14 @@ def _check_thresholds(thresholds: int | float | tuple | dict | Thresholds | None
 
     if isinstance(thresholds, dict):
         # Check keys for invalid entries and raise a ValueError if any are found
-        invalid_keys = set(thresholds.keys()) - {"warning", "error", "critical"}
+        invalid_keys = set(thresholds.keys()) - {"warning", "error", "critical", "trend"}
 
         if invalid_keys:
             raise ValueError(f"Invalid keys in the thresholds dictionary: {invalid_keys}")
 
-        # Get values as a list and raise a ValueError for any non-integer or non-float values
-        values = list(thresholds.values())
+        # Get the levels' values as a list and raise a ValueError for any non-integer or non-float
+        # values (a `trend` is checked when the `Thresholds` object is made)
+        values = [value for key, value in thresholds.items() if key != "trend"]
 
         if not all(isinstance(value, (int, float)) for value in values):
             raise ValueError(

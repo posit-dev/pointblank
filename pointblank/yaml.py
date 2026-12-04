@@ -7,15 +7,17 @@ import json
 import math
 import operator
 import re
+import types
 from importlib import import_module
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Iterable, Literal, Mapping, Optional, Union
+from typing import TYPE_CHECKING, Any, Iterable, Literal, Mapping, Optional, Union, cast
 from zoneinfo import ZoneInfo
 
 import narwhals as nw
 import yaml
 
 from pointblank._agg import is_valid_agg
+from pointblank._baseline import _baseline_arg
 from pointblank._utils import _is_lib_present
 from pointblank.column import Column, ColumnSelector
 from pointblank.missing import MissingSpec, _missing_spec_to_code
@@ -45,6 +47,10 @@ def _missing_spec_from_dict(spec_def: dict) -> MissingSpec:
 # A column reference written directly as a step value (e.g., `value: pb.col("b")`)
 _COLUMN_REF_PATTERN = re.compile(r"\s*pb\.(col|ref)\(.*\)\s*", re.DOTALL)
 
+# A baseline or an anomaly check written directly as the expected value of a step (e.g.,
+# `count: pb.baseline()` or `count: pb.anomaly()`)
+_BASELINE_PATTERN = re.compile(r"\s*pb\.(baseline|anomaly)\(.*\)\s*", re.DOTALL)
+
 
 class YAMLValidationError(Exception):
     """Exception raised for YAML validation errors."""
@@ -58,13 +64,15 @@ class YAMLValidationError(Exception):
 _PythonMode = Literal["deny", "allow", "source"]
 
 # The `pb` functions that YAML can use without `allow_python=True`: they only build column
-# references, column selectors, segment groups, and `active=` checks from literal arguments, or
-# load one of the bundled datasets
+# references, column and table selectors, segment groups, baselines, anomaly checks, and `active=`
+# checks from literal arguments, or load one of the bundled datasets
 _DECLARATIVE_PB_FUNCTIONS = frozenset(
     {
         "load_dataset",
         "col",
         "ref",
+        "baseline",
+        "anomaly",
         "seg_group",
         "has_columns",
         "has_rows",
@@ -75,6 +83,12 @@ _DECLARATIVE_PB_FUNCTIONS = frozenset(
         "everything",
         "first_n",
         "last_n",
+        "tbl_starts_with",
+        "tbl_ends_with",
+        "tbl_contains",
+        "tbl_matches",
+        "tbl_everything",
+        "in_schema",
     }
 )
 
@@ -92,12 +106,12 @@ _DECLARATIVE_VALUE_CALLS = {
 
 # Operators that combine column selectors (e.g., `pb.starts_with("a") & pb.ends_with("z")`) or
 # negate a number
-_DECLARATIVE_BINARY_OPS = {
+_DECLARATIVE_BINARY_OPS: dict[type, Any] = {
     ast.BitAnd: operator.and_,
     ast.BitOr: operator.or_,
     ast.Sub: operator.sub,
 }
-_DECLARATIVE_UNARY_OPS = {
+_DECLARATIVE_UNARY_OPS: dict[type, Any] = {
     ast.Invert: operator.invert,
     ast.USub: operator.neg,
 }
@@ -128,7 +142,7 @@ def _eval_declarative_node(node: ast.AST) -> Any:
         return {ast.List: list, ast.Tuple: tuple, ast.Set: set}[type(node)](items)
     if isinstance(node, ast.Dict) and None not in node.keys:
         return {
-            _eval_declarative_node(k): _eval_declarative_node(v)
+            _eval_declarative_node(cast(ast.expr, k)): _eval_declarative_node(v)
             for k, v in zip(node.keys, node.values)
         }
     if isinstance(node, ast.BinOp) and type(node.op) in _DECLARATIVE_BINARY_OPS:
@@ -276,36 +290,51 @@ def _eval_python_code(
                 ) from e
 
     try:
-        # First try to parse as expression for simple cases
-        try:
-            parsed = ast.parse(code, mode="eval")
-            return eval(compile(parsed, "<string>", "eval"), namespace)
-        except SyntaxError:
-            # If that fails, try as a statement (for more complex code)
-            # For multi-statement code, we need to capture the result of the last expression
-            parsed = ast.parse(code, mode="exec")
-
-            # Check if the last node is an expression
-            if parsed.body and isinstance(parsed.body[-1], ast.Expr):
-                # Split the last expression from the statements
-                statements = parsed.body[:-1]
-                last_expr = parsed.body[-1].value
-
-                # Execute the statements first
-                if statements:
-                    statements_module = ast.Module(body=statements, type_ignores=[])
-                    exec(compile(statements_module, "<string>", "exec"), namespace)
-
-                # Then evaluate the last expression and return its value
-                expr_module = ast.Expression(body=last_expr)
-                return eval(compile(expr_module, "<string>", "eval"), namespace)
-            else:
-                # No expression at the end, just execute statements
-                exec(compile(parsed, "<string>", "exec"), namespace)
-                return None
-
+        return _with_source(_run_python_code(code, namespace), code)
     except Exception as e:
         raise YAMLValidationError(f"Error executing Python code '{code}': {e}")
+
+
+def _with_source(result: Any, code: str) -> Any:
+    # A function made by the code has no source file, so it's given the code, which is how its
+    # step key is computed from its source (the same as for a function written in a file)
+    if isinstance(result, types.FunctionType) and result.__code__.co_filename == "<string>":
+        try:
+            setattr(result, "_pb_source", code)
+        except AttributeError:  # pragma: no cover
+            pass
+    return result
+
+
+def _run_python_code(code: str, namespace: dict[str, Any]) -> Any:
+    # Run the code and return its result (that of its last expression, for multi-line code)
+    # First try to parse as expression for simple cases
+    try:
+        parsed = ast.parse(code, mode="eval")
+        return eval(compile(parsed, "<string>", "eval"), namespace)
+    except SyntaxError:
+        # If that fails, try as a statement (for more complex code)
+        # For multi-statement code, we need to capture the result of the last expression
+        parsed = ast.parse(code, mode="exec")
+
+        # Check if the last node is an expression
+        if parsed.body and isinstance(parsed.body[-1], ast.Expr):
+            # Split the last expression from the statements
+            statements = parsed.body[:-1]
+            last_expr = parsed.body[-1].value
+
+            # Execute the statements first
+            if statements:
+                statements_module = ast.Module(body=statements, type_ignores=[])
+                exec(compile(statements_module, "<string>", "exec"), namespace)
+
+            # Then evaluate the last expression and return its value
+            expr_module = ast.Expression(body=last_expr)
+            return eval(compile(expr_module, "<string>", "eval"), namespace)
+        else:
+            # No expression at the end, just execute statements
+            exec(compile(parsed, "<string>", "exec"), namespace)
+            return None
 
 
 def _process_python_expressions(
@@ -528,6 +557,7 @@ class YAMLValidator:
             "consumers",
             "version",
             "reference",
+            "history",
             "ablation",
         }
 
@@ -562,9 +592,19 @@ class YAMLValidator:
                 raise YAMLValidationError("'thresholds' must be a dictionary")
 
             for key, value in thresholds.items():
+                if key == "trend":
+                    # The arguments of `pb.trend()` (checked when the `Thresholds` is made)
+                    if not isinstance(value, dict):
+                        raise YAMLValidationError(
+                            "'trend' in 'thresholds' must be a dictionary of the arguments of "
+                            "`pb.trend()` (e.g., `trend: {warning: 0.02}`)"
+                        )
+                    continue
+
                 if key not in ["warning", "error", "critical"]:
                     raise YAMLValidationError(
-                        f"Invalid threshold key: {key}. Must be 'warning', 'error', or 'critical'"
+                        f"Invalid threshold key: {key}. Must be 'warning', 'error', 'critical', "
+                        "or 'trend'"
                     )
 
                 if not isinstance(value, (int, float)):
@@ -646,7 +686,8 @@ class YAMLValidator:
             # If _process_data returns the original string unchanged,
             # then it's not a file path, so try load_dataset with specified library
             if processed_data is processed_tbl_spec and isinstance(processed_tbl_spec, str):
-                return load_dataset(processed_tbl_spec, tbl_type=df_library)
+                # `load_dataset()` types its name as a Literal, but any string reaches here
+                return load_dataset(cast(Any, processed_tbl_spec), tbl_type=df_library)
             else:
                 return processed_data  # pragma: no cover
 
@@ -777,7 +818,7 @@ class YAMLValidator:
                     )
 
                 # Convert YAML column specs to `Schema` format
-                schema_columns = []
+                schema_columns: list[tuple[Any, ...]] = []
                 for col_spec in columns_spec:
                     if isinstance(col_spec, list):
                         if len(col_spec) == 1:
@@ -972,6 +1013,16 @@ class YAMLValidator:
                 processed_parameters[key] = _eval_python_code(
                     value, namespaces=namespaces, python_mode=python_mode
                 )
+            # The same goes for a baseline or an anomaly check as the expected value (e.g.,
+            # `count: pb.baseline()`)
+            elif (
+                key == _baseline_arg(method_name)
+                and isinstance(value, str)
+                and _BASELINE_PATTERN.fullmatch(value)
+            ):
+                processed_parameters[key] = _eval_python_code(
+                    value, namespaces=namespaces, python_mode=python_mode
+                )
             elif key == "missing":
                 # Pass the raw value through (a spec name, inline mapping, or MissingSpec); it is
                 # resolved to a MissingSpec below, after the loop
@@ -1140,6 +1191,11 @@ class YAMLValidator:
         # Set version if provided (governance)
         if "version" in config:
             validate_kwargs["version"] = config["version"]
+
+        # Set the earlier runs (a directory or glob pattern of results files, or a list of
+        # paths) that `pb.baseline()` values and `pb.anomaly()` ranges are found from
+        if "history" in config:
+            validate_kwargs["history"] = config["history"]
 
         # Set final_actions if provided
         if "final_actions" in config:
@@ -2286,6 +2342,24 @@ def _data_source_code(spec: str, df_library: str) -> tuple[str, str | None]:
     return quoted, None
 
 
+def _thresholds_code(thresholds: dict) -> str:
+    """
+    Get the code of a `pb.Thresholds()` for the `thresholds:` dictionary of a YAML configuration,
+    with its `trend:` (if any) as a `pb.trend()`.
+    """
+    params = []
+    for key, value in thresholds.items():
+        if key == "trend" and isinstance(value, dict):
+            trend_args = ", ".join(
+                f"{name}={_literal_code(item) if isinstance(item, str) else item}"
+                for name, item in value.items()
+            )
+            params.append(f"trend=pb.trend({trend_args})")
+        else:
+            params.append(f"{key}={value}")
+    return "pb.Thresholds(" + ", ".join(params) + ")"
+
+
 def yaml_to_python(yaml: Union[str, Path]) -> str:
     """Convert YAML validation configuration to equivalent Python code.
 
@@ -2536,12 +2610,7 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
 
     # Add `thresholds=` if present: format as `pb.Thresholds()` for an idiomatic style
     if "thresholds" in config:
-        thresholds_dict = config["thresholds"]
-        threshold_params = []
-        for key, value in thresholds_dict.items():
-            threshold_params.append(f"{key}={value}")
-        thresholds_str = "pb.Thresholds(" + ", ".join(threshold_params) + ")"
-        validate_args.append(f"thresholds={thresholds_str}")
+        validate_args.append(f"thresholds={_thresholds_code(config['thresholds'])}")
 
     # Add `actions=` if present: format as `pb.Actions()` for an idiomatic style
     if "actions" in config:
@@ -2594,6 +2663,10 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
     # Add version if present (governance)
     if "version" in config:
         validate_args.append(f"version={_literal_code(str(config['version']))}")
+
+    # Add history if present
+    if "history" in config:
+        validate_args.append(f"history={_literal_code(config['history'])}")
 
     # Add reference if present
     if "reference" in config:
@@ -2687,6 +2760,14 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
             ):
                 # A column reference written directly (e.g., `value: pb.col("b")`)
                 param_parts.append(f"{key}={step_params[key].strip()}")
+            elif (
+                key == _baseline_arg(method_name)
+                and isinstance(step_params, dict)
+                and isinstance(step_params.get(key), str)
+                and _BASELINE_PATTERN.fullmatch(step_params[key])
+            ):
+                # A baseline or an anomaly check written directly (e.g., `count: pb.anomaly()`)
+                param_parts.append(f"{key}={step_params[key].strip()}")
             elif key == "expressions" and method_name == "conjointly":
                 # The expressions are Python code, passed to `conjointly()` as positional
                 # arguments ahead of the keyword arguments
@@ -2771,11 +2852,7 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
             elif key == "thresholds":
                 # Handle thresholds parameter: format as `pb.Thresholds()`
                 if isinstance(value, dict):
-                    threshold_params = []
-                    for threshold_key, threshold_value in value.items():
-                        threshold_params.append(f"{threshold_key}={threshold_value}")
-                    thresholds_str = "pb.Thresholds(" + ", ".join(threshold_params) + ")"
-                    param_parts.append(f"thresholds={thresholds_str}")
+                    param_parts.append(f"thresholds={_thresholds_code(value)}")
                 else:
                     param_parts.append(f"thresholds={value}")
             elif isinstance(value, str):

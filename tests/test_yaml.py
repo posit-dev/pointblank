@@ -3166,7 +3166,7 @@ def test_yaml_validator_validate_schema_invalid_threshold_key():
     validator = YAMLValidator()
     with pytest.raises(
         YAMLValidationError,
-        match="Invalid threshold key.*Must be 'warning', 'error', or 'critical'",
+        match="Invalid threshold key.*Must be 'warning', 'error', 'critical', or 'trend'",
     ):
         validator._validate_schema(config)
 

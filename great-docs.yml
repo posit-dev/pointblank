@@ -14,15 +14,18 @@ dynamic: true
 
 # Logo
 logo:
-  light: assets/pointblank_logo_small.svg
-  dark: assets/pointblank_logo_small.svg
+  light: assets/pointblank_logo_small.light.svg
+  dark: assets/pointblank_logo_small.dark.svg
 
 # Homepage
-# Use a simple index.qmd as the landing page
 homepage: index
 hero:
-  logo: assets/pointblank_logo.svg
-  logo_height: 250px
+  logo:
+    light: assets/pointblank_logo.light.svg
+    dark: assets/pointblank_logo.dark.svg
+  logo_height: 150px
+  name: false
+  tagline: "Data Validation Everyone Can Read"
 
 # Scale-to-fit for Pointblank validation report tables
 scale_to_fit:
@@ -93,9 +96,12 @@ sections:
     dir: examples
     index: true
     index_columns: 2
-  - title: Blog
-    dir: blog
-    type: blog
+
+# The blog moved to the Posit Open Source site, so `blog/` holds pages that redirect the old URLs
+# there (the `navbar:` key of `blog/index.html` adds the Blog link)
+custom_pages:
+  dir: blog
+  output: blog
 
 # Author Information
 authors:
@@ -460,6 +466,78 @@ reference:
         - Validate.warning
         - Validate.error
         - Validate.critical
+
+    - title: Multiple Validations
+      desc: >
+        Write the results of each run to a JSON file with `write_results()` (and read one back
+        with `read_results()`), then collect interrogated validations (e.g., from parallel jobs, or
+        from results files) in a `MultiValidate` object, and get one report, one DataFrame of
+        results, and one verdict for all of them. A new run can compare what its steps measure
+        with earlier runs by using `baseline()` as an expected value, or check that it's in the
+        normal range of the earlier runs with `anomaly()`. With `trend()` in a step's thresholds,
+        a level is also reached when the fraction of failing test units rises above its usual value.
+        The scores of the data quality dimensions can be followed over the runs with
+        `MultiValidate.get_scorecard()`.
+      contents:
+        - write_results
+        - read_results
+        - baseline
+        - anomaly
+        - trend
+        - name: MultiValidate
+          members: false
+        - MultiValidate.from_files
+        - MultiValidate.add
+        - MultiValidate.filter
+        - MultiValidate.get_tabular_report
+        - MultiValidate.get_dataframe
+        - MultiValidate.all_passed
+        - MultiValidate.assert_passing
+        - MultiValidate.assert_below_threshold
+        - MultiValidate.above_threshold
+        - MultiValidate.get_health_score
+        - MultiValidate.get_dimension_scores
+        - MultiValidate.get_scorecard
+        - name: MultiValidateReport
+          members: false
+        - MultiValidateReport.as_raw_html
+        - MultiValidateReport.write_html
+
+    - title: Data Standards
+      desc: >
+        Write a validation plan once and apply it to many tables with a `Standard`. Its steps use
+        column selectors, so they check the matching columns of each table, and its table
+        selectors (`tbl_matches()`, `in_schema()`, and the others) choose the tables of a database,
+        a directory of files, or a dictionary of tables. `Standard.apply()` validates each selected
+        table separately and returns a `StandardResult`, which reports on all of the tables and
+        tells which ones failed. Standards are kept as YAML files with `Standard.to_yaml()`, and a
+        directory of them is a `StandardsRegistry`, whose standards are applied all at once.
+      contents:
+        - name: Standard
+          members: false
+        - Standard.apply
+        - Standard.find_tables
+        - Standard.validate
+        - Standard.to_validate
+        - Standard.to_yaml
+        - Standard.from_yaml
+        - Standard.to_dict
+        - Standard.from_dict
+        - name: StandardResult
+          members: false
+        - StandardResult.failing_tables
+        - StandardResult.not_applicable_tables
+        - name: StandardsRegistry
+          members: false
+        - StandardsRegistry.list_standards
+        - StandardsRegistry.find_tables
+        - StandardsRegistry.apply_all
+        - tbl_starts_with
+        - tbl_ends_with
+        - tbl_contains
+        - tbl_matches
+        - tbl_everything
+        - in_schema
 
     - title: Inspection and Assistance
       desc: >

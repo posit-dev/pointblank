@@ -191,6 +191,52 @@ def _get_api_text() -> str:
         "Validate.critical",
     ]
 
+    multi_validation_exported = [
+        "write_results",
+        "read_results",
+        "baseline",
+        "anomaly",
+        "trend",
+        "MultiValidate",
+        "MultiValidate.from_files",
+        "MultiValidate.add",
+        "MultiValidate.filter",
+        "MultiValidate.get_tabular_report",
+        "MultiValidate.get_dataframe",
+        "MultiValidate.all_passed",
+        "MultiValidate.assert_passing",
+        "MultiValidate.assert_below_threshold",
+        "MultiValidate.above_threshold",
+        "MultiValidate.get_health_score",
+        "MultiValidate.get_dimension_scores",
+        "MultiValidate.get_scorecard",
+    ]
+
+    standards_exported = [
+        "Standard",
+        "Standard.apply",
+        "Standard.find_tables",
+        "Standard.validate",
+        "Standard.to_validate",
+        "Standard.to_yaml",
+        "Standard.from_yaml",
+        "Standard.to_dict",
+        "Standard.from_dict",
+        "StandardResult",
+        "StandardResult.failing_tables",
+        "StandardResult.not_applicable_tables",
+        "StandardsRegistry",
+        "StandardsRegistry.list_standards",
+        "StandardsRegistry.find_tables",
+        "StandardsRegistry.apply_all",
+        "tbl_starts_with",
+        "tbl_ends_with",
+        "tbl_contains",
+        "tbl_matches",
+        "tbl_everything",
+        "in_schema",
+    ]
+
     inspect_exported = [
         "DataScan",
         "preview",
@@ -288,6 +334,31 @@ validation steps, (3) `interrogate()`. After interrogation of the data, we can v
 report table (by printing the object or using `get_tabular_report()`), extract key metrics, or we
 can split the data based on the validation results (with `get_sundered_data()`)."""
 
+    multi_validation_desc = """The *Multiple Validations* group collects interrogated validations
+(e.g., one for each of several parallel jobs, or one for each run of a job over time) in a
+`MultiValidate` object. The results of each run can be written to a JSON file with `write_results()`
+(and read back as a validation with all the reports with `read_results()`). The validations can be
+given directly, as `PipelineResult` objects, or read from results files (or files written by
+`write_file()`) with `MultiValidate.from_files()`, and narrowed to some of the runs with
+`filter()`. The object reports on all of the runs with `get_tabular_report()`: each run's report in a collapsible section (`mode="long"`), a table of
+steps by runs with trends (`mode="wide"`), or a table of runs with those needing attention first
+(`mode="summary"`, with `by="tbl_name"` for the latest run of each table). It also gives the
+results as a DataFrame in the same three shapes (`get_dataframe()`, which also has
+`shape="dimensions"` for the score of each data quality dimension in each run), and roll-up verdicts: `all_passed()`,
+`above_threshold()`, `get_health_score()`, `assert_passing()`, and `assert_below_threshold()`.
+`get_dimension_scores(by=)` gives the dimension scores over all runs or by run, table, or label,
+and `get_scorecard()` shows each dimension's latest score with its trend over the runs and the
+change from the run before. From the terminal, `pb run --write-results` writes a results file for
+each validation it runs, and `pb report` reports on a directory of results files and can exit with
+an error with `--fail-on`. A new run can be compared with earlier ones: give `Validate(history=)` a
+directory of results files (or a `MultiValidate` object) and use `baseline()` as the expected value
+of `row_count_match()`, `col_count_match()`, `col_pct_null()`, or an aggregate method (e.g.,
+`row_count_match(count=pb.baseline(), tol=0.1)`, or `pb.baseline(stat="median", window=7)`), or
+use `anomaly()` to check that the measure is in the normal range of the earlier runs (e.g.,
+`row_count_match(count=pb.anomaly())`, with a MAD, IQR, or z-score range). With `trend()` in the
+thresholds, a level is also reached when a step's fraction of failing test units rises above its
+usual value in the earlier runs (e.g., `pb.Thresholds(warning=0.05, trend=pb.trend(warning=0.02))`)."""
+
     inspect_desc = """The *Inspection and Assistance* group contains functions that are helpful for
 getting to grips on a new data table. Use the `DataScan` class to get a quick overview of the data,
 `preview()` to see the first and last few rows of a table, `col_summary_tbl()` for a column-level
@@ -317,6 +388,24 @@ The `check_splits()` function checks the splits of a dataset for overlapping row
 and drift, and `check_synthetic()` checks synthetic data against its seed for fidelity, diversity,
 and copies. An `Ablation` measures how the rows that fail validation steps affect a model, by
 training it on the data with them removed."""
+
+    standards_desc = """The *Data Standards* group applies one validation plan to many tables. A
+`Standard` holds validation steps (`Step` objects, or a `Steps` object) that use column selectors,
+so each step checks the matching columns of each table, and an `applies_to=` table selector
+(`tbl_starts_with()`, `tbl_ends_with()`, `tbl_contains()`, `tbl_matches()`, `tbl_everything()`, and
+`in_schema()`, combined with `&`, `|`, `-`, and `~`). `Standard.apply()` finds the tables of a
+source (a dictionary of tables, an Ibis connection or connection string, a directory of CSV and
+Parquet files, a glob pattern, or a list of files), validates each selected table separately, and
+returns a `StandardResult`: a `MultiValidate` object with a run for each table, plus `passed`,
+`failing_tables()`, `not_applicable_tables()`, and `errors` (the tables that couldn't be read). A
+step whose column selector matches none of a table's columns is not applicable to that table (an
+inactive step with a note) rather than an error. `find_tables()` lists the tables that `apply()`
+would validate, without reading them. `Standard.to_yaml()` and `Standard.from_yaml()` keep a
+standard as a YAML file (its selectors as `python:` blocks, which are read without `allow_python=`),
+and a `StandardsRegistry` reads a directory of these files, with `list_standards()`,
+`find_tables()`, and `apply_all()` (a `StandardResult` for each standard). On the command line,
+`pb standard apply <file or directory> --source <source>` applies standards, with `--fail-on` for
+the exit code."""
 
     yaml_desc = """The *YAML* group contains functions that allow for the use of YAML to orchestrate
 validation workflows. The `yaml_interrogate()` function can be used to run a validation workflow
@@ -357,6 +446,12 @@ table information, and timing details."""
 
     api_text += f"""\n## The Interrogation and Reporting family\n\n{interrogation_desc}\n\n"""
     api_text += get_api_details(module=pointblank, exported_list=interrogation_exported)
+
+    api_text += f"""\n## The Multiple Validations family\n\n{multi_validation_desc}\n\n"""
+    api_text += get_api_details(module=pointblank, exported_list=multi_validation_exported)
+
+    api_text += f"""\n## The Data Standards family\n\n{standards_desc}\n\n"""
+    api_text += get_api_details(module=pointblank, exported_list=standards_exported)
 
     api_text += f"""\n## The Inspection and Assistance family\n\n{inspect_desc}\n\n"""
     api_text += get_api_details(module=pointblank, exported_list=inspect_exported)

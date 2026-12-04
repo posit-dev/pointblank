@@ -32,13 +32,14 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Operating System :: OS Independent",
     "Topic :: Scientific/Engineering",
 ]
 dependencies = [
     "commonmark>=0.9.1",
     "importlib-metadata",
-    "great-tables>=1.1.0",  # 1.1.0 escapes unformatted cells; `fmt_passthrough()` needs 1.0.0+
+    "great-tables>=1.1.0,!=1.2.0",  # 1.1.0 escapes unformatted cells; `fmt_passthrough()` needs 1.0.0+; 1.2.0's `fmt()` breaks on Polars < 1.37
     "narwhals>=2.8.0",      # The lowest version tested (the dev group and the `minimum` CI job)
     "typing_extensions>=3.10.0.0",
     "requests>=2.31.0",
@@ -135,7 +136,7 @@ dev = [
     "nbformat>=5.10.4",
     "pandas>=2.2.3",
     "polars>=1.33.0",
-    "pre-commit==2.15.0",
+    "pre-commit==4.6.2",  # 4.7+ requires Python 3.11
     "pyarrow",
     "pyarrow-stubs>=19.4",
     "pyspark==3.5.6",
@@ -154,7 +155,7 @@ dev = [
     "shiny>=1.4.0",
     "openpyxl>=3.0.0",
     "fastmcp>=2.14.2",
-    "ty>=0.0.23",
+    "pyrefly==1.5.0",  # NOTE: pinned since new releases can add errors (CI runs the type checker)
     "mypy>=1.19.0",
     "tox-uv>=1.33.4",
     "tox>=4.49.1",
@@ -176,7 +177,7 @@ pb = "pointblank.cli:cli"
 
 [tool.pytest.ini_options]
 minversion = "6.0"
-addopts = "-ra --cov=pointblank"
+addopts = "-ra"
 testpaths = ["tests"]
 markers = [
     "otel: OpenTelemetry integration tests",
@@ -198,10 +199,17 @@ ignore = [
     "E702", # multiple statements on one line (semicolon)
 ]
 
+[tool.pyrefly]
+preset = "default"
+project-includes = ["pointblank"]
+
 [tool.coverage.report]
 exclude_also = ["if TYPE_CHECKING:"]
 
 [tool.coverage.run]
+source = ["pointblank"]
+# sys.monitoring tracer: much faster on Python 3.12+; coverage falls back to ctrace (with a warning) elsewhere
+core = "sysmon"
 omit = [
     "pointblank/_typing.py",
     "pointblank/data/validations/preprocessing_functions.py",

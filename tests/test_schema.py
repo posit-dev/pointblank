@@ -1,3 +1,4 @@
+import os
 import pathlib
 import sys
 
@@ -11,6 +12,7 @@ from pointblank.field import float_field, string_field
 
 import pandas as pd
 import polars as pl
+import pyarrow as pa
 import ibis
 
 # pandas 3 reads datetimes at microsecond resolution and gives strings its `str` dtype
@@ -607,3 +609,146 @@ def test_col_schema_match_with_dtype_object_mismatch():
     tbl = pl.DataFrame({"a": [1.0], "b": ["x"]})
     schema = Schema(a=pl.Int64, b=pl.String)
     assert not Validate(tbl).col_schema_match(schema).interrogate().all_passed()
+
+
+# The dtypes that Ibis gives this table on every backend
+IBIS_TBL = pl.DataFrame(
+    {
+        "name": ["a", "b"],
+        "tags": [["x"], ["y", "z"]],
+        "n": [1, 2],
+        "x": [1.5, 2.5],
+        "flag": [True, False],
+    }
+)
+IBIS_DTYPES = [
+    ("name", "string"),
+    ("tags", "array<string>"),
+    ("n", "int64"),
+    ("x", "float64"),
+    ("flag", "boolean"),
+]
+
+
+def _spark_tbl(tbl: pl.DataFrame):
+    if os.environ.get("SKIP_PYSPARK_TESTS", "").lower() in ("true", "1", "yes"):
+        pytest.skip("PySpark tests disabled via SKIP_PYSPARK_TESTS environment variable")
+    pytest.importorskip("pyspark")
+    from pyspark.sql import SparkSession
+
+    try:
+        spark = (
+            SparkSession.builder.appName("PointblankSchemaTests")
+            .master("local[1]")
+            .config("spark.ui.enabled", "false")
+            .config("spark.sql.shuffle.partitions", "2")
+            .getOrCreate()
+        )
+    except Exception:  # pragma: no cover
+        pytest.skip("PySpark can't start")
+    return spark.createDataFrame(
+        tbl.rows(), schema="name string, tags array<string>, n long, x double, flag boolean"
+    )
+
+
+@pytest.mark.parametrize("backend", ["duckdb", "memtable", "polars"])
+def test_schema_from_ibis_table_uses_ibis_dtypes(backend):
+    # Ibis's Polars backend used to take the branch for Polars DataFrames and fail
+    if backend == "memtable":
+        tbl = ibis.memtable(IBIS_TBL)
+    else:
+        tbl = getattr(ibis, backend).connect().create_table("tbl", IBIS_TBL)
+
+    assert Schema(tbl=tbl).columns == IBIS_DTYPES
+    assert Validate(tbl).col_schema_match(Schema(columns=IBIS_DTYPES)).interrogate().all_passed()
+
+
+def test_schema_from_ibis_pyspark_table_uses_ibis_dtypes():
+    # An Ibis table on PySpark used to get the Narwhals dtypes of a PySpark DataFrame (`String`,
+    # `List(String)`), so a schema from an Ibis table on another backend didn't match it
+    spark_df = _spark_tbl(IBIS_TBL)
+    spark_df.createOrReplaceTempView("ibis_schema_tbl")
+    tbl = ibis.pyspark.connect(spark_df.sparkSession).table("ibis_schema_tbl")
+
+    assert Schema(tbl=tbl).columns == IBIS_DTYPES
+    duckdb_schema = Schema(tbl=ibis.duckdb.connect().create_table("tbl", IBIS_TBL))
+    assert Validate(tbl).col_schema_match(duckdb_schema).interrogate().all_passed()
+
+    # A PySpark DataFrame keeps its Narwhals dtypes
+    assert Schema(tbl=spark_df).columns[:2] == [("name", "String"), ("tags", "List(String)")]
+
+
+def test_schema_from_pyarrow_table():
+    """Test schema extraction from a PyArrow table (#619)."""
+    tbl_pa = pa.table({"x": [1, 2, 3, 4], "y": [4.5, 5.5, 6.5, 7.5], "z": ["a", "b", "c", "d"]})
+
+    schema = Schema(tbl=tbl_pa)
+
+    assert schema.columns == [
+        ("x", "Int64"),
+        ("y", "Float64"),
+        ("z", "String"),
+    ]
+
+    assert isinstance(schema.tbl, pa.Table)
+
+
+def test_col_schema_match_pyarrow_table():
+    """Test col_schema_match() on a PyArrow table (#619)."""
+    tbl_pa = pa.table({"x": [1, 2, 3, 4], "y": [4.5, 5.5, 6.5, 7.5], "z": ["a", "b", "c", "d"]})
+
+    # matching schema passes
+    result = (
+        Validate(tbl_pa)
+        .col_schema_match(Schema(columns=[("x", "Int64"), ("y", "Float64"), ("z", "String")]))
+        .interrogate()
+    )
+    assert result.all_passed()
+
+    # a wrong dtype fails the step
+    result_mismatch = (
+        Validate(tbl_pa)
+        .col_schema_match(Schema(columns=[("x", "Float64"), ("y", "Float64"), ("z", "String")]))
+        .interrogate()
+    )
+    assert not result_mismatch.all_passed()
+
+    # a partial match with complete=False passes
+    result_partial = (
+        Validate(tbl_pa)
+        .col_schema_match(Schema(columns=[("x", "Int64")]), complete=False)
+        .interrogate()
+    )
+    assert result_partial.all_passed()
+
+
+def test_col_schema_match_pyarrow_table_with_nulls():
+    # The example from #619: an integer column with a null keeps its dtype
+    tbl_pa = pa.table({"a": [1, 2, None], "b": ["x", "y", "z"]})
+    schema = Schema(columns=[("a", "Int64"), ("b", "String")])
+
+    assert Schema(tbl=tbl_pa).columns == [("a", "Int64"), ("b", "String")]
+    assert Validate(tbl_pa).col_schema_match(schema).interrogate().all_passed()
+
+    # PyArrow's own dtype names only differ in case
+    native = Schema(columns=[("a", "int64"), ("b", "string")])
+    assert not Validate(tbl_pa).col_schema_match(native).interrogate().all_passed()
+    assert (
+        Validate(tbl_pa)
+        .col_schema_match(native, case_sensitive_dtypes=False)
+        .interrogate()
+        .all_passed()
+    )
+
+
+def test_pyarrow_dtype_names_consistent_with_schema_from_tbl():
+    """Schema(tbl=...) on PyArrow should give Narwhals dtype names, consistent with
+    Schema.from_table()/schema_from_tbl() on other eager backends (#619)."""
+    tbl_pa = pa.table({"x": [1, 2, 3, 4], "z": ["a", "b", "c", "d"]})
+    tbl_pl = pl.DataFrame({"x": [1, 2, 3, 4], "z": ["a", "b", "c", "d"]})
+
+    assert Schema(tbl=tbl_pa).columns == Schema(tbl=tbl_pl).columns
+
+    # a schema collected from a PyArrow table validates an equivalent polars table
+    schema_pa = Schema(tbl=tbl_pa)
+    assert Validate(tbl_pl).col_schema_match(schema_pa).interrogate().all_passed()

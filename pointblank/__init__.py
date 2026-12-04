@@ -19,6 +19,7 @@ from pointblank.adapters import (
     register_adapter,
 )
 from pointblank.assistant import assistant
+from pointblank._baseline import anomaly, baseline
 from pointblank.column import (
     col,
     contains,
@@ -61,6 +62,7 @@ from pointblank.generate.base import GeneratorConfig
 from pointblank.inspect import has_columns, has_rows
 from pointblank.integrations.otel import emit_otel
 from pointblank.missing import MissingSpec
+from pointblank.multivalidate import MultiValidate, MultiValidateReport
 from pointblank.metadata import (
     ADaMDatasetTemplate,
     ADaMVariableSpec,
@@ -98,8 +100,19 @@ from pointblank import rag
 from pointblank.schema import Schema, generate_dataset, schema_from_tbl
 from pointblank.segments import seg_group
 from pointblank.splits import SplitCheck, check_splits
+from pointblank.standard import (
+    Standard,
+    StandardResult,
+    StandardsRegistry,
+    in_schema,
+    tbl_contains,
+    tbl_ends_with,
+    tbl_everything,
+    tbl_matches,
+    tbl_starts_with,
+)
 from pointblank.synthetic import SyntheticCheck, check_synthetic
-from pointblank.thresholds import Actions, FinalActions, Thresholds
+from pointblank.thresholds import Actions, FinalActions, Thresholds, trend
 from pointblank.validate import (
     Validate,
     config,
@@ -114,7 +127,9 @@ from pointblank.validate import (
     preview,
     print_database_tables,
     read_file,
+    read_results,
     write_file,
+    write_results,
 )
 from pointblank.hydra import hydra_compose, hydra_interrogate, hydra_steps
 from pointblank.yaml import (
@@ -127,6 +142,8 @@ from pointblank.yaml import (
 __all__ = [
     "assistant",
     "Validate",
+    "MultiValidate",
+    "MultiValidateReport",
     "Thresholds",
     "Actions",
     "FinalActions",
@@ -137,6 +154,15 @@ __all__ = [
     "Pipeline",
     "PipelineResult",
     "ContractViolationError",
+    "Standard",
+    "StandardResult",
+    "StandardsRegistry",
+    "tbl_starts_with",
+    "tbl_ends_with",
+    "tbl_contains",
+    "tbl_matches",
+    "tbl_everything",
+    "in_schema",
     "Comparison",
     "SchemaDiff",
     "compare",
@@ -147,6 +173,9 @@ __all__ = [
     "MissingSpec",
     "col",
     "ref",
+    "baseline",
+    "anomaly",
+    "trend",
     "expr_col",
     "col_summary_tbl",
     "starts_with",
@@ -159,6 +188,8 @@ __all__ = [
     "load_dataset",
     "write_file",
     "read_file",
+    "write_results",
+    "read_results",
     "get_data_path",
     "config",
     "connect_to_table",

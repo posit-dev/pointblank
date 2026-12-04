@@ -126,6 +126,9 @@ brief: true
 # Optional reference table (for aggregate checks with no value)
 reference: data/orders_last_week.csv
 
+# Optional earlier runs (results files), for `count: pb.baseline()`, `count: pb.anomaly()`, etc.
+history: results/
+
 # Optional named missing-value specs (used by `missing: survey` in steps)
 missing_specs:
   survey:
@@ -286,8 +289,8 @@ since it can do anything the Python session can. Without permission,
 `yaml_interrogate()` raises `YAMLValidationError`.
 
 Always allowed (no `allow_python` needed): `pb.load_dataset()`,
-`pb.col()`, `pb.ref()`, `pb.seg_group()`, `pb.has_columns()`,
-`pb.has_rows()`, the column selectors, `Decimal(...)`,
+`pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
+`pb.has_columns()`, `pb.has_rows()`, the column selectors, `Decimal(...)`,
 `datetime.date/time/datetime/timedelta(...)`, and `ZoneInfo(...)`.
 
 Needs `allow_python=True`: `pre:`, `col_vals_expr`'s `expr:`,

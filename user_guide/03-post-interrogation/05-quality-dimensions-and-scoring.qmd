@@ -250,6 +250,78 @@ except AssertionError as e:
     print(e)
 ```
 
+## Scores over Time
+
+A score means the most next to its earlier values: 97% validity is fine for a table that's always
+there, and a problem for one that's usually at 99.9%. With the runs of a validation in a
+[`MultiValidate`](`pointblank.MultiValidate`) object (see
+[Multiple Validations](multiple-validations.qmd)), the scores of every run can be compared. Here
+are five nightly runs of the checks on `sales`, where refunds started to be recorded as negative
+amounts on the last night:
+
+```{python}
+def sales_on(night, n_missing, n_negative):
+    nightly = pl.DataFrame({
+        "order_id": range(1000),
+        "amount": (
+            [None] * n_missing + [-5.0] * n_negative + [50.0] * (1000 - n_missing - n_negative)
+        ),
+        "email": ["a@ex.com"] * 1000,
+    })
+    return (
+        pb.Validate(data=nightly, tbl_name="sales", label=f"Night {night}")
+        .col_vals_not_null(columns="amount")
+        .col_vals_gt(columns="amount", value=0)
+        .col_vals_regex(columns="email", pattern=r"^[^@]+@[^@]+\.[^@]+$")
+        .rows_distinct(columns_subset=["order_id"])
+        .interrogate()
+    )
+
+nights = pb.MultiValidate(
+    sales_on(1, 4, 1), sales_on(2, 6, 0), sales_on(3, 3, 2), sales_on(4, 5, 1), sales_on(5, 4, 46)
+)
+```
+
+```{python}
+#| echo: false
+#| output: false
+# The runs above all ended a moment ago; give them the times of nightly runs
+import datetime
+
+for k, run in enumerate(nights._runs):
+    run.time_end = datetime.datetime(2026, 11, 23 + k, 2, 0, tzinfo=datetime.timezone.utc)
+```
+
+The scorecard of a `MultiValidate` object has the scores of the latest run, a trend of each
+dimension over the runs, and the change from the run before:
+
+```{python}
+nights.get_scorecard()
+```
+
+Validity fell by more than two points on the last night, while completeness and uniqueness held
+steady. Each trend is drawn from 100% down to 90% (or lower, for a score below that), so a drop of
+a point or two is easy to see. With runs of several tables, the scorecard has a group of rows for
+each one.
+
+The scores of each run are also available as a dictionary, with
+[`get_dimension_scores(by="run")`](`pointblank.MultiValidate.get_dimension_scores`) (or by table
+or label), and as a DataFrame with a row for each dimension of each run (here, of the last two
+runs):
+
+```{python}
+(
+    nights.get_dataframe(shape="dimensions")
+    .filter(pl.col("run") >= 4)
+    .select("run", "label", "dimension", "n_passed", "n", "score")
+)
+```
+
+The runs can be collected from the results files of separate jobs with
+[`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`), since those files keep the
+dimension of each step. So a directory of results files is all the history needed to follow the
+scores of a table.
+
 ## Accessing Scores Programmatically
 
 The scores are also included in the summary available to

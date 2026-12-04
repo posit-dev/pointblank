@@ -5,11 +5,13 @@ from dataclasses import dataclass
 from great_tables import GT
 from narwhals.typing import IntoDataFrame, IntoFrame
 from pathlib import Path
+from pointblank._baseline import Anomaly, Baseline
 from pointblank._typing import SegmentSpec, Tolerance
 from pointblank._utils import _PBUnresolvedColumn
 from pointblank.ablation import Ablation
 from pointblank.column import Column, ColumnSelector, ColumnSelectorNarwhals, ReferenceColumn
 from pointblank.missing import MissingSpec
+from pointblank.multivalidate import MultiValidate
 from pointblank.schema import Schema
 from pointblank.steps import Steps
 from pointblank.thresholds import Actions, FinalActions, Thresholds
@@ -22,6 +24,8 @@ __all__ = [
     "load_dataset",
     "read_file",
     "write_file",
+    "write_results",
+    "read_results",
     "get_data_path",
     "preview",
     "missing_vals_tbl",
@@ -35,6 +39,65 @@ __all__ = [
 P = ParamSpec("P")
 R = TypeVar("R")
 
+def _get_current_validation() -> Validate | None: ...
+
+global_config: PointblankConfig
+
+def _process_data(data: Any, lazy: bool = ...) -> Any: ...
+def _validation_info_to_step(
+    vi: _ValidationInfo,
+    global_thresholds: Thresholds | None,
+    global_actions: Actions | None,
+    warnings_out: list[str],
+    keep_objects: bool = ...,
+    as_interrogated: bool = ...,
+) -> tuple[str, dict[str, Any]] | None: ...
+def _as_python_scalar(value: Any) -> Any: ...
+def _render_code_value(value: Any) -> str: ...
+def _render_schema_code(schema: Schema | None) -> str: ...
+def _is_scorer_adapter(value: Any) -> bool: ...
+def _handle_connection_errors(e: Exception, connection_string: str) -> Any: ...
+def _step_counts_toward_passing(step: _ValidationInfo) -> bool: ...
+def _check_duplicates_policy(
+    duplicates: str | None, duplicates_order_by: str | list[str] | None, columns: list[str]
+) -> list[str]: ...
+def _row_result_steps(
+    validation_info: list[_ValidationInfo], duplicates: str | None
+) -> tuple[list[_ValidationInfo], list[tuple[int, str]]]: ...
+def _has_kept_scores(validation: _ValidationInfo) -> bool: ...
+def _step_row_results(
+    validation: _ValidationInfo,
+    data_nw: Any,
+    index_name: str,
+    duplicates: str | None,
+    duplicates_order_by: list[str],
+    extra: tuple[str, ...] = ...,
+) -> Any: ...
+def _normalize_reporting_language(lang: str | None) -> str: ...
+def _parse_max_age(
+    max_age: str | datetime.timedelta, param_name: str = ...
+) -> datetime.timedelta: ...
+def _timedelta_to_duration_str(td: datetime.timedelta) -> str: ...
+def _parse_reference_time(reference_time: str) -> datetime.datetime: ...
+def _validation_info_as_dict(validation_info: list[_ValidationInfo]) -> dict: ...
+def _aggregate_dimension_units(validation_info: list[_ValidationInfo]) -> dict[str, list[int]]: ...
+def _compute_dimension_scores(validation_info: list[_ValidationInfo]) -> dict[str, float]: ...
+def _dimension_weights() -> dict[str, float] | None: ...
+def _compute_health_score(
+    validation_info: list[_ValidationInfo], dimension_weights: dict[str, float] | None = ...
+) -> float: ...
+def _dimension_pill(dimension: str, lang: str, score: float | None = ...) -> str: ...
+def _get_report_text(key: str, lang: str) -> str: ...
+def _health_score_color(score: float) -> str: ...
+def _segment_label(segments: Any) -> str: ...
+def _add_report_step_text(
+    validation_info: list[_ValidationInfo],
+    validation_info_dict: dict[str, Any],
+    lang: str,
+    locale: str,
+    interrogation_performed: bool,
+) -> None: ...
+def _generate_agg_docstring(name: str) -> str: ...
 def get_action_metadata() -> dict | None: ...
 def get_validation_summary() -> dict | None: ...
 @dataclass
@@ -74,6 +137,14 @@ def write_file(
     keep_extracts: bool = False,
     quiet: bool = False,
 ) -> None: ...
+def write_results(
+    validation: Validate,
+    filename: str,
+    path: str | Path | None = None,
+    metadata: dict[str, Any] | None = None,
+    run_id: str | None = None,
+) -> None: ...
+def read_results(filepath: str | Path) -> Validate: ...
 def get_data_path(
     dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales"] = "small_table",
     file_type: Literal["csv", "parquet", "duckdb"] = "csv",
@@ -101,10 +172,10 @@ class _ValidationInfo:
         cls,
         assertion_type: str,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
-        brief: str | bool = False,
+        brief: str | bool | None = False,
         actions: Actions | None = None,
         active: bool | Callable = True,
         dimension: str | None = None,
@@ -139,7 +210,7 @@ class _ValidationInfo:
     n_passed: int | None = ...
     n_failed: int | None = ...
     f_passed: int | None = ...
-    f_failed: int | None = ...
+    f_failed: float | None = ...
     warning: bool | None = ...
     error: bool | None = ...
     critical: bool | None = ...
@@ -151,6 +222,10 @@ class _ValidationInfo:
     time_processed: str | None = ...
     proc_duration_s: float | None = ...
     notes: dict[str, dict[str, str]] | None = ...
+    measure: int | float | None = ...
+    measure_key: str | None = ...
+    baseline: dict[str, Any] | None = ...
+    trend: dict[str, Any] | None = ...
     def get_val_info(self) -> dict[str, Any] | None: ...
     def _restore_plan(self) -> None: ...
     def _add_note(self, key: str, markdown: str, text: str | None = None) -> None: ...
@@ -184,18 +259,29 @@ class Validate:
     owner: str | None = ...
     consumers: str | list[str] | None = ...
     version: str | None = ...
+    history: str | Path | list[str | Path] | tuple[str | Path, ...] | MultiValidate | None = ...
+    def _normalized_thresholds(self) -> Thresholds: ...
+    def _normalized_brief(self) -> str | None: ...
+    def _normalized_lang(self) -> str: ...
+    def _normalized_locale(self) -> str: ...
+    def _check_not_results_only(self, method: str) -> None: ...
+    def _report_tbl_type(self) -> str | None: ...
     _reference_source: str | None = ...
-    col_names = ...
-    col_types = ...
-    time_start = ...
-    time_end = ...
-    validation_info = ...
+    _saved_tbl_type: str | None = ...
+    _results_only: bool = ...
+    _results_file: dict[str, Any] | None = ...
+    _unmatched_not_applicable: bool = ...
+    col_names: list[str] | None = ...
+    col_types: list[str] | None = ...
+    time_start: datetime.datetime | None = ...
+    time_end: datetime.datetime | None = ...
+    validation_info: list[_ValidationInfo] = ...
     def __post_init__(self) -> None: ...
     def _add_agg_validation(
         self,
         *,
         assertion_type: str,
-        columns: str | Collection[str],
+        columns: str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
         value,
         tol: int = 0,
         thresholds=None,
@@ -480,7 +566,7 @@ class Validate:
     def col_pct_null(
         self,
         columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
-        p: float,
+        p: float | Baseline | Anomaly,
         tol: Tolerance = 0,
         thresholds: int | float | None | bool | tuple | dict | Thresholds = None,
         actions: Actions | None = None,
@@ -745,7 +831,7 @@ class Validate:
     ) -> Validate: ...
     def row_count_match(
         self,
-        count: int | Any,
+        count: int | Baseline | Anomaly | Any,
         tol: Tolerance = 0,
         inverse: bool = False,
         pre: Callable | None = None,
@@ -772,7 +858,7 @@ class Validate:
     ) -> Validate: ...
     def col_count_match(
         self,
-        count: int | Any,
+        count: int | Baseline | Anomaly | Any,
         inverse: bool = False,
         pre: Callable | None = None,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
@@ -983,14 +1069,15 @@ class Validate:
     def _add_validation(self, validation_info): ...
     def _evaluate_column_exprs(self, validation_info): ...
     def _evaluate_segments(self, validation_info): ...
-    def _get_validation_dict(self, i: int | list[int] | None, attr: str) -> dict[int, int]: ...
+    def _get_validation_dict(self, i: int | list[int] | None, attr: str) -> dict[int, Any]: ...
     def _execute_final_actions(self) -> None: ...
     def _get_highest_severity_level(self) -> str: ...
+
     # === GENERATED START ===
     def col_sum_eq(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1002,10 +1089,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1032,7 +1122,7 @@ class Validate:
     def col_sum_gt(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1044,10 +1134,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1074,7 +1167,7 @@ class Validate:
     def col_sum_ge(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1086,10 +1179,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1116,7 +1212,7 @@ class Validate:
     def col_sum_lt(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1128,10 +1224,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1158,7 +1257,7 @@ class Validate:
     def col_sum_le(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1170,10 +1269,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1200,7 +1302,7 @@ class Validate:
     def col_avg_eq(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1212,10 +1314,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1242,7 +1347,7 @@ class Validate:
     def col_avg_gt(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1254,10 +1359,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1284,7 +1392,7 @@ class Validate:
     def col_avg_ge(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1296,10 +1404,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1326,7 +1437,7 @@ class Validate:
     def col_avg_lt(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1338,10 +1449,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1368,7 +1482,7 @@ class Validate:
     def col_avg_le(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1380,10 +1494,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1410,7 +1527,7 @@ class Validate:
     def col_sd_eq(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1422,10 +1539,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1452,7 +1572,7 @@ class Validate:
     def col_sd_gt(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1464,10 +1584,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1494,7 +1617,7 @@ class Validate:
     def col_sd_ge(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1506,10 +1629,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1536,7 +1662,7 @@ class Validate:
     def col_sd_lt(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1548,10 +1674,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1578,7 +1707,7 @@ class Validate:
     def col_sd_le(
         self,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn | None = None,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool = False,
@@ -1590,10 +1719,13 @@ class Validate:
 
         Args:
             columns (_PBUnresolvedColumn): Column or collection of columns to validate.
-            value (float | Column | ReferenceColumn | None): Target value to validate against: a
-                number, col("other") for the same aggregate of another column, or ref("name") for
-                the same aggregate of a reference-data column. If None and reference data is set
-                on the Validate object, defaults to ref(column).
+            value (float | Column | ReferenceColumn | Baseline | Anomaly | None): Target value to
+                validate against: a number, col("other") for the same aggregate of another column,
+                ref("name") for the same aggregate of a reference-data column, baseline() for the
+                aggregate in earlier runs (given with Validate(history=)), or anomaly() (for the
+                `_eq` methods) to check that the aggregate is in the normal range of the earlier
+                runs. If None and reference data is set on the Validate object, defaults to
+                ref(column).
             tol (Tolerance, optional): Tolerance around the target. A value below 1 is relative
                 (0.05 is 5% of the target), 1 or more is absolute, and a (lower, upper) tuple
                 gives asymmetric bounds. Defaults to 0.
@@ -1618,3 +1750,10 @@ class Validate:
         ...
 
     # === GENERATED END ===
+
+class _BaselineText:
+    text: Incomplete
+    is_range: Incomplete
+    def __init__(self, text: str, is_range: bool = False) -> None: ...
+    def __repr__(self) -> str: ...
+    __str__ = __repr__

@@ -57,6 +57,7 @@ except ImportError:
 import pandas as pd
 import polars as pl
 import pyarrow as pa
+import pyarrow.compute as pc
 from polars.testing import assert_frame_equal
 import pytz
 import ibis
@@ -151,6 +152,7 @@ from pointblank.validate import (
     Validate,
     write_file,
     _DATASET_DATE_COLUMNS,
+    _create_label_html,
     _create_table_time_html,
     _create_table_type_html,
     _create_thresholds_html,
@@ -169,6 +171,7 @@ from pointblank.validate import (
     _process_parquet_input,
     _process_title_text,
     _ValidationInfo,
+    _apply_segments,
     _is_string_date,
     _is_string_datetime,
     _convert_string_to_date,
@@ -881,6 +884,10 @@ def test_validation_plan_and_interrogation(request, tbl_fixture) -> None:
         "time_processed",
         "proc_duration_s",
         "notes",
+        "measure",
+        "measure_key",
+        "baseline",
+        "trend",
     ]
 
     # Check the attributes of the `validation_info` object
@@ -975,6 +982,10 @@ def test_validation_plan_and_interrogation(request, tbl_fixture) -> None:
         "time_processed",
         "proc_duration_s",
         "notes",
+        "measure",
+        "measure_key",
+        "baseline",
+        "trend",
     ]
 
     # Check the attributes of the `validation_info` object
@@ -1227,6 +1238,22 @@ def test_validation_langs_all_working(lang) -> None:
     )
 
     assert isinstance(validation.get_tabular_report(), GT.GT)
+
+
+def test_expectation_texts_differ_from_failure_texts() -> None:
+    from pointblank._constants_translations import EXPECT_FAIL_TEXT
+
+    # A step's brief (the expectation) mustn't be the text for its failure, in any language
+    same = [
+        (key, lang)
+        for key, texts in EXPECT_FAIL_TEXT.items()
+        if key.endswith("_expectation_text")
+        for lang, text in texts.items()
+        if EXPECT_FAIL_TEXT.get(key.replace("_expectation_text", "_failure_text"), {}).get(lang)
+        == text
+    ]
+
+    assert same == []
 
 
 @pytest.mark.parametrize("tbl_fixture", TBL_LIST)
@@ -3586,6 +3613,81 @@ def test_validation_with_segments_and_pre_pandas() -> None:
     assert len(validation.validation_info) == 2
 
 
+def _segment_counts(validation: Validate) -> list[tuple[int, int, bool | None]]:
+    return [(i.n, i.n_passed, i.eval_error) for i in validation.validation_info]
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "pyarrow"])
+def test_validation_segments_match_across_tables(tbl_type) -> None:
+    data = {"n": [1, 2, 3, 4, 5], "seg": ["a", "a", "b", "b", None]}
+    tbl = {
+        "polars": lambda: pl.DataFrame(data),
+        "pandas": lambda: pd.DataFrame(data),
+        "pyarrow": lambda: pa.table(data),
+    }[tbl_type]()
+
+    by_column = Validate(tbl).col_vals_gt(columns="n", value=2, segments="seg").interrogate()
+    assert _segment_counts(by_column) == [(2, 0, None), (2, 2, None), (1, 1, None)]
+
+    by_value = Validate(tbl).col_vals_gt(columns="n", value=2, segments=("seg", "b")).interrogate()
+    assert _segment_counts(by_value) == [(2, 2, None)]
+
+    by_group = (
+        Validate(tbl).col_vals_gt(columns="n", value=2, segments=("seg", ["a", "b"])).interrogate()
+    )
+    assert _segment_counts(by_group) == [(2, 0, None), (2, 2, None)]
+
+    by_missing = (
+        Validate(tbl).col_vals_gt(columns="n", value=2, segments=("seg", None)).interrogate()
+    )
+    assert _segment_counts(by_missing) == [(1, 1, None)]
+
+
+def test_validation_pre_with_pyarrow_table() -> None:
+    tbl = pa.table({"n": [1, 2, 3, 4], "m": [10, 20, 30, 40]})
+
+    def add_column(t):
+        return t.append_column("computed", pc.multiply(t["n"], t["m"]))
+
+    validation = (
+        Validate(tbl).col_vals_gt(columns="computed", value=50, pre=add_column).interrogate()
+    )
+
+    step = validation.validation_info[0]
+    assert step.eval_error is None
+    assert (step.n, step.n_passed) == (4, 2)
+    assert "syn_target_col" in step.notes
+
+
+def test_validation_with_segments_pyarrow_without_ibis(monkeypatch) -> None:
+    # Without Ibis (e.g., in Pyodide), PyArrow tables were typed as "unknown" and segmented steps
+    # failed with an evaluation error
+    from pointblank import _utils
+
+    is_lib_present = _utils._is_lib_present
+    monkeypatch.setattr(
+        "pointblank._utils._is_lib_present",
+        lambda lib_name: lib_name != "ibis" and is_lib_present(lib_name=lib_name),
+    )
+
+    tbl = pa.table({"a": [1, 2, 3, 4], "b": ["x", "y", "x", "z"]})
+    validation = Validate(tbl).col_vals_gt(columns="a", value=1, segments="b").interrogate()
+
+    assert [(step.segments, step.n, step.n_passed) for step in validation.validation_info] == [
+        (("b", "x"), 2, 1),
+        (("b", "y"), 1, 1),
+        (("b", "z"), 1, 1),
+    ]
+    assert all(step.eval_error is None for step in validation.validation_info)
+
+
+def test_apply_segments_unsupported_table_type_raises(monkeypatch) -> None:
+    monkeypatch.setattr("pointblank.validate._get_tbl_type", lambda data: "unknown")
+
+    with pytest.raises(ValueError, match="Unsupported table type: unknown"):
+        _apply_segments(pl.DataFrame({"seg": ["a", "b"]}), ("seg", "a"))
+
+
 @pytest.mark.skipif(not PYSPARK_AVAILABLE, reason="PySpark not available")
 def test_validation_with_segments_and_pre_pyspark() -> None:
     spark = get_spark_session()
@@ -5924,6 +6026,30 @@ def test_rows_distinct_complete_column_selectors(tbl_type) -> None:
     ]
     assert [step.n_failed for step in steps] == [2, 1, 0, 0]
     assert not any(step.eval_error for step in steps)
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "duckdb"])
+def test_rows_distinct_complete_tuple_columns_subset(tbl_type) -> None:
+    """A tuple of names in `columns_subset=` works like a list."""
+    tbl = pl.DataFrame({"k": [1, 2, 2], "b": [3, 4, 4], "c": [None, 1, 2]})
+    if tbl_type == "pandas":
+        tbl = tbl.to_pandas()
+    elif tbl_type == "duckdb":
+        tbl = ibis.memtable(tbl)
+
+    validation = (
+        Validate(tbl)
+        .rows_distinct(columns_subset=("k", "b"))
+        .rows_complete(columns_subset=("b", "c"))
+        .interrogate()
+    )
+
+    steps = validation.validation_info
+    assert [step.column for step in steps] == [["k", "b"], ["b", "c"]]
+    assert [step.n_failed for step in steps] == [2, 1]
+    assert not any(step.eval_error for step in steps)
+    # The extract of duplicate rows is limited to the subset (this used to raise)
+    assert len(validation.get_data_extracts(i=1, frame=True)) == 2
 
 
 def test_rows_distinct_column_selector_resolution() -> None:
@@ -11244,6 +11370,54 @@ def test_validation_report_segments_with_pre_html(snapshot) -> None:
     snapshot.assert_match(edited_report_html_str, "validation_report_segments_with_pre.html")
 
 
+def _report_segment_labels(validation: Validate) -> list[str]:
+    html_str = validation.get_tabular_report().as_raw_html()
+    return re.findall(r"SEGMENT&nbsp;&nbsp;</span></strong><span>(.*?)</span>", html_str)
+
+
+@pytest.mark.parametrize(
+    "segments, labels_before, labels_after",
+    [
+        ("f", ["f"], ["f / high", "f / low", "f / mid"]),
+        (["f"], ["f"], ["f / high", "f / low", "f / mid"]),
+        (("f", "high"), ["f / high"], ["f / high"]),
+        (("f", ["high", "low"]), ["f / ['high', 'low']"], ["f / high", "f / low"]),
+        (
+            ("f", seg_group([["high"], ["low", "mid"]])),
+            ["f / ['high'], ['low', 'mid']"],
+            ["f / ['high']", "f / ['low', 'mid']"],
+        ),
+        (["f", ("a", 1)], ["f, a / 1"], ["f / high", "f / low", "f / mid", "a / 1"]),
+    ],
+)
+def test_validation_report_segments_before_interrogation(
+    segments, labels_before, labels_after
+) -> None:
+    validation = Validate(data=load_dataset()).col_vals_gt(
+        columns="d", value=1000, segments=segments
+    )
+
+    # Before interrogation, the label shows the `segments=` spec
+    assert _report_segment_labels(validation) == labels_before
+
+    # After interrogation, each segment's step shows its column and value
+    assert _report_segment_labels(validation.interrogate()) == labels_after
+
+
+def test_validation_report_segments_not_evaluated() -> None:
+    # A step whose segments couldn't be evaluated (here, a column that isn't in the table) keeps its
+    # spec, which is shown as given
+    validation = (
+        Validate(data=load_dataset())
+        .col_vals_gt(columns="d", value=1000, segments="z")
+        .col_vals_gt(columns="d", value=1000, segments=["zz", "zzz"])
+        .interrogate()
+    )
+
+    assert [step.eval_error for step in validation.validation_info] == [True, True]
+    assert _report_segment_labels(validation) == ["z", "zz, zzz"]
+
+
 def test_validation_report_briefs_html(snapshot) -> None:
     validation = (
         Validate(
@@ -11293,6 +11467,48 @@ def test_validation_report_briefs_global_local_html(snapshot) -> None:
 
     # Use the snapshot fixture to create and save the snapshot
     snapshot.assert_match(edited_report_html_str, "validation_report_briefs_global_local.html")
+
+
+def _report_briefs(validation: Validate) -> list[str]:
+    html_str = validation.get_tabular_report().as_raw_html()
+    return re.findall(
+        r"font-family: 'IBM Plex Sans'; text-wrap: balance;[^>]*>(.*?)</div>", html_str, re.DOTALL
+    )
+
+
+def test_validation_report_briefs_before_interrogation() -> None:
+    validation = (
+        Validate(data=load_dataset(), brief="Step {step}: {auto}")
+        .col_vals_gt(columns="d", value=1000)
+        .col_vals_regex(columns="b", pattern=r"^\d-[a-z]{3}", brief="**Pattern** in {col}")
+        .col_vals_in_set(columns="f", set=["low", "high"], brief=True)
+        .rows_distinct()
+        .col_vals_lt(columns="c", value=5, brief=False)
+    )
+
+    # The templates are filled in and the autobriefs made, as they are by `interrogate()`
+    briefs = _report_briefs(validation)
+    assert len(briefs) == 4
+    assert not any("{" in brief for brief in briefs)
+    assert (
+        "Step 1: Expect that values in <code>d</code> should be &gt; <code>1000</code>" in briefs[0]
+    )
+    assert "<strong>Pattern</strong> in b" in briefs[1]
+
+    assert _report_briefs(validation.interrogate()) == briefs
+
+
+def test_validation_report_briefs_before_interrogation_column_selector() -> None:
+    validation = Validate(data=load_dataset(), brief="Step {step}: {auto}").col_vals_gt(
+        columns=starts_with("a"), value=0
+    )
+
+    # The selector's columns aren't known until interrogation, so only the step number is shown
+    assert _report_briefs(validation) == ['<p style="font-size: inherit; margin: 0;">Step 1:</p>\n']
+
+    briefs = _report_briefs(validation.interrogate())
+    assert len(briefs) == 1
+    assert "Step 1: Expect that values in <code>a</code>" in briefs[0]
 
 
 @pytest.mark.parametrize("interrogate", [True, False])
@@ -13484,6 +13700,27 @@ def test_create_table_time_html() -> None:
     assert "div" in _create_table_time_html(time_start=datetime_0, time_end=datetime_1_min_later)
 
 
+def test_create_label_html() -> None:
+    start_time = datetime.datetime(2021, 1, 1, 12, 30, 15, 123456)
+
+    assert ">my label</span>" in _create_label_html(label="my label", start_time=start_time)
+    assert ">2021-01-01|12:30:15</span>" in _create_label_html(label=None, start_time=start_time)
+    assert "></span>" in _create_label_html(label=None, start_time=None)
+    assert "None" not in _create_label_html(label=None, start_time=None)
+
+
+def test_tabular_report_without_label_before_interrogation() -> None:
+    validation = Validate(pl.DataFrame({"a": [1]})).col_vals_gt(columns="a", value=0)
+    assert ">None<" not in validation.get_tabular_report().as_raw_html()
+
+    # After interrogation, the start time is used as the label
+    validation.interrogate()
+    assert ">None<" not in validation.get_tabular_report().as_raw_html()
+    assert validation.time_start is not None
+    start_time_label = str(validation.time_start).split(".")[0].replace(" ", "|")
+    assert f">{start_time_label}</span>" in validation.get_tabular_report().as_raw_html()
+
+
 def test_create_table_type_html() -> None:
     assert _create_table_type_html(tbl_type=None, tbl_name="tbl_name") == ""
     assert _create_table_type_html(tbl_type="invalid", tbl_name="tbl_name") == ""
@@ -13556,6 +13793,26 @@ def test_preview_no_fail_duckdb_table() -> None:
     preview(small_table, n_head=2)
     preview(small_table, n_tail=2)
     preview(small_table, n_head=2, n_tail=2)
+
+
+def test_preview_no_fail_pyarrow_table() -> None:
+    tbl = pa.table({"a": [1, 2, None, 4, 5, 6], "b": ["u", "v", "w", "x", "y", "z"]})
+
+    preview(tbl)
+    preview(tbl, columns_subset="b")
+
+    html = preview(tbl, n_head=2, n_tail=2, incl_header=True).as_raw_html()
+    assert ">PyArrow</span>" in html
+    assert ">u<" in html and ">z<" in html
+    assert ">w<" not in html
+
+
+def test_step_report_pyarrow_table() -> None:
+    tbl = pa.table({"a": [1, 2, None]})
+
+    validation = Validate(data=tbl).col_vals_gt(columns="a", value=1).interrogate()
+
+    validation.get_step_report(i=1)
 
 
 @pytest.mark.skipif(not PYSPARK_AVAILABLE, reason="PySpark not available")
@@ -15581,6 +15838,65 @@ def test_missing_vals_tbl_no_fail_duckdb_table() -> None:
     missing_vals_tbl(nycflights)
 
 
+def _missing_vals_tbl_sectors(gt) -> dict[str, list[float]]:
+    tbl_data = gt._tbl_data
+    records = (
+        tbl_data.to_dicts() if isinstance(tbl_data, pl.DataFrame) else tbl_data.to_dict("records")
+    )
+    return {rec["columns"]: [rec[str(i)] for i in range(1, 11)] for rec in records}
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "polars_lazy", "pandas", "pyarrow", "duckdb"])
+def test_missing_vals_tbl_counts_nan_as_missing(tbl_type) -> None:
+    # Ten rows give one row per sector; NaN in rows 2 and 5 and a null in row 3
+    data = pl.DataFrame(
+        {
+            "x": [1.0, float("nan"), None, 4.0, float("nan"), 6.0, 7.0, 8.0, 9.0, 10.0],
+            "y": ["a", None, "c", "d", "e", "f", "g", "h", "i", "j"],
+        },
+        nan_to_null=False,
+    )
+    if tbl_type == "polars":
+        tbl = data
+    elif tbl_type == "polars_lazy":
+        tbl = data.lazy()
+    elif tbl_type == "pandas":
+        tbl = data.to_pandas()
+    elif tbl_type == "pyarrow":
+        tbl = data.to_arrow()
+    else:
+        tbl = ibis.duckdb.connect().create_table("tbl", data.to_arrow())
+
+    gt = missing_vals_tbl(tbl)
+
+    sectors = _missing_vals_tbl_sectors(gt)
+    assert sectors["x"] == [0.0, 100.0, 100.0, 0.0, 100.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    assert sectors["y"] == [0.0, 100.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+    # The total in the header counts the NaN values too
+    assert "4 in total" in gt.as_raw_html()
+
+    # The same missing values as `col_vals_not_null()` finds
+    validation = Validate(data=tbl).col_vals_not_null(columns="x").interrogate()
+    assert validation.n_failed(i=1, scalar=True) == 3
+
+
+def test_missing_vals_tbl_lazy_and_arrow_input_header() -> None:
+    # A LazyFrame and a PyArrow table are converted for the heatmap (both failed before), but the
+    # header shows the type of the table that was passed in: Polars for the LazyFrame, and no
+    # table type for PyArrow (which has no label) rather than the Polars it was converted to
+    data = pl.DataFrame({"x": [1.0, None, 3.0]})
+    polars_label = ">Polars</span>"
+
+    html = missing_vals_tbl(data.lazy()).as_raw_html()
+    assert polars_label in html
+    assert "1 in total" in html
+
+    html = missing_vals_tbl(data.to_arrow()).as_raw_html()
+    assert polars_label not in html
+    assert "1 in total" in html
+
+
 # TODO: Fix this test: great_tables has internal pandas dependencies that cannot be mocked
 @pytest.mark.skip(reason="TODO: Fix great_tables internal pandas dependency issue")
 def test_missing_vals_tbl_no_pandas() -> None:
@@ -15647,6 +15963,24 @@ def test_missing_vals_tbl_no_fail_pyspark_table() -> None:
 
     # The result should be a GT object
     assert hasattr(result, "_build_data"), "Result should be a GT object"
+
+
+@pytest.mark.skipif(not PYSPARK_AVAILABLE, reason="PySpark not available")
+def test_missing_vals_tbl_counts_nan_as_missing_pyspark_table() -> None:
+    spark = get_spark_session()
+
+    # Ten rows give one row per sector; NaN in rows 2 and 5 and a null in row 3
+    x_vals = [1.0, float("nan"), None, 4.0, float("nan"), 6.0, 7.0, 8.0, 9.0, 10.0]
+    spark_df = spark.createDataFrame(
+        [(i, x) for i, x in enumerate(x_vals)], schema="id long, x double"
+    )
+
+    gt = missing_vals_tbl(spark_df)
+
+    sectors = _missing_vals_tbl_sectors(gt)
+    assert sectors["x"] == [0.0, 100.0, 100.0, 0.0, 100.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    assert sectors["id"] == [0.0] * 10
+    assert "3 in total" in gt.as_raw_html()
 
 
 def test_missing_vals_tbl_parquet_input() -> None:
@@ -24053,7 +24387,7 @@ def test_tbl_match_step_report_fixed_width(header) -> None:
     for step in validation.validation_info:
         html = validation.get_step_report(i=step.i, header=header).as_raw_html()
 
-        table_style = re.search(r'<table style="([^"]*)" class="gt_table"', html).group(1)
+        table_style = re.search(r"\.gt_table \{([^}]*)\}", html).group(1)
 
         assert "width: 900px" in table_style
 

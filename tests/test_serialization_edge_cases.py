@@ -7,6 +7,7 @@ import polars as pl
 import pytest
 
 import pointblank as pb
+from pointblank._constants import TABLE_TYPE_STYLES
 
 
 def test_read_file_invalid_object():
@@ -197,3 +198,27 @@ def test_database_table_removal_message():
 
                 # Should print database removal message (pragma covered, so just exercising path)
                 mock_print.assert_called()
+
+
+def test_report_of_validation_read_without_table():
+    """A validation saved without its table can still give its report, with the table type."""
+    data = pl.DataFrame({"a": [1, 2, 3]})
+    validation = pb.Validate(data, tbl_name="tbl_a").col_vals_gt("a", 0).interrogate()
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        pb.write_file(validation, "no_table", path=temp_dir, quiet=True)
+        loaded = pb.read_file(Path(temp_dir) / "no_table.pkl")
+
+    assert loaded.data is None
+    assert loaded._saved_tbl_type == "polars"
+    report_html = loaded.get_tabular_report().as_raw_html()
+    assert TABLE_TYPE_STYLES["polars"]["label"] in report_html
+    assert "tbl_a" in report_html
+
+    # The original validation doesn't get the saved table type
+    assert validation._saved_tbl_type is None
+
+    # A validation saved before the table type was kept gives its report without the type badge
+    del loaded.__dict__["_saved_tbl_type"]
+    assert loaded._report_tbl_type() is None
+    loaded.get_tabular_report()

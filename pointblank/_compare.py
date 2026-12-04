@@ -5,7 +5,7 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import narwhals as nw
 
@@ -412,7 +412,8 @@ def compare(
         How schema differences affect the result. With `"strict"` (the default), any schema
         difference (other than renames given in `column_map=`) means the tables don't match, and
         every row counts as failing. With `"common"`, only the shared columns are compared and
-        schema differences are reported without failing rows.
+        schema differences are reported without failing rows. Without `keys=`, there must be at
+        least one shared column for any row to pass.
     dup_keys
         Rows whose key appears more than once in either table can't be aligned unambiguously, so
         they always get the `"dup_key"` status. With `"flag"` (the default), they are only flagged
@@ -453,6 +454,12 @@ def compare(
     In multiset mode (`keys="*"`), a row is either present in the other table or not, so there are
     no `"changed"` or `"dup_key"` rows. Each distinct row matches as many times as it occurs in
     both tables, and any surplus copies count as `"missing"` or `"extra"`.
+
+    Without keys (positional or multiset mode), rows are aligned through their values alone, so the
+    comparison needs at least one column in common. If there's none (e.g., two unrelated tables
+    compared with `schema="common"`), the rows keep their statuses but none of them pass, the same
+    as with a failed strict schema check. With `keys=`, a comparison of the keys alone is still
+    meaningful (it checks which keys are present in both tables), so it passes as usual.
 
     Large Tables
     ------------
@@ -700,7 +707,7 @@ def _reconcile(
         unknown = set(agg) - set(measures_list)
         if unknown:
             raise ValueError(f"`agg=` refers to columns not in `measures=`: {sorted(unknown)}.")
-        plan = {m: _as_list(agg.get(m, "sum")) for m in measures_list}
+        plan = {m: cast(list[str], _as_list(agg.get(m, "sum"))) for m in measures_list}
     else:
         plan = {m: [agg] for m in measures_list}
     for aggs in plan.values():
@@ -906,6 +913,50 @@ class Comparison:
     # For `tbl_reconcile()`: the aggregations and grouping keys (else `None`)
     aggregation: dict[str, list[str]] | None = None
 
+    # Instance attributes set by `_build()`, `_build_partitioned()`, `_build_multiset()` and the
+    # count and join helpers. Declared here so that every attribute a `Comparison` can have is
+    # visible to the type checker; these are annotations only, not class attributes.
+    source_name: str
+    target_name: str
+    keys: list[str]
+    mode: str
+    schema_mode: str
+    dup_keys_mode: str
+    null_equal: bool
+    column_map: dict[str, str]
+    schema_diff: SchemaDiff
+    compared_columns: list[str]
+    _specs: list[_ColumnSpec]
+    _src_columns: list[str]
+    _tgt_columns: list[str]
+    _order_by: list[str] | None
+    _tgt_input: Any
+    _key_casts: dict[str, Any]
+    _parts: list[Comparison] | None
+    partitions: int
+    _null_keys_match: bool
+    _sample_cache: dict[tuple[str, int], Any]
+    _display_tgt_keys: list[str]
+    _join_keys: list[str]
+    _tgt_keys: list[str]
+    _src: Any
+    _tgt: Any
+    _src_main: Any
+    _tgt_main: Any
+    _joined: Any
+    _dup_frame: Any
+    _n_null_src: int
+    _n_null_tgt: int
+    n_match: int
+    n_changed: int
+    n_missing: int
+    n_extra: int
+    n_dup_key: int
+    n_dup_key_values: int
+    n_source_rows: int
+    n_target_rows: int
+    column_mismatches: dict[str, int]
+
     def __init__(self) -> None:  # pragma: no cover
         raise TypeError("Create a `Comparison` with `pb.compare()`.")
 
@@ -942,14 +993,14 @@ class Comparison:
         self.mode = "multiset" if multiset else ("keyed" if keys else "positional")
         self._order_by = order_by
         self._tgt_input = tgt
-        self._key_casts: dict[str, Any] = {}
-        self._parts: list[Comparison] | None = None
+        self._key_casts = {}
+        self._parts = None
         self.partitions = 1
         self._null_keys_match = bool(null_keys_match) and bool(keys) and keys != ["*"]
         self.schema_mode = schema
         self.dup_keys_mode = dup_keys
         self.null_equal = null_equal
-        self._sample_cache: dict[tuple[str, int], Any] = {}
+        self._sample_cache = {}
 
         src_schema = dict(src.collect_schema().items())
         tgt_schema = dict(tgt.collect_schema().items())
@@ -1317,6 +1368,12 @@ class Comparison:
         return self.schema_mode == "common" or self.schema_diff.matches
 
     @property
+    def _nothing_compared(self) -> bool:
+        # Without keys, rows are aligned only through their values, so with no column to compare
+        # every row would "match" any other row. Keyed rows still check that the keys are present.
+        return self.mode != "keyed" and not self.compared_columns
+
+    @property
     def n_passed(self) -> int:
         """The number of test units that passed.
 
@@ -1324,7 +1381,9 @@ class Comparison:
         the same values in every compared column (within any tolerance set in
         [`compare()`](`pointblank.compare`)). If the schema check failed (see
         [`schema_ok`](`pointblank.Comparison.schema_ok`)), no test unit passes and `n_passed` is
-        `0`, whatever the row statuses are.
+        `0`, whatever the row statuses are. The same holds for a positional or multiset comparison
+        that has no columns to compare (when the tables have no columns in common): rows aligned
+        without keys can't be checked against anything, so none of them pass.
 
         `n_passed` and [`n_failed`](`pointblank.Comparison.n_failed`) are the counts that
         [`Validate.tbl_match()`](`pointblank.Validate.tbl_match`) uses for its test units, so they
@@ -1365,16 +1424,16 @@ class Comparison:
         Half of the test units passed. The two changed rows are available with
         [`rows("changed")`](`pointblank.Comparison.rows`).
         """
-        return self.n_match if self.schema_ok else 0
+        return self.n_match if self.schema_ok and not self._nothing_compared else 0
 
     @property
     def n_failed(self) -> int:
         """The number of test units that failed.
 
         A test unit fails if its status is `"changed"`, `"missing"`, `"extra"`, or `"dup_key"`. If
-        the schema check failed (see [`schema_ok`](`pointblank.Comparison.schema_ok`)), every test
-        unit fails, so `n_failed` equals [`n`](`pointblank.Comparison.n`). It's always
-        `n - n_passed`.
+        the schema check failed (see [`schema_ok`](`pointblank.Comparison.schema_ok`)), or if a
+        positional or multiset comparison has no columns to compare, every test unit fails, so
+        `n_failed` equals [`n`](`pointblank.Comparison.n`). It's always `n - n_passed`.
 
         A count of zero failures, along with a passing schema check, is what makes a comparison
         [`identical`](`pointblank.Comparison.identical`). To see how the failures break down by
@@ -1437,7 +1496,9 @@ class Comparison:
         "Identical" is relative to the settings given to [`compare()`](`pointblank.compare`).
         Columns left out with `columns=` aren't checked, values within `tolerance=` count as equal,
         values are compared after any `normalize=` operations, and with `schema="common"`, the
-        tables can have different columns.
+        tables can have different columns. They need at least one column in common, though: a
+        positional or multiset comparison with no columns to compare is never identical, even
+        when both tables are empty.
 
         Returns
         -------
@@ -1484,7 +1545,7 @@ class Comparison:
         A result of `True` here means "the same within 0.05 degrees", not "exactly the same". The
         settings belong with the result, and the comparison report lists them in its header.
         """
-        return self.schema_ok and self.n_failed == 0
+        return self.schema_ok and not self._nothing_compared and self.n_failed == 0
 
     @property
     def status_counts(self) -> dict[str, int]:
@@ -1497,7 +1558,8 @@ class Comparison:
         are computed when the comparison is made, so reading them doesn't touch the tables again.
 
         The counts are the row statuses alone and aren't affected by the schema check. If the
-        schema check fails, there can be `"match"` rows even though no test units pass.
+        schema check fails (or there are no columns to compare), there can be `"match"` rows even
+        though no test units pass.
 
         Returns
         -------
@@ -2033,7 +2095,7 @@ class Comparison:
                     break
                 piece = nw.from_native(part._failing_rows(remaining))
                 frame = piece if frame is None else _concat_eager(frame, piece)
-            return frame.to_native()
+            return cast(Any, frame).to_native()
         if self.mode == "multiset":
             parts = []
             for status in ("missing", "extra"):
@@ -2153,7 +2215,7 @@ class Comparison:
         matched = self._joined.filter(nw.col(_STATUS) == nw.lit("match")).select(
             *[nw.col(tk + _TGT_SUFFIX).alias(tmp) for tk, tmp in zip(self._tgt_keys, temp_keys)]
         )
-        if not self.schema_ok or len(matched) == 0:
+        if not self.schema_ok or self._nothing_compared or len(matched) == 0:
             # No row passes (and empty frames can't take a literal column on every backend)
             return tgt.select(*columns).with_columns(nw.lit(False).alias("pb_is_good_")).to_native()
         out = (
@@ -2536,8 +2598,8 @@ class Comparison:
         from pointblank._compare_report import _comparison_report
         from pointblank.validate import _normalize_reporting_language
 
-        lang = _normalize_reporting_language(lang=lang)
-        return _comparison_report(self, limit=limit, title=title, lang=lang, locale=locale)
+        lang_code = _normalize_reporting_language(lang=lang)
+        return _comparison_report(self, limit=limit, title=title, lang=lang_code, locale=locale)
 
 
 # ----------------------------------------------------------------------------------------------
@@ -2725,6 +2787,7 @@ def _to_polars_lazy(frame: Any) -> Any:
     native = eager.to_native()
     if eager.implementation == nw.Implementation.PANDAS:
         return nw.from_native(pl.from_pandas(native)).lazy()
+    # pyrefly: ignore[no-matching-overload]  # `pl.from_arrow` is typed as a DataFrame or a Series; a table gives a DataFrame
     return nw.from_native(pl.from_arrow(eager.to_arrow())).lazy()
 
 

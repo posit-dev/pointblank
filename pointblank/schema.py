@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 import narwhals as nw
 
-from pointblank._constants import IBIS_BACKENDS
 from pointblank._utils import _get_tbl_type, _is_lazy_frame, _is_lib_present, _is_narwhals_table
 
 if TYPE_CHECKING:
@@ -48,9 +47,9 @@ class Schema:
         dtypes), or a dictionary containing column and dtype information. If any of these inputs are
         provided here, it will take precedence over any column arguments provided via `**kwargs`.
     tbl
-        A DataFrame (Polars or Pandas) or an Ibis table object from which the schema will be
-        collected. Read the *Supported Input Table Types* section for details on the supported
-        table types.
+        A DataFrame (Polars or Pandas), a PyArrow table, or an Ibis table object from which the
+        schema will be collected. Read the *Supported Input Table Types* section for details on
+        the supported table types.
     **kwargs
         Individual column arguments that are in the form of `column=dtype` or
         `column=[dtype1, dtype2, ...]`. These will be ignored if the `columns=` parameter is not
@@ -67,6 +66,7 @@ class Schema:
 
     - Polars DataFrame (`"polars"`)
     - Pandas DataFrame (`"pandas"`)
+    - PyArrow table (`"pyarrow"`)
     - PySpark table (`"pyspark"`)
     - DuckDB table (`"duckdb"`)*
     - MySQL table (`"mysql"`)*
@@ -81,7 +81,22 @@ class Schema:
     The table types marked with an asterisk need to be prepared as Ibis tables (with type of
     `ibis.expr.types.relations.Table`). Furthermore, using `Schema(tbl=)` with these types of tables
     requires the Ibis library (`v9.5.0` or above) to be installed. If the input table is a Polars or
-    Pandas DataFrame, the availability of Ibis is not needed.
+    Pandas DataFrame or a PyArrow table, the availability of Ibis is not needed.
+
+    An Ibis table's dtypes have Ibis's names (e.g., `"string"`, `"int64"`, `"array<string>"`)
+    whichever backend holds the table, so a schema for an Ibis table on one backend (e.g., DuckDB)
+    also works with the same table on another (e.g., PySpark). Polars, Pandas and PySpark
+    DataFrames have their own dtype names (e.g., `"String"`, `"Int64"`, `"List(String)"`). Ibis
+    still gives a few dtypes differently on different backends, such as a timestamp column's
+    precision (`"timestamp(6)"` on DuckDB but `"timestamp"` on PySpark); with
+    `full_match_dtypes=False` in [`col_schema_match()`](`pointblank.Validate.col_schema_match`), a
+    dtype of `"timestamp"` matches both.
+
+    A PyArrow table's dtypes have the same names as in Polars (e.g., `"Int64"` and `"String"`
+    rather than PyArrow's own `"int64"` and `"string"`), so a schema for a PyArrow table also works
+    with the same data in a Polars DataFrame. PyArrow names that differ only in case (like
+    `"int64"` and `"string"`) still match with `case_sensitive_dtypes=False` in
+    [`col_schema_match()`](`pointblank.Validate.col_schema_match`).
 
     Additional Notes on Schema Construction
     ---------------------------------------
@@ -280,7 +295,13 @@ class Schema:
     def __init__(
         self,
         columns: (
-            str | list[str] | list[tuple[str, str]] | list[tuple[str]] | dict[str, str] | None
+            str
+            | list[str]
+            | list[tuple[str, str]]
+            | list[tuple[str]]
+            | list[tuple[str] | tuple[str, Any]]
+            | dict[str, str]
+            | None
         ) = None,
         tbl: Any | None = None,
         **kwargs,
@@ -392,7 +413,7 @@ class Schema:
         # Build Schema with Field objects as column values
         instance = cls.__new__(cls)
         instance.tbl = None
-        instance.columns = [(name, field_obj) for name, field_obj in field_tuples]
+        instance.columns = cast("Any", [(name, field_obj) for name, field_obj in field_tuples])
         return instance
 
     def _validate_schema_inputs(self) -> None:
@@ -406,30 +427,39 @@ class Schema:
         # Determine if this table can be converted to a Narwhals DataFrame
         table_type = _get_tbl_type(self.tbl)
 
-        # Collect column names and dtypes from the DataFrame and store as a list of tuples
-        if _is_narwhals_table(self.tbl):
+        # Collect column names and dtypes from the DataFrame and store as a list of tuples; an Ibis
+        # table gets Ibis's dtype names on every backend (including PySpark and Polars, which
+        # would otherwise take the branches for their own DataFrames), so the same schema works
+        # whichever backend holds the table
+        if "ibis.expr.types.relations.Table" in str(type(self.tbl)):
+            schema_dict = dict(cast("Any", self.tbl).schema().items())
+            schema_dict = {k: str(v) for k, v in schema_dict.items()}
+            self.columns = list(schema_dict.items())
+
+        elif _is_narwhals_table(self.tbl):
             if _is_lazy_frame(data=self.tbl):
-                schema_dict = dict(self.tbl.collect_schema())
+                schema_dict = dict(cast("Any", self.tbl).collect_schema())
             else:
-                schema_dict = dict(self.tbl.schema.items())
+                schema_dict = dict(cast("Any", self.tbl).schema.items())
             schema_dict = {k: str(v) for k, v in schema_dict.items()}
             self.columns = list(schema_dict.items())
 
         elif table_type == "pandas":
-            schema_dict = dict(self.tbl.dtypes)
+            schema_dict = dict(cast("Any", self.tbl).dtypes)
             schema_dict = {k: str(v) for k, v in schema_dict.items()}
             self.columns = list(schema_dict.items())
 
         elif table_type == "polars":
             if _is_lazy_frame(data=self.tbl):
-                schema_dict = dict(self.tbl.collect_schema())
+                schema_dict = dict(cast("Any", self.tbl).collect_schema())
             else:
-                schema_dict = dict(self.tbl.schema.items())
+                schema_dict = dict(cast("Any", self.tbl).schema.items())
             schema_dict = {k: str(v) for k, v in schema_dict.items()}
             self.columns = list(schema_dict.items())
 
         elif table_type == "pyspark":  # pragma: no cover
             # Convert PySpark DataFrame to Narwhals to get schema
+            # pyrefly: ignore[no-matching-overload]  # `self.tbl` is a PySpark DataFrame in this branch
             nw_df = nw.from_native(self.tbl)  # pragma: no cover
             if _is_lazy_frame(data=nw_df):  # pragma: no cover
                 schema_dict = dict(nw_df.collect_schema())  # pragma: no cover
@@ -438,8 +468,9 @@ class Schema:
             schema_dict = {k: str(v) for k, v in schema_dict.items()}  # pragma: no cover
             self.columns = list(schema_dict.items())  # pragma: no cover
 
-        elif table_type in IBIS_BACKENDS:
-            schema_dict = dict(self.tbl.schema().items())
+        elif table_type == "pyarrow":
+            # A PyArrow table gets Narwhals's dtype names (the same as for a Polars DataFrame)
+            schema_dict = dict(nw.from_native(cast("Any", self.tbl)).schema.items())
             schema_dict = {k: str(v) for k, v in schema_dict.items()}
             self.columns = list(schema_dict.items())
 
@@ -832,6 +863,7 @@ def _process_columns(
     | list[str]
     | list[tuple[str, str]]
     | list[tuple[str]]
+    | list[tuple[str] | tuple[str, Any]]
     | dict[str, str]
     | None = None,
     **kwargs,

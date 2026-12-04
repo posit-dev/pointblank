@@ -1,5 +1,3 @@
-.PHONY: check
-
 .PHONY: pyi
 pyi: ## Generate .pyi stub files
 	@uv run stubgen ./pointblank/validate.py \
@@ -12,7 +10,7 @@ pyi: ## Generate .pyi stub files
 .PHONY: test
 test:
 	@uv run pytest tests \
-		--cov=pointblank \
+		--cov \
 		--cov-report=term-missing \
 		--randomly-seed 123 \
 		-n auto \
@@ -27,7 +25,7 @@ test-core: ## Run core libraries only; useful for local CI
 		SKIP_SQLITE_TESTS=1 \
 		SKIP_PARQUET_TESTS=1 \
 		uv run pytest \
-		--cov=pointblank \
+		--cov \
 		--cov-report=term-missing \
 		--randomly-seed 123 \
 		-n auto \
@@ -49,9 +47,10 @@ pre-commit: ## Run pre-commit hooks
 	@uvx pre-commit run --all-files
 
 .PHONY: lint
-lint: ## Run ruff formatter and linter
+lint: ## Run ruff formatter and linter, then the pyrefly type checker
 	@uv run ruff format
 	@uv run ruff check --fix
+	@uv run pyrefly check pointblank
 
 .PHONY: install-pre-commit
 install-pre-commit: # Install pre-commit hooks
@@ -62,15 +61,6 @@ run-pre-commit: # Run pre-commit hooks
 	@uvx pre-commit run --all-files
 
 
-type: ## Run experimental type checking
-	@uv run ty check pointblank
-
-
-check:
-	pyright --pythonversion 3.8 pointblank
-	pyright --pythonversion 3.9 pointblank
-	pyright --pythonversion 3.10 pointblank
-	pyright --pythonversion 3.11 pointblank
 
 clean: clean-build clean-pyc clean-test ## remove all build, test, coverage and Python artifacts
 
@@ -93,11 +83,6 @@ clean-test: ## remove test and coverage artifacts
 	rm -fr htmlcov/
 	rm -fr .pytest_cache
 
-dist: clean ## builds source and wheel package
-	python3 setup.py sdist
-	python3 setup.py bdist_wheel
-	ls -l dist
-
 .PHONY: docs-build
 docs-build: ## Build the documentation site with great-docs
 	@uv run great-docs build --jobs auto
@@ -117,6 +102,3 @@ docs-api-text: ## Regenerate api-docs.txt for DraftValidation/assistant
 	@uv run python scripts/generate_api_docs.py
 
 docs-full: docs-build ## Build docs
-
-install: dist ## install the package to the active Python's site-packages
-	python3 -m pip install --force-reinstall dist/pointblank*.whl

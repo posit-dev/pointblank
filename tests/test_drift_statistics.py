@@ -272,6 +272,23 @@ def test_nulls_in_numeric_column():
     assert x_diff.drift_scores["psi"] > 0.0
 
 
+@pytest.mark.parametrize("backend", ["polars", "pandas", "pyarrow"])
+def test_nan_in_numeric_column(backend):
+    # NaN is left out of the drift scores, as with a null, so every backend gives the same scores
+    base = pl.DataFrame({"x": [float(i) for i in range(20)]})
+    cur = pl.DataFrame({"x": [float(i) * 1.5 for i in range(20)] + [float("nan")] * 5})
+    if backend == "pandas":
+        base, cur = base.to_pandas(), cur.to_pandas()
+    elif backend == "pyarrow":
+        base, cur = base.to_arrow(), cur.to_arrow()
+
+    diff = DataScan(data=cur).compare(DataScan(data=base))
+    x_diff = next(d for d in diff.column_diffs if d.colname == "x")
+    assert x_diff.drift_scores["psi"] == pytest.approx(0.623832)
+    assert x_diff.drift_scores["ks_statistic"] == pytest.approx(0.35)
+    assert x_diff.drift_scores["ks_p_value"] == pytest.approx(0.174533)
+
+
 def test_nulls_in_categorical_column():
     base = pl.DataFrame({"cat": ["a", "a", "b", None, "b", "a", "b", "a", "b", "a"]})
     cur = pl.DataFrame({"cat": ["c", "c", "c", None, None, "c", "a", "a", "a", "a"]})

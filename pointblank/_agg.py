@@ -5,11 +5,12 @@ import itertools
 import math
 import statistics
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 import narwhals as nw
 
 from pointblank._interrogation import StepEvaluationError
+from pointblank._utils import _get_tbl_type
 
 Aggregator = Callable[[nw.DataFrame | nw.LazyFrame], float]
 Comparator = Callable[[float, float, float], bool]
@@ -35,7 +36,7 @@ def _aggregate(
     column: nw.DataFrame | nw.LazyFrame,
     label: str,
     native: Callable[[nw.DataFrame | nw.LazyFrame, nw.dtypes.DType], Any],
-    exact: Callable[[list[decimal.Decimal]], decimal.Decimal],
+    exact: Callable[[list[decimal.Decimal]], decimal.Decimal | int],
 ) -> float:
     """Compute the aggregate of a 1-column table as a Python number.
 
@@ -50,7 +51,7 @@ def _aggregate(
     if _is_pandas_object_column(column, name):
         # Narwhals infers a dtype for these (e.g., an all-null column is `String`), so check the
         # values themselves
-        values = column.get_column(name).drop_nulls().to_list()
+        values = cast(Any, column).get_column(name).drop_nulls().to_list()
         non_number = next(
             (v for v in values if not isinstance(v, (int, float, decimal.Decimal))), None
         )
@@ -125,6 +126,21 @@ def _native_sd(column: nw.DataFrame | nw.LazyFrame, dtype: nw.dtypes.DType) -> A
     if dtype == nw.Decimal and column.implementation.is_ibis():
         # Ibis rounds the standard deviation of a Decimal column to the column's scale
         column = column.select(nw.all().cast(nw.Float64))
+    elif (
+        dtype.is_float()
+        and column.implementation.is_ibis()
+        and _get_tbl_type(column.to_native()) == "duckdb"
+    ):
+        # DuckDB raises an error for the standard deviation of a column with a NaN or infinite
+        # value (where Polars gives NaN), so the result is NaN if there's one
+        x = nw.col(column.columns[0])
+        finite, sd = _first_row(
+            column.select(
+                x.is_finite().all().alias("finite"),
+                nw.when(x.is_finite()).then(x).std().alias("sd"),
+            )
+        )
+        return sd if finite else float("nan")
     return _first_row(column.select(nw.all().std()))[0]
 
 

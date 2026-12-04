@@ -27,7 +27,7 @@ from enum import Enum
 from functools import partial
 from importlib.metadata import version
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Literal, NoReturn, ParamSpec, TypeVar
+from typing import TYPE_CHECKING, Any, Callable, Literal, NoReturn, ParamSpec, TypeVar, cast
 from zipfile import ZipFile
 from zoneinfo import ZoneInfo
 
@@ -37,7 +37,7 @@ from great_tables import GT, from_column, google_font, html, loc, md, style, val
 from great_tables.gt import _get_column_of_values
 from great_tables.vals import fmt_integer, fmt_number
 from importlib.resources import files
-from narwhals.dependencies import is_narwhals_lazyframe, is_polars_lazyframe
+from narwhals.dependencies import is_narwhals_lazyframe, is_polars_lazyframe, is_pyarrow_table
 
 from pointblank._agg import (
     is_valid_agg,
@@ -80,6 +80,8 @@ from pointblank._interrogation import (
     SpeciallyValidation,
     StepEvaluationError,
     _first_line,
+    _ibis_backend_supports_is_nan,
+    _safe_is_nan_or_null_expr,
     apply_missing_exclusion,
     col_count_match_details,
     col_exists_details,
@@ -109,6 +111,21 @@ from pointblank._interrogation import (
     row_count_match_details,
     rows_complete,
 )
+from pointblank._baseline import (
+    Anomaly,
+    Baseline,
+    _baseline_arg,
+    _check_anomaly_step,
+    _check_history,
+    _HistoryMarker,
+    _in_range,
+    _resolve_history,
+    _trend_levels_reached,
+    _values_marker,
+    _with_baseline,
+)
+from pointblank._results_file import StoredValue, _results_record, _validation_from_record
+from pointblank._step_keys import _measure_key, _step_key, _step_measure
 from pointblank._typing import SegmentSpec
 from pointblank._utils import (
     _check_any_df_lib,
@@ -180,6 +197,7 @@ if TYPE_CHECKING:
 
     from pointblank._typing import AbsoluteBounds, Tolerance, _CompliantValue, _CompliantValues
     from pointblank.ablation import Ablation
+    from pointblank.multivalidate import MultiValidate
     from pointblank.steps import Steps
 
 
@@ -190,6 +208,8 @@ __all__ = [
     "load_dataset",
     "read_file",
     "write_file",
+    "write_results",
+    "read_results",
     "get_data_path",
     "preview",
     "missing_vals_tbl",
@@ -742,6 +762,7 @@ def load_dataset(
         )
 
     data_path = files("pointblank.data") / f"{dataset}.zip"
+    tbl: Any = dataset
 
     if tbl_type == "polars":
         if not _is_lib_present(lib_name="polars"):
@@ -752,7 +773,11 @@ def load_dataset(
 
         import polars as pl
 
-        dataset = pl.read_csv(ZipFile(data_path).read(f"{dataset}.csv"), try_parse_dates=True)
+        tbl = pl.read_csv(
+            # pyrefly: ignore[no-matching-overload]  # importlib.resources' `files()` gives a Traversable (a Path when installed)
+            ZipFile(data_path).read(f"{dataset}.csv"),
+            try_parse_dates=True,
+        )
 
     if tbl_type == "pandas":
         if not _is_lib_present(lib_name="pandas"):
@@ -763,7 +788,8 @@ def load_dataset(
 
         import pandas as pd
 
-        dataset = pd.read_csv(data_path, parse_dates=_DATASET_DATE_COLUMNS[dataset])
+        # pyrefly: ignore[no-matching-overload]  # importlib.resources' `files()` gives a Traversable (a Path when installed); pandas' `parse_dates=` is typed narrower
+        tbl = pd.read_csv(data_path, parse_dates=_DATASET_DATE_COLUMNS[dataset])
 
     if tbl_type == "duckdb":  # pragma: no cover
         if not _is_lib_present(lib_name="ibis"):
@@ -777,7 +803,11 @@ def load_dataset(
         data_path = files("pointblank.data") / f"{dataset}-duckdb.zip"
 
         # Unzip the DuckDB dataset to a temporary directory
-        with tempfile.TemporaryDirectory() as tmp, ZipFile(data_path, "r") as z:
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            # pyrefly: ignore[no-matching-overload]  # importlib.resources' `files()` gives a Traversable (a Path when installed)
+            ZipFile(data_path, "r") as z,
+        ):
             z.extractall(path=tmp)
 
             data_path = f"{tmp}/{dataset}.ddb"
@@ -789,9 +819,9 @@ def load_dataset(
             conn.create_table(dataset, conn.table(dataset, database="pb_dataset_file"))
             conn.detach("pb_dataset_file")
 
-            dataset = conn.table(dataset)
+            tbl = conn.table(dataset)
 
-    return dataset
+    return tbl
 
 
 def read_file(filepath: str | Path) -> Validate:
@@ -870,6 +900,8 @@ def read_file(filepath: str | Path) -> Validate:
     See Also
     --------
     write_file : Save a validation object to disk for later retrieval with `read_file()`.
+    read_results : Read a validation's results from a JSON file written with `write_results()`.
+    MultiValidate.from_files : Read several saved validations into one `MultiValidate` object.
     """
     # Handle file path and extension
     file_path = Path(filepath)
@@ -898,7 +930,7 @@ def read_file(filepath: str | Path) -> Validate:
             for func_name, source_code in function_sources.items():  # pragma: no cover
                 try:  # pragma: no cover
                     # Create a namespace with common imports that functions might need
-                    execution_namespace = {}  # pragma: no cover
+                    execution_namespace: dict[str, Any] = {}  # pragma: no cover
 
                     # Add common imports to the execution namespace
                     try:  # pragma: no cover
@@ -989,6 +1021,10 @@ def _check_for_unpicklable_objects(validation: Validate) -> tuple[dict[str, str]
             func = validation_info.pre
             func_name = getattr(func, "__name__", "<unknown>")
 
+            # The description of a function read from a results file is plain data
+            if isinstance(func, StoredValue):
+                continue
+
             # Always reject lambda functions
             if func_name == "<lambda>":
                 unpicklable_lambda_steps.append((i, validation_info))
@@ -1010,7 +1046,7 @@ def _check_for_unpicklable_objects(validation: Validate) -> tuple[dict[str, str]
                     # Functions defined in __main__ or without a module are risky
                     # These might pickle now but fail when loaded elsewhere
                     function_sources[func_name] = source_code  # pragma: no cover
-                    validation_info._pb_function_name = func_name  # pragma: no cover
+                    cast(Any, validation_info)._pb_function_name = func_name  # pragma: no cover
 
             except (OSError, TypeError):  # pragma: no cover
                 # If we can't get source, check if it's at least picklable
@@ -1448,6 +1484,8 @@ def write_file(
     See Also
     --------
     read_file : Load a validation object saved with `write_file()`.
+    write_results : Write the results of a validation to a JSON file, without the table.
+    MultiValidate.from_files : Read several saved validations into one `MultiValidate` object.
     """
     # Construct the full file path
     if not filename.endswith(".pkl"):
@@ -1464,9 +1502,12 @@ def write_file(
     # Create a copy of the validation object to avoid modifying the original
     validation_copy = copy.deepcopy(validation)
 
+    # Record the table type so the report can still show it if the table isn't saved
+    validation_copy._saved_tbl_type = validation._report_tbl_type()
+
     # Handle data table preservation
     if not keep_tbl:
-        validation_copy.data = None
+        validation_copy.data = cast(Any, None)
     else:
         # Check if the data is a database table that cannot be serialized
         if validation_copy.data is not None:
@@ -1483,7 +1524,7 @@ def write_file(
                 "databricks",
                 "bigquery",
             ]:
-                validation_copy.data = None
+                validation_copy.data = cast(Any, None)
                 if not quiet:  # pragma: no cover
                     print(
                         f"Note: Database table removed from saved validation "
@@ -1544,6 +1585,7 @@ def write_file(
                     for info in preprocessing_funcs:
                         if (
                             hasattr(info, "pre")
+                            and info.pre is not None
                             and hasattr(info.pre, "__module__")
                             and info.pre.__module__ not in ["__main__", None]
                         ):
@@ -1560,6 +1602,287 @@ def write_file(
         raise RuntimeError(
             f"Failed to write validation object to {file_path}: {e}"
         )  # pragma: no cover
+
+
+def write_results(
+    validation: Validate,
+    filename: str,
+    path: str | Path | None = None,
+    metadata: dict[str, Any] | None = None,
+    run_id: str | None = None,
+) -> None:
+    """
+    Write the results of an interrogated validation to a JSON file.
+
+    A results file holds one run of a validation, as plain JSON: the metadata of the run (the table
+    name, label, start and end times, owner, ...), any metadata you give in `metadata=`, and every
+    step with its results. It's meant for keeping the results of many runs (e.g., a nightly job
+    that writes a file per run), for reporting on them together with
+    [`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`), and for reading them in
+    other tools. Read a results file back with [`read_results()`](`pointblank.read_results`), which
+    gives a validation with all the reports of the original.
+
+    Unlike [`write_file()`](`pointblank.write_file`), which saves the validation object itself as a
+    pickle, a results file holds no table and no data extracts, can be read by any version of
+    Pointblank that supports its format version, and is safe to read from any source (reading it
+    runs no code).
+
+    Parameters
+    ----------
+    validation
+        The interrogated `Validate` object to write.
+    filename
+        The name of the file to write. The `.json` extension is added if it's not in the name.
+    path
+        An optional directory to write the file to (it's created if it doesn't exist). By default,
+        the file is written to the current working directory.
+    metadata
+        An optional dictionary of metadata for the run, e.g., `{"job": "nightly", "commit": "a1b2c"}`.
+        It's written as is (its values can be any value a step can hold) and can be read back from
+        the file, but it isn't shown in the reports.
+    run_id
+        An optional ID for the run. By default, a new random ID (a UUID) is used. A validation read
+        from a results file keeps the run ID and metadata of its file when it's written again,
+        unless new ones are given.
+
+    Returns
+    -------
+    None
+        This function doesn't return anything but writes the results file.
+
+    The Results File Format
+    -----------------------
+    A results file is a JSON object with these fields:
+
+    - `format` (always `"pointblank-results"`) and `format_version` (an integer, now `1`): a newer
+      format version is used only for changes that older versions of Pointblank couldn't read, and
+      `read_results()` raises an error for a format version newer than the ones it supports
+    - `run_id`, `pointblank_version` (the version that wrote the file), and `metadata`
+    - the metadata of the validation: `tbl_name`, `tbl_type`, `label`, `time_start` and `time_end`
+      (ISO 8601 times), `lang`, `locale`, `owner`, `consumers`, `version`, `thresholds` (an object
+      with the `warning`, `error`, and `critical` levels), and `brief`
+    - `steps`: an array with an object per step, which has the fields of the steps in
+      `get_json_report()` (`i`, `assertion_type`, `column`, `values`, `n_passed`, `warning`, ...),
+      the step key (`step_key`, which identifies the step across runs), and a few more fields that
+      the reports use (`missing`, `autobrief`, `expr_source`, `eval_error`, `failure_text`, and
+      `notes`)
+    - for the steps that measure a value of the table (`row_count_match()`, `col_count_match()`,
+      `col_pct_null()`, and the `col_sum_*()`, `col_avg_*()`, and `col_sd_*()` steps), `measure`
+      (the row or column count, the fraction of nulls, or the sum, mean, or standard deviation
+      that the step found) and `measure_key` (which identifies the measure across runs: it's the
+      same for steps that measure the same value of the same column, with the same `pre=` and
+      segment, whatever they compare it with); for other steps both are `null`, and `measure` is
+      `null` for a step that couldn't be evaluated
+    - for a step that compares its measure with a [`baseline()`](`pointblank.baseline`),
+      `baseline`: an object with the baseline's `value` (or `null` when there were too few earlier
+      runs for one), its `stat`, `window`, and `min_runs`, the number of earlier runs found
+      (`n_found`), and the `runs` it was found from (each with its `run_id`, `time_end`, and
+      `measure`); for a step that checks its measure with an [`anomaly()`](`pointblank.anomaly`),
+      the same object has the normal range's `lower` and `upper` bounds (with its center as the
+      `value`) and the `method` and `k` of the check in place of the `stat`; for other steps it's
+      `null`
+
+    Values that JSON has no type for are written as an object with a `"$type"` field, which names
+    the type of the value. These are kept as data:
+
+    - `{"$type": "col", "name": ...}` for `col()` and `{"$type": "ref", "column": ...}` for `ref()`
+    - `{"$type": "baseline", "stat": ..., "window": ..., "min_runs": ...}` for `baseline()` and
+      `{"$type": "anomaly", "window": ..., "method": ..., "k": ..., "min_runs": ...}` for
+      `anomaly()`
+    - `{"$type": "tuple", "items": [...]}`, `{"$type": "set", "items": [...]}`, and
+      `{"$type": "dict", "items": [[key, value], ...]}` for a dictionary with keys that aren't
+      strings
+    - `{"$type": "datetime", "value": ...}` (and `"date"` and `"time"`) with an ISO 8601 value,
+      `{"$type": "timedelta", "seconds": ...}`, `{"$type": "decimal", "value": ...}`,
+      `{"$type": "path", "value": ...}`, and `{"$type": "float", "value": "nan"}` (or `"inf"` and
+      `"-inf"`)
+    - `{"$type": "thresholds", ...}`, `{"$type": "schema", "columns": [[name, dtype], ...]}`, and
+      `{"$type": "seg_group", "segments": [...]}`
+
+    Values that can't be kept as data are written as a description, with a `text` field (and for
+    some, a `fields` object): `"callable"` for a function (its source code), `"expr"` for an
+    expression (its printed form, and the columns it uses), `"table"` for a table (its type),
+    `"column_selector"`, `"bytes"`, and `"object"` for any other value (its class and printed
+    form). The comparison results of a `tbl_match()` or `tbl_reconcile()` step are written as in
+    `get_json_report()`, without samples of the differing rows.
+
+    Examples
+    --------
+    ```{python}
+    #| echo: false
+    #| output: false
+    import pointblank as pb
+    pb.config(report_incl_footer_timings=False)
+    ```
+
+    Let's interrogate a validation of the `small_table` dataset and write its results to a file,
+    with some metadata about the run:
+
+    ```{python}
+    import pointblank as pb
+    import tempfile
+
+    validation = (
+        pb.Validate(
+            data=pb.load_dataset("small_table"),
+            tbl_name="small_table",
+            label="Nightly check",
+            thresholds=(0.1, 0.25),
+        )
+        .col_vals_gt(columns="d", value=1000)
+        .col_vals_le(columns="c", value=pb.col("d"))
+        .col_vals_not_null(columns="c")
+        .interrogate()
+    )
+
+    results_dir = tempfile.mkdtemp()
+    pb.write_results(validation, "nightly", path=results_dir, metadata={"job": "nightly"})
+    ```
+
+    The file is plain JSON, so it can be read with any JSON reader. Here are a few of the fields of
+    the run:
+
+    ```{python}
+    import json
+    import os
+
+    with open(os.path.join(results_dir, "nightly.json")) as f:
+        record = json.load(f)
+
+    {key: record[key] for key in ("format_version", "tbl_name", "label", "metadata")}
+    ```
+
+    And here are a few of the fields of the second step:
+
+    ```{python}
+    step = record["steps"][1]
+
+    {key: step[key] for key in ("assertion_type", "column", "values", "n_failed", "warning")}
+    ```
+
+    The `value=pb.col("d")` of the step is written as `{"$type": "col", "name": "d"}`, so that it
+    can be read back as a column reference (and not as the string `"d"`). To get a validation with
+    all the reports from the file, use `read_results()`.
+
+    See Also
+    --------
+    read_results : Read a validation's results from a file written with `write_results()`.
+    MultiValidate.from_files : Read several results files into one `MultiValidate` object.
+    write_file : Save a whole validation object to disk, including its table if wanted.
+    """
+    if not isinstance(validation, Validate):
+        raise TypeError(
+            f"`validation=` must be a `Validate` object, not a {type(validation).__name__}."
+        )
+
+    record = _results_record(validation, run_id=run_id, metadata=metadata)
+
+    if not filename.endswith(".json"):
+        filename = f"{filename}.json"
+    file_path = Path(path) / filename if path is not None else Path(filename)
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+
+    # Written with `allow_nan=False`, so that the file is strict JSON (non-finite numbers are
+    # tagged values)
+    text = json.dumps(record, indent=2, ensure_ascii=False, allow_nan=False)
+    file_path.write_text(text + "\n", encoding="utf-8")
+
+
+def read_results(filepath: str | Path) -> Validate:
+    """
+    Read the results of a validation from a file written by `write_results()`.
+
+    This gives a `Validate` object with the results of the run in the file: its steps, their
+    results, and the metadata of the run. All of the reports work on it, as on the original
+    validation: the validation report (with `get_tabular_report()` or by printing the object),
+    `get_json_report()`, `get_dataframe_report()`, the verdict methods (`all_passed()`,
+    `assert_below_threshold()`, ...), the counts and fractions by step (`n_passed()`, ...), and
+    `get_health_score()`. It can also be one of the validations in a `MultiValidate` object.
+
+    A results file holds no table, no data extracts, and no validation plan that could be run, so
+    the methods that need them (`interrogate()`, `get_data_extracts()`, `get_sundered_data()`,
+    `get_row_flags()`, `get_step_report()`, `to_code()`, `to_yaml()`, and `add_steps()`) raise an
+    error. The `pre=` functions, expressions, and other values that a results file keeps only as a
+    description come back as objects that print as that description (e.g., the source code of a
+    function), for the reports.
+
+    Reading a results file runs no code, so it's safe to read one from any source.
+
+    Parameters
+    ----------
+    filepath
+        The path of the results file. The `.json` extension is added if the path has no extension.
+
+    Returns
+    -------
+    Validate
+        A validation with the results of the run in the file.
+
+    Examples
+    --------
+    ```{python}
+    #| echo: false
+    #| output: false
+    import pointblank as pb
+    pb.config(report_incl_footer_timings=False)
+    ```
+
+    Let's write the results of a validation to a file, and read them back:
+
+    ```{python}
+    import pointblank as pb
+    import os
+    import tempfile
+
+    validation = (
+        pb.Validate(
+            data=pb.load_dataset("small_table"),
+            tbl_name="small_table",
+            label="Nightly check",
+            thresholds=(0.1, 0.25),
+        )
+        .col_vals_gt(columns="d", value=1000)
+        .col_vals_le(columns="c", value=pb.col("d"))
+        .col_vals_not_null(columns="c")
+        .interrogate()
+    )
+
+    results_dir = tempfile.mkdtemp()
+    pb.write_results(validation, "nightly", path=results_dir)
+
+    restored = pb.read_results(os.path.join(results_dir, "nightly.json"))
+
+    restored
+    ```
+
+    The report is the same as the report of the original validation, except that there are no data
+    extracts to download (the `EXT` column has a dash for every step). The verdict methods work as
+    on the original, too:
+
+    ```{python}
+    restored.all_passed(), restored.n_failed(i=1, scalar=True)
+    ```
+
+    The first step has 6 failing test units, so not all of the steps passed.
+
+    See Also
+    --------
+    write_results : Write the results of an interrogated validation to a JSON file.
+    MultiValidate.from_files : Read several results files into one `MultiValidate` object.
+    read_file : Load a whole validation object saved with `write_file()`.
+    """
+    file_path = Path(filepath)
+    if not file_path.suffix:
+        file_path = file_path.with_suffix(".json")
+    if not file_path.exists():
+        raise FileNotFoundError(f"Results file not found: {file_path}")
+
+    try:
+        record = json.loads(file_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise ValueError(f"The file {file_path} isn't a JSON file: {e}") from e
+
+    return _validation_from_record(record, source=f"The file {file_path}")
 
 
 def get_data_path(
@@ -1758,6 +2081,7 @@ def _write_dataset_file(dataset: str, file_type: str, path: str) -> None:
     """Write a bundled dataset to `path` as a CSV, Parquet or DuckDB file."""
     if file_type == "csv":
         # Extract the CSV from its zip, since most libraries expect actual file paths
+        # pyrefly: ignore[no-matching-overload]  # importlib.resources' `files()` gives a Traversable (a Path when installed)
         with ZipFile(files("pointblank.data") / f"{dataset}.zip") as zip_file:
             content = zip_file.read(f"{dataset}.csv")
         with open(path, "wb") as out_file:
@@ -1769,17 +2093,20 @@ def _write_dataset_file(dataset: str, file_type: str, path: str) -> None:
         if _is_lib_present(lib_name="polars"):
             import polars as pl
 
+            # pyrefly: ignore[no-matching-overload]  # importlib.resources' `files()` gives a Traversable (a Path when installed)
             with ZipFile(data_path) as zip_file:
                 content = zip_file.read(f"{dataset}.csv")
             pl.read_csv(content, try_parse_dates=True).write_parquet(path)
         else:
             import pandas as pd
 
+            # pyrefly: ignore[no-matching-overload]  # importlib.resources' `files()` gives a Traversable (a Path when installed); pandas' `parse_dates=` is typed narrower
             df = pd.read_csv(data_path, parse_dates=_DATASET_DATE_COLUMNS[dataset])
             df.to_parquet(path, index=False)
 
     else:
         # Extract the DuckDB database file from its zip
+        # pyrefly: ignore[no-matching-overload]  # importlib.resources' `files()` gives a Traversable (a Path when installed)
         with ZipFile(files("pointblank.data") / f"{dataset}-duckdb.zip") as zip_file:
             content = zip_file.read(f"{dataset}.ddb")
         with open(path, "wb") as out_file:
@@ -2513,6 +2840,16 @@ def _generate_display_table(
     if "pyspark" not in tbl_type:
         data = copy.deepcopy(data)
 
+    # Do we have a DataFrame library to work with? We need at least one to display
+    # the table using Great Tables
+    _check_any_df_lib(method_used="preview_tbl")
+
+    # Display a PyArrow table through Polars (or Pandas), but keep its type for the header
+    input_tbl_type = tbl_type
+    if is_pyarrow_table(data):
+        df_lib = _select_df_lib(preference="polars")
+        data = df_lib.from_arrow(data) if df_lib.__name__ == "polars" else data.to_pandas()
+
     # Does the data table already have a leading row number column? (Column names of lazy tables
     # are read from the schema, which avoids resolving the full query)
     data_columns = (
@@ -2529,10 +2866,6 @@ def _generate_display_table(
     # Check that the n_head and n_tail aren't greater than the limit
     if limit is not None and n_head + n_tail > limit:
         raise ValueError(f"The sum of `n_head=` and `n_tail=` cannot exceed the limit ({limit}).")
-
-    # Do we have a DataFrame library to work with? We need at least one to display
-    # the table using Great Tables
-    _check_any_df_lib(method_used="preview_tbl")
 
     # Set flag for whether the full dataset is shown, or just the head and tail; if the table
     # is very small, the value likely will be `True`
@@ -2642,8 +2975,10 @@ def _generate_display_table(
         # Get the Schema of the table
         tbl_schema = Schema(tbl=data)
 
+        # pyrefly: ignore[unbound-name]  # pl is imported only in the df_lib_name_gt branch above; this branch runs only for those tables
         if tbl_type == "polars" and isinstance(data, pl.LazyFrame):
             # For a LazyFrame, count the rows lazily and collect only the rows to display
+            # pyrefly: ignore[unbound-name]  # pl is imported only in the df_lib_name_gt branch above; this branch runs only for those tables
             n_rows = int(data.select(pl.len()).collect().item())
 
             if n_head + n_tail >= n_rows:
@@ -2673,6 +3008,7 @@ def _generate_display_table(
                     row_number_list = list(range(1, n_rows + 1))
 
             else:
+                # pyrefly: ignore[unbound-name]  # pl is imported only in the df_lib_name_gt branch above; this branch runs only for those tables
                 data = pl.concat([data.head(n=n_head), data.tail(n=n_tail)])
 
                 if row_number_list is None:
@@ -2681,6 +3017,8 @@ def _generate_display_table(
                     )
 
         if tbl_type == "pandas":
+            import pandas as pd
+
             # Note: pandas DataFrames have shape, head(), tail() attributes
             n_rows = data.shape[0]
 
@@ -2709,6 +3047,8 @@ def _generate_display_table(
 
                 row_number_list = list(range(1, n_rows + 1))
             else:
+                import pandas as pd
+
                 # Get head and tail samples, then convert to pandas
                 head_data = data.limit(n_head).toPandas()
 
@@ -2720,8 +3060,6 @@ def _generate_display_table(
                     tail_data = tail_df.toPandas()
                 else:
                     # If no tail data, create empty DataFrame with same schema
-                    import pandas as pd
-
                     tail_data = pd.DataFrame(columns=head_data.columns)
 
                 # Suppress the FutureWarning about DataFrame concatenation with empty entries
@@ -2744,6 +3082,7 @@ def _generate_display_table(
             tbl_schema = Schema(tbl=data)
 
     # From the table schema, get a list of tuples containing column names and data types
+    # pyrefly: ignore[unbound-name]  # set only for Ibis and DataFrame tables (other table types aren't supported here)
     col_dtype_list = tbl_schema.columns or []
 
     # Extract the column names from the list of tuples (first element of each tuple)
@@ -2853,7 +3192,7 @@ def _generate_display_table(
     col_width_dict = {k: v for k, v in zip(col_names, col_widths)}
 
     # For each of the values in the dictionary, prepend the column name to the data type
-    col_dtype_labels_dict = {
+    col_dtype_labels_dict: dict[str, Any] = {
         k: html(
             f"<div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; "
             f"padding-bottom: 2px; margin-bottom: 2px;'>{k}</div><div style='white-space: nowrap; "
@@ -2903,9 +3242,16 @@ def _generate_display_table(
         col_dtype_labels_dict = {"_row_num_": ""} | col_dtype_labels_dict
 
     # Create the label, table type, and thresholds HTML fragments
-    table_type_html = _create_table_type_html(tbl_type=tbl_type, tbl_name=None, font_size="10px")
+    table_type_html = _create_table_type_html(
+        tbl_type=input_tbl_type, tbl_name=None, font_size="10px"
+    )
 
-    tbl_dims_html = _create_table_dims_html(columns=n_columns, rows=n_rows, font_size="10px")
+    tbl_dims_html = _create_table_dims_html(
+        columns=n_columns,
+        # pyrefly: ignore[unbound-name]  # set only for Ibis and DataFrame tables (other table types aren't supported here)
+        rows=n_rows,
+        font_size="10px",
+    )
 
     # Compose the subtitle HTML fragment
     combined_subtitle = (
@@ -3048,7 +3394,9 @@ def _build_structured_missing_tbl(
                 _is_in(column, spec.values_for_reason(r), schema[column]).cast(nw.Int32).sum()
             )
         if spec.null_is_missing:
-            select_exprs["__null__"] = nw.col(column).is_null().cast(nw.Int32).sum()
+            # A NaN in a float column is a null too, as in the checks that take a `MissingSpec`
+            null_expr = _safe_is_nan_or_null_expr(data, nw.col(column), column)
+            select_exprs["__null__"] = null_expr.cast(nw.Int32).sum()
 
         out = nw_frame.select(**select_exprs)
         if is_lazy:  # pragma: no cover
@@ -3104,7 +3452,7 @@ def _build_structured_missing_tbl(
     # fixed columns are relabeled. The total row count is already shown in the header, so there's no
     # redundant "Total N" column. Raw nulls appear in a fixed "Null" column (styled like "Complete"),
     # not as a reason.
-    cols_labels = {"columns": "Column", "complete": "Complete"}
+    cols_labels: dict[str, Any] = {"columns": "Column", "complete": "Complete"}
     if has_null_col:
         cols_labels["null"] = "Null"
 
@@ -3204,12 +3552,14 @@ def missing_vals_tbl(
 
     By default, missingness is treated as binary (a value is either Null or it isn't) and the
     function renders a sector-based heatmap of the proportion of Null values across the rows of each
-    column. When a `missing=` mapping of columns to [`MissingSpec`](`pointblank.MissingSpec`) objects
+    column. A `NaN` in a floating-point column counts as Null, as it does in
+    [`col_vals_null()`](`pointblank.Validate.col_vals_null`) and the other checks for missing
+    values. When a `missing=` mapping of columns to [`MissingSpec`](`pointblank.MissingSpec`) objects
     is supplied, the function instead renders a *structured missingness* breakdown: one row per
     column with the count and percentage of complete values and of each missing *reason* (e.g.,
     `refused`, `not_asked`). Declared (coded) reasons are grouped under a "Missing Reasons" spanner
-    and keep their raw input form as labels; actual `Null`/`None`/`NA` values (which are not part of
-    the spec) are tallied in a fixed "Null" column at the far right (styled like "Complete"), so
+    and keep their raw input form as labels; actual `Null`/`None`/`NA`/`NaN` values (which are not
+    part of the spec) are tallied in a fixed "Null" column at the far right (styled like "Complete"), so
     they aren't mistaken for declared reasons.
 
     Note that supplying `missing=` produces a *different report* than the default view: it is a
@@ -3319,6 +3669,16 @@ def missing_vals_tbl(
     if missing is not None:
         return _build_structured_missing_tbl(data=data, missing=missing, as_heatmap=as_heatmap)
 
+    # The sector heatmap slices the table by rows, so a Polars LazyFrame is collected and a
+    # PyArrow table is converted to a Polars (or pandas) DataFrame; the header still shows the
+    # type of the table that was passed in
+    input_tbl_type = tbl_type
+    if is_polars_lazyframe(data):
+        data = data.collect()
+    elif is_pyarrow_table(data):
+        df_lib = _select_df_lib(preference="polars")
+        data = df_lib.from_arrow(data) if df_lib.__name__ == "polars" else data.to_pandas()
+
     # Get the number of rows in the table
     n_rows = get_row_count(data)
 
@@ -3365,6 +3725,19 @@ def missing_vals_tbl(
         # Get the column names from the table
         col_names = list(data.columns)
 
+        # A NaN in a float column counts as missing, as in `col_vals_null()` and the other checks
+        # for missing values (some backends, like SQLite, can't check for NaN)
+        nan_cols = (
+            {col for col, dtype in data.schema().items() if dtype.is_floating()}
+            if _ibis_backend_supports_is_nan(data)
+            else set()
+        )
+
+        def _is_missing_sector(col_data, col: str):
+            if col in nan_cols:
+                return col_data.isnull() | col_data.isnan()
+            return col_data.isnull()
+
         # Use the `row_ranges` list of lists to query, for each column, the proportion of missing
         # values in each 'sector' of the table (a sector is a range of rows)
         def _calculate_missing_proportions(use_polars_conversion: bool = False):
@@ -3388,7 +3761,7 @@ def missing_vals_tbl(
 
                     if sector_size > 0:
                         sector_data = data[start_row:end_row][col]
-                        null_sum = sector_data.isnull().sum()
+                        null_sum = _is_missing_sector(sector_data, col).sum()
 
                         # Apply the appropriate conversion method
                         if use_polars_conversion:
@@ -3407,7 +3780,7 @@ def missing_vals_tbl(
                     sector_size = n_rows - start_row
 
                     sector_data = data[start_row:n_rows][col]
-                    null_sum = sector_data.isnull().sum()
+                    null_sum = _is_missing_sector(sector_data, col).sum()
 
                     # Apply the appropriate conversion method
                     if use_polars_conversion:
@@ -3446,11 +3819,11 @@ def missing_vals_tbl(
         # Get a dictionary of counts of missing values in each column
         if df_lib_name_gt == "polars":
             missing_val_counts = {
-                col: data[col].isnull().sum().to_polars() for col in data.columns
+                col: _is_missing_sector(data[col], col).sum().to_polars() for col in data.columns
             }  # pragma: no cover
         else:
             missing_val_counts = {
-                col: data[col].isnull().sum().to_pandas() for col in data.columns
+                col: _is_missing_sector(data[col], col).sum().to_pandas() for col in data.columns
             }  # pragma: no cover
 
     if pl_pb_tbl:
@@ -3459,15 +3832,22 @@ def missing_vals_tbl(
 
         # Helper function for DataFrame missing value calculation (Polars/Pandas)
         def _calculate_missing_proportions_dataframe(is_polars: bool = False):
-            null_method = "is_null" if is_polars else "isnull"
+            def _is_missing(col_data):
+                if not is_polars:
+                    # Pandas' `isnull()` already counts NaN as missing
+                    return col_data.isnull()
+                # A NaN in a float column counts as missing, as in `col_vals_null()` and the
+                # other checks for missing values
+                if col_data.dtype.is_float():
+                    return col_data.is_null() | col_data.is_nan()
+                return col_data.is_null()
 
             missing_vals = {
                 col: [
                     (
-                        getattr(
-                            data[(cut_points[i - 1] if i > 0 else 0) : cut_points[i]][col],
-                            null_method,
-                        )().sum()
+                        _is_missing(
+                            data[(cut_points[i - 1] if i > 0 else 0) : cut_points[i]][col]
+                        ).sum()
                         / (cut_points[i] - (cut_points[i - 1] if i > 0 else 0))
                         * 100
                         if cut_points[i] > (cut_points[i - 1] if i > 0 else 0)
@@ -3477,7 +3857,7 @@ def missing_vals_tbl(
                 ]
                 + [
                     (
-                        getattr(data[cut_points[-1] : n_rows][col], null_method)().sum()
+                        _is_missing(data[cut_points[-1] : n_rows][col]).sum()
                         / (n_rows - cut_points[-1])
                         * 100
                         if n_rows > cut_points[-1]
@@ -3497,9 +3877,7 @@ def missing_vals_tbl(
             }
 
             # Get a dictionary of counts of missing values in each column
-            missing_val_counts = {
-                col: getattr(data[col], null_method)().sum() for col in data.columns
-            }
+            missing_val_counts = {col: _is_missing(data[col]).sum() for col in data.columns}
 
             return formatted_missing_vals, missing_val_counts
 
@@ -3517,6 +3895,21 @@ def missing_vals_tbl(
 
         elif "pyspark" in tbl_type:
             from pyspark.sql.functions import col as pyspark_col
+            from pyspark.sql.functions import isnan
+            from pyspark.sql.types import DoubleType, FloatType
+
+            # A NaN in a float column counts as missing, as in `col_vals_null()` and the other
+            # checks for missing values
+            nan_cols = {
+                field.name
+                for field in data.schema.fields
+                if isinstance(field.dataType, (DoubleType, FloatType))
+            }
+
+            def _is_missing(col_name: str):
+                if col_name in nan_cols:
+                    return pyspark_col(col_name).isNull() | isnan(pyspark_col(col_name))
+                return pyspark_col(col_name).isNull()
 
             # PySpark implementation for missing values calculation
             missing_vals = {}
@@ -3543,7 +3936,7 @@ def missing_vals_tbl(
                         )
 
                         # Count nulls in this sector
-                        null_count = sector_data.filter(pyspark_col(col_name).isNull()).count()  # type: ignore[call-arg]
+                        null_count = sector_data.filter(_is_missing(col_name)).count()  # type: ignore[call-arg]
                         missing_prop = (null_count / sector_size) * 100
                         col_missing_props.append(missing_prop)
                     else:
@@ -3563,7 +3956,7 @@ def missing_vals_tbl(
                         pyspark_col("row_num") > start_row
                     )
 
-                    null_count = sector_data.filter(pyspark_col(col_name).isNull()).count()  # type: ignore[call-arg]
+                    null_count = sector_data.filter(_is_missing(col_name)).count()  # type: ignore[call-arg]
                     missing_prop = (null_count / sector_size) * 100
                     col_missing_props.append(missing_prop)
                 else:
@@ -3583,7 +3976,7 @@ def missing_vals_tbl(
             # Get a dictionary of counts of missing values in each column
             missing_val_counts = {}
             for col_name in data.columns:
-                null_count = data.filter(pyspark_col(col_name).isNull()).count()  # type: ignore[call-arg]
+                null_count = data.filter(_is_missing(col_name)).count()  # type: ignore[call-arg]
                 missing_val_counts[col_name] = null_count
 
     # From `missing_vals`, create the DataFrame with the missing value proportions
@@ -3591,24 +3984,34 @@ def missing_vals_tbl(
         import polars as pl
 
         # Create a Polars DataFrame from the `missing_vals` dictionary
+        # pyrefly: ignore[unbound-name]  # set only for Ibis and DataFrame tables (other table types aren't supported here)
         missing_vals_df = pl.DataFrame(missing_vals)
 
     else:
         import pandas as pd
 
         # Create a Pandas DataFrame from the `missing_vals` dictionary
+        # pyrefly: ignore[unbound-name]  # set only for Ibis and DataFrame tables (other table types aren't supported here)
         missing_vals_df = pd.DataFrame(missing_vals)
 
     # Get a count of total missing values
+    # pyrefly: ignore[unbound-name]  # set only for Ibis and DataFrame tables (other table types aren't supported here)
     n_missing_total = int(sum(missing_val_counts.values()))
 
     # Format `n_missing_total` for HTML display
     n_missing_total_fmt = _format_to_integer_value(n_missing_total)
 
     # Create the label, table type, and thresholds HTML fragments
-    table_type_html = _create_table_type_html(tbl_type=tbl_type, tbl_name=None, font_size="10px")
+    table_type_html = _create_table_type_html(
+        tbl_type=input_tbl_type, tbl_name=None, font_size="10px"
+    )
 
-    tbl_dims_html = _create_table_dims_html(columns=len(col_names), rows=n_rows, font_size="10px")
+    tbl_dims_html = _create_table_dims_html(
+        # pyrefly: ignore[unbound-name]  # set only for Ibis and DataFrame tables (other table types aren't supported here)
+        columns=len(col_names),
+        rows=n_rows,
+        font_size="10px",
+    )
 
     check_mark = '<span style="color:#4CA64C;">&check;</span>'
 
@@ -3731,6 +4134,7 @@ def missing_vals_tbl(
         # For every column in the DataFrame, determine the indices of the rows where the value is 0
         # and use tab_style to fill the cell with a light blue color
         for col in missing_vals_df.columns:
+            # pyrefly: ignore[bad-index]  # this branch is pandas, so `missing_vals_df` is a pandas DataFrame
             row_indices = list(missing_vals_df[missing_vals_df[col] == 0].index)
 
             missing_vals_tbl = missing_vals_tbl.tab_style(
@@ -4270,7 +4674,9 @@ class _ValidationInfo:
     step_id
         The ID of the step (if a step creates multiple steps). Unused.
     sha1
-        The SHA-1 hash of the step. Unused.
+        The key of the step, which identifies it across runs (a SHA-1 hash of what the step checks
+        and the version of the key computation, as `"<sha1>-<version>"`). It's set when the step
+        is interrogated (see `_step_key()`).
     assertion_type
         The type of assertion. This is the method name of the validation (e.g., `"col_vals_gt"`).
     column
@@ -4355,6 +4761,28 @@ class _ValidationInfo:
         An ordered dictionary of notes/footnotes associated with the validation step. Each entry
         contains both 'markdown' and 'text' versions of the note content. The dictionary preserves
         insertion order, ensuring notes appear in a consistent sequence in reports and logs.
+    measure
+        The value the step measured in the table, for a step that measures one (e.g., the row
+        count for `row_count_match()`, or the sum of the column for `col_sum_gt()`; see
+        `_step_measure()`). It's set when the step is interrogated.
+    measure_key
+        The key of what the step measures, which identifies the measure across runs (as the step
+        key identifies the step; see `_measure_key()`). It's set when the step is interrogated.
+    baseline
+        For a step whose expected value is a [`baseline()`](`pointblank.baseline`), the baseline
+        found in the history of the validation at interrogation: the value (`None` if there were
+        too few earlier runs), the `stat`, `window`, and `min_runs` of the baseline, and the runs
+        used (their `run_id`, `time_end`, and `measure`, oldest first). For an
+        [`anomaly()`](`pointblank.anomaly`), the normal range found instead: its `lower` and
+        `upper` bounds and its center as the `value` (all `None` if there were too few earlier
+        runs), the `method`, `k`, `window`, and `min_runs` of the check, and the runs used.
+    trend
+        For a step whose thresholds have a [`trend()`](`pointblank.trend`), the usual failing
+        fraction found in the history of the validation at interrogation: the `value` (`None` if
+        there were too few earlier runs), the `stat`, `window`, and `min_runs` of the trend, the
+        number of earlier runs found (`n_found`), the runs used (their `run_id`, `time_end`, and
+        `f_failed`, oldest first), and the levels that the rise in the failing fraction reached
+        (`reached`).
     """
 
     @classmethod
@@ -4362,10 +4790,10 @@ class _ValidationInfo:
         cls,
         assertion_type: str,
         columns: _PBUnresolvedColumn,
-        value: float | Column | ReferenceColumn,
+        value: float | Column | ReferenceColumn | Baseline | Anomaly,
         tol: Tolerance = 0,
         thresholds: float | bool | tuple | dict | Thresholds | None = None,
-        brief: str | bool = False,
+        brief: str | bool | None = False,
         actions: Actions | None = None,
         active: bool | Callable = True,
         dimension: str | None = None,
@@ -4378,7 +4806,9 @@ class _ValidationInfo:
 
         return cls(
             assertion_type=assertion_type,
-            column=_resolve_columns(columns),
+            # A `col()` or selector is kept as is, to be expanded into a step per column at
+            # interrogation
+            column=columns if isinstance(columns, Column) else _resolve_columns(columns),
             values={"value": value, "tol": tol},
             thresholds=_normalize_thresholds_creation(thresholds),
             brief=_transform_auto_brief(brief=brief),
@@ -4419,7 +4849,7 @@ class _ValidationInfo:
     n_passed: int | None = None
     n_failed: int | None = None
     f_passed: int | None = None
-    f_failed: int | None = None
+    f_failed: float | None = None
     warning: bool | None = None
     error: bool | None = None
     critical: bool | None = None
@@ -4431,6 +4861,10 @@ class _ValidationInfo:
     time_processed: str | None = None
     proc_duration_s: float | None = None
     notes: dict[str, dict[str, str]] | None = None
+    measure: int | float | None = None
+    measure_key: str | None = None
+    baseline: dict[str, Any] | None = None
+    trend: dict[str, Any] | None = None
 
     def get_val_info(self) -> dict[str, Any] | None:
         return self.val_info
@@ -4469,6 +4903,10 @@ class _ValidationInfo:
             "time_processed",
             "proc_duration_s",
             "notes",
+            "measure",
+            "measure_key",
+            "baseline",
+            "trend",
         ):
             setattr(self, name, None)
         # The settings of `col_vals_increasing()` and `col_vals_decreasing()` are held in
@@ -4710,6 +5148,10 @@ def _thresholds_as_dict(thresholds: Thresholds | None) -> dict[str, Any]:
         value = getattr(thresholds, level, None)
         if value is not None:
             result[level] = value
+    # A `trend()` is kept as the arguments that differ from its defaults (as in YAML)
+    trend = thresholds._trend()
+    if trend is not None:
+        result["trend"] = trend._as_dict()
     return result
 
 
@@ -4756,6 +5198,7 @@ def _validation_info_to_step(
     global_actions: Actions | None,
     warnings_out: list[str],
     keep_objects: bool = False,
+    as_interrogated: bool = False,
 ) -> tuple[str, dict[str, Any]] | None:
     """Map a `_ValidationInfo` to its `(method_name, kwargs)` pair.
 
@@ -4763,11 +5206,16 @@ def _validation_info_to_step(
     corresponding public validation method. Non-serializable content (callables,
     expressions) is replaced with an `_UnserializablePlaceholder` and a message is
     appended to `warnings_out`. With `keep_objects=True` (used by `add_steps()`), such content is
-    kept as the original object instead, so the kwargs can be passed back to the method.
+    kept as the original object instead, so the kwargs can be passed back to the method. With
+    `as_interrogated=True` (used for step keys), the objects are kept too, but an interrogated
+    step is described as it was checked: with the column and the segment that it has after a
+    column selector or `segments=` was expanded, rather than the selector or `segments=` value.
     """
     at = vi.assertion_type
     if at is None:  # pragma: no cover
         return None
+
+    keep_objects = keep_objects or as_interrogated
 
     params: dict[str, Any] = {}
 
@@ -4786,7 +5234,7 @@ def _validation_info_to_step(
         # `columns_subset=`, by the list of them), so the original selector is used when the
         # step's objects are kept.
         column = vi.column
-        if keep_objects and vi.column_spec is not None:
+        if keep_objects and not as_interrogated and vi.column_spec is not None:
             column = vi.column_spec
         if isinstance(column, (list, tuple)):
             names = [_column_to_name(c) for c in column]
@@ -4812,7 +5260,7 @@ def _validation_info_to_step(
         params["value"] = vi.values
     elif at in _SERIALIZE_RANGE_METHODS:
         _columns_param()
-        left, right = vi.values
+        left, right = cast(tuple[Any, Any], vi.values)
         params["left"] = left
         params["right"] = right
         if vi.inclusive is not None and tuple(vi.inclusive) != (True, True):
@@ -4822,17 +5270,17 @@ def _validation_info_to_step(
         params["set"] = list(vi.values) if vi.values is not None else []
     elif at == "col_vals_regex":
         _columns_param()
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         params["pattern"] = values.get("pattern", "")
         if values.get("inverse"):
             params["inverse"] = True
     elif at == "col_vals_within_spec":
         _columns_param()
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         params["spec"] = values.get("spec", "")
     elif at == "col_vals_str_len":
         _columns_param()
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         if values.get("min_val") is not None:
             params["min_val"] = values["min_val"]
         if values.get("max_val") is not None:
@@ -4841,7 +5289,7 @@ def _validation_info_to_step(
         _columns_param()
     elif at == "col_pct_null":
         _columns_param()
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         params["p"] = values.get("p")
         # The tolerance is only held by the bound-finding partial
         tol = getattr(values.get("bound_finder"), "keywords", {}).get("tol", 0)
@@ -4849,7 +5297,7 @@ def _validation_info_to_step(
             params["tol"] = tol
     elif at == "col_pct_missing":
         _columns_param()
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         params["missing"] = values.get("spec")
         params["max_pct"] = values.get("max_pct")
         for key in ("reason", "category"):
@@ -4861,14 +5309,14 @@ def _validation_info_to_step(
         params["missing"] = vi.values
     elif at == "col_missing_only_coded":
         _columns_param()
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         params["missing"] = values.get("spec")
         for key in ("allowed", "min_val", "max_val"):
             if values.get(key) is not None:
                 params[key] = values[key]
     elif at == "col_missing_consistent":
-        values = vi.values or {}
-        params["columns"] = [_column_to_name(c) or c for c in vi.column]
+        values = cast(dict[str, Any], vi.values or {})
+        params["columns"] = [_column_to_name(c) or c for c in cast(list[Any], vi.column)]
         params["missing"] = values.get("spec")
         params["when_reason"] = values.get("when_reason")
     elif at in _SERIALIZE_SEQUENCE_METHODS:
@@ -4892,7 +5340,7 @@ def _validation_info_to_step(
             ),
         )
     elif at == "data_freshness":
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         params["column"] = _column_to_name(vi.column) or vi.column
         max_age = values.get("max_age_str")
         if max_age is None and values.get("max_age") is not None:  # pragma: no cover
@@ -4911,7 +5359,7 @@ def _validation_info_to_step(
             allow_future_str = values.get("allow_future_str")
             params["allow_future"] = allow_future_str or _timedelta_to_duration_str(allow_future)
     elif at == "col_schema_match":
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         params["schema"] = values.get("schema")
         for key in (
             "complete",
@@ -4923,17 +5371,22 @@ def _validation_info_to_step(
             if values.get(key, True) is not True:
                 params[key] = values[key]
     elif at == "row_count_match":
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         params["count"] = values.get("count")
-        # The tolerance is held as absolute bounds (integers), which `tol=` reads as absolute row
-        # counts, so they reproduce the same check
-        lower, upper = values.get("abs_tol_bounds") or (0, 0)
-        if lower or upper:
-            params["tol"] = lower if lower == upper else (lower, upper)
+        if isinstance(values.get("count"), _HistoryMarker):
+            # The tolerance of a baseline count is kept as given (it can be relative to the count)
+            if values.get("tol"):
+                params["tol"] = values["tol"]
+        else:
+            # The tolerance is held as absolute bounds (integers), which `tol=` reads as absolute
+            # row counts, so they reproduce the same check
+            lower, upper = values.get("abs_tol_bounds") or (0, 0)
+            if lower or upper:
+                params["tol"] = lower if lower == upper else (lower, upper)
         if values.get("inverse"):
             params["inverse"] = True
     elif at == "col_count_match":
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         params["count"] = values.get("count")
         if values.get("inverse"):
             params["inverse"] = True
@@ -4941,7 +5394,7 @@ def _validation_info_to_step(
         if vi.column is not None:
             _columns_param(key="columns_subset")
     elif at in ("tbl_match", "tbl_reconcile"):
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         tbl_compare = values.get("tbl_compare")
         if isinstance(tbl_compare, str):
             # A file path or connection string round-trips as-is
@@ -4972,7 +5425,7 @@ def _validation_info_to_step(
             if name in values:
                 params[name] = values[name]
     elif at == "col_vals_in_table":
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         params["columns"] = values.get("columns", vi.column)
         ref_table = values.get("ref_table")
         if isinstance(ref_table, (str, Path)):
@@ -4990,7 +5443,7 @@ def _validation_info_to_step(
         params["ref_column"] = values.get("ref_column")
     elif at == "conjointly":
         params["expressions"] = _placeholder(
-            (vi.values or {}).get("expressions"),
+            cast(dict[str, Any], vi.values or {}).get("expressions"),
             code="lambda df: df",
             note=(
                 "Step 'conjointly' uses callable expressions that cannot be serialized to "
@@ -4999,7 +5452,7 @@ def _validation_info_to_step(
             yaml_value=["lambda df: df"],
         )
     elif at == "prompt":
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         params["prompt"] = values.get("prompt")
         if values.get("judges"):
             params["model"] = list(values["judges"])
@@ -5028,7 +5481,7 @@ def _validation_info_to_step(
     elif at == "col_vals_scored":
         from pointblank.scorers import _Adapter
 
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         columns = vi.column if isinstance(vi.column, (list, tuple)) else [vi.column]
         params["columns"] = columns[0] if len(columns) == 1 else list(columns)
         scorer = values.get("scorer")
@@ -5055,14 +5508,14 @@ def _validation_info_to_step(
         if not values.get("keep_scores", True):
             params["keep_scores"] = False
     elif at == "rows_near_distinct":
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         params["columns"] = _columns_literal(vi.column)
         defaults = {"method": "minhash", "threshold": 0.85, "ngram": 5, "num_perm": 128}
         for key, default in defaults.items():
             if values.get(key, default) != default:
                 params[key] = values[key]
     elif at == "rows_not_contaminated":
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         params["columns"] = _columns_literal(vi.column)
         reference = _literal_reference(values.get("reference"))
         if reference is not None:
@@ -5085,7 +5538,7 @@ def _validation_info_to_step(
                 params[key] = values[key]
     elif at == "col_vals_chat_format":
         _columns_param()
-        values = vi.values or {}
+        values = cast(dict[str, Any], vi.values or {})
         defaults = {
             "roles": ["system", "user", "assistant"],
             "alternate": True,
@@ -5113,7 +5566,9 @@ def _validation_info_to_step(
     elif isinstance(vi.values, dict) and "value" in vi.values:
         # Aggregate methods (col_sum_eq, col_avg_gt, ...) share a {"value", "tol"} shape.
         _columns_param()
-        params["value"] = vi.values["value"]
+        # (no `value=` means the same column in the reference data)
+        if vi.values["value"] is not None:
+            params["value"] = vi.values["value"]
         if vi.values.get("tol"):
             params["tol"] = vi.values["tol"]
     else:
@@ -5143,6 +5598,8 @@ def _validation_info_to_step(
     # After interrogation, a segmented step has been expanded into one step per segment; the
     # original `segments=` value is what reproduces the plan
     segments = vi.segments_spec if vi.segments_spec is not None else vi.segments
+    if as_interrogated:
+        segments = vi.segments
     if segments is not None:
         params["segments"] = segments
 
@@ -5261,6 +5718,8 @@ def _render_code_value(value: Any) -> str:
         return repr(value)
     if isinstance(value, ReferenceColumn):
         return f"pb.ref({json.dumps(value.column_name)})"
+    if isinstance(value, _HistoryMarker):
+        return value._to_code()
     if isinstance(value, Column):
         name = _column_to_name(value)
         return f"pb.col({json.dumps(name)})" if name is not None else json.dumps(str(value))
@@ -5317,7 +5776,7 @@ def _render_zoned_datetime_code(value: datetime.datetime) -> str:
     args = [str(part) for part in parts]
     if value.fold:
         args.append("fold=1")
-    args.append(f"tzinfo=ZoneInfo({json.dumps(value.tzinfo.key)})")
+    args.append(f"tzinfo=ZoneInfo({json.dumps(cast(Any, value.tzinfo).key)})")
     return f"datetime.datetime({', '.join(args)})"
 
 
@@ -5343,7 +5802,11 @@ def _render_thresholds_code(thresholds: Thresholds) -> str:
     parts = [
         f"{level}={_render_code_value(value)}"
         for level, value in _thresholds_as_dict(thresholds).items()
+        if level != "trend"
     ]
+    trend = thresholds._trend()
+    if trend is not None:
+        parts.append(f"trend={trend._to_code()}")
     return "pb.Thresholds(" + ", ".join(parts) + ")"
 
 
@@ -5391,6 +5854,24 @@ _REFERENCE_PLACEHOLDER_NOTE = (
     "`your_reference_data` was emitted and must be replaced with the reference data."
 )
 
+_HISTORY_PLACEHOLDER_NOTE = (
+    "The `history=` value is a `MultiValidate` object that cannot be serialized; the placeholder "
+    "`your_history` was emitted and must be replaced with the earlier runs."
+)
+
+
+def _history_source(history: Any) -> str | list[str] | None:
+    """
+    Get the `history=` value of a validation as it's written by `to_code()` and `to_yaml()`: a
+    path or glob pattern as a string, or a list of them (`None` for a `MultiValidate` object, or
+    no history).
+    """
+    if isinstance(history, (str, Path)):
+        return str(history)
+    if isinstance(history, (list, tuple)):
+        return [str(item) for item in history]
+    return None
+
 
 def _value_to_yaml(value: Any, warnings_out: list[str]) -> Any:
     """Convert a Python value into a YAML-safe structure for `to_yaml()`."""
@@ -5413,6 +5894,10 @@ def _value_to_yaml(value: Any, warnings_out: list[str]) -> Any:
         # A column reference used as a comparison value must round-trip as a Python expression,
         # not a bare string (which YAML would treat as a literal).
         return {"python": f"pb.ref({value.column_name!r})"}
+    if isinstance(value, _HistoryMarker):
+        # Written directly (e.g., `count: pb.baseline()`), which `yaml_interrogate()` reads as a
+        # baseline without needing `allow_python=True`
+        return value._to_code()
     if isinstance(value, Column):
         name = _column_to_name(value)
         return {"python": f"pb.col({name!r})"} if name is not None else str(value)
@@ -5680,6 +6165,7 @@ def connect_to_table(connection_string: str) -> Any:
         ):
             # Try to get available tables for a helpful error message
             try:  # pragma: no cover
+                # pyrefly: ignore[unbound-name]  # unset if connecting failed; the `except` below handles it
                 available_tables = conn.list_tables()
                 if available_tables:
                     table_list = "\n".join(f"  - {table}" for table in available_tables)
@@ -5790,7 +6276,7 @@ def _extract_steps_from_validate(validation: Validate) -> list:
 
         step = _validation_info_to_step(
             vi,
-            global_thresholds=validation.thresholds,
+            global_thresholds=validation._normalized_thresholds(),
             global_actions=validation.actions,
             warnings_out=[],
             keep_objects=True,
@@ -5899,7 +6385,7 @@ class Validate:
         `None` (the default) then briefs aren't globally set.
     lang
         The language to use for various reporting elements. By default, `None` will select English
-        (`"en"`) as the but other options include French (`"fr"`), German (`"de"`), Italian
+        (`"en"`), but other options include French (`"fr"`), German (`"de"`), Italian
         (`"it"`), Spanish (`"es"`), and several more. Have a look at the *Reporting Languages*
         section for the full list of supported languages and information on how the language setting
         is utilized.
@@ -5920,6 +6406,23 @@ class Validate:
         An optional string representing the version of the validation plan or data contract. This
         supports semantic versioning (e.g., `"1.0.0"`, `"2.1.0"`) and is useful for tracking changes
         to validation rules over time and for organizational governance.
+    history
+        The earlier runs of the validation, for the steps that compare what they measure with a
+        [`baseline()`](`pointblank.baseline`) (e.g., `row_count_match(count=pb.baseline(),
+        tol=0.1)`) or check it with an [`anomaly()`](`pointblank.anomaly`). This can be a
+        directory of results files written by [`write_results()`](`pointblank.write_results`) (all
+        of its `.json` files are read), a glob pattern (e.g., `"results/*_orders.json"`), a list of
+        paths to results files, or a [`MultiValidate`](`pointblank.MultiValidate`) object. A
+        directory that doesn't exist yet (or a pattern that matches no files) is an empty history,
+        so the first run of a validation can write its results to the directory its history is
+        read from. The history is read at the start of
+        [`interrogate()`](`pointblank.Validate.interrogate`), and only if a step uses a baseline
+        or an anomaly check. The runs used are those with the same `tbl_name=` that ended
+        before the interrogation started. The history is only read, never written to; keep the
+        results of each run with `write_results()`. Only results files are read (never the
+        pickles of `write_file()`, since reading a pickle can run code); for pickles you trust,
+        give a `MultiValidate` object made with
+        [`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`).
 
     Returns
     -------
@@ -6125,8 +6628,8 @@ class Validate:
     - Persian (`"fa"`)
 
     Automatically generated briefs (produced by using `brief=True` or `brief="...{auto}..."`) will
-    be written in the selected language. The language setting will also used when generating the
-    validation report table through
+    be written in the selected language. The language setting will also be used when generating
+    the validation report table through
     [`get_tabular_report()`](`pointblank.Validate.get_tabular_report`) (or printing the `Validate`
     object in a notebook environment).
 
@@ -6409,6 +6912,58 @@ class Validate:
     owner: str | None = None
     consumers: str | list[str] | None = None
     version: str | None = None
+    history: str | Path | list[str | Path] | tuple[str | Path, ...] | MultiValidate | None = None
+
+    def _normalized_thresholds(self) -> Thresholds:
+        # `__post_init__()` normalizes the `thresholds=` value to a `Thresholds` object
+        return cast(Thresholds, self.thresholds)
+
+    def _normalized_brief(self) -> str | None:
+        # `__post_init__()` transforms any `brief=` shorthand, leaving a string or None
+        return cast("str | None", self.brief)
+
+    def _normalized_lang(self) -> str:
+        # `__post_init__()` normalizes the `lang=` value to a reporting language code
+        return cast(str, self.lang)
+
+    def _normalized_locale(self) -> str:
+        # `__post_init__()` sets `locale=` to a string (defaulting to `lang=`)
+        return cast(str, self.locale)
+
+    def _check_not_results_only(self, method: str) -> None:
+        # A validation read from a results file has the results of its steps only (older saved
+        # validations don't have the attribute)
+        if getattr(self, "_results_only", False):
+            raise RuntimeError(
+                f"`{method}()` can't be used on this validation, which was read from a results "
+                "file: a results file has the results of the steps, but not the table, the data "
+                "extracts, or a plan that can be run. Use the reports (e.g., "
+                "`get_tabular_report()` or `get_json_report()`) and the verdict methods (e.g., "
+                "`all_passed()`) instead, or save a whole validation with `write_file()`."
+            )
+
+    def _report_tbl_type(self) -> str | None:
+        # A validation saved by `write_file()` without its table keeps only the table type (older
+        # saved files don't have it, so the report then shows no table type badge)
+        if self.data is None:
+            return getattr(self, "_saved_tbl_type", None)
+
+        tbl_info = _get_tbl_type(data=self.data)
+
+        # If the table is a Polars one, determine if it's a LazyFrame
+        if tbl_info == "polars":
+            if _is_lazy_frame(self.data):
+                tbl_info = "polars-lazy"  # pragma: no cover
+
+        # Determine if the input table is a Narwhals DF
+        if _is_narwhals_table(self.data):
+            # Determine if the Narwhals table is a LazyFrame
+            if _is_lazy_frame(self.data):  # pragma: no cover
+                tbl_info = "narwhals-lazy"  # pragma: no cover
+            else:
+                tbl_info = "narwhals"  # pragma: no cover
+
+        return tbl_info
 
     def __post_init__(self) -> None:
         # Process data through the centralized data processing pipeline
@@ -6421,6 +6976,19 @@ class Validate:
         )
         if self.reference is not None:
             self.reference = _process_data(self.reference)
+
+        # The table type of a validation saved by `write_file()` without its table
+        self._saved_tbl_type: str | None = None
+
+        # Whether the validation was read from a results file (see `read_results()`), which has
+        # the results of the steps only, and the run ID and metadata of that file
+        self._results_only: bool = False
+        self._results_file: dict[str, Any] | None = None
+
+        # Whether a step whose column selector matches no columns is not applicable (an inactive
+        # step) rather than a step that couldn't be evaluated; set for the validations of a
+        # `Standard`, which are compiled for tables with different columns
+        self._unmatched_not_applicable: bool = False
 
         # Check input of the `thresholds=` argument
         _check_thresholds(thresholds=self.thresholds)
@@ -6487,20 +7055,24 @@ class Validate:
                 f"Received type: {type(self.version).__name__}"
             )
 
+        # Check the `history` parameter (it's read at interrogation, and only if a step uses a
+        # baseline)
+        _check_history(self.history)
+
         # TODO: Add functionality to obtain the column names and types from the table
-        self.col_names = None
-        self.col_types = None
+        self.col_names: list[str] | None = None
+        self.col_types: list[str] | None = None
 
-        self.time_start = None
-        self.time_end = None
+        self.time_start: datetime.datetime | None = None
+        self.time_end: datetime.datetime | None = None
 
-        self.validation_info = []
+        self.validation_info: list[_ValidationInfo] = []
 
     def _add_agg_validation(
         self,
         *,
         assertion_type: str,
-        columns: str | Collection[str],
+        columns: str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
         value,
         tol=0,
         thresholds=None,
@@ -6538,12 +7110,16 @@ class Validate:
         assertion_type
             The type of assertion (e.g., "col_sum_eq", "col_avg_gt").
         columns
-            Column name or collection of column names to validate.
+            Column name or collection of column names to validate, or a `col()` or column selector
+            (resolved at interrogation into a step per column).
         value
             The target value to compare against. Can be:
             - A numeric literal (int or float)
             - A `Column` object for cross-column comparison
             - A `ReferenceColumn` object for reference data comparison
+            - A `Baseline` object for comparison with earlier runs (given with `history=`)
+            - An `Anomaly` object for a check against the normal range in earlier runs (`_eq`
+              methods only)
             - None to automatically use `ref(column)` when reference data is set
         tol
             Tolerance for the comparison. Defaults to 0.
@@ -6572,14 +7148,22 @@ class Validate:
         ValueError
             If `value` is None and no reference data is set on the Validate object.
         """
-        if isinstance(value, Column) and not isinstance(value, ColumnLiteral):
+        if isinstance(value, (ColumnSelector, nw.selectors.Selector)) or (
+            isinstance(value, Column) and not isinstance(value, ColumnLiteral)
+        ):
             raise ValueError(
                 f"`value=` in {assertion_type}() accepts `col()` with a single column name only "
                 "(e.g., `col('b')`), not a column selector."
             )
-        if isinstance(columns, str):
-            columns = [columns]
-        for column in columns:
+        # A collection of names (e.g., a tuple) is checked as a list, so that a `col()` or selector
+        # inside it gets the same clear error as in other methods
+        if not isinstance(columns, (str, Column, ColumnSelector, nw.selectors.Selector)):
+            columns = list(columns)
+        _check_column(column=columns)
+        if isinstance(value, Anomaly):
+            _check_anomaly_step(assertion_type, tol=tol)
+
+        for column in cast("Collection[Column] | Collection[str]", _resolve_columns(columns)):
             # If value is None, default to referencing the same column from reference data
             resolved_value = value
             if value is None:
@@ -6590,16 +7174,18 @@ class Validate:
                         "set reference data on the Validate object using "
                         "Validate(data=..., reference=...)."
                     )
-                resolved_value = ReferenceColumn(column_name=column)
+                # (for a `col()` or selector, this is done for each column at interrogation)
+                if isinstance(column, str):
+                    resolved_value = ReferenceColumn(column_name=column)
 
             val_info = _ValidationInfo.from_agg_validator(
                 assertion_type=assertion_type,
                 columns=column,
                 value=resolved_value,
                 tol=tol,
-                thresholds=self.thresholds if thresholds is None else thresholds,
+                thresholds=self._normalized_thresholds() if thresholds is None else thresholds,
                 actions=self.actions if actions is None else actions,
-                brief=self.brief if brief is None else brief,
+                brief=self._normalized_brief() if brief is None else brief,
                 active=active,
                 dimension=dimension,
             )
@@ -6905,6 +7491,8 @@ class Validate:
         of `valid_amounts` (the upper limit on the amount). The negative refund fails the
         remaining amount check and reaches the error threshold.
         """
+        self._check_not_results_only("add_steps")
+
         from pointblank.steps import Steps
 
         if not steps:
@@ -7257,16 +7845,18 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
-        columns = _resolve_columns(columns)
+        resolved_columns = _resolve_columns(columns)
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -7571,7 +8161,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -7580,14 +8172,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -7892,7 +8483,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -7901,14 +8494,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -8211,7 +8803,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -8220,14 +8814,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -8533,7 +9126,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -8542,14 +9137,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -8855,7 +9449,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -8864,14 +9460,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -9205,7 +9800,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -9214,14 +9811,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -9556,7 +10152,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -9565,14 +10163,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -9920,7 +10517,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -9929,14 +10528,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -10252,7 +10850,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -10261,14 +10861,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -10497,7 +11096,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -10506,14 +11107,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -10747,7 +11347,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -10756,14 +11358,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -11024,7 +11625,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -11033,14 +11636,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -11296,7 +11898,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -11305,14 +11909,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -11589,7 +12192,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -11598,17 +12203,16 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Package up the `pattern=` and boolean params into a dictionary for later interrogation
         values = {"pattern": pattern, "inverse": inverse}
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -11899,7 +12503,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -11908,17 +12514,16 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Package up the `spec=` param into a dictionary for later interrogation
         values = {"spec": spec}
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -12109,7 +12714,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -12118,17 +12725,16 @@ class Validate:
             columns = col(columns)  # pragma: no cover
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Package up `min_val=` and `max_val=` into a dictionary for later interrogation
         values = {"min_val": min_val, "max_val": max_val}
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -12388,11 +12994,13 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         val_info = _ValidationInfo(
             assertion_type=assertion_type,
@@ -12578,7 +13186,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -12587,14 +13197,13 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -12613,7 +13222,7 @@ class Validate:
     def col_pct_null(
         self,
         columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
-        p: float,
+        p: float | Baseline | Anomaly,
         tol: Tolerance = 0,
         thresholds: int | float | None | bool | tuple | dict | Thresholds = None,
         actions: Actions | None = None,
@@ -12640,7 +13249,11 @@ class Validate:
             generated for each column.
         p
             The expected percentage of Null values in the column, expressed as a decimal between
-            `0.0` and `1.0`. For example, `p=0.5` means 50% of values should be Null.
+            `0.0` and `1.0`. For example, `p=0.5` means 50% of values should be Null. It can also
+            be a [`baseline()`](`pointblank.baseline`), which takes the percentage of Null values
+            in earlier runs of the validation (given with `Validate(history=)`), or an
+            [`anomaly()`](`pointblank.anomaly`), which checks that the percentage is in the normal
+            range of those runs (with no `tol=`).
         tol
             The tolerance allowed when comparing the actual percentage of Null values to the
             expected percentage `p=`. The validation passes if the actual percentage falls within
@@ -12886,7 +13499,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -12895,16 +13510,17 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
+        if isinstance(p, Anomaly):
+            _check_anomaly_step("col_pct_null", tol=tol)
         bound_finder: Callable[[int], AbsoluteBounds] = partial(_derive_bounds, tol=tol)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -13093,7 +13709,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
@@ -13102,14 +13720,13 @@ class Validate:
             columns = col(columns)  # pragma: no cover
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -13293,16 +13910,18 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
-        columns = _resolve_columns(columns)
+        resolved_columns = _resolve_columns(columns)
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -13498,16 +14117,18 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
-        columns = _resolve_columns(columns)
+        resolved_columns = _resolve_columns(columns)
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Iterate over the columns and create a validation step for each
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -13775,13 +14396,15 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         columns_subset = _resolve_columns_subset(columns_subset)
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         val_info = _ValidationInfo(
             assertion_type=assertion_type,
@@ -14036,13 +14659,15 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         columns_subset = _resolve_columns_subset(columns_subset)
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         val_info = _ValidationInfo(
             assertion_type=assertion_type,
@@ -14241,11 +14866,13 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         val_info = _ValidationInfo(
             assertion_type=assertion_type,
@@ -14335,9 +14962,10 @@ class Validate:
         model
             The model to be used. This should be in the form of `provider:model` (e.g.,
             `"anthropic:claude-opus-4-6"`). Supported providers are `"anthropic"`, `"openai"`,
-            `"ollama"`, `"bedrock"`, `"azure-openai"`, and `"cohere"`. The model name should be the
-            specific model to be used from the provider (for `"azure-openai"`, the value after the
-            colon is the Azure *deployment id*). Model names are subject to change so consult the
+            `"ollama"`, `"bedrock"`, `"azure-openai"`, `"cohere"`, and `"databricks"`. The model
+            name should be the specific model to be used from the provider (for `"azure-openai"`,
+            the value after the colon is the Azure *deployment id*, and for `"databricks"`, the
+            name of a serving endpoint). Model names are subject to change so consult the
             provider's documentation for the most up-to-date model names. A list of models makes
             each of them a judge of every row, with their verdicts combined by `aggregate=` (see
             the *Several Judges* section).
@@ -14407,12 +15035,14 @@ class Validate:
         - `"bedrock"` (Amazon Bedrock)
         - `"azure-openai"` (Azure OpenAI)
         - `"cohere"` (Cohere)
+        - `"databricks"` (Databricks)
 
         The model name should be the specific model to be used from the provider. Model names are
         subject to change so consult the provider's documentation for the most up-to-date model
         names. For `"azure-openai"`, the value after the colon is the Azure *deployment id* (the
         name you assigned when deploying the model in your Azure OpenAI resource), not an OpenAI
-        model id.
+        model id. For `"databricks"`, it's the name of a Model Serving endpoint in your workspace
+        (e.g., `"databricks:databricks-claude-sonnet-4-6"`).
 
         Notes on Authentication
         -----------------------
@@ -14439,7 +15069,9 @@ class Validate:
 
         **Provider-specific setup**:
 
-        - **OpenAI**: set `OPENAI_API_KEY` environment variable or create `.env` file
+        - **OpenAI**: set `OPENAI_API_KEY` environment variable or create `.env` file (to use an
+          OpenAI-compatible server or gateway, also set `OPENAI_BASE_URL` to its URL, and the
+          requests go to its Chat Completions endpoint)
         - **Anthropic**: set `ANTHROPIC_API_KEY` environment variable or create `.env` file
         - **Ollama**: no API key required, just ensure Ollama is running locally
         - **Bedrock**: configure AWS credentials through standard AWS methods
@@ -14447,6 +15079,9 @@ class Validate:
           `https://<resource>.openai.azure.com`), and `OPENAI_API_VERSION` (e.g., `"2024-06-01"`)
         - **Cohere**: set the `CO_API_KEY` (or `COHERE_API_KEY`) environment variable (the requests
           go to Cohere's OpenAI-compatible API, so the `openai` package is needed)
+        - **Databricks**: install the `databricks-sdk` package (and chatlas 0.13.2 or later); it
+          signs in through the `DATABRICKS_HOST` and `DATABRICKS_TOKEN` environment variables, a
+          profile in `~/.databrickscfg`, or a Databricks notebook's own credentials
 
         Several Judges
         --------------
@@ -14801,11 +15436,13 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Package up the AI-specific parameters as a dictionary for later use
         ai_config = {
@@ -15109,11 +15746,13 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         values = {
             "scorer": scorer,
@@ -15350,9 +15989,11 @@ class Validate:
         _check_active_input(param=active, param_name="active")
 
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         values = {"method": method, "threshold": threshold, "ngram": ngram, "num_perm": num_perm}
 
@@ -15594,9 +16235,11 @@ class Validate:
         _check_active_input(param=active, param_name="active")
 
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         values = {
             "reference": list(reference) if isinstance(reference, tuple) else reference,
@@ -15837,16 +16480,17 @@ class Validate:
         _check_active_input(param=active, param_name="active")
 
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # A column selector is resolved to its columns at interrogation, like `col_vals_regex()`
         if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
             columns = col(columns)
-        if isinstance(columns, (Column, str)):
-            columns = [columns]
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
 
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         values = {
             "roles": roles,
@@ -15858,7 +16502,7 @@ class Validate:
             "content_key": content_key,
         }
 
-        for column in columns:
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
             val_info = _ValidationInfo(
                 assertion_type=assertion_type,
                 column=column,
@@ -16818,7 +17462,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # Package up the `schema=` and boolean params into a dictionary for later interrogation
@@ -16832,7 +17478,7 @@ class Validate:
         }
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         val_info = _ValidationInfo(
             assertion_type=assertion_type,
@@ -16851,7 +17497,7 @@ class Validate:
 
     def row_count_match(
         self,
-        count: int | Any,
+        count: int | Baseline | Anomaly | Any,
         tol: Tolerance = 0,
         inverse: bool = False,
         pre: Callable | None = None,
@@ -16877,7 +17523,12 @@ class Validate:
         count
             The expected row count of the table. This can be an integer value, a Polars or Pandas
             DataFrame object, or an Ibis backend table. If a DataFrame/table is provided, the row
-            count of that object will be used as the expected count.
+            count of that object will be used as the expected count. It can also be a
+            [`baseline()`](`pointblank.baseline`), which takes the row count of earlier runs of
+            the validation (given with `Validate(history=)`), e.g., `count=pb.baseline()` with
+            `tol=0.1` for a row count within 10% of the last run's, or an
+            [`anomaly()`](`pointblank.anomaly`), which checks that the row count is in the normal
+            range of those runs (with no `tol=`).
         tol
             The tolerance allowable for the row count match. This can be specified as a single
             numeric value (integer or float) or as a tuple of two integers representing the lower
@@ -17068,22 +17719,32 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
-        # If `count` is a DataFrame or table then use the row count of the DataFrame as
-        # the expected count
-        if _is_value_a_df(count) or "ibis.expr.types.relations.Table" in str(type(count)):
-            count = get_row_count(count)
+        if isinstance(count, _HistoryMarker):
+            # The count is found at interrogation, so the tolerance (which can be relative to the
+            # count) is kept and turned into bounds then
+            if isinstance(count, Anomaly):
+                _check_anomaly_step("row_count_match", tol=tol, inverse=inverse)
+            _derive_bounds(ref=0, tol=tol)
+            values = {"count": count, "inverse": inverse, "abs_tol_bounds": None, "tol": tol}
+        else:
+            # If `count` is a DataFrame or table then use the row count of the DataFrame as
+            # the expected count
+            if _is_value_a_df(count) or "ibis.expr.types.relations.Table" in str(type(count)):
+                count = get_row_count(count)
 
-        # Check the integrity of tolerance
-        bounds: AbsoluteBounds = _derive_bounds(ref=int(count), tol=tol)
+            # Check the integrity of tolerance
+            bounds: AbsoluteBounds = _derive_bounds(ref=int(count), tol=tol)
 
-        # Package up the `count=` and boolean params into a dictionary for later interrogation
-        values = {"count": count, "inverse": inverse, "abs_tol_bounds": bounds}
+            # Package up the `count=` and boolean params into a dictionary for later interrogation
+            values = {"count": count, "inverse": inverse, "abs_tol_bounds": bounds}
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         val_info = _ValidationInfo(
             assertion_type=assertion_type,
@@ -17531,7 +18192,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # Package up the parameters for later interrogation
@@ -17554,7 +18217,7 @@ class Validate:
         }
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         val_info = _ValidationInfo(
             assertion_type=assertion_type,
@@ -17574,7 +18237,7 @@ class Validate:
 
     def col_count_match(
         self,
-        count: int | Any,
+        count: int | Baseline | Anomaly | Any,
         inverse: bool = False,
         pre: Callable | None = None,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
@@ -17599,7 +18262,11 @@ class Validate:
         count
             The expected column count of the table. This can be an integer value, a Polars or Pandas
             DataFrame object, or an Ibis backend table. If a DataFrame/table is provided, the column
-            count of that object will be used as the expected count.
+            count of that object will be used as the expected count. It can also be a
+            [`baseline()`](`pointblank.baseline`), which takes the column count of earlier runs of
+            the validation (given with `Validate(history=)`), or an
+            [`anomaly()`](`pointblank.anomaly`), which checks that the column count is in the
+            normal range of those runs.
         inverse
             Should the validation step be inverted? If `True`, then the expectation is that the
             column count of the target table should not match the specified `count=` value.
@@ -17732,19 +18399,23 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # If `count` is a DataFrame or table then use the column count of the DataFrame as
         # the expected count
         if _is_value_a_df(count) or "ibis.expr.types.relations.Table" in str(type(count)):
             count = get_column_count(count)
+        if isinstance(count, Anomaly):
+            _check_anomaly_step("col_count_match", inverse=inverse)
 
         # Package up the `count=` and boolean params into a dictionary for later interrogation
         values = {"count": count, "inverse": inverse}
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         val_info = _ValidationInfo(
             assertion_type=assertion_type,
@@ -17914,7 +18585,9 @@ class Validate:
             )
 
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # Package ref_table, ref_column, and target columns into values dict
@@ -17924,7 +18597,7 @@ class Validate:
             "columns": columns,
         }
 
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Store the column(s) for display; a composite key is stored as the full list, like
         # `rows_distinct(columns_subset=...)` (the interrogation function uses `values`)
@@ -18029,7 +18702,8 @@ class Validate:
             How schema differences affect the result. With `"strict"` (the default), any schema
             difference (other than renames given in `column_map=`) means the tables don't match,
             and every test unit fails. With `"common"`, only the shared columns are compared and
-            schema differences are reported without failing any test units.
+            schema differences are reported without failing any test units. Without `keys=`,
+            there must be at least one shared column for any test unit to pass.
         dup_keys
             Rows whose key appears more than once in either table always fail. With `"flag"` (the
             default), the step report lists the duplicated keys. With `"compare"`, the step report
@@ -18274,7 +18948,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # Package up the `tbl_compare` and comparison settings for later interrogation; only
@@ -18298,7 +18974,7 @@ class Validate:
                 values[name] = setting
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         val_info = _ValidationInfo(
             assertion_type=assertion_type,
@@ -18580,7 +19256,9 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # Package up the `tbl_compare` and reconciliation settings for later interrogation
@@ -18598,7 +19276,7 @@ class Validate:
                 values[name] = setting
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         val_info = _ValidationInfo(
             assertion_type=assertion_type,
@@ -18860,11 +19538,13 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         # Package the validation expressions for later evaluation
         values = {"expressions": exprs}
@@ -19226,11 +19906,13 @@ class Validate:
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
-            self.thresholds if thresholds is None else _normalize_thresholds_creation(thresholds)
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
         )
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
-        brief = self.brief if brief is None else _transform_auto_brief(brief=brief)
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         val_info = _ValidationInfo(
             assertion_type=assertion_type,
@@ -19362,6 +20044,7 @@ class Validate:
         actually 18 rows that failed but we limited the collection of extracts with
         `get_first_n=10`.
         """
+        self._check_not_results_only("interrogate")
 
         # Raise if `get_first_n` and either or `sample_n` or `sample_frac` arguments are provided
         if get_first_n is not None and (sample_n is not None or sample_frac is not None):
@@ -19397,6 +20080,18 @@ class Validate:
         # provided in `segments=` (the `_evaluate_segments()` method will eval and expand as needed)
         self._evaluate_segments(validation_info=self.validation_info)
 
+        # Each step (as expanded) gets a key that identifies it across runs, so that the results
+        # of the same step in different interrogations can be matched (see `MultiValidate`), and a
+        # step that measures a value of the table gets a key for the measure
+        for validation in self.validation_info:
+            validation.sha1 = _step_key(validation)
+            validation.measure_key = _measure_key(validation)
+
+        # A step that compares what it measures with a `baseline()` gets the baseline from the
+        # earlier runs in `history=`, and a step whose thresholds have a `trend()` gets its usual
+        # failing fraction from them (the history is read here, and only if a step needs it)
+        _resolve_history(cast(Any, self))
+
         for validation in self.validation_info:
             # Set the `i` value for the validation step (this is 1-indexed)
             index_value = self.validation_info.index(validation) + 1
@@ -19404,12 +20099,20 @@ class Validate:
 
             start_time = datetime.datetime.now(datetime.timezone.utc)
 
-            assertion_type = validation.assertion_type
+            assertion_type = cast(str, validation.assertion_type)  # every step has a type
             column = validation.column
-            value = validation.values
+            value = cast(Any, validation.values)
+            # A step with a baseline is checked as if the baseline's value had been given (its
+            # `values` keep the `baseline()` marker, so that the step is the same when it's
+            # interrogated again or serialized)
+            baseline_info = validation.baseline
+            # An `anomaly()` keeps its marker: the step is checked against the normal range below
+            is_anomaly = baseline_info is not None and "method" in baseline_info
+            if baseline_info is not None and baseline_info["value"] is not None and not is_anomaly:
+                value = _with_baseline(assertion_type, value, baseline_info["value"])
             inclusive = validation.inclusive
             na_pass = validation.na_pass
-            threshold = validation.thresholds
+            threshold = cast(Thresholds, validation.thresholds)  # steps are normalized on creation
             segment = validation.segments
 
             # Get compatible data types for this assertion type
@@ -19426,7 +20129,7 @@ class Validate:
                 thresholds=threshold,
                 segment=segment,
                 assertion_type=assertion_type,
-                lang=self.lang,
+                lang=self._normalized_lang(),
             )
 
             # Generate the autobrief description for the validation step; it's important to perform
@@ -19439,12 +20142,13 @@ class Validate:
 
             autobrief = _create_autobrief_or_failure_text(
                 assertion_type=assertion_type,
-                lang=self.lang,
+                lang=self._normalized_lang(),
                 column=column,
                 values=value,
                 for_failure=False,
-                locale=self.locale,
+                locale=self._normalized_locale(),
                 n_rows=n_rows,
+                baseline=baseline_info,
             )
 
             validation.autobrief = autobrief
@@ -19464,7 +20168,7 @@ class Validate:
                 validation._add_note(
                     key="expr",
                     markdown=_create_expr_source_note_html(
-                        expr_source=validation.expr_source, locale=self.locale
+                        expr_source=validation.expr_source, locale=self._normalized_locale()
                     ),
                     text=f"Expression: {validation.expr_source}",
                 )
@@ -19494,7 +20198,7 @@ class Validate:
 
                     # --- "Step skipped" prefix (translated) ---
                     step_skipped = NOTES_TEXT.get("active_check_step_skipped", {}).get(
-                        self.locale, "Step skipped"
+                        self._normalized_locale(), "Step skipped"
                     )
 
                     if isinstance(reason_info, dict):
@@ -19513,7 +20217,7 @@ class Validate:
                                 fmt_params[k] = str(v)  # pragma: no cover
 
                         template = NOTES_TEXT.get(reason_key, {}).get(
-                            self.locale,
+                            self._normalized_locale(),
                             NOTES_TEXT.get(reason_key, {}).get("en", ""),
                         )
                         reason_text_body = template.format(**fmt_params)
@@ -19529,7 +20233,7 @@ class Validate:
                         )
                         exc_msg = str(active_exc)
                         template = NOTES_TEXT.get("active_check_callable_raised_error", {}).get(
-                            self.locale,
+                            self._normalized_locale(),
                             NOTES_TEXT.get("active_check_callable_raised_error", {}).get("en", ""),
                         )
                         reason_text_body = template.format(fn_name=f"`{fn_name}`", exc_msg=exc_msg)
@@ -19547,7 +20251,7 @@ class Validate:
                             active_fn, "__qualname__", "callable"
                         )
                         template = NOTES_TEXT.get("active_check_callable_returned_false", {}).get(
-                            self.locale,
+                            self._normalized_locale(),
                             NOTES_TEXT.get("active_check_callable_returned_false", {}).get(
                                 "en", ""
                             ),
@@ -19571,13 +20275,16 @@ class Validate:
             # Skip the validation step if it is not active but still record the time of processing
             if not validation.active:
                 # If no note was already set by callable resolution above, this is a
-                # plain `active=False` — attach a note explaining the explicit deactivation
-                if not validation.notes or "active_check" not in validation.notes:
+                # plain `active=False` — attach a note explaining the explicit deactivation (a
+                # step that's not applicable has a note of its own)
+                if not validation.notes or not (
+                    "active_check" in validation.notes or "not_applicable" in validation.notes
+                ):
                     step_skipped = NOTES_TEXT.get("active_check_step_skipped", {}).get(
-                        self.locale, "Step skipped"
+                        self._normalized_locale(), "Step skipped"
                     )
                     body_template = NOTES_TEXT.get("step_set_inactive", {}).get(
-                        self.locale,
+                        self._normalized_locale(),
                         NOTES_TEXT.get("step_set_inactive", {}).get("en", ""),
                     )
                     body_text = body_template.format(param="`active=`", value="`False`")
@@ -19629,11 +20336,7 @@ class Validate:
                     # Capture original table dimensions before preprocessing
                     original_rows = get_row_count(data_tbl_step)
                     original_cols = get_column_count(data_tbl_step)
-                    original_column_names = set(
-                        data_tbl_step.columns
-                        if hasattr(data_tbl_step, "columns")
-                        else list(data_tbl_step.columns)
-                    )
+                    original_column_names = set(_get_column_names_safe(data_tbl_step))
 
                     # A function marked with `row_preserving()` is given the table with its row
                     # numbers, so that the rows it returns can be matched to the table's rows
@@ -19670,7 +20373,7 @@ class Validate:
                             original_cols=original_cols,
                             processed_rows=processed_rows,
                             processed_cols=processed_cols,
-                            locale=self.locale,
+                            locale=self._normalized_locale(),
                         )
                         note_text = _create_preprocessing_note_text(
                             original_rows=original_rows,
@@ -19681,7 +20384,9 @@ class Validate:
 
                     else:
                         # No dimension change - just indicate preprocessing was applied
-                        note_html = _create_preprocessing_no_change_note_html(locale=self.locale)
+                        note_html = _create_preprocessing_no_change_note_html(
+                            locale=self._normalized_locale()
+                        )
                         note_text = _create_preprocessing_no_change_note_text()
 
                     validation._add_note(
@@ -19693,17 +20398,13 @@ class Validate:
                     # Check if target column is synthetic (exists in processed but not original)
                     # Only check for single column names (not lists used in rows_distinct, etc.)
                     if column is not None and isinstance(column, str):
-                        processed_column_names = set(
-                            data_tbl_step.columns
-                            if hasattr(data_tbl_step, "columns")
-                            else list(data_tbl_step.columns)
-                        )
+                        processed_column_names = set(_get_column_names_safe(data_tbl_step))
 
                         # Check if the target column is in the processed table but not in original
                         if column in processed_column_names and column not in original_column_names:
                             note_html = _create_synthetic_target_column_note_html(
                                 column_name=column,
-                                locale=self.locale,
+                                locale=self._normalized_locale(),
                             )
                             note_text = _create_synthetic_target_column_note_text(
                                 column_name=column,
@@ -19762,9 +20463,9 @@ class Validate:
             # Set the number of test units
             # ------------------------------------------------
 
-            validation.n = NumberOfTestUnits(df=data_tbl_step, column=column).get_test_units(
-                tbl_type=tbl_type
-            )
+            validation.n = NumberOfTestUnits(
+                df=data_tbl_step, column=cast(Any, column)
+            ).get_test_units(tbl_type=tbl_type)
 
             # Check if preprocessing or segmentation resulted in zero rows
             # Only apply this check to row-based validations, not table-level validations
@@ -19794,10 +20495,49 @@ class Validate:
             # ------------------------------------------------
 
             # Apply error handling only to data quality validations, not programming error validations
+            # Say where the baseline of the step came from (a step with no baseline yet gets a
+            # note saying so once it has measured the table)
+            if baseline_info is not None and baseline_info["value"] is not None:
+                baseline_note = _create_baseline_note(baseline_info, lang=self._normalized_lang())
+                validation._add_note(
+                    key="anomaly" if is_anomaly else "baseline",
+                    markdown=baseline_note[0],
+                    text=baseline_note[1],
+                )
+
             if assertion_type != "specially":
                 try:
+                    # A step with no baseline yet (too few earlier runs) only measures the table,
+                    # so that the measure is kept for later runs, and passes; a step with an
+                    # `anomaly()` checks that its measure is in the normal range
+                    if baseline_info is not None and (baseline_info["value"] is None or is_anomaly):
+                        validation.val_info = _measure_against_history(
+                            assertion_type=assertion_type,
+                            data_tbl=data_tbl_step,
+                            column=column,
+                            values=value,
+                            baseline=baseline_info,
+                        )
+                        passed = bool(validation.val_info["passed"])
+                        validation.all_passed = passed
+                        validation.n = 1
+                        validation.n_passed = int(passed)
+                        validation.n_failed = 1 - int(passed)
+
+                        if baseline_info["value"] is None:
+                            baseline_note = _create_baseline_note(
+                                baseline_info, lang=self._normalized_lang()
+                            )
+                            validation._add_note(
+                                key="anomaly" if is_anomaly else "baseline",
+                                markdown=baseline_note[0],
+                                text=baseline_note[1],
+                            )
+
+                        results_tbl = None
+
                     # validations requiring `_column_test_prep()`
-                    if assertion_type in [
+                    elif assertion_type in [
                         "col_vals_gt",
                         "col_vals_lt",
                         "col_vals_eq",
@@ -19818,6 +20558,11 @@ class Validate:
                         "col_vals_within_spec",
                         "col_vals_str_len",
                     ]:
+                        column = cast(str, column)
+                        results_tbl = None
+                        na_pass = cast(
+                            Any, na_pass
+                        )  # not passed for some of these step types, so it may be None
                         # Process table for column validation; a column of a type the method
                         # can't check (e.g., a string column in `col_vals_gt()`) is an evaluation
                         # error rather than a crash
@@ -19875,8 +20620,12 @@ class Validate:
                             from pointblank._interrogation import interrogate_increasing
 
                             # Extract direction options from val_info
-                            allow_stationary = validation.val_info.get("allow_stationary", False)
-                            decreasing_tol = validation.val_info.get("decreasing_tol", 0.0)
+                            allow_stationary = cast(dict[str, Any], validation.val_info).get(
+                                "allow_stationary", False
+                            )
+                            decreasing_tol = cast(dict[str, Any], validation.val_info).get(
+                                "decreasing_tol", 0.0
+                            )
 
                             results_tbl = interrogate_increasing(
                                 tbl=tbl,
@@ -19884,7 +20633,7 @@ class Validate:
                                 allow_stationary=allow_stationary,
                                 decreasing_tol=decreasing_tol,
                                 na_pass=na_pass,
-                                order_by=validation.val_info.get("order_by"),
+                                order_by=cast(dict[str, Any], validation.val_info).get("order_by"),
                                 missing=validation.missing,
                             )
 
@@ -19892,8 +20641,12 @@ class Validate:
                             from pointblank._interrogation import interrogate_decreasing
 
                             # Extract direction options from val_info
-                            allow_stationary = validation.val_info.get("allow_stationary", False)
-                            increasing_tol = validation.val_info.get("increasing_tol", 0.0)
+                            allow_stationary = cast(dict[str, Any], validation.val_info).get(
+                                "allow_stationary", False
+                            )
+                            increasing_tol = cast(dict[str, Any], validation.val_info).get(
+                                "increasing_tol", 0.0
+                            )
 
                             results_tbl = interrogate_decreasing(
                                 tbl=tbl,
@@ -19901,7 +20654,7 @@ class Validate:
                                 allow_stationary=allow_stationary,
                                 increasing_tol=increasing_tol,
                                 na_pass=na_pass,
-                                order_by=validation.val_info.get("order_by"),
+                                order_by=cast(dict[str, Any], validation.val_info).get("order_by"),
                                 missing=validation.missing,
                             )
 
@@ -19911,7 +20664,7 @@ class Validate:
                                 column=column,
                                 low=value[0],
                                 high=value[1],
-                                inclusive=inclusive,
+                                inclusive=cast(tuple[bool, bool], inclusive),
                                 na_pass=na_pass,
                             )
 
@@ -19921,7 +20674,7 @@ class Validate:
                                 column=column,
                                 low=value[0],
                                 high=value[1],
-                                inclusive=inclusive,
+                                inclusive=cast(tuple[bool, bool], inclusive),
                                 na_pass=na_pass,
                             )
 
@@ -19935,19 +20688,25 @@ class Validate:
 
                         elif assertion_type == "col_vals_regex":
                             results_tbl = interrogate_regex(
-                                tbl=tbl, column=column, values=value, na_pass=na_pass
+                                tbl=tbl, column=column, values=cast(Any, value), na_pass=na_pass
                             )
 
                         elif assertion_type == "col_vals_within_spec":
                             from pointblank._interrogation import interrogate_within_spec
 
                             results_tbl = interrogate_within_spec(
-                                tbl=tbl, column=column, values=value, na_pass=na_pass
+                                tbl=tbl,
+                                column=column,
+                                values=cast(dict[str, Any], value),
+                                na_pass=na_pass,
                             )
 
                         elif assertion_type == "col_vals_str_len":
                             results_tbl = interrogate_str_len(
-                                tbl=tbl, column=column, values=value, na_pass=na_pass
+                                tbl=tbl,
+                                column=column,
+                                values=cast(dict[str, Any], value),
+                                na_pass=na_pass,
                             )
 
                         # Apply structured-missingness exclusion: any row whose value is a
@@ -19959,6 +20718,7 @@ class Validate:
                             )
 
                     elif assertion_type == "col_pct_null":
+                        column = cast(str, column)
                         pct_null_result = col_pct_null_details(
                             data_tbl=data_tbl_step,
                             column=column,
@@ -19978,6 +20738,7 @@ class Validate:
                         results_tbl = None
 
                     elif assertion_type == "col_pct_missing":
+                        column = cast(str, column)
                         pct_missing_result = col_pct_missing_details(
                             data_tbl=data_tbl_step,
                             column=column,
@@ -20013,7 +20774,7 @@ class Validate:
                     elif assertion_type == "col_missing_consistent":
                         results_tbl = interrogate_missing_consistent(
                             tbl=data_tbl_step,
-                            columns=column,
+                            columns=cast(list[str], column),
                             sentinels=value["sentinels"],
                             count_null=value["count_null"],
                         )
@@ -20025,7 +20786,7 @@ class Validate:
                         results_tbl = interrogate_prompt(
                             tbl=data_tbl_step,
                             columns_subset=column,
-                            ai_config=value,
+                            ai_config=cast(dict[str, Any], value),
                             info=prompt_info,
                         )
                         if prompt_info:
@@ -20041,10 +20802,14 @@ class Validate:
                                 )
 
                     elif assertion_type == "col_vals_scored":
+                        na_pass = cast(bool, na_pass)
                         from pointblank._interrogation import interrogate_scored
 
                         results_tbl, validation.val_info = interrogate_scored(
-                            tbl=data_tbl_step, columns=column, config=value, na_pass=na_pass
+                            tbl=data_tbl_step,
+                            columns=cast(list[str], column),
+                            config=cast(dict[str, Any], value),
+                            na_pass=na_pass,
                         )
                         scored_note_html, scored_note_text = _create_scored_note(
                             validation.val_info, na_pass=na_pass
@@ -20057,10 +20822,12 @@ class Validate:
                         from pointblank._interrogation import interrogate_near_distinct
 
                         results_tbl, validation.val_info = interrogate_near_distinct(
-                            tbl=data_tbl_step, columns=column, config=value
+                            tbl=data_tbl_step,
+                            columns=cast(list[str], column),
+                            config=cast(dict[str, Any], value),
                         )
                         near_note_html, near_note_text = _create_near_distinct_note(
-                            validation.val_info, value
+                            validation.val_info, cast(dict[str, Any], value)
                         )
                         validation._add_note(
                             key="near_duplicates", markdown=near_note_html, text=near_note_text
@@ -20071,8 +20838,11 @@ class Validate:
 
                         results_tbl, validation.val_info = interrogate_not_contaminated(
                             tbl=data_tbl_step,
-                            columns=column,
-                            config={**value, "ngram": _contamination_ngram(value)},
+                            columns=cast(list[str], column),
+                            config={
+                                **cast(dict[str, Any], value),
+                                "ngram": _contamination_ngram(cast(dict[str, Any], value)),
+                            },
                         )
                         contam_note_html, contam_note_text = _create_contamination_note(
                             validation.val_info
@@ -20084,6 +20854,8 @@ class Validate:
                         )
 
                     elif assertion_type == "col_vals_chat_format":
+                        column = cast(str, column)
+                        na_pass = cast(bool, na_pass)
                         from pointblank._interrogation import interrogate_chat_format
 
                         results_tbl, validation.val_info = interrogate_chat_format(
@@ -20103,6 +20875,7 @@ class Validate:
                         )
 
                     elif assertion_type == "col_exists":
+                        column = cast(str, column)
                         col_exists_result = col_exists_details(
                             data_tbl=data_tbl_step,
                             column=column,
@@ -20147,7 +20920,7 @@ class Validate:
 
                         # Add a note with the schema expectation and results
                         schema_note_html = _create_col_schema_match_note_html(
-                            schema_info=schema_validation_info, locale=self.locale
+                            schema_info=schema_validation_info, locale=self._normalized_locale()
                         )
                         schema_note_text = _create_col_schema_match_note_text(
                             schema_info=schema_validation_info
@@ -20199,6 +20972,7 @@ class Validate:
                         results_tbl = None
 
                     elif assertion_type == "data_freshness":
+                        column = cast(str, column)
                         from pointblank._interrogation import data_freshness as data_freshness_check
 
                         freshness_result = data_freshness_check(
@@ -20231,7 +21005,7 @@ class Validate:
                         if freshness_result.get("tz_warning_key"):  # pragma: no cover
                             tz_key = freshness_result["tz_warning_key"]  # pragma: no cover
                             tz_warning_text = NOTES_TEXT.get(tz_key, {}).get(  # pragma: no cover
-                                self.locale, NOTES_TEXT.get(tz_key, {}).get("en", "")
+                                self._normalized_locale(), NOTES_TEXT.get(tz_key, {}).get("en", "")
                             )
                             validation._add_note(  # pragma: no cover
                                 key="tz_warning",
@@ -20244,7 +21018,7 @@ class Validate:
                             column_empty_text = NOTES_TEXT.get(
                                 "data_freshness_column_empty", {}
                             ).get(
-                                self.locale,
+                                self._normalized_locale(),
                                 NOTES_TEXT.get("data_freshness_column_empty", {}).get(
                                     "en", "The datetime column is empty (no values to check)."
                                 ),
@@ -20282,7 +21056,7 @@ class Validate:
                                 details_key = "data_freshness_details_fail"
 
                             details_template = NOTES_TEXT.get(details_key, {}).get(
-                                self.locale,
+                                self._normalized_locale(),
                                 NOTES_TEXT.get(details_key, {}).get(
                                     "en",
                                     "Most recent data: `{max_dt}` (age: {age}, max allowed: {max_age})",
@@ -20317,7 +21091,13 @@ class Validate:
 
                         # The comparison table is the source (expected data) and the table under
                         # validation is the target; each aligned row (`tbl_match()`) or key group
-                        # (`tbl_reconcile()`) is one test unit
+                        # (`tbl_reconcile()`) is one test unit. As in `compare()`, a file path
+                        # names the source in the report.
+                        source_name = (
+                            str(tbl_compare)
+                            if isinstance(tbl_compare, (str, os.PathLike))
+                            else "source"
+                        )
                         try:
                             if assertion_type == "tbl_reconcile":
                                 comparison = _reconcile(
@@ -20329,7 +21109,7 @@ class Validate:
                                     tolerance=value.get("tolerance"),
                                     column_map=value.get("column_map"),
                                     partitions=value.get("partitions"),
-                                    source_name="tbl_compare",
+                                    source_name=source_name,
                                     target_name=self.tbl_name or "target",
                                 )
                             else:
@@ -20346,7 +21126,7 @@ class Validate:
                                     dup_keys=value.get("dup_keys", "flag"),
                                     order_by=value.get("order_by"),
                                     partitions=value.get("partitions"),
-                                    source_name="tbl_compare",
+                                    source_name=source_name,
                                     target_name=self.tbl_name or "target",
                                     # Without keys, tables with no inherent row order (PySpark,
                                     # databases) are compared in the order their rows are
@@ -20355,44 +21135,52 @@ class Validate:
                                 )
                         except ValueError as e:
                             # A comparison that can't be set up (e.g., a key column that isn't
-                            # in the target) is an evaluation error, not a failing comparison
+                            # in the target) is an evaluation error, not a failing comparison;
+                            # like other such steps, it ends here (before any thresholds are
+                            # checked against its missing counts)
                             validation.eval_error = True
                             validation._add_note(
                                 key=f"{assertion_type}_error", markdown=str(e), text=str(e)
                             )
-                            comparison = None
 
-                        if comparison is not None:
-                            n_units = comparison.n
-                            n_passed = comparison.n_passed
-                            if n_units == 0:
-                                # Two empty tables: keep a single unit so a schema failure counts
-                                n_units = 1
-                                n_passed = int(comparison.identical)
+                            end_time = datetime.datetime.now(datetime.timezone.utc)
+                            validation.proc_duration_s = (end_time - start_time).total_seconds()
+                            validation.time_processed = end_time.isoformat(timespec="milliseconds")
+                            validation.active = False
 
-                            validation.n = n_units
-                            validation.n_passed = n_passed
-                            validation.n_failed = n_units - n_passed
-                            validation.all_passed = validation.n_failed == 0
-                            # Samples of row values go into exports only if extracts are being
-                            # collected (`collect_extracts=False` keeps data, e.g. PII, out)
-                            validation.val_info = {
-                                "comparison": comparison,
-                                "samples": collect_extracts,
-                            }
+                            continue
 
-                            if collect_extracts:
-                                validation.extract = comparison._failing_rows(limit=extract_limit)
-                            if collect_tbl_checked:
-                                # Only usable for sundering if it's the same kind of table as
-                                # the validated data (not converted for the comparison)
-                                pass_tbl = comparison._target_pass_table()
-                                if pass_tbl is not None and type(pass_tbl) is type(data_tbl_step):
-                                    validation.tbl_checked = pass_tbl
+                        n_units = comparison.n
+                        n_passed = comparison.n_passed
+                        if n_units == 0:
+                            # Two empty tables: keep a single unit so a schema failure counts
+                            n_units = 1
+                            n_passed = int(comparison.identical)
+
+                        validation.n = n_units
+                        validation.n_passed = n_passed
+                        validation.n_failed = n_units - n_passed
+                        validation.all_passed = validation.n_failed == 0
+                        # Samples of row values go into exports only if extracts are being
+                        # collected (`collect_extracts=False` keeps data, e.g. PII, out)
+                        validation.val_info = {
+                            "comparison": comparison,
+                            "samples": collect_extracts,
+                        }
+
+                        if collect_extracts:
+                            validation.extract = comparison._failing_rows(limit=extract_limit)
+                        if collect_tbl_checked:
+                            # Only usable for sundering if it's the same kind of table as the
+                            # validated data (not converted for the comparison)
+                            pass_tbl = comparison._target_pass_table()
+                            if pass_tbl is not None and type(pass_tbl) is type(data_tbl_step):
+                                validation.tbl_checked = pass_tbl
 
                         results_tbl = None
 
                     elif assertion_type == "col_vals_in_table":
+                        na_pass = cast(bool, na_pass)
                         from pointblank._interrogation import interrogate_in_table
 
                         ref_table = value["ref_table"]
@@ -20422,10 +21210,10 @@ class Validate:
 
                         # Produce a 1-column Narwhals DataFrame
                         # Note: lazy frames are materialized in agg() to compute aggregates
-                        vec = nw.from_native(data_tbl_step).select(column)
+                        vec = nw.from_native(data_tbl_step).select(cast(Any, column))
                         real = agg(vec)
 
-                        raw_value = value["value"]
+                        raw_value = _agg_target_value(value, column)
                         tol = value["tol"]
 
                         # Handle ReferenceColumn: compute target from reference data
@@ -20522,14 +21310,14 @@ class Validate:
                         # Add a note for column not found errors (target column)
                         if is_column_not_found:
                             note_html = _create_column_not_found_note_html(
-                                column_name=column,
+                                column_name=cast(Any, column),
                                 available_columns=list(data_tbl_step.columns)
                                 if hasattr(data_tbl_step, "columns")
                                 else [],
-                                locale=self.locale,
+                                locale=self._normalized_locale(),
                             )
                             note_text = _create_column_not_found_note_text(
-                                column_name=column,
+                                column_name=cast(Any, column),
                                 available_columns=list(data_tbl_step.columns)
                                 if hasattr(data_tbl_step, "columns")
                                 else [],
@@ -20576,7 +21364,7 @@ class Validate:
                                     available_columns=list(data_tbl_step.columns)
                                     if hasattr(data_tbl_step, "columns")
                                     else [],
-                                    locale=self.locale,
+                                    locale=self._normalized_locale(),
                                 )
                                 note_text = _create_comparison_column_not_found_note_text(
                                     column_name=missing_col_name,
@@ -20685,16 +21473,46 @@ class Validate:
                     validation,
                     level,
                     threshold._threshold_result(
-                        fraction_failing=validation.f_failed, test_units=validation.n, level=level
+                        fraction_failing=cast(float, validation.f_failed),
+                        test_units=validation.n,
+                        level=level,
                     ),
                 )
 
+            # A step whose thresholds have a `trend()` also reaches a level when its failing
+            # fraction rose by the level's rise from its usual fraction in earlier runs
+            trend_info = validation.trend
+            trend_spec = threshold._trend()
+            if (
+                trend_info is not None
+                and trend_info["value"] is not None
+                and trend_spec is not None
+                and validation.f_failed is not None
+            ):
+                reached = _trend_levels_reached(
+                    trend_spec, f_failed=validation.f_failed, usual=trend_info["value"]
+                )
+                for level in reached:
+                    setattr(validation, level, True)
+                for level in ("warning", "error", "critical"):
+                    if (
+                        getattr(trend_spec, level) is not None
+                        and getattr(validation, level) is None
+                    ):
+                        setattr(validation, level, False)
+                trend_info["reached"] = reached
+                if reached:
+                    trend_note = _create_trend_note(
+                        trend_info, f_failed=validation.f_failed, lang=self._normalized_lang()
+                    )
+                    validation._add_note(key="trend", markdown=trend_note[0], text=trend_note[1])
+
             # Add note for local thresholds (if they differ from global thresholds)
-            if threshold != self.thresholds:
+            if threshold != self._normalized_thresholds():
                 if threshold != Thresholds():
                     # Local thresholds are set - generate threshold note
                     threshold_note_html = _create_local_threshold_note_html(
-                        thresholds=threshold, locale=self.locale
+                        thresholds=threshold, locale=self._normalized_locale()
                     )
                     threshold_note_text = _create_local_threshold_note_text(thresholds=threshold)
 
@@ -20705,9 +21523,11 @@ class Validate:
                         text=threshold_note_text,
                     )
 
-                elif self.thresholds != Thresholds():
+                elif self._normalized_thresholds() != Thresholds():
                     # Thresholds explicitly reset to empty when global thresholds exist
-                    reset_note_html = _create_threshold_reset_note_html(locale=self.locale)
+                    reset_note_html = _create_threshold_reset_note_html(
+                        locale=self._normalized_locale()
+                    )
                     reset_note_text = _create_threshold_reset_note_text()
 
                     # Add the note to the validation step
@@ -20719,16 +21539,18 @@ class Validate:
 
             # If there is any threshold level that has been exceeded, then produce and
             # set the general failure text for the validation step
+            failure_text: str | None = None
             if validation.warning or validation.error or validation.critical:
                 # Generate failure text for the validation step
                 failure_text = _create_autobrief_or_failure_text(
                     assertion_type=assertion_type,
-                    lang=self.lang,
+                    lang=self._normalized_lang(),
                     column=column,
                     values=value,
                     for_failure=True,
-                    locale=self.locale,
+                    locale=self._normalized_locale(),
                     n_rows=n_rows,
+                    baseline=baseline_info,
                 )
 
                 # Set the failure text in the validation step
@@ -20773,7 +21595,7 @@ class Validate:
                                         type=assertion_type,
                                         time=str(start_time),
                                         level=level,
-                                        lang=self.lang,
+                                        lang=self._normalized_lang(),
                                     )
 
                                     print(act)
@@ -20817,7 +21639,7 @@ class Validate:
                                         type=assertion_type,
                                         time=str(start_time),
                                         level=level,
-                                        lang=self.lang,
+                                        lang=self._normalized_lang(),
                                     )
 
                                     print(act)
@@ -20868,6 +21690,7 @@ class Validate:
                 ):
                     validation_extract_nw = validation_extract_nw.sort("_row_num_")
 
+                validation_extract_nw = cast(Any, validation_extract_nw)
                 # Apply any sampling or limiting to the number of rows to extract
                 if get_first_n is not None:
                     validation_extract_nw = validation_extract_nw.head(get_first_n)
@@ -20934,7 +21757,7 @@ class Validate:
                     # (stored here in `column`), if supplied
                     if column is not None:
                         column_names = column
-                        column_names_subset = ["_row_num_"] + column
+                        column_names_subset = ["_row_num_"] + cast(list[str], column)
                         validation_extract_nw = validation_extract_nw.select(column_names_subset)
 
                     # Use cast-to-string + fill_null before grouping to avoid issues with
@@ -20974,7 +21797,7 @@ class Validate:
                 # PyArrow table by default)
                 if is_narwhals_lazyframe(validation_extract_nw):
                     validation_extract_nw = validation_extract_nw.collect(
-                        backend=_extract_collect_backend()
+                        backend=cast(Literal["polars", "pandas"] | None, _extract_collect_backend())
                     )
                 validation.extract = nw.to_native(validation_extract_nw)
 
@@ -20986,6 +21809,11 @@ class Validate:
 
             # Set the time of processing for this step, this should be UTC time is ISO 8601 format
             validation.time_processed = end_time.isoformat(timespec="milliseconds")
+
+        # The values that steps measured in the table (e.g., the row count), which results files
+        # keep as the history of each measure
+        for validation in self.validation_info:
+            validation.measure = _step_measure(validation)
 
         self.time_end = datetime.datetime.now(datetime.timezone.utc)
 
@@ -21809,7 +22637,7 @@ class Validate:
         result = self._get_validation_dict(i, "f_passed")
         if scalar and isinstance(i, int):
             return result[i]
-        return result
+        return cast(dict[int, float] | float, result)
 
     def f_failed(
         self, i: int | list[int] | None = None, scalar: bool = False
@@ -21894,7 +22722,7 @@ class Validate:
         result = self._get_validation_dict(i, "f_failed")
         if scalar and isinstance(i, int):
             return result[i]
-        return result
+        return cast(dict[int, float] | float, result)
 
     def warning(
         self, i: int | list[int] | None = None, scalar: bool = False
@@ -21998,8 +22826,8 @@ class Validate:
         """
         result = self._get_validation_dict(i, "warning")
         if scalar and isinstance(i, int):
-            return result[i]
-        return result
+            return cast(bool | dict[int, bool], result[i])
+        return cast(bool | dict[int, bool], result)
 
     def error(
         self, i: int | list[int] | None = None, scalar: bool = False
@@ -22104,8 +22932,8 @@ class Validate:
         """
         result = self._get_validation_dict(i, "error")
         if scalar and isinstance(i, int):
-            return result[i]
-        return result
+            return cast(bool | dict[int, bool], result[i])
+        return cast(bool | dict[int, bool], result)
 
     def critical(
         self, i: int | list[int] | None = None, scalar: bool = False
@@ -22210,8 +23038,8 @@ class Validate:
         """
         result = self._get_validation_dict(i, "critical")
         if scalar and isinstance(i, int):
-            return result[i]
-        return result
+            return cast(bool | dict[int, bool], result[i])
+        return cast(bool | dict[int, bool], result)
 
     def calibrate_prompt(self, i: int, labels: str | Any) -> dict[str, Any]:
         """
@@ -22311,6 +23139,8 @@ class Validate:
         The result has the agreement and kappa of the step and of each of the two models, and the
         step's note in the report has them too.
         """
+        self._check_not_results_only("calibrate_prompt")
+
         step = self._prompt_step(i)
         results = nw.from_native(step.tbl_checked)
         if is_narwhals_lazyframe(results):
@@ -22526,6 +23356,8 @@ class Validate:
         further analysis or visualization. We further used the [`preview()`](`pointblank.preview`)
         function to show the DataFrame in an HTML view.
         """
+        self._check_not_results_only("get_data_extracts")
+
         result = self._get_validation_dict(i, "extract")
         if frame and isinstance(i, int):
             return result[i]
@@ -22549,7 +23381,7 @@ class Validate:
                 continue
             step = _validation_info_to_step(
                 vi,
-                global_thresholds=self.thresholds,
+                global_thresholds=self._normalized_thresholds(),
                 global_actions=self.actions,
                 warnings_out=warnings_out,
             )
@@ -22649,6 +23481,8 @@ class Validate:
         The `pre=` function is written as `pre=None`, so the generated step would check every
         row rather than the first five. Fix up placeholders like this one before using the code.
         """
+        self._check_not_results_only("to_code")
+
         import warnings
 
         warnings_out: list[str] = []
@@ -22662,20 +23496,24 @@ class Validate:
             validate_args.append((f"tbl_name={json.dumps(self.tbl_name)}", None))
         if self.label is not None:
             validate_args.append((f"label={json.dumps(self.label)}", None))
-        global_thresholds = _thresholds_as_dict(self.thresholds)
+        thresholds = self._normalized_thresholds()
+        brief = self._normalized_brief()
+        lang = self._normalized_lang()
+        locale = self._normalized_locale()
+        global_thresholds = _thresholds_as_dict(thresholds)
         if global_thresholds:
-            validate_args.append((f"thresholds={_render_thresholds_code(self.thresholds)}", None))
+            validate_args.append((f"thresholds={_render_thresholds_code(thresholds)}", None))
         if self.actions is not None:
             warnings_out.append(
                 "Table-level `actions=` cannot be serialized to code and were omitted."
             )
-        if self.brief is not None and self.brief is not False:
-            brief_val = True if self.brief == "{auto}" else self.brief
+        if brief is not None and brief is not False:
+            brief_val = True if brief == "{auto}" else brief
             validate_args.append((f"brief={_render_code_value(brief_val)}", None))
-        if self.lang is not None and self.lang != "en":
-            validate_args.append((f"lang={json.dumps(self.lang)}", None))
-        if self.locale is not None and self.locale != self.lang:
-            validate_args.append((f"locale={json.dumps(self.locale)}", None))
+        if lang is not None and lang != "en":
+            validate_args.append((f"lang={json.dumps(lang)}", None))
+        if locale is not None and locale != lang:
+            validate_args.append((f"locale={json.dumps(locale)}", None))
         for attr in ("owner", "version"):
             value = getattr(self, attr)
             if value is not None:
@@ -22692,6 +23530,17 @@ class Validate:
                 )
             )
             warnings_out.append(_REFERENCE_PLACEHOLDER_NOTE)
+        history = _history_source(self.history)
+        if history is not None:
+            validate_args.append((f"history={_render_code_value(history)}", None))
+        elif self.history is not None:
+            validate_args.append(
+                (
+                    "history=your_history",
+                    "  # Replace your_history with the earlier runs (e.g., a MultiValidate object)",
+                )
+            )
+            warnings_out.append(_HISTORY_PLACEHOLDER_NOTE)
 
         # Values such as `Decimal("2.2")` and `datetime.time(9, 30)` need their own imports, which
         # go first as standard-library imports (`import datetime`, then `from decimal ...`)
@@ -22798,6 +23647,8 @@ class Validate:
         YAML. To keep the configuration (for instance, in version control next to the pipeline it
         checks), give `to_yaml()` a `path=`, which writes the file and still returns the string.
         """
+        self._check_not_results_only("to_yaml")
+
         import warnings
 
         import yaml as yaml_module
@@ -22811,15 +23662,18 @@ class Validate:
             config["tbl_name"] = self.tbl_name
         if self.label is not None:
             config["label"] = self.label
-        global_thresholds = _thresholds_as_dict(self.thresholds)
+        brief = self._normalized_brief()
+        lang = self._normalized_lang()
+        locale = self._normalized_locale()
+        global_thresholds = _thresholds_as_dict(self._normalized_thresholds())
         if global_thresholds:
             config["thresholds"] = global_thresholds
-        if self.brief is not None and self.brief is not False:
-            config["brief"] = True if self.brief == "{auto}" else self.brief
-        if self.lang is not None and self.lang != "en":
-            config["lang"] = self.lang
-        if self.locale is not None and self.locale != self.lang:
-            config["locale"] = self.locale
+        if brief is not None and brief is not False:
+            config["brief"] = True if brief == "{auto}" else brief
+        if lang is not None and lang != "en":
+            config["lang"] = lang
+        if locale is not None and locale != lang:
+            config["locale"] = locale
         for attr in ("owner", "version"):
             value = getattr(self, attr)
             if value is not None:
@@ -22831,6 +23685,14 @@ class Validate:
         elif self.reference is not None:
             config["reference"] = "your_reference_data"
             warnings_out.append(_REFERENCE_PLACEHOLDER_NOTE)
+        history = _history_source(self.history)
+        if history is not None:
+            config["history"] = history
+        elif self.history is not None:
+            warnings_out.append(
+                "A `MultiValidate` object given as `history=` cannot be serialized to YAML and "
+                "was omitted; give `history:` a directory of results files instead."
+            )
         if self.actions is not None:
             warnings_out.append(
                 "Table-level `actions=` cannot be serialized to YAML and were omitted."
@@ -22966,7 +23828,7 @@ class Validate:
 
         # Enrich with column type information from the data when available
         if self.data is not None and "properties" in schema_doc:
-            self._enrich_schema_types(schema_doc)
+            self._enrich_schema_types(cast(dict[str, Any], schema_doc))
 
         # Write the enriched version if a path was given and we enriched it
         if path is not None and self.data is not None:
@@ -22977,7 +23839,7 @@ class Validate:
             with open(out_path, "w") as f:
                 json.dump(schema_doc, f, indent=2)
 
-        return schema_doc
+        return cast(dict[str, Any], schema_doc)
 
     def to_data_card(
         self,
@@ -23131,7 +23993,7 @@ class Validate:
         from pointblank._data_card import make_data_card
 
         return make_data_card(
-            self,
+            cast(Any, self),
             format=format,
             path=path,
             ablation=ablation,
@@ -23214,7 +24076,7 @@ class Validate:
                 "All columns already have some coverage; look for additional high-value checks "
                 "such as uniqueness of key columns, tighter ranges, or row/column count checks."
             )
-        if _thresholds_as_dict(self.thresholds) == {}:
+        if _thresholds_as_dict(self._normalized_thresholds()) == {}:
             lines.append(
                 "No failure thresholds are set on the plan; add sensible warning/error "
                 "thresholds via `pb.Thresholds(...)`."
@@ -23358,7 +24220,7 @@ class Validate:
             data=self.data,
             tbl_name=self.tbl_name,
             label=self.label,
-            thresholds=self.thresholds,
+            thresholds=self._normalized_thresholds(),
         )
         empty_code = empty_plan.to_code()
 
@@ -23826,8 +24688,9 @@ class Validate:
         # Select the DataFrame library
         df_lib = _select_df_lib(preference="polars")
 
-        lang = self.lang or "en"
+        lang = self._normalized_lang() or "en"
 
+        segment_steps: Any = None
         if by is not None:
             segment_steps = self._steps_by_segment(by)
             dimension_scores = {
@@ -23890,7 +24753,9 @@ class Validate:
                 df_lib=df_lib,
             )
         else:
-            gt_tbl = self._dimension_scorecard(dimension_scores, lang=lang, df_lib=df_lib)
+            gt_tbl = self._dimension_scorecard(
+                cast(dict[str, float], dimension_scores), lang=lang, df_lib=df_lib
+            )
 
         health_label = _get_report_text("report_health_score", lang)
         subtitle_html = (
@@ -24306,6 +25171,7 @@ class Validate:
         Validate.get_row_flags : Get which steps each row failed, as columns added to the table.
         Validate.get_data_extracts : Get the rows that failed each validation step.
         """
+        self._check_not_results_only("get_sundered_data")
 
         order_by = _check_duplicates_policy(
             duplicates,
@@ -24485,6 +25351,8 @@ class Validate:
         Validate.get_sundered_data : Split the table into the rows that passed and failed the steps.
         Validate.get_health_score : Get a single score for the whole table.
         """
+        self._check_not_results_only("get_row_flags")
+
         data_nw = nw.from_native(self.data)
 
         order_by = _check_duplicates_policy(
@@ -24899,29 +25767,16 @@ class Validate:
         df_lib = _select_df_lib(preference="polars")
 
         # Get information on the input data table
-        tbl_info = _get_tbl_type(data=self.data)
-
-        # If the table is a Polars one, determine if it's a LazyFrame
-        if tbl_info == "polars":
-            if _is_lazy_frame(self.data):
-                tbl_info = "polars-lazy"  # pragma: no cover
-
-        # Determine if the input table is a Narwhals DF
-        if _is_narwhals_table(self.data):
-            # Determine if the Narwhals table is a LazyFrame
-            if _is_lazy_frame(self.data):  # pragma: no cover
-                tbl_info = "narwhals-lazy"  # pragma: no cover
-            else:
-                tbl_info = "narwhals"  # pragma: no cover
+        tbl_info = self._report_tbl_type()
 
         # Get the thresholds object
-        thresholds = self.thresholds
+        thresholds = self._normalized_thresholds()
 
         # Get the language for the report
-        lang = self.lang
+        lang = self._normalized_lang()
 
         # Get the locale for the report
-        locale = self.locale
+        locale = self._normalized_locale()
 
         # Define the order of columns
         column_order = [
@@ -25108,379 +25963,16 @@ class Validate:
             if segment is not None
         ]
 
-        # ------------------------------------------------
-        # Process the `type_upd` entry
-        # ------------------------------------------------
-
-        # Aliased `col_vals_expr()` expressions show their name in the step text (e.g.,
-        # `col_vals_expr(a_mod_1)`), which helps to tell apart several such steps
-        assertion_arg_str = [
-            _get_expr_alias(value) if assertion_type == "col_vals_expr" else None
-            for assertion_type, value in zip(
-                validation_info_dict["assertion_type"], validation_info_dict["values"]
-            )
-        ]
-
-        # Add the `type_upd` entry to the dictionary
-        validation_info_dict["type_upd"] = _transform_assertion_str(
-            assertion_str=validation_info_dict["assertion_type"],
-            brief_str=validation_info_dict["brief"],
-            autobrief_str=validation_info_dict["autobrief"],
-            segmentation_str=validation_info_dict["segments"],
+        _add_report_step_text(
+            validation_info=self.validation_info,
+            validation_info_dict=validation_info_dict,
             lang=lang,
-            assertion_arg_str=assertion_arg_str,
+            locale=locale,
+            interrogation_performed=interrogation_performed,
         )
 
-        # Remove the `brief` entry from the dictionary
-        validation_info_dict.pop("brief")
-
-        # Remove the `autobrief` entry from the dictionary
-        validation_info_dict.pop("autobrief")
-
-        # ------------------------------------------------
-        # Process the `columns_upd` entry
-        # ------------------------------------------------
-
-        columns_upd = []
-
-        columns = validation_info_dict["column"]
-        notes = validation_info_dict["notes"]
-
-        assertion_type = validation_info_dict["assertion_type"]
-
-        # Iterate over the values in the `column` entry
-        for i, column in enumerate(columns):
-            # Check if this validation has a synthetic target column note
-            has_synthetic_column = (
-                notes[i] is not None and isinstance(notes[i], dict) and "syn_target_col" in notes[i]
-            )
-
-            column_text = None
-
-            if assertion_type[i] == "col_vals_expr":
-                # Use the columns referenced in the expression (where these can be determined)
-                expr_columns = _get_expr_root_names(validation_info_dict["values"][i])
-                column_text = ", ".join(expr_columns) if expr_columns else "&mdash;"
-            elif assertion_type[i] in [
-                "col_schema_match",
-                "row_count_match",
-                "col_count_match",
-            ]:
-                column_text = "&mdash;"
-            elif assertion_type[i] in [
-                "rows_distinct",
-                "rows_complete",
-                "prompt",
-                "col_vals_scored",
-                "rows_near_distinct",
-                "rows_not_contaminated",
-            ]:
-                if not column:
-                    # If there is no column subset, then all columns are used
-                    column_text = "ALL COLUMNS"
-                else:
-                    # With a column subset list, format with commas between the column names
-                    column_text = ", ".join(column)
-            elif assertion_type[i] in ["conjointly", "specially"]:
-                column_text = ""
-            else:
-                # Handle both string columns and list columns
-                # For single-element lists like ['a'], display as 'a'
-                # For multi-element lists, display as comma-separated values
-                if isinstance(column, list):
-                    column_text = ", ".join(str(c) for c in column)
-                else:
-                    column_text = str(column)
-
-            # Apply underline styling for synthetic columns; only apply styling if column_text is
-            # not empty and not a special marker
-            if (
-                has_synthetic_column
-                and column_text
-                and column_text not in ["&mdash;", "ALL COLUMNS", ""]
-            ):
-                column_text = (
-                    f'<span style="text-decoration: underline; '
-                    f"text-decoration-color: #9A7CB4; text-decoration-thickness: 1px; "
-                    f'text-underline-offset: 3px;">'
-                    f"{column_text}</span>"
-                )
-
-            columns_upd.append(column_text)
-
-        # Add the `columns_upd` entry to the dictionary
-        validation_info_dict["columns_upd"] = columns_upd
-
-        # ------------------------------------------------
-        # Process the `values_upd` entry
-        # ------------------------------------------------
-
-        # Here, `values` will be transformed in ways particular to the assertion type (e.g.,
-        # single values, ranges, sets, etc.)
-
-        # Create a list to store the transformed values
-        values_upd = []
-
-        values = validation_info_dict["values"]
-        assertion_type = validation_info_dict["assertion_type"]
-        inclusive = validation_info_dict["inclusive"]
         active = validation_info_dict["active"]
         eval_error = validation_info_dict["eval_error"]
-
-        # Iterate over the values in the `values` entry
-        for i, value in enumerate(values):
-            # If the assertion type is a comparison of one value then add the value as a string
-            if assertion_type[i] in [
-                "col_vals_gt",
-                "col_vals_lt",
-                "col_vals_eq",
-                "col_vals_ne",
-                "col_vals_ge",
-                "col_vals_le",
-            ]:
-                values_upd.append(str(value))
-
-            # If the assertion type is a comparison of values within or outside of a range, add
-            # the appropriate brackets (inclusive or exclusive) to the values
-            elif assertion_type[i] in ["col_vals_between", "col_vals_outside"]:
-                left_bracket = "[" if inclusive[i][0] else "("
-                right_bracket = "]" if inclusive[i][1] else ")"
-                values_upd.append(f"{left_bracket}{value[0]}, {value[1]}{right_bracket}")
-
-            # If the assertion type is a comparison of a set of values; strip the leading and
-            # trailing square brackets and single quotes
-            elif assertion_type[i] in ["col_vals_in_set", "col_vals_not_in_set"]:
-                values_upd.append(str(value)[1:-1].replace("'", ""))
-
-            # Certain assertion types don't have an associated value, so use an em dash for those
-            elif assertion_type[i] in [
-                "col_vals_null",
-                "col_vals_not_null",
-                "col_missing_coded",
-                "col_exists",
-                "rows_distinct",
-                "rows_complete",
-            ]:
-                values_upd.append("&mdash;")
-
-            elif assertion_type[i] in ["col_missing_consistent"]:
-                # Minimal cell: a compact badge (the reason and columns live in the step note)
-                values_upd.append(
-                    "<span style='font-weight: 600; letter-spacing: 0.5px;'>CONSISTENT</span>"
-                )
-
-            elif assertion_type[i] in ["col_missing_only_coded"]:
-                # Minimal cell: a compact badge (allowed values/range live in the step note)
-                values_upd.append(
-                    "<span style='font-weight: 600; letter-spacing: 0.5px;'>ONLY CODED</span>"
-                )
-
-            elif assertion_type[i] in ["col_pct_null"]:
-                # Extract p and tol from the values dict for nice formatting
-                p_value = value["p"]
-
-                # Extract tol from the bound_finder partial function
-                bound_finder = value.get("bound_finder")
-                tol_value = bound_finder.keywords.get("tol", 0) if bound_finder else 0
-                values_upd.append(f"p = {p_value}<br/>tol = {tol_value}")
-
-            elif assertion_type[i] in ["col_pct_missing"]:
-                # Minimal cell: just the threshold (reason/category detail lives in the step note)
-                values_upd.append(f"&le; {value['max_pct']}")
-
-            elif assertion_type[i] in ["data_freshness"]:  # pragma: no cover
-                # Format max_age nicely for display
-                max_age = value.get("max_age")  # pragma: no cover
-                max_age_str = (
-                    _format_timedelta(max_age) if max_age else "&mdash;"
-                )  # pragma: no cover
-
-                # Build additional lines with non-default parameters
-                extra_lines = []  # pragma: no cover
-
-                if value.get("reference_time") is not None:  # pragma: no cover
-                    ref_time = value["reference_time"]  # pragma: no cover
-
-                    # Format datetime across two lines: date and time+tz
-                    if hasattr(ref_time, "strftime"):  # pragma: no cover
-                        date_str = ref_time.strftime("@%Y-%m-%d")  # pragma: no cover
-                        time_str = " " + ref_time.strftime("%H:%M:%S")  # pragma: no cover
-
-                        # Add timezone offset if present
-                        if (
-                            hasattr(ref_time, "tzinfo") and ref_time.tzinfo is not None
-                        ):  # pragma: no cover
-                            tz_offset = ref_time.strftime("%z")  # pragma: no cover
-                            if tz_offset:  # pragma: no cover
-                                time_str += tz_offset  # pragma: no cover
-                        extra_lines.append(date_str)  # pragma: no cover
-                        extra_lines.append(time_str)  # pragma: no cover
-                    else:  # pragma: no cover
-                        extra_lines.append(f"@{ref_time}")  # pragma: no cover
-
-                # Timezone and allow_tz_mismatch on same line
-                tz_line_parts = []  # pragma: no cover
-                if value.get("timezone") is not None:  # pragma: no cover
-                    # Convert timezone name to ISO 8601 offset format
-                    tz_name = value["timezone"]  # pragma: no cover
-
-                    try:  # pragma: no cover
-                        tz_obj = ZoneInfo(tz_name)  # pragma: no cover
-
-                        # Get the current offset for this timezone
-                        now = datetime.datetime.now(tz_obj)  # pragma: no cover
-                        offset = now.strftime("%z")  # pragma: no cover
-
-                        # Format as ISO 8601 extended: -07:00 (insert colon)
-                        if len(offset) == 5:  # pragma: no cover
-                            tz_display = f"{offset[:3]}:{offset[3:]}"  # pragma: no cover
-                        else:  # pragma: no cover
-                            tz_display = offset  # pragma: no cover
-
-                    except Exception:  # pragma: no cover
-                        tz_display = tz_name  # pragma: no cover
-                    tz_line_parts.append(tz_display)  # pragma: no cover
-
-                if value.get("allow_tz_mismatch"):  # pragma: no cover
-                    tz_line_parts.append("~tz")  # pragma: no cover
-
-                if tz_line_parts:  # pragma: no cover
-                    extra_lines.append(" ".join(tz_line_parts))  # pragma: no cover
-
-                # Future-dated data that `allow_future=` permits: any amount or up to a duration
-                allow_future = value.get("allow_future", False)
-                if allow_future is True:
-                    extra_lines.append("+future")
-                elif isinstance(allow_future, datetime.timedelta):
-                    extra_lines.append(f"+{_format_timedelta(allow_future)} future")
-
-                if extra_lines:  # pragma: no cover
-                    extra_html = "<br/>".join(extra_lines)  # pragma: no cover
-                    values_upd.append(  # pragma: no cover
-                        f'{max_age_str}<br/><span style="font-size: 9px;">{extra_html}</span>'
-                    )
-                else:  # pragma: no cover
-                    values_upd.append(max_age_str)  # pragma: no cover
-
-            elif assertion_type[i] in ["col_schema_match"]:
-                values_upd.append("SCHEMA")
-
-            elif assertion_type[i] in ["col_vals_expr", "conjointly"]:
-                values_upd.append("COLUMN EXPR")
-
-            elif assertion_type[i] in [
-                "col_vals_increasing",
-                "col_vals_decreasing",
-            ]:  # pragma: no cover
-                values_upd.append("")  # pragma: no cover
-
-            elif assertion_type[i] in ["row_count_match", "col_count_match"]:
-                count = values[i]["count"]
-                inverse = values[i]["inverse"]
-
-                if inverse:
-                    count = f"&ne; {count}"
-
-                values_upd.append(str(count))
-
-            elif assertion_type[i] in ["tbl_match"]:
-                values_upd.append("EXTERNAL TABLE" + _tbl_match_spec_badge(values[i]))
-
-            elif assertion_type[i] in ["tbl_reconcile"]:
-                values_upd.append("EXTERNAL TABLE" + _tbl_reconcile_spec_badge(values[i]))
-
-            elif assertion_type[i] in ["specially"]:
-                values_upd.append("EXPR")
-
-            elif assertion_type[i] in ["col_vals_regex"]:
-                pattern = value["pattern"]
-
-                values_upd.append(str(pattern))
-
-            elif assertion_type[i] in ["col_vals_within_spec"]:  # pragma: no cover
-                spec = value["spec"]  # pragma: no cover
-
-                values_upd.append(str(spec))  # pragma: no cover
-
-            elif assertion_type[i] in ["col_vals_str_len"]:  # pragma: no cover
-                min_v = value.get("min_val")  # pragma: no cover
-                max_v = value.get("max_val")  # pragma: no cover
-                if min_v is not None and max_v is not None:  # pragma: no cover
-                    values_upd.append(f"{min_v}–{max_v}")  # pragma: no cover
-                elif min_v is not None:  # pragma: no cover
-                    values_upd.append(f"≥{min_v}")  # pragma: no cover
-                else:  # pragma: no cover
-                    values_upd.append(f"≤{max_v}")  # pragma: no cover
-
-            elif assertion_type[i] in ["col_vals_scored"]:
-                # The bounds, and a compact badge for the scorer (its full name is in the note)
-                values_upd.append(_scored_values_text(value))
-
-            elif assertion_type[i] in ["rows_near_distinct"]:
-                values_upd.append(_near_distinct_values_text(value))
-
-            elif assertion_type[i] in ["rows_not_contaminated"]:
-                values_upd.append(_contamination_values_text(value))
-
-            elif assertion_type[i] in ["col_vals_chat_format"]:
-                values_upd.append(_chat_format_values_text(value))
-
-            elif assertion_type[i] in ["prompt"]:  # pragma: no cover
-                # For AI validation, show only the prompt, not the full config
-                if isinstance(value, dict) and "prompt" in value:  # pragma: no cover
-                    values_upd.append(_prompt_values_text(value))  # pragma: no cover
-                else:  # pragma: no cover
-                    values_upd.append(str(value))  # pragma: no cover
-
-            # Handle aggregation methods (col_sum_gt, col_avg_eq, etc.)
-            elif is_valid_agg(assertion_type[i]):  # pragma: no cover
-                # Extract the value and tolerance from the values dict
-                agg_value = value.get("value")  # pragma: no cover
-                tol_value = value.get("tol", 0)  # pragma: no cover
-
-                # Format the value (could be a number, Column, or ReferenceColumn)
-                if hasattr(agg_value, "__repr__"):  # pragma: no cover
-                    # For Column or ReferenceColumn objects, use their repr
-                    value_str = repr(agg_value)  # pragma: no cover
-                else:  # pragma: no cover
-                    value_str = str(agg_value)  # pragma: no cover
-
-                # Format tolerance - only show on second line if non-zero
-                if tol_value != 0:  # pragma: no cover
-                    # Format tolerance based on its type
-                    if isinstance(tol_value, tuple):  # pragma: no cover
-                        # Asymmetric bounds: (lower, upper)
-                        tol_str = f"tol=({tol_value[0]}, {tol_value[1]})"  # pragma: no cover
-                    else:  # pragma: no cover
-                        # Symmetric tolerance
-                        tol_str = f"tol={tol_value}"  # pragma: no cover
-                    values_upd.append(f"{value_str}<br/>{tol_str}")  # pragma: no cover
-                else:  # pragma: no cover
-                    values_upd.append(value_str)  # pragma: no cover
-
-            # If the assertion type is not recognized, add the value as a string
-            else:  # pragma: no cover
-                values_upd.append(str(value))  # pragma: no cover
-
-        # Annotate `col_vals_*` steps that carry a `missing=` MissingSpec so the report shows that
-        # structured-missing values (sentinels and, optionally, nulls) were excluded from the check.
-        # The `missing` spec is fetched directly from the validation steps (it isn't a report field).
-        missing_specs = [getattr(v, "missing", None) for v in self.validation_info]
-        for i, spec in enumerate(missing_specs):
-            if spec is None or i >= len(values_upd):
-                continue
-            # Keep the cell minimal: a compact badge. The reason/code detail lives in the step note.
-            annotation = (
-                "<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; "
-                "color: #7B68A6;'>MISSING-AWARE</span>"
-            )
-            values_upd[i] = f"{values_upd[i]}{annotation}"
-
-        # Remove the `inclusive` entry from the dictionary
-        validation_info_dict.pop("inclusive")
-
-        # Add the `values_upd` entry to the dictionary
-        validation_info_dict["values_upd"] = values_upd
 
         ## ------------------------------------------------
         ## The following entries rely on an interrogation
@@ -25940,7 +26432,7 @@ class Validate:
             # Add governance metadata as source note if any metadata is present
             governance_html = _create_governance_metadata_html(
                 owner=self.owner,
-                consumers=self.consumers,
+                consumers=cast(list[str] | None, self.consumers),
                 version=self.version,
             )
             if governance_html:
@@ -26181,6 +26673,7 @@ class Validate:
         Step 3 actually had 7 failing test units, but only the first 5 rows are shown in the step
         report because of the `limit=5` parameter.
         """
+        self._check_not_results_only("get_step_report")
 
         # If the step number is `-99` then enter the debug mode
         debug_return_df = True if i == -99 else False
@@ -26202,8 +26695,8 @@ class Validate:
         validation_info_dict = _validation_info_as_dict(validation_info=self.validation_info)
 
         # Obtain the language and locale
-        lang = self.lang
-        locale = self.locale
+        lang = self._normalized_lang()
+        locale = self._normalized_locale()
 
         # Filter the dictionary to include only the information for the selected step
         validation_step = {
@@ -26228,11 +26721,13 @@ class Validate:
         if validation_step["eval_error"]:
             notes = self.validation_info[i - 1].notes or {}
             reasons = " ".join(note["text"] for note in notes.values() if note.get("text"))
+            # pyrefly: ignore[bad-return]  # returns a message string or None (the stub says GT)
             return f"Step {i} couldn't be evaluated. {reasons}".strip()
 
         # TODO: Show a report with the validation plan but state that the step is inactive
         # If the step is not active then return a message indicating that the step is inactive
         if not active:
+            # pyrefly: ignore[bad-return]  # returns a message string or None (the stub says GT)
             return "This validation step is inactive."
 
         # Get the column position in the table (`None` for a column that isn't in the table, such
@@ -26287,7 +26782,7 @@ class Validate:
                 n_failed=n_failed,
                 all_passed=all_passed,
                 extract=extract,
-                tbl_preview=tbl_preview,
+                tbl_preview=cast(GT, tbl_preview),
                 header=header,
                 limit=limit,
                 lang=lang,
@@ -26306,7 +26801,7 @@ class Validate:
                 n_failed=n_failed,
                 all_passed=all_passed,
                 extract=extract,
-                tbl_preview=tbl_preview,
+                tbl_preview=cast(GT, tbl_preview),
                 header=header,
                 limit=limit,
                 lang=lang,
@@ -26315,7 +26810,8 @@ class Validate:
         elif assertion_type == "col_schema_match":
             step_report = _step_report_schema(
                 step=i,
-                schema_info=val_info,
+                # (a `col_schema_match()` step always has its schema details)
+                schema_info=cast(dict[str, Any], val_info),
                 header=header,
                 lang=lang,
                 debug_return_df=debug_return_df,
@@ -26338,6 +26834,19 @@ class Validate:
                     lang=lang,
                     locale=locale,
                 )
+        elif isinstance(_values_marker(assertion_type, values), Anomaly):
+            step_report = _step_report_anomaly(
+                assertion_type=assertion_type,
+                i=i,
+                column=column,
+                values=values,
+                all_passed=all_passed,
+                val_info=val_info,
+                baseline=getattr(self.validation_info[i - 1], "baseline", None),
+                header=header,
+                lang=lang,
+            )
+
         elif is_valid_agg(assertion_type):
             step_report = _step_report_aggregate(
                 assertion_type=assertion_type,
@@ -26385,6 +26894,19 @@ class Validate:
             if legend_html and hasattr(step_report, "tab_source_note"):
                 step_report = step_report.tab_source_note(source_note=html(legend_html))
 
+        # A step with a baseline gets a note on where the baseline came from, with the values of
+        # the earlier runs it was found from
+        step_baseline = getattr(self.validation_info[i - 1], "baseline", None)
+        if step_baseline is not None and hasattr(step_report, "tab_source_note"):
+            step_report = cast(Any, step_report).tab_source_note(
+                source_note=html(
+                    _baseline_history_html(
+                        step_baseline, assertion_type=assertion_type, lang=lang, locale=locale
+                    )
+                )
+            )
+
+        # pyrefly: ignore[bad-return]  # returns a message string or None (the stub says GT)
         return step_report
 
     def get_dataframe_report(
@@ -26664,7 +27186,7 @@ class Validate:
                     "critical",
                 ]
                 for col in inactive_null_cols:
-                    df[col] = df[col].where(df["active"], pd.NA)
+                    df[col] = df[col].where(df["active"], cast(Any, pd.NA))
 
                 return df.drop(
                     columns=["input_brief", "autobrief", "original_pre", "original_segments"]
@@ -26694,7 +27216,7 @@ class Validate:
                 "assertion_type": dt.String(),
                 "column": dt.String(),
                 "values": dt.String(),
-                "pre": dt.json(),
+                "pre": cast(Any, dt.json)(),
                 "segments": dt.String(),
                 "eval_error": dt.Boolean(),
                 "n": dt.Int64(),
@@ -26766,7 +27288,10 @@ class Validate:
         """
 
         # Get the largest value of `i_o` in the `validation_info`
-        max_i_o = max([validation.i_o for validation in self.validation_info], default=0)
+        max_i_o = max(
+            [validation.i_o for validation in self.validation_info if validation.i_o is not None],
+            default=0,
+        )
 
         # Set the `i_o` attribute to the largest value of `i_o` plus 1
         validation_info.i_o = max_i_o + 1
@@ -26809,6 +27334,7 @@ class Validate:
                 continue
 
             # Evaluate the column expression
+            resolve_failed = False
             try:
                 # Get the table for this step, it can either be:
                 # 1. the target table itself
@@ -26819,23 +27345,56 @@ class Validate:
                 else:
                     table = _apply_pre_to_target(validation.pre, self.data)
 
-                # Get the columns from the table as a list
-                columns = list(table.columns)
+                # Get the columns from the table as a list (without the warning that Polars gives
+                # for the columns of a LazyFrame)
+                columns = _get_column_names_safe(table)
 
                 # Evaluate the column expression
                 if isinstance(column_expr, ColumnSelectorNarwhals):
-                    columns_resolved = ColumnSelectorNarwhals(column_expr).resolve(table=table)
+                    columns_resolved = ColumnSelectorNarwhals(cast(Any, column_expr)).resolve(
+                        table=table
+                    )
                 else:
                     columns_resolved = column_expr.resolve(columns=columns, table=table)
 
             except Exception:  # pragma: no cover
+                resolve_failed = True
                 validation.eval_error = True
                 columns_resolved = []
                 # Store columns list for note generation
                 try:
+                    # pyrefly: ignore[unbound-name]  # guarded by the locals() check on this line
                     columns = list(table.columns) if "table" in locals() else []
                 except Exception:
                     columns = []
+
+            # In the validation of a `Standard`, a step whose selector matches none of the table's
+            # columns doesn't apply to the table, so it's kept as an inactive step with a note
+            if (
+                not columns_resolved
+                and not resolve_failed
+                and getattr(self, "_unmatched_not_applicable", False)
+            ):
+                validation.active = False
+                validation.column = str(column_expr)
+                validation.column_spec = column_expr
+                not_applicable = NOTES_TEXT["step_not_applicable"]
+                not_applicable = not_applicable.get(self._normalized_locale(), not_applicable["en"])
+                no_columns_html = _create_no_columns_resolved_note_html(
+                    column_expr=html_module.escape(str(column_expr)),
+                    available_columns=columns,
+                    locale=self._normalized_locale(),
+                )
+                no_columns_text = _create_no_columns_resolved_note_text(
+                    column_expr=str(column_expr), available_columns=columns
+                )
+                validation._add_note(
+                    key="not_applicable",
+                    markdown=f"{html_module.escape(not_applicable)} &mdash; {no_columns_html}",
+                    text=f"{not_applicable} — {no_columns_text}",
+                )
+                expanded_validation_info.append(validation)
+                continue
 
             # If no columns were resolved, then create a patched validation step with the
             # `eval_error` and `column` attributes set
@@ -26848,7 +27407,7 @@ class Validate:
                 note_html = _create_no_columns_resolved_note_html(
                     column_expr=str(column_expr),
                     available_columns=columns,
-                    locale=self.locale,
+                    locale=self._normalized_locale(),
                 )
                 note_text = _create_no_columns_resolved_note_text(
                     column_expr=str(column_expr),
@@ -26876,7 +27435,11 @@ class Validate:
             for column in columns_resolved:
                 new_validation = copy.deepcopy(validation)
 
-                new_validation.column = column
+                # Aggregate steps (e.g., `col_sum_gt()`) store the column in a list, as they do
+                # when a column name is given
+                new_validation.column = (
+                    [column] if is_valid_agg(cast(str, validation.assertion_type)) else column
+                )
                 new_validation.column_spec = column_expr
 
                 expanded_validation_info.append(new_validation)
@@ -26915,7 +27478,7 @@ class Validate:
                 continue
 
             # Evaluate the segments expression
-            seg_tuples = []
+            seg_tuples: Any = []
 
             try:
                 # Get the table for this step, it can either be:
@@ -26975,7 +27538,7 @@ class Validate:
                 new_validation.segments_spec = segments_expr
 
                 no_segments_text = NOTES_TEXT.get("no_segments_found", {}).get(
-                    self.locale, NOTES_TEXT.get("no_segments_found", {}).get("en", "")
+                    self._normalized_locale(), NOTES_TEXT.get("no_segments_found", {}).get("en", "")
                 )
                 new_validation._add_note(
                     key="no_segments",
@@ -27007,7 +27570,7 @@ class Validate:
 
         return self
 
-    def _get_validation_dict(self, i: int | list[int] | None, attr: str) -> dict[int, int]:
+    def _get_validation_dict(self, i: int | list[int] | None, attr: str) -> dict[int, Any]:
         """
         Utility function to get a dictionary of validation attributes for each validation step.
 
@@ -27021,19 +27584,17 @@ class Validate:
 
         Returns
         -------
-        dict[int, int]
+        dict[int, Any]
             A dictionary of the attribute values for each validation step.
         """
         if isinstance(i, int):
             i = [i]
 
-        if i is None:
-            return {validation.i: getattr(validation, attr) for validation in self.validation_info}
-
+        # (every step is numbered when it's added, so `validation.i` is an int)
         return {
-            validation.i: getattr(validation, attr)
+            cast(int, validation.i): getattr(validation, attr)
             for validation in self.validation_info
-            if validation.i in i
+            if i is None or validation.i in i
         }
 
     def _execute_final_actions(self) -> None:
@@ -27309,6 +27870,7 @@ def _row_result_steps(
 
         steps.append(validation)
 
+    # pyrefly: ignore[bad-return]  # a step may have no number (`i`) yet
     return steps, skipped
 
 
@@ -27318,7 +27880,7 @@ def _has_kept_scores(validation: _ValidationInfo) -> bool:
     """
     if validation.assertion_type != "col_vals_scored":
         return False
-    if not (validation.values or {}).get("keep_scores", True):
+    if not cast(dict[str, Any], validation.values or {}).get("keep_scores", True):
         return False
     return "pb_score_" in nw.from_native(validation.tbl_checked).collect_schema().names()
 
@@ -27693,7 +28255,7 @@ def _process_brief(
     segment: Any | None,
     assertion_type: str | None = None,
     lang: str = "en",
-) -> str:
+) -> str | None:
     # If there is no brief, return `None`
     if brief is None:
         return None
@@ -27754,6 +28316,60 @@ def _process_brief(
         brief = brief.replace("{segment_value}", segment_value_str)
 
     return brief
+
+
+def _plan_briefs(
+    validation_info: list[_ValidationInfo], lang: str, locale: str | None
+) -> tuple[list[str | None], list[str | None]]:
+    """
+    Get the briefs and autobriefs of steps that haven't been interrogated, for a report.
+
+    `interrogate()` fills in the briefs' templates and makes the autobriefs, so before it's run
+    they're done here, from the steps as they're defined. A step whose columns are given by a
+    selector or an expression only gets its step number filled in (and no autobrief), since its
+    columns aren't known until `interrogate()` evaluates them.
+    """
+    briefs = []
+    autobriefs = []
+
+    for step, validation in enumerate(validation_info, start=1):
+        column = validation.column
+        columns_known = (
+            column is None
+            or isinstance(column, str)
+            or (isinstance(column, list) and all(isinstance(x, str) for x in column))
+        )
+
+        brief = validation.brief
+        if brief is not None and columns_known:
+            brief = _process_brief(
+                brief=brief,
+                step=step,
+                col=column,
+                values=validation.values,
+                thresholds=validation.thresholds,
+                segment=None,
+                assertion_type=validation.assertion_type,
+                lang=lang,
+            )
+        elif brief is not None:
+            brief = brief.replace("{step}", str(step)).replace("{i}", str(step))
+        briefs.append(brief)
+
+        autobriefs.append(
+            _create_autobrief_or_failure_text(
+                assertion_type=cast(str, validation.assertion_type),
+                lang=lang,
+                column=column,
+                values=validation.values,
+                for_failure=False,
+                locale=locale,
+            )
+            if columns_known
+            else None
+        )
+
+    return briefs, autobriefs
 
 
 def _parse_max_age(
@@ -28149,7 +28765,7 @@ def _placeholder_column(col: Any, assertion_type: str | None, lang: str) -> str:
 def _placeholder_value(values: Any, assertion_type: str | None) -> str:
     """Get the text for a `{value}` placeholder (empty for a step without a value to show)."""
     if isinstance(values, dict):
-        values = values.get(_PLACEHOLDER_VALUE_KEYS.get(assertion_type, "value"))
+        values = values.get(_PLACEHOLDER_VALUE_KEYS.get(cast(str, assertion_type), "value"))
     if values is None or callable(values):
         return ""
     if isinstance(values, list):
@@ -28208,12 +28824,27 @@ def _process_action_str(
 def _create_autobrief_or_failure_text(
     assertion_type: str,
     lang: str,
-    column: str,
+    # a column name for column-based steps; a list or None for row-based steps
+    column: Any,
     values: Any,
     for_failure: bool,
     locale: str | None = None,
     n_rows: int | None = None,
-) -> str:
+    baseline: dict[str, Any] | None = None,
+) -> str | None:
+    # A step with an `anomaly()` expects its measure to be in the normal range of earlier runs
+    marker = _values_marker(assertion_type, values)
+    if isinstance(marker, Anomaly):
+        return _create_text_anomaly(
+            lang=lang,
+            assertion_type=assertion_type,
+            column=column,
+            marker=marker,
+            baseline=baseline,
+            for_failure=for_failure,
+            locale=locale if locale else lang,
+        )
+
     if assertion_type in [
         "col_vals_gt",
         "col_vals_ge",
@@ -28436,7 +29067,7 @@ def _create_text_comparison(
     assertion_type: str,
     lang: str,
     column: str | list[str],
-    values: str | None,
+    values: Any,
     for_failure: bool = False,
 ) -> str:
     type_ = _expect_failure_type(for_failure=for_failure)
@@ -28456,6 +29087,305 @@ def _create_text_comparison(
         column_text=column_text,
         operator=operator,
         values_text=values_text,
+    )
+
+
+def _agg_target_value(values: Any, column: Any) -> Any:
+    """
+    Get the `value=` of an aggregate step (e.g., `col_sum_gt()`).
+
+    A step without a `value=` (given reference data) compares against the same column in the
+    reference data. For a `col()` or selector in `columns=`, that column is only known once the step
+    has been expanded into a step per column at interrogation, so `value=` is kept as `None` in the
+    plan and the reference column is filled in here.
+    """
+    value = values.get("value") if isinstance(values, dict) else values
+    if value is None:
+        name = column[0] if isinstance(column, list) and len(column) == 1 else column
+        if isinstance(name, str):
+            return ReferenceColumn(column_name=name)
+    return value
+
+
+def _measure_against_history(
+    assertion_type: str, data_tbl: Any, column: Any, values: dict[str, Any], baseline: dict
+) -> dict[str, Any]:
+    """
+    Measure the table for a step whose expected value comes from the history but isn't a single
+    value, giving the step's `val_info` (with `"passed"`): a step whose baseline (or normal range)
+    has no value yet, as there were too few earlier runs, passes, so that the measure is kept for
+    later runs; a step with the normal range of an `anomaly()` passes if the measure is in it.
+    """
+    center, lower, upper = baseline.get("value"), baseline.get("lower"), baseline.get("upper")
+    has_range = center is not None and lower is not None and upper is not None
+
+    if assertion_type in ("row_count_match", "col_count_match"):
+        if assertion_type == "row_count_match":
+            actual = get_row_count(data_tbl)
+        else:
+            actual = get_column_count(data_tbl)
+        info: dict[str, Any] = {
+            "passed": _in_range(actual, lower, upper) if has_range else True,
+            "actual": actual,
+            "count": center if has_range else None,
+            "min_val": lower if has_range else None,
+            "max_val": upper if has_range else None,
+            "inverse": values.get("inverse", False),
+        }
+        if assertion_type == "col_count_match" and not has_range:
+            del info["min_val"], info["max_val"]
+        return info
+
+    if assertion_type == "col_pct_null":
+        details = col_pct_null_details(
+            data_tbl=data_tbl,
+            column=cast(str, column),
+            p=0,
+            bound_finder=partial(_derive_bounds, tol=0),
+        )
+        if not has_range:
+            return {**details, "passed": True, "p": None, "min_null": None, "max_null": None}
+        total_rows = details.get("total_rows") or 0
+        actual = details["n_null"] / total_rows if total_rows else 0
+        return {
+            **details,
+            "passed": _in_range(actual, lower, upper),
+            "p": center,
+            "lower": lower,
+            "upper": upper,
+            # The counts of nulls in the range
+            "min_null": math.ceil(lower * total_rows - 1e-9),
+            "max_null": math.floor(upper * total_rows + 1e-9),
+        }
+
+    agg, _ = resolve_agg_registries(assertion_type)
+    vec = nw.from_native(data_tbl).select(cast(Any, column))
+    actual = agg(vec)
+    return {
+        "passed": _in_range(actual, lower, upper) if has_range else True,
+        "actual": actual,
+        "target": center if has_range else None,
+        "tol": values.get("tol", 0),
+        "lower_bound": lower if has_range else None,
+        "upper_bound": upper if has_range else None,
+    }
+
+
+def _baseline_run_time(time_end: str) -> datetime.datetime:
+    # The time a run of the history ended (as written in the step's `baseline`), in UTC
+    time = datetime.datetime.fromisoformat(time_end)
+    if time.tzinfo is not None:
+        time = time.astimezone(datetime.timezone.utc)
+    return time
+
+
+def _baseline_run_labels(time_ends: list[str]) -> list[str]:
+    # Labels for the times that runs of the history ended: their dates, or their times (to the
+    # minute or the second) when that's needed to tell the runs apart
+    times = [_baseline_run_time(time_end) for time_end in time_ends]
+    for fmt in ["%Y-%m-%d", "%Y-%m-%d %H:%M UTC", "%Y-%m-%d %H:%M:%S UTC"]:
+        labels = [time.strftime(fmt) for time in times]
+        if len(set(labels)) == len(labels):
+            break
+    return labels
+
+
+def _create_baseline_note(baseline: dict[str, Any], lang: str) -> tuple[str, str]:
+    """
+    Get the note (as HTML and as text) on where the baseline of a step came from: the run or the
+    range of runs it was found from, or that there were too few earlier runs for one.
+    """
+
+    def template(key: str) -> str:
+        entry = NOTES_TEXT[key]
+        return entry.get(lang, entry["en"])
+
+    runs = baseline.get("runs") or []
+    if "method" in baseline:
+        # The normal range of an `anomaly()`
+        if baseline.get("value") is None or not runs:
+            text = template("anomaly_note_none").format(
+                n=baseline.get("n_found", len(runs)), min_runs=baseline.get("min_runs", 5)
+            )
+        else:
+            first, last = _baseline_run_labels([runs[0]["time_end"], runs[-1]["time_end"]])
+            text = template(f"anomaly_note_{baseline['method']}").format(
+                k=f"{baseline['k']:g}", first=first, last=last, n=len(runs)
+            )
+    elif baseline.get("value") is None or not runs:
+        text = template("baseline_note_none").format(
+            n=baseline.get("n_found", len(runs)), min_runs=baseline.get("min_runs", 1)
+        )
+    elif baseline.get("stat") == "last" or len(runs) == 1:
+        text = template("baseline_note_last").format(
+            date=_baseline_run_time(runs[-1]["time_end"]).strftime("%Y-%m-%d %H:%M UTC")
+        )
+    else:
+        first, last = _baseline_run_labels([runs[0]["time_end"], runs[-1]["time_end"]])
+        text = template(f"baseline_note_{baseline['stat']}").format(
+            first=first, last=last, n=len(runs)
+        )
+    return html_module.escape(text), text
+
+
+def _create_trend_note(trend: dict[str, Any], f_failed: float, lang: str) -> tuple[str, str]:
+    """
+    Get the note (as HTML and as text) on a step whose failing fraction rose enough from its usual
+    fraction in earlier runs to reach a threshold level: the two fractions, and where the usual
+    fraction came from.
+    """
+    entry = NOTES_TEXT["trend_note"]
+    text = entry.get(lang, entry["en"]).format(
+        before=f"{trend['value'] * 100:.3g}%", now=f"{f_failed * 100:.3g}%"
+    )
+    _, source = _create_baseline_note(trend, lang=lang)
+    text = f"{text} {source}"
+    return html_module.escape(text), text
+
+
+def _baseline_history_html(
+    baseline: dict[str, Any], assertion_type: str, lang: str, locale: str
+) -> str:
+    """
+    Get a source note for the step report of a step with a baseline: where the baseline came from
+    and the values of the measure in the earlier runs it was found from (up to the last 10).
+    """
+    note_html, _ = _create_baseline_note(baseline, lang=lang)
+    runs = baseline.get("runs") or []
+    items = []
+    labels = _baseline_run_labels([entry["time_end"] for entry in runs[-10:]])
+    for entry, label in zip(runs[-10:], labels):
+        measure = entry["measure"]
+        value_text = (
+            _step_report_fmt_pct(measure)
+            if assertion_type == "col_pct_null"
+            else _baseline_value_text(measure, locale=locale)
+        )
+        items.append(
+            f"{html_module.escape(label)}: <strong>{html_module.escape(value_text)}</strong>"
+        )
+    if len(runs) > 10:
+        items.insert(0, "&hellip;")
+    history_html = f"<br>{' &middot; '.join(items)}" if items else ""
+    return (
+        "<div style='font-size: 10px; color: #555555; padding-top: 4px;'>"
+        f"{note_html}{history_html}</div>"
+    )
+
+
+def _baseline_value_text(value: int | float, locale: str) -> str:
+    """Format the value of a baseline (e.g., `1,032`) for the validation report."""
+    df_lib = _select_df_lib(preference="polars")
+    if isinstance(value, int) or float(value).is_integer() and abs(value) < 1e15:
+        return _format_integer_safe(int(value), locale=locale, df_lib=df_lib)
+    if not math.isfinite(value):  # pragma: no cover
+        return str(value)  # pragma: no cover
+    # About four significant digits, and at least two decimals
+    magnitude = math.floor(math.log10(abs(value)))
+    decimals = min(max(2, 3 - magnitude), 10)
+    return _format_number_safe(
+        float(value), decimals=decimals, drop_trailing_zeros=True, locale=locale, df_lib=df_lib
+    )
+
+
+class _BaselineText:
+    # The resolved value of a baseline (or the normal range of an anomaly check) in the VALUES
+    # cell of the validation report, standing in for the `baseline()` or `anomaly()` marker (which
+    # is shown as is when there's no value)
+
+    def __init__(self, text: str, is_range: bool = False) -> None:
+        self.text = text
+        self.is_range = is_range
+
+    def __repr__(self) -> str:
+        return self.text
+
+    __str__ = __repr__
+
+
+def _values_with_baseline_text(
+    assertion_type: str, values: Any, baseline: dict[str, Any] | None, lang: str, locale: str
+) -> Any:
+    """
+    Get the `values` of a step for the VALUES cell of the validation report, with a resolved
+    baseline in place of its marker (e.g., `1,032 (baseline)`).
+    """
+    if baseline is None or baseline.get("value") is None or not isinstance(values, dict):
+        return values
+    arg = _baseline_arg(assertion_type)
+    if arg is None or not isinstance(values.get(arg), _HistoryMarker):
+        return values
+    if "method" in baseline:
+        # The normal range of an `anomaly()` (e.g., `96 – 106 (normal range)`)
+        text = (
+            f"{_anomaly_range_text(baseline, locale=locale)} "
+            f"({_get_report_text('anomaly_label', lang)})"
+        )
+        return {**values, arg: _BaselineText(text, is_range=True)}
+    value = baseline["value"]
+    if assertion_type in ("row_count_match", "col_count_match"):
+        # The count is checked as a whole number (see `_with_baseline()`)
+        value = int(round(value))
+    text = (
+        f"{_baseline_value_text(value, locale=locale)} ({_get_report_text('baseline_label', lang)})"
+    )
+    return {**values, arg: _BaselineText(text)}
+
+
+def _anomaly_range_text(baseline: dict[str, Any], locale: str, percent: bool = False) -> str:
+    """
+    Format the normal range of an `anomaly()` (e.g., `96 – 106`), with a fraction of nulls as
+    percentages if `percent=True`.
+    """
+    lower, upper = baseline["lower"], baseline["upper"]
+    if percent:
+        return (
+            f"{_baseline_value_text(lower * 100, locale=locale)}% – "
+            f"{_baseline_value_text(upper * 100, locale=locale)}%"
+        )
+    return (
+        f"{_baseline_value_text(lower, locale=locale)} – "
+        f"{_baseline_value_text(upper, locale=locale)}"
+    )
+
+
+def _create_text_anomaly(
+    lang: str,
+    assertion_type: str,
+    column: Any,
+    marker: Anomaly,
+    baseline: dict[str, Any] | None,
+    for_failure: bool,
+    locale: str,
+) -> str:
+    """
+    Create the autobrief (or the failure text) of a step with an `anomaly()`: that its measure is
+    in the normal range of the earlier runs.
+    """
+    type_ = _expect_failure_type(for_failure=for_failure)
+
+    if baseline is not None and baseline.get("value") is not None:
+        range_text = _anomaly_range_text(
+            baseline, locale=locale, percent=assertion_type == "col_pct_null"
+        )
+    else:
+        # There was no normal range yet
+        range_text = repr(marker)
+
+    if is_valid_agg(assertion_type):
+        agg_type, _ = split_agg_name(assertion_type)
+        agg_display = {"sum": "SUM", "avg": "AVG", "sd": "SD"}[agg_type]
+        key = f"agg_anomaly_{type_}_text"
+        agg_text = f"{agg_display}({_prep_column_text(column=column)})"
+    else:
+        key = f"{assertion_type}_anomaly_{type_}_text"
+        agg_text = ""
+
+    entry = EXPECT_FAIL_TEXT[key]
+    return entry.get(lang, entry["en"]).format(
+        column_text=_prep_column_text(column=column) if column is not None else "",
+        agg_text=agg_text,
+        range_text=range_text,
     )
 
 
@@ -28492,7 +29422,7 @@ def _create_text_agg(
 
     column_text = _prep_column_text(column=column)
 
-    value = values.get("value", values) if isinstance(values, dict) else values
+    value = _agg_target_value(values, column)
     values_text = _prep_values_text(values=str(value), lang=lang, limit=3)
 
     # "Expect that the {agg} of {column} should be {operator} {value}."
@@ -28644,7 +29574,7 @@ def _create_text_col_schema_match(lang: str, for_failure: bool) -> str:
 
 
 def _create_text_rows_distinct(
-    lang: str, columns_subset: list[str] | None, for_failure: bool = False
+    lang: str, columns_subset: list[str] | str | None, for_failure: bool = False
 ) -> str:
     type_ = _expect_failure_type(for_failure=for_failure)
 
@@ -28662,7 +29592,7 @@ def _create_text_rows_distinct(
 
 
 def _create_text_rows_complete(
-    lang: str, columns_subset: list[str] | None, for_failure: bool = False
+    lang: str, columns_subset: list[str] | str | None, for_failure: bool = False
 ) -> str:
     type_ = _expect_failure_type(for_failure=for_failure)
 
@@ -28697,7 +29627,7 @@ def _create_text_col_count_match(lang: str, value: dict, for_failure: bool = Fal
 
 def _create_text_data_freshness(
     lang: str,
-    column: str | None,
+    column: str,
     value: dict,
     for_failure: bool = False,
 ) -> str:
@@ -28705,7 +29635,7 @@ def _create_text_data_freshness(
     type_ = _expect_failure_type(for_failure=for_failure)
 
     column_text = _prep_column_text(column=column)
-    max_age_text = _format_timedelta(value.get("max_age"))
+    max_age_text = _format_timedelta(cast(datetime.timedelta, value.get("max_age")))
 
     if for_failure:
         age = value.get("age")
@@ -28732,7 +29662,7 @@ def _create_text_data_freshness(
 
 def _create_text_col_pct_null(
     lang: str,
-    column: str | None,
+    column: str,
     value: dict,
     for_failure: bool = False,
     locale: str | None = None,
@@ -28742,6 +29672,12 @@ def _create_text_col_pct_null(
     type_ = _expect_failure_type(for_failure=for_failure)
 
     column_text = _prep_column_text(column=column)
+
+    # A baseline that wasn't resolved (there were too few earlier runs) has no value to show
+    if isinstance(value.get("p"), Baseline):
+        return EXPECT_FAIL_TEXT["col_pct_null_expectation_text_baseline"][lang].format(
+            column_text=column_text, baseline=f"`{value['p']}`"
+        )
 
     # Use locale for number formatting, defaulting to lang if not provided
     fmt_locale = locale if locale else lang
@@ -28841,7 +29777,7 @@ def _create_text_col_pct_null(
 
 def _create_text_col_pct_missing(
     lang: str,
-    column: str | None,
+    column: str,
     value: dict,
     for_failure: bool = False,
     locale: str | None = None,
@@ -28862,7 +29798,7 @@ def _create_text_col_pct_missing(
     )
 
 
-def _create_text_col_missing_coded(lang: str, column: str | None, for_failure: bool = False) -> str:
+def _create_text_col_missing_coded(lang: str, column: str, for_failure: bool = False) -> str:
     """Create autobrief/failure text for col_missing_coded validation."""
     type_ = _expect_failure_type(for_failure=for_failure)
 
@@ -28873,9 +29809,7 @@ def _create_text_col_missing_coded(lang: str, column: str | None, for_failure: b
     )
 
 
-def _create_text_col_missing_only_coded(
-    lang: str, column: str | None, for_failure: bool = False
-) -> str:
+def _create_text_col_missing_only_coded(lang: str, column: str, for_failure: bool = False) -> str:
     """Create autobrief/failure text for col_missing_only_coded validation."""
     type_ = _expect_failure_type(for_failure=for_failure)
 
@@ -28987,13 +29921,13 @@ def _prep_values_text(
 
         # Format datetime objects as strings if present
         formatted_values = []
-        for value in values[:limit]:
+        for value in cast(Any, values)[:limit]:
             if isinstance(value, (datetime.datetime, datetime.date)):
                 formatted_values.append(f"`{value.isoformat()}`")  # pragma: no cover
             else:
                 formatted_values.append(f"`{value}`")
 
-        values_str = ", ".join([f"`{value}`" for value in values[:limit]])
+        values_str = ", ".join([f"`{value}`" for value in cast(Any, values)[:limit]])
 
         additional_text = EXPECT_FAIL_TEXT["values_text"][lang]
 
@@ -29015,7 +29949,7 @@ def _prep_values_text(
     return values_str
 
 
-def _seg_expr_from_string(data_tbl: Any, segments_expr: str) -> tuple[str, str]:
+def _seg_expr_from_string(data_tbl: Any, segments_expr: str) -> list[tuple[str, Any]]:
     """
     Obtain the segmentation categories from a table column.
 
@@ -29049,7 +29983,7 @@ def _seg_expr_from_string(data_tbl: Any, segments_expr: str) -> tuple[str, str]:
     # values are tracked separately since Pandas represents them as `nan` or `pd.NA` rather than
     # `None`, which can't be sorted alongside the other values and wouldn't match the `is_null()`
     # filter used in `_apply_segments()`
-    if tbl_type in ["polars", "pandas", "pyspark"]:
+    if tbl_type in ["polars", "pandas", "pyspark", "pyarrow"]:
         # Use Narwhals for supported DataFrame types
         data_nw = nw.from_native(data_tbl)
         unique_vals = data_nw.select(nw.col(segments_expr)).unique()
@@ -29142,8 +30076,8 @@ def _apply_segments(data_tbl: Any, segments_expr: tuple[str, str]) -> Any:
     Parameters
     ----------
     data_tbl
-        The data table to filter. It can be a Pandas DataFrame, Polars DataFrame, or an Ibis
-        backend table.
+        The data table to filter. It can be a Pandas, Polars, or PySpark DataFrame, a PyArrow
+        table, or an Ibis backend table.
     segments_expr
         The segments expression to apply. It is a tuple of the form `(column, value)`.
 
@@ -29158,8 +30092,8 @@ def _apply_segments(data_tbl: Any, segments_expr: tuple[str, str]) -> Any:
     # Unpack the segments expression tuple for more convenient and explicit variable names
     column, segment = segments_expr
 
-    if tbl_type in ["pandas", "polars", "pyspark"]:
-        # If the table is a Pandas, Polars, or PySpark DataFrame, transform to a Narwhals table
+    if tbl_type in ["pandas", "polars", "pyspark", "pyarrow"]:
+        # If the table is a Pandas, Polars, PySpark or PyArrow table, transform to a Narwhals table
         # and perform the filtering operation
 
         # Transform to Narwhals table if a DataFrame
@@ -29300,6 +30234,10 @@ def _apply_segments(data_tbl: Any, segments_expr: tuple[str, str]) -> Any:
         else:
             data_tbl = data_tbl.filter(data_tbl[column] == segment)
 
+    else:
+        # Returning the table unfiltered would check the step against every row without any error
+        raise ValueError(f"Unsupported table type: {tbl_type}")
+
     return data_tbl
 
 
@@ -29402,6 +30340,9 @@ def _tbl_match_values_json(validation_info: Any) -> dict[str, Any]:
     tbl_compare = values.pop("tbl_compare", None)
     if isinstance(tbl_compare, str):
         tbl_desc = tbl_compare
+    elif isinstance(tbl_compare, StoredValue):
+        # Read from a results file (as the description of a table or a function)
+        tbl_desc = tbl_compare.text if tbl_compare.kind == "table" else "<callable>"
     elif callable(tbl_compare) and not hasattr(tbl_compare, "columns"):
         tbl_desc = "<callable>"
     else:
@@ -29489,7 +30430,7 @@ def _tbl_match_spec_badge(values: Any) -> str:
     )
 
 
-def _validation_info_as_dict(validation_info: _ValidationInfo) -> dict:
+def _validation_info_as_dict(validation_info: list[_ValidationInfo]) -> dict:
     """
     Convert a `_ValidationInfo` object to a dictionary.
 
@@ -29592,6 +30533,11 @@ def _compute_dimension_scores(validation_info: list[_ValidationInfo]) -> dict[st
         dimension: (round(n_passed / n * 100, 2) if n else 100.0)
         for dimension, (n_passed, n) in agg.items()
     }
+
+
+def _dimension_weights() -> dict[str, float] | None:
+    """The dimension weights set with `config(dimension_weights=)`, if any."""
+    return getattr(global_config, "dimension_weights", None)
 
 
 def _compute_health_score(
@@ -29789,7 +30735,7 @@ def _process_title_text(title: str | None, tbl_name: str | None, lang: str) -> s
         else:
             title_text = ""
     else:
-        title_text = commonmark.commonmark(title)
+        title_text = cast(str, commonmark.commonmark(title))
 
     return title_text
 
@@ -29916,7 +30862,7 @@ def _fmt_lg(value: int, locale: str, df_lib=None) -> str:
         )
     else:
         # Fallback to the original behavior
-        return vals.fmt_number(value, n_sigfig=3, compact=True, locale=locale)[0]
+        return cast(list[str], vals.fmt_number(value, n_sigfig=3, compact=True, locale=locale))[0]
 
 
 def _format_single_float_with_gt(
@@ -29967,7 +30913,9 @@ def _transform_passed_failed(
             return _format_single_float_with_gt(value, decimals=2, locale=locale, df_lib=df_lib)
         else:
             # Fallback to the original behavior
-            return vals.fmt_number(value, decimals=2, locale=locale)[0]  # pragma: no cover
+            return cast(list[str], vals.fmt_number(value, decimals=2, locale=locale))[
+                0
+            ]  # pragma: no cover
 
     passed_failed = [
         (
@@ -30169,11 +31117,439 @@ def _create_health_score_html(
     )
 
 
+def _segment_label(segments: Any) -> str:
+    """
+    Get the text of a step's SEGMENT label in the validation report.
+
+    An interrogated segmented step has a `(column, value)` pair, shown as `column / value`. A step
+    that hasn't been split into its segments (before interrogation, or when its segments couldn't
+    be evaluated) still has the `segments=` spec as given, so the spec is shown: a column name as
+    is, a `(column, value)` tuple as `column / value`, and a list as its items separated by commas.
+    """
+    if isinstance(segments, list):
+        return ", ".join(_segment_label(x) for x in segments)
+    if isinstance(segments, tuple) and len(segments) == 2:
+        column, value = segments
+        if isinstance(value, Segment):
+            value = ", ".join(str(x) for x in value.segments)
+        return f"{column} / {value}"
+    return str(segments)
+
+
+def _add_report_step_text(
+    validation_info: list[_ValidationInfo],
+    validation_info_dict: dict[str, Any],
+    lang: str,
+    locale: str,
+    interrogation_performed: bool,
+) -> None:
+    # Add the text of the STEP, COLUMNS, and VALUES cells of the validation report to
+    # `validation_info_dict` (as `type_upd`, `columns_upd`, and `values_upd`), and remove the
+    # entries that were only needed for them (the report of a `MultiValidate` object shows the
+    # steps the same way)
+    # ------------------------------------------------
+    # Process the `type_upd` entry
+    # ------------------------------------------------
+
+    # Aliased `col_vals_expr()` expressions show their name in the step text (e.g.,
+    # `col_vals_expr(a_mod_1)`), which helps to tell apart several such steps
+    assertion_arg_str = [
+        _get_expr_alias(value) if assertion_type == "col_vals_expr" else None
+        for assertion_type, value in zip(
+            validation_info_dict["assertion_type"], validation_info_dict["values"]
+        )
+    ]
+
+    # Before interrogation, the briefs' templates are filled in (and the autobriefs made) here
+    if interrogation_performed:
+        brief_str = validation_info_dict["brief"]
+        autobrief_str = validation_info_dict["autobrief"]
+    else:
+        brief_str, autobrief_str = _plan_briefs(
+            validation_info=validation_info, lang=lang, locale=locale
+        )
+
+    # Add the `type_upd` entry to the dictionary
+    validation_info_dict["type_upd"] = _transform_assertion_str(
+        assertion_str=validation_info_dict["assertion_type"],
+        brief_str=brief_str,
+        autobrief_str=cast(list[str], autobrief_str),
+        segmentation_str=validation_info_dict["segments"],
+        lang=lang,
+        assertion_arg_str=assertion_arg_str,
+    )
+
+    # Remove the `brief` entry from the dictionary
+    validation_info_dict.pop("brief")
+
+    # Remove the `autobrief` entry from the dictionary
+    validation_info_dict.pop("autobrief")
+
+    # ------------------------------------------------
+    # Process the `columns_upd` entry
+    # ------------------------------------------------
+
+    columns_upd = []
+
+    columns = validation_info_dict["column"]
+    notes = validation_info_dict["notes"]
+
+    assertion_type = validation_info_dict["assertion_type"]
+
+    # Iterate over the values in the `column` entry
+    for i, column in enumerate(columns):
+        # Check if this validation has a synthetic target column note
+        has_synthetic_column = (
+            notes[i] is not None and isinstance(notes[i], dict) and "syn_target_col" in notes[i]
+        )
+
+        column_text = None
+
+        if assertion_type[i] == "col_vals_expr":
+            # Use the columns referenced in the expression (where these can be determined)
+            expr_columns = _get_expr_root_names(validation_info_dict["values"][i])
+            column_text = ", ".join(expr_columns) if expr_columns else "&mdash;"
+        elif assertion_type[i] in [
+            "col_schema_match",
+            "row_count_match",
+            "col_count_match",
+        ]:
+            column_text = "&mdash;"
+        elif assertion_type[i] in [
+            "rows_distinct",
+            "rows_complete",
+            "prompt",
+            "col_vals_scored",
+            "rows_near_distinct",
+            "rows_not_contaminated",
+        ]:
+            if not column:
+                # If there is no column subset, then all columns are used
+                column_text = "ALL COLUMNS"
+            else:
+                # With a column subset list, format with commas between the column names
+                column_text = ", ".join(column)
+        elif assertion_type[i] in ["conjointly", "specially"]:
+            column_text = ""
+        else:
+            # Handle both string columns and list columns
+            # For single-element lists like ['a'], display as 'a'
+            # For multi-element lists, display as comma-separated values
+            if isinstance(column, list):
+                column_text = ", ".join(str(c) for c in column)
+            else:
+                column_text = str(column)
+
+        # Apply underline styling for synthetic columns; only apply styling if column_text is
+        # not empty and not a special marker
+        if (
+            has_synthetic_column
+            and column_text
+            and column_text not in ["&mdash;", "ALL COLUMNS", ""]
+        ):
+            column_text = (
+                f'<span style="text-decoration: underline; '
+                f"text-decoration-color: #9A7CB4; text-decoration-thickness: 1px; "
+                f'text-underline-offset: 3px;">'
+                f"{column_text}</span>"
+            )
+
+        columns_upd.append(column_text)
+
+    # Add the `columns_upd` entry to the dictionary
+    validation_info_dict["columns_upd"] = columns_upd
+
+    # ------------------------------------------------
+    # Process the `values_upd` entry
+    # ------------------------------------------------
+
+    # Here, `values` will be transformed in ways particular to the assertion type (e.g.,
+    # single values, ranges, sets, etc.)
+
+    # Create a list to store the transformed values
+    values_upd = []
+
+    assertion_type = validation_info_dict["assertion_type"]
+    inclusive = validation_info_dict["inclusive"]
+    active = validation_info_dict["active"]
+    eval_error = validation_info_dict["eval_error"]
+
+    # A resolved baseline is shown as its value (e.g., `1,032 (baseline)`) in place of the
+    # `baseline()` marker
+    values = [
+        _values_with_baseline_text(
+            assertion_type=at,
+            values=v,
+            baseline=getattr(step, "baseline", None),
+            lang=lang,
+            locale=locale,
+        )
+        for at, v, step in zip(assertion_type, validation_info_dict["values"], validation_info)
+    ]
+
+    # Iterate over the values in the `values` entry
+    for i, value in enumerate(values):
+        # If the assertion type is a comparison of one value then add the value as a string
+        if assertion_type[i] in [
+            "col_vals_gt",
+            "col_vals_lt",
+            "col_vals_eq",
+            "col_vals_ne",
+            "col_vals_ge",
+            "col_vals_le",
+        ]:
+            values_upd.append(str(value))
+
+        # If the assertion type is a comparison of values within or outside of a range, add
+        # the appropriate brackets (inclusive or exclusive) to the values
+        elif assertion_type[i] in ["col_vals_between", "col_vals_outside"]:
+            left_bracket = "[" if inclusive[i][0] else "("
+            right_bracket = "]" if inclusive[i][1] else ")"
+            values_upd.append(f"{left_bracket}{value[0]}, {value[1]}{right_bracket}")
+
+        # If the assertion type is a comparison of a set of values; strip the leading and
+        # trailing square brackets and single quotes
+        elif assertion_type[i] in ["col_vals_in_set", "col_vals_not_in_set"]:
+            values_upd.append(str(value)[1:-1].replace("'", ""))
+
+        # Certain assertion types don't have an associated value, so use an em dash for those
+        elif assertion_type[i] in [
+            "col_vals_null",
+            "col_vals_not_null",
+            "col_missing_coded",
+            "col_exists",
+            "rows_distinct",
+            "rows_complete",
+        ]:
+            values_upd.append("&mdash;")
+
+        elif assertion_type[i] in ["col_missing_consistent"]:
+            # Minimal cell: a compact badge (the reason and columns live in the step note)
+            values_upd.append(
+                "<span style='font-weight: 600; letter-spacing: 0.5px;'>CONSISTENT</span>"
+            )
+
+        elif assertion_type[i] in ["col_missing_only_coded"]:
+            # Minimal cell: a compact badge (allowed values/range live in the step note)
+            values_upd.append(
+                "<span style='font-weight: 600; letter-spacing: 0.5px;'>ONLY CODED</span>"
+            )
+
+        elif assertion_type[i] in ["col_pct_null"]:
+            # Extract p and tol from the values dict for nice formatting
+            p_value = value["p"]
+
+            # Extract tol from the bound_finder partial function
+            bound_finder = value.get("bound_finder")
+            tol_value = bound_finder.keywords.get("tol", 0) if bound_finder else 0
+            if getattr(p_value, "is_range", False) or isinstance(p_value, Anomaly):
+                # The normal range of an `anomaly()`, which takes no tolerance
+                values_upd.append(f"p = {p_value}")
+            else:
+                values_upd.append(f"p = {p_value}<br/>tol = {tol_value}")
+
+        elif assertion_type[i] in ["col_pct_missing"]:
+            # Minimal cell: just the threshold (reason/category detail lives in the step note)
+            values_upd.append(f"&le; {value['max_pct']}")
+
+        elif assertion_type[i] in ["data_freshness"]:  # pragma: no cover
+            # Format max_age nicely for display
+            max_age = value.get("max_age")  # pragma: no cover
+            max_age_str = _format_timedelta(max_age) if max_age else "&mdash;"  # pragma: no cover
+
+            # Build additional lines with non-default parameters
+            extra_lines = []  # pragma: no cover
+
+            if value.get("reference_time") is not None:  # pragma: no cover
+                ref_time = value["reference_time"]  # pragma: no cover
+
+                # Format datetime across two lines: date and time+tz
+                if hasattr(ref_time, "strftime"):  # pragma: no cover
+                    date_str = ref_time.strftime("@%Y-%m-%d")  # pragma: no cover
+                    time_str = " " + ref_time.strftime("%H:%M:%S")  # pragma: no cover
+
+                    # Add timezone offset if present
+                    if (
+                        hasattr(ref_time, "tzinfo") and ref_time.tzinfo is not None
+                    ):  # pragma: no cover
+                        tz_offset = ref_time.strftime("%z")  # pragma: no cover
+                        if tz_offset:  # pragma: no cover
+                            time_str += tz_offset  # pragma: no cover
+                    extra_lines.append(date_str)  # pragma: no cover
+                    extra_lines.append(time_str)  # pragma: no cover
+                else:  # pragma: no cover
+                    extra_lines.append(f"@{ref_time}")  # pragma: no cover
+
+            # Timezone and allow_tz_mismatch on same line
+            tz_line_parts = []  # pragma: no cover
+            if value.get("timezone") is not None:  # pragma: no cover
+                # Convert timezone name to ISO 8601 offset format
+                tz_name = value["timezone"]  # pragma: no cover
+
+                try:  # pragma: no cover
+                    tz_obj = ZoneInfo(tz_name)  # pragma: no cover
+
+                    # Get the current offset for this timezone
+                    now = datetime.datetime.now(tz_obj)  # pragma: no cover
+                    offset = now.strftime("%z")  # pragma: no cover
+
+                    # Format as ISO 8601 extended: -07:00 (insert colon)
+                    if len(offset) == 5:  # pragma: no cover
+                        tz_display = f"{offset[:3]}:{offset[3:]}"  # pragma: no cover
+                    else:  # pragma: no cover
+                        tz_display = offset  # pragma: no cover
+
+                except Exception:  # pragma: no cover
+                    tz_display = tz_name  # pragma: no cover
+                tz_line_parts.append(tz_display)  # pragma: no cover
+
+            if value.get("allow_tz_mismatch"):  # pragma: no cover
+                tz_line_parts.append("~tz")  # pragma: no cover
+
+            if tz_line_parts:  # pragma: no cover
+                extra_lines.append(" ".join(tz_line_parts))  # pragma: no cover
+
+            # Future-dated data that `allow_future=` permits: any amount or up to a duration
+            allow_future = value.get("allow_future", False)
+            if allow_future is True:
+                extra_lines.append("+future")
+            elif isinstance(allow_future, datetime.timedelta):
+                extra_lines.append(f"+{_format_timedelta(allow_future)} future")
+
+            if extra_lines:  # pragma: no cover
+                extra_html = "<br/>".join(extra_lines)  # pragma: no cover
+                values_upd.append(  # pragma: no cover
+                    f'{max_age_str}<br/><span style="font-size: 9px;">{extra_html}</span>'
+                )
+            else:  # pragma: no cover
+                values_upd.append(max_age_str)  # pragma: no cover
+
+        elif assertion_type[i] in ["col_schema_match"]:
+            values_upd.append("SCHEMA")
+
+        elif assertion_type[i] in ["col_vals_expr", "conjointly"]:
+            values_upd.append("COLUMN EXPR")
+
+        elif assertion_type[i] in [
+            "col_vals_increasing",
+            "col_vals_decreasing",
+        ]:  # pragma: no cover
+            values_upd.append("")  # pragma: no cover
+
+        elif assertion_type[i] in ["row_count_match", "col_count_match"]:
+            count = values[i]["count"]
+            inverse = values[i]["inverse"]
+
+            if inverse:
+                count = f"&ne; {count}"
+
+            values_upd.append(str(count))
+
+        elif assertion_type[i] in ["tbl_match"]:
+            values_upd.append("EXTERNAL TABLE" + _tbl_match_spec_badge(values[i]))
+
+        elif assertion_type[i] in ["tbl_reconcile"]:
+            values_upd.append("EXTERNAL TABLE" + _tbl_reconcile_spec_badge(values[i]))
+
+        elif assertion_type[i] in ["specially"]:
+            values_upd.append("EXPR")
+
+        elif assertion_type[i] in ["col_vals_regex"]:
+            pattern = value["pattern"]
+
+            values_upd.append(str(pattern))
+
+        elif assertion_type[i] in ["col_vals_within_spec"]:  # pragma: no cover
+            spec = value["spec"]  # pragma: no cover
+
+            values_upd.append(str(spec))  # pragma: no cover
+
+        elif assertion_type[i] in ["col_vals_str_len"]:  # pragma: no cover
+            min_v = value.get("min_val")  # pragma: no cover
+            max_v = value.get("max_val")  # pragma: no cover
+            if min_v is not None and max_v is not None:  # pragma: no cover
+                values_upd.append(f"{min_v}–{max_v}")  # pragma: no cover
+            elif min_v is not None:  # pragma: no cover
+                values_upd.append(f"≥{min_v}")  # pragma: no cover
+            else:  # pragma: no cover
+                values_upd.append(f"≤{max_v}")  # pragma: no cover
+
+        elif assertion_type[i] in ["col_vals_scored"]:
+            # The bounds, and a compact badge for the scorer (its full name is in the note)
+            values_upd.append(_scored_values_text(value))
+
+        elif assertion_type[i] in ["rows_near_distinct"]:
+            values_upd.append(_near_distinct_values_text(value))
+
+        elif assertion_type[i] in ["rows_not_contaminated"]:
+            values_upd.append(_contamination_values_text(value))
+
+        elif assertion_type[i] in ["col_vals_chat_format"]:
+            values_upd.append(_chat_format_values_text(value))
+
+        elif assertion_type[i] in ["prompt"]:  # pragma: no cover
+            # For AI validation, show only the prompt, not the full config
+            if isinstance(value, dict) and "prompt" in value:  # pragma: no cover
+                values_upd.append(_prompt_values_text(value))  # pragma: no cover
+            else:  # pragma: no cover
+                values_upd.append(str(value))  # pragma: no cover
+
+        # Handle aggregation methods (col_sum_gt, col_avg_eq, etc.)
+        elif is_valid_agg(assertion_type[i]):  # pragma: no cover
+            # Extract the value and tolerance from the values dict
+            agg_value = _agg_target_value(value, columns[i])  # pragma: no cover
+            tol_value = value.get("tol", 0)  # pragma: no cover
+
+            # Format the value (could be a number, Column, or ReferenceColumn)
+            if hasattr(agg_value, "__repr__"):  # pragma: no cover
+                # For Column or ReferenceColumn objects, use their repr
+                value_str = repr(agg_value)  # pragma: no cover
+            else:  # pragma: no cover
+                value_str = str(agg_value)  # pragma: no cover
+
+            # Format tolerance - only show on second line if non-zero
+            if tol_value != 0:  # pragma: no cover
+                # Format tolerance based on its type
+                if isinstance(tol_value, tuple):  # pragma: no cover
+                    # Asymmetric bounds: (lower, upper)
+                    tol_str = f"tol=({tol_value[0]}, {tol_value[1]})"  # pragma: no cover
+                else:  # pragma: no cover
+                    # Symmetric tolerance
+                    tol_str = f"tol={tol_value}"  # pragma: no cover
+                values_upd.append(f"{value_str}<br/>{tol_str}")  # pragma: no cover
+            else:  # pragma: no cover
+                values_upd.append(value_str)  # pragma: no cover
+
+        # If the assertion type is not recognized, add the value as a string
+        else:  # pragma: no cover
+            values_upd.append(str(value))  # pragma: no cover
+
+    # Annotate `col_vals_*` steps that carry a `missing=` MissingSpec so the report shows that
+    # structured-missing values (sentinels and, optionally, nulls) were excluded from the check.
+    # The `missing` spec is fetched directly from the validation steps (it isn't a report field).
+    missing_specs = [getattr(v, "missing", None) for v in validation_info]
+    for i, spec in enumerate(missing_specs):
+        if spec is None or i >= len(values_upd):
+            continue
+        # Keep the cell minimal: a compact badge. The reason/code detail lives in the step note.
+        annotation = (
+            "<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; "
+            "color: #7B68A6;'>MISSING-AWARE</span>"
+        )
+        values_upd[i] = f"{values_upd[i]}{annotation}"
+
+    # Remove the `inclusive` entry from the dictionary
+    validation_info_dict.pop("inclusive")
+
+    # Add the `values_upd` entry to the dictionary
+    validation_info_dict["values_upd"] = values_upd
+
+
 def _transform_assertion_str(
     assertion_str: list[str],
     brief_str: list[str | None],
     autobrief_str: list[str],
-    segmentation_str: list[tuple | None],
+    segmentation_str: list[Any],
     lang: str,
     assertion_arg_str: list[str | None] | None = None,
 ) -> list[str]:
@@ -30202,31 +31578,25 @@ def _transform_assertion_str(
     # Make every None value in `brief_str` an empty string
     brief_str = ["" if x is None else x for x in brief_str]
 
-    # If the `autobrief_str` list contains only None values, then set `brief_str` to a
-    # list of empty strings (this is the case when `interrogate()` hasn't be called)`
-    if all(x is None for x in autobrief_str):
-        autobrief_str = [""] * len(brief_str)
+    # Replace the template text `{auto}` in `brief_str` with the corresponding `autobrief_str`
+    # entry (or with nothing, for a step without an autobrief); a brief that's left blank isn't shown
+    brief_str = [
+        cast(str, brief).replace("{auto}", "" if autobrief is None else autobrief).strip()
+        for brief, autobrief in zip(brief_str, autobrief_str)
+    ]
 
-    else:
-        # If the template text `{auto}` is in the `brief_str` then replace it with
-        # the corresponding `autobrief_str` entry
-        brief_str = [
-            brief_str[i].replace("{auto}", autobrief_str[i])
-            if "{auto}" in brief_str[i]
-            else brief_str[i]
-            for i in range(len(brief_str))
-        ]
+    # Use Markdown-to-HTML conversion to format the `brief_str` text
+    brief_str = [commonmark.commonmark(x) for x in brief_str]
 
-        # Use Markdown-to-HTML conversion to format the `brief_str` text
-        brief_str = [commonmark.commonmark(x) for x in brief_str]
-
-        # Add inline styles to <p> tags for proper rendering in all environments
-        # In some sandboxed HTML environments (e.g., Streamlit), <p> tags don't inherit
-        # font-size from parent divs, so we add inline styles directly to the <p> tags
-        brief_str = [
-            re.sub(r"<p>", r'<p style="font-size: inherit; margin: 0;">', x) if x.strip() else x
-            for x in brief_str
-        ]
+    # Add inline styles to <p> tags for proper rendering in all environments
+    # In some sandboxed HTML environments (e.g., Streamlit), <p> tags don't inherit
+    # font-size from parent divs, so we add inline styles directly to the <p> tags
+    brief_str = [
+        re.sub(r"<p>", r'<p style="font-size: inherit; margin: 0;">', cast(str, x))
+        if cast(str, x).strip()
+        else x
+        for x in brief_str
+    ]
 
     # Declare the text size based on the number of characters in the assertion string (counted
     # before any HTML escaping)
@@ -30238,7 +31608,7 @@ def _transform_assertion_str(
     # Define the brief's HTML div tag for each row
     brief_divs = [
         f"<div style=\"font-size: 9px; font-family: 'IBM Plex Sans'; text-wrap: balance; margin-top: 3px;{rtl_css_style}\">{brief}</div>"
-        if brief.strip()
+        if cast(str, brief).strip()
         else ""
         for brief in brief_str
     ]
@@ -30261,16 +31631,15 @@ def _transform_assertion_str(
     if segmentation_str:
         for i in range(len(type_upd)):
             if segmentation_str[i] is not None:
-                # Get the column name and value from the segmentation expression
-                column_name = segmentation_str[i][0]
-                column_value = segmentation_str[i][1]
+                # Get the label text from the segment (or the `segments=` spec)
+                segment_label = html_module.escape(_segment_label(segmentation_str[i]), quote=False)
                 # Create the segmentation div
                 segmentation_div = (
                     "<div style='margin-top: 0px; margin-bottom: 0px; "
                     "white-space: pre; font-size: 8px; color: darkblue; padding-bottom: 4px; "
                     "'>"
                     "<strong><span style='font-family: Helvetica, arial, sans-serif;'>"
-                    f"SEGMENT&nbsp;&nbsp;</span></strong><span>{column_name} / {column_value}"
+                    f"SEGMENT&nbsp;&nbsp;</span></strong><span>{segment_label}"
                     "</span>"
                     "</div>"
                 )
@@ -30347,6 +31716,9 @@ def _apply_pre_to_target(pre: Callable, tbl: Any) -> Any:
 
 
 def _pre_processing_funcs_to_str(pre: Callable) -> str | list[str] | None:
+    if isinstance(pre, StoredValue):
+        # A function read from a results file has its source code
+        return pre.text
     if isinstance(pre, Callable):
         return _get_callable_source(fn=pre)
     return None
@@ -30564,8 +31936,13 @@ def _create_notes_html(validation_info: list) -> str:
     return notes_markdown
 
 
-def _create_label_html(label: str | None, start_time: str) -> str:
+def _create_label_html(label: str | None, start_time: datetime.datetime | str | None) -> str:
     if label is None:
+        # Without a label, use the start time of the interrogation (and leave the label empty if
+        # there hasn't been one yet, rather than showing "None")
+        if start_time is None:
+            start_time = ""
+
         # Remove the decimal and everything beyond that
         start_time = str(start_time).split(".")[0]
 
@@ -30741,6 +32118,12 @@ def _create_thresholds_html(thresholds: Thresholds, locale: str, df_lib=None) ->
         )
     )
 
+    # A level's rise in a `trend()` follows its fixed threshold (e.g., `0.05 ↑0.02`)
+    warning, error, critical = (
+        _with_trend_rise(text, thresholds, level=level, locale=locale, df_lib=df_lib)
+        for text, level in ((warning, "warning"), (error, "error"), (critical, "critical"))
+    )
+
     warning_color = SEVERITY_LEVEL_COLORS["warning"]
     error_color = SEVERITY_LEVEL_COLORS["error"]
     critical_color = SEVERITY_LEVEL_COLORS["critical"]
@@ -30779,6 +32162,29 @@ def _create_thresholds_html(thresholds: Thresholds, locale: str, df_lib=None) ->
         "</span>"
         "</span>"
     )
+
+
+def _with_trend_rise(
+    text: str, thresholds: Thresholds, level: str, locale: str, df_lib=None, plain: bool = False
+) -> str:
+    """
+    Add the rise of a level in the `trend()` of the thresholds (if any) to the text of the level's
+    fixed threshold: `0.05 ↑0.02`, or `↑0.02` for a level with only a rise.
+    """
+    trend = thresholds._trend()
+    rise = None if trend is None else getattr(trend, level)
+    if rise is None:
+        return text
+    if plain:
+        rise_text = f"{rise:.4f}".rstrip("0").rstrip(".")
+    else:
+        rise_text = _format_number_safe(
+            rise, decimals=4, drop_trailing_zeros=True, locale=locale, df_lib=df_lib
+        )
+    arrow = "↑" if plain else "&uarr;"
+    if text in ("&mdash;", "—"):
+        return f"{arrow}{rise_text}"
+    return f"{text} {arrow}{rise_text}"
 
 
 def _create_local_threshold_note_html(thresholds: Thresholds, locale: str = "en") -> str:
@@ -30850,20 +32256,32 @@ def _create_local_threshold_note_html(thresholds: Thresholds, locale: str = "en"
     # Build threshold parts with colored letters in monospace font
     threshold_parts = []
 
+    # The rises of the levels in a `trend()` (if any) follow their fixed thresholds
+    trend = thresholds._trend()
+    warning, error, critical = (
+        _with_trend_rise(text, thresholds, level=level, locale=locale, df_lib=df_lib)
+        for text, level in ((warning, "warning"), (error, "error"), (critical, "critical"))
+    )
+
+    def level_is_set(level: str) -> bool:
+        return getattr(thresholds, level) is not None or (
+            trend is not None and getattr(trend, level) is not None
+        )
+
     # Add warning threshold if set
-    if thresholds.warning is not None:
+    if level_is_set("warning"):
         threshold_parts.append(
             f'<span style="color: {warning_color}; font-weight: bold;">W</span>:{warning}'
         )
 
     # Add error threshold if set
-    if thresholds.error is not None:
+    if level_is_set("error"):
         threshold_parts.append(
             f'<span style="color: {error_color}; font-weight: bold;">E</span>:{error}'
         )
 
     # Add critical threshold if set
-    if thresholds.critical is not None:
+    if level_is_set("critical"):
         threshold_parts.append(
             f'<span style="color: {critical_color}; font-weight: bold;">C</span>:{critical}'
         )
@@ -30913,18 +32331,22 @@ def _create_local_threshold_note_text(thresholds: Thresholds) -> str:
             return "—"  # pragma: no cover
 
     parts = []
+    trend = thresholds._trend()
 
-    if thresholds.warning is not None:
-        warning = _format_threshold_value(thresholds.warning_fraction, thresholds.warning_count)
-        parts.append(f"W: {warning}")
-
-    if thresholds.error is not None:
-        error = _format_threshold_value(thresholds.error_fraction, thresholds.error_count)
-        parts.append(f"E: {error}")
-
-    if thresholds.critical is not None:
-        critical = _format_threshold_value(thresholds.critical_fraction, thresholds.critical_count)
-        parts.append(f"C: {critical}")
+    # Each level that has a fixed threshold or a rise in a `trend()` (e.g., `W: 0.05 ↑0.02`)
+    for level, letter in (("warning", "W"), ("error", "E"), ("critical", "C")):
+        has_rise = trend is not None and getattr(trend, level) is not None
+        if getattr(thresholds, level) is None and not has_rise:
+            continue
+        value = (
+            _format_threshold_value(
+                getattr(thresholds, f"{level}_fraction"), getattr(thresholds, f"{level}_count")
+            )
+            if getattr(thresholds, level) is not None
+            else "—"
+        )
+        value = _with_trend_rise(value, thresholds, level=level, locale="en", plain=True)
+        parts.append(f"{letter}: {value}")
 
     if parts:
         return "Step-specific thresholds set: " + ", ".join(parts)
@@ -30983,6 +32405,7 @@ def _check_unit_interval(value: Any, param: str, allow_zero: bool = True) -> Non
     """Check that a value is a number between 0 and 1 (and not 0, unless `allow_zero=True`)."""
     if isinstance(value, bool) or not isinstance(value, numbers.Real):
         raise TypeError(f"`{param}=` must be a number, got {type(value).__name__}.")
+    # pyrefly: ignore[unsupported-operation]  # `numbers.Real` supports comparisons at runtime
     if not (0 <= value <= 1) or (value == 0 and not allow_zero):
         bounds = "between 0 and 1" if allow_zero else "greater than 0 and at most 1"
         raise ValueError(f"`{param}=` must be {bounds}, got {value}.")
@@ -31994,8 +33417,8 @@ def _step_report_row_based(
     assertion_type: str,
     i: int,
     column: str,
-    column_position: int,
-    columns_subset: list[str] | None,
+    column_position: int | list[int] | None,
+    columns_subset: Any,
     values: Any,
     inclusive: tuple[bool, bool] | None,
     n: int,
@@ -32118,7 +33541,7 @@ def _step_report_row_based(
         preview_tbl_has_target_column = column in preview_tbl_columns
         if assertion_type in ("col_vals_scored", "rows_near_distinct", "rows_not_contaminated"):
             # The columns that were checked
-            column = [c for c in column if c in preview_tbl_columns]
+            column = cast(Any, [c for c in column if c in preview_tbl_columns])
             preview_tbl_has_target_column = bool(column)
 
         if preview_tbl_has_target_column:
@@ -32185,7 +33608,7 @@ def _step_report_row_based(
             header = "{title}{details}"
 
         # Use commonmark to convert the header text to HTML
-        header = commonmark.commonmark(header)
+        header = cast(str, commonmark.commonmark(header))
 
         # Place any templated text in the header
         header = header.format(title=title, details=details)
@@ -32218,13 +33641,13 @@ def _step_report_row_based(
         extract_tbl_has_target_column = column in extract_tbl_columns
         if assertion_type == "col_vals_scored":
             # The columns that were scored, and their scores
-            column = [c for c in [*column, "pb_score_"] if c in extract_tbl_columns]
+            column = cast(Any, [c for c in [*column, "pb_score_"] if c in extract_tbl_columns])
             extract_tbl_has_target_column = bool(column)
         elif assertion_type in _TEXT_CHECK_RESULT_COLUMNS:
             # The columns that were checked, and the column of the results that says why
             checked = [column] if isinstance(column, str) else list(column)
             added = _TEXT_CHECK_RESULT_COLUMNS[assertion_type]
-            column = [c for c in [*checked, added] if c in extract_tbl_columns]
+            column = cast(Any, [c for c in [*checked, added] if c in extract_tbl_columns])
             extract_tbl_has_target_column = bool(column)
 
         if extract_tbl_has_target_column:
@@ -32308,7 +33731,7 @@ def _step_report_row_based(
             header = "{title}{details}"
 
         # Use commonmark to convert the header text to HTML
-        header = commonmark.commonmark(header)
+        header = cast(str, commonmark.commonmark(header))
 
         # Place any templated text in the header
         header = header.format(title=title, details=details)
@@ -32322,8 +33745,8 @@ def _step_report_row_based(
 def _step_report_rows_distinct(
     i: int,
     column: list[str],
-    column_position: list[int],
-    columns_subset: list[str] | None,
+    column_position: int | list[int] | None,
+    columns_subset: Any,
     n: int,
     n_failed: int,
     all_passed: bool,
@@ -32382,7 +33805,7 @@ def _step_report_rows_distinct(
             header = "{title}{details}"
 
         # Use commonmark to convert the header text to HTML
-        header = commonmark.commonmark(header)
+        header = cast(str, commonmark.commonmark(header))
 
         # Place any templated text in the header
         header = header.format(title=title, details=details)
@@ -32457,7 +33880,7 @@ def _step_report_rows_distinct(
             header = "{title}{details}"
 
         # Use commonmark to convert the header text to HTML
-        header = commonmark.commonmark(header)
+        header = cast(str, commonmark.commonmark(header))
 
         # Place any templated text in the header
         header = header.format(title=title, details=details)
@@ -32528,6 +33951,10 @@ def _step_report_aggregate(
     # Generate assertion text for header
     if target is not None:
         target_display = f"{target:,.6g}" if isinstance(target, float) else f"{target:,}"
+        assertion_text = f"{agg_display}({column_display}) {comp_symbol} {target_display}"
+    elif isinstance(values.get("value"), Baseline):
+        # There was no baseline yet
+        target_display = _step_report_target_text(None, values["value"])
         assertion_text = f"{agg_display}({column_display}) {comp_symbol} {target_display}"
     else:
         assertion_text = f"{agg_display}({column_display}) {comp_symbol} ?"  # pragma: no cover
@@ -32609,6 +34036,110 @@ def _step_report_aggregate(
     )
 
 
+def _step_report_anomaly(
+    assertion_type: str,
+    i: int,
+    column: Any,
+    values: dict,
+    all_passed: bool,
+    val_info: dict | None,
+    baseline: dict | None,
+    header: str | None,
+    lang: str,
+) -> GT:
+    """
+    Generate a step report for a step with an `anomaly()`: a 1-row table with the measure, the
+    normal range of the measure in earlier runs, the center of the range, and how far the measure
+    is outside of it.
+    """
+    info = val_info or {}
+    baseline = baseline or {}
+    center, lower, upper = baseline.get("value"), baseline.get("lower"), baseline.get("upper")
+    has_range = center is not None and lower is not None and upper is not None
+    is_pct = assertion_type == "col_pct_null"
+    fmt = _step_report_fmt_pct if is_pct else _step_report_fmt_value
+
+    if isinstance(column, list):
+        column_display = column[0] if len(column) == 1 else ", ".join(column)
+    else:
+        column_display = "" if column is None else str(column)
+    column_html = html_module.escape(column_display)
+
+    if assertion_type == "row_count_match":
+        measure_text = "ROWS"
+    elif assertion_type == "col_count_match":
+        measure_text = "COLUMNS"
+    elif is_pct:
+        measure_text = f"PCT_NULL({column_html})"
+    else:
+        agg_type, _ = split_agg_name(assertion_type)
+        agg_display = {"sum": "SUM", "avg": "AVG", "sd": "SD"}[agg_type]
+        measure_text = f"{agg_display}({column_html})"
+
+    # The range is given with an en dash (not a comma), which can't be mistaken for a separator
+    range_display = f"{fmt(lower)} &ndash; {fmt(upper)}" if has_range else "&mdash;"
+    if has_range:
+        assertion_text = f"{fmt(lower)} &le; {measure_text} &le; {fmt(upper)}"
+    else:
+        marker_text = html_module.escape(repr(_values_marker(assertion_type, values)))
+        assertion_text = f"{measure_text} IN {marker_text}"
+
+    if is_pct:
+        n_null, total_rows = info.get("n_null"), info.get("total_rows")
+        actual = n_null / total_rows if n_null is not None and total_rows else None
+    else:
+        actual = info.get("actual")
+
+    # How far the measure is outside of the range (0 if it's in it)
+    diff_display = "&mdash;"
+    if has_range and actual is not None and not (isinstance(actual, float) and math.isnan(actual)):
+        if actual < lower:
+            difference = actual - lower
+        elif actual > upper:
+            difference = actual - upper
+        else:
+            difference = 0
+        if difference == 0:
+            diff_display = "0"
+        else:
+            diff_display = ("+" if difference > 0 else "-") + fmt(abs(difference))
+
+    cells = []
+    if is_pct:
+        cells += [
+            ("n_null", "NULLS", _step_report_fmt_value(info.get("n_null")), "120px"),
+            ("total_rows", "ROWS", _step_report_fmt_value(info.get("total_rows")), "120px"),
+        ]
+    cells += [
+        ("actual", "ACTUAL", fmt(actual), "150px"),
+        ("range", "NORMAL RANGE", range_display, "220px"),
+        (
+            "center",
+            "MEAN" if baseline.get("method") == "zscore" else "MEDIAN",
+            fmt(center if has_range else None),
+            "150px",
+        ),
+        ("difference", "DIFFERENCE", diff_display, "150px"),
+    ]
+
+    if is_valid_agg(assertion_type):
+        key = "agg_success_statement" if all_passed else "agg_failure_statement"
+    else:
+        key = "table_check_success_statement" if all_passed else "table_check_failure_statement"
+    entry = STEP_REPORT_TEXT[key]
+    result_stmt = entry.get(lang, entry["en"]).format(column=column_html)
+
+    return _step_report_summary(
+        i=i,
+        cells=cells,
+        all_passed=all_passed,
+        assertion_text=assertion_text,
+        result_stmt=result_stmt,
+        header=header,
+        lang=lang,
+    )
+
+
 # Width (in px) of the step reports that don't show the target table's columns (summary and table
 # comparison reports), matching that of the `col_schema_match()` step reports
 STEP_REPORT_WIDTH = 900
@@ -32643,6 +34174,14 @@ def _step_report_fmt_pct(p: float | None) -> str:
     if p is None:
         return "&mdash;"
     return f"{p * 100:,.4g}%"
+
+
+def _step_report_target_text(value: Any, given: Any) -> str:
+    # The expected value of a step in the assertion text of its step report, or the `baseline()` it
+    # was to come from when there was no baseline yet
+    if value is None and isinstance(given, Baseline):
+        return html_module.escape(repr(given))
+    return _step_report_fmt_value(value)
 
 
 def _step_report_md_escape(text: Any) -> str:
@@ -32711,7 +34250,7 @@ def _step_report_summary(
         GT(report_data, id="pb_step_tbl")
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
         .opt_align_table_header(align="left")
-        .cols_label(**{key: label for key, label, _, _ in cells}, status="")
+        .cols_label(**cast(Any, {key: label for key, label, _, _ in cells}), status="")
         .cols_align(align="center")
         .fmt_markdown(columns=value_columns + ["status"])
         .tab_style(
@@ -32804,7 +34343,7 @@ def _step_report_summary(
         header = "{title}{details}"
 
     # Use commonmark to convert the header text to HTML
-    header = commonmark.commonmark(header)
+    header = cast(str, commonmark.commonmark(header))
 
     # Place any templated text in the header
     header = header.format(title=title, details=details)
@@ -32875,14 +34414,21 @@ def _step_report_table_level(
         count = info.get("count", params.get("count"))
         operator = "&ne;" if info.get("inverse", params.get("inverse")) else "="
         noun = "ROWS" if assertion_type == "row_count_match" else "COLUMNS"
-        assertion_text = f"{noun} {operator} {_step_report_fmt_value(count)}"
+        assertion_text = f"{noun} {operator} {_step_report_target_text(count, params.get('count'))}"
         actual = info.get("actual")
         cells = [
             ("actual", "ACTUAL", _step_report_fmt_value(actual), "200px"),
             ("target", "EXPECTED", _step_report_fmt_value(count), "200px"),
         ]
         if assertion_type == "row_count_match":
-            lower_tol, upper_tol = params.get("abs_tol_bounds", (0, 0))
+            abs_tol_bounds = params.get("abs_tol_bounds")
+            if abs_tol_bounds is not None:
+                lower_tol, upper_tol = abs_tol_bounds
+            elif info.get("min_val") is not None and info.get("max_val") is not None:
+                # The bounds of a `baseline()` count are found at interrogation
+                lower_tol, upper_tol = count - info["min_val"], info["max_val"] - count
+            else:
+                lower_tol, upper_tol = 0, 0
             if lower_tol == 0 and upper_tol == 0:
                 tol_display = "&mdash;"
             elif lower_tol == upper_tol:
@@ -32899,7 +34445,12 @@ def _step_report_table_level(
 
     elif assertion_type == "col_pct_null":
         p = info.get("p", params.get("p"))
-        assertion_text = f"PCT_NULL({column_html}) = {_step_report_fmt_pct(p)}"
+        p_text = (
+            _step_report_fmt_pct(p)
+            if p is not None or not isinstance(params.get("p"), Baseline)
+            else _step_report_target_text(None, params["p"])
+        )
+        assertion_text = f"PCT_NULL({column_html}) = {p_text}"
         n_null = info.get("n_null")
         total_rows = info.get("total_rows")
         min_null = info.get("min_null")
@@ -33081,7 +34632,7 @@ def _step_report_tbl_match(
         header = "{title}{details}"
 
     # Use commonmark to convert the header text to HTML, then place any templated text
-    header = commonmark.commonmark(header)
+    header = cast(str, commonmark.commonmark(header))
     header = header.format(title=title, details=details)
 
     return step_report.tab_header(title=md(header))
@@ -33095,7 +34646,8 @@ def _pl_concat_horizontal(frames: list[Any]) -> Any:
     import polars as pl
 
     polars_version = tuple(int(part) for part in re.findall(r"\d+", version("polars"))[:3])
-    how = "horizontal_extend" if polars_version >= (1, 42, 1) else "horizontal"
+    # (typed loosely since the Polars stubs before 1.42.1 don't list `"horizontal_extend"`)
+    how: Any = "horizontal_extend" if polars_version >= (1, 42, 1) else "horizontal"
     return pl.concat(frames, how=how)
 
 
@@ -33459,7 +35011,7 @@ def _step_report_schema(
         header = "{title}{details}"
 
     # Use commonmark to convert the header text to HTML
-    header = commonmark.commonmark(header)
+    header = cast(str, commonmark.commonmark(header))
 
     # Place any templated text in the header
     header = header.format(title=title, details=details)
@@ -33783,16 +35335,22 @@ def _generate_agg_docstring(name: str) -> str:
     Parameters
     ----------
     columns
-        A single column or a list of columns to validate. If multiple columns are supplied,
-        there will be a separate validation step generated for each column. The columns must
-        contain numeric data for the {agg_name} to be computed.
+        A single column or a list of columns to validate. Can also use
+        [`col()`](`pointblank.col`) or a column selector (e.g.,
+        [`starts_with()`](`pointblank.starts_with`)) to specify one or more columns. If multiple
+        columns are supplied or resolved, there will be a separate validation step generated for
+        each column. The columns must contain numeric data for the {agg_name} to be computed.
     value
         The target to compare the column {agg_name} against. This can be: (1) a number, (2) a
         [`col()`](`pointblank.col`) object naming another column, in which case the target is the
         {agg_name} of that column in the same table, (3) a [`ref()`](`pointblank.ref`) object naming
         a column in the reference data (set with `Validate(reference=)`), in which case the target
-        is the {agg_name} of that column there, or (4) `None` (the default), which is shorthand for
-        `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
+        is the {agg_name} of that column there, (4) a [`baseline()`](`pointblank.baseline`), in
+        which case the target is the {agg_name} of the column in earlier runs of the validation
+        (given with `Validate(history=)`), (5) for the `_eq` methods, an
+        [`anomaly()`](`pointblank.anomaly`), in which case the {agg_name} must be in the normal
+        range of its values in those runs (with no `tol=`), or (6) `None` (the default), which is
+        shorthand for `ref()` of the same column. Using `None` without reference data raises a `ValueError`.
         `col()` takes a single column name here, not a column selector.
     tol
         The tolerance around the target. The default is `0`, an exact comparison. A value below
@@ -34025,8 +35583,8 @@ def make_agg_validator(name: str):
 
     def agg_validator(
         self: Validate,
-        columns: str | Collection[str],
-        value: float | int | Column | ReferenceColumn | None = None,
+        columns: str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        value: float | int | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: float = 0,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
         brief: str | bool | None = None,

@@ -1,9 +1,259 @@
 from __future__ import annotations
 
+import math
+import numbers
 from dataclasses import dataclass, field
-from typing import Callable, cast
+from typing import Any, Callable, Literal, cast
 
-__all__ = ["Thresholds", "Actions", "FinalActions"]
+__all__ = ["Thresholds", "Trend", "trend", "Actions", "FinalActions"]
+
+_LEVELS = ("warning", "error", "critical")
+
+# The statistics a trend can take of the earlier failing fractions of a step (as for `baseline()`)
+_TREND_STATS = ("last", "mean", "median", "min", "max")
+
+# The defaults of the arguments of `trend()` other than the rises
+_TREND_DEFAULTS: dict[str, Any] = {"stat": "median", "window": 7, "min_runs": 3}
+
+
+@dataclass(frozen=True, repr=False)
+class Trend:
+    """
+    The rises in a step's failing fraction that reach each threshold level.
+
+    This is made by [`trend()`](`pointblank.trend`) and given to
+    [`Thresholds`](`pointblank.Thresholds`) as its `trend=`.
+    """
+
+    warning: float | None = None
+    error: float | None = None
+    critical: float | None = None
+    stat: Literal["last", "mean", "median", "min", "max"] = "median"
+    window: int | None = 7
+    min_runs: int = 3
+
+    def __post_init__(self) -> None:
+        for level in _LEVELS:
+            rise = getattr(self, level)
+            if rise is None:
+                continue
+            if (
+                isinstance(rise, bool)
+                or not isinstance(rise, numbers.Real)
+                or not math.isfinite(rise)
+                or not 0 < float(rise) <= 1
+            ):
+                raise ValueError(
+                    f"`{level}=` must be a rise in the fraction of failing test units, a number "
+                    f"greater than 0 and at most 1 (e.g., 0.02 for 2 percentage points), not "
+                    f"{rise!r}."
+                )
+            # Keep the rise as a plain float (e.g., not a NumPy float), so that it renders as code
+            object.__setattr__(self, level, float(rise))
+        if all(getattr(self, level) is None for level in _LEVELS):
+            raise ValueError(
+                "`trend()` needs a rise for at least one level (`warning=`, `error=`, or "
+                "`critical=`)."
+            )
+        if self.stat not in _TREND_STATS:
+            raise ValueError(
+                f"`stat=` must be one of {', '.join(repr(s) for s in _TREND_STATS)}, not "
+                f"{self.stat!r}."
+            )
+        for name, optional in (("window", True), ("min_runs", False)):
+            value = getattr(self, name)
+            if value is None and optional:
+                continue
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(f"`{name}=` must be a positive integer, not {value!r}.")
+        if self.window is not None and self.min_runs > self.window:
+            raise ValueError(
+                f"`min_runs=` ({self.min_runs}) can't be more than `window=` ({self.window}), "
+                "since only the last `window=` runs are used."
+            )
+
+    def _as_dict(self) -> dict[str, Any]:
+        # The rises that are set and the other arguments that differ from the defaults (as in a
+        # YAML configuration)
+        args: dict[str, Any] = {
+            level: getattr(self, level) for level in _LEVELS if getattr(self, level) is not None
+        }
+        for name, default in _TREND_DEFAULTS.items():
+            if getattr(self, name) != default:
+                args[name] = getattr(self, name)
+        return args
+
+    def _args(self, quote: str) -> str:
+        return ", ".join(
+            f"{name}={quote}{value}{quote}" if isinstance(value, str) else f"{name}={value!r}"
+            for name, value in self._as_dict().items()
+        )
+
+    def __repr__(self) -> str:
+        return f"trend({self._args(quote=chr(39))})"
+
+    def _to_code(self) -> str:
+        return f"pb.trend({self._args(quote=chr(34))})"
+
+
+def _trend_from_dict(value: dict[str, Any]) -> Trend:
+    # A `Trend` from a dict of the arguments of `trend()` (e.g., from a YAML configuration)
+    invalid = set(value) - {*_LEVELS, *_TREND_DEFAULTS}
+    if invalid:
+        raise ValueError(
+            f"Invalid keys in the trend dictionary: {', '.join(sorted(map(str, invalid)))}. The "
+            "keys are the arguments of `trend()`: `warning`, `error`, `critical`, `stat`, "
+            "`window`, and `min_runs`."
+        )
+    return Trend(**value)
+
+
+def trend(
+    warning: float | None = None,
+    error: float | None = None,
+    critical: float | None = None,
+    stat: Literal["last", "mean", "median", "min", "max"] = "median",
+    window: int | None = 7,
+    min_runs: int = 3,
+) -> Trend:
+    """
+    Reach a threshold level when a step's failure rate rises above its usual rate.
+
+    The levels of [`Thresholds`](`pointblank.Thresholds`) are fixed: a step reaches the warning
+    level when, say, 5% of its test units fail. A step that usually has 1% failing and suddenly
+    has 4% stays below that, although something has clearly changed. With `trend()` as the
+    `trend=` of the thresholds, a step also reaches a level when its fraction of failing test units
+    rose by a set amount from what it was in earlier runs of the validation. So
+    `pb.Thresholds(warning=0.05, trend=pb.trend(warning=0.02))` gives a warning when 5% or more of
+    the test units fail, or when the fraction failing is 2 percentage points (or more) above its
+    median in the last 7 runs.
+
+    The earlier runs are given to the validation with `Validate(history=)`, as for
+    [`baseline()`](`pointblank.baseline`): a directory (or a glob pattern, or a list of paths) of
+    results files written by [`write_results()`](`pointblank.write_results`), or a
+    [`MultiValidate`](`pointblank.MultiValidate`) object. The runs used are those of the same
+    table (the same `tbl_name=`) that ended before this run started.
+
+    Parameters
+    ----------
+    warning
+        The rise in the fraction of failing test units that reaches the 'warning' level, as a
+        number greater than 0 and at most 1 (`0.02` is a rise of 2 percentage points). The default,
+        `None`, is no rise for the level (its fixed threshold still applies).
+    error
+        The rise that reaches the 'error' level.
+    critical
+        The rise that reaches the 'critical' level.
+    stat
+        How the failing fractions of the step in the earlier runs are summarized into the usual
+        rate: `"median"` (the default), `"mean"`, `"min"`, `"max"`, or `"last"` (the fraction of
+        the latest run).
+    window
+        The number of earlier runs to use: the last `window=` runs that have the step. The default
+        is `7`, and `None` uses all of them. This has no effect with `stat="last"`.
+    min_runs
+        The number of earlier runs needed for a usual rate. With fewer runs than this (as in the
+        first days of a new validation), only the fixed thresholds apply. The default is `3`.
+
+    Returns
+    -------
+    Trend
+        The rises, for the `trend=` argument of [`Thresholds`](`pointblank.Thresholds`).
+
+    Finding the Earlier Failure Rates
+    ---------------------------------
+    A step is found in the earlier runs by its step key, which is made from what the step checks
+    (its method, columns, values, `pre=`, and segment) and not from its thresholds, actions, or
+    brief. Adding a trend to the thresholds of a step, or changing it, keeps the step's history.
+    Runs in which the step wasn't evaluated, was inactive, or had no test units aren't counted.
+
+    A trend can be part of the global thresholds of `Validate(thresholds=)`, so that every step
+    reaches a level when its failure rate rises, or of the `thresholds=` of a single step. The
+    validation needs a `tbl_name=` and a `history=` for the earlier runs to be found, and
+    interrogating one without them raises an error.
+
+    When a rise reaches a level, the report has a note on the step with the fraction failing and
+    the usual rate it was compared with. The level is reached as with a fixed threshold: actions
+    for the level are run, and the level counts in `assert_below_threshold()` and in the reports
+    of [`MultiValidate`](`pointblank.MultiValidate`) and `pb report`.
+
+    Examples
+    --------
+    ```{python}
+    #| echo: false
+    #| output: false
+    import pointblank as pb
+    pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+    ```
+
+    Let's say that an `orders` table is validated every day, and that about 1% of its rows have
+    no email address. Here are a week of runs with the check of the `email` column:
+
+    ```{python}
+    import pointblank as pb
+    import polars as pl
+
+
+    def orders_with(n_missing):
+        return pl.DataFrame({"email": [None] * n_missing + ["a@example.com"] * (500 - n_missing)})
+
+
+    runs = [
+        pb.Validate(data=orders_with(n), tbl_name="orders")
+        .col_vals_not_null(columns="email")
+        .interrogate()
+        for n in [5, 4, 6, 5, 5, 7, 4]
+    ]
+
+    history = pb.MultiValidate(*runs)
+    ```
+
+    ```{python}
+    #| echo: false
+    #| output: false
+    # The runs above all ended a moment ago; give them the times of the nightly runs of a week
+    import datetime
+
+    for k, run in enumerate(runs):
+        run.time_end = datetime.datetime(2026, 11, 23 + k, 2, 0, tzinfo=datetime.timezone.utc)
+    ```
+
+    Today, 20 of the 500 rows (4%) have no email address. That's below a fixed warning threshold
+    of 5%, but it's a rise of 3 percentage points from the usual rate:
+
+    ```{python}
+    validation = (
+        pb.Validate(
+            data=orders_with(20),
+            tbl_name="orders",
+            history=history,
+            thresholds=pb.Thresholds(warning=0.05, trend=pb.trend(warning=0.02)),
+        )
+        .col_vals_not_null(columns="email")
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    The step reached the warning level, and the note below the table says that the fraction
+    failing rose from 1% (the median of the last 7 runs) to 4%. Without the trend, the step would
+    have passed below every threshold.
+
+    See Also
+    --------
+    Thresholds : The fixed thresholds, which take a trend as `trend=`.
+    baseline : Compare what a step measures with earlier runs instead.
+    Validate : The `history=` argument, which gives the earlier runs.
+    """
+    return Trend(
+        warning=warning,
+        error=error,
+        critical=critical,
+        stat=stat,
+        window=window,
+        min_runs=min_runs,
+    )
 
 
 @dataclass
@@ -29,6 +279,12 @@ class Thresholds:
     critical
         The threshold for the 'critical' level. This can be an absolute count or a fraction of the
         total. Using `True` will set this threshold value to `1`.
+    trend
+        Rises in the fraction of failing test units that also reach the levels, made with
+        [`trend()`](`pointblank.trend`) (or a dictionary of its arguments): a step reaches a level
+        when its failing fraction rose by the given amount from the usual rate of its earlier runs
+        (see *Thresholds for a Rise in the Failure Rate* below). The default, `None`, uses only the
+        fixed thresholds.
 
     Returns
     -------
@@ -37,6 +293,23 @@ class Thresholds:
         class (to set thresholds globally) or when defining validation steps like
         [`col_vals_gt()`](`pointblank.Validate.col_vals_gt`) (so that threshold values are scoped to
         individual validation steps, overriding any global thresholds).
+
+    Thresholds for a Rise in the Failure Rate
+    -----------------------------------------
+    A fixed threshold is the same on every run, but a step's usual failure rate can be well below
+    it, so that a large change goes unnoticed. With `trend=`, a level is also reached when the
+    step's fraction of failing test units is at least a set amount above its usual rate in earlier
+    runs of the validation (given with `Validate(history=)`):
+
+    ```python
+    pb.Thresholds(warning=0.05, error=0.10, trend=pb.trend(warning=0.02, error=0.05))
+    ```
+
+    Here, a step reaches the 'warning' level when 5% or more of its test units fail, or when its
+    failing fraction is 2 percentage points or more above its median in the last 7 runs; the
+    'error' level works the same way with 10% and 5 points. A level can have only a rise (e.g.,
+    `pb.Thresholds(trend=pb.trend(warning=0.02))`). See [`trend()`](`pointblank.trend`) for how the
+    usual rate is found.
 
     Examples
     --------
@@ -95,6 +368,7 @@ class Thresholds:
     warning: int | float | bool | None = None
     error: int | float | bool | None = None
     critical: int | float | bool | None = None
+    trend: Trend | dict | None = None
 
     warning_fraction: float | None = field(default=None, init=False)
     warning_count: int | None = field(default=None, init=False)
@@ -107,6 +381,13 @@ class Thresholds:
         self._process_threshold("warning", "warning")
         self._process_threshold("error", "error")
         self._process_threshold("critical", "critical")
+        if isinstance(self.trend, dict):
+            self.trend = _trend_from_dict(self.trend)
+        elif self.trend is not None and not isinstance(self.trend, Trend):
+            raise TypeError(
+                "`trend=` must be made with `pb.trend()` (or be a dictionary of its arguments), "
+                f"not a {type(self.trend).__name__}."
+            )
 
     def _process_threshold(self, attribute_name: str, base_name: str) -> None:
         value = getattr(self, attribute_name)
@@ -122,7 +403,15 @@ class Thresholds:
                 raise ValueError(f"Negative values are not allowed for `{attribute_name}`.")
 
     def __repr__(self) -> str:
-        return f"Thresholds(warning={self.warning}, error={self.error}, critical={self.critical})"
+        trend = "" if self.trend is None else f", trend={self.trend!r}"
+        return (
+            f"Thresholds(warning={self.warning}, error={self.error}, critical={self.critical}"
+            f"{trend})"
+        )
+
+    def _trend(self) -> Trend | None:
+        # `__post_init__()` turns a dict `trend=` into a `Trend`
+        return cast("Trend | None", self.trend)
 
     def __str__(self) -> str:
         return self.__repr__()
@@ -252,12 +541,12 @@ def _normalize_thresholds_creation(
         # any of these keys
 
         # Check keys for invalid entries and raise a ValueError if any are found
-        invalid_keys: set = set(thresholds.keys()) - {"warning", "error", "critical"}
+        invalid_keys: set = set(thresholds.keys()) - {"warning", "error", "critical", "trend"}
 
         if invalid_keys:
             raise ValueError(f"Invalid keys in the thresholds dictionary: {invalid_keys}")
 
-        thresholds = Thresholds(**cast(dict[str, int | float | None], thresholds))
+        thresholds = Thresholds(**cast(dict[str, Any], thresholds))
 
     elif isinstance(thresholds, Thresholds):
         pass

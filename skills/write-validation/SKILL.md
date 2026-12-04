@@ -330,6 +330,44 @@ pb.write_file(validation, filename="daily_check.pb")
 restored = pb.read_file("daily_check.pb")
 ```
 
+To keep the results of each run, write a results file with
+`pb.write_results(validation, filename="run", path="results",
+metadata={...})`: JSON with the run's metadata and the steps' results (no
+table or extracts). `pb.read_results()` gives back a validation with all
+the reports and verdicts (but `interrogate()` and the methods that need
+the data raise an error).
+
+To compare a measure with earlier runs rather than a fixed value, give
+the results files as `Validate(tbl_name="orders", history="results/")`
+and use `pb.baseline()` as `count=` (`row_count_match`,
+`col_count_match`), `p=` (`col_pct_null`), or `value=` (the aggregate
+methods), e.g. `row_count_match(count=pb.baseline(), tol=0.1)` or
+`col_avg_le(columns="amount", value=pb.baseline(stat="median",
+window=7), tol=0.2)`. With no earlier runs yet, the step passes with a
+note. To flag a measure that's unusual for the earlier runs, without
+choosing a tolerance, use `pb.anomaly()` instead (e.g.,
+`row_count_match(count=pb.anomaly())` or `col_sum_eq(columns="amount",
+value=pb.anomaly(method="iqr"))`): the step checks that the measure is in
+the normal range of the last 30 runs (median ± 3 scaled MADs by default),
+and passes with a note until there are 5 earlier runs.
+
+To report on many runs at once, collect them with
+`pb.MultiValidate.from_files("results/*.json")` (`.pkl` files of
+`write_file()` work too, or pass interrogated validations to
+`pb.MultiValidate()`), then use `get_tabular_report()`,
+`get_dataframe()`, `all_passed()`, or `assert_passing()` on the set
+(`multi.filter(tbl_name=, label=, metadata=)` keeps the matching runs). To follow
+each step across the runs, use `get_tabular_report(mode="wide")` (or
+`get_dataframe(shape="wide")` for the same table as data). For a status
+table of runs with the most severe first, use
+`get_tabular_report(mode="summary")`, and add `by="tbl_name"` for a row
+per table (its latest run). From the terminal, `pb report results/
+--by tbl_name --fail-on error` prints the same summary and exits with an
+error when the latest run of a table reached the level (`pb report` only
+reads results files, not pickles), and `pb run checks.yaml --write-results
+results/` writes a results file for each validation it runs.
+Only load pickles from trusted sources (results files are safe to read).
+
 ## Workflows
 
 ### Building a validation plan from scratch

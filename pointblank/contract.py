@@ -1449,13 +1449,16 @@ def _dict_to_schema(data: dict[str, Any]) -> Schema:
 
 def _thresholds_to_dict(thresholds: Thresholds) -> dict[str, Any]:
     """Convert a Thresholds object to a dictionary."""
-    result = {}
+    result: dict[str, Any] = {}
     if thresholds.warning is not None:
         result["warning"] = thresholds.warning
     if thresholds.error is not None:
         result["error"] = thresholds.error
     if thresholds.critical is not None:
         result["critical"] = thresholds.critical
+    trend = thresholds._trend()
+    if trend is not None:
+        result["trend"] = trend._as_dict()
     return result
 
 
@@ -1467,6 +1470,7 @@ def _dict_to_thresholds(data: dict[str, Any]) -> Thresholds:
         warning=data.get("warning"),
         error=data.get("error"),
         critical=data.get("critical"),
+        trend=data.get("trend"),
     )
 
 

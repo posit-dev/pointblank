@@ -15,7 +15,7 @@ import polars as pl
 import polars.testing as pt
 import pointblank as pb
 
-from pointblank.datascan import DataScan, col_summary_tbl
+from pointblank.datascan import DataScan, _fmt_date_bound, col_summary_tbl
 from pointblank.validate import get_data_path, _process_github_url
 from pointblank._datascan_utils import (
     _compact_0_1_fmt,
@@ -151,7 +151,7 @@ case1 = _Case(
             "n_missing": [0, 0],
             "median": [None, 3.1],
             "iqr": [None, 2.4],
-            "p05": [None, 1.516],
+            "p05": [None, 1.66],
             "n_unique": [2, 5],
             "q_3": [None, 4.7],
             "min": [None, 1.5],
@@ -180,6 +180,80 @@ def test_deterministic_calculations(case: _Case) -> None:
     should_be_clean = case.should_be.drop("freqs")
 
     pt.assert_frame_equal(should_be_clean, output_clean, check_dtypes=True, **check_settings)
+
+
+@pytest.mark.parametrize("backend", ["polars", "pandas", "duckdb"])
+def test_datascan_quantiles_match_their_labels(backend):
+    # `P5` and `P95` are the 5th and 95th percentiles, as documented
+    df_pl = pl.DataFrame({"num": list(range(1, 101)), "text": ["a" * n for n in range(1, 101)]})
+    if backend == "pandas":
+        tbl = df_pl.to_pandas()
+    elif backend == "duckdb":
+        ibis = pytest.importorskip("ibis")
+        tbl = ibis.memtable(df_pl.to_arrow())
+    else:
+        tbl = df_pl
+
+    scanner = DataScan(data=tbl)
+
+    for profile in scanner.profile.column_profiles:
+        stats = {s.name: s.val for s in profile.statistics}
+        assert stats["p05"] == pytest.approx(5.95)
+        assert stats["q_1"] == pytest.approx(25.75)
+        assert stats["median"] == pytest.approx(50.5)
+        assert stats["q_3"] == pytest.approx(75.25)
+        assert stats["p95"] == pytest.approx(95.05)
+
+
+@pytest.mark.parametrize("backend", ["polars", "polars-lazy", "pandas", "pyarrow", "duckdb"])
+def test_datascan_treats_nan_as_missing(backend):
+    # NaN is counted in `n_missing` and left out of the other statistics, as with a null
+    df_pl = pl.DataFrame({"x": [1.0, 2.0, 3.0, 4.0, float("nan"), None]})
+    if backend == "polars-lazy":
+        tbl = df_pl.lazy()
+    elif backend == "pandas":
+        tbl = df_pl.to_pandas()
+    elif backend == "pyarrow":
+        tbl = df_pl.to_arrow()
+    elif backend == "duckdb":
+        ibis = pytest.importorskip("ibis")
+        tbl = ibis.memtable(df_pl.to_arrow())
+    else:
+        tbl = df_pl
+
+    (profile,) = DataScan(data=tbl).profile.column_profiles
+    stats = {s.name: s.val for s in profile.statistics}
+
+    assert stats["n_missing"] == 2
+    assert stats["n_unique"] == 5  # 1, 2, 3, 4 and the missing values
+    assert stats["mean"] == pytest.approx(2.5)
+    assert stats["std"] == pytest.approx(1.2909944)
+    assert stats["min"] == pytest.approx(1.0)
+    assert stats["p05"] == pytest.approx(1.15)
+    assert stats["q_1"] == pytest.approx(1.75)
+    assert stats["median"] == pytest.approx(2.5)
+    assert stats["q_3"] == pytest.approx(3.25)
+    assert stats["p95"] == pytest.approx(3.85)
+    assert stats["max"] == pytest.approx(4.0)
+    assert stats["iqr"] == pytest.approx(1.5)
+    assert list(profile.sample_data) == ["1.0", "2.0", "3.0", "4.0"]
+
+
+@pytest.mark.parametrize("backend", ["polars", "pandas", "pyarrow"])
+def test_col_summary_tbl_all_nan_column(backend):
+    # An all-NaN column is summarized like an all-null one
+    df_pl = pl.DataFrame({"x": [float("nan")] * 3, "y": [1.0, 2.0, 3.0]})
+    tbl = {"polars": df_pl, "pandas": df_pl.to_pandas(), "pyarrow": df_pl.to_arrow()}[backend]
+
+    scanner = DataScan(data=tbl)
+    stats = {s.name: s.val for s in scanner.profile.column_profiles[0].statistics}
+
+    assert stats["n_missing"] == 3
+    assert stats["n_unique"] == 1
+    for name in ("mean", "median", "p05", "q_1", "q_3", "p95", "min", "max"):
+        assert stats[name] is None or stats[name] != stats[name]  # null (or NaN on pandas)
+
+    assert isinstance(col_summary_tbl(tbl), GT)
 
 
 @given(happy_path_df | happy_path_ldf | _arrow_strat() | _pandas_strat())
@@ -748,10 +822,10 @@ def test_col_summary_tbl_skipped_columns_with_integer_stats(tbl_type):
 
 
 @pytest.mark.parametrize("tbl_type", ["polars", "pandas", "pyarrow"])
-def test_col_summary_tbl_empty_cells_show_dash(tbl_type):
+def test_col_summary_tbl_empty_cells_show_em_dash(tbl_type):
     # Empty statistic cells (a date column's mean, the `std` of a single string, a skipped
-    # column's row) show `-` on every backend; they used to show `None` on PyArrow, in a pandas
-    # skipped row, and in a `std` column that also had a number
+    # column's row) show an em dash on every backend; they used to show `None` on PyArrow, in a
+    # pandas skipped row, and in a `std` column that also had a number
     df_pl = pl.DataFrame(
         {
             "tags": [["a"], None],
@@ -772,10 +846,96 @@ def test_col_summary_tbl_empty_cells_show_dash(tbl_type):
         return html[html.index("<tbody") :]
 
     assert ">None<" not in body(tbl)
-    assert body(tbl).count(">-<") > 0
-    assert body(tbl).count(">-<") == body(df_pl).count(">-<")
+    assert body(tbl).count(">—<") > 0
+    assert body(tbl).count(">—<") == body(df_pl).count(">—<")
     # The `std` of `n` is still a number, so it's formatted (0.7071...)
     assert ">0.71<" in body(tbl)
+
+
+@pytest.mark.parametrize(
+    "value, title, lines",
+    [
+        (datetime.date(2016, 1, 4), "2016-01-04", ["2016-01-04"]),
+        (datetime.datetime(2016, 1, 4, 0, 32), "2016-01-04 00:32:00", ["2016-01-04", "00:32:00"]),
+        # Fractional seconds and the UTC offset are only in the title
+        (
+            datetime.datetime(2016, 1, 4, 0, 32, 5, 123456),
+            "2016-01-04 00:32:05.123456",
+            ["2016-01-04", "00:32:05"],
+        ),
+        (
+            datetime.datetime(
+                2016, 1, 4, 0, 32, tzinfo=datetime.timezone(-datetime.timedelta(hours=5))
+            ),
+            "2016-01-04 00:32:00-05:00",
+            ["2016-01-04", "00:32:00"],
+        ),
+        (datetime.time(11, 23, 1, 250000), "11:23:01.250000", ["11:23:01"]),
+        # A scan restored from JSON has the values as strings
+        ("2016-01-04T00:32:00", "2016-01-04T00:32:00", ["2016-01-04", "00:32:00"]),
+    ],
+)
+def test_fmt_date_bound(value, title, lines):
+    expected_lines = [f"<div style='font-size: 8px;'>{lines[0]}</div>"] if "-" in lines[0] else []
+    expected_lines += [f"<div>{line}</div>" for line in lines if ":" in line]
+    assert _fmt_date_bound(value) == (
+        f"<div title='{title}' style='white-space: nowrap;'>{''.join(expected_lines)}</div>"
+    )
+
+
+def test_fmt_date_bound_other_text_is_escaped():
+    assert _fmt_date_bound("<unknown>") == "&lt;unknown&gt;"
+
+
+@pytest.mark.parametrize("source", ["polars", "pandas", "pyarrow", "json"])
+def test_col_summary_tbl_date_and_number_bounds(source):
+    df_pl = pl.DataFrame(
+        {
+            "dt": [datetime.datetime(2016, 1, 4, 0, 32), datetime.datetime(2016, 1, 30, 11, 23)],
+            "x": [1 / 3, 12345.6789],
+        }
+    )
+    if source == "json":
+        scan = DataScan.from_json(DataScan(df_pl).to_json())
+    else:
+        scan = DataScan(
+            {"polars": df_pl, "pandas": df_pl.to_pandas(), "pyarrow": df_pl.to_arrow()}[source]
+        )
+    html = scan.get_tabular_report().as_raw_html()
+
+    # The date and the time of a datetime are on lines of their own
+    assert "<div style='font-size: 8px;'>2016-01-04</div><div>00:32:00</div>" in html
+    assert "<div style='font-size: 8px;'>2016-01-30</div><div>11:23:00</div>" in html
+
+    # The Min and Max columns hold text because of the datetime column, but their numbers are
+    # still formatted (they were shown unrounded, as `0.3333333333333333` and `12345.6789`)
+    assert ">0.33<" in html
+    assert ">12,345.68<" in html
+    assert "0.3333" not in html
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "duckdb"])
+def test_col_summary_tbl_number_bounds_without_dates(tbl_type):
+    # With integer, float and Boolean columns, the Min and Max columns also hold text, and the
+    # maximum of `d` was shown without its thousands separator (as `9999.99`)
+    tbl = nw.from_native(pb.load_dataset("small_table", tbl_type=tbl_type))
+    html = col_summary_tbl(tbl.select("a", "c", "d", "e").to_native()).as_raw_html()
+    assert ">9,999.99<" in html
+    assert ">108.34<" in html
+    assert "9999.99" not in html
+
+
+def test_col_summary_tbl_labels_and_string_note():
+    note = "For string columns, the statistics describe the lengths of the strings."
+
+    html = col_summary_tbl(pb.load_dataset("small_table")).as_raw_html()
+    assert ">Unique<" in html
+    assert ">UQ<" not in html
+    assert note in html
+
+    # The note about string lengths is only there when a string column is
+    html = col_summary_tbl(pl.DataFrame({"n": [1, 2], "d": [1.5, None]})).as_raw_html()
+    assert note not in html
 
 
 @pytest.mark.parametrize("tbl_type", ["polars", "pandas"])
