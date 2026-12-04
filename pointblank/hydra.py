@@ -193,27 +193,38 @@ def _compose(
     return resolved
 
 
-def _instantiate_targets(value: Any) -> Any:
+def _target_not_allowed_error(target: Any) -> YAMLValidationError:
+    return YAMLValidationError(
+        f"This YAML config has a `_target_` ('{target}'), which imports and calls Python code "
+        "and isn't run unless you allow it. A target can do anything your Python session can "
+        "(read and write files, run commands), so only allow it for configs you trust: use "
+        "`allow_python=True` or `pb run --allow-python`."
+    )
+
+
+def _instantiate_targets(value: Any, allow_python: bool) -> Any:
     """Replace each mapping that has a `_target_` key with the object it describes.
 
     The object is made by Hydra's `instantiate()`: `_target_` is the import path of a callable,
     which is called with the other keys as its arguments (or, with `_partial_: true`, made into
-    a `functools.partial`). This imports and calls whatever a config names, without
-    `allow_python=True`, so a composed config is trusted the way a Python script is. The
-    exception is an application that has set an execution whitelist, which limits the targets.
+    a `functools.partial`). This imports and calls whatever a config names, so it's only done
+    with `allow_python=True`, like the Python code of a `python:` block. An application that has
+    set an execution whitelist limits the targets further.
     """
     if isinstance(value, list):
-        return [_instantiate_targets(item) for item in value]
+        return [_instantiate_targets(item, allow_python) for item in value]
     if not isinstance(value, dict):
         return value
     if "_target_" not in value:
-        return {key: _instantiate_targets(item) for key, item in value.items()}
+        return {key: _instantiate_targets(item, allow_python) for key, item in value.items()}
+    if not allow_python:
+        raise _target_not_allowed_error(value["_target_"])
 
     instantiate = import_module(f"{_backend().__name__}.utils").instantiate
     try:
         with warnings.catch_warnings():
             # `lerna` warns when a target is instantiated and no execution whitelist is set.
-            # Targets in a composed config are trusted here, but a whitelist that the
+            # Targets are allowed here by `allow_python=True`, but a whitelist that the
             # application has set with `execution_whitelist()` still applies
             warnings.filterwarnings(
                 "ignore", message=r".*instantiate\(\) resolved _target_", category=UserWarning
@@ -232,7 +243,10 @@ def _step_mappings(steps: list[Any]) -> list[Any]:
 
 
 def _compose_contract(
-    path: str | Path, overrides: Iterable[str] | None, config_dir: str | Path | None
+    path: str | Path,
+    overrides: Iterable[str] | None,
+    config_dir: str | Path | None,
+    allow_python: bool = False,
 ) -> dict:
     """Compose a contract file into the dictionary that `Contract.from_dict()` reads."""
     composed = _flatten(_compose(path, overrides, config_dir))
@@ -243,11 +257,14 @@ def _compose_contract(
         )
     if "steps" in composed:
         composed["steps"] = _step_mappings(composed["steps"])
-    return _instantiate_targets(composed)
+    return _instantiate_targets(composed, allow_python)
 
 
 def _compose_pipeline(
-    path: str | Path, overrides: Iterable[str] | None, config_dir: str | Path | None
+    path: str | Path,
+    overrides: Iterable[str] | None,
+    config_dir: str | Path | None,
+    allow_python: bool = False,
 ) -> dict:
     """Compose a pipeline file into the dictionary that `Pipeline.from_dict()` reads.
 
@@ -288,7 +305,7 @@ def _compose_pipeline(
     if thresholds is not None:
         composed["pipeline"] = {"thresholds": thresholds, **(composed.get("pipeline") or {})}
 
-    return _instantiate_targets(composed)
+    return _instantiate_targets(composed, allow_python)
 
 
 def hydra_compose(
@@ -314,7 +331,8 @@ def hydra_compose(
     Returns
     -------
     dict
-        A configuration with the same keys as a plain YAML configuration.
+        A configuration with the same keys as a plain YAML configuration. A mapping with a
+        `_target_` key is left as it is, so nothing in the configuration is imported or run.
 
     Raises
     ------
@@ -380,6 +398,10 @@ def hydra_compose(
         overrides=["pointblank/thresholds=lenient", "vars.id_column=b"],
     )
     ```
+
+    The thresholds are now those of the `lenient` preset, and the step of the collection checks
+    column `b`. A composed configuration can be saved as a plain YAML file, or run with
+    [`hydra_interrogate()`](`pointblank.hydra_interrogate`).
     """
     flattened = _flatten(_compose(config, overrides, config_dir))
     YAMLValidator()._validate_schema(flattened)
@@ -415,9 +437,10 @@ def hydra_interrogate(
         to module names or a list of module names. This only has an effect with
         `allow_python=True`.
     allow_python
-        Whether to run Python code in the `python:` blocks of the configuration. See
-        `yaml_interrogate()`. A mapping with a `_target_` key is made into a Python object
-        whether or not this is set, so only run configurations that you trust.
+        Whether to run the Python code in the configuration: the code of `python:` blocks (see
+        `yaml_interrogate()`), and the mappings with a `_target_` key, which are made into the
+        Python objects they describe. Without this, a configuration with such code raises an
+        error. Only set it for configurations that you trust.
 
     Returns
     -------
@@ -487,18 +510,21 @@ def hydra_interrogate(
         overrides=["pointblank/thresholds=strict", "vars.id_column=c"],
     )
     ```
+
+    Column `c` has two missing values, so the first step now fails for two of the 13 test units,
+    which is enough to reach all three levels of the `strict` thresholds.
     """
     composed = hydra_compose(config, overrides=overrides, config_dir=config_dir)
 
     validator = YAMLValidator()
     if set_tbl is not None:
         # The config's table isn't used, so a target that would load it is left alone
-        composed = _instantiate_targets({**composed, "tbl": None})
+        composed = _instantiate_targets({**composed, "tbl": None}, allow_python)
         validation = validator.build_validation(
             composed, namespaces=namespaces, tbl=set_tbl, allow_python=allow_python
         )
         return validation.interrogate()
-    composed = _instantiate_targets(composed)
+    composed = _instantiate_targets(composed, allow_python)
     return validator.execute_workflow(composed, namespaces=namespaces, allow_python=allow_python)
 
 
@@ -506,6 +532,7 @@ def hydra_steps(
     name: str,
     vars: Mapping[str, Any] | None = None,
     config_dir: str | Path | None = None,
+    allow_python: bool = False,
 ) -> Steps:
     """Get a check collection as a `Steps` object.
 
@@ -515,7 +542,8 @@ def hydra_steps(
     Python, where they're added with [`Validate.add_steps()`](`pointblank.Validate.add_steps`).
 
     The arguments of each step are used as they're written in the collection, as they are for
-    the steps of a [`Contract`](`pointblank.Contract`). Python code in a collection isn't run.
+    the steps of a [`Contract`](`pointblank.Contract`), so the `python:` blocks of a collection
+    aren't run.
 
     Parameters
     ----------
@@ -525,6 +553,10 @@ def hydra_steps(
         Values for the `${vars.<name>}` interpolations in the collection.
     config_dir
         A directory to add to the search path.
+    allow_python
+        Whether to make the mappings with a `_target_` key into the Python objects they describe
+        (such as a custom check that a package provides). Without this, a collection with a
+        `_target_` raises an error. Only set it for collections that you trust.
 
     Returns
     -------
@@ -581,6 +613,9 @@ def hydra_steps(
         .interrogate()
     )
     ```
+
+    The two steps of the collection come first in the validation, followed by the step that's
+    written in Python.
     """
     composed = _flatten(
         _compose(
@@ -590,5 +625,5 @@ def hydra_steps(
             vars=vars,
         )
     )
-    steps = _instantiate_targets(_step_mappings(composed.get("steps") or []))
+    steps = _instantiate_targets(_step_mappings(composed.get("steps") or []), allow_python)
     return Steps([Step.from_dict(step) for step in steps])
