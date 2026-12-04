@@ -112,6 +112,8 @@ pb validate worldcities.csv --check col-vals-not-null --column city_name --exit-
 
 For more complex validation logic, use the `pb run` command. This lets you execute a Python script containing Pointblank validation steps, combining the flexibility of the Python API with the convenience of the CLI.
 
+`pb run` also runs a YAML config (see [YAML Validation Workflows](../yaml/yaml-validation-workflows.md)), including one that's composed from parts with Hydra, whose selections and values can be changed for one run with overrides after the file name (see [Composing Configurations with Hydra](../yaml/hydra-composition.md)).
+
 You can always scaffold a template script using the `pb make-template` command:
 
 ``` bash

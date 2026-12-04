@@ -8,7 +8,7 @@ Pointblank checks your tables for the problems that matter (missing values, out-
 
 `$`` pip install pointblank`
 
-### A validation, one part at a time
+## A validation, one part at a time
 
 A validation is a table, a plan of checks, and a report. Step through this one to see what each part adds, with the new lines of code highlighted.
 
@@ -125,7 +125,7 @@ Run the checks with [`interrogate()`](./reference/Validate.interrogate.md#pointb
 
 [Validation reports](./user-guide/post-interrogation/validation-reports.md) [Thresholds](./user-guide/validation-plan/thresholds.md) [Validation methods](./user-guide/validation-plan/validation-methods.md)
 
-### See exactly what failed
+## See exactly what failed
 
 A failing step is a starting point, not a dead end. Open any step in a report of its own, pull out the rows that failed, or split the table into its passing and failing rows.
 
@@ -183,7 +183,7 @@ pb.preview(validation.get_sundered_data(type="fail"))
 
 [Step reports](./user-guide/post-interrogation/step-reports.md) [Data extracts](./user-guide/post-interrogation/extracts.md) [Sundering data](./user-guide/post-interrogation/sundering.md)
 
-### Runs where your data lives
+## Runs where your data lives
 
 Pointblank works through [Narwhals](https://narwhals-dev.github.io/narwhals/) and [Ibis](https://ibis-project.org), so the same plan runs unchanged on DataFrames and in databases, and the checks happen where the data is.
 
@@ -191,65 +191,65 @@ Polars Pandas PyArrow DuckDB PySpark Snowflake BigQuery Databricks PostgreSQL My
 
 [Installation](./user-guide/getting-started/installation.md)
 
-### And when you need more
+## And when you need more
 
 Validation is the core, and everything else builds on it.
 
-##### Contracts and pipelines
+#### Contracts and pipelines
 
 Reusable data contracts, checked where data comes in and where it goes out. Import JSON Schema and Frictionless.
 
 [Data contracts →](./user-guide/contracts-and-pipelines/contracts.md)
 
-##### YAML and the CLI
+#### YAML and the CLI
 
 Keep plans in YAML for review, and run them with `pb` in CI, with exit codes and extracts.
 
 [YAML workflows →](./user-guide/yaml/yaml-validation-workflows.md)
 
-##### Plans drafted by AI
+#### Plans drafted by AI
 
 Get a first plan from a model that looked at your table, then revise it in plain English.
 
 [Drafting plans →](./user-guide/advanced-validation/draft-validation.md)
 
-##### Comparing tables
+#### Comparing tables
 
 Find the rows and values that differ between two tables, even across backends and large files.
 
 [Comparing tables →](./user-guide/table-comparison/comparing-tables.md)
 
-##### Data for machine learning
+#### Data for machine learning
 
 Check training splits, synthetic data, and text, then measure which failing rows hurt a model.
 
 [Data ablation →](./user-guide/post-interrogation/data-ablation.md)
 
-##### Look before you validate
+#### Look before you validate
 
 Previews, column summaries, and missing-value maps to see what a table holds.
 
 [Data inspection →](./user-guide/data-inspection/preview.md)
 
-##### Test data
+#### Test data
 
 Generate realistic data from a schema, in 100+ locales, as a pytest fixture.
 
 [Generating test data →](./user-guide/test-data-generation/generating-test-data.md)
 
-##### Clinical and metadata standards
+#### Clinical and metadata standards
 
 CDISC SDTM and ADaM, Define-XML, and metadata from SPSS, SAS, and Stata files.
 
 [Metadata import →](./user-guide/metadata-import/metadata-import.md)
 
-##### Agents and observability
+#### Agents and observability
 
 An MCP server and Agent Skills for AI assistants, and OpenTelemetry traces and metrics.
 
 [MCP quick start →](./user-guide/integrations/mcp-quick-start.md)
 
-### Get started
+## Get started
 
 Install Pointblank from PyPI:
 

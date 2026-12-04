@@ -4,7 +4,7 @@ Enforce data contracts at both ends of a data transformation.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L373-L1563)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L375-L1598)
 
 ``` python
 Pipeline(

@@ -469,6 +469,8 @@ prod_pipeline = pb.Pipeline(
 # pipeline = pb.Pipeline.from_yaml(f"contracts/{os.environ['ENV']}_pipeline.yaml")
 ```
 
+A pipeline file with a `defaults:` list can instead keep one file for every environment and select the thresholds with an override, such as `pb.Pipeline.from_yaml("contracts/pipeline.yaml", overrides=["pointblank/thresholds=strict"])` (see [Use Collections in a Pipeline](../yaml/hydra-composition.md#use-collections-in-a-pipeline)).
+
 ### Pattern 2: Contract Library
 
 As your data platform grows, you'll accumulate many contracts. A recommended practice is to organize them into a directory structure that mirrors your data architecture. This creates a discoverable, browsable "library" of data quality expectations that serves as living documentation of your system's data contracts.

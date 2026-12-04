@@ -369,6 +369,9 @@
 - [validate_yaml](https://posit-dev.github.io/pointblank/reference/validate_yaml.html): Validate YAML configuration against the expected structure
 - [yaml_to_python](https://posit-dev.github.io/pointblank/reference/yaml_to_python.html): Convert YAML validation configuration to equivalent Python code
 - [yaml_ablation](https://posit-dev.github.io/pointblank/reference/yaml_ablation.html): Set up an ablation from a YAML configuration
+- [hydra_compose](https://posit-dev.github.io/pointblank/reference/hydra_compose.html): Compose a validation configuration with Hydra
+- [hydra_interrogate](https://posit-dev.github.io/pointblank/reference/hydra_interrogate.html): Compose a validation configuration with Hydra and run it
+- [hydra_steps](https://posit-dev.github.io/pointblank/reference/hydra_steps.html): Get a check collection as a `Steps` object
 
 #### Utility Functions
 > Functions for accessing metadata about the target data and managing configuration.
@@ -453,7 +456,9 @@
 - [ConformanceReport](https://posit-dev.github.io/pointblank/reference/ConformanceReport.html): The results of a CDISC conformance check
 
 #### Integrations
-> Classes for integrating Pointblank with external observability and monitoring systems. Use `OTelExporter` to export validation results as OpenTelemetry metrics, traces, and logs.
+> Classes for integrating Pointblank with external observability, monitoring, and workflow systems. Use `OTelExporter` to export validation results as OpenTelemetry metrics, traces, and logs, and `ValidationModel` to run a composed validation as a ccflow model.
 
 
 - [integrations.otel.OTelExporter](https://posit-dev.github.io/pointblank/reference/integrations.otel.OTelExporter.html): Export Pointblank validation results as OpenTelemetry signals
+- [integrations.ccflow.ValidationModel](https://posit-dev.github.io/pointblank/reference/integrations.ccflow.ValidationModel.html): Run a composed validation as a ccflow model
+- [integrations.ccflow.ValidationResult](https://posit-dev.github.io/pointblank/reference/integrations.ccflow.ValidationResult.html): The result of a [`ValidationModel`](`pointblank.integrations.ccflow.ValidationModel`)

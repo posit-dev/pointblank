@@ -4,7 +4,7 @@ The outcome of running a data pipeline.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L17-L264)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L19-L266)
 
 ``` python
 PipelineResult(
@@ -175,7 +175,7 @@ Summarize both boundary validations as plain text.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L190-L256)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L192-L258)
 
 ``` python
 get_report()

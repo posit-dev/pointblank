@@ -4,10 +4,15 @@ Read a pipeline from a YAML file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1344-L1472)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1346-L1507)
 
 ``` python
-from_yaml(path)
+from_yaml(
+    path,
+    overrides=None,
+    config_dir=None,
+    allow_python=False,
+)
 ```
 
 Storing a pipeline in YAML keeps the definition of what valid input and output look like separate from the transformation code, where it can be reviewed and versioned on its own. This method loads a file written by [`to_yaml()`](../reference/pointblank.Pipeline.to_yaml.md), or written by hand in the same structure (see [`from_dict()`](../reference/pointblank.Pipeline.from_dict.md) for the details). A hand-written file might look like this:
@@ -31,10 +36,21 @@ target:
 
 The transformation, actions, and final actions aren't part of the file. Pass the transformation to [`run()`](../reference/pointblank.Pipeline.run.md) as usual.
 
+A file with a `defaults:` list is composed with Hydra first (this needs the `hydra` extra). In such a file, each contract can have a `checks:` list that names the selected check collections whose steps it starts with, and a selected thresholds preset becomes the thresholds of the pipeline. See [`hydra_compose()`](../reference/hydra_compose.md#pointblank.hydra_compose) for how a file is composed.
+
 ## Parameters
 
 `path: str`  
 The path to the YAML file.
+
+`overrides: Iterable[str] | None = None`  
+Hydra overrides for a file that has a `defaults:` list, such as `"pointblank/thresholds=strict"`.
+
+`config_dir: str | None = None`  
+A directory to add to the search path of a file that has a `defaults:` list.
+
+`allow_python: bool = False`  
+Whether to make the mappings with a `_target_` key in a file that has a `defaults:` list into the Python objects they describe. This imports and calls the code that the file names, so only set it for files that you trust. Without it, such a file raises an error. Nothing in a file without a `defaults:` list is run.
 
 ## Returns
 

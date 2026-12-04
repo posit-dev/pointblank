@@ -4,7 +4,7 @@ A declarative boundary contract for pipeline data.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L376-L1384)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L377-L1417)
 
 ``` python
 Contract(

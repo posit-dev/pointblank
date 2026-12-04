@@ -4,7 +4,7 @@ Validate the input, transform it, and validate the output.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L853-L1050)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L855-L1052)
 
 ``` python
 run(

@@ -172,6 +172,8 @@ steps:
       value: pb.col("c")
 ```
 
+In a composed configuration (one with a `defaults:` list), `allow_python=True` is also needed for the `_target_` mappings that make Python objects (see [Composing Configurations with Hydra](hydra-composition.md#allow-python-code)).
+
 ## Reusable Templates with `set_tbl=`
 
 One of the most powerful features of YAML validation workflows is the ability to create reusable templates that can be applied to different datasets. Using the `set_tbl=` parameter with [yaml_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate), you can define validation logic once and apply it to multiple data sources.

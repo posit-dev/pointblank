@@ -3573,7 +3573,7 @@ are reviewed like any other change. Wherever the contract is enforced, it can be
 with [`from_yaml()`](`pointblank.Contract.from_yaml`) (or as part of a pipeline with
 [`Pipeline.from_yaml()`](`pointblank.Pipeline.from_yaml`)).
 
-from_yaml(cls, path: str | Path) -> Contract
+from_yaml(cls, path: str | Path, overrides: Iterable[str] | None = None, config_dir: str | Path | None = None, allow_python: bool = False) -> Contract
 
 Read a contract from a YAML file.
 
@@ -3608,6 +3608,11 @@ contract:
   thresholds:
     warning: 1
 ```
+
+A file with a `defaults:` list is composed with Hydra first, which lets a contract take
+its steps from check collections and its thresholds from a preset (this needs the
+`hydra` extra). Such a file has the contract's fields at its top level. See
+[`hydra_compose()`](`pointblank.hydra_compose`) for how a file is composed.
 :::
 
 ## Parameters {.doc-parameters}
@@ -3616,6 +3621,22 @@ contract:
 <code>[path]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path]{.doc-parameter-annotation}</code>
 
 :   The path to the YAML file.
+
+<code>[overrides]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Iterable[str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Hydra overrides for a file that has a `defaults:` list, such as
+    `"pointblank/thresholds=strict"`.
+
+<code>[config_dir]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   A directory to add to the search path of a file that has a `defaults:` list.
+
+<code>[allow_python]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
+
+:   Whether to make the mappings with a `_target_` key in a file that has a `defaults:`
+    list into the Python objects they describe. This imports and calls the code that the
+    file names, so only set it for files that you trust. Without it, such a file raises
+    an error. Nothing in a file without a `defaults:` list is run.
 :::
 
 ## Returns {.doc-returns}
@@ -6265,7 +6286,7 @@ To save the file, pass a path, for example
 `catalog_pipeline.to_yaml("contracts/catalog_pipeline.yaml")`. The YAML text is still
 returned.
 
-from_yaml(cls, path: str) -> Pipeline
+from_yaml(cls, path: str, overrides: Iterable[str] | None = None, config_dir: str | None = None, allow_python: bool = False) -> Pipeline
 
 Read a pipeline from a YAML file.
 
@@ -6296,6 +6317,12 @@ target:
 
 The transformation, actions, and final actions aren't part of the file. Pass the
 transformation to [`run()`](`pointblank.Pipeline.run`) as usual.
+
+A file with a `defaults:` list is composed with Hydra first (this needs the `hydra`
+extra). In such a file, each contract can have a `checks:` list that names the selected
+check collections whose steps it starts with, and a selected thresholds preset becomes
+the thresholds of the pipeline. See [`hydra_compose()`](`pointblank.hydra_compose`) for
+how a file is composed.
 :::
 
 ## Parameters {.doc-parameters}
@@ -6304,6 +6331,22 @@ transformation to [`run()`](`pointblank.Pipeline.run`) as usual.
 <code>[path]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
 
 :   The path to the YAML file.
+
+<code>[overrides]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Iterable[str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Hydra overrides for a file that has a `defaults:` list, such as
+    `"pointblank/thresholds=strict"`.
+
+<code>[config_dir]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   A directory to add to the search path of a file that has a `defaults:` list.
+
+<code>[allow_python]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
+
+:   Whether to make the mappings with a `_target_` key in a file that has a `defaults:`
+    list into the Python objects they describe. This imports and calls the code that the
+    file names, so only set it for files that you trust. Without it, such a file raises
+    an error. Nothing in a file without a `defaults:` list is run.
 :::
 
 ## Returns {.doc-returns}
@@ -42714,6 +42757,342 @@ was set up from the block, ready to run.
 
 :   Execute a YAML-based validation workflow.
 
+hydra_compose(config: str | Path | None = None, overrides: Iterable[str] | None = None, config_dir: str | Path | None = None) -> dict
+
+Compose a validation configuration with Hydra.
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[config]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   The path to a YAML file to compose. Its `defaults:` list selects options from config
+    groups, which are looked up in the file's directory, in `config_dir=`, and in the config
+    trees that installed packages have put on the Hydra search path. Without a file, the
+    configuration is made up of the groups selected in `overrides=`.
+
+<code>[overrides]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Iterable[str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Hydra overrides, such as `"pointblank/thresholds=strict"` to select a group option or
+    `"thresholds.warning=0.2"` to set a value. These take precedence over the file.
+
+<code>[config_dir]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   A directory to add to the search path.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [dict]{.doc-parameter-annotation}</code>
+
+:   A configuration with the same keys as a plain YAML configuration. A mapping with a
+    `_target_` key is left as it is, so nothing in the configuration is imported or run.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [ImportError]{.doc-parameter-annotation}</code>
+
+:   If neither `hydra-core` nor `lerna` is installed.
+
+<code> [YAMLValidationError]{.doc-parameter-annotation}</code>
+
+:   If the configuration can't be composed, or the result isn't a valid configuration.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Let's write a check collection and a configuration that selects it to a temporary directory.
+The configuration also selects the `small_table` dataset and the `strict` thresholds, which
+are options that come with Pointblank.
+
+```{python}
+import pointblank as pb
+import tempfile
+from pathlib import Path
+
+config_dir = Path(tempfile.mkdtemp())
+(config_dir / "pointblank" / "checks").mkdir(parents=True)
+
+(config_dir / "pointblank" / "checks" / "ids.yaml").write_text('''
+# @package checks.ids
+steps:
+- col_vals_not_null:
+    columns: ${vars.id_column}
+''')
+
+(config_dir / "small_table.yaml").write_text('''
+defaults:
+- override /pointblank/tbl: small_table
+- override /pointblank/thresholds: strict
+- override /pointblank/checks:
+    - ids
+- _self_
+
+vars:
+  id_column: a
+
+steps:
+- rows_distinct
+''')
+
+pb.hydra_compose(config_dir / "small_table.yaml")
+```
+
+The result has the keys of a plain YAML configuration. The step of the collection comes
+before the step of the configuration, and `${vars.id_column}` has been replaced.
+
+An override selects a different option of a group, or sets a value:
+
+```{python}
+pb.hydra_compose(
+    config_dir / "small_table.yaml",
+    overrides=["pointblank/thresholds=lenient", "vars.id_column=b"],
+)
+```
+
+The thresholds are now those of the `lenient` preset, and the step of the collection checks
+column `b`. A composed configuration can be saved as a plain YAML file, or run with
+[`hydra_interrogate()`](`pointblank.hydra_interrogate`).
+
+hydra_interrogate(config: str | Path | None = None, overrides: Iterable[str] | None = None, config_dir: str | Path | None = None, set_tbl: Any = None, namespaces: Iterable[str] | Mapping[str, str] | None = None, allow_python: bool = False) -> Validate
+
+Compose a validation configuration with Hydra and run it.
+
+::: {.doc-text}
+
+This composes the configuration with [`hydra_compose()`](`pointblank.hydra_compose`) and
+then does what [`yaml_interrogate()`](`pointblank.yaml_interrogate`) does with a plain YAML
+configuration.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[config]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   The path to a YAML file to compose (see `hydra_compose()`).
+
+<code>[overrides]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Iterable[str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Hydra overrides (see `hydra_compose()`).
+
+<code>[config_dir]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   A directory to add to the search path.
+
+<code>[set_tbl]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Any]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   A table to validate in place of the one in the configuration.
+
+<code>[namespaces]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Iterable[str] | Mapping[str, str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Modules to make available to Python code in the configuration, as a mapping of aliases
+    to module names or a list of module names. This only has an effect with
+    `allow_python=True`.
+
+<code>[allow_python]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
+
+:   Whether to run the Python code in the configuration: the code of `python:` blocks (see
+    `yaml_interrogate()`), and the mappings with a `_target_` key, which are made into the
+    Python objects they describe. Without this, a configuration with such code raises an
+    error. Only set it for configurations that you trust.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Validate]{.doc-parameter-annotation}</code>
+
+:   The interrogated validation.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [ImportError]{.doc-parameter-annotation}</code>
+
+:   If neither `hydra-core` nor `lerna` is installed.
+
+<code> [YAMLValidationError]{.doc-parameter-annotation}</code>
+
+:   If the configuration can't be composed, isn't valid, or can't be run.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Let's write a check collection and a configuration that selects it to a temporary directory.
+The configuration also selects the `small_table` dataset and the `standard` thresholds, which
+are options that come with Pointblank.
+
+```{python}
+import pointblank as pb
+import tempfile
+from pathlib import Path
+
+config_dir = Path(tempfile.mkdtemp())
+(config_dir / "pointblank" / "checks").mkdir(parents=True)
+
+(config_dir / "pointblank" / "checks" / "ids.yaml").write_text('''
+# @package checks.ids
+steps:
+- col_vals_not_null:
+    columns: ${vars.id_column}
+''')
+
+(config_dir / "small_table.yaml").write_text('''
+defaults:
+- override /pointblank/tbl: small_table
+- override /pointblank/thresholds: standard
+- override /pointblank/checks:
+    - ids
+- _self_
+
+vars:
+  id_column: a
+
+steps:
+- rows_distinct
+''')
+
+pb.hydra_interrogate(config_dir / "small_table.yaml")
+```
+
+The validation has the step of the collection, followed by the step of the configuration.
+Overrides change what's selected for one run. Here the same checks are run on another column
+with the `strict` thresholds:
+
+```{python}
+pb.hydra_interrogate(
+    config_dir / "small_table.yaml",
+    overrides=["pointblank/thresholds=strict", "vars.id_column=c"],
+)
+```
+
+Column `c` has two missing values, so the first step now fails for two of the 13 test units,
+which is enough to reach all three levels of the `strict` thresholds.
+
+hydra_steps(name: str, vars: Mapping[str, Any] | None = None, config_dir: str | Path | None = None, allow_python: bool = False) -> Steps
+
+Get a check collection as a `Steps` object.
+
+::: {.doc-text}
+
+A check collection is an option of the `pointblank/checks` config group: a YAML file with a
+list of validation steps, in a project's own directory or in the config tree of an installed
+package. This gets the steps of one collection for use in a validation that's written in
+Python, where they're added with [`Validate.add_steps()`](`pointblank.Validate.add_steps`).
+
+The arguments of each step are used as they're written in the collection, as they are for
+the steps of a [`Contract`](`pointblank.Contract`), so the `python:` blocks of a collection
+aren't run.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[name]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
+
+:   The collection, as it's selected in a `defaults:` list (e.g., `"ids"` or `"acme/emails"`).
+
+<code>[vars]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Mapping[str, Any] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Values for the `${vars.<name>}` interpolations in the collection.
+
+<code>[config_dir]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   A directory to add to the search path.
+
+<code>[allow_python]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
+
+:   Whether to make the mappings with a `_target_` key into the Python objects they describe
+    (such as a custom check that a package provides). Without this, a collection with a
+    `_target_` raises an error. Only set it for collections that you trust.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Steps]{.doc-parameter-annotation}</code>
+
+:   The steps of the collection.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [ImportError]{.doc-parameter-annotation}</code>
+
+:   If neither `hydra-core` nor `lerna` is installed.
+
+<code> [YAMLValidationError]{.doc-parameter-annotation}</code>
+
+:   If there's no such collection, or it has an interpolation with no value.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Let's write a check collection to a temporary directory. The column it checks is left as a
+variable.
+
+```{python}
+import pointblank as pb
+import tempfile
+from pathlib import Path
+
+config_dir = Path(tempfile.mkdtemp())
+(config_dir / "pointblank" / "checks").mkdir(parents=True)
+
+(config_dir / "pointblank" / "checks" / "ids.yaml").write_text('''
+# @package checks.ids
+steps:
+- col_vals_not_null:
+    columns: ${vars.id_column}
+- rows_distinct:
+    columns_subset: ${vars.id_column}
+''')
+
+id_checks = pb.hydra_steps("ids", vars={"id_column": "a"}, config_dir=config_dir)
+id_checks
+```
+
+The steps can be added to any validation, alongside steps that are written in Python:
+
+```{python}
+(
+    pb.Validate(data=pb.load_dataset("small_table"))
+    .add_steps(id_checks)
+    .col_vals_gt(columns="d", value=100)
+    .interrogate()
+)
+```
+
+The two steps of the collection come first in the validation, followed by the step that's
+written in Python.
+
 
 ## Utility Functions
 
@@ -51554,7 +51933,7 @@ AE dataset.
 
 ## Integrations
 
-Classes for integrating Pointblank with external observability and monitoring systems. Use `OTelExporter` to export validation results as OpenTelemetry metrics, traces, and logs.
+Classes for integrating Pointblank with external observability, monitoring, and workflow systems. Use `OTelExporter` to export validation results as OpenTelemetry metrics, traces, and logs, and `ValidationModel` to run a composed validation as a ccflow model.
 
 
 
@@ -51889,6 +52268,119 @@ The `pb.validation.steps.total` counter has a data point for each table: 2 steps
 `orders` and 3 for `customers`. A dashboard can show them separately, or add them up for a
 total over the pipeline.
 
+ValidationModel()
+
+Run a composed validation as a ccflow model.
+
+::: {.doc-text}
+
+[ccflow](https://github.com/Point72/ccflow) is a framework for configuring and running
+workflows, in which each unit of work is a model that's called with a context and returns a
+result. A `ValidationModel` is such a model for a Pointblank validation: calling it composes
+a YAML configuration with [`hydra_interrogate()`](`pointblank.hydra_interrogate`) and
+returns the interrogated validation. It can be put in a ccflow model registry and run with
+the rest of a flow.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[config]{.doc-parameter-name}</code>
+
+:   The path to a YAML file to compose. Without a file, the configuration is made up of the
+    config group options selected in `overrides=`.
+
+<code>[overrides]{.doc-parameter-name}</code>
+
+:   Hydra overrides, such as `"pointblank/thresholds=strict"` to select a config group
+    option or `"thresholds.warning=0.2"` to set a value.
+
+<code>[config_dir]{.doc-parameter-name}</code>
+
+:   A directory of config groups to add to the search path.
+
+<code>[allow_python]{.doc-parameter-name}</code>
+
+:   Whether to run the Python code in the configuration: the code of `python:` blocks (see
+    [`yaml_interrogate()`](`pointblank.yaml_interrogate`)), and the mappings with a
+    `_target_` key, which are made into the Python objects they describe. Only set it for
+    configurations that you trust.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [ValidationModel]{.doc-parameter-annotation}</code>
+
+:   A model that returns a
+    [`ValidationResult`](`pointblank.integrations.ccflow.ValidationResult`) when it's called
+    with a `ccflow.NullContext`.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Let's write a configuration that selects the `small_table` dataset and the `strict`
+thresholds (both come with Pointblank), and make a model for it.
+
+```{python}
+import tempfile
+from pathlib import Path
+
+from ccflow import NullContext
+from pointblank.integrations.ccflow import ValidationModel
+
+config = Path(tempfile.mkdtemp()) / "small_table.yaml"
+config.write_text('''
+defaults:
+- override /pointblank/tbl: small_table
+- override /pointblank/thresholds: strict
+- _self_
+
+steps:
+- rows_distinct
+- col_vals_gt:
+    columns: d
+    value: 100
+''')
+
+model = ValidationModel(config=config)
+result = model(NullContext())
+
+result.all_passed
+```
+
+The result has the interrogated validation:
+
+```{python}
+result.validation
+```
+
+The `rows_distinct` step fails for the duplicate rows of `small_table`, which is why
+`all_passed` is `False`.
+
+ValidationResult()
+
+The result of a [`ValidationModel`](`pointblank.integrations.ccflow.ValidationModel`).
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[validation]{.doc-parameter-name}</code>
+
+:   The interrogated validation.
+
+<code>[all_passed]{.doc-parameter-name}</code>
+
+:   Whether every test unit of every step passed.
+:::
+
 
 
 ----------------------------------------------------------------------
@@ -51927,6 +52419,7 @@ Commands:
   validate       Perform single or multiple data validations.
   run            Run a Pointblank validation script or YAML configuration.
   report         Report on many validation runs from their results files.
+  compose        Compose a YAML configuration with Hydra and print the...
   standard       Apply data standards: validation plans written once and...
   compare        Compare two tables row by row.
   make-template  Create a validation script or YAML configuration template.
@@ -52246,7 +52739,7 @@ Options:
 ### pb run
 
 ```
-Usage: pb run [OPTIONS] [VALIDATION_FILE]
+Usage: pb run [OPTIONS] [VALIDATION_FILE] [OVERRIDES]...
 
   Run a Pointblank validation script or YAML configuration.
 
@@ -52263,6 +52756,14 @@ Usage: pb run [OPTIONS] [VALIDATION_FILE]
   Python code in a YAML config isn't run unless you use --allow-python. Only
   do that for YAML you trust, since the code runs with full access to your
   system (as a Python script does).
+
+  A YAML config with a 'defaults:' list is composed with Hydra (this needs the
+  'hydra' extra). OVERRIDES select config group options or set values, and
+  --config-dir adds a directory of config groups. Without a VALIDATION_FILE,
+  the config is made up of the groups selected in OVERRIDES. Use 'pb compose'
+  to see the composed config. A composed config can name Python objects with
+  '_target_', which are imported and called, so these also need --allow-
+  python.
 
   With --write-results, a results file is written for each validation to the
   directory (named by the time the interrogation ended and the table name), so
@@ -52289,10 +52790,14 @@ Usage: pb run [OPTIONS] [VALIDATION_FILE]
   pb run validation_config.yaml --write-extract extracts_folder --fail-on critical
   pb run validation_config.yaml --write-results results/  # Keep the run's results
   pb run trusted_config.yaml --allow-python  # Run Python code in the YAML
+  pb run composed_config.yaml pointblank/thresholds=strict thresholds.warning=0.2
+  pb run pointblank/tbl=small_table pointblank/checks=[ids] --config-dir config
 
 Options:
   --data TEXT                     Data source to replace in validation objects
                                   (Python scripts and YAML configs)
+  --config-dir DIRECTORY          Directory of config groups to add to the
+                                  search path of a composed YAML config
   --output-html PATH              Save HTML validation report to file
   --output-json PATH              Save JSON validation summary to file
   --write-results DIRECTORY       Write a results file for each validation to
@@ -52310,7 +52815,8 @@ Options:
                                   counts failing test units and steps that
                                   couldn't be evaluated)
   --allow-python                  Run Python code in a YAML config (python:
-                                  blocks and the expr/pre/active shortcuts).
+                                  blocks, the expr/pre/active shortcuts, and
+                                  the _target_ objects of a composed config).
                                   The code has full access to your system, so
                                   only use this with YAML you trust
   --help                          Show this message and exit.
@@ -52521,6 +53027,32 @@ Options:
                   column and table selectors). The code has full access to
                   your system, so only use this with standards you trust
   --help          Show this message and exit.
+```
+
+### pb compose
+
+```
+Usage: pb compose [OPTIONS] [VALIDATION_FILE] [OVERRIDES]...
+
+  Compose a YAML configuration with Hydra and print the result.
+
+  VALIDATION_FILE is a YAML config whose 'defaults:' list selects options from
+  config groups. OVERRIDES select other options or set values. Without a
+  VALIDATION_FILE, the config is made up of the groups selected in OVERRIDES.
+
+  The output is a plain YAML config with nothing left to compose, so 'pb run'
+  gives the same result for it as for the composed config. This needs the
+  'hydra' extra.
+
+  Examples:
+
+  pb compose composed_config.yaml
+  pb compose composed_config.yaml pointblank/thresholds=strict > plain_config.yaml
+  pb compose pointblank/tbl=small_table pointblank/checks=[ids] --config-dir config
+
+Options:
+  --config-dir DIRECTORY  Directory of config groups to add to the search path
+  --help                  Show this message and exit.
 ```
 
 ### pb edit
@@ -66852,6 +67384,10 @@ steps:
       value: pb.col("c")
 ```
 
+In a composed configuration (one with a `defaults:` list), `allow_python=True` is also needed for
+the `_target_` mappings that make Python objects (see
+[Composing Configurations with Hydra](hydra-composition.qmd#allow-python-code)).
+
 ## Reusable Templates with `set_tbl=`
 
 One of the most powerful features of YAML validation workflows is the ability to create reusable
@@ -69079,6 +69615,197 @@ String template actions are plain text, so they work without `allow_python=True`
 from configurations you don't fully trust, use string template actions and handle the external
 communication in your application code after validation completes.
 
+## Composed Configurations
+
+A YAML configuration with a top-level `defaults:` list is composed with
+[Hydra](https://hydra.cc) into a plain configuration, which is then used like any other. This
+requires the `hydra` extra (`pip install "pointblank[hydra]"`). For task-oriented instructions,
+see [Composing Configurations with Hydra](hydra-composition.qmd).
+
+### Additional Top-level Keys
+
+```yaml
+defaults:                              # Selections from config groups
+  - override /pointblank/tbl: small_table
+  - override /pointblank/checks:
+      - ids
+  - _self_
+vars:                                  # Values for `${vars.<name>}` interpolations
+  id_column: a
+```
+
+- `defaults`: a list of config group selections. It is consumed by the composition.
+- `vars`: a mapping of any values, for use in interpolations. It is removed from the composed
+configuration.
+- `checks`: the selected check collections, each under its own name. This key is filled in by
+`pointblank/checks` options and is removed from the composed configuration, where the steps of
+the collections are part of `steps`.
+
+All other top-level keys are those of a plain configuration. The requirements of a plain
+configuration (such as the presence of `tbl` and `steps`) apply to the composed result.
+
+### The `defaults` List
+
+```yaml
+defaults:
+  - override /<group>: <option>        # Select one option of a group
+  - override /<group>:                 # Select several options of a group
+      - <option>
+      - <option>
+  - _self_                             # The position of this file's own values
+```
+
+- an `<option>` is the path of a YAML file within the directory of its group, without the
+`.yaml` suffix (e.g., `acme/ids` for `pointblank/checks/acme/ids.yaml`)
+- values from entries later in the list take precedence over earlier ones; with `_self_` last,
+the values in the file take precedence over those of the selected options
+
+### Config Groups
+
+| Group | `# @package` header | Options per config | Sets |
+|-------|---------------------|--------------------|------|
+| `pointblank/tbl` | `_global_` | one | `tbl`, `tbl_name`, `df_library` |
+| `pointblank/thresholds` | `thresholds` | one | `thresholds` |
+| `pointblank/actions` | `_global_` | one | `actions`, `final_actions` |
+| `pointblank/checks` | `checks.<name>` | any number | steps, placed before those of the config |
+| `pointblank/missing_specs` | `missing_specs.<name>` | any number | `missing_specs` |
+| `pointblank/ablation` | `ablation` | one | `ablation` |
+
+An option is a YAML file in a directory named after its group, with the header of the group as
+its first line. No group has an option selected by default.
+
+### Built-in Options
+
+`pointblank/tbl` has an option for each dataset that `load_dataset()` provides: `small_table`,
+`game_revenue`, `nycflights`, and `global_sales`.
+
+`pointblank/thresholds` has three options:
+
+| Option | `warning` | `error` | `critical` |
+|--------|-----------|---------|------------|
+| `strict` | 0.01 | 0.05 | 0.10 |
+| `standard` | 0.05 | 0.10 | 0.15 |
+| `lenient` | 0.10 | 0.25 | 0.35 |
+
+An option in a project's own directories can't have the path of a built-in option.
+
+### Check Collections
+
+```yaml
+# @package checks.<name>               # REQUIRED: a name no other selected collection has
+steps:                                 # REQUIRED: List of validation steps
+  - validation_method_name
+  - validation_method_name:
+      parameter: value
+```
+
+The steps of the selected collections are placed in the order the collections are selected,
+followed by the `steps` of the configuration that selects them.
+
+### Interpolation
+
+- `${vars.<name>}`: the value of `<name>` under the top-level `vars` key
+- `${<key>.<key>}`: the value at any other path in the configuration
+- `${oc.env:<VARIABLE>}`: the value of an environment variable
+- `\${`: a literal `${` (in an unquoted or single-quoted YAML string)
+
+### Python Objects (`_target_`)
+
+A mapping with a `_target_` key is replaced by a Python object when the configuration is run.
+
+```yaml
+tbl:                                   # The result of `polars.read_parquet("data/orders.parquet")`
+  _target_: polars.read_parquet
+  source: data/orders.parquet
+
+steps:
+  - specially:
+      expr:                            # The result of `acme_checks.checks.min_rows(n=100)`
+        _target_: acme_checks.checks.min_rows
+        n: 100
+  - row_count_match:
+      count: 5
+      pre:                             # `functools.partial(polars.DataFrame.head, n=5)`
+        _target_: polars.DataFrame.head
+        _partial_: true
+        n: 5
+```
+
+- `_target_`: the import path of a callable, which is called with the other keys as its
+arguments
+- `_partial_: true`: the callable is not called; the object is a `functools.partial` of it with
+the other keys as arguments
+- `_args_`: a list of positional arguments
+- a `_target_` can be used wherever a `python:` block can
+
+Targets are instantiated by `hydra_interrogate()`, `pb run`, `hydra_steps()`, and the composed
+forms of `Contract.from_yaml()` and `Pipeline.from_yaml()`, but only with `allow_python=True`
+(`pb run --allow-python`), since a target imports and calls Python code. Without it, a
+configuration with a target raises an error. `hydra_compose()` and `pb compose` leave targets as
+mappings.
+
+A target is imported and called without `allow_python=True`. A composed configuration can
+therefore run any code that's installed, and should be trusted to the same degree as a Python
+script. If the application has set an execution whitelist (available with `lerna`), only the
+targets it allows are instantiated.
+
+### Overrides
+
+Overrides are given to `overrides=` in Python and after the file name on the command line.
+They take precedence over the configuration file.
+
+| Override | Effect |
+|----------|--------|
+| `pointblank/thresholds=strict` | select an option of a group |
+| `pointblank/checks=[ids,acme/emails]` | select several options of a group, in this order |
+| `~pointblank/thresholds` | select no option of a group that takes one option |
+| `pointblank/checks=[]` | select no options of a group that takes any number |
+| `thresholds.warning=0.2` | set a value that is in the composed configuration |
+| `+vars.id_column=a` | add a value that is not in the composed configuration |
+| `~thresholds.warning` | remove a value |
+| `checks.ids.steps.0.col_vals_not_null.columns=b` | set a value in a step of a collection, by position |
+
+### Where Options Are Looked Up
+
+An option is taken from the first of these that has it:
+
+1. the options built into Pointblank
+2. the config trees of installed packages (see
+[Sharing Checks in a Package](sharing-checks-in-a-package.qmd))
+3. the directory of the configuration file
+4. the directory given as `config_dir=` or `--config-dir`
+
+### Differences from a Plain Configuration
+
+- an unquoted date (e.g., `value: 2024-01-01`) is read as a string, not as a date
+- `${` starts an interpolation
+- the files of config group options must have the `.yaml` suffix (the configuration file itself
+can have `.yaml` or `.yml`)
+- the configuration is given as a file path, not as a string of YAML
+- `_target_` is only supported in a composed configuration. The output of `pb compose` for a
+configuration that has one can't be run as a plain configuration
+
+### Functions and Commands
+
+- `hydra_compose()`: returns the composed configuration as a dictionary
+- `hydra_interrogate()`: composes a configuration and runs it
+- `hydra_steps()`: returns the steps of one check collection as a `Steps` object
+- `Contract.from_yaml()`: composes a contract file that has a `defaults:` list. The file has
+the contract's fields at its top level, and can select options of `pointblank/checks` and
+`pointblank/thresholds`
+- `Pipeline.from_yaml()`: composes a pipeline file that has a `defaults:` list. The `source`
+and `target` contracts can each have a `checks:` list of the names of selected collections,
+whose steps are placed before those of the contract. A selected `pointblank/thresholds` option
+sets the thresholds of the pipeline, unless the file has them under `pipeline:`
+- `pb run`: composes a configuration file that has a `defaults:` list, or one made up only of
+overrides, and runs it
+- `pb compose`: prints the composed configuration
+
+Composition uses the `hydra-core` package when it's installed, and otherwise `lerna`, which has
+the same API. Setting the `POINTBLANK_CONFIG_BACKEND` environment variable to `lerna` uses
+`lerna` in either case. Config trees of installed packages are only found when `lerna` is
+installed.
+
 ## Best Practices
 
 ### Organization
@@ -69114,6 +69841,500 @@ communication in your application code after validation completes.
 - use actions for monitoring and alerting
 - start with conservative thresholds and adjust
 - consider using `highest_only: false` for comprehensive reporting
+
+
+### Composing Configurations with Hydra
+
+This guide shows you how to build a YAML validation from parts that are kept in separate files:
+collections of checks, threshold presets, and table definitions. Each part is written once and
+selected by name, and any of them can be changed when the validation is run.
+
+The composing is done by [Hydra](https://hydra.cc), which is an optional dependency:
+
+```bash
+pip install "pointblank[hydra]"
+```
+
+The keys, config groups, and built-in options are listed in the
+[YAML Reference](yaml-reference.qmd#composed-configurations).
+
+## Put Shared Checks in a Collection
+
+A check collection is a YAML file with a `steps:` list, written the same way as the steps of any
+YAML validation. It goes in a `pointblank/checks/` directory next to your validation configs:
+
+```
+config/
+├── orders.yaml
+└── pointblank/
+    └── checks/
+        └── ids.yaml
+```
+
+```yaml
+# config/pointblank/checks/ids.yaml
+# @package checks.ids
+steps:
+  - col_vals_not_null:
+      columns: ${vars.id_column}
+  - rows_distinct:
+      columns_subset: ${vars.id_column}
+```
+
+The first line is required. The name after `checks.` identifies the collection and must be
+different for each one.
+
+`${vars.id_column}` is replaced by the `id_column` value under `vars` in the config that selects
+the collection, so the same checks can be used on tables that name their ID column differently.
+
+## Select Collections in a Validation Config
+
+A validation config selects what it's made of in a `defaults:` list.
+
+```yaml
+# config/orders.yaml
+defaults:
+  - override /pointblank/tbl: small_table
+  - override /pointblank/thresholds: standard
+  - override /pointblank/checks:
+      - ids
+  - _self_
+
+vars:
+  id_column: a
+
+tbl_name: Orders
+steps:
+  - col_vals_gt:
+      columns: d
+      value: 100
+```
+
+Each `override` line selects one option of a config group (or a list of them, for
+`pointblank/checks`). Here `small_table` and `standard` are options that come with Pointblank, and
+`ids` is the collection defined above. Keep `_self_` as the last entry, so that values in this
+file take precedence over the selected options.
+
+The steps of the selected collections come first, in the order they're listed, followed by the
+`steps:` of the config itself.
+
+Run the config with `hydra_interrogate()`:
+
+```{python}
+#| echo: false
+#| output: false
+import tempfile
+from pathlib import Path
+
+config_dir = Path(tempfile.mkdtemp()) / "config"
+(config_dir / "pointblank" / "checks").mkdir(parents=True)
+
+(config_dir / "pointblank" / "checks" / "ids.yaml").write_text(
+    """# @package checks.ids
+steps:
+  - col_vals_not_null:
+      columns: ${vars.id_column}
+  - rows_distinct:
+      columns_subset: ${vars.id_column}
+"""
+)
+
+(config_dir / "orders.yaml").write_text(
+    """defaults:
+  - override /pointblank/tbl: small_table
+  - override /pointblank/thresholds: standard
+  - override /pointblank/checks:
+      - ids
+  - _self_
+
+vars:
+  id_column: a
+
+tbl_name: Orders
+steps:
+  - col_vals_gt:
+      columns: d
+      value: 100
+"""
+)
+```
+
+```{python}
+import pointblank as pb
+
+pb.hydra_interrogate(config_dir / "orders.yaml")
+```
+
+## Change a Selection or a Value for One Run
+
+Pass `overrides=` to select a different option of a group, or to set a single value. Overrides
+take precedence over what's in the file.
+
+```{python}
+pb.hydra_interrogate(
+    config_dir / "orders.yaml",
+    overrides=[
+        "pointblank/thresholds=strict",  # Select another option of a group
+        "thresholds.critical=0.5",       # Set one value
+        "vars.id_column=b",              # Point the collection at another column
+    ],
+)
+```
+
+A value that isn't in the composed config yet needs a `+` in front (e.g.,
+`"+vars.date_column=date"`).
+
+## Add Your Own Tables and Thresholds
+
+Options for the other config groups are files in the directory of that group. Each one starts
+with the `# @package` header of its group.
+
+```yaml
+# config/pointblank/tbl/orders_prod.yaml
+# @package _global_
+tbl: data/orders.parquet
+```
+
+```yaml
+# config/pointblank/thresholds/release.yaml
+# @package thresholds
+warning: 1
+critical: 0.02
+```
+
+Select them as `pointblank/tbl: orders_prod` and `pointblank/thresholds: release`. An option
+can't have the name of one that's built into Pointblank (such as `strict`).
+
+## Run a Composed Config from the Command Line
+
+`pb run` composes any YAML config that has a `defaults:` list. Overrides follow the file name.
+
+```bash
+pb run config/orders.yaml
+pb run config/orders.yaml pointblank/thresholds=strict thresholds.critical=0.5
+pb run config/orders.yaml vars.id_column=b --fail-on error
+```
+
+Quote an override that has brackets, since most shells give them a meaning of their own.
+
+Without a file, the config is made up of the options you select. Use `--config-dir` to say where
+your config groups are:
+
+```bash
+pb run pointblank/tbl=small_table 'pointblank/checks=[ids]' +vars.id_column=a --config-dir config
+```
+
+## See What a Config Composes To
+
+`pb compose` prints the composed config instead of running it:
+
+```bash
+pb compose config/orders.yaml pointblank/thresholds=strict
+```
+
+In Python, `hydra_compose()` returns it as a dictionary:
+
+```{python}
+import yaml
+
+composed = pb.hydra_compose(config_dir / "orders.yaml", overrides=["pointblank/thresholds=strict"])
+
+print(yaml.safe_dump(composed, sort_keys=False))
+```
+
+The result is a plain YAML config with nothing left to compose. If you save it to a file, it
+runs with `yaml_interrogate()` or `pb run` on a machine that doesn't have Hydra installed, and
+it can be reviewed as the full definition of what a run checks. The exception is a config with
+`_target_` mappings (see [Use Python Objects in a Config](#use-python-objects-in-a-config)):
+these are left as they're written, and only a composed config can run them.
+
+## Keep Config Groups in Another Directory
+
+Config groups are looked up in the directory of the validation config. To use groups that are
+somewhere else, pass that directory as `config_dir=` (or `--config-dir` on the command line):
+
+```python
+pb.hydra_interrogate("orders.yaml", config_dir="shared/config")
+```
+
+To make check collections available to every project that installs a package, see
+[Sharing Checks in a Package](sharing-checks-in-a-package.qmd).
+
+## Use a Collection in Python Code
+
+`hydra_steps()` returns the steps of one collection as a `Steps` object, which you can add to a
+validation that's written in Python. Give the collection's variables as `vars=`.
+
+```{python}
+id_checks = pb.hydra_steps("ids", vars={"id_column": "a"}, config_dir=config_dir)
+
+(
+    pb.Validate(data=pb.load_dataset("small_table"))
+    .add_steps(id_checks)
+    .col_vals_gt(columns="d", value=100)
+    .interrogate()
+)
+```
+
+## Use Collections in a Contract
+
+A contract file with a `defaults:` list is composed when it's read with `Contract.from_yaml()`.
+Write the contract's fields at the top level of the file:
+
+```yaml
+# config/orders_contract.yaml
+defaults:
+  - override /pointblank/thresholds: strict
+  - override /pointblank/checks:
+      - ids
+  - _self_
+
+vars:
+  id_column: order_id
+
+name: orders
+version: "1.0.0"
+steps:
+  - col_vals_gt:
+      columns: amount
+      value: 0
+```
+
+```python
+orders_contract = pb.Contract.from_yaml("config/orders_contract.yaml")
+```
+
+## Use Collections in a Pipeline
+
+A pipeline file with a `defaults:` list is composed when it's read with `Pipeline.from_yaml()`.
+A pipeline has two contracts, so each one names the selected collections it uses in a `checks:`
+list. The name of a collection is the one in its `# @package checks.<name>` header.
+
+```yaml
+# config/orders_pipeline.yaml
+defaults:
+  - override /pointblank/thresholds: strict
+  - override /pointblank/checks:
+      - ids
+  - _self_
+
+vars:
+  id_column: order_id
+
+pipeline:
+  label: Orders
+source:
+  name: raw_orders
+  checks: [ids]
+target:
+  name: orders
+  checks: [ids]
+  steps:
+    - col_vals_gt:
+        columns: amount
+        value: 0
+```
+
+```python
+orders_pipeline = pb.Pipeline.from_yaml("config/orders_pipeline.yaml")
+```
+
+The steps of a contract's collections come before its own `steps:`. Every selected collection
+has to be used by at least one of the two contracts.
+
+## Use Python Objects in a Config
+
+To use a Python object as a value (a table, a preprocessing function, a custom check), write a
+mapping with a `_target_` key. The target is the import path of a callable, and the other keys
+are its arguments.
+
+```yaml
+tbl:
+  _target_: polars.read_parquet
+  source: data/orders.parquet
+
+steps:
+  - row_count_match:
+      count: 5
+      pre:
+        _target_: polars.DataFrame.head
+        _partial_: true
+        n: 5
+```
+
+Here `tbl` is what `polars.read_parquet("data/orders.parquet")` returns. With
+`_partial_: true` the callable isn't called, so `pre` is the function
+`polars.DataFrame.head` with `n=5` filled in.
+
+A target imports and calls Python code, so like a `python:` block it isn't run unless you allow
+it (see the next section). `pb compose` and `hydra_compose()` never run a target: they leave it in
+the composed config as it's written.
+
+## Allow Python Code
+
+Python code in a composed config, in `python:` blocks and in `_target_` mappings, isn't run
+unless you pass `allow_python=True` to `hydra_interrogate()` (or to `Contract.from_yaml()` or
+`Pipeline.from_yaml()`) or use `pb run --allow-python`. Without it, a config with such code raises
+an error. The code runs with full access to your system, so only allow it for configs that you
+trust, as you would a Python script.
+
+```python
+validation = pb.hydra_interrogate("config/orders.yaml", allow_python=True)
+```
+
+```bash
+pb run config/orders.yaml --allow-python
+```
+
+See
+[Allowing Python Code to Run](yaml-validation-workflows.qmd#allowing-python-code-to-run).
+
+
+### Sharing Checks in a Package
+
+This guide shows you how to distribute check collections (and options for the other config
+groups) in a Python package. Anyone who installs the package can select them in a
+[composed configuration](hydra-composition.qmd), with no setup in their own project.
+
+The package needs a directory of config files and an entry point that tells Hydra where that
+directory is. It can also have Python code for the collections to use.
+
+## Lay Out the Config Tree
+
+Put the config files in a directory inside your package, arranged by config group. Within each
+group, put them in a directory named after your package or organization (`acme/` here), so that
+your options can't be confused with someone else's.
+
+```
+acme_checks/
+├── __init__.py
+└── conf/
+    ├── __init__.py
+    └── pointblank/
+        ├── checks/
+        │   └── acme/
+        │       ├── ids.yaml
+        │       └── emails.yaml
+        └── thresholds/
+            └── acme/
+                └── no_failures.yaml
+```
+
+The `conf/` directory needs an `__init__.py` (which can be empty), since Hydra finds the
+directory by importing it.
+
+## Write the Collections
+
+A check collection starts with a `# @package checks.<name>` header. Include the name of your
+package or organization in `<name>`: two selected collections with the same name are an error.
+
+```yaml
+# acme_checks/conf/pointblank/checks/acme/ids.yaml
+# @package checks.acme_ids
+steps:
+  - col_vals_not_null:
+      columns: ${vars.id_column}
+  - rows_distinct:
+      columns_subset: ${vars.id_column}
+```
+
+Use `${vars.<name>}` for anything that differs between the tables the checks will be used on,
+and list those variables in your package's documentation. A config that selects the collection
+has to define each of them.
+
+Options for the other groups use the header of their group (see the
+[table of config groups](yaml-reference.qmd#config-groups)):
+
+```yaml
+# acme_checks/conf/pointblank/thresholds/acme/no_failures.yaml
+# @package thresholds
+critical: 1
+```
+
+## Include a Check Written in Python
+
+A collection can use a function from your package by its import path. Write a function that
+returns the check, with the settings of the check as its parameters:
+
+```python
+# acme_checks/checks.py
+import pointblank as pb
+
+
+def min_rows(n: int):
+    """Make a check that passes when the table has at least `n` rows."""
+
+    def check(tbl) -> bool:
+        return pb.get_row_count(tbl) >= n
+
+    return check
+```
+
+In the collection, give the function as the `_target_` of the `expr` of a `specially` step, with
+its arguments as the other keys:
+
+```yaml
+# acme_checks/conf/pointblank/checks/acme/size.yaml
+# @package checks.acme_size
+steps:
+  - specially:
+      expr:
+        _target_: acme_checks.checks.min_rows
+        n: ${vars.min_rows}
+```
+
+This code is only run for someone who allows it, with `allow_python=True` or
+`pb run --allow-python`, as for any `_target_` in a composed config.
+
+## Register the Config Tree
+
+Add an entry point to the `hydra.lernaplugins` group in `pyproject.toml`, with `pkg:` followed
+by the import path of the config directory. Depend on `pointblank[hydra]`, which installs what's
+needed to find the entry point.
+
+```toml
+[project]
+name = "acme-checks"
+dependencies = ["pointblank[hydra]"]
+
+[project.entry-points."hydra.lernaplugins"]
+acme-checks = "pkg:acme_checks.conf"
+```
+
+Check that your build includes the YAML files in the wheel and in the source distribution.
+
+## Try It Before Installing
+
+To test the config tree without building the package, pass its directory with `--config-dir`:
+
+```bash
+pb compose pointblank/tbl=small_table 'pointblank/checks=[acme/ids]' +vars.id_column=a \
+  --config-dir acme_checks/conf
+```
+
+## Select the Options from Another Project
+
+With the package installed, its options are selected like any others, by their path within the
+group:
+
+```yaml
+defaults:
+  - override /pointblank/thresholds: acme/no_failures
+  - override /pointblank/checks:
+      - acme/ids
+      - acme/emails
+  - _self_
+
+vars:
+  id_column: customer_id
+  email_column: email
+
+tbl: customers.csv
+```
+
+If an installed package and the project's own directory both have an option at the same path,
+the one from the package is used. Keeping your options in a directory of their own, as above,
+avoids that.
 
 
 ### Data Contracts
@@ -70435,6 +71656,11 @@ prod_pipeline = pb.Pipeline(
 # import os
 # pipeline = pb.Pipeline.from_yaml(f"contracts/{os.environ['ENV']}_pipeline.yaml")
 ```
+
+A pipeline file with a `defaults:` list can instead keep one file for every environment and
+select the thresholds with an override, such as
+`pb.Pipeline.from_yaml("contracts/pipeline.yaml", overrides=["pointblank/thresholds=strict"])`
+(see [Use Collections in a Pipeline](../yaml/hydra-composition.qmd#use-collections-in-a-pipeline)).
 
 ### Pattern 2: Contract Library
 
@@ -72659,6 +73885,12 @@ For more complex validation logic, use the `pb run` command. This lets you execu
 containing Pointblank validation steps, combining the flexibility of the Python API with the
 convenience of the CLI.
 
+`pb run` also runs a YAML config (see
+[YAML Validation Workflows](../yaml/yaml-validation-workflows.qmd)), including one that's
+composed from parts with Hydra, whose selections and values can be changed for one run with
+overrides after the file name (see
+[Composing Configurations with Hydra](../yaml/hydra-composition.qmd)).
+
 You can always scaffold a template script using the `pb make-template` command:
 
 ```bash
@@ -73742,6 +74974,173 @@ With metrics, traces, and logs all flowing through OpenTelemetry, you have a com
 picture for your data validation workflows. Whether you're running ad-hoc checks in a notebook or
 validating tables in a production pipeline, the same instrumentation gives you dashboards, alerts,
 and audit trails with no additional tooling.
+
+
+### ccflow Integration
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False)
+```
+
+This guide shows you how to run a Pointblank validation as a model in
+[ccflow](https://github.com/Point72/ccflow), a framework for configuring and running workflows.
+The validation is one that's [composed from a YAML configuration](../yaml/hydra-composition.qmd),
+and as a ccflow model it can be registered and run alongside the other models of a flow.
+
+## Installation
+
+The ccflow integration is an optional dependency. Install it with:
+
+```bash
+pip install "pointblank[ccflow]"
+```
+
+This adds `ccflow` and the packages that compose configurations.
+
+## Make a Model for a Validation
+
+A `ValidationModel` takes what `hydra_interrogate()` takes: the path of a configuration file,
+overrides, and a directory of config groups. Calling the model runs the validation.
+
+```{python}
+#| echo: false
+#| output: false
+import tempfile
+from pathlib import Path
+
+config_dir = Path(tempfile.mkdtemp()) / "config"
+config_dir.mkdir()
+
+(config_dir / "orders.yaml").write_text(
+    """defaults:
+  - override /pointblank/tbl: small_table
+  - override /pointblank/thresholds: standard
+  - _self_
+
+tbl_name: Orders
+steps:
+  - rows_distinct
+  - col_vals_gt:
+      columns: d
+      value: 100
+"""
+)
+```
+
+```{python}
+from ccflow import NullContext
+from pointblank.integrations.ccflow import ValidationModel
+
+orders_validation = ValidationModel(
+    config=config_dir / "orders.yaml",
+    overrides=["pointblank/thresholds=strict"],
+)
+
+result = orders_validation(NullContext())
+```
+
+The result has the interrogated validation as `validation`, and `all_passed` tells you whether
+every test unit of every step passed:
+
+```{python}
+result.all_passed
+```
+
+```{python}
+result.validation
+```
+
+## Register the Model in a ccflow Configuration
+
+In a ccflow configuration, a model is an entry with a `_target_`. Use
+`pointblank.integrations.ccflow.ValidationModel` as the target and give the model's fields as
+the other keys:
+
+```yaml
+orders_validation:
+  _target_: pointblank.integrations.ccflow.ValidationModel
+  config: config/orders.yaml
+  overrides:
+    - pointblank/thresholds=strict
+```
+
+Loading the configuration puts the model in the registry under its name:
+
+```{python}
+from ccflow import ModelRegistry
+
+registry = ModelRegistry.root()
+registry.load_config(
+    {
+        "orders_validation": {
+            "_target_": "pointblank.integrations.ccflow.ValidationModel",
+            "config": str(config_dir / "orders.yaml"),
+            "overrides": ["pointblank/thresholds=strict"],
+        }
+    }
+)
+
+registry["orders_validation"](NullContext()).all_passed
+```
+
+```{python}
+#| echo: false
+#| output: false
+registry.clear()
+```
+
+## Run the Model with `cfg_run()`
+
+ccflow's `cfg_run()` runs the model that a configuration names as its `callable`. Add the two
+keys it reads to the configuration:
+
+```yaml
+orders_validation:
+  _target_: pointblank.integrations.ccflow.ValidationModel
+  config: config/orders.yaml
+
+callable: /orders_validation
+context: {}
+```
+
+```{python}
+from ccflow.utils.hydra import cfg_run
+
+result = cfg_run(
+    {
+        "orders_validation": {
+            "_target_": "pointblank.integrations.ccflow.ValidationModel",
+            "config": str(config_dir / "orders.yaml"),
+        },
+        "callable": "/orders_validation",
+        "context": {},
+    }
+)
+
+result.validation.thresholds
+```
+
+```{python}
+#| echo: false
+#| output: false
+registry.clear()
+```
+
+A ccflow application that's configured with Hydra can run the model while its own configuration
+is active. The validation's configuration is composed separately from it.
+
+## Allow Python Code
+
+Python code in the validation's configuration, in `python:` blocks and in `_target_` mappings,
+isn't run unless the model has `allow_python=True`. See
+[Allowing Python Code to Run](../yaml/yaml-validation-workflows.qmd#allowing-python-code-to-run).
+
+This setting is only about the validation's configuration. The `_target_` entries of the ccflow
+configuration itself, such as the one that makes the `ValidationModel`, are made by ccflow when
+it loads the configuration, so `allow_python=` doesn't apply to them.
 
 
 ### Importing Metadata from External Standards
@@ -75730,6 +77129,12 @@ Brief
   step number), and `{auto}` (Pointblank's generated description). Generated briefs use the
   **report language**. [Learn more](../validation-plan/briefs.qmd).
 
+ccflow integration
+: ccflow is a framework for configuring and running workflows, made up of models that are called
+  and return results. The `ValidationModel` of `pointblank.integrations.ccflow` is such a model: it
+  runs a **composed configuration** and returns the interrogated validation, so a validation can be
+  one step of a ccflow workflow. [Learn more](../integrations/ccflow-integration.qmd).
+
 CDISC (Clinical Data Interchange Standards Consortium)
 : The organization that sets data standards for clinical trials, including **SDTM**, **ADaM**, and
   **Define-XML**. Pointblank can read CDISC metadata, check that datasets have the expected
@@ -75743,6 +77148,13 @@ Chat format check
   order. Added with `~~pointblank.Validate.col_vals_chat_format()`. The **step report** gives the
   problem with each failing row. [Learn
   more](../advanced-validation/text-checks.qmd#chat-conversations).
+
+Check collection
+: A named set of **validation steps** in a YAML file, kept in a `pointblank/checks/` directory so
+  that any **composed configuration** can select it by name. The steps can have placeholders that
+  each config fills in with its own column names or values. Collections can also be shared in a
+  Python package, and used in a **contract** or with `hydra_steps()`. [Learn
+  more](../yaml/hydra-composition.qmd).
 
 CLI (command-line interface)
 : The `pb` command, which you run in a terminal to use Pointblank without writing Python. `pb
@@ -75794,6 +77206,14 @@ Composable steps
   with `Validate.add_steps()`. This lets you write common checks once and reuse them for many
   tables. Some Pointblank functions make a set of steps for you (see **step bundle**). [Learn
   more](../advanced-validation/composable-steps.qmd).
+
+Composed configuration
+: A **YAML workflow** built from parts with Hydra. Its `defaults:` list selects options, such as a
+  table, a set of **thresholds**, or **check collections**, from directories of YAML files, and
+  any of these can be changed for one run with an override (for example,
+  `pointblank/thresholds=strict`). You run one with `hydra_interrogate()` or `pb run`, and see
+  the full configuration it makes with `hydra_compose()` or `pb compose`. [Learn
+  more](../yaml/hydra-composition.qmd).
 
 Conformance report
 : The results of checking a set of clinical trial datasets against **CDISC** rules, given by
@@ -76156,7 +77576,8 @@ Preview
 : A way to write Python code inside a **YAML workflow**, for settings that need it, such as `tbl`,
   `pre`, `expr`, and `actions`. The code isn't sandboxed, so it only runs if you allow it with
   `allow_python=True` (or `pb run --allow-python`). A few simple calls, such as `pb.col()` and
-  `pb.load_dataset()`, work without it. [Learn more](../yaml/yaml-reference.qmd).
+  `pb.load_dataset()`, work without it. The `_target_` mappings of a **composed configuration**,
+  which make Python objects, need it too. [Learn more](../yaml/yaml-reference.qmd).
 
 Quality dimension
 : A category describing what kind of data quality a step measures. The categories are
@@ -76511,6 +77932,7 @@ YAML workflow
   **validation steps**, the **thresholds**, and other settings. This makes validations easy to
   store in version control and share with people who don't write Python. You run one with
   `yaml_interrogate()` or with `pb run` on the command line, and you can convert one to Python
-  with `yaml_to_python()`. See also **validation template** and **`python:` block**. [Learn
+  with `yaml_to_python()`. See also **validation template**, **`python:` block**, and **composed
+  configuration**. [Learn
   more](../yaml/yaml-validation-workflows.qmd).
 

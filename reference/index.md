@@ -848,6 +848,15 @@ Convert YAML validation configuration to equivalent Python code.
 [yaml_ablation()](yaml_ablation.md#pointblank.yaml_ablation)  
 Set up an ablation from a YAML configuration.
 
+[hydra_compose()](hydra_compose.md#pointblank.hydra_compose)  
+Compose a validation configuration with Hydra.
+
+[hydra_interrogate()](hydra_interrogate.md#pointblank.hydra_interrogate)  
+Compose a validation configuration with Hydra and run it.
+
+[hydra_steps()](hydra_steps.md#pointblank.hydra_steps)  
+Get a check collection as a [Steps](../reference/Steps.md#pointblank.Steps) object.
+
 ## Utility Functions
 
 Functions for accessing metadata about the target data and managing configuration.
@@ -1019,7 +1028,13 @@ The results of a CDISC conformance check.
 
 ## Integrations
 
-Classes for integrating Pointblank with external observability and monitoring systems. Use [OTelExporter](../reference/integrations.otel.OTelExporter.md#pointblank.integrations.otel.OTelExporter) to export validation results as OpenTelemetry metrics, traces, and logs.
+Classes for integrating Pointblank with external observability, monitoring, and workflow systems. Use [OTelExporter](../reference/integrations.otel.OTelExporter.md#pointblank.integrations.otel.OTelExporter) to export validation results as OpenTelemetry metrics, traces, and logs, and [ValidationModel](../reference/integrations.ccflow.ValidationModel.md#pointblank.integrations.ccflow.ValidationModel) to run a composed validation as a ccflow model.
 
 [integrations.otel.OTelExporter](integrations.otel.OTelExporter.md#pointblank.integrations.otel.OTelExporter)  
 Export Pointblank validation results as OpenTelemetry signals.
+
+[integrations.ccflow.ValidationModel](integrations.ccflow.ValidationModel.md#pointblank.integrations.ccflow.ValidationModel)  
+Run a composed validation as a ccflow model.
+
+[integrations.ccflow.ValidationResult](integrations.ccflow.ValidationResult.md#pointblank.integrations.ccflow.ValidationResult)  
+The result of a [`ValidationModel`](../reference/integrations.ccflow.ValidationModel.md#pointblank.integrations.ccflow.ValidationModel).

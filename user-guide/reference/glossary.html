@@ -52,7 +52,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-6061fdafcdc942ef6ddc0f3646973cf5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-f70a75b74ec7a0e6c4264c543ea0085b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -155,7 +155,7 @@ ul.task-list li input[type="checkbox"] {
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="506" data-forks="42"></span></span></a>
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="507" data-forks="42"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -495,6 +495,18 @@ ul.task-list li input[type="checkbox"] {
  <span class="menu-text">YAML Reference</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../user-guide/yaml/hydra-composition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Composing Configurations with Hydra</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../user-guide/yaml/sharing-checks-in-a-package.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Sharing Checks in a Package</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -583,6 +595,12 @@ ul.task-list li input[type="checkbox"] {
   <div class="sidebar-item-container"> 
   <a href="../../user-guide/integrations/otel-integration.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">OpenTelemetry Integration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../user-guide/integrations/ccflow-integration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">ccflow Integration</span></a>
   </div>
 </li>
       </ul>
@@ -713,6 +731,10 @@ See <strong>pipeline</strong>.
 <dd>
 A short description of what a <strong>validation step</strong> checks, shown in the STEP column of the <strong>validation report</strong>. You can write your own (<code>brief="..."</code>) or let Pointblank write one for you (<code>brief=True</code>). Briefs can include placeholders such as <code>{col}</code> (the column name), <code>{step}</code> (the step number), and <code>{auto}</code> (Pointblank’s generated description). Generated briefs use the <strong>report language</strong>. <a href="../../user-guide/validation-plan/briefs.html">Learn more</a>.
 </dd>
+<dt>ccflow integration</dt>
+<dd>
+ccflow is a framework for configuring and running workflows, made up of models that are called and return results. The <a href="../../reference/integrations.ccflow.ValidationModel.html#pointblank.integrations.ccflow.ValidationModel" class="gdls-link gdls-code">ValidationModel</a> of <code>pointblank.integrations.ccflow</code> is such a model: it runs a <strong>composed configuration</strong> and returns the interrogated validation, so a validation can be one step of a ccflow workflow. <a href="../../user-guide/integrations/ccflow-integration.html">Learn more</a>.
+</dd>
 <dt>CDISC (Clinical Data Interchange Standards Consortium)</dt>
 <dd>
 The organization that sets data standards for clinical trials, including <strong>SDTM</strong>, <strong>ADaM</strong>, and <strong>Define-XML</strong>. Pointblank can read CDISC metadata, check that datasets have the expected structure, and check a set of trial datasets against CDISC’s rules. It can do that last part with its own built-in rules (<a href="../../reference/validate_sdtmig.html#pointblank.validate_sdtmig" class="gdls-link gdls-code">validate_sdtmig()</a>) or by running the <strong>CORE</strong> engine. <a href="../../user-guide/metadata-import/cdisc-validation.html">Learn more</a>.
@@ -720,6 +742,10 @@ The organization that sets data standards for clinical trials, including <strong
 <dt>Chat format check</dt>
 <dd>
 A check that each row holds a well-formed conversation for training a chat model: a list of messages (or JSON text), each with a known role and some content, with the roles in a sensible order. Added with <a href="../../reference/Validate.col_vals_chat_format.html#pointblank.Validate.col_vals_chat_format" class="gdls-link gdls-code">col_vals_chat_format()</a>. The <strong>step report</strong> gives the problem with each failing row. <a href="../../user-guide/advanced-validation/text-checks.html#chat-conversations">Learn more</a>.
+</dd>
+<dt>Check collection</dt>
+<dd>
+A named set of <strong>validation steps</strong> in a YAML file, kept in a <code>pointblank/checks/</code> directory so that any <strong>composed configuration</strong> can select it by name. The steps can have placeholders that each config fills in with its own column names or values. Collections can also be shared in a Python package, and used in a <strong>contract</strong> or with <a href="../../reference/hydra_steps.html#pointblank.hydra_steps" class="gdls-link gdls-code">hydra_steps()</a>. <a href="../../user-guide/yaml/hydra-composition.html">Learn more</a>.
 </dd>
 <dt>CLI (command-line interface)</dt>
 <dd>
@@ -752,6 +778,10 @@ See <strong>table comparison</strong>.
 <dt>Composable steps</dt>
 <dd>
 A reusable set of <strong>validation steps</strong> that isn’t tied to any particular table. You build the set with the <a href="../../reference/Steps.html#pointblank.Steps" class="gdls-link gdls-code">Steps</a> class, using the same method names as <a href="../../reference/Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a>, and add it to any validation with <a href="../../reference/Validate.add_steps.html#pointblank.Validate.add_steps" class="gdls-link gdls-code">Validate.add_steps()</a>. This lets you write common checks once and reuse them for many tables. Some Pointblank functions make a set of steps for you (see <strong>step bundle</strong>). <a href="../../user-guide/advanced-validation/composable-steps.html">Learn more</a>.
+</dd>
+<dt>Composed configuration</dt>
+<dd>
+A <strong>YAML workflow</strong> built from parts with Hydra. Its <code>defaults:</code> list selects options, such as a table, a set of <strong>thresholds</strong>, or <strong>check collections</strong>, from directories of YAML files, and any of these can be changed for one run with an override (for example, <code>pointblank/thresholds=strict</code>). You run one with <a href="../../reference/hydra_interrogate.html#pointblank.hydra_interrogate" class="gdls-link gdls-code">hydra_interrogate()</a> or <code>pb run</code>, and see the full configuration it makes with <a href="../../reference/hydra_compose.html#pointblank.hydra_compose" class="gdls-link gdls-code">hydra_compose()</a> or <code>pb compose</code>. <a href="../../user-guide/yaml/hydra-composition.html">Learn more</a>.
 </dd>
 <dt>Conformance report</dt>
 <dd>
@@ -975,7 +1005,7 @@ A quick look at a table showing the first and last few rows along with each colu
 </dd>
 <dt><code>python:</code> block</dt>
 <dd>
-A way to write Python code inside a <strong>YAML workflow</strong>, for settings that need it, such as <code>tbl</code>, <code>pre</code>, <code>expr</code>, and <code>actions</code>. The code isn’t sandboxed, so it only runs if you allow it with <code>allow_python=True</code> (or <code>pb run --allow-python</code>). A few simple calls, such as <code>pb.col()</code> and <code>pb.load_dataset()</code>, work without it. <a href="../../user-guide/yaml/yaml-reference.html">Learn more</a>.
+A way to write Python code inside a <strong>YAML workflow</strong>, for settings that need it, such as <code>tbl</code>, <code>pre</code>, <code>expr</code>, and <code>actions</code>. The code isn’t sandboxed, so it only runs if you allow it with <code>allow_python=True</code> (or <code>pb run --allow-python</code>). A few simple calls, such as <code>pb.col()</code> and <code>pb.load_dataset()</code>, work without it. The <code>_target_</code> mappings of a <strong>composed configuration</strong>, which make Python objects, need it too. <a href="../../user-guide/yaml/yaml-reference.html">Learn more</a>.
 </dd>
 <dt>Quality dimension</dt>
 <dd>
@@ -1175,7 +1205,7 @@ The three <strong>threshold</strong> levels, from least to most serious. The nam
 </dd>
 <dt>YAML workflow</dt>
 <dd>
-A validation written in a YAML file instead of Python code. The file lists the data to use, the <strong>validation steps</strong>, the <strong>thresholds</strong>, and other settings. This makes validations easy to store in version control and share with people who don’t write Python. You run one with <a href="../../reference/yaml_interrogate.html#pointblank.yaml_interrogate" class="gdls-link gdls-code">yaml_interrogate()</a> or with <code>pb run</code> on the command line, and you can convert one to Python with <a href="../../reference/yaml_to_python.html#pointblank.yaml_to_python" class="gdls-link gdls-code">yaml_to_python()</a>. See also <strong>validation template</strong> and <strong><code>python:</code> block</strong>. <a href="../../user-guide/yaml/yaml-validation-workflows.html">Learn more</a>.
+A validation written in a YAML file instead of Python code. The file lists the data to use, the <strong>validation steps</strong>, the <strong>thresholds</strong>, and other settings. This makes validations easy to store in version control and share with people who don’t write Python. You run one with <a href="../../reference/yaml_interrogate.html#pointblank.yaml_interrogate" class="gdls-link gdls-code">yaml_interrogate()</a> or with <code>pb run</code> on the command line, and you can convert one to Python with <a href="../../reference/yaml_to_python.html#pointblank.yaml_to_python" class="gdls-link gdls-code">yaml_to_python()</a>. See also <strong>validation template</strong>, <strong><code>python:</code> block</strong>, and <strong>composed configuration</strong>. <a href="../../user-guide/yaml/yaml-validation-workflows.html">Learn more</a>.
 </dd>
 </dl>
 

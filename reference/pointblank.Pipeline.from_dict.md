@@ -4,7 +4,7 @@ Create a pipeline from a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1222-L1342)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1224-L1344)
 
 ``` python
 from_dict(data)

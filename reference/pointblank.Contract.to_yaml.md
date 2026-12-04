@@ -4,7 +4,7 @@ Write the contract as YAML.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1279-L1374)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1312-L1407)
 
 ``` python
 to_yaml(path=None)

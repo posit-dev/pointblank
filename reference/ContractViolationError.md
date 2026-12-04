@@ -4,7 +4,7 @@ The error raised when data fails a contract with `on_violation="raise"`.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L283-L370)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L285-L372)
 
 ``` python
 ContractViolationError(

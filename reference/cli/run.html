@@ -87,7 +87,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-6061fdafcdc942ef6ddc0f3646973cf5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-f70a75b74ec7a0e6c4264c543ea0085b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -190,7 +190,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="506" data-forks="42"></span></span></a>
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="507" data-forks="42"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -328,6 +328,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../reference/cli/compose.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="doc-object-name doc-function doc-label doc-label-cli">pb compose</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../reference/cli/edit.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><span class="doc-object-name doc-function doc-label doc-label-cli">pb edit</span></span></a>
   </div>
@@ -380,7 +386,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Run a Pointblank validation script or YAML configuration.</p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> <span class="pp">[</span><span class="ss">VALIDATION_FILE</span><span class="pp">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> <span class="pp">[</span><span class="ss">VALIDATION_FILE</span><span class="pp">]</span> <span class="pp">[</span><span class="ss">OVERRIDES</span><span class="pp">]</span>...</span></code></pre></div>
 </div>
 <div class="doc-text">
 <ul>
@@ -391,6 +397,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Python scripts should load their own data and create validation objects. YAML configurations define data sources and validation steps declaratively.</p>
 <p>If <code>--data</code> is provided, it will automatically replace the data source in your validation objects (Python scripts) or override the <code>tbl</code> field (YAML configs).</p>
 <p>Python code in a YAML config isn’t run unless you use <code>--allow-python</code>. Only do that for YAML you trust, since the code runs with full access to your system (as a Python script does).</p>
+<p>A YAML config with a <code>defaults:</code> list is composed with Hydra (this needs the <code>hydra</code> extra). OVERRIDES select config group options or set values, and <code>--config-dir</code> adds a directory of config groups. Without a VALIDATION_FILE, the config is made up of the groups selected in OVERRIDES. Use <code>pb compose</code> to see the composed config. A composed config can name Python objects with <code>_target_</code>, which are imported and called, so these also need <code>--allow-python</code>.</p>
 <p>With <code>--write-results</code>, a results file is written for each validation to the directory (named by the time the interrogation ended and the table name), so that a scheduled job keeps the history of its runs for <code>pb report</code>.</p>
 <p>To get started quickly, use <code>pb make-template</code> to create templates.</p>
 <p>DATA can be:</p>
@@ -406,7 +413,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <summary class="gd-details-summary"><span class="gd-details-chevron" aria-hidden="true"></span><span class="gd-details-title">Full <code>--help</code> output</span></summary>
 <div class="gd-details-body">
 <div class="cli-manpage">
-<pre><code>Usage: pb run [OPTIONS] [VALIDATION_FILE]
+<pre><code>Usage: pb run [OPTIONS] [VALIDATION_FILE] [OVERRIDES]...
 
   Run a Pointblank validation script or YAML configuration.
 
@@ -423,6 +430,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   Python code in a YAML config isn't run unless you use --allow-python. Only
   do that for YAML you trust, since the code runs with full access to your
   system (as a Python script does).
+
+  A YAML config with a 'defaults:' list is composed with Hydra (this needs the
+  'hydra' extra). OVERRIDES select config group options or set values, and
+  --config-dir adds a directory of config groups. Without a VALIDATION_FILE,
+  the config is made up of the groups selected in OVERRIDES. Use 'pb compose'
+  to see the composed config. A composed config can name Python objects with
+  '_target_', which are imported and called, so these also need --allow-
+  python.
 
   With --write-results, a results file is written for each validation to the
   directory (named by the time the interrogation ended and the table name), so
@@ -449,10 +464,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   pb run validation_config.yaml --write-extract extracts_folder --fail-on critical
   pb run validation_config.yaml --write-results results/  # Keep the run's results
   pb run trusted_config.yaml --allow-python  # Run Python code in the YAML
+  pb run composed_config.yaml pointblank/thresholds=strict thresholds.warning=0.2
+  pb run pointblank/tbl=small_table pointblank/checks=[ids] --config-dir config
 
 Options:
   --data TEXT                     Data source to replace in validation objects
                                   (Python scripts and YAML configs)
+  --config-dir DIRECTORY          Directory of config groups to add to the
+                                  search path of a composed YAML config
   --output-html PATH              Save HTML validation report to file
   --output-json PATH              Save JSON validation summary to file
   --write-results DIRECTORY       Write a results file for each validation to
@@ -470,7 +489,8 @@ Options:
                                   counts failing test units and steps that
                                   couldn't be evaluated)
   --allow-python                  Run Python code in a YAML config (python:
-                                  blocks and the expr/pre/active shortcuts).
+                                  blocks, the expr/pre/active shortcuts, and
+                                  the _target_ objects of a composed config).
                                   The code has full access to your system, so
                                   only use this with YAML you trust
   --help                          Show this message and exit.</code></pre>
@@ -481,7 +501,11 @@ Options:
 <h2 class="doc-parameters anchored" data-anchor-id="arguments">Arguments</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">VALIDATION_FILE</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">PATH</span></code></dt>
+<dt><code><span class="doc-parameter-name">VALIDATION_FILE</span></code></dt>
+<dd>
+Optional.
+</dd>
+<dt><code><span class="doc-parameter-name">OVERRIDES</span></code></dt>
 <dd>
 Optional.
 </dd>
@@ -495,6 +519,10 @@ Optional.
 <dt><code><span class="doc-parameter-name">--data</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">TEXT</span></code></dt>
 <dd>
 Data source to replace in validation objects (Python scripts and YAML configs)
+</dd>
+<dt><code><span class="doc-parameter-name">--config-dir</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">DIRECTORY</span></code></dt>
+<dd>
+Directory of config groups to add to the search path of a composed YAML config
 </dd>
 <dt><code><span class="doc-parameter-name">--output-html</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">PATH</span></code></dt>
 <dd>
@@ -526,7 +554,7 @@ Exit with non-zero code when validation reaches this threshold level (‘any’ 
 </dd>
 <dt><code><span class="doc-parameter-name">--allow-python</span></code></dt>
 <dd>
-Run Python code in a YAML config (python: blocks and the expr/pre/active shortcuts). The code has full access to your system, so only use this with YAML you trust
+Run Python code in a YAML config (python: blocks, the expr/pre/active shortcuts, and the <em>target</em> objects of a composed config). The code has full access to your system, so only use this with YAML you trust
 </dd>
 </dl>
 </div>
@@ -542,7 +570,9 @@ Run Python code in a YAML config (python: blocks and the expr/pre/active shortcu
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run validation_script.py <span class="at">--show-extract</span> <span class="at">--fail-on</span> error</span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run validation_config.yaml <span class="at">--write-extract</span> extracts_folder <span class="at">--fail-on</span> critical</span>
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run validation_config.yaml <span class="at">--write-results</span> results/  <span class="co"># Keep the run's results</span></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run trusted_config.yaml <span class="at">--allow-python</span>  <span class="co"># Run Python code in the YAML</span></span></code></pre></div>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run trusted_config.yaml <span class="at">--allow-python</span>  <span class="co"># Run Python code in the YAML</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run composed_config.yaml pointblank/thresholds=strict thresholds.warning=0.2</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run pointblank/tbl=small_table pointblank/checks=<span class="pp">[</span><span class="ss">ids</span><span class="pp">]</span> <span class="at">--config-dir</span> config</span></code></pre></div>
 
 
 </section>

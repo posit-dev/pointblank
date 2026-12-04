@@ -45,6 +45,7 @@ Full `--help` output
       validate       Perform single or multiple data validations.
       run            Run a Pointblank validation script or YAML configuration.
       report         Report on many validation runs from their results files.
+      compose        Compose a YAML configuration with Hydra and print the...
       standard       Apply data standards: validation plans written once and...
       compare        Compare two tables row by row.
       make-template  Create a validation script or YAML configuration template.
@@ -95,6 +96,9 @@ Show the version and exit.
 
 `standard`  
 [Apply data standards: validation plans written once and applied to many tables.](standard.md)
+
+`compose`  
+[Compose a YAML configuration with Hydra and print the result.](compose.md)
 
 `edit`  
 [Edit an existing validation plan with a natural-language instruction (AI Validation Editor).](edit.md)

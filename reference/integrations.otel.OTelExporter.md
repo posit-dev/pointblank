@@ -4,7 +4,7 @@ Export Pointblank validation results as OpenTelemetry signals.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L33-L662)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L33-L663)
 
 ``` python
 integrations.otel.OTelExporter(
@@ -132,7 +132,7 @@ for metric in metrics:
     pb.validation.test_units.passed 7
     pb.validation.test_units.failed 3
     pb.validation.pass_rate 0.7
-    pb.validation.duration 0.01298
+    pb.validation.duration 0.010828
     pb.validation.threshold.warning 2
     pb.validation.threshold.error 2
     pb.validation.threshold.critical 1
@@ -262,6 +262,9 @@ for log in log_exporter.get_finished_logs():
 
     ERROR Validation step 1 (col_vals_not_null on 'customer') exceeded error threshold: 20.00% failed
     CRITICAL Validation step 2 (col_vals_gt on 'amount') exceeded critical threshold: 40.00% failed
+
+    /tmp/ipykernel_28329/313697127.py:3: DeprecationWarning: The opentelemetry.sdk._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.sdk.logs instead.
+      from opentelemetry.sdk._logs import LoggerProvider
 
 Each step has one record, at the highest threshold level it exceeded. With `log_level="critical"`, only the second step's record would be sent.
 

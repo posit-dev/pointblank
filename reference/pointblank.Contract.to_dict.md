@@ -4,7 +4,7 @@ Convert the contract to a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L932-L1019)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L933-L1020)
 
 ``` python
 to_dict()

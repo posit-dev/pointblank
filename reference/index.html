@@ -52,7 +52,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-6061fdafcdc942ef6ddc0f3646973cf5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-f70a75b74ec7a0e6c4264c543ea0085b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -155,7 +155,7 @@ ul.task-list li input[type="checkbox"] {
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="506" data-forks="42"></span></span></a>
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="507" data-forks="42"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -1881,6 +1881,24 @@ ul.task-list li input[type="checkbox"] {
  <span class="menu-text">yaml_ablation</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/hydra_compose.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">hydra_compose</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/hydra_interrogate.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">hydra_interrogate</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/hydra_steps.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">hydra_steps</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -2231,6 +2249,18 @@ ul.task-list li input[type="checkbox"] {
   <div class="sidebar-item-container"> 
   <a href="../reference/integrations.otel.OTelExporter.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">integrations.otel.OTelExporter</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/integrations.ccflow.ValidationModel.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">integrations.ccflow.ValidationModel</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/integrations.ccflow.ValidationResult.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">integrations.ccflow.ValidationResult</span></a>
   </div>
 </li>
       </ul>
@@ -3491,6 +3521,18 @@ ul.task-list li input[type="checkbox"] {
 <dd>
 <p>Set up an ablation from a YAML configuration.</p>
 </dd>
+<dt><a href="../reference/hydra_compose.html#pointblank.hydra_compose" class="doc-function doc-label doc-label-function">hydra_compose()</a></dt>
+<dd>
+<p>Compose a validation configuration with Hydra.</p>
+</dd>
+<dt><a href="../reference/hydra_interrogate.html#pointblank.hydra_interrogate" class="doc-function doc-label doc-label-function">hydra_interrogate()</a></dt>
+<dd>
+<p>Compose a validation configuration with Hydra and run it.</p>
+</dd>
+<dt><a href="../reference/hydra_steps.html#pointblank.hydra_steps" class="doc-function doc-label doc-label-function">hydra_steps()</a></dt>
+<dd>
+<p>Get a check collection as a <a href="../reference/Steps.html#pointblank.Steps" class="gdls-link gdls-code">Steps</a> object.</p>
+</dd>
 </dl>
 </section>
 <section id="utility-functions" class="level2 doc-group">
@@ -3740,12 +3782,20 @@ ul.task-list li input[type="checkbox"] {
 <section id="integrations" class="level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="integrations">Integrations</h2>
 <div class="doc-description">
-<p>Classes for integrating Pointblank with external observability and monitoring systems. Use <a href="../reference/integrations.otel.OTelExporter.html#pointblank.integrations.otel.OTelExporter" class="gdls-link gdls-code">OTelExporter</a> to export validation results as OpenTelemetry metrics, traces, and logs.</p>
+<p>Classes for integrating Pointblank with external observability, monitoring, and workflow systems. Use <a href="../reference/integrations.otel.OTelExporter.html#pointblank.integrations.otel.OTelExporter" class="gdls-link gdls-code">OTelExporter</a> to export validation results as OpenTelemetry metrics, traces, and logs, and <a href="../reference/integrations.ccflow.ValidationModel.html#pointblank.integrations.ccflow.ValidationModel" class="gdls-link gdls-code">ValidationModel</a> to run a composed validation as a ccflow model.</p>
 </div>
 <dl>
 <dt><a href="../reference/integrations.otel.OTelExporter.html#pointblank.integrations.otel.OTelExporter" class="doc-class doc-label doc-label-class">integrations.otel.OTelExporter</a></dt>
 <dd>
 <p>Export Pointblank validation results as OpenTelemetry signals.</p>
+</dd>
+<dt><a href="../reference/integrations.ccflow.ValidationModel.html#pointblank.integrations.ccflow.ValidationModel" class="doc-class doc-label doc-label-class">integrations.ccflow.ValidationModel</a></dt>
+<dd>
+<p>Run a composed validation as a ccflow model.</p>
+</dd>
+<dt><a href="../reference/integrations.ccflow.ValidationResult.html#pointblank.integrations.ccflow.ValidationResult" class="doc-class doc-label doc-label-class">integrations.ccflow.ValidationResult</a></dt>
+<dd>
+<p>The result of a <a href="../reference/integrations.ccflow.ValidationModel.html#pointblank.integrations.ccflow.ValidationModel" class="gdls-link"><code>ValidationModel</code></a>.</p>
 </dd>
 </dl>
 

@@ -75,7 +75,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="../../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../../">
-<link href="../../user-guide/contracts-and-pipelines/contracts.html" rel="next">
+<link href="../../user-guide/yaml/hydra-composition.html" rel="next">
 <link href="../../user-guide/yaml/yaml-validation-workflows.html" rel="prev">
 <link href="../../favicon.ico" rel="icon">
 <script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
@@ -88,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-6061fdafcdc942ef6ddc0f3646973cf5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-f70a75b74ec7a0e6c4264c543ea0085b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -191,7 +191,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="506" data-forks="42"></span></span></a>
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="507" data-forks="42"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -531,6 +531,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">YAML Reference</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../user-guide/yaml/hydra-composition.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Composing Configurations with Hydra</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../user-guide/yaml/sharing-checks-in-a-package.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Sharing Checks in a Package</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -621,6 +633,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">OpenTelemetry Integration</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../user-guide/integrations/ccflow-integration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">ccflow Integration</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -707,6 +725,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#brief-parameter-options" id="toc-brief-parameter-options" class="nav-link" data-scroll-target="#brief-parameter-options">Brief Parameter Options</a></li>
   <li><a href="#python-expressions" id="toc-python-expressions" class="nav-link" data-scroll-target="#python-expressions">Python Expressions</a></li>
   <li><a href="#running-python-code" id="toc-running-python-code" class="nav-link" data-scroll-target="#running-python-code">Running Python Code</a></li>
+  </ul></li>
+  <li><a href="#composed-configurations" id="toc-composed-configurations" class="nav-link" data-scroll-target="#composed-configurations">Composed Configurations</a>
+  <ul class="collapse">
+  <li><a href="#additional-top-level-keys" id="toc-additional-top-level-keys" class="nav-link" data-scroll-target="#additional-top-level-keys">Additional Top-level Keys</a></li>
+  <li><a href="#the-defaults-list" id="toc-the-defaults-list" class="nav-link" data-scroll-target="#the-defaults-list">The <code>defaults</code> List</a></li>
+  <li><a href="#config-groups" id="toc-config-groups" class="nav-link" data-scroll-target="#config-groups">Config Groups</a></li>
+  <li><a href="#built-in-options" id="toc-built-in-options" class="nav-link" data-scroll-target="#built-in-options">Built-in Options</a></li>
+  <li><a href="#check-collections" id="toc-check-collections" class="nav-link" data-scroll-target="#check-collections">Check Collections</a></li>
+  <li><a href="#interpolation" id="toc-interpolation" class="nav-link" data-scroll-target="#interpolation">Interpolation</a></li>
+  <li><a href="#python-objects-_target_" id="toc-python-objects-_target_" class="nav-link" data-scroll-target="#python-objects-_target_">Python Objects (<code>_target_</code>)</a></li>
+  <li><a href="#overrides" id="toc-overrides" class="nav-link" data-scroll-target="#overrides">Overrides</a></li>
+  <li><a href="#where-options-are-looked-up" id="toc-where-options-are-looked-up" class="nav-link" data-scroll-target="#where-options-are-looked-up">Where Options Are Looked Up</a></li>
+  <li><a href="#differences-from-a-plain-configuration" id="toc-differences-from-a-plain-configuration" class="nav-link" data-scroll-target="#differences-from-a-plain-configuration">Differences from a Plain Configuration</a></li>
+  <li><a href="#functions-and-commands" id="toc-functions-and-commands" class="nav-link" data-scroll-target="#functions-and-commands">Functions and Commands</a></li>
   </ul></li>
   <li><a href="#best-practices" id="toc-best-practices" class="nav-link" data-scroll-target="#best-practices">Best Practices</a>
   <ul class="collapse">
@@ -1769,6 +1801,251 @@ OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
 <p>String template actions are plain text, so they work without <code>allow_python=True</code>. For alerting from configurations you don’t fully trust, use string template actions and handle the external communication in your application code after validation completes.</p>
 </section>
 </section>
+<section id="composed-configurations" class="level1">
+<h1>Composed Configurations</h1>
+<p>A YAML configuration with a top-level <code>defaults:</code> list is composed with <a href="https://hydra.cc">Hydra</a> into a plain configuration, which is then used like any other. This requires the <code>hydra</code> extra (<code>pip install "pointblank[hydra]"</code>). For task-oriented instructions, see <a href="../../user-guide/yaml/hydra-composition.html">Composing Configurations with Hydra</a>.</p>
+<section id="additional-top-level-keys" class="level2">
+<h2 class="anchored" data-anchor-id="additional-top-level-keys">Additional Top-level Keys</h2>
+<div class="sourceCode" id="cb65"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="fu">defaults</span><span class="kw">:</span><span class="co">                              # Selections from config groups</span></span>
+<span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /pointblank/tbl</span><span class="kw">:</span><span class="at"> small_table</span></span>
+<span id="cb65-3"><a href="#cb65-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /pointblank/checks</span><span class="kw">:</span></span>
+<span id="cb65-4"><a href="#cb65-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> ids</span></span>
+<span id="cb65-5"><a href="#cb65-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> _self_</span></span>
+<span id="cb65-6"><a href="#cb65-6" aria-hidden="true" tabindex="-1"></a><span class="fu">vars</span><span class="kw">:</span><span class="co">                                  # Values for `${vars.&lt;name&gt;}` interpolations</span></span>
+<span id="cb65-7"><a href="#cb65-7" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">id_column</span><span class="kw">:</span><span class="at"> a</span></span></code></pre></div>
+<ul>
+<li><code>defaults</code>: a list of config group selections. It is consumed by the composition.</li>
+<li><code>vars</code>: a mapping of any values, for use in interpolations. It is removed from the composed configuration.</li>
+<li><code>checks</code>: the selected check collections, each under its own name. This key is filled in by <code>pointblank/checks</code> options and is removed from the composed configuration, where the steps of the collections are part of <code>steps</code>.</li>
+</ul>
+<p>All other top-level keys are those of a plain configuration. The requirements of a plain configuration (such as the presence of <code>tbl</code> and <code>steps</code>) apply to the composed result.</p>
+</section>
+<section id="the-defaults-list" class="level2">
+<h2 class="anchored" data-anchor-id="the-defaults-list">The <code>defaults</code> List</h2>
+<div class="sourceCode" id="cb66"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a><span class="fu">defaults</span><span class="kw">:</span></span>
+<span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /&lt;group&gt;</span><span class="kw">:</span><span class="at"> &lt;option&gt;</span><span class="co">        # Select one option of a group</span></span>
+<span id="cb66-3"><a href="#cb66-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /&lt;group&gt;</span><span class="kw">:</span><span class="co">                 # Select several options of a group</span></span>
+<span id="cb66-4"><a href="#cb66-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> &lt;option&gt;</span></span>
+<span id="cb66-5"><a href="#cb66-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> &lt;option&gt;</span></span>
+<span id="cb66-6"><a href="#cb66-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> _self_</span><span class="co">                             # The position of this file's own values</span></span></code></pre></div>
+<ul>
+<li>an <code>&lt;option&gt;</code> is the path of a YAML file within the directory of its group, without the <code>.yaml</code> suffix (e.g., <code>acme/ids</code> for <code>pointblank/checks/acme/ids.yaml</code>)</li>
+<li>values from entries later in the list take precedence over earlier ones; with <code>_self_</code> last, the values in the file take precedence over those of the selected options</li>
+</ul>
+</section>
+<section id="config-groups" class="level2">
+<h2 class="anchored" data-anchor-id="config-groups">Config Groups</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Group</th>
+<th><code># @package</code> header</th>
+<th>Options per config</th>
+<th>Sets</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>pointblank/tbl</code></td>
+<td><code>_global_</code></td>
+<td>one</td>
+<td><code>tbl</code>, <code>tbl_name</code>, <code>df_library</code></td>
+</tr>
+<tr class="even">
+<td><code>pointblank/thresholds</code></td>
+<td><code>thresholds</code></td>
+<td>one</td>
+<td><code>thresholds</code></td>
+</tr>
+<tr class="odd">
+<td><code>pointblank/actions</code></td>
+<td><code>_global_</code></td>
+<td>one</td>
+<td><code>actions</code>, <code>final_actions</code></td>
+</tr>
+<tr class="even">
+<td><code>pointblank/checks</code></td>
+<td><code>checks.&lt;name&gt;</code></td>
+<td>any number</td>
+<td>steps, placed before those of the config</td>
+</tr>
+<tr class="odd">
+<td><code>pointblank/missing_specs</code></td>
+<td><code>missing_specs.&lt;name&gt;</code></td>
+<td>any number</td>
+<td><a href="../../reference/pointblank.MetadataImport.missing_specs.html" class="gdls-link gdls-code">missing_specs</a></td>
+</tr>
+<tr class="even">
+<td><code>pointblank/ablation</code></td>
+<td><code>ablation</code></td>
+<td>one</td>
+<td><code>ablation</code></td>
+</tr>
+</tbody>
+</table>
+<p>An option is a YAML file in a directory named after its group, with the header of the group as its first line. No group has an option selected by default.</p>
+</section>
+<section id="built-in-options" class="level2">
+<h2 class="anchored" data-anchor-id="built-in-options">Built-in Options</h2>
+<p><code>pointblank/tbl</code> has an option for each dataset that <a href="../../reference/load_dataset.html#pointblank.load_dataset" class="gdls-link gdls-code">load_dataset()</a> provides: <code>small_table</code>, <code>game_revenue</code>, <code>nycflights</code>, and <code>global_sales</code>.</p>
+<p><code>pointblank/thresholds</code> has three options:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Option</th>
+<th><a href="../../reference/Validate.warning.html#pointblank.Validate.warning" class="gdls-link gdls-code">warning</a></th>
+<th><a href="../../reference/Validate.error.html#pointblank.Validate.error" class="gdls-link gdls-code">error</a></th>
+<th><a href="../../reference/Validate.critical.html#pointblank.Validate.critical" class="gdls-link gdls-code">critical</a></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>strict</code></td>
+<td>0.01</td>
+<td>0.05</td>
+<td>0.10</td>
+</tr>
+<tr class="even">
+<td><code>standard</code></td>
+<td>0.05</td>
+<td>0.10</td>
+<td>0.15</td>
+</tr>
+<tr class="odd">
+<td><code>lenient</code></td>
+<td>0.10</td>
+<td>0.25</td>
+<td>0.35</td>
+</tr>
+</tbody>
+</table>
+<p>An option in a project’s own directories can’t have the path of a built-in option.</p>
+</section>
+<section id="check-collections" class="level2">
+<h2 class="anchored" data-anchor-id="check-collections">Check Collections</h2>
+<div class="sourceCode" id="cb67"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="co"># @package checks.&lt;name&gt;               # REQUIRED: a name no other selected collection has</span></span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a><span class="fu">steps</span><span class="kw">:</span><span class="co">                                 # REQUIRED: List of validation steps</span></span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> validation_method_name</span></span>
+<span id="cb67-4"><a href="#cb67-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">validation_method_name</span><span class="kw">:</span></span>
+<span id="cb67-5"><a href="#cb67-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">parameter</span><span class="kw">:</span><span class="at"> value</span></span></code></pre></div>
+<p>The steps of the selected collections are placed in the order the collections are selected, followed by the <code>steps</code> of the configuration that selects them.</p>
+</section>
+<section id="interpolation" class="level2">
+<h2 class="anchored" data-anchor-id="interpolation">Interpolation</h2>
+<ul>
+<li><code>${vars.&lt;name&gt;}</code>: the value of <code>&lt;name&gt;</code> under the top-level <code>vars</code> key</li>
+<li><code>${&lt;key&gt;.&lt;key&gt;}</code>: the value at any other path in the configuration</li>
+<li><code>${oc.env:&lt;VARIABLE&gt;}</code>: the value of an environment variable</li>
+<li><code>\${</code>: a literal <code>${</code> (in an unquoted or single-quoted YAML string)</li>
+</ul>
+</section>
+<section id="python-objects-_target_" class="level2">
+<h2 class="anchored" data-anchor-id="python-objects-_target_">Python Objects (<code>_target_</code>)</h2>
+<p>A mapping with a <code>_target_</code> key is replaced by a Python object when the configuration is run.</p>
+<div class="sourceCode" id="cb68"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tbl</span><span class="kw">:</span><span class="co">                                   # The result of `polars.read_parquet("data/orders.parquet")`</span></span>
+<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">_target_</span><span class="kw">:</span><span class="at"> polars.read_parquet</span></span>
+<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">source</span><span class="kw">:</span><span class="at"> data/orders.parquet</span></span>
+<span id="cb68-4"><a href="#cb68-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb68-5"><a href="#cb68-5" aria-hidden="true" tabindex="-1"></a><span class="fu">steps</span><span class="kw">:</span></span>
+<span id="cb68-6"><a href="#cb68-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">specially</span><span class="kw">:</span></span>
+<span id="cb68-7"><a href="#cb68-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">expr</span><span class="kw">:</span><span class="co">                            # The result of `acme_checks.checks.min_rows(n=100)`</span></span>
+<span id="cb68-8"><a href="#cb68-8" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">_target_</span><span class="kw">:</span><span class="at"> acme_checks.checks.min_rows</span></span>
+<span id="cb68-9"><a href="#cb68-9" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">n</span><span class="kw">:</span><span class="at"> </span><span class="dv">100</span></span>
+<span id="cb68-10"><a href="#cb68-10" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">row_count_match</span><span class="kw">:</span></span>
+<span id="cb68-11"><a href="#cb68-11" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">count</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span>
+<span id="cb68-12"><a href="#cb68-12" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">pre</span><span class="kw">:</span><span class="co">                             # `functools.partial(polars.DataFrame.head, n=5)`</span></span>
+<span id="cb68-13"><a href="#cb68-13" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">_target_</span><span class="kw">:</span><span class="at"> polars.DataFrame.head</span></span>
+<span id="cb68-14"><a href="#cb68-14" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">_partial_</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb68-15"><a href="#cb68-15" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">n</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span></code></pre></div>
+<ul>
+<li><code>_target_</code>: the import path of a callable, which is called with the other keys as its arguments</li>
+<li><code>_partial_: true</code>: the callable is not called; the object is a <code>functools.partial</code> of it with the other keys as arguments</li>
+<li><code>_args_</code>: a list of positional arguments</li>
+<li>a <code>_target_</code> can be used wherever a <code>python:</code> block can</li>
+</ul>
+<p>Targets are instantiated by <a href="../../reference/hydra_interrogate.html#pointblank.hydra_interrogate" class="gdls-link gdls-code">hydra_interrogate()</a>, <code>pb run</code>, <a href="../../reference/hydra_steps.html#pointblank.hydra_steps" class="gdls-link gdls-code">hydra_steps()</a>, and the composed forms of <a href="../../reference/pointblank.Contract.from_yaml.html" class="gdls-link gdls-code">Contract.from_yaml()</a> and <a href="../../reference/pointblank.Pipeline.from_yaml.html" class="gdls-link gdls-code">Pipeline.from_yaml()</a>, but only with <code>allow_python=True</code> (<code>pb run --allow-python</code>), since a target imports and calls Python code. Without it, a configuration with a target raises an error. <a href="../../reference/hydra_compose.html#pointblank.hydra_compose" class="gdls-link gdls-code">hydra_compose()</a> and <code>pb compose</code> leave targets as mappings.</p>
+<p>A target is imported and called without <code>allow_python=True</code>. A composed configuration can therefore run any code that’s installed, and should be trusted to the same degree as a Python script. If the application has set an execution whitelist (available with <code>lerna</code>), only the targets it allows are instantiated.</p>
+</section>
+<section id="overrides" class="level2">
+<h2 class="anchored" data-anchor-id="overrides">Overrides</h2>
+<p>Overrides are given to <code>overrides=</code> in Python and after the file name on the command line. They take precedence over the configuration file.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Override</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>pointblank/thresholds=strict</code></td>
+<td>select an option of a group</td>
+</tr>
+<tr class="even">
+<td><code>pointblank/checks=[ids,acme/emails]</code></td>
+<td>select several options of a group, in this order</td>
+</tr>
+<tr class="odd">
+<td><code>~pointblank/thresholds</code></td>
+<td>select no option of a group that takes one option</td>
+</tr>
+<tr class="even">
+<td><code>pointblank/checks=[]</code></td>
+<td>select no options of a group that takes any number</td>
+</tr>
+<tr class="odd">
+<td><code>thresholds.warning=0.2</code></td>
+<td>set a value that is in the composed configuration</td>
+</tr>
+<tr class="even">
+<td><code>+vars.id_column=a</code></td>
+<td>add a value that is not in the composed configuration</td>
+</tr>
+<tr class="odd">
+<td><code>~thresholds.warning</code></td>
+<td>remove a value</td>
+</tr>
+<tr class="even">
+<td><code>checks.ids.steps.0.col_vals_not_null.columns=b</code></td>
+<td>set a value in a step of a collection, by position</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="where-options-are-looked-up" class="level2">
+<h2 class="anchored" data-anchor-id="where-options-are-looked-up">Where Options Are Looked Up</h2>
+<p>An option is taken from the first of these that has it:</p>
+<ol type="1">
+<li>the options built into Pointblank</li>
+<li>the config trees of installed packages (see <a href="../../user-guide/yaml/sharing-checks-in-a-package.html">Sharing Checks in a Package</a>)</li>
+<li>the directory of the configuration file</li>
+<li>the directory given as <code>config_dir=</code> or <code>--config-dir</code></li>
+</ol>
+</section>
+<section id="differences-from-a-plain-configuration" class="level2">
+<h2 class="anchored" data-anchor-id="differences-from-a-plain-configuration">Differences from a Plain Configuration</h2>
+<ul>
+<li>an unquoted date (e.g., <code>value: 2024-01-01</code>) is read as a string, not as a date</li>
+<li><code>${</code> starts an interpolation</li>
+<li>the files of config group options must have the <code>.yaml</code> suffix (the configuration file itself can have <code>.yaml</code> or <code>.yml</code>)</li>
+<li>the configuration is given as a file path, not as a string of YAML</li>
+<li><code>_target_</code> is only supported in a composed configuration. The output of <code>pb compose</code> for a configuration that has one can’t be run as a plain configuration</li>
+</ul>
+</section>
+<section id="functions-and-commands" class="level2">
+<h2 class="anchored" data-anchor-id="functions-and-commands">Functions and Commands</h2>
+<ul>
+<li><a href="../../reference/hydra_compose.html#pointblank.hydra_compose" class="gdls-link gdls-code">hydra_compose()</a>: returns the composed configuration as a dictionary</li>
+<li><a href="../../reference/hydra_interrogate.html#pointblank.hydra_interrogate" class="gdls-link gdls-code">hydra_interrogate()</a>: composes a configuration and runs it</li>
+<li><a href="../../reference/hydra_steps.html#pointblank.hydra_steps" class="gdls-link gdls-code">hydra_steps()</a>: returns the steps of one check collection as a <a href="../../reference/Steps.html#pointblank.Steps" class="gdls-link gdls-code">Steps</a> object</li>
+<li><a href="../../reference/pointblank.Contract.from_yaml.html" class="gdls-link gdls-code">Contract.from_yaml()</a>: composes a contract file that has a <code>defaults:</code> list. The file has the contract’s fields at its top level, and can select options of <code>pointblank/checks</code> and <code>pointblank/thresholds</code></li>
+<li><a href="../../reference/pointblank.Pipeline.from_yaml.html" class="gdls-link gdls-code">Pipeline.from_yaml()</a>: composes a pipeline file that has a <code>defaults:</code> list. The <code>source</code> and <code>target</code> contracts can each have a <code>checks:</code> list of the names of selected collections, whose steps are placed before those of the contract. A selected <code>pointblank/thresholds</code> option sets the thresholds of the pipeline, unless the file has them under <code>pipeline:</code></li>
+<li><code>pb run</code>: composes a configuration file that has a <code>defaults:</code> list, or one made up only of overrides, and runs it</li>
+<li><code>pb compose</code>: prints the composed configuration</li>
+</ul>
+<p>Composition uses the <code>hydra-core</code> package when it’s installed, and otherwise <code>lerna</code>, which has the same API. Setting the <code>POINTBLANK_CONFIG_BACKEND</code> environment variable to <code>lerna</code> uses <code>lerna</code> in either case. Config trees of installed packages are only found when <code>lerna</code> is installed.</p>
+</section>
+</section>
 <section id="best-practices" class="level1">
 <h1>Best Practices</h1>
 <section id="organization" class="level2">
@@ -2241,8 +2518,8 @@ OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="../../user-guide/contracts-and-pipelines/contracts.html" class="pagination-link" aria-label="Data Contracts">
-        <span class="nav-page-text">Data Contracts</span> <i class="bi bi-arrow-right-short"></i>
+      <a href="../../user-guide/yaml/hydra-composition.html" class="pagination-link" aria-label="Composing Configurations with Hydra">
+        <span class="nav-page-text">Composing Configurations with Hydra</span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>
