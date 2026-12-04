@@ -406,7 +406,8 @@ class OTelExporter:
 
     def _get_logger(self):
         if self.logger_provider is not None:
-            return self.logger_provider.get_logger(self.meter_name, self.meter_version)
+            # `version` is keyword-only from opentelemetry-sdk 1.46
+            return self.logger_provider.get_logger(self.meter_name, version=self.meter_version)
         raise ValueError("logger_provider must be set to emit OTel log records.")
 
     def _ensure_instruments(self, meter) -> None:
