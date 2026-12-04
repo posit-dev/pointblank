@@ -52,9 +52,10 @@ class ValidationModel(CallableModel):
     config_dir
         A directory of config groups to add to the search path.
     allow_python
-        Whether to run Python code in the `python:` blocks of the configuration. See
-        [`yaml_interrogate()`](`pointblank.yaml_interrogate`). A mapping with a `_target_` key
-        is made into a Python object whether or not this is set.
+        Whether to run the Python code in the configuration: the code of `python:` blocks (see
+        [`yaml_interrogate()`](`pointblank.yaml_interrogate`)), and the mappings with a
+        `_target_` key, which are made into the Python objects they describe. Only set it for
+        configurations that you trust.
 
     Returns
     -------
@@ -107,6 +108,9 @@ class ValidationModel(CallableModel):
     ```{python}
     result.validation
     ```
+
+    The `rows_distinct` step fails for the duplicate rows of `small_table`, which is why
+    `all_passed` is `False`.
     """
 
     config: Path | None = None
