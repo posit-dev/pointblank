@@ -1349,6 +1349,7 @@ class Pipeline:
         path: str,
         overrides: Iterable[str] | None = None,
         config_dir: str | None = None,
+        allow_python: bool = False,
     ) -> Pipeline:
         """Read a pipeline from a YAML file.
 
@@ -1393,6 +1394,11 @@ class Pipeline:
             `"pointblank/thresholds=strict"`.
         config_dir
             A directory to add to the search path of a file that has a `defaults:` list.
+        allow_python
+            Whether to make the mappings with a `_target_` key in a file that has a `defaults:`
+            list into the Python objects they describe. This imports and calls the code that the
+            file names, so only set it for files that you trust. Without it, such a file raises
+            an error. Nothing in a file without a `defaults:` list is run.
 
         Returns
         -------
@@ -1490,7 +1496,7 @@ class Pipeline:
         if "defaults" in data:
             from pointblank.hydra import _compose_pipeline
 
-            return cls.from_dict(_compose_pipeline(yaml_path, overrides, config_dir))
+            return cls.from_dict(_compose_pipeline(yaml_path, overrides, config_dir, allow_python))
 
         if overrides or config_dir is not None:
             raise ValueError(
