@@ -1155,6 +1155,7 @@ class Contract:
         path: str | Path,
         overrides: Iterable[str] | None = None,
         config_dir: str | Path | None = None,
+        allow_python: bool = False,
     ) -> Contract:
         """Read a contract from a YAML file.
 
@@ -1202,6 +1203,11 @@ class Contract:
             `"pointblank/thresholds=strict"`.
         config_dir
             A directory to add to the search path of a file that has a `defaults:` list.
+        allow_python
+            Whether to make the mappings with a `_target_` key in a file that has a `defaults:`
+            list into the Python objects they describe. This imports and calls the code that the
+            file names, so only set it for files that you trust. Without it, such a file raises
+            an error. Nothing in a file without a `defaults:` list is run.
 
         Returns
         -------
@@ -1289,7 +1295,7 @@ class Contract:
         if "defaults" in data:
             from pointblank.hydra import _compose_contract
 
-            return cls.from_dict(_compose_contract(yaml_path, overrides, config_dir))
+            return cls.from_dict(_compose_contract(yaml_path, overrides, config_dir, allow_python))
 
         if overrides or config_dir is not None:
             raise ValueError(
