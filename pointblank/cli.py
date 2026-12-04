@@ -4758,7 +4758,8 @@ def _has_defaults_list(yaml_file: str) -> bool:
     "--allow-python",
     is_flag=True,
     help=(
-        "Run Python code in a YAML config (python: blocks and the expr/pre/active shortcuts). "
+        "Run Python code in a YAML config (python: blocks, the expr/pre/active shortcuts, and "
+        "the _target_ objects of a composed config). "
         "The code has full access to your system, so only use this with YAML you trust"
     ),
 )
@@ -4797,8 +4798,8 @@ def run(
     extra). OVERRIDES select config group options or set values, and --config-dir adds a
     directory of config groups. Without a VALIDATION_FILE, the config is made up of the
     groups selected in OVERRIDES. Use 'pb compose' to see the composed config. A composed
-    config can name Python objects with '_target_', which are imported and called without
-    --allow-python, so only run composed configs that you trust.
+    config can name Python objects with '_target_', which are imported and called, so
+    these also need --allow-python.
 
     With --write-results, a results file is written for each validation to the
     directory (named by the time the interrogation ended and the table name), so
@@ -4896,7 +4897,7 @@ def run(
                             # isn't instantiated
                             config["tbl"] = None
 
-                        config = _instantiate_targets(config)
+                        config = _instantiate_targets(config, allow_python)
 
                         if cli_data is not None:
                             config["tbl"] = cli_data
