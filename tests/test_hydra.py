@@ -533,8 +533,13 @@ def targets_file(config_dir, monkeypatch):
 EXAMPLE_CONF = EXAMPLE_PACKAGE / "pointblank_example_checks" / "conf"
 
 
-def test_targets_are_instantiated_without_allow_python(targets_file):
-    validation = hydra_interrogate(targets_file, config_dir=EXAMPLE_CONF)
+def test_targets_need_allow_python(targets_file):
+    with pytest.raises(
+        YAMLValidationError, match=r"_target_.*polars\.DataFrame.*allow_python=True"
+    ):
+        hydra_interrogate(targets_file, config_dir=EXAMPLE_CONF)
+
+    validation = hydra_interrogate(targets_file, config_dir=EXAMPLE_CONF, allow_python=True)
 
     assert [
         (step.assertion_type, step.n_failed, step.all_passed) for step in validation.validation_info
@@ -550,19 +555,36 @@ def test_compose_leaves_targets_as_data(targets_file):
     }
 
 
-def test_python_code_next_to_a_target_still_needs_allow_python(targets_file):
-    with pytest.raises(YAMLValidationError, match="allow_python=True"):
-        hydra_interrogate(
-            targets_file,
-            config_dir=EXAMPLE_CONF,
-            overrides=["+steps.0.col_vals_not_null.active='len([1]) > 0'"],
-        )
+def test_a_target_is_not_run_without_allow_python(config_dir, tmp_path):
+    marker = tmp_path / "ran"
+    path = config_dir / "writes_a_file.yaml"
+    path.write_text(
+        "defaults:\n"
+        "  - override /pointblank/tbl: small_table\n"
+        "  - _self_\n"
+        "steps:\n"
+        "  - rows_distinct:\n"
+        "      pre:\n"
+        "        _target_: pathlib.Path.write_text\n"
+        f"        self: {{_target_: pathlib.Path, _args_: ['{marker.as_posix()}']}}\n"
+        "        data: ran\n"
+    )
+
+    with pytest.raises(YAMLValidationError, match="_target_"):
+        hydra_interrogate(path)
+    with pytest.raises(YAMLValidationError, match="_target_"):
+        hydra_interrogate(path, set_tbl=pb.load_dataset("small_table"))
+
+    assert not marker.exists()
 
 
 def test_target_that_cannot_be_instantiated(targets_file):
     with pytest.raises(YAMLValidationError, match="no_such_module"):
         hydra_interrogate(
-            targets_file, config_dir=EXAMPLE_CONF, overrides=["tbl._target_=no_such_module.load"]
+            targets_file,
+            config_dir=EXAMPLE_CONF,
+            overrides=["tbl._target_=no_such_module.load"],
+            allow_python=True,
         )
 
 
@@ -574,6 +596,7 @@ def test_set_tbl_leaves_the_table_target_alone(targets_file):
         config_dir=EXAMPLE_CONF,
         overrides=["tbl._target_=no_such_module.load"],
         set_tbl=pl.DataFrame({"a": [1, 2, 3]}),
+        allow_python=True,
     )
 
     assert validation.validation_info[1].n_failed == 0
@@ -594,7 +617,12 @@ def test_plain_yaml_does_not_take_targets():
 
 
 def test_steps_from_a_collection_with_a_target(targets_file):
-    steps = pb.hydra_steps("example/size", vars={"min_rows": 3}, config_dir=EXAMPLE_CONF)
+    with pytest.raises(YAMLValidationError, match="_target_.*allow_python=True"):
+        pb.hydra_steps("example/size", vars={"min_rows": 3}, config_dir=EXAMPLE_CONF)
+
+    steps = pb.hydra_steps(
+        "example/size", vars={"min_rows": 3}, config_dir=EXAMPLE_CONF, allow_python=True
+    )
 
     check = steps._steps[0].kwargs["expr"]
 
@@ -617,7 +645,11 @@ def test_contract_with_a_target(config_dir):
         "        n: 2\n"
     )
 
-    validation = pb.Contract.from_yaml(path).validate(pb.load_dataset("small_table"))
+    with pytest.raises(YAMLValidationError, match="_target_.*allow_python=True"):
+        pb.Contract.from_yaml(path)
+
+    contract = pb.Contract.from_yaml(path, allow_python=True)
+    validation = contract.validate(pb.load_dataset("small_table"))
 
     assert validation.validation_info[0].n == 2
 
@@ -625,7 +657,7 @@ def test_contract_with_a_target(config_dir):
 def test_targets_do_not_warn_about_an_execution_whitelist(targets_file):
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        hydra_interrogate(targets_file, config_dir=EXAMPLE_CONF)
+        hydra_interrogate(targets_file, config_dir=EXAMPLE_CONF, allow_python=True)
 
     assert not [w for w in caught if "_execution_whitelist_" in str(w.message)]
 
@@ -637,15 +669,22 @@ def test_execution_whitelist_of_the_application_applies(targets_file, backend):
 
     with utils.execution_whitelist(["polars.*"]):
         with pytest.raises(YAMLValidationError, match="min_rows.*whitelist"):
-            hydra_interrogate(targets_file, config_dir=EXAMPLE_CONF)
+            hydra_interrogate(targets_file, config_dir=EXAMPLE_CONF, allow_python=True)
 
     with utils.execution_whitelist(["polars.*", "pointblank_example_checks.*"]):
-        assert len(hydra_interrogate(targets_file, config_dir=EXAMPLE_CONF).validation_info) == 3
+        validation = hydra_interrogate(targets_file, config_dir=EXAMPLE_CONF, allow_python=True)
+        assert len(validation.validation_info) == 3
 
 
 def test_run_instantiates_targets(runner, targets_file):
     args = [str(targets_file), "--config-dir", str(EXAMPLE_CONF)]
 
+    result = runner.invoke(run, args)
+
+    assert result.exit_code == 1, result.output
+    assert "--allow-python" in result.output
+
+    args.append("--allow-python")
     result = runner.invoke(run, [*args, "--fail-on", "critical"])
 
     # 1 of the 4 values of `a` is null, which is 'critical' with the strict thresholds
@@ -830,6 +869,23 @@ def test_pipeline_overrides(pipeline_file):
 
     assert pipeline.label == "Other"
     assert pipeline.thresholds == pb.Thresholds(warning=0.1, error=0.25, critical=0.35)
+
+
+def test_pipeline_with_a_target(pipeline_file):
+    pipeline_file.write_text(
+        COMPOSED_PIPELINE
+        + "        pre:\n"
+        + "          _target_: polars.DataFrame.head\n"
+        + "          _partial_: true\n"
+        + "          n: 2\n"
+    )
+
+    with pytest.raises(YAMLValidationError, match="_target_.*allow_python=True"):
+        pb.Pipeline.from_yaml(pipeline_file)
+
+    pipeline = pb.Pipeline.from_yaml(pipeline_file, allow_python=True)
+
+    assert callable(pipeline.target.steps[-1].kwargs["pre"])
 
 
 def test_pipeline_thresholds_in_the_file_win(pipeline_file):
