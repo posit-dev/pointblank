@@ -95,7 +95,8 @@ steps:
         n: ${vars.min_rows}
 ```
 
-Anyone who selects the collection runs this code, without having to allow it.
+This code is only run for someone who allows it, with `allow_python=True` or
+`pb run --allow-python`, as for any `_target_` in a composed config.
 
 ## Register the Config Tree
 
