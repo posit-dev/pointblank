@@ -36,8 +36,8 @@ class OrderedGroup(click.Group):
             # Validation
             "validate",
             "run",
-            "compose",
             "report",
+            "compose",
             "standard",
             "compare",
             "make-template",
@@ -4689,7 +4689,7 @@ def _validation_file_or_override(
     """Check that the first argument is a file that exists, unless it's a Hydra override."""
     if value is None or ("=" in value and not Path(value).exists()):
         return value
-    return click.Path(exists=True).convert(value, param, ctx)
+    return str(click.Path(exists=True).convert(value, param, ctx))
 
 
 def _split_file_and_overrides(
@@ -4832,10 +4832,10 @@ def run(
     pb run pointblank/tbl=small_table pointblank/checks=[ids] --config-dir config
     """
     try:
-        validation_file, overrides = _split_file_and_overrides(validation_file, overrides)
+        validation_file, override_list = _split_file_and_overrides(validation_file, overrides)
 
         # Handle missing validation_file with concise help
-        if validation_file is None and not overrides:
+        if validation_file is None and not override_list:
             _show_concise_help("run", None)
             return
 
@@ -4859,7 +4859,7 @@ def run(
 
             is_composed = is_yaml_file and _has_defaults_list(validation_file)
 
-        if (overrides or config_dir) and not is_composed:
+        if (override_list or config_dir) and not is_composed:
             console.print(
                 "[red]Error:[/red] Overrides and --config-dir can only be used with a YAML "
                 "config that has a 'defaults:' list, or without a validation file."
@@ -4886,7 +4886,7 @@ def run(
                         from pointblank.hydra import _instantiate_targets, hydra_compose
 
                         config = hydra_compose(
-                            validation_file, overrides=overrides, config_dir=config_dir
+                            validation_file, overrides=override_list, config_dir=config_dir
                         )
 
                         if cli_data is not None:
@@ -4906,25 +4906,33 @@ def run(
                             config, allow_python=allow_python
                         )
 
-                    elif cli_data is not None:
-                        # Load and modify YAML config to use CLI data
-                        console.print(
-                            "[yellow]Replacing data source in YAML config with CLI data[/yellow]"
-                        )
-
-                        validator = YAMLValidator()
-                        config = validator.load_config(validation_file)
-
-                        # Replace the 'tbl' field with our CLI data
-                        # Note: We pass the CLI data object directly instead of a string
-                        config["tbl"] = cli_data
-
-                        # Build and execute validation with modified config
-                        validation = validator.execute_workflow(config, allow_python=allow_python)
-
                     else:
-                        # Use YAML config as-is
-                        validation = yaml_interrogate(validation_file, allow_python=allow_python)
+                        # Only a composed config can be run without a file
+                        assert validation_file is not None
+
+                        if cli_data is not None:
+                            # Load and modify YAML config to use CLI data
+                            console.print(
+                                "[yellow]Replacing data source in YAML config with CLI data[/yellow]"
+                            )
+
+                            validator = YAMLValidator()
+                            config = validator.load_config(validation_file)
+
+                            # Replace the 'tbl' field with our CLI data
+                            # Note: We pass the CLI data object directly instead of a string
+                            config["tbl"] = cli_data
+
+                            # Build and execute validation with modified config
+                            validation = validator.execute_workflow(
+                                config, allow_python=allow_python
+                            )
+
+                        else:
+                            # Use YAML config as-is
+                            validation = yaml_interrogate(
+                                validation_file, allow_python=allow_python
+                            )
 
                     validations.append(validation)
 
@@ -4933,7 +4941,9 @@ def run(
                     sys.exit(1)
 
         else:
-            # Handle Python script file
+            # Handle Python script file (only a composed config can be run without a file)
+            assert validation_file is not None
+
             with console.status("[bold green]Running Python validation script..."):
                 # Read and execute the validation script
                 script_content = Path(validation_file).read_text()

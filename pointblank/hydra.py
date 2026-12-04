@@ -7,7 +7,7 @@ from functools import cache
 from importlib import import_module
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, cast
 
 from pointblank.contract import Step
 from pointblank.steps import Steps
@@ -183,7 +183,8 @@ def _compose(
             OmegaConf.set_struct(composed, False)
             OmegaConf.update(composed, "vars", dict(vars), merge=True)
 
-        resolved = OmegaConf.to_container(composed, resolve=True)
+        # A composed config is always a mapping
+        resolved = cast(dict, OmegaConf.to_container(composed, resolve=True))
     except YAMLValidationError:
         raise
     except Exception as e:
