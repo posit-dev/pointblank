@@ -160,6 +160,10 @@ is active. The validation's configuration is composed separately from it.
 
 ## Allow Python Code
 
-Python code in the validation's configuration isn't run unless the model has
-`allow_python=True`. See
+Python code in the validation's configuration, in `python:` blocks and in `_target_` mappings,
+isn't run unless the model has `allow_python=True`. See
 [Allowing Python Code to Run](../yaml/yaml-validation-workflows.qmd#allowing-python-code-to-run).
+
+This setting is only about the validation's configuration. The `_target_` entries of the ccflow
+configuration itself, such as the one that makes the `ValidationModel`, are made by ccflow when
+it loads the configuration, so `allow_python=` doesn't apply to them.
