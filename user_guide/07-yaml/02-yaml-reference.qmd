@@ -1470,8 +1470,10 @@ the other keys as arguments
 - a `_target_` can be used wherever a `python:` block can
 
 Targets are instantiated by `hydra_interrogate()`, `pb run`, `hydra_steps()`, and the composed
-forms of `Contract.from_yaml()` and `Pipeline.from_yaml()`. `hydra_compose()` and `pb compose`
-leave them as mappings.
+forms of `Contract.from_yaml()` and `Pipeline.from_yaml()`, but only with `allow_python=True`
+(`pb run --allow-python`), since a target imports and calls Python code. Without it, a
+configuration with a target raises an error. `hydra_compose()` and `pb compose` leave targets as
+mappings.
 
 A target is imported and called without `allow_python=True`. A composed configuration can
 therefore run any code that's installed, and should be trusted to the same degree as a Python
