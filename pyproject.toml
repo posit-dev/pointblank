@@ -75,8 +75,9 @@ ml = ["scikit-learn>=1.4.2"]
 # For `pb.hydra_compose()` and `pb.hydra_interrogate()`: either package can do the composing, and
 # `lerna` is what finds the config trees that other packages register through entry points
 hydra = ["hydra-core>=1.3", "lerna>=2.0.4"]
-# For `pointblank.integrations.ccflow`, which runs a composed validation as a ccflow model
-ccflow = ["ccflow>=0.9", "hydra-core>=1.3", "lerna>=2.0.4"]
+# For `pointblank.integrations.ccflow`, which runs a composed validation as a ccflow model: with
+# pydantic < 2.13, the model's result type can't be built (it fails to resolve `Validate`'s fields)
+ccflow = ["ccflow>=0.9", "hydra-core>=1.3", "lerna>=2.0.4", "pydantic>=2.13"]
 # For the CDISC CORE conformance engine wrapper (`validate_cdisc_submission`,
 # `SubmissionPackage.validate_conformance(engine="core")`): pyreadstat materializes in-memory
 # datasets to XPT for CORE. The CORE engine itself is an externally-installed executable / Docker
@@ -115,6 +116,7 @@ docs = [
     "hydra-core>=1.3",                           # Composed configuration examples
     "lerna>=2.0.4",
     "ccflow>=0.9",                               # ccflow integration example
+    "pydantic>=2.13",                            # Older pydantic can't build the ccflow model's result type
 ]
 
 [dependency-groups]
@@ -139,6 +141,7 @@ dev = [
     "pre-commit==4.6.2",  # 4.7+ requires Python 3.11
     "pyarrow",
     "pyarrow-stubs>=19.4",
+    "pydantic>=2.13",     # Older pydantic can't build the ccflow model's result type
     "pyspark==3.5.6",
     "pytest>=8.4.1",
     "pytest-asyncio>=1.0.0",
