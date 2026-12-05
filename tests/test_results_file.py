@@ -274,6 +274,12 @@ def test_encoding_of_nan_numpy_and_display_only_values():
     assert math.isnan(_decode(_encode(float("nan"))))
     assert _encode(np.int64(3)) == 3 and type(_encode(np.int64(3))) is int
     assert _encode(np.float64(0.5)) == 0.5
+    assert _decode(_encode(np.datetime64("2024-01-02T03:04", "ns"))) == datetime.datetime(
+        2024, 1, 2, 3, 4
+    )
+    assert _decode(_encode(np.timedelta64(90, "s").astype("m8[ns]"))) == datetime.timedelta(
+        seconds=90
+    )
 
     restored = _decode(_encode(b"abc"))
     assert isinstance(restored, StoredValue) and str(restored) == "<3 bytes>"
