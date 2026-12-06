@@ -4,7 +4,7 @@ Do column data lie between two specified values or data in other columns?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L9489-L9839)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L9491-L9841)
 
 ``` python
 Validate.col_vals_between(

@@ -1705,9 +1705,11 @@ Each level accepts:
 | `{step}` or `{i}` | Step number                     |
 | `{col}` or `{column}` | Column name                 |
 | `{val}` or `{value}` | Comparison value              |
+| `{n_failed}`      | Number of failing test units     |
+| `{n}`             | Number of test units             |
 | `{time}`          | Timestamp                        |
 
-Other placeholders (e.g. `{n_failed}`, `{n}`) are not substituted.
+Other placeholders are not substituted.
 
 ### Examples
 
@@ -1755,8 +1757,8 @@ step details:
 ```python
 def my_action():
     meta = pb.get_action_metadata()
-    # meta keys: step, column, type, value, level, level_num, time,
-    #            autobrief, failure_text
+    # meta keys: step, column, type, value, level, level_num, n_failed,
+    #            n, time, autobrief, failure_text
 ```
 
 ## Final actions

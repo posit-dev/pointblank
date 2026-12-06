@@ -4,7 +4,7 @@ Get a check collection as a [Steps](../reference/Steps.md#pointblank.Steps) obje
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L689-L787)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L798-L896)
 
 ``` python
 hydra_steps(

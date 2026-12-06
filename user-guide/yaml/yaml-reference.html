@@ -135,7 +135,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-11-12">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
 <link rel="canonical" href="https://posit-dev.github.io/pointblank/user-guide/yaml/yaml-reference.html">
 <meta property="og:url" content="https://posit-dev.github.io/pointblank/user-guide/yaml/yaml-reference.html">
@@ -183,15 +182,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <a class="nav-link" href="../../blog/index.html"> 
 <span class="menu-text">Blog</span></a>
   </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../../changelog.html"> 
-<span class="menu-text">Changelog</span></a>
-  </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -935,8 +930,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><code>{step}</code>: current validation step number</li>
 <li><code>{col}</code>: column name(s) being validated</li>
 <li><code>{val}</code>: validation value or threshold</li>
-<li><code>{n_failed}</code>: number of failing records</li>
-<li><code>{n}</code>: total number of records</li>
+<li><code>{n_failed}</code>: number of failing test units</li>
+<li><code>{n}</code>: total number of test units</li>
 <li><code>{type}</code>: validation method type</li>
 <li><code>{level}</code>: severity level (‘warning’/‘error’/‘critical’)</li>
 <li><code>{time}</code>: timestamp of validation</li>
@@ -2061,7 +2056,7 @@ OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
 <li><code>pb run</code>: composes a configuration file that has a <code>defaults:</code> list, or one made up only of overrides, and runs it</li>
 <li><code>pb compose</code>: prints the composed configuration</li>
 </ul>
-<p>Composition uses the <code>hydra-core</code> package when it’s installed, and otherwise <code>lerna</code>, which has the same API. Setting the <code>POINTBLANK_CONFIG_BACKEND</code> environment variable to <code>lerna</code> uses <code>lerna</code> in either case. Config trees of installed packages are only found when <code>lerna</code> is installed. <code>lerna</code> drops mapping keys that aren’t strings (such as the numeric codes of a <a href="../../reference/pointblank.MetadataImport.missing_specs.html" class="gdls-link gdls-code">missing_specs</a> option) from the files of options, though not from the configuration file itself.</p>
+<p>Composition uses the <code>hydra-core</code> package when it’s installed, and otherwise <code>lerna</code>, which has the same API. Setting the <code>POINTBLANK_CONFIG_BACKEND</code> environment variable to <code>lerna</code> uses <code>lerna</code> in either case. Config trees of installed packages are only found when <code>lerna</code> is installed. <code>lerna</code> drops mapping keys that aren’t strings (such as the numeric codes of a <a href="../../reference/pointblank.MetadataImport.missing_specs.html" class="gdls-link gdls-code">missing_specs</a> option) from the files of options, though not from the configuration file itself, so with <code>lerna</code> an option that has them is refused with an error.</p>
 </section>
 </section>
 <section id="best-practices" class="level1">

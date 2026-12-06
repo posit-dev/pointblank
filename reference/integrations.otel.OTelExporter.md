@@ -4,7 +4,7 @@ Export Pointblank validation results as OpenTelemetry signals.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L33-L663)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L33-L668)
 
 ``` python
 integrations.otel.OTelExporter(
@@ -132,7 +132,7 @@ for metric in metrics:
     pb.validation.test_units.passed 7
     pb.validation.test_units.failed 3
     pb.validation.pass_rate 0.7
-    pb.validation.duration 0.011666
+    pb.validation.duration 0.014893
     pb.validation.threshold.warning 2
     pb.validation.threshold.error 2
     pb.validation.threshold.critical 1
@@ -193,7 +193,7 @@ Send the results of an interrogated validation as OTel signals.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L259-L380)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L259-L381)
 
 ``` python
 export(validation)
@@ -221,13 +221,13 @@ If the OTel packages aren't installed.
 
 #### Examples
 
-Let's send log records for the steps of a validation that exceeded a threshold. The OTel SDK's `InMemoryLogRecordExporter` keeps the records in memory so we can look at them:
+Let's send log records for the steps of a validation that exceeded a threshold. The OTel SDK's `InMemoryLogRecordExporter` keeps the records in memory so we can look at them (with an SDK older than 1.46, import these from `opentelemetry.sdk._logs` instead):
 
 ``` python
 import pointblank as pb
 import polars as pl
-from opentelemetry.sdk._logs import LoggerProvider
-from opentelemetry.sdk._logs.export import (
+from opentelemetry.sdk.logs import LoggerProvider
+from opentelemetry.sdk.logs.export import (
     InMemoryLogRecordExporter,
     SimpleLogRecordProcessor,
 )
@@ -262,9 +262,6 @@ for log in log_exporter.get_finished_logs():
 
     ERROR Validation step 1 (col_vals_not_null on 'customer') exceeded error threshold: 20.00% failed
     CRITICAL Validation step 2 (col_vals_gt on 'amount') exceeded critical threshold: 40.00% failed
-
-    /tmp/ipykernel_28777/313697127.py:3: DeprecationWarning: The opentelemetry.sdk._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.sdk.logs instead.
-      from opentelemetry.sdk._logs import LoggerProvider
 
 Each step has one record, at the highest threshold level it exceeded. With `log_level="critical"`, only the second step's record would be sent.
 

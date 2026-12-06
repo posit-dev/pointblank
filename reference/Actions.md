@@ -4,7 +4,7 @@ Definition of action values.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/thresholds.py#L583-L793)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/thresholds.py#L583-L795)
 
 ``` python
 Actions(
@@ -61,6 +61,8 @@ When using a string as an action, you can include placeholders for the following
 - `{step}` or `{i}`: The step number in the validation workflow where the action is executed
 - `{col}` or `{column}`: The column name where the action is executed (for a step without a column, 'all columns' for `rows_distinct()` and `rows_complete()` or 'the table' otherwise, in the language of the validation's `lang=`)
 - `{val}` or `{value}`: An associated value for the validation method (e.g., the value to compare against in a 'col_vals_gt' validation step, or the count in a 'row_count_match' step); it's empty for a step without one
+- `{n_failed}`: The number of failing test units in the step
+- `{n}`: The number of test units in the step (for most steps, the number of rows)
 - `{time}`: A datetime value for when the action was executed
 
 The first two placeholders can also be used in uppercase (e.g., `{TYPE}` or `{LEVEL}`) and the corresponding values will be displayed in uppercase. The placeholders are replaced with the actual values during interrogation.
@@ -125,7 +127,7 @@ validation = (
 validation
 ```
 
-    Data quality issue found (2026-12-06 02:36:19.863337).
+    Data quality issue found (2026-12-06 04:12:05.473795).
 
 [TABLE]
 

@@ -562,9 +562,9 @@ Available template variables include:
 
 - `{step}`: validation step number
 - `{col}`: column name being validated
-- `{val}`: specific failing value (when applicable)
-- `{n_failed}`: number of failing rows
-- `{n}`: total number of rows checked
+- `{val}`: the value of the step, such as the one compared against (when applicable)
+- `{n_failed}`: number of failing test units (for most steps, rows)
+- `{n}`: total number of test units
 - `{TYPE}`: validation method name (e.g., "COL_VALS_NOT_NULL")
 - `{LEVEL}`: severity level ("WARNING", "ERROR", "CRITICAL")
 - `{time}`: timestamp of the validation

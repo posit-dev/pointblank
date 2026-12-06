@@ -141,8 +141,8 @@ from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-from opentelemetry.sdk._logs import LoggerProvider
-from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter, SimpleLogRecordProcessor
+from opentelemetry.sdk.logs import LoggerProvider
+from opentelemetry.sdk.logs.export import InMemoryLogRecordExporter, SimpleLogRecordProcessor
 
 # In-memory providers capture signals without a collector
 metric_reader = InMemoryMetricReader()
@@ -157,7 +157,7 @@ logger_provider = LoggerProvider()
 logger_provider.add_log_record_processor(SimpleLogRecordProcessor(log_exporter))
 ```
 
-Each provider is paired with an in-memory reader or exporter that we'll query later to see what was captured.
+Each provider is paired with an in-memory reader or exporter that we'll query later to see what was captured. With an OTel SDK older than 1.46, import the log classes from `opentelemetry.sdk._logs` and `opentelemetry.sdk._logs.export` instead.
 
 ### Run Validation and Export
 

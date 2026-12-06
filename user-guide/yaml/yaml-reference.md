@@ -177,8 +177,8 @@ Template variables available for action strings:
 - `{step}`: current validation step number
 - `{col}`: column name(s) being validated
 - `{val}`: validation value or threshold
-- `{n_failed}`: number of failing records
-- `{n}`: total number of records
+- `{n_failed}`: number of failing test units
+- `{n}`: total number of test units
 - `{type}`: validation method type
 - `{level}`: severity level ('warning'/'error'/'critical')
 - `{time}`: timestamp of validation
@@ -1432,7 +1432,7 @@ An option is taken from the first of these that has it:
 - `pb run`: composes a configuration file that has a `defaults:` list, or one made up only of overrides, and runs it
 - `pb compose`: prints the composed configuration
 
-Composition uses the `hydra-core` package when it's installed, and otherwise `lerna`, which has the same API. Setting the `POINTBLANK_CONFIG_BACKEND` environment variable to `lerna` uses `lerna` in either case. Config trees of installed packages are only found when `lerna` is installed. `lerna` drops mapping keys that aren't strings (such as the numeric codes of a [missing_specs](../../reference/pointblank.MetadataImport.missing_specs.md) option) from the files of options, though not from the configuration file itself.
+Composition uses the `hydra-core` package when it's installed, and otherwise `lerna`, which has the same API. Setting the `POINTBLANK_CONFIG_BACKEND` environment variable to `lerna` uses `lerna` in either case. Config trees of installed packages are only found when `lerna` is installed. `lerna` drops mapping keys that aren't strings (such as the numeric codes of a [missing_specs](../../reference/pointblank.MetadataImport.missing_specs.md) option) from the files of options, though not from the configuration file itself, so with `lerna` an option that has them is refused with an error.
 
 ## Best Practices
 

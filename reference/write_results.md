@@ -4,7 +4,7 @@ Write the results of an interrogated validation to a JSON file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1607-L1788)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1609-L1790)
 
 ``` python
 write_results(

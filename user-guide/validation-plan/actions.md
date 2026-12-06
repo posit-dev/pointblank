@@ -67,6 +67,8 @@ Displaying console messages may be a simple approach, but it is effective. And t
 - `{step}` or `{i}`: The step number in the validation workflow where the action is executed
 - `{col}` or `{column}`: The column name where the action is executed (for a step without a column, "all columns" for `rows_distinct()` and `rows_complete()` or "the table" otherwise, in the language set by `lang=`)
 - `{val}` or `{value}`: An associated value for the validation method (empty for a step without one)
+- `{n_failed}`: The number of failing test units in the step
+- `{n}`: The number of test units in the step (for most steps, the number of rows)
 - `{time}`: A datetime value for when the action was executed
 
 Here's an example where we prepare a console message with a number of value placeholders (`action_str`) and use it globally at `Actions(critical=)`:
@@ -89,8 +91,8 @@ action_str = "[{LEVEL}: {TYPE}]: Step {step} has failed validation. ({time})"
 )
 ```
 
-    [CRITICAL: COL_VALS_GT]: Step 2 has failed validation. (2026-12-06 02:37:43.156247+00:00)
-    [CRITICAL: COL_VALS_GE]: Step 3 has failed validation. (2026-12-06 02:37:43.255864+00:00)
+    [CRITICAL: COL_VALS_GT]: Step 2 has failed validation. (2026-12-06 04:13:08.798582+00:00)
+    [CRITICAL: COL_VALS_GE]: Step 3 has failed validation. (2026-12-06 04:13:08.880300+00:00)
 
 [TABLE]
 
@@ -122,7 +124,7 @@ def duration_issue():
 )
 ```
 
-    Data quality issue found (2026-12-06 02:37:44.102280).
+    Data quality issue found (2026-12-06 04:13:09.630026).
 
 [TABLE]
 
@@ -181,6 +183,8 @@ The dictionary returned by [get_action_metadata()](../../reference/get_action_me
 - `time`: The time the validation step was executed (in ISO format).
 - `level`: The severity level (`"warning"`, `"error"`, or `"critical"`).
 - `level_num`: The severity level as a numeric value (`30`, `40`, or `50`).
+- `n_failed`: The number of failing test units.
+- `n`: The number of test units.
 - `autobrief`: A localized and brief statement of the expectation for the step.
 - `failure_text`: Localized text that explains how the validation step failed.
 

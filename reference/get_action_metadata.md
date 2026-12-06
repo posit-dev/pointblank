@@ -4,7 +4,7 @@ Access step-level metadata when authoring custom actions.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L240-L312)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L240-L314)
 
 ``` python
 get_action_metadata()
@@ -28,6 +28,8 @@ The metadata dictionary contains the following fields for a given validation ste
 - `time`: The time the validation step was executed (in ISO format).
 - `level`: The severity level (`"warning"`, `"error"`, or `"critical"`).
 - `level_num`: The severity level as a numeric value (`30`, `40`, or `50`).
+- `n_failed`: The number of failing test units.
+- `n`: The number of test units.
 - `autobrief`: A localized and brief statement of the expectation for the step.
 - `failure_text`: Localized text that explains how the validation step failed.
 

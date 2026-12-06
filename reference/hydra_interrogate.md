@@ -4,7 +4,7 @@ Compose a validation configuration with Hydra and run it.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L415-L532)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L524-L641)
 
 ``` python
 hydra_interrogate(

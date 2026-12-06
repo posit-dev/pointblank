@@ -860,6 +860,8 @@ the language of the validation's `lang=`)
 - `{val}` or `{value}`: An associated value for the validation method (e.g., the value to
 compare against in a 'col_vals_gt' validation step, or the count in a 'row_count_match' step);
 it's empty for a step without one
+- `{n_failed}`: The number of failing test units in the step
+- `{n}`: The number of test units in the step (for most steps, the number of rows)
 - `{time}`: A datetime value for when the action was executed
 
 The first two placeholders can also be used in uppercase (e.g., `{TYPE}` or `{LEVEL}`) and the
@@ -43595,6 +43597,8 @@ The metadata dictionary contains the following fields for a given validation ste
 - `time`: The time the validation step was executed (in ISO format).
 - `level`: The severity level (`"warning"`, `"error"`, or `"critical"`).
 - `level_num`: The severity level as a numeric value (`30`, `40`, or `50`).
+- `n_failed`: The number of failing test units.
+- `n`: The number of test units.
 - `autobrief`: A localized and brief statement of the expectation for the step.
 - `failure_text`: Localized text that explains how the validation step failed.
 
@@ -45990,6 +45994,8 @@ A `step_msg=` template can use these variables:
 - `"{type}"`: The assertion type (e.g., `"col_vals_gt"`, etc.).
 - `"{level}"`: The threshold level (`"warning"`, `"error"`, or `"critical"`).
 - `"{level_num}"`: The threshold level as a number (`30`, `40`, or `50`).
+- `"{n_failed}"`: The number of failing test units.
+- `"{n}"`: The number of test units.
 - `"{autobrief}"`: A localized and brief statement of the expectation for the step.
 - `"{failure_text}"`: Localized text that explains how the validation step failed.
 - `"{time}"`: The time of the notification.
@@ -52350,13 +52356,14 @@ Exporting the same validation twice counts it twice.
 ## Examples {.doc-examples}
 
 Let's send log records for the steps of a validation that exceeded a threshold. The OTel
-SDK's `InMemoryLogRecordExporter` keeps the records in memory so we can look at them:
+SDK's `InMemoryLogRecordExporter` keeps the records in memory so we can look at them (with
+an SDK older than 1.46, import these from `opentelemetry.sdk._logs` instead):
 
 ```{python}
 import pointblank as pb
 import polars as pl
-from opentelemetry.sdk._logs import LoggerProvider
-from opentelemetry.sdk._logs.export import (
+from opentelemetry.sdk.logs import LoggerProvider
+from opentelemetry.sdk.logs.export import (
     InMemoryLogRecordExporter,
     SimpleLogRecordProcessor,
 )
@@ -56711,6 +56718,8 @@ variety of situations. The following placeholders are available for use:
   "all columns" for `rows_distinct()` and `rows_complete()` or "the table" otherwise, in the
   language set by `lang=`)
 - `{val}` or `{value}`: An associated value for the validation method (empty for a step without one)
+- `{n_failed}`: The number of failing test units in the step
+- `{n}`: The number of test units in the step (for most steps, the number of rows)
 - `{time}`: A datetime value for when the action was executed
 
 Here's an example where we prepare a console message with a number of value placeholders
@@ -56836,6 +56845,8 @@ The dictionary returned by `get_action_metadata()` contains the following fields
 - `time`: The time the validation step was executed (in ISO format).
 - `level`: The severity level (`"warning"`, `"error"`, or `"critical"`).
 - `level_num`: The severity level as a numeric value (`30`, `40`, or `50`).
+- `n_failed`: The number of failing test units.
+- `n`: The number of test units.
 - `autobrief`: A localized and brief statement of the expectation for the step.
 - `failure_text`: Localized text that explains how the validation step failed.
 
@@ -68081,9 +68092,9 @@ Available template variables include:
 
 - `{step}`: validation step number
 - `{col}`: column name being validated
-- `{val}`: specific failing value (when applicable)
-- `{n_failed}`: number of failing rows
-- `{n}`: total number of rows checked
+- `{val}`: the value of the step, such as the one compared against (when applicable)
+- `{n_failed}`: number of failing test units (for most steps, rows)
+- `{n}`: total number of test units
 - `{TYPE}`: validation method name (e.g., "COL_VALS_NOT_NULL")
 - `{LEVEL}`: severity level ("WARNING", "ERROR", "CRITICAL")
 - `{time}`: timestamp of the validation
@@ -68749,8 +68760,8 @@ Template variables available for action strings:
 - `{step}`: current validation step number
 - `{col}`: column name(s) being validated
 - `{val}`: validation value or threshold
-- `{n_failed}`: number of failing records
-- `{n}`: total number of records
+- `{n_failed}`: number of failing test units
+- `{n}`: total number of test units
 - `{type}`: validation method type
 - `{level}`: severity level ('warning'/'error'/'critical')
 - `{time}`: timestamp of validation
@@ -70104,7 +70115,7 @@ the same API. Setting the `POINTBLANK_CONFIG_BACKEND` environment variable to `l
 `lerna` in either case. Config trees of installed packages are only found when `lerna` is
 installed. `lerna` drops mapping keys that aren't strings (such as the numeric codes of a
 `missing_specs` option) from the files of options, though not from the configuration file
-itself.
+itself, so with `lerna` an option that has them is refused with an error.
 
 ## Best Practices
 
@@ -70384,10 +70395,11 @@ steps:
       missing: survey_codes
 ```
 
-The codes of an option are numbers used as mapping keys, and `lerna` drops those from the files
-of options without an error. If composition uses `lerna` (see the
-[YAML Reference](yaml-reference.qmd#functions-and-commands)), install `hydra-core`, or write the
-spec in the config file itself, where its codes are kept.
+The codes of an option are numbers used as mapping keys, which `lerna` can't read from the files
+of options. If composition uses `lerna` (see the
+[YAML Reference](yaml-reference.qmd#functions-and-commands)), an option like this one is refused
+with an error. Install `hydra-core`, or write the spec in the config file itself, where its codes
+are kept.
 
 ## Select an Ablation
 
@@ -70657,9 +70669,9 @@ run uses.
 override sets a key that isn't in the composed config. If it's meant to be added, put a `+` in
 front of it. If the key should already be there, check its spelling.
 
-**`Could not override 'pointblank/threshold'`.** The same message is given for a group that
-doesn't exist, so here a `+` won't help: the group name is misspelled (it's
-`pointblank/thresholds`).
+**`` `pointblank/threshold` isn't one of Pointblank's config groups ``.** The group name is
+misspelled. The message suggests the closest group (here, `pointblank/thresholds`) and lists
+them all.
 
 **`Could not find 'pointblank/tbl/nope'`.** No option of that name was found. The message lists
 the options that are available and the directories that were searched. Check the name of the
@@ -70693,8 +70705,9 @@ in place of the file. Rename the file (e.g., `strict` to `release`).
 **A config with a `_target_` isn't run unless you allow it.** Pass `allow_python=True`, or use
 `pb run --allow-python`, for a config you trust (see [Allow Python Code](#allow-python-code)).
 
-**The codes of a missing-value spec are gone from the composed config.** Composition is using
-`lerna` (see [Share Missing-Value Codes](#share-missing-value-codes)).
+**An option has a mapping key that isn't a string, which `lerna` drops.** Composition is using
+`lerna`, which can't read numeric keys such as the codes of a missing-value spec from the file of
+an option (see [Share Missing-Value Codes](#share-missing-value-codes)).
 
 **An override with brackets fails in the terminal.** Quote it, as in
 `'pointblank/checks=[ids,amounts]'`.
@@ -75590,8 +75603,8 @@ from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-from opentelemetry.sdk._logs import LoggerProvider
-from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter, SimpleLogRecordProcessor
+from opentelemetry.sdk.logs import LoggerProvider
+from opentelemetry.sdk.logs.export import InMemoryLogRecordExporter, SimpleLogRecordProcessor
 
 # In-memory providers capture signals without a collector
 metric_reader = InMemoryMetricReader()
@@ -75607,7 +75620,8 @@ logger_provider.add_log_record_processor(SimpleLogRecordProcessor(log_exporter))
 ```
 
 Each provider is paired with an in-memory reader or exporter that we'll query later to see what was
-captured.
+captured. With an OTel SDK older than 1.46, import the log classes from `opentelemetry.sdk._logs`
+and `opentelemetry.sdk._logs.export` instead.
 
 ### Run Validation and Export
 

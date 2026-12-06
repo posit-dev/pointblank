@@ -4,7 +4,7 @@ Create an action that sends a Slack notification about a validation.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/actions.py#L13-L343)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/actions.py#L13-L347)
 
 ``` python
 send_slack_notification(
@@ -58,6 +58,8 @@ A `step_msg=` template can use these variables:
 - `"{type}"`: The assertion type (e.g., `"col_vals_gt"`, etc.).
 - `"{level}"`: The threshold level (`"warning"`, `"error"`, or `"critical"`).
 - `"{level_num}"`: The threshold level as a number (`30`, `40`, or `50`).
+- `"{n_failed}"`: The number of failing test units.
+- `"{n}"`: The number of test units.
 - `"{autobrief}"`: A localized and brief statement of the expectation for the step.
 - `"{failure_text}"`: Localized text that explains how the validation step failed.
 - `"{time}"`: The time of the notification.
@@ -121,7 +123,7 @@ validation = (
     • Level: critical
     • Step: 2
     • Column: amount
-    • Time: 2026-12-06 02:41:20.955682
+    • Time: 2026-12-06 04:16:40.676234
     ==============
 
 Only the second step, with 40% of its test units failing, reached the critical threshold, so there is one message. The first step (20% failing) exceeded the error threshold, which has no action here.
@@ -148,7 +150,7 @@ validation = (
     • Highest Severity: critical
     • Total Steps: 2
     • Failed Steps: 2
-    • Time: 2026-12-06 02:41:20.982894
+    • Time: 2026-12-06 04:16:40.694789
     ==============
 
 The summary is sent once per interrogation, whether or not any step failed. Both steps failed here, and the highest threshold level reached was critical.
