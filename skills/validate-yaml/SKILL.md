@@ -434,8 +434,9 @@ ablation = pb.yaml_ablation("plan.yaml", allow_python=True)
 4. **`inclusive` is a list, not a tuple.** Write
    `inclusive: [true, true]`.
 5. **`pre`, `conjointly`, `specially`, and `col_vals_expr` need
-   `allow_python=True`.** `value: pb.col("x")` and
-   `active: pb.has_rows(min=5)` don't.
+   `allow_python=True`.** `value: pb.col("x")`,
+   `active: pb.has_rows(min=5)`, and a `col_vals_sql` `condition:`
+   (a SQL string) don't.
 6. **Give `columns:` as names.** Use a name or a list of names; a
    column selector in `columns:` isn't expanded in YAML (it is in
    Python).

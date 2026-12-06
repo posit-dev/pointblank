@@ -65,7 +65,8 @@ contract is created):
 - `col_vals_between`, `col_vals_outside`
 - `col_vals_in_set`, `col_vals_not_in_set`
 - `col_vals_null`, `col_vals_not_null`
-- `col_vals_regex`, `col_vals_within_spec`, `col_vals_expr`
+- `col_vals_regex`, `col_vals_within_spec`, `col_vals_expr`,
+  `col_vals_sql`
 - `col_vals_increasing`, `col_vals_decreasing`
 - `col_exists`, `col_pct_null`, `col_schema_match`
 - `col_count_match`, `row_count_match`

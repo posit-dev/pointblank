@@ -59,6 +59,7 @@ forms:
 | `active`         | `true`/`false`, `pb.has_columns(...)`, or `pb.has_rows(...)`      |
 | `pre`            | A lambda as a string (needs `allow_python=True`)                  |
 | `expr`           | A string of code (`col_vals_expr`, `specially`; needs `allow_python=True`) |
+| `condition`      | A SQL condition as a string (`col_vals_sql`; no `allow_python` needed) |
 | `expressions`    | A list of lambda strings (`conjointly`; needs `allow_python=True`) |
 
 The adapters for `scorer:` are `embedding_similarity`, `reranker`,

@@ -116,7 +116,8 @@ Organize validation steps from structural to semantic:
    `col_vals_str_len`, `col_vals_chat_format`
 6. **Set membership** -- `col_vals_in_set`, `col_vals_not_in_set`,
    `col_vals_in_table`
-7. **Cross-column checks** -- `conjointly`, `col_vals_expr`
+7. **Cross-column checks** -- `conjointly`, `col_vals_expr`,
+   `col_vals_sql`
 8. **Aggregate checks** -- `col_sum_eq`, `col_avg_gt`, `tbl_reconcile`
 9. **Freshness checks** -- `data_freshness`
 10. **Custom/semantic checks** -- `specially`, `prompt`,
