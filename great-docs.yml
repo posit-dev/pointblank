@@ -692,6 +692,7 @@ reference:
         - yaml_ablation
         - hydra_compose
         - hydra_interrogate
+        - hydra_ablation
         - hydra_steps
 
     - title: Utility Functions

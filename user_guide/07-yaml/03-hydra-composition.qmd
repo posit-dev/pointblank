@@ -17,7 +17,8 @@ pip install "pointblank[hydra]"
 ```
 
 The keys, config groups, and built-in options are listed in the
-[YAML Reference](yaml-reference.qmd#composed-configurations).
+[YAML Reference](yaml-reference.qmd#composed-configurations). For a small project built from
+start to finish, see [Walkthrough: Checks Shared by Two Tables](composition-walkthrough.qmd).
 
 ## Put Shared Checks in a Collection
 
@@ -73,8 +74,9 @@ steps:
 
 Each `override` line selects one option of a config group (or a list of them, for
 `pointblank/checks`). Here `small_table` and `standard` are options that come with Pointblank, and
-`ids` is the collection defined above. Keep `_self_` as the last entry, so that values in this
-file take precedence over the selected options.
+`ids` is the collection defined above. `_self_` stands for the values written in this file, and
+it's usually the last entry. The values in the file take precedence over those of the selected
+options (see [How Composition Works](#how-composition-works)).
 
 The steps of the selected collections come first, in the order they're listed, followed by the
 `steps:` of the config itself.
@@ -165,6 +167,138 @@ critical: 0.02
 
 Select them as `pointblank/tbl: orders_prod` and `pointblank/thresholds: release`. An option
 can't have the name of one that's built into Pointblank (such as `strict`).
+
+## Add Actions
+
+An option of `pointblank/actions` sets the `actions` (and, if you like, the `final_actions`) of
+a validation, written as they are in a plain config. Its header is `# @package _global_`.
+
+```yaml
+# config/pointblank/actions/notify.yaml
+# @package _global_
+actions:
+  warning: "Step {step} ({type} on {col}) exceeded the warning threshold"
+  highest_only: true
+```
+
+```{python}
+#| echo: false
+#| output: false
+(config_dir / "pointblank" / "actions").mkdir(parents=True)
+
+(config_dir / "pointblank" / "actions" / "notify.yaml").write_text(
+    """# @package _global_
+actions:
+  warning: "Step {step} ({type} on {col}) exceeded the warning threshold"
+  highest_only: true
+"""
+)
+```
+
+Select it in the `defaults:` list as `override /pointblank/actions: notify`, or for one run:
+
+```{python}
+validation = pb.hydra_interrogate(
+    config_dir / "orders.yaml",
+    overrides=["pointblank/actions=notify"],
+)
+```
+
+Every config that selects the option reports in the same way, and a scheduled job can select a
+different option than the one used while writing the checks.
+
+## Share Missing-Value Codes
+
+When several tables code their missing values the same way (e.g., `-99` for a question that
+wasn't asked), write the codes once as an option of `pointblank/missing_specs`. The name after
+`missing_specs.` in the header is the name that steps use in their `missing:` parameter.
+
+```yaml
+# config/pointblank/missing_specs/survey_codes.yaml
+# @package missing_specs.survey_codes
+reasons:
+  -99: not_asked
+  -98: refused
+```
+
+Any number of these can be selected. The config can also add specs of its own under
+`missing_specs:`, or change a selected one, since its values are merged into those of the
+options key by key:
+
+```yaml
+# config/survey.yaml
+defaults:
+  - override /pointblank/tbl: survey
+  - override /pointblank/missing_specs:
+      - survey_codes
+  - _self_
+
+missing_specs:
+  survey_codes:
+    null_reason: skipped           # Added to the selected spec
+
+steps:
+  - col_vals_between:
+      columns: age
+      left: 0
+      right: 120
+      missing: survey_codes
+```
+
+The codes of an option are numbers used as mapping keys, and `lerna` drops those from the files
+of options without an error. If composition uses `lerna` (see the
+[YAML Reference](yaml-reference.qmd#functions-and-commands)), install `hydra-core`, or write the
+spec in the config file itself, where its codes are kept.
+
+## Select an Ablation
+
+An option of `pointblank/ablation` holds an `ablation:` block, which describes how to measure the
+effect of the steps on a model (see [Data Ablation](../post-interrogation/data-ablation.qmd)). Its
+header is `# @package ablation`.
+
+```yaml
+# config/pointblank/ablation/error_rate.yaml
+# @package ablation
+metric: error
+higher_is_better: false
+strategies:
+  - drop_each
+```
+
+With `override /pointblank/ablation: error_rate` in the `defaults:` list, `hydra_ablation()` sets
+up the ablation of the composed config. The `evaluate` function can be given in Python, so the
+config doesn't need to allow Python code:
+
+```python
+ablation = pb.hydra_ablation("config/orders.yaml", evaluate=evaluate)
+```
+
+Overrides change the ablation for one run. A key that the option sets is changed as it is
+(`ablation.strategies=[drop_all]`), while one that it doesn't set needs a `+`
+(`+ablation.repeats=10`).
+
+## Use Environment Variables
+
+`${oc.env:NAME}` is replaced by the value of the environment variable `NAME` when the config is
+composed, and `${oc.env:NAME,default}` by `default` when the variable isn't set. This keeps
+paths and other settings that differ between machines out of the files:
+
+```yaml
+# config/pointblank/tbl/orders_prod.yaml
+# @package _global_
+tbl: ${oc.env:DATA_DIR,data}/orders.parquet
+```
+
+The value of an environment variable is always a string. For a number, such as a threshold,
+pass it through `oc.decode`, which reads it as a YAML value:
+
+```yaml
+thresholds:
+  warning: ${oc.decode:${oc.env:WARN_AT,0.05}}
+```
+
+Since the variables are read during composition, `pb compose` and `hydra_compose()` show the
+values they had.
 
 ## Run a Composed Config from the Command Line
 
@@ -349,3 +483,79 @@ pb run config/orders.yaml --allow-python
 
 See
 [Allowing Python Code to Run](yaml-validation-workflows.qmd#allowing-python-code-to-run).
+
+## How Composition Works
+
+Knowing the order in which the parts are put together makes it easier to tell which value ends
+up in the composed config, and why.
+
+1. Composition starts from a base config that comes with Pointblank. Its `defaults:` list has an
+entry for each config group, with no option selected.
+2. Each `override` entry of your file changes the selection of one of those entries. The selected
+options are merged in at the place their `# @package` header names (e.g., a `thresholds` option
+under the top-level `thresholds` key).
+3. The values written in your file are merged in after the options, so they take precedence over
+them. Mappings are merged key by key: a file that sets `thresholds.critical` keeps the `warning`
+and `error` of the selected option.
+4. Overrides are applied last, so they take precedence over both.
+5. Interpolations such as `${vars.id_column}` are resolved once everything is merged. That's why
+`vars.id_column=b` on the command line changes the steps of a collection.
+6. The steps of the selected collections are placed before the file's own `steps`, and the
+`checks` and `vars` keys are removed. What's left is a plain config.
+7. The plain config is checked like any other, and `_target_` mappings are replaced by Python
+objects (only with `allow_python=True`).
+
+`pb compose` and `hydra_compose()` stop after the check in step 7, so what they show is what a
+run uses.
+
+## Troubleshooting
+
+**The `yaml_*` functions say the config has to be composed with Hydra.** The file has a
+`defaults:` list, so run it with `hydra_interrogate()` (or `hydra_ablation()`,
+`hydra_compose()`, or `pb run`).
+
+**`Could not override 'vars.date_column'. To append to your config use +vars.date_column=…`.** The
+override sets a key that isn't in the composed config. If it's meant to be added, put a `+` in
+front of it. If the key should already be there, check its spelling.
+
+**`Could not override 'pointblank/threshold'`.** The same message is given for a group that
+doesn't exist, so here a `+` won't help: the group name is misspelled (it's
+`pointblank/thresholds`).
+
+**`Could not find 'pointblank/tbl/nope'`.** No option of that name was found. The message lists
+the options that are available and the directories that were searched. Check the name of the
+file, and that its directory is the config's own directory or the one given as `config_dir=`
+(`--config-dir`).
+
+**`Multiple values for pointblank/tbl`.** An entry of the `defaults:` list is missing the
+`override` keyword. Write `override /pointblank/tbl: small_table`.
+
+**`Could not override 'pointblank/validation/pointblank/tbl@pointblank.tbl'`.** An entry is
+missing the leading `/` of the group, so it was looked up relative to the file. Write
+`override /pointblank/tbl: small_table`.
+
+**`Interpolation key 'vars.id_column' not found`.** A selected collection uses a variable that
+the config doesn't set. Add it under `vars:`, or give it for one run as `+vars.id_column=a`.
+If the text is meant literally, write `\${` instead of `${`.
+
+**`Environment variable 'DATA_DIR' not found`.** Set the variable, or give the interpolation a
+default (`${oc.env:DATA_DIR,data}`).
+
+**`Threshold 'warning' must be a number`.** If the value comes from an environment variable, it
+is a string. Use `${oc.decode:${oc.env:WARN_AT}}`.
+
+**A check collection must start with a `# @package checks.<name>` header, or two collections are
+both packaged as the same name.** Every collection needs the header as its first line, with a
+name of its own. The name doesn't have to match the file name.
+
+**An option has the name of one that's built into Pointblank.** A built-in option would be used
+in place of the file. Rename the file (e.g., `strict` to `release`).
+
+**A config with a `_target_` isn't run unless you allow it.** Pass `allow_python=True`, or use
+`pb run --allow-python`, for a config you trust (see [Allow Python Code](#allow-python-code)).
+
+**The codes of a missing-value spec are gone from the composed config.** Composition is using
+`lerna` (see [Share Missing-Value Codes](#share-missing-value-codes)).
+
+**An override with brackets fails in the terminal.** Quote it, as in
+`'pointblank/checks=[ids,amounts]'`.
