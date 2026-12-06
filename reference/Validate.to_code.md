@@ -4,7 +4,7 @@ Render this validation plan as canonical Pointblank Python code.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L23402-L23580)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L23722-L23902)
 
 ``` python
 Validate.to_code()
@@ -21,7 +21,7 @@ The validation plan as a block of Python code. The data source is rendered as th
 
 ## Notes On Fidelity
 
-Most validation steps round-trip exactly. Steps that carry non-serializable Python objects, such as `pre=` preprocessing callables, `actions=`, callable `active=` conditions, or the expressions used by [`col_vals_expr()`](../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr), [`conjointly()`](../reference/Validate.conjointly.md#pointblank.Validate.conjointly), and [`specially()`](../reference/Validate.specially.md#pointblank.Validate.specially), cannot be reproduced from memory. For those, a syntactically valid placeholder is emitted and a warning is raised so the code still parses and the loss is visible.
+Most validation steps round-trip exactly. Steps that carry non-serializable Python objects, such as `pre=` preprocessing callables, `actions=`, callable `active=` conditions, or the expressions used by [`col_vals_expr()`](../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr), [`conjointly()`](../reference/Validate.conjointly.md#pointblank.Validate.conjointly), and [`specially()`](../reference/Validate.specially.md#pointblank.Validate.specially), cannot be reproduced from memory. For those, a syntactically valid placeholder is emitted and a warning is raised so the code still parses and the loss is visible. The SQL condition of a [`col_vals_sql()`](../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql) step is a string, so it's written out exactly.
 
 ## Examples
 
@@ -92,7 +92,7 @@ print(validation_pre.to_code())
 
     validation
 
-    /tmp/ipykernel_24661/975139424.py:5: UserWarning: Some parts of the validation plan could not be fully serialized to code:
+    /tmp/ipykernel_25090/975139424.py:5: UserWarning: Some parts of the validation plan could not be fully serialized to code:
     - Step 'col_vals_gt' has a `pre=` preprocessing callable that cannot be serialized; it was dropped from the generated plan.
       print(validation_pre.to_code())
 

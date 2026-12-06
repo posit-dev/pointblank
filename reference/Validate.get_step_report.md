@@ -4,7 +4,7 @@ Get a detailed report for a single validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26498-L26920)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26821-L27244)
 
 ``` python
 Validate.get_step_report(
@@ -63,6 +63,7 @@ The [get_step_report()](../reference/Validate.get_step_report.md#pointblank.Vali
 - [`col_vals_str_len()`](../reference/Validate.col_vals_str_len.md#pointblank.Validate.col_vals_str_len)
 - [`col_vals_in_table()`](../reference/Validate.col_vals_in_table.md#pointblank.Validate.col_vals_in_table)
 - [`col_vals_expr()`](../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr)
+- [`col_vals_sql()`](../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql)
 - [`col_missing_coded()`](../reference/Validate.col_missing_coded.md#pointblank.Validate.col_missing_coded)
 - [`col_missing_only_coded()`](../reference/Validate.col_missing_only_coded.md#pointblank.Validate.col_missing_only_coded)
 - [`col_missing_consistent()`](../reference/Validate.col_missing_consistent.md#pointblank.Validate.col_missing_consistent)

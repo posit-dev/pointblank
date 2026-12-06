@@ -83,7 +83,7 @@ Health Score
 
 83.33%
 
-2026-12-06 21:10:34 UTC
+2026-12-06 22:36:11 UTC
 
 [](#pb-mv-run-1 "1. orders (FAIL)")[](#pb-mv-run-2 "2. customers (PASS)")[](#pb-mv-run-3 "3. countries (N/A)")
 
@@ -97,7 +97,7 @@ Health Score
 
 1PolarsordersStandard: id-columns
 
-2026-12-06 21:10:34 UTC
+2026-12-06 22:36:11 UTC
 
 2
 
@@ -111,7 +111,7 @@ Health Score
 
 2PolarscustomersStandard: id-columns
 
-2026-12-06 21:10:34 UTC
+2026-12-06 22:36:11 UTC
 
 1
 
@@ -125,7 +125,7 @@ Health Score
 
 3PolarscountriesStandard: id-columns
 
-2026-12-06 21:10:34 UTC
+2026-12-06 22:36:11 UTC
 
 1
 

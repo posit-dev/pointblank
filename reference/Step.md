@@ -4,7 +4,7 @@ A single validation step, stored as data.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L19-L342)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L19-L343)
 
 ``` python
 Step(
@@ -38,7 +38,7 @@ A [Step](../reference/Step.md#pointblank.Step) object.
 A contract's steps are written to YAML as a mapping from the method name to its arguments, so a step can be saved only if its arguments are plain data: strings, numbers, booleans, dates, lists, and dictionaries. Step-level thresholds are the exception, since a [`Thresholds`](../reference/Thresholds.md#pointblank.Thresholds) object or a tuple is converted to a dictionary of levels automatically. Other objects can't be saved, and [`Contract.to_yaml()`](../reference/pointblank.Contract.to_yaml.md) raises a `ValueError` that names the step and argument holding one. Keep these in mind for steps you plan to save:
 
 - name columns with strings or lists of strings, rather than with selectors like `pb.starts_with()` or `pb.col()`
-- steps that take an expression or a function, such as [col_vals_expr](../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr) and [conjointly](../reference/Validate.conjointly.md#pointblank.Validate.conjointly), can only be used in contracts kept in Python
+- steps that take an expression or a function, such as [col_vals_expr](../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr) and [conjointly](../reference/Validate.conjointly.md#pointblank.Validate.conjointly), can only be used in contracts kept in Python (a rule on several columns of a row can instead be written as a SQL condition in [col_vals_sql](../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql), which is a string)
 
 All of these work when the step is used directly in Python.
 
@@ -143,7 +143,7 @@ Convert the step to a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L199-L257)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L200-L258)
 
 ``` python
 to_dict()
@@ -199,7 +199,7 @@ Create a step from a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L259-L342)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L260-L343)
 
 ``` python
 from_dict(data)

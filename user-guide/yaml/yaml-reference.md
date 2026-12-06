@@ -498,6 +498,19 @@ Examples:
     brief: "Custom validation rule"    # OPTIONAL: Step description
 ```
 
+[col_vals_sql](../../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql): does each row meet a SQL condition?
+
+``` yaml
+- col_vals_sql:
+    condition: "end_date >= start_date OR end_date IS NULL"  # REQUIRED: SQL condition for each row
+    na_pass: false                     # OPTIONAL: Pass rows where the condition is NULL
+    thresholds:                        # OPTIONAL: Step-level thresholds
+      warning: 0.1
+    brief: "Memberships end after they start"  # OPTIONAL: Step description
+```
+
+The condition is a string in the SQL of the table's backend (Polars SQL, the database's SQL for an Ibis table, or Spark SQL), so this step doesn't need `allow_python=True`.
+
 #### Trend Validation Methods
 
 [col_vals_increasing](../../reference/Validate.col_vals_increasing.md#pointblank.Validate.col_vals_increasing): are column data increasing row-by-row?

@@ -662,6 +662,20 @@ steps:
           )
 ```
 
+The same rule can be written as a SQL condition with a [col_vals_sql](../../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql) step. The condition is a string, so it doesn't need `allow_python=True`:
+
+``` yaml
+tbl: sales_data.csv
+steps:
+  - col_vals_sql:
+      condition: |
+        CASE
+          WHEN product_type = 'premium' THEN price >= 100
+          WHEN product_type = 'standard' THEN price BETWEEN 20 AND 99
+          ELSE price <= 19
+        END
+```
+
 ### Brief Descriptions
 
 Add human-readable descriptions to validation steps. The `brief` parameter supports string templating and automatic generation:

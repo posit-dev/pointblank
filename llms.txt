@@ -66,6 +66,7 @@
 - [Validate.col_vals_str_len](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_str_len.html): Validate whether the length of string values falls within specified bounds
 - [Validate.col_vals_in_table](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_in_table.html): Validate that column values exist in a reference table (referential integrity)
 - [Validate.col_vals_expr](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_expr.html): Validate column values using a custom expression
+- [Validate.col_vals_sql](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_sql.html): Validate that each row meets a condition written in SQL
 - [Validate.col_exists](https://posit-dev.github.io/pointblank/reference/Validate.col_exists.html): Validate whether one or more columns exist in the table
 - [Validate.col_pct_null](https://posit-dev.github.io/pointblank/reference/Validate.col_pct_null.html): Validate whether a column has a specific percentage of Null values
 - [Validate.col_pct_missing](https://posit-dev.github.io/pointblank/reference/Validate.col_pct_missing.html): Validate that the percentage of *structured* missing values stays within a limit

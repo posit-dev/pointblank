@@ -1471,6 +1471,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/Validate.col_vals_sql.html</loc>
+    <lastmod>2026-12-06</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/pointblank/reference/Validate.col_vals_str_len.html</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
@@ -2810,6 +2816,12 @@
   </url>
   <url>
     <loc>https://posit-dev.github.io/pointblank/reference/pointblank.Steps.col_vals_scored.html</loc>
+    <lastmod>2026-12-06</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/reference/pointblank.Steps.col_vals_sql.html</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

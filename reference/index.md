@@ -139,6 +139,9 @@ Validate that column values exist in a reference table (referential integrity).
 [Validate.col_vals_expr()](Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr)  
 Validate column values using a custom expression.
 
+[Validate.col_vals_sql()](Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql)  
+Validate that each row meets a condition written in SQL.
+
 [Validate.col_exists()](Validate.col_exists.md#pointblank.Validate.col_exists)  
 Validate whether one or more columns exist in the table.
 

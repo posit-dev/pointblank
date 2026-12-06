@@ -100,6 +100,8 @@ These methods check individual values within columns against specific criteria:
 
 - **Custom expression checks** ([`Validate.col_vals_expr()`](../../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr)) for complex validations using custom expressions
 
+- **SQL condition checks** ([`Validate.col_vals_sql()`](../../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql)) for checking each row against a condition written in SQL
+
 Now let's look at some key examples from select categories of column value validations.
 
 ### Comparison Checks

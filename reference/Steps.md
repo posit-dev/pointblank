@@ -4,7 +4,7 @@ A reusable collection of validation step definitions.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L22-L2189)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L22-L2230)
 
 ``` python
 Steps(steps=None)
@@ -166,6 +166,7 @@ A schema, steps, and metadata that make up an agreement about a table.
 | [col_vals_no_pii()](pointblank.Steps.col_vals_no_pii.md) | Add a `col_vals_no_pii()` step to the collection. |
 | [col_vals_in_table()](pointblank.Steps.col_vals_in_table.md) | Add a `col_vals_in_table()` step to the collection. |
 | [col_vals_expr()](pointblank.Steps.col_vals_expr.md) | Add a `col_vals_expr()` step to the collection. |
+| [col_vals_sql()](pointblank.Steps.col_vals_sql.md) | Add a `col_vals_sql()` step to the collection. |
 | [col_exists()](pointblank.Steps.col_exists.md) | Add a `col_exists()` step to the collection. |
 | [col_pct_null()](pointblank.Steps.col_pct_null.md) | Add a `col_pct_null()` step to the collection. |
 | [col_pct_missing()](pointblank.Steps.col_pct_missing.md) | Add a `col_pct_missing()` step to the collection. |

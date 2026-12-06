@@ -4,7 +4,7 @@ Add the steps from one or more [Steps](../reference/Steps.md#pointblank.Steps) c
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L7351-L7563)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L7355-L7567)
 
 ``` python
 Validate.add_steps(

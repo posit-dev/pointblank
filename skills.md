@@ -833,6 +833,18 @@ import polars as pl
 type), or a callable that takes the table. There's no `columns`
 parameter.
 
+```python
+.col_vals_sql(condition="end_date >= start_date OR end_date IS NULL", na_pass=False, ...)
+```
+
+`condition` is a SQL expression for each row (what would go after
+`WHERE`), in the table's own SQL: Polars SQL for Polars and pyarrow
+tables, the database's SQL for Ibis tables, and Spark SQL for PySpark.
+pandas isn't supported (use `col_vals_expr()`). A `NULL` result fails
+unless `na_pass=True`. Text after the expression, a `;`, or a subquery
+is an evaluation error. Outside Polars, an aggregate must be a window
+(`AVG(age) OVER ()`).
+
 ## Aggregate comparison methods
 
 Pattern: `col_{agg}_{comp}()` where agg is `sum`, `avg`, or `sd` and
@@ -1165,7 +1177,8 @@ Organize validation steps from structural to semantic:
    `col_vals_str_len`, `col_vals_chat_format`
 6. **Set membership** -- `col_vals_in_set`, `col_vals_not_in_set`,
    `col_vals_in_table`
-7. **Cross-column checks** -- `conjointly`, `col_vals_expr`
+7. **Cross-column checks** -- `conjointly`, `col_vals_expr`,
+   `col_vals_sql`
 8. **Aggregate checks** -- `col_sum_eq`, `col_avg_gt`, `tbl_reconcile`
 9. **Freshness checks** -- `data_freshness`
 10. **Custom/semantic checks** -- `specially`, `prompt`,
@@ -1572,6 +1585,9 @@ import polars as pl
 
 # A single cross-column expression
 .col_vals_expr(expr=pl.col("start") < pl.col("end"))
+
+# The same rule as a SQL condition (no Python needed in YAML)
+.col_vals_sql("start < end")
 
 # Compare against another column
 .col_vals_gt(columns="end", value=pb.col("start"))
@@ -2296,8 +2312,9 @@ ablation = pb.yaml_ablation("plan.yaml", allow_python=True)
 4. **`inclusive` is a list, not a tuple.** Write
    `inclusive: [true, true]`.
 5. **`pre`, `conjointly`, `specially`, and `col_vals_expr` need
-   `allow_python=True`.** `value: pb.col("x")` and
-   `active: pb.has_rows(min=5)` don't.
+   `allow_python=True`.** `value: pb.col("x")`,
+   `active: pb.has_rows(min=5)`, and a `col_vals_sql` `condition:`
+   (a SQL string) don't.
 6. **Give `columns:` as names.** Use a name or a list of names; a
    column selector in `columns:` isn't expanded in YAML (it is in
    Python).
@@ -2377,6 +2394,7 @@ forms:
 | `active`         | `true`/`false`, `pb.has_columns(...)`, or `pb.has_rows(...)`      |
 | `pre`            | A lambda as a string (needs `allow_python=True`)                  |
 | `expr`           | A string of code (`col_vals_expr`, `specially`; needs `allow_python=True`) |
+| `condition`      | A SQL condition as a string (`col_vals_sql`; no `allow_python` needed) |
 | `expressions`    | A list of lambda strings (`conjointly`; needs `allow_python=True`) |
 
 The adapters for `scorer:` are `embedding_similarity`, `reranker`,
@@ -3566,7 +3584,8 @@ contract is created):
 - `col_vals_between`, `col_vals_outside`
 - `col_vals_in_set`, `col_vals_not_in_set`
 - `col_vals_null`, `col_vals_not_null`
-- `col_vals_regex`, `col_vals_within_spec`, `col_vals_expr`
+- `col_vals_regex`, `col_vals_within_spec`, `col_vals_expr`,
+  `col_vals_sql`
 - `col_vals_increasing`, `col_vals_decreasing`
 - `col_exists`, `col_pct_null`, `col_schema_match`
 - `col_count_match`, `row_count_match`

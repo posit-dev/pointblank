@@ -4,7 +4,7 @@ Get the rows that failed for each validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L23228-L23374)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L23547-L23694)
 
 ``` python
 Validate.get_data_extracts(
@@ -49,6 +49,7 @@ The following validation methods operate on column values and will have rows ext
 - [`col_vals_regex()`](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)
 - [`col_vals_within_spec()`](../reference/Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec)
 - [`col_vals_expr()`](../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr)
+- [`col_vals_sql()`](../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql)
 - [`conjointly()`](../reference/Validate.conjointly.md#pointblank.Validate.conjointly)
 - [`prompt()`](../reference/Validate.prompt.md#pointblank.Validate.prompt)
 

@@ -905,7 +905,7 @@ The number a command gives back when it finishes, which scripts and CI systems u
 </dd>
 <dt>Expression check</dt>
 <dd>
-A <strong>validation step</strong> that checks each row against a condition written in your table library’s own syntax. For example, with Polars you might check <code>pl.col("end") &gt; pl.col("start")</code>. Added with <a href="../../reference/Validate.col_vals_expr.html#pointblank.Validate.col_vals_expr" class="gdls-link gdls-code">col_vals_expr()</a>. <a href="../../user-guide/advanced-validation/expressions.html">Learn more</a>.
+A <strong>validation step</strong> that checks each row against a condition written in your table library’s own syntax. For example, with Polars you might check <code>pl.col("end") &gt; pl.col("start")</code>. Added with <a href="../../reference/Validate.col_vals_expr.html#pointblank.Validate.col_vals_expr" class="gdls-link gdls-code">col_vals_expr()</a>. See also <strong>SQL check</strong>. <a href="../../user-guide/advanced-validation/expressions.html">Learn more</a>.
 </dd>
 <dt>Field</dt>
 <dd>
@@ -1114,6 +1114,10 @@ A check that text values follow a well-known format, such as email addresses, UR
 <dt>Split check</dt>
 <dd>
 A check that the splits of a dataset (for example, the training, validation, and test splits used for a model) are independent and alike. <a href="../../reference/check_splits.html#pointblank.check_splits" class="gdls-link gdls-code">check_splits()</a> finds rows of one split that are also in another (<em>leakage</em>), exactly or, with <code>near=True</code>, nearly; labels that a split is missing or has on its own (with <code>label=</code>); and columns whose values are distributed differently (with <strong>drift scores</strong>). It returns a <a href="../../reference/SplitCheck.html#pointblank.SplitCheck" class="gdls-link gdls-code">SplitCheck</a>, whose <code>ok</code> is <code>True</code> if no problems were found and whose <a href="../../reference/pointblank.ConformanceReport.issues.html" class="gdls-link gdls-code">issues</a> lists them. <a href="../../user-guide/table-comparison/checking-splits.html">Learn more</a>.
+</dd>
+<dt>SQL check</dt>
+<dd>
+A <strong>validation step</strong> that checks each row against a condition written in SQL, such as <code>end_date &gt;= start_date</code>. The condition is run in the table’s own SQL (Polars SQL, the database’s SQL, or Spark SQL), and it can be kept in a YAML configuration without Python code. Added with <a href="../../reference/Validate.col_vals_sql.html#pointblank.Validate.col_vals_sql" class="gdls-link gdls-code">col_vals_sql()</a>. See also <strong>expression check</strong>. <a href="../../user-guide/advanced-validation/expressions.html#checks-written-in-sql">Learn more</a>.
 </dd>
 <dt>Status check</dt>
 <dd>
