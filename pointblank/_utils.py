@@ -880,6 +880,39 @@ def _get_expr_root_names(expr: Any) -> list[str]:
         return []
 
 
+def _get_sql_condition_columns(condition: Any) -> list[str]:
+    """
+    Get the names of the columns used in a `col_vals_sql()` condition.
+
+    The condition is read with Polars (when installed) and otherwise with sqlglot, which reads the
+    SQL of most databases. An empty list is returned when neither can read it.
+    """
+    if not isinstance(condition, str):
+        return []
+
+    names: list[str] = []
+
+    if _is_lib_present(lib_name="polars"):
+        try:
+            import polars as pl
+
+            names = pl.sql_expr(f"({condition}\n)").meta.root_names()
+        except Exception:
+            names = []
+
+    if not names and _is_lib_present(lib_name="sqlglot"):
+        try:
+            import sqlglot
+            from sqlglot import exp
+
+            names = [column.name for column in sqlglot.parse_one(condition).find_all(exp.Column)]
+        except Exception:
+            names = []
+
+    # De-duplicate while keeping the order in which the columns were referenced
+    return list(dict.fromkeys(str(name) for name in names))
+
+
 def _get_expr_alias(expr: Any) -> str | None:
     """
     Get the name explicitly given to a `col_vals_expr()` expression through an alias.
