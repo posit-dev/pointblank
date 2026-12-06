@@ -245,10 +245,11 @@ steps:
       missing: survey_codes
 ```
 
-The codes of an option are numbers used as mapping keys, and `lerna` drops those from the files
-of options without an error. If composition uses `lerna` (see the
-[YAML Reference](yaml-reference.qmd#functions-and-commands)), install `hydra-core`, or write the
-spec in the config file itself, where its codes are kept.
+The codes of an option are numbers used as mapping keys, which `lerna` can't read from the files
+of options. If composition uses `lerna` (see the
+[YAML Reference](yaml-reference.qmd#functions-and-commands)), an option like this one is refused
+with an error. Install `hydra-core`, or write the spec in the config file itself, where its codes
+are kept.
 
 ## Select an Ablation
 
@@ -518,9 +519,9 @@ run uses.
 override sets a key that isn't in the composed config. If it's meant to be added, put a `+` in
 front of it. If the key should already be there, check its spelling.
 
-**`Could not override 'pointblank/threshold'`.** The same message is given for a group that
-doesn't exist, so here a `+` won't help: the group name is misspelled (it's
-`pointblank/thresholds`).
+**`` `pointblank/threshold` isn't one of Pointblank's config groups ``.** The group name is
+misspelled. The message suggests the closest group (here, `pointblank/thresholds`) and lists
+them all.
 
 **`Could not find 'pointblank/tbl/nope'`.** No option of that name was found. The message lists
 the options that are available and the directories that were searched. Check the name of the
@@ -554,8 +555,9 @@ in place of the file. Rename the file (e.g., `strict` to `release`).
 **A config with a `_target_` isn't run unless you allow it.** Pass `allow_python=True`, or use
 `pb run --allow-python`, for a config you trust (see [Allow Python Code](#allow-python-code)).
 
-**The codes of a missing-value spec are gone from the composed config.** Composition is using
-`lerna` (see [Share Missing-Value Codes](#share-missing-value-codes)).
+**An option has a mapping key that isn't a string, which `lerna` drops.** Composition is using
+`lerna`, which can't read numeric keys such as the codes of a missing-value spec from the file of
+an option (see [Share Missing-Value Codes](#share-missing-value-codes)).
 
 **An override with brackets fails in the terminal.** Quote it, as in
 `'pointblank/checks=[ids,amounts]'`.
