@@ -84,6 +84,7 @@ skills/check-training-data/
 | Judge rows with an LLM                             | `prompt(prompt, model)`                     |
 | Measure how far to trust the LLM judge             | `calibrate_prompt(i, labels)`               |
 | See which checks each row failed, or weight rows   | `get_row_flags()`                           |
+| Check only some rows, with a SQL filter            | `pre=pb.where("status = 'paid'")`           |
 | Use a filtering `pre=` step in flags and ablation  | `pre=pb.row_preserving(fn)`                 |
 | Measure whether removing failing rows helps a model | `pb.Ablation(validation, evaluate, metric)` |
 | Write an ablation in YAML                          | `pb.yaml_ablation(yaml, evaluate=...)`      |
@@ -289,8 +290,15 @@ one copy unflagged (`duplicates="keep_first"`, or `"keep_last"` with
 `duplicates_order_by=`, or `"flag_all"`).
 
 Steps with `pre=` are left out of the flags, sundering, and ablation,
-because a `pre=` function can change the rows. Mark a function that
-only filters, reorders, or changes values with `pb.row_preserving()`:
+because a `pre=` function can change the rows. A SQL filter made with
+`pb.where()` always keeps the rows, so its steps are used there:
+
+```python
+.col_vals_gt(columns="amount", value=0, pre=pb.where("status = 'paid'"))
+```
+
+Mark any other function that only filters, reorders, or changes values
+with `pb.row_preserving()`:
 
 ```python
 .col_vals_gt(
@@ -445,8 +453,9 @@ from `version=` of the validation. Unknown parts say
    stable scorer name: use `pb.scorers.from_function(fn, name=...)`,
    and change `version=` when the model changes.
 5. **`pre=` steps are left out of flags and ablation** unless the
-   function is wrapped in `pb.row_preserving()` (it must keep the
-   `pb_index_` column and not aggregate rows).
+   `pre=` is a `pb.where()` SQL filter or the function is wrapped in
+   `pb.row_preserving()` (it must keep the `pb_index_` column and not
+   aggregate rows).
 6. **The heuristic filters assume English web documents.** The default
    `min_words=50` fails short texts, and `min_stop_words=2` uses
    English stop words (set `stop_words=` for other languages).
