@@ -159,10 +159,12 @@ def _callable_source(fn: Any) -> str:
     # The text of a function: its source code where it can be found with certainty (a lambda as
     # just the lambda, not the line it's on), else its printed form (e.g., that of a scorer)
     from pointblank._step_keys import _function_source
-    from pointblank.preprocessing import _RowPreservingFunction
+    from pointblank.preprocessing import _RowPreservingFunction, _SqlFilter
 
     if isinstance(fn, _RowPreservingFunction):
         return f"row_preserving({_callable_source(fn.__wrapped__)})"
+    if isinstance(fn, _SqlFilter):
+        return fn._to_code()
 
     code = getattr(fn, "__code__", None)
     if code is not None:
@@ -357,6 +359,7 @@ def _decode(value: Any) -> Any:
     """
     from pointblank._baseline import Anomaly, Baseline
     from pointblank.column import ReferenceColumn, col
+    from pointblank.preprocessing import _SqlFilter
     from pointblank.schema import Schema
     from pointblank.segments import Segment
 
@@ -410,6 +413,8 @@ def _decode(value: Any) -> Any:
         return _thresholds_from_record(value)
     if kind == "seg_group":
         return Segment(segments=_decode(value["segments"]))
+    if kind == "sql_filter":
+        return _SqlFilter(value["condition"])
     if kind == "schema":
         schema = Schema.__new__(Schema)
         columns = value.get("columns")
@@ -427,6 +432,7 @@ def _decode(value: Any) -> Any:
 
 
 def _step_record(step: Any) -> dict[str, Any]:
+    from pointblank.preprocessing import _SqlFilter
     from pointblank.scorers import scorer_label
 
     record: dict[str, Any] = {}
@@ -434,6 +440,9 @@ def _step_record(step: Any) -> dict[str, Any]:
         value = getattr(step, attribute, None)
         if attribute == "thresholds":
             record[name] = _thresholds_record(value)
+        elif attribute == "pre" and isinstance(value, _SqlFilter):
+            # A `pb.where()` filter is kept as its condition, and read back as the filter
+            record[name] = {_TYPE: "sql_filter", "condition": value.condition}
         elif attribute == "pre" and value is not None and not isinstance(value, StoredValue):
             record[name] = {_TYPE: "callable", "text": _truncate(_callable_source(value))}
         else:
