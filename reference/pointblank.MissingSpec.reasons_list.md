@@ -1,4 +1,4 @@
-# reasons_list()
+# MissingSpec.reasons_list()
 
 Get the distinct reason labels defined by this spec.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L411-L439)
 
 ``` python
-reasons_list()
+MissingSpec.reasons_list()
 ```
 
 ## Returns

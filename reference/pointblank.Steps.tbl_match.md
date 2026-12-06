@@ -1,4 +1,4 @@
-# tbl_match()
+# Steps.tbl_match()
 
 Add a `tbl_match()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2047-L2101)
 
 ``` python
-tbl_match(
+Steps.tbl_match(
     tbl_compare,
     keys=None,
     columns=None,

@@ -1,4 +1,4 @@
-# summary()
+# ConformanceReport.summary()
 
 Summarize the results of the conformance check as a dict.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1723-L1814)
 
 ``` python
-summary()
+ConformanceReport.summary()
 ```
 
 The summary has the counts that are shown when a report is printed, in a form that code can use, such as for logging the results of a run or for comparing two runs. Its keys depend on the form of the report.

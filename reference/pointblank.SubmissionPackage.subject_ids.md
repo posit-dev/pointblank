@@ -1,4 +1,4 @@
-# subject_ids()
+# SubmissionPackage.subject_ids()
 
 Get the unique subject identifiers in a dataset.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L564-L614)
 
 ``` python
-subject_ids(dataset="DM")
+SubmissionPackage.subject_ids(dataset="DM")
 ```
 
 `USUBJID` identifies each subject across all the datasets of a study. DM has one record per subject, so its `USUBJID` values are the study's subjects, and the subjects in the other datasets should all be among them. The [subject_ids()](../reference/pointblank.SubmissionPackage.subject_ids.md) method gets these values for one dataset, which is useful for comparing the subjects of two datasets.

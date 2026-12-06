@@ -1,4 +1,4 @@
-# rows_near_distinct()
+# Steps.rows_near_distinct()
 
 Add a `rows_near_distinct()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1650-L1695)
 
 ``` python
-rows_near_distinct(
+Steps.rows_near_distinct(
     columns,
     method="minhash",
     threshold=0.85,

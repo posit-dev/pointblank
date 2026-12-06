@@ -1,4 +1,4 @@
-# to_validate()
+# Contract.to_validate()
 
 Compile the contract into a validation plan for a table, without running it.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L720-L837)
 
 ``` python
-to_validate(data)
+Contract.to_validate(data)
 ```
 
 This method turns the contract into a [`Validate`](../reference/Validate.md#pointblank.Validate) object for the given table. The validation is set up with the contract's name, label, thresholds, and governance metadata (owner, consumers, and version). Then the schema check (if the contract has a schema) and each of the contract's steps are added in order. Nothing is checked yet: the plan runs when you call [`interrogate()`](../reference/Validate.interrogate.md#pointblank.Validate.interrogate) on it.

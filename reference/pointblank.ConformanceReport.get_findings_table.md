@@ -1,4 +1,4 @@
-# get_findings_table()
+# ConformanceReport.get_findings_table()
 
 Make a table of the failing records found by the built-in rules.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2490-L2660)
 
 ``` python
-get_findings_table()
+ConformanceReport.get_findings_table()
 ```
 
 The table of [`get_tabular_report()`](../reference/pointblank.ConformanceReport.get_tabular_report.md) has a row for each rule, with its number of issues. The findings table goes into more detail, with a row for each failing record, so that a reviewer can see which subjects and values have to be fixed. It has the same findings as [`findings_df()`](../reference/pointblank.ConformanceReport.findings_df.md), with at most 100 for each rule.

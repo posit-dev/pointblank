@@ -1,4 +1,4 @@
-# to_yaml()
+# Pipeline.to_yaml()
 
 Write the pipeline as YAML.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1509-L1586)
 
 ``` python
-to_yaml(path=None)
+Pipeline.to_yaml(path=None)
 ```
 
 YAML is a convenient way to keep a pipeline's contracts and settings under version control next to the transformation code, so changes to them go through review. This method writes the pipeline settings under a `pipeline:` key, followed by the contracts under `source:` and `target:`, in the structure described in [`to_dict()`](../reference/pointblank.Pipeline.to_dict.md). [`from_yaml()`](../reference/pointblank.Pipeline.from_yaml.md) reads the file back into an equivalent [Pipeline](../reference/Pipeline.md#pointblank.Pipeline).

@@ -1,4 +1,4 @@
-# data_freshness()
+# Steps.data_freshness()
 
 Add a `data_freshness()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1918-L1963)
 
 ``` python
-data_freshness(
+Steps.data_freshness(
     column,
     max_age,
     reference_time=None,

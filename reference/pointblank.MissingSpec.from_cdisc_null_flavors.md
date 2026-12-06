@@ -1,4 +1,4 @@
-# from_cdisc_null_flavors()
+# MissingSpec.from_cdisc_null_flavors()
 
 Create a [MissingSpec](../reference/MissingSpec.md#pointblank.MissingSpec) for the standard HL7/CDISC *null flavors*.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L445-L522)
 
 ``` python
-from_cdisc_null_flavors(
+MissingSpec.from_cdisc_null_flavors(
     null_is_missing=True,
     null_reason="no_information",
     description="CDISC/HL7 null flavors",

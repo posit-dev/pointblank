@@ -1,4 +1,4 @@
-# col_vals_not_in_set()
+# Steps.col_vals_not_in_set()
 
 Add a `col_vals_not_in_set()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L693-L736)
 
 ``` python
-col_vals_not_in_set(
+Steps.col_vals_not_in_set(
     columns,
     set,
     na_pass=False,

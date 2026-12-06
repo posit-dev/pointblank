@@ -1,8 +1,8 @@
-# metadata
+# SubmissionPackage.metadata
 
 The package's Define-XML, as a [MetadataPackage](../reference/MetadataPackage.md#pointblank.MetadataPackage).
 
-`metadata: MetadataPackage | None`
+`SubmissionPackage.metadata: MetadataPackage | None`
 
 If the package's `define` is a path to a `define.xml` file, the file is imported with [`import_metadata()`](../reference/import_metadata.md#pointblank.import_metadata) the first time this property is used, and the result is kept for later use. If `define` is already a [`MetadataPackage`](../reference/MetadataPackage.md#pointblank.MetadataPackage), that is returned. The metadata has a [`MetadataImport`](../reference/MetadataImport.md#pointblank.MetadataImport) for each dataset that the Define-XML describes, with its variables and codelists. The property is `None` if the package has no Define-XML. This is a property, so it's used without parentheses.
 

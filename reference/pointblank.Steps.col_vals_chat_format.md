@@ -1,4 +1,4 @@
-# col_vals_chat_format()
+# Steps.col_vals_chat_format()
 
 Add a `col_vals_chat_format()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1104-L1157)
 
 ``` python
-col_vals_chat_format(
+Steps.col_vals_chat_format(
     columns,
     roles=("system", "user", "assistant"),
     alternate=True,

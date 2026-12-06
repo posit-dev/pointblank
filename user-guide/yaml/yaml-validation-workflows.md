@@ -6,6 +6,8 @@ YAML validation workflows offer several advantages: they're easy to read and wri
 
 The YAML approach complements Pointblank's Python API, giving you flexibility to choose the right tool for each situation. Simple, repetitive validations work well in YAML, while complex logic with custom functions might be better suited for the Python API.
 
+This guide covers plain YAML configs, where one file has everything a validation needs. When several configs share checks, thresholds, or tables, they can instead be composed from parts kept in separate files (see [Composing Configurations with Hydra](hydra-composition.md)). To compare the ways of writing a validation, see [Choosing an Approach](choosing-an-approach.md).
+
 ## Basic YAML Validation Structure
 
 A YAML validation workflow consists of a few key components:

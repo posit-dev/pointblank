@@ -1,4 +1,4 @@
-# from_yaml()
+# Contract.from_yaml()
 
 Read a contract from a YAML file.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1152-L1310)
 
 ``` python
-from_yaml(
+Contract.from_yaml(
     path,
     overrides=None,
     config_dir=None,

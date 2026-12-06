@@ -1,4 +1,4 @@
-# from_yaml()
+# Pipeline.from_yaml()
 
 Read a pipeline from a YAML file.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1346-L1507)
 
 ``` python
-from_yaml(
+Pipeline.from_yaml(
     path,
     overrides=None,
     config_dir=None,

@@ -1,4 +1,4 @@
-# run()
+# Pipeline.run()
 
 Validate the input, transform it, and validate the output.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L855-L1052)
 
 ``` python
-run(
+Pipeline.run(
     data,
     transform,
 )

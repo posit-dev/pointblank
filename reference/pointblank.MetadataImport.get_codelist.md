@@ -1,4 +1,4 @@
-# get_codelist()
+# MetadataImport.get_codelist()
 
 Get a codelist by name.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L954-L991)
 
 ``` python
-get_codelist(name)
+MetadataImport.get_codelist(name)
 ```
 
 The codelists are keyed by name in `codelists`, and a variable that uses one names it in its `codelist_ref`.

@@ -1,4 +1,4 @@
-# to_yaml()
+# Contract.to_yaml()
 
 Write the contract as YAML.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1312-L1407)
 
 ``` python
-to_yaml(path=None)
+Contract.to_yaml(path=None)
 ```
 
 YAML is the natural way to store and share a contract. It can sit in version control next to the pipeline code, so changes to the rules go through review, and other teams can read it without running Python. This method writes the contract under a top-level `contract:` key, with the fields in a fixed order (name and metadata first, then the schema, steps, and thresholds). [`from_yaml()`](../reference/pointblank.Contract.from_yaml.md) reads the file back into an equivalent [Contract](../reference/Contract.md#pointblank.Contract).

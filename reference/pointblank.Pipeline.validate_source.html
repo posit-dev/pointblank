@@ -10,7 +10,7 @@
 
 <meta name="description" content="Check incoming data against the source contract.">
 
-<title>validate_source() | Pointblank</title>
+<title>Pipeline.validate_source() | Pointblank</title>
 <script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "pointblank.Pipeline.validate_source - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/pointblank.Pipeline.validate_source.html"}]</script>
 <meta property="og:type" content="website">
 <style>
@@ -87,7 +87,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-f70a75b74ec7a0e6c4264c543ea0085b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-4662582e0a415e24cad6831e0839e2fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -144,10 +144,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link rel="alternate" type="text/markdown" href="pointblank.Pipeline.validate_source.md">
 
 
-<meta property="og:title" content="validate_source() | Pointblank">
+<meta property="og:title" content="Pipeline.validate_source() | Pointblank">
 <meta property="og:description" content="Check incoming data against the source contract.">
 <meta property="og:site_name" content="Pointblank">
-<meta name="twitter:title" content="validate_source() | Pointblank">
+<meta name="twitter:title" content="Pipeline.validate_source() | Pointblank">
 <meta name="twitter:description" content="Check incoming data against the source contract.">
 <meta name="twitter:card" content="summary">
 </head>
@@ -193,7 +193,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="507" data-forks="42"></span></span></a>
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -224,7 +224,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title"><span class="doc-object-name doc-function doc-label doc-label-method">validate_source()</span></h1>
+<h1 class="title"><span class="doc-object-name doc-function doc-label doc-label-method">Pipeline.validate_source()</span></h1>
 </div>
 
 
@@ -252,7 +252,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L646-L746" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">validate_source</span>(<span class="va">data</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">Pipeline</span><span class="op">.</span><span class="fu">validate_source</span>(<span class="va">data</span>)</span></code></pre></div>
 </div>
 <div class="doc-text">
 <p>This method validates one table against the pipeline’s source contract and returns the interrogated <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link"><code>Validate</code></a> object. Use it when you want an ingestion check without running a transformation through the pipeline: for example, when data lands in one task of an orchestrated workflow and is transformed in another, or when the transformation is written in SQL or another tool. Pair it with <a href="../reference/pointblank.Pipeline.validate_target.html" class="gdls-link"><code>validate_target()</code></a> to check the other boundary.</p>
@@ -298,7 +298,7 @@ If the data fails the source contract and the contract has <code>on_violation="r
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s make a pipeline that guards the ingestion of sensor readings. The source contract uses <code>on_violation="raise"</code>, so readings that don’t meet it are rejected with an error.</p>
-<div id="92a9a104" class="cell" data-execution_count="2">
+<div id="bf54878a" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -314,7 +314,7 @@ If the data fails the source contract and the contract has <code>on_violation="r
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>ingest <span class="op">=</span> pb.Pipeline(source<span class="op">=</span>readings_contract, label<span class="op">=</span><span class="st">"Sensor ingest"</span>)</span></code></pre></div>
 </div>
 <p>A batch of good readings passes, and we get the validation back:</p>
-<div id="d65aa9f3" class="cell" data-execution_count="3">
+<div id="e5dd2dbd" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>readings <span class="op">=</span> pl.DataFrame({<span class="st">"sensor_id"</span>: [<span class="st">"s1"</span>, <span class="st">"s2"</span>, <span class="st">"s3"</span>], <span class="st">"temp_c"</span>: [<span class="fl">21.5</span>, <span class="fl">19.0</span>, <span class="fl">22.1</span>]})</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>ingest.validate_source(readings)</span></code></pre></div>
@@ -520,7 +520,7 @@ If the data fails the source contract and the contract has <code>on_violation="r
 </div>
 </div>
 <p>A batch with an impossible temperature raises a <a href="../reference/ContractViolationError.html#pointblank.ContractViolationError" class="gdls-link gdls-code">ContractViolationError</a> (a kind of <code>RuntimeError</code>) naming the contract, so a job that loads the data can stop before anything is written.</p>
-<div id="b779a7b4" class="cell" data-execution_count="4">
+<div id="f2782d87" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>bad_readings <span class="op">=</span> pl.DataFrame({<span class="st">"sensor_id"</span>: [<span class="st">"s1"</span>, <span class="st">"s2"</span>], <span class="st">"temp_c"</span>: [<span class="fl">21.5</span>, <span class="fl">85.0</span>]})</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>

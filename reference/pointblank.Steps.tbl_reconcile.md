@@ -1,4 +1,4 @@
-# tbl_reconcile()
+# Steps.tbl_reconcile()
 
 Add a `tbl_reconcile()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2103-L2150)
 
 ``` python
-tbl_reconcile(
+Steps.tbl_reconcile(
     tbl_compare,
     keys=None,
     measures=None,

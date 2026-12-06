@@ -1,4 +1,4 @@
-# rows_distinct()
+# Steps.rows_distinct()
 
 Add a `rows_distinct()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1611-L1648)
 
 ``` python
-rows_distinct(
+Steps.rows_distinct(
     columns_subset=None,
     pre=None,
     segments=None,

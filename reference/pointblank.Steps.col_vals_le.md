@@ -1,4 +1,4 @@
-# col_vals_le()
+# Steps.col_vals_le()
 
 Add a `col_vals_le()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L507-L550)
 
 ``` python
-col_vals_le(
+Steps.col_vals_le(
     columns,
     value,
     na_pass=False,

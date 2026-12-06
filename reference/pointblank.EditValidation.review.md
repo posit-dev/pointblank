@@ -1,4 +1,4 @@
-# review()
+# EditValidation.review()
 
 Return a `great_tables` GT object summarizing the step-level changes.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L625-L698)
 
 ``` python
-review()
+EditValidation.review()
 ```
 
 This renders the added, removed, and modified steps side by side for quick human review before accepting the edit. It pairs with [`accept()`](../reference/pointblank.EditValidation.accept.md): review the change, then accept it. Each row is one record from [`changed_steps()`](../reference/pointblank.EditValidation.changed_steps.md), colored by the kind of change, and the instruction is shown as the subtitle. When nothing changed, the table has a single "(no changes)" row.

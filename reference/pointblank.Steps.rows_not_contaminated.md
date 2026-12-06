@@ -1,4 +1,4 @@
-# rows_not_contaminated()
+# Steps.rows_not_contaminated()
 
 Add a `rows_not_contaminated()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1697-L1746)
 
 ``` python
-rows_not_contaminated(
+Steps.rows_not_contaminated(
     columns,
     reference,
     reference_columns=None,

@@ -10,7 +10,7 @@
 
 <meta name="description" content="The package’s Define-XML, as a MetadataPackage.">
 
-<title>metadata | Pointblank</title>
+<title>SubmissionPackage.metadata | Pointblank</title>
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "pointblank.SubmissionPackage.metadata - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/pointblank.SubmissionPackage.metadata.html"}]</script>
 <meta property="og:type" content="website">
 <style>
@@ -87,7 +87,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-f70a75b74ec7a0e6c4264c543ea0085b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-4662582e0a415e24cad6831e0839e2fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -141,10 +141,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link rel="alternate" type="text/markdown" href="pointblank.SubmissionPackage.metadata.md">
 
 
-<meta property="og:title" content="metadata | Pointblank">
+<meta property="og:title" content="SubmissionPackage.metadata | Pointblank">
 <meta property="og:description" content="The package’s Define-XML, as a MetadataPackage.">
 <meta property="og:site_name" content="Pointblank">
-<meta name="twitter:title" content="metadata | Pointblank">
+<meta name="twitter:title" content="SubmissionPackage.metadata | Pointblank">
 <meta name="twitter:description" content="The package’s Define-XML, as a MetadataPackage.">
 <meta name="twitter:card" content="summary">
 </head>
@@ -190,7 +190,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="507" data-forks="42"></span></span></a>
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -218,7 +218,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title"><span class="doc-object-name doc-attribute doc-label doc-label-property">metadata</span></h1>
+<h1 class="title"><span class="doc-object-name doc-attribute doc-label doc-label-property">SubmissionPackage.metadata</span></h1>
 </div>
 
 
@@ -242,7 +242,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The package’s Define-XML, as a <a href="../reference/MetadataPackage.html#pointblank.MetadataPackage" class="gdls-link gdls-code">MetadataPackage</a>.</p>
 </div>
 <div class="doc-signature doc-attribute">
-<p><code><span class="doc-parameter-name">metadata</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">MetadataPackage | None</span></code></p>
+<p><code><span class="doc-parameter-name">SubmissionPackage.metadata</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">MetadataPackage | None</span></code></p>
 </div>
 <div class="doc-text">
 <p>If the package’s <code>define</code> is a path to a <code>define.xml</code> file, the file is imported with <a href="../reference/import_metadata.html#pointblank.import_metadata" class="gdls-link"><code>import_metadata()</code></a> the first time this property is used, and the result is kept for later use. If <code>define</code> is already a <a href="../reference/MetadataPackage.html#pointblank.MetadataPackage" class="gdls-link"><code>MetadataPackage</code></a>, that is returned. The metadata has a <a href="../reference/MetadataImport.html#pointblank.MetadataImport" class="gdls-link"><code>MetadataImport</code></a> for each dataset that the Define-XML describes, with its variables and codelists. The property is <code>None</code> if the package has no Define-XML. This is a property, so it’s used without parentheses.</p>
@@ -250,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s make a package with the DM dataset and the Define-XML file that come with Pointblank:</p>
-<div id="189cd789" class="cell" data-execution_count="1">
+<div id="68fa0c2c" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pyreadstat</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -272,7 +272,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p>The Define-XML describes two datasets, DM and AE, though the package only has DM. The metadata of a dataset can be looked at in more detail, such as the values allowed by the codelist of a variable:</p>
-<div id="8873d8e4" class="cell" data-execution_count="2">
+<div id="73c43170" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>race <span class="op">=</span> study.metadata[<span class="st">"DM"</span>].get_variable(<span class="st">"RACE"</span>)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>race.allowed_values</span></code></pre></div>

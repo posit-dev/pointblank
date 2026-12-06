@@ -1,4 +1,4 @@
-# col_vals_outside()
+# Steps.col_vals_outside()
 
 Add a `col_vals_outside()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L601-L648)
 
 ``` python
-col_vals_outside(
+Steps.col_vals_outside(
     columns,
     left,
     right,

@@ -1,4 +1,4 @@
-# rules()
+# ConformanceReport.rules()
 
 Get the result of each rule.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2002-L2066)
 
 ``` python
-rules(status=None)
+ConformanceReport.rules(status=None)
 ```
 
 Every rule that was run has a result, whether it passed or not. The [rules()](../reference/pointblank.ConformanceReport.rules.md) method gets these results, optionally only those with a particular status. This is useful for listing the failing rules, or for finding out why some rules were not applicable.

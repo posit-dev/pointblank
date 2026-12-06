@@ -1,4 +1,4 @@
-# to_code()
+# EditValidation.to_code()
 
 Return the revised validation plan as Python code.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L450-L483)
 
 ``` python
-to_code()
+EditValidation.to_code()
 ```
 
 The code is in the same form as [`Validate.to_code()`](../reference/Validate.to_code.md#pointblank.Validate.to_code) produces, with the table given as the placeholder `your_data`. Use it to save the revised plan, to read it in full rather than as a diff, or to edit it by hand when the revision isn't quite right. Printing the [EditValidation](../reference/EditValidation.md#pointblank.EditValidation) object shows the same code.

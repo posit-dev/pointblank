@@ -1,4 +1,4 @@
-# from_variable_metadata()
+# MissingSpec.from_variable_metadata()
 
 Create a [MissingSpec](../reference/MissingSpec.md#pointblank.MissingSpec) from an imported variable's metadata.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L696-L771)
 
 ``` python
-from_variable_metadata(
+MissingSpec.from_variable_metadata(
     variable,
     null_is_missing=True,
     null_reason="unknown",

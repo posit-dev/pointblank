@@ -1,4 +1,4 @@
-# to_validate()
+# MetadataImport.to_validate()
 
 Build a validation plan for a table from the metadata.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L742-L836)
 
 ``` python
-to_validate(
+MetadataImport.to_validate(
     data,
     **kwargs,
 )

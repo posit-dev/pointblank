@@ -1,4 +1,4 @@
-# get_validation()
+# ConformanceReport.get_validation()
 
 Get the validation of one dataset from a Validate-based report.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1655-L1721)
 
 ``` python
-get_validation(name)
+ConformanceReport.get_validation(name)
 ```
 
 The `"validate"` engine of the [SubmissionPackage](../reference/SubmissionPackage.md#pointblank.SubmissionPackage) method [`validate_conformance()`](../reference/pointblank.SubmissionPackage.validate_conformance.md) makes a [`Validate`](../reference/Validate.md#pointblank.Validate) validation for each dataset. The [get_validation()](../reference/pointblank.ConformanceReport.get_validation.md) method gets one of them, so that its validation report or its failing rows can be looked at. Indexing the report (as in `report["AE"]`) does the same, but [get_validation()](../reference/pointblank.ConformanceReport.get_validation.md) gives a more helpful error for a name that isn't in the report. Reports of the built-in rules and of CDISC CORE don't have validations.

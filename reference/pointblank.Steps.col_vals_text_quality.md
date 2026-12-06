@@ -1,4 +1,4 @@
-# col_vals_text_quality()
+# Steps.col_vals_text_quality()
 
 Add a `col_vals_text_quality()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1159-L1221)
 
 ``` python
-col_vals_text_quality(
+Steps.col_vals_text_quality(
     columns,
     min_words=50,
     max_words=100000,

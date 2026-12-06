@@ -1,4 +1,4 @@
-# col_schema_match()
+# Steps.col_schema_match()
 
 Add a `col_schema_match()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1830-L1875)
 
 ``` python
-col_schema_match(
+Steps.col_schema_match(
     schema,
     complete=True,
     in_order=True,

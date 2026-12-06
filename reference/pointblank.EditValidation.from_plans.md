@@ -1,4 +1,4 @@
-# from_plans()
+# EditValidation.from_plans()
 
 Build an [EditValidation](../reference/EditValidation.md#pointblank.EditValidation) from two known plans, without calling a model.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L351-L448)
 
 ``` python
-from_plans(
+EditValidation.from_plans(
     original,
     revised,
     instruction="Manual plan comparison",

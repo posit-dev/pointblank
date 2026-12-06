@@ -1,4 +1,4 @@
-# to_dict()
+# Pipeline.to_dict()
 
 Convert the pipeline to a dictionary.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1152-L1222)
 
 ``` python
-to_dict()
+Pipeline.to_dict()
 ```
 
 This method gives you the pipeline's definition as plain Python data, ready to be written as JSON or stored in a configuration system. It's the same structure that [`to_yaml()`](../reference/pointblank.Pipeline.to_yaml.md) writes, and [`from_dict()`](../reference/pointblank.Pipeline.from_dict.md) turns it back into a [Pipeline](../reference/Pipeline.md#pointblank.Pipeline).

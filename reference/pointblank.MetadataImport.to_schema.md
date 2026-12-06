@@ -1,4 +1,4 @@
-# to_schema()
+# MetadataImport.to_schema()
 
 Get a [Schema](../reference/Schema.md#pointblank.Schema) of the variables' names and types.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L708-L740)
 
 ``` python
-to_schema()
+MetadataImport.to_schema()
 ```
 
 The schema has a column for each variable, in order, with the variable's `dtype` (or `"String"` if the dtype isn't known). It can be used with [`col_schema_match()`](../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match) to check that a table has the expected columns and types. Only the names and types are included: constraints such as ranges and allowed values aren't part of a schema, and are checked by the steps that [`to_validate()`](../reference/pointblank.MetadataImport.to_validate.md) adds after its schema check.

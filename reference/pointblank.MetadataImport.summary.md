@@ -1,4 +1,4 @@
-# summary()
+# MetadataImport.summary()
 
 Get a text summary of the metadata.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1012-L1097)
 
 ``` python
-summary()
+MetadataImport.summary()
 ```
 
 The summary gives the format, the source file, the dataset name, label and domain (when known), and the numbers of variables and codelists. It then lists each variable with its dtype, its label, and its constraints: `required`, `unique`, the range, the number of allowed values, and the codelist. Printing a [MetadataImport](../reference/MetadataImport.md#pointblank.MetadataImport) with `print()` shows the same summary.

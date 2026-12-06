@@ -1,4 +1,4 @@
-# col_vals_increasing()
+# Steps.col_vals_increasing()
 
 Add a `col_vals_increasing()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L738-L785)
 
 ``` python
-col_vals_increasing(
+Steps.col_vals_increasing(
     columns,
     allow_stationary=False,
     decreasing_tol=None,

@@ -1,4 +1,4 @@
-# from_dict()
+# Pipeline.from_dict()
 
 Create a pipeline from a dictionary.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1224-L1344)
 
 ``` python
-from_dict(data)
+Pipeline.from_dict(data)
 ```
 
 This is the reverse of [`to_dict()`](../reference/pointblank.Pipeline.to_dict.md). Use it when the pipeline definition comes from somewhere other than a YAML file, such as a JSON document or a configuration service. To read a YAML file directly, use [`from_yaml()`](../reference/pointblank.Pipeline.from_yaml.md).

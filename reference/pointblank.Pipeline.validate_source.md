@@ -1,4 +1,4 @@
-# validate_source()
+# Pipeline.validate_source()
 
 Check incoming data against the source contract.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L646-L746)
 
 ``` python
-validate_source(data)
+Pipeline.validate_source(data)
 ```
 
 This method validates one table against the pipeline's source contract and returns the interrogated [`Validate`](../reference/Validate.md#pointblank.Validate) object. Use it when you want an ingestion check without running a transformation through the pipeline: for example, when data lands in one task of an orchestrated workflow and is transformed in another, or when the transformation is written in SQL or another tool. Pair it with [`validate_target()`](../reference/pointblank.Pipeline.validate_target.md) to check the other boundary.

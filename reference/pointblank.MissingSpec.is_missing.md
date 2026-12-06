@@ -1,4 +1,4 @@
-# is_missing()
+# MissingSpec.is_missing()
 
 Check whether a value should be considered missing under this spec.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L304-L340)
 
 ``` python
-is_missing(value)
+MissingSpec.is_missing(value)
 ```
 
 This applies the same rule that validation methods use with `missing=`: a value is missing if it's one of the declared sentinel values, or if it's null and the spec treats nulls as missing.

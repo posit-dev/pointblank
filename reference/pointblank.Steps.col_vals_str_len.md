@@ -1,4 +1,4 @@
-# col_vals_str_len()
+# Steps.col_vals_str_len()
 
 Add a `col_vals_str_len()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1006-L1051)
 
 ``` python
-col_vals_str_len(
+Steps.col_vals_str_len(
     columns,
     min_val=None,
     max_val=None,

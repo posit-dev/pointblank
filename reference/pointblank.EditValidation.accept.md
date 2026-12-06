@@ -1,4 +1,4 @@
-# accept()
+# EditValidation.accept()
 
 Execute the revised plan and return the resulting [Validate](../reference/Validate.md#pointblank.Validate) object.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L700-L798)
 
 ``` python
-accept(data=None)
+EditValidation.accept(data=None)
 ```
 
 The returned [Validate](../reference/Validate.md#pointblank.Validate) has NOT been interrogated; call `.interrogate()` on it to run the validation. Before running the code, [accept()](../reference/pointblank.EditValidation.accept.md) applies the same check as [`validate_syntax()`](../reference/pointblank.EditValidation.validate_syntax.md) and raises a `ValueError` if it fails. It then runs the code with the table bound to `your_data` and returns the [Validate](../reference/Validate.md#pointblank.Validate) object that the code assigns to `validation` (or the last [Validate](../reference/Validate.md#pointblank.Validate) object it assigns). Any `.interrogate()` call in the revised code is removed first.

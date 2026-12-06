@@ -1,4 +1,4 @@
-# col_vals_in_table()
+# Steps.col_vals_in_table()
 
 Add a `col_vals_in_table()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2004-L2045)
 
 ``` python
-col_vals_in_table(
+Steps.col_vals_in_table(
     columns,
     ref_table,
     ref_column,

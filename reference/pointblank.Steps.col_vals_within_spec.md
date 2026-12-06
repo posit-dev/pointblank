@@ -1,4 +1,4 @@
-# col_vals_within_spec()
+# Steps.col_vals_within_spec()
 
 Add a `col_vals_within_spec()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L961-L1004)
 
 ``` python
-col_vals_within_spec(
+Steps.col_vals_within_spec(
     columns,
     spec,
     na_pass=False,

@@ -1,8 +1,8 @@
-# is_core
+# ConformanceReport.is_core
 
 Whether the report holds the results of CDISC CORE.
 
-`is_core: bool`
+`ConformanceReport.is_core: bool`
 
 This is `True` for the report of [`validate_cdisc_submission()`](../reference/validate_cdisc_submission.md#pointblank.validate_cdisc_submission), of `SubmissionPackage.validate_conformance(engine="core")` and of [`from_core_report()`](../reference/pointblank.ConformanceReport.from_core_report.md). Some methods only work for one form of report, so this tells code which form it has. This is a property, so it's used without parentheses.
 

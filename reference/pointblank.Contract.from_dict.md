@@ -1,4 +1,4 @@
-# from_dict()
+# Contract.from_dict()
 
 Create a contract from a dictionary.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1022-L1150)
 
 ``` python
-from_dict(data)
+Contract.from_dict(data)
 ```
 
 This is the reverse of [`to_dict()`](../reference/pointblank.Contract.to_dict.md). Use it when the contract comes from somewhere other than a YAML file: a JSON document, an API response, a database record, or a dictionary built in code. To read a YAML file directly, use [`from_yaml()`](../reference/pointblank.Contract.from_yaml.md).

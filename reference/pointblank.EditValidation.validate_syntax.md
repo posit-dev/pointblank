@@ -1,4 +1,4 @@
-# validate_syntax()
+# EditValidation.validate_syntax()
 
 Check whether the revised plan parses and uses only known validation methods.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L485-L518)
 
 ``` python
-validate_syntax()
+EditValidation.validate_syntax()
 ```
 
 The check parses the revised code and looks at each method whose name starts with `col_`, `row_`, or `rows_`. It fails if the code isn't valid Python or if one of those methods isn't a Pointblank validation method, which catches a model inventing a method or misspelling one. The code isn't run, so a wrong argument name or value isn't caught until [`accept()`](../reference/pointblank.EditValidation.accept.md) or interrogation. When [EditValidation](../reference/EditValidation.md#pointblank.EditValidation) calls a model, the same check decides whether to re-prompt it (see `max_reprompts=`), and [accept()](../reference/pointblank.EditValidation.accept.md) runs it too.

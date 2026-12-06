@@ -1,4 +1,4 @@
-# get_tabular_report()
+# ConformanceReport.get_tabular_report()
 
 Make a table of the results of the built-in rules.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2662-L2888)
 
 ``` python
-get_tabular_report()
+ConformanceReport.get_tabular_report()
 ```
 
 The table has a row for each rule in the catalog, so it shows at a glance which rules failed and how many issues each one found. It is how a report of the built-in rules is shown in a notebook. For the failing records themselves, use [`get_findings_table()`](../reference/pointblank.ConformanceReport.get_findings_table.md) or [`findings_df()`](../reference/pointblank.ConformanceReport.findings_df.md).

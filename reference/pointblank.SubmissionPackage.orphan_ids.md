@@ -1,4 +1,4 @@
-# orphan_ids()
+# SubmissionPackage.orphan_ids()
 
 Find the key values in one dataset that are missing from another.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L616-L681)
 
 ``` python
-orphan_ids(
+SubmissionPackage.orphan_ids(
     child,
     parent="DM",
     column="USUBJID",

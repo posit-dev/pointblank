@@ -1304,7 +1304,9 @@ defaults:
 ```
 
 - an `<option>` is the path of a YAML file within the directory of its group, without the `.yaml` suffix (e.g., `acme/ids` for `pointblank/checks/acme/ids.yaml`)
-- values from entries later in the list take precedence over earlier ones; with `_self_` last, the values in the file take precedence over those of the selected options
+- the values in the file take precedence over those of the selected options, and overrides take precedence over both; mappings are merged key by key
+- `_self_` is usually the last entry. Since each `override` entry changes a selection of Pointblank's base configuration, the file's values take precedence wherever `_self_` is placed
+- the steps of check collections are not merged: they're placed before the file's `steps`
 
 ### Config Groups
 
@@ -1349,8 +1351,12 @@ The steps of the selected collections are placed in the order the collections ar
 
 - `${vars.<name>}`: the value of `<name>` under the top-level `vars` key
 - `${<key>.<key>}`: the value at any other path in the configuration
-- `${oc.env:<VARIABLE>}`: the value of an environment variable
+- `${oc.env:<VARIABLE>}`: the value of an environment variable, as a string
+- `${oc.env:<VARIABLE>,<default>}`: the same, or `<default>` if the variable isn't set
+- `${oc.decode:<value>}`: `<value>` read as a YAML value, e.g., `${oc.decode:${oc.env:WARN_AT,0.05}}` for a number from an environment variable
 - `\${`: a literal `${` (in an unquoted or single-quoted YAML string)
+
+Interpolations are resolved after the configuration is merged, so a value that's changed by an override is the one used by every interpolation that refers to it.
 
 ### Python Objects (`_target_`)
 
@@ -1379,9 +1385,9 @@ steps:
 - `_args_`: a list of positional arguments
 - a `_target_` can be used wherever a `python:` block can
 
-Targets are instantiated by [hydra_interrogate()](../../reference/hydra_interrogate.md#pointblank.hydra_interrogate), `pb run`, [hydra_steps()](../../reference/hydra_steps.md#pointblank.hydra_steps), and the composed forms of [Contract.from_yaml()](../../reference/pointblank.Contract.from_yaml.md) and [Pipeline.from_yaml()](../../reference/pointblank.Pipeline.from_yaml.md), but only with `allow_python=True` (`pb run --allow-python`), since a target imports and calls Python code. Without it, a configuration with a target raises an error. [hydra_compose()](../../reference/hydra_compose.md#pointblank.hydra_compose) and `pb compose` leave targets as mappings.
+Targets are instantiated by [hydra_interrogate()](../../reference/hydra_interrogate.md#pointblank.hydra_interrogate), [hydra_ablation()](../../reference/hydra_ablation.md#pointblank.hydra_ablation), `pb run`, [hydra_steps()](../../reference/hydra_steps.md#pointblank.hydra_steps), and the composed forms of [Contract.from_yaml()](../../reference/pointblank.Contract.from_yaml.md) and [Pipeline.from_yaml()](../../reference/pointblank.Pipeline.from_yaml.md), but only with `allow_python=True` (`pb run --allow-python`), since a target imports and calls Python code. Without it, a configuration with a target raises an error. [hydra_compose()](../../reference/hydra_compose.md#pointblank.hydra_compose) and `pb compose` leave targets as mappings.
 
-A target is imported and called without `allow_python=True`. A composed configuration can therefore run any code that's installed, and should be trusted to the same degree as a Python script. If the application has set an execution whitelist (available with `lerna`), only the targets it allows are instantiated.
+With `allow_python=True`, a target can import and call any code that's installed. A composed configuration run that way should therefore be trusted to the same degree as a Python script. If the application has set an execution whitelist (available with `lerna`), only the targets it allows are instantiated.
 
 ### Overrides
 
@@ -1419,13 +1425,14 @@ An option is taken from the first of these that has it:
 
 - [hydra_compose()](../../reference/hydra_compose.md#pointblank.hydra_compose): returns the composed configuration as a dictionary
 - [hydra_interrogate()](../../reference/hydra_interrogate.md#pointblank.hydra_interrogate): composes a configuration and runs it
+- [hydra_ablation()](../../reference/hydra_ablation.md#pointblank.hydra_ablation): composes a configuration and sets up the ablation of its `ablation:` block
 - [hydra_steps()](../../reference/hydra_steps.md#pointblank.hydra_steps): returns the steps of one check collection as a [Steps](../../reference/Steps.md#pointblank.Steps) object
 - [Contract.from_yaml()](../../reference/pointblank.Contract.from_yaml.md): composes a contract file that has a `defaults:` list. The file has the contract's fields at its top level, and can select options of `pointblank/checks` and `pointblank/thresholds`
 - [Pipeline.from_yaml()](../../reference/pointblank.Pipeline.from_yaml.md): composes a pipeline file that has a `defaults:` list. The `source` and `target` contracts can each have a `checks:` list of the names of selected collections, whose steps are placed before those of the contract. A selected `pointblank/thresholds` option sets the thresholds of the pipeline, unless the file has them under `pipeline:`
 - `pb run`: composes a configuration file that has a `defaults:` list, or one made up only of overrides, and runs it
 - `pb compose`: prints the composed configuration
 
-Composition uses the `hydra-core` package when it's installed, and otherwise `lerna`, which has the same API. Setting the `POINTBLANK_CONFIG_BACKEND` environment variable to `lerna` uses `lerna` in either case. Config trees of installed packages are only found when `lerna` is installed.
+Composition uses the `hydra-core` package when it's installed, and otherwise `lerna`, which has the same API. Setting the `POINTBLANK_CONFIG_BACKEND` environment variable to `lerna` uses `lerna` in either case. Config trees of installed packages are only found when `lerna` is installed. `lerna` drops mapping keys that aren't strings (such as the numeric codes of a [missing_specs](../../reference/pointblank.MetadataImport.missing_specs.md) option) from the files of options, though not from the configuration file itself.
 
 ## Best Practices
 

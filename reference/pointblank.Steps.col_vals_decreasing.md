@@ -1,4 +1,4 @@
-# col_vals_decreasing()
+# Steps.col_vals_decreasing()
 
 Add a `col_vals_decreasing()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L787-L834)
 
 ``` python
-col_vals_decreasing(
+Steps.col_vals_decreasing(
     columns,
     allow_stationary=False,
     increasing_tol=None,

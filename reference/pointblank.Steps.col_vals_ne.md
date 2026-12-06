@@ -1,4 +1,4 @@
-# col_vals_ne()
+# Steps.col_vals_ne()
 
 Add a `col_vals_ne()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L418-L460)
 
 ``` python
-col_vals_ne(
+Steps.col_vals_ne(
     columns,
     value,
     na_pass=False,

@@ -1,4 +1,4 @@
-# from_sas()
+# MissingSpec.from_sas()
 
 Create a [MissingSpec](../reference/MissingSpec.md#pointblank.MissingSpec) for SAS special missing values.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L559-L627)
 
 ``` python
-from_sas(
+MissingSpec.from_sas(
     reasons=None,
     include_underscore=True,
     null_is_missing=True,

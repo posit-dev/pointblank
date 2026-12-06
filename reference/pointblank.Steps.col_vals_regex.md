@@ -1,4 +1,4 @@
-# col_vals_regex()
+# Steps.col_vals_regex()
 
 Add a `col_vals_regex()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L914-L959)
 
 ``` python
-col_vals_regex(
+Steps.col_vals_regex(
     columns,
     pattern,
     na_pass=False,

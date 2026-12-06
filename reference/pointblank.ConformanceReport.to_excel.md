@@ -1,4 +1,4 @@
-# to_excel()
+# ConformanceReport.to_excel()
 
 Save the report as an Excel workbook.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2213-L2384)
 
 ``` python
-to_excel(path)
+ConformanceReport.to_excel(path)
 ```
 
 A workbook is a convenient way to share the results of a conformance check with people who review them in a spreadsheet. The sheets depend on the form of the report:

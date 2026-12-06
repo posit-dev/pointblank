@@ -73,7 +73,7 @@ stratified
 |----|----|----|----|
 | error on the full table (300 rows): **0.1484 ± 0.0000** (lower is better). Each version was evaluated 5 times; Δ is the mean paired difference from removing the same number of random rows (stratified by sensor). |  |  |  |
 | Variant | Removed | error | Δ vs random |
-| **Step 1** Expect that all values in `calibrated_on` should not be Null. | 30 10.0% | 0.0000 ± 0.0000 Δ vs full −0.1484 | −0.1396 \[−0.1868, −0.0923\] ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEyIiB2aWV3Ym94PSIwIDAgMTAwIDEyIiBzdHlsZT0idmVydGljYWwtYWxpZ246IG1pZGRsZTsiPjxsaW5lIHgxPSI1MC4wIiB5MT0iMCIgeDI9IjUwLjAiIHkyPSIxMiIgc3Ryb2tlPSIjQkJCQkJCIiBzdHJva2Utd2lkdGg9IjEiPjwvbGluZT48bGluZSB4MT0iNC4wIiB5MT0iNi4wIiB4Mj0iMjcuMyIgeTI9IjYuMCIgc3Ryb2tlPSIjNENBNjRDIiBzdHJva2Utd2lkdGg9IjIiPjwvbGluZT48Y2lyY2xlIGN4PSIxNS42IiBjeT0iNi4wIiByPSIzIiBmaWxsPSIjNENBNjRDIj48L2NpcmNsZT48L3N2Zz4=) helps |
+| **Step 1** Expect that all values in `calibrated_on` should not be Null. | 30 10.0% | 0.0000 ± 0.0000 Δ vs full −0.1484 | −0.1396 \[−0.1868, −0.0923\] helps |
 | Intervals are 95% paired t-intervals, not adjusted for multiple comparisons; verdicts use Holm-adjusted p-values. |  |  |  |
 
 Removing the 30 uncalibrated readings helps. Each repeat of the control removes 30 random readings, always 20 from sensor `"a"` and 10 from sensor `"b"`, so the control has the same mix of sensors as the full table. Here's the same ablation with the default control, which removes 30 readings from anywhere in the table:

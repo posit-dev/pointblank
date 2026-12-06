@@ -1,8 +1,8 @@
-# variable_names
+# MetadataImport.variable_names
 
 The names of all variables, in order.
 
-`variable_names: list[str]`
+`MetadataImport.variable_names: list[str]`
 
 ## Examples
 

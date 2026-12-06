@@ -1,4 +1,4 @@
-# col_vals_token_len()
+# Steps.col_vals_token_len()
 
 Add a `col_vals_token_len()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1276-L1323)
 
 ``` python
-col_vals_token_len(
+Steps.col_vals_token_len(
     columns,
     tokenizer,
     min_val=None,

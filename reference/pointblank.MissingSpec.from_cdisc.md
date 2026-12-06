@@ -1,4 +1,4 @@
-# from_cdisc()
+# MissingSpec.from_cdisc()
 
 Create a [MissingSpec](../reference/MissingSpec.md#pointblank.MissingSpec) for the standard HL7/CDISC null flavors (short alias).
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L525-L557)
 
 ``` python
-from_cdisc(**kwargs)
+MissingSpec.from_cdisc(**kwargs)
 ```
 
 This is a shorter name for [`from_cdisc_null_flavors()`](../reference/pointblank.MissingSpec.from_cdisc_null_flavors.md), and it takes the same keyword arguments (`null_is_missing=`, `null_reason=`, and `description=`).

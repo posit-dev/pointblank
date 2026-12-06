@@ -1,8 +1,8 @@
-# is_rules
+# ConformanceReport.is_rules
 
 Whether the report holds the results of Pointblank's built-in rules.
 
-`is_rules: bool`
+`ConformanceReport.is_rules: bool`
 
 This is `True` for the report of [`validate_sdtmig()`](../reference/validate_sdtmig.md#pointblank.validate_sdtmig) and of [SubmissionPackage.validate_conformance()](../reference/pointblank.SubmissionPackage.validate_conformance.md) with its default engine (when the package's standard has a bundled rules catalog). Only these reports have [`findings_df()`](../reference/pointblank.ConformanceReport.findings_df.md), [`get_findings_table()`](../reference/pointblank.ConformanceReport.get_findings_table.md) and [`get_tabular_report()`](../reference/pointblank.ConformanceReport.get_tabular_report.md). This is a property, so it's used without parentheses.
 

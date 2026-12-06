@@ -1,4 +1,4 @@
-# col_vals_null()
+# Steps.col_vals_null()
 
 Add a `col_vals_null()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L836-L873)
 
 ``` python
-col_vals_null(
+Steps.col_vals_null(
     columns,
     pre=None,
     segments=None,

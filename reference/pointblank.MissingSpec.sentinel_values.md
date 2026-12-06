@@ -1,4 +1,4 @@
-# sentinel_values()
+# MissingSpec.sentinel_values()
 
 Get all sentinel values that encode missingness.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L239-L267)
 
 ``` python
-sentinel_values()
+MissingSpec.sentinel_values()
 ```
 
 The sentinel values are the keys of `reasons`, in the order they were given. This is the list to use when you need the codes themselves, for example to filter them out of a table before computing a summary statistic.

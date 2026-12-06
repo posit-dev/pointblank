@@ -1,4 +1,4 @@
-# rows_complete()
+# Steps.rows_complete()
 
 Add a `rows_complete()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1748-L1785)
 
 ``` python
-rows_complete(
+Steps.rows_complete(
     columns_subset=None,
     pre=None,
     segments=None,

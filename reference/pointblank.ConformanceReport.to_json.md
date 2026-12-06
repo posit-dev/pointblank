@@ -1,4 +1,4 @@
-# to_json()
+# ConformanceReport.to_json()
 
 Save the report as a JSON file.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2103-L2211)
 
 ``` python
-to_json(path)
+ConformanceReport.to_json(path)
 ```
 
 A JSON file keeps the results of a conformance check for later, such as for comparing the results of two runs or for passing them to another tool. For a report of the built-in rules or a Validate-based report, the file has two entries: `summary`, as from [`summary()`](../reference/pointblank.ConformanceReport.summary.md), and [issues](../reference/pointblank.ConformanceReport.issues.md), as from [`issues()`](../reference/pointblank.ConformanceReport.issues.md). For a CDISC CORE report, the file has the five sections of CORE's own JSON report, so it can be read by tools that read CORE reports, and back into a report with [`from_core_report()`](../reference/pointblank.ConformanceReport.from_core_report.md).

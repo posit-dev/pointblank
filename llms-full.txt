@@ -42757,6 +42757,10 @@ was set up from the block, ready to run.
 
 :   Execute a YAML-based validation workflow.
 
+[](`~hydra_ablation`) 
+
+:   Set up an ablation from a configuration composed with Hydra.
+
 hydra_compose(config: str | Path | None = None, overrides: Iterable[str] | None = None, config_dir: str | Path | None = None) -> dict
 
 Compose a validation configuration with Hydra.
@@ -42987,6 +42991,161 @@ pb.hydra_interrogate(
 
 Column `c` has two missing values, so the first step now fails for two of the 13 test units,
 which is enough to reach all three levels of the `strict` thresholds.
+
+hydra_ablation(config: str | Path | None = None, overrides: Iterable[str] | None = None, config_dir: str | Path | None = None, evaluate: Any = None, set_tbl: Any = None, holdout: Any = None, namespaces: Iterable[str] | Mapping[str, str] | None = None, allow_python: bool = False) -> Ablation
+
+Compose a configuration with Hydra and set up the ablation in it.
+
+::: {.doc-text}
+
+This composes the configuration with [`hydra_compose()`](`pointblank.hydra_compose`) and
+then does what [`yaml_ablation()`](`pointblank.yaml_ablation`) does with a plain YAML
+configuration: it interrogates the validation and sets up the
+[`Ablation`](`pointblank.Ablation`) that the composed `ablation:` block describes, ready to
+[`run()`](`pointblank.Ablation.run`). The block can be written in the configuration file or
+selected as an option of the `pointblank/ablation` group, so that one validation can be
+measured in several ways by changing the selection.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[config]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   The path to a YAML file to compose (see `hydra_compose()`).
+
+<code>[overrides]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Iterable[str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Hydra overrides (see `hydra_compose()`).
+
+<code>[config_dir]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   A directory to add to the search path.
+
+<code>[evaluate]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Any]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   The `evaluate=` function of the ablation. If given, it's used in place of the block's
+    `evaluate:` (which is then not imported), so that the configuration can be used without
+    `allow_python=True`.
+
+<code>[set_tbl]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Any]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   A table to validate in place of the one in the configuration.
+
+<code>[holdout]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Any]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   A table to use in place of the block's `holdout:` (as in `yaml_ablation()`).
+
+<code>[namespaces]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Iterable[str] | Mapping[str, str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Modules to make available to Python code in the configuration, as a mapping of aliases
+    to module names or a list of module names. This only has an effect with
+    `allow_python=True`.
+
+<code>[allow_python]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
+
+:   Whether to run the Python code in the configuration: the code of `python:` blocks, the
+    mappings with a `_target_` key (see `hydra_interrogate()`), and the block's `evaluate:`,
+    which imports a function. Without this, a configuration with such code raises an error.
+    Only set it for configurations that you trust.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Ablation]{.doc-parameter-annotation}</code>
+
+:   The ablation, with its variants added but not yet run.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [ImportError]{.doc-parameter-annotation}</code>
+
+:   If neither `hydra-core` nor `lerna` is installed.
+
+<code> [YAMLValidationError]{.doc-parameter-annotation}</code>
+
+:   If the configuration can't be composed, isn't valid, has no `ablation:` block, or has
+    Python code without `allow_python=True`.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False)
+```
+
+Let's write an option of the `pointblank/ablation` group and a configuration that selects
+it to a temporary directory. The configuration validates the `small_table` dataset, an option
+that comes with Pointblank.
+
+```{python}
+import pointblank as pb
+import tempfile
+from pathlib import Path
+
+config_dir = Path(tempfile.mkdtemp())
+(config_dir / "pointblank" / "ablation").mkdir(parents=True)
+
+(config_dir / "pointblank" / "ablation" / "drop_each.yaml").write_text('''
+# @package ablation
+metric: error
+higher_is_better: false
+strategies:
+- drop_each
+''')
+
+(config_dir / "small_table.yaml").write_text('''
+defaults:
+- override /pointblank/tbl: small_table
+- override /pointblank/ablation: drop_each
+- _self_
+
+steps:
+- col_vals_lt:
+    columns: d
+    value: 5000
+- col_vals_not_null:
+    columns: c
+''')
+```
+
+The `evaluate()` function is passed from Python, so the configuration doesn't need
+`allow_python=True`.
+
+```{python}
+def evaluate(train, *, seed):
+    sample = train.sample(fraction=1.0, with_replacement=True, seed=seed)
+    return abs(sample["d"].mean() - 2000)
+
+ablation = pb.hydra_ablation(config_dir / "small_table.yaml", evaluate=evaluate)
+
+ablation.run()
+```
+
+The ablation was set up from the selected option, with a variant for each step of the
+validation. Another option of the group, or an override like `ablation.strategies=[drop_all]`,
+changes how the same validation is measured. A key that the option doesn't set is added with a
+leading `+`, as in `+ablation.repeats=10`.
+
+## See Also {.doc-see-also}
+
+[](`~yaml_ablation`) 
+
+:   Set up an ablation from a YAML configuration.
+
+[](`~hydra_interrogate`) 
+
+:   Compose a validation configuration with Hydra and run it.
+
+[](`~Ablation`) 
+
+:   Measure how the rows that fail validation steps affect a model trained on the data.
 
 hydra_steps(name: str, vars: Mapping[str, Any] | None = None, config_dir: str | Path | None = None, allow_python: bool = False) -> Steps
 
@@ -63859,6 +64018,13 @@ The block is ignored by [`yaml_interrogate()`](`yaml_interrogate`), so the same 
 for validating the data, and [`yaml_to_python()`](`yaml_to_python`) writes out the equivalent
 Python code, ablation included.
 
+In a configuration that's [composed with Hydra](../yaml/hydra-composition.qmd), the block can be
+written in the file or selected as an option of the `pointblank/ablation` group, which is a file
+with a `# @package ablation` header. [`hydra_ablation()`](`hydra_ablation`) composes the
+configuration and sets up the ablation, with the same `evaluate=`, `set_tbl=`, and `holdout=` as
+`yaml_ablation()`. With several options in the group, the same validation can be measured in
+different ways by changing the selection (e.g., `overrides=["pointblank/ablation=sweeps"]`).
+
 ## How the Comparisons Are Made
 
 For each variant, the difference from its control is computed for each repeat, and the report shows
@@ -67188,6 +67354,124 @@ stability. This is the same approach used by snapshot-testing tools like `pytest
 `syrupy`.
 
 
+### Choosing an Approach
+
+A validation can be written in YAML in several ways, and the steps in it can also be kept in
+Python or in a data contract. Each way gives the same kind of validation. They differ in how the
+parts of a validation are stored, shared between validations, and changed for one run. This page
+helps you choose between them.
+
+Start with the simplest one that does what you need. Steps are written the same way in every YAML
+form, contracts included, so moving to another one later doesn't mean rewriting them.
+
+## At a Glance
+
+| If you want to... | Use | Run it with |
+|-------------------|-----|-------------|
+| Validate one table with a fixed set of checks | a plain YAML config | `yaml_interrogate()`, `pb run` |
+| Apply the same checks to several tables | a template (`tbl: null`) | `yaml_interrogate(..., set_tbl=)`, `pb run --data` |
+| Share checks, thresholds, and tables between configs, and change any of them for one run | a composed config | `hydra_interrogate()`, `pb run` with overrides |
+| Reuse a group of steps in validations written in Python | a `Steps` object | `Validate.add_steps()` |
+| State what a table must look like where data enters or leaves a process | a contract | `Contract.from_yaml()`, `Pipeline.from_yaml()` |
+
+## A Plain YAML Config
+
+A plain config has the table, the steps, and the settings of one validation in one file:
+
+```yaml
+tbl: orders.csv
+tbl_name: Orders
+thresholds:
+  warning: 0.05
+steps:
+  - col_vals_not_null:
+      columns: order_id
+  - col_vals_gt:
+      columns: amount
+      value: 0
+```
+
+This is the right place to start, and it's often all that's needed: the file can be read and
+reviewed by anyone, it needs no extra packages, and `yaml_to_python()` turns it into the
+equivalent Python code. See [YAML Validation Workflows](yaml-validation-workflows.qmd).
+
+A plain config begins to get in the way when the same steps or thresholds are copied into
+several files, so that changing a check means finding and editing every copy.
+
+## A Template for Several Tables
+
+When the checks are the same for several tables, write them once with `tbl: null` and give the
+table when the validation is run, with `yaml_interrogate(..., set_tbl=)` in Python or
+`pb run --data` in the terminal. See
+[Reusable Templates with `set_tbl=`](yaml-validation-workflows.qmd#reusable-templates-with-set_tbl).
+
+A template is reused as a whole: each table gets every step of it. When tables share only some of
+their checks, or need different thresholds, a composed config fits better.
+
+## A Composed Config
+
+A composed config is assembled from parts that are kept in separate files: collections of checks,
+threshold presets, table definitions, and others. A `defaults:` list selects the parts by name:
+
+```yaml
+defaults:
+  - override /pointblank/tbl: orders
+  - override /pointblank/thresholds: strict
+  - override /pointblank/checks:
+      - ids
+      - amounts
+  - _self_
+
+steps:
+  - rows_distinct
+```
+
+Each part is written once and can be selected by any number of configs. Any selection or value
+can be changed for one run with an override, such as `pointblank/thresholds=lenient`, without
+editing the file. The parts can also be shared between projects in an installed package.
+
+Composition requires the `hydra` extra (`pip install "pointblank[hydra]"`), and a composed config
+is read a little differently from a plain one (e.g., `${` starts an interpolation, and an unquoted
+date is read as a string). To see the plain config it composes to, use `hydra_compose()` or
+`pb compose`. See [Composing Configurations with Hydra](hydra-composition.qmd), and for a whole
+project, [Walkthrough: Checks Shared by Two Tables](composition-walkthrough.qmd).
+
+A config with a `defaults:` list has to be run with the `hydra_*` functions (or `pb run`, which
+composes it). The plain `yaml_*` functions refuse it with an error that says so.
+
+## Steps in Python
+
+A `Steps` object holds a group of steps in Python, which `Validate.add_steps()` adds to any
+validation. It suits checks that are built in code, or that use Python functions that would be
+awkward to write in YAML. See [Composable Steps](../advanced-validation/composable-steps.qmd).
+
+A check collection of a composed config can be used in Python too: `hydra_steps()` returns it as
+a `Steps` object, so the same collection serves both the YAML configs and the Python code (see
+[Use a Collection in Python Code](hydra-composition.qmd#use-a-collection-in-python-code)).
+
+## A Contract
+
+A contract states what a table must look like at one point in a process, where the data comes in
+or goes out. Along with the steps, it has a schema, an owner and a version, and a setting for what
+happens when it's violated. A `Pipeline` checks a contract on each side of a transform. Use a
+contract when the expectations are an agreement between the people who produce a table and the
+people who use it. See [Data Contracts](../contracts-and-pipelines/contracts.qmd) and
+[YAML Contracts & Pipelines](../contracts-and-pipelines/yaml-contracts.qmd).
+
+A contract file with a `defaults:` list is composed when it's read, so contracts and pipelines can
+select the same check collections as validation configs (see
+[Use Collections in a Contract](hydra-composition.qmd#use-collections-in-a-contract)).
+
+## Measuring What the Steps Do
+
+Any of the YAML configs can also have an `ablation:` block, which describes how to measure the
+effect of the validation's steps on a model that's trained on the data. The block is ignored when
+the validation is run. `yaml_ablation()` sets up the ablation from a plain config, and
+`hydra_ablation()` from a composed one, where the block can be selected as an option of the
+`pointblank/ablation` group. See
+[Ablations in YAML](../post-interrogation/data-ablation.qmd#ablations-in-yaml).
+
+
 ### YAML Validation Workflows
 
 Pointblank supports defining validation workflows using YAML configuration files, providing a
@@ -67202,6 +67486,11 @@ definitions, and provide a clear separation between validation logic and executi
 The YAML approach complements Pointblank's Python API, giving you flexibility to choose the right
 tool for each situation. Simple, repetitive validations work well in YAML, while complex logic with
 custom functions might be better suited for the Python API.
+
+This guide covers plain YAML configs, where one file has everything a validation needs. When
+several configs share checks, thresholds, or tables, they can instead be composed from parts kept
+in separate files (see [Composing Configurations with Hydra](hydra-composition.qmd)). To compare
+the ways of writing a validation, see [Choosing an Approach](choosing-an-approach.qmd).
 
 ## Basic YAML Validation Structure
 
@@ -69657,8 +69946,11 @@ defaults:
 
 - an `<option>` is the path of a YAML file within the directory of its group, without the
 `.yaml` suffix (e.g., `acme/ids` for `pointblank/checks/acme/ids.yaml`)
-- values from entries later in the list take precedence over earlier ones; with `_self_` last,
-the values in the file take precedence over those of the selected options
+- the values in the file take precedence over those of the selected options, and overrides take
+precedence over both; mappings are merged key by key
+- `_self_` is usually the last entry. Since each `override` entry changes a selection of
+Pointblank's base configuration, the file's values take precedence wherever `_self_` is placed
+- the steps of check collections are not merged: they're placed before the file's `steps`
 
 ### Config Groups
 
@@ -69706,8 +69998,14 @@ followed by the `steps` of the configuration that selects them.
 
 - `${vars.<name>}`: the value of `<name>` under the top-level `vars` key
 - `${<key>.<key>}`: the value at any other path in the configuration
-- `${oc.env:<VARIABLE>}`: the value of an environment variable
+- `${oc.env:<VARIABLE>}`: the value of an environment variable, as a string
+- `${oc.env:<VARIABLE>,<default>}`: the same, or `<default>` if the variable isn't set
+- `${oc.decode:<value>}`: `<value>` read as a YAML value, e.g.,
+`${oc.decode:${oc.env:WARN_AT,0.05}}` for a number from an environment variable
 - `\${`: a literal `${` (in an unquoted or single-quoted YAML string)
+
+Interpolations are resolved after the configuration is merged, so a value that's changed by an
+override is the one used by every interpolation that refers to it.
 
 ### Python Objects (`_target_`)
 
@@ -69738,15 +70036,14 @@ the other keys as arguments
 - `_args_`: a list of positional arguments
 - a `_target_` can be used wherever a `python:` block can
 
-Targets are instantiated by `hydra_interrogate()`, `pb run`, `hydra_steps()`, and the composed
-forms of `Contract.from_yaml()` and `Pipeline.from_yaml()`, but only with `allow_python=True`
-(`pb run --allow-python`), since a target imports and calls Python code. Without it, a
-configuration with a target raises an error. `hydra_compose()` and `pb compose` leave targets as
-mappings.
+Targets are instantiated by `hydra_interrogate()`, `hydra_ablation()`, `pb run`, `hydra_steps()`,
+and the composed forms of `Contract.from_yaml()` and `Pipeline.from_yaml()`, but only with
+`allow_python=True` (`pb run --allow-python`), since a target imports and calls Python code.
+Without it, a configuration with a target raises an error. `hydra_compose()` and `pb compose`
+leave targets as mappings.
 
-A target is imported and called without `allow_python=True`. A composed configuration can
-therefore run any code that's installed, and should be trusted to the same degree as a Python
-script. If the application has set an execution whitelist (available with `lerna`), only the
+With `allow_python=True`, a target can import and call any code that's installed. A composed
+configuration run that way should therefore be trusted to the same degree as a Python script. If the application has set an execution whitelist (available with `lerna`), only the
 targets it allows are instantiated.
 
 ### Overrides
@@ -69789,6 +70086,7 @@ configuration that has one can't be run as a plain configuration
 
 - `hydra_compose()`: returns the composed configuration as a dictionary
 - `hydra_interrogate()`: composes a configuration and runs it
+- `hydra_ablation()`: composes a configuration and sets up the ablation of its `ablation:` block
 - `hydra_steps()`: returns the steps of one check collection as a `Steps` object
 - `Contract.from_yaml()`: composes a contract file that has a `defaults:` list. The file has
 the contract's fields at its top level, and can select options of `pointblank/checks` and
@@ -69804,7 +70102,9 @@ overrides, and runs it
 Composition uses the `hydra-core` package when it's installed, and otherwise `lerna`, which has
 the same API. Setting the `POINTBLANK_CONFIG_BACKEND` environment variable to `lerna` uses
 `lerna` in either case. Config trees of installed packages are only found when `lerna` is
-installed.
+installed. `lerna` drops mapping keys that aren't strings (such as the numeric codes of a
+`missing_specs` option) from the files of options, though not from the configuration file
+itself.
 
 ## Best Practices
 
@@ -69856,7 +70156,8 @@ pip install "pointblank[hydra]"
 ```
 
 The keys, config groups, and built-in options are listed in the
-[YAML Reference](yaml-reference.qmd#composed-configurations).
+[YAML Reference](yaml-reference.qmd#composed-configurations). For a small project built from
+start to finish, see [Walkthrough: Checks Shared by Two Tables](composition-walkthrough.qmd).
 
 ## Put Shared Checks in a Collection
 
@@ -69912,8 +70213,9 @@ steps:
 
 Each `override` line selects one option of a config group (or a list of them, for
 `pointblank/checks`). Here `small_table` and `standard` are options that come with Pointblank, and
-`ids` is the collection defined above. Keep `_self_` as the last entry, so that values in this
-file take precedence over the selected options.
+`ids` is the collection defined above. `_self_` stands for the values written in this file, and
+it's usually the last entry. The values in the file take precedence over those of the selected
+options (see [How Composition Works](#how-composition-works)).
 
 The steps of the selected collections come first, in the order they're listed, followed by the
 `steps:` of the config itself.
@@ -70004,6 +70306,138 @@ critical: 0.02
 
 Select them as `pointblank/tbl: orders_prod` and `pointblank/thresholds: release`. An option
 can't have the name of one that's built into Pointblank (such as `strict`).
+
+## Add Actions
+
+An option of `pointblank/actions` sets the `actions` (and, if you like, the `final_actions`) of
+a validation, written as they are in a plain config. Its header is `# @package _global_`.
+
+```yaml
+# config/pointblank/actions/notify.yaml
+# @package _global_
+actions:
+  warning: "Step {step} ({type} on {col}) exceeded the warning threshold"
+  highest_only: true
+```
+
+```{python}
+#| echo: false
+#| output: false
+(config_dir / "pointblank" / "actions").mkdir(parents=True)
+
+(config_dir / "pointblank" / "actions" / "notify.yaml").write_text(
+    """# @package _global_
+actions:
+  warning: "Step {step} ({type} on {col}) exceeded the warning threshold"
+  highest_only: true
+"""
+)
+```
+
+Select it in the `defaults:` list as `override /pointblank/actions: notify`, or for one run:
+
+```{python}
+validation = pb.hydra_interrogate(
+    config_dir / "orders.yaml",
+    overrides=["pointblank/actions=notify"],
+)
+```
+
+Every config that selects the option reports in the same way, and a scheduled job can select a
+different option than the one used while writing the checks.
+
+## Share Missing-Value Codes
+
+When several tables code their missing values the same way (e.g., `-99` for a question that
+wasn't asked), write the codes once as an option of `pointblank/missing_specs`. The name after
+`missing_specs.` in the header is the name that steps use in their `missing:` parameter.
+
+```yaml
+# config/pointblank/missing_specs/survey_codes.yaml
+# @package missing_specs.survey_codes
+reasons:
+  -99: not_asked
+  -98: refused
+```
+
+Any number of these can be selected. The config can also add specs of its own under
+`missing_specs:`, or change a selected one, since its values are merged into those of the
+options key by key:
+
+```yaml
+# config/survey.yaml
+defaults:
+  - override /pointblank/tbl: survey
+  - override /pointblank/missing_specs:
+      - survey_codes
+  - _self_
+
+missing_specs:
+  survey_codes:
+    null_reason: skipped           # Added to the selected spec
+
+steps:
+  - col_vals_between:
+      columns: age
+      left: 0
+      right: 120
+      missing: survey_codes
+```
+
+The codes of an option are numbers used as mapping keys, and `lerna` drops those from the files
+of options without an error. If composition uses `lerna` (see the
+[YAML Reference](yaml-reference.qmd#functions-and-commands)), install `hydra-core`, or write the
+spec in the config file itself, where its codes are kept.
+
+## Select an Ablation
+
+An option of `pointblank/ablation` holds an `ablation:` block, which describes how to measure the
+effect of the steps on a model (see [Data Ablation](../post-interrogation/data-ablation.qmd)). Its
+header is `# @package ablation`.
+
+```yaml
+# config/pointblank/ablation/error_rate.yaml
+# @package ablation
+metric: error
+higher_is_better: false
+strategies:
+  - drop_each
+```
+
+With `override /pointblank/ablation: error_rate` in the `defaults:` list, `hydra_ablation()` sets
+up the ablation of the composed config. The `evaluate` function can be given in Python, so the
+config doesn't need to allow Python code:
+
+```python
+ablation = pb.hydra_ablation("config/orders.yaml", evaluate=evaluate)
+```
+
+Overrides change the ablation for one run. A key that the option sets is changed as it is
+(`ablation.strategies=[drop_all]`), while one that it doesn't set needs a `+`
+(`+ablation.repeats=10`).
+
+## Use Environment Variables
+
+`${oc.env:NAME}` is replaced by the value of the environment variable `NAME` when the config is
+composed, and `${oc.env:NAME,default}` by `default` when the variable isn't set. This keeps
+paths and other settings that differ between machines out of the files:
+
+```yaml
+# config/pointblank/tbl/orders_prod.yaml
+# @package _global_
+tbl: ${oc.env:DATA_DIR,data}/orders.parquet
+```
+
+The value of an environment variable is always a string. For a number, such as a threshold,
+pass it through `oc.decode`, which reads it as a YAML value:
+
+```yaml
+thresholds:
+  warning: ${oc.decode:${oc.env:WARN_AT,0.05}}
+```
+
+Since the variables are read during composition, `pb compose` and `hydra_compose()` show the
+values they had.
 
 ## Run a Composed Config from the Command Line
 
@@ -70189,6 +70623,82 @@ pb run config/orders.yaml --allow-python
 See
 [Allowing Python Code to Run](yaml-validation-workflows.qmd#allowing-python-code-to-run).
 
+## How Composition Works
+
+Knowing the order in which the parts are put together makes it easier to tell which value ends
+up in the composed config, and why.
+
+1. Composition starts from a base config that comes with Pointblank. Its `defaults:` list has an
+entry for each config group, with no option selected.
+2. Each `override` entry of your file changes the selection of one of those entries. The selected
+options are merged in at the place their `# @package` header names (e.g., a `thresholds` option
+under the top-level `thresholds` key).
+3. The values written in your file are merged in after the options, so they take precedence over
+them. Mappings are merged key by key: a file that sets `thresholds.critical` keeps the `warning`
+and `error` of the selected option.
+4. Overrides are applied last, so they take precedence over both.
+5. Interpolations such as `${vars.id_column}` are resolved once everything is merged. That's why
+`vars.id_column=b` on the command line changes the steps of a collection.
+6. The steps of the selected collections are placed before the file's own `steps`, and the
+`checks` and `vars` keys are removed. What's left is a plain config.
+7. The plain config is checked like any other, and `_target_` mappings are replaced by Python
+objects (only with `allow_python=True`).
+
+`pb compose` and `hydra_compose()` stop after the check in step 7, so what they show is what a
+run uses.
+
+## Troubleshooting
+
+**The `yaml_*` functions say the config has to be composed with Hydra.** The file has a
+`defaults:` list, so run it with `hydra_interrogate()` (or `hydra_ablation()`,
+`hydra_compose()`, or `pb run`).
+
+**`Could not override 'vars.date_column'. To append to your config use +vars.date_column=…`.** The
+override sets a key that isn't in the composed config. If it's meant to be added, put a `+` in
+front of it. If the key should already be there, check its spelling.
+
+**`Could not override 'pointblank/threshold'`.** The same message is given for a group that
+doesn't exist, so here a `+` won't help: the group name is misspelled (it's
+`pointblank/thresholds`).
+
+**`Could not find 'pointblank/tbl/nope'`.** No option of that name was found. The message lists
+the options that are available and the directories that were searched. Check the name of the
+file, and that its directory is the config's own directory or the one given as `config_dir=`
+(`--config-dir`).
+
+**`Multiple values for pointblank/tbl`.** An entry of the `defaults:` list is missing the
+`override` keyword. Write `override /pointblank/tbl: small_table`.
+
+**`Could not override 'pointblank/validation/pointblank/tbl@pointblank.tbl'`.** An entry is
+missing the leading `/` of the group, so it was looked up relative to the file. Write
+`override /pointblank/tbl: small_table`.
+
+**`Interpolation key 'vars.id_column' not found`.** A selected collection uses a variable that
+the config doesn't set. Add it under `vars:`, or give it for one run as `+vars.id_column=a`.
+If the text is meant literally, write `\${` instead of `${`.
+
+**`Environment variable 'DATA_DIR' not found`.** Set the variable, or give the interpolation a
+default (`${oc.env:DATA_DIR,data}`).
+
+**`Threshold 'warning' must be a number`.** If the value comes from an environment variable, it
+is a string. Use `${oc.decode:${oc.env:WARN_AT}}`.
+
+**A check collection must start with a `# @package checks.<name>` header, or two collections are
+both packaged as the same name.** Every collection needs the header as its first line, with a
+name of its own. The name doesn't have to match the file name.
+
+**An option has the name of one that's built into Pointblank.** A built-in option would be used
+in place of the file. Rename the file (e.g., `strict` to `release`).
+
+**A config with a `_target_` isn't run unless you allow it.** Pass `allow_python=True`, or use
+`pb run --allow-python`, for a config you trust (see [Allow Python Code](#allow-python-code)).
+
+**The codes of a missing-value spec are gone from the composed config.** Composition is using
+`lerna` (see [Share Missing-Value Codes](#share-missing-value-codes)).
+
+**An override with brackets fails in the terminal.** Quote it, as in
+`'pointblank/checks=[ids,amounts]'`.
+
 
 ### Sharing Checks in a Package
 
@@ -70335,6 +70845,372 @@ tbl: customers.csv
 If an installed package and the project's own directory both have an option at the same path,
 the one from the package is used. Keeping your options in a directory of their own, as above,
 avoids that.
+
+
+### Walkthrough: Checks Shared by Two Tables
+
+This walkthrough builds a small project of composed configs from start to finish. An analytics
+team checks two tables every night: `game_revenue`, which has a row for each purchase made in a
+mobile game, and `global_sales`, which has a row for each order of an online store. The tables
+are different, but some of what's checked is the same for both: every row has to have an ID, and
+an amount of money has to be positive and not implausibly large.
+
+Those shared checks are written once, as check collections, and each table gets a short config
+that selects them. Along the way we'll change a run without editing a file, look at what a run
+checks, set up the nightly job, and use the same checks in Python. The pieces are explained in
+more detail in [Composing Configurations with Hydra](hydra-composition.qmd).
+
+Composition needs the `hydra` extra:
+
+```bash
+pip install "pointblank[hydra]"
+```
+
+## The Project
+
+When we're done, the project will have these files:
+
+```
+config/
+├── game_revenue.yaml
+├── global_sales.yaml
+└── pointblank/
+    ├── checks/
+    │   ├── amounts.yaml
+    │   └── ids.yaml
+    ├── tbl/
+    │   └── game_revenue_prod.yaml
+    └── thresholds/
+        └── nightly.yaml
+```
+
+The two files at the top are the validation configs, one for each table. Everything under
+`pointblank/` is a part that the configs select: check collections in `checks/`, a table
+definition in `tbl/`, and a threshold preset in `thresholds/`.
+
+## Write the Shared Checks
+
+The first collection checks that the ID column has no missing values. The column is called
+`player_id` in one table and `customer_id` in the other, so the collection refers to it as
+`${vars.id_column}`, and each config sets the value.
+
+```yaml
+# config/pointblank/checks/ids.yaml
+# @package checks.ids
+steps:
+  - col_vals_not_null:
+      columns: ${vars.id_column}
+```
+
+The second collection checks the amounts. The largest plausible amount differs between the
+tables too, so it's a variable as well.
+
+```yaml
+# config/pointblank/checks/amounts.yaml
+# @package checks.amounts
+steps:
+  - col_vals_gt:
+      columns: ${vars.amount_column}
+      value: 0
+  - col_vals_le:
+      columns: ${vars.amount_column}
+      value: ${vars.max_amount}
+```
+
+The first line of each file is its `# @package` header. It's required, and the name after
+`checks.` is the name of the collection.
+
+The team also agrees on how many failing rows are acceptable in the nightly runs. That goes in a
+threshold preset:
+
+```yaml
+# config/pointblank/thresholds/nightly.yaml
+# @package thresholds
+warning: 0.005
+error: 0.02
+```
+
+```{python}
+#| echo: false
+#| output: false
+import tempfile
+from pathlib import Path
+
+config_dir = Path(tempfile.mkdtemp()) / "config"
+(config_dir / "pointblank" / "checks").mkdir(parents=True)
+(config_dir / "pointblank" / "thresholds").mkdir(parents=True)
+
+(config_dir / "pointblank" / "checks" / "ids.yaml").write_text(
+    """# @package checks.ids
+steps:
+  - col_vals_not_null:
+      columns: ${vars.id_column}
+"""
+)
+
+(config_dir / "pointblank" / "checks" / "amounts.yaml").write_text(
+    """# @package checks.amounts
+steps:
+  - col_vals_gt:
+      columns: ${vars.amount_column}
+      value: 0
+  - col_vals_le:
+      columns: ${vars.amount_column}
+      value: ${vars.max_amount}
+"""
+)
+
+(config_dir / "pointblank" / "thresholds" / "nightly.yaml").write_text(
+    """# @package thresholds
+warning: 0.005
+error: 0.02
+"""
+)
+```
+
+## Write a Config for Each Table
+
+The config for `game_revenue` selects the table, the threshold preset, and both collections in
+its `defaults:` list. `game_revenue` is a table that comes with Pointblank, which makes it handy
+while the checks are being written. The `vars:` say which columns the collections check, and the
+config adds one check of its own, for the type of each purchase.
+
+```yaml
+# config/game_revenue.yaml
+defaults:
+  - override /pointblank/tbl: game_revenue
+  - override /pointblank/thresholds: nightly
+  - override /pointblank/checks:
+      - ids
+      - amounts
+  - _self_
+
+vars:
+  id_column: player_id
+  amount_column: item_revenue
+  max_amount: 100
+
+tbl_name: Game revenue
+steps:
+  - col_vals_in_set:
+      columns: item_type
+      set: [ad, iap]
+```
+
+The config for `global_sales` has the same shape, with its own columns, a much larger maximum,
+and a check of the order status.
+
+```yaml
+# config/global_sales.yaml
+defaults:
+  - override /pointblank/tbl: global_sales
+  - override /pointblank/thresholds: nightly
+  - override /pointblank/checks:
+      - ids
+      - amounts
+  - _self_
+
+vars:
+  id_column: customer_id
+  amount_column: revenue
+  max_amount: 1000000
+
+tbl_name: Global sales
+steps:
+  - col_vals_in_set:
+      columns: status
+      set: [pending, processing, shipped, delivered, returned, cancelled]
+```
+
+```{python}
+#| echo: false
+#| output: false
+(config_dir / "game_revenue.yaml").write_text(
+    """defaults:
+  - override /pointblank/tbl: game_revenue
+  - override /pointblank/thresholds: nightly
+  - override /pointblank/checks:
+      - ids
+      - amounts
+  - _self_
+
+vars:
+  id_column: player_id
+  amount_column: item_revenue
+  max_amount: 100
+
+tbl_name: Game revenue
+steps:
+  - col_vals_in_set:
+      columns: item_type
+      set: [ad, iap]
+"""
+)
+
+(config_dir / "global_sales.yaml").write_text(
+    """defaults:
+  - override /pointblank/tbl: global_sales
+  - override /pointblank/thresholds: nightly
+  - override /pointblank/checks:
+      - ids
+      - amounts
+  - _self_
+
+vars:
+  id_column: customer_id
+  amount_column: revenue
+  max_amount: 1000000
+
+tbl_name: Global sales
+steps:
+  - col_vals_in_set:
+      columns: status
+      set: [pending, processing, shipped, delivered, returned, cancelled]
+"""
+)
+```
+
+Neither config repeats the shared checks or the thresholds. If the team later decides that IDs
+also have to be unique, a step added to `ids.yaml` is checked in both tables from then on.
+
+## Run the Validations
+
+`hydra_interrogate()` composes a config and runs it:
+
+```{python}
+import pointblank as pb
+
+pb.hydra_interrogate(config_dir / "game_revenue.yaml")
+```
+
+The steps of the collections come first, in the order they're selected, followed by the config's
+own step. Six purchases are above the maximum of 100, which is fewer than the warning threshold
+of 0.5% of the rows, so no step reaches a threshold.
+
+```{python}
+pb.hydra_interrogate(config_dir / "global_sales.yaml")
+```
+
+In `global_sales`, about 0.7% of the orders have no customer ID. That's past the warning
+threshold of the `nightly` preset, so the first step has a warning.
+
+## Tighten the Thresholds for One Run
+
+Suppose someone wants to know how `game_revenue` would fare with a stricter warning threshold.
+Rather than edit `nightly.yaml`, which both configs use, they can change the value for one run
+with an override:
+
+```{python}
+pb.hydra_interrogate(
+    config_dir / "game_revenue.yaml",
+    overrides=["thresholds.warning=0.001"],
+)
+```
+
+Now the six large purchases are enough for a warning. An override can also select another option
+of a group, or change a variable. Here the built-in `strict` preset is used in place of `nightly`,
+and the maximum amount is lowered to 50:
+
+```{python}
+pb.hydra_interrogate(
+    config_dir / "game_revenue.yaml",
+    overrides=["pointblank/thresholds=strict", "vars.max_amount=50"],
+)
+```
+
+The change to `vars.max_amount` reached the step of the `amounts` collection, since the variables
+are filled in after the parts are put together. Neither run changed a file, so the nightly job is
+unaffected.
+
+## Review What a Run Checks
+
+With the parts in several files, it's useful to see a whole config in one place, such as when a
+change is reviewed. `hydra_compose()` returns the composed config, which is a plain config with
+nothing left to compose:
+
+```{python}
+import yaml
+
+composed = pb.hydra_compose(config_dir / "global_sales.yaml")
+
+print(yaml.safe_dump(composed, sort_keys=False))
+```
+
+The collections' steps are in place, with the variables filled in, and the thresholds are those
+of the preset. On the command line, `pb compose config/global_sales.yaml` prints the same. The
+output can be saved to a file and run with `yaml_interrogate()`, even where Hydra isn't installed.
+
+## Run in the Nightly Job
+
+In production, the tables are Parquet files that are written to a directory each night, and the
+directory isn't the same on every machine. A table option for the production file reads the
+directory from an environment variable:
+
+```yaml
+# config/pointblank/tbl/game_revenue_prod.yaml
+# @package _global_
+tbl: ${oc.env:DATA_DIR}/game_revenue.parquet
+```
+
+The nightly job selects this option in place of the built-in table, with an override, and runs
+both configs with `pb run`:
+
+```bash
+export DATA_DIR=/srv/warehouse/latest
+
+pb run config/game_revenue.yaml pointblank/tbl=game_revenue_prod \
+  --fail-on error --write-results results/
+pb run config/global_sales.yaml pointblank/tbl=global_sales_prod \
+  --fail-on error --write-results results/
+```
+
+(A `global_sales_prod.yaml` option is written in the same way.) With `--fail-on error`, the job
+exits with a non-zero code when a step reaches the error threshold, so the scheduler can tell
+that the night's data needs attention. `--write-results` keeps the results of each run, for
+`pb report` to show how the tables have done over time.
+
+The configs themselves are the same ones that were run above. Whoever edits the checks can keep
+working against the built-in tables, and the job only differs in where the data comes from.
+
+## Use the Same Checks in Python
+
+A collection can also be used in a validation that's written in Python. Suppose an analyst wants
+to check only the in-app purchases of `game_revenue` in a notebook. `hydra_steps()` returns the
+`amounts` collection as a `Steps` object, with its variables given as `vars=`:
+
+```{python}
+import polars as pl
+
+amount_checks = pb.hydra_steps(
+    "amounts",
+    vars={"amount_column": "item_revenue", "max_amount": 100},
+    config_dir=config_dir,
+)
+
+purchases = pb.load_dataset("game_revenue").filter(pl.col("item_type") == "iap")
+
+(
+    pb.Validate(data=purchases, tbl_name="In-app purchases")
+    .add_steps(amount_checks)
+    .interrogate()
+)
+```
+
+All six of the large amounts are in-app purchases. Since the steps come from `amounts.yaml`, the
+analyst's checks change whenever the team's do.
+
+## Wrapping Up
+
+The project ended up with one file for each thing that's decided once (what an ID check is, what
+an amount check is, how many failures are acceptable each night, and where the production data
+is) and a short config for each table that selects them. To change a shared check or a
+threshold, there's one file to edit; to try something different for one run, there's an
+override, and `hydra_compose()` or `pb compose` shows exactly what a run will check.
+
+From here, the [Composing Configurations with Hydra](hydra-composition.qmd) guide shows the other
+config groups (actions, missing-value codes, and ablations), and
+[Sharing Checks in a Package](sharing-checks-in-a-package.qmd) shows how to make collections
+like `ids` and `amounts` available to every project that installs a package.
 
 
 ### Data Contracts

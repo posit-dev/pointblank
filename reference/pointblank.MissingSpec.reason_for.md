@@ -1,4 +1,4 @@
-# reason_for()
+# MissingSpec.reason_for()
 
 Get the reason label for a specific value.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L269-L302)
 
 ``` python
-reason_for(value)
+MissingSpec.reason_for(value)
 ```
 
 ## Parameters

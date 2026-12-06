@@ -1,8 +1,8 @@
-# domains
+# SubmissionPackage.domains
 
 The names of the datasets in the package, in alphabetical order.
 
-`domains: list[str]`
+`SubmissionPackage.domains: list[str]`
 
 The names are the domain codes (such as `"AE"` and `"DM"`) under which the datasets were added, in uppercase. This is a property, so it's used without parentheses.
 

@@ -1,4 +1,4 @@
-# findings_df()
+# ConformanceReport.findings_df()
 
 Get the failing records found by the built-in rules, as a DataFrame.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2386-L2488)
 
 ``` python
-findings_df()
+ConformanceReport.findings_df()
 ```
 
 Each row of the DataFrame is a record that failed a rule. As a DataFrame, the findings are easy to filter by rule, count by subject, save as a CSV file, or join back to the datasets to look at the records in full. The rules that check values (record checks, dataset contents checks and checks against the Define-XML's codelists) give findings. Rules that check whether variables or datasets are present have a number of issues but no findings. At most 100 findings are kept for each rule, though the rule's number of issues (as in [`issues()`](../reference/pointblank.ConformanceReport.issues.md)) counts all of its failing records.

@@ -1,8 +1,8 @@
-# n_datasets
+# ConformanceReport.n_datasets
 
 The number of datasets that were checked.
 
-`n_datasets: int`
+`ConformanceReport.n_datasets: int`
 
 For a report of the built-in rules, this is the number of datasets that were given, and for a Validate-based report, the number of validations. For a CDISC CORE report, it is the number of datasets in CORE's `Dataset_Details`. Datasets that a rule requires but that are missing (such as TS) aren't counted. This is a property, so it's used without parentheses.
 

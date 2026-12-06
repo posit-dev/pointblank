@@ -1,4 +1,4 @@
-# diff()
+# EditValidation.diff()
 
 Return a unified textual diff of the original plan versus the revised plan.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L520-L571)
 
 ``` python
-diff()
+EditValidation.diff()
 ```
 
 The diff compares the two plans' code line by line, in the format used by `git diff` and code review tools (lines starting with `-` were removed and lines starting with `+` were added). It's the quickest way to see an edit in context, but it's sensitive to formatting: a step that was only reformatted shows up as changed. For a list of the changed steps that ignores formatting, use [`changed_steps()`](../reference/pointblank.EditValidation.changed_steps.md).

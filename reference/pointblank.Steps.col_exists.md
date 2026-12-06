@@ -1,4 +1,4 @@
-# col_exists()
+# Steps.col_exists()
 
 Add a `col_exists()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1408-L1440)
 
 ``` python
-col_exists(
+Steps.col_exists(
     columns,
     thresholds=None,
     actions=None,

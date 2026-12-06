@@ -1,4 +1,4 @@
-# get_variable()
+# MetadataImport.get_variable()
 
 Get the metadata of a variable by name.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L838-L874)
 
 ``` python
-get_variable(name)
+MetadataImport.get_variable(name)
 ```
 
 ## Parameters

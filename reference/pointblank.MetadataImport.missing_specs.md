@@ -1,4 +1,4 @@
-# missing_specs()
+# MetadataImport.missing_specs()
 
 Build a [`MissingSpec`](../reference/MissingSpec.md#pointblank.MissingSpec) for each variable with missing values.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L876-L952)
 
 ``` python
-missing_specs()
+MetadataImport.missing_specs()
 ```
 
 Each variable that declares missing values (such as the user-defined missing values of an SPSS variable, or the missing-value markers of a Frictionless schema) gets a spec made by its [`to_missing_spec()`](../reference/VariableMetadata.md#pointblank.VariableMetadata.to_missing_spec) method. The dictionary can be given to [`missing_vals_tbl()`](../reference/missing_vals_tbl.md#pointblank.missing_vals_tbl) as its `missing=`, and a single spec from it can be given to the `missing=` parameter of a validation method such as [`col_vals_regex()`](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex).

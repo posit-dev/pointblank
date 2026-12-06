@@ -1,4 +1,4 @@
-# validate_target()
+# Pipeline.validate_target()
 
 Check transformed data against the target contract.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L748-L853)
 
 ``` python
-validate_target(data)
+Pipeline.validate_target(data)
 ```
 
 This method validates one table against the pipeline's target contract and returns the interrogated [`Validate`](../reference/Validate.md#pointblank.Validate) object. It's the outbound counterpart of [`validate_source()`](../reference/pointblank.Pipeline.validate_source.md). Use it to check the output of a transformation that runs outside the pipeline (for example, a table produced by a SQL model or a separate task) before it's published to the people and systems that depend on it.

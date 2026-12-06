@@ -1,4 +1,4 @@
-# changed_steps()
+# EditValidation.changed_steps()
 
 Return a structured, step-level list of the changes between the plans.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L573-L623)
 
 ``` python
-changed_steps()
+EditValidation.changed_steps()
 ```
 
 Unlike [`diff()`](../reference/pointblank.EditValidation.diff.md), which is a textual diff sensitive to formatting, this compares the two plans at the level of validation steps and is robust to reformatting. Each entry is a dict with an `"action"` of `"add"`, `"remove"`, or `"modify"`, a `"method"` name, and the relevant `"old"`/`"new"` step text. A step whose method stays the same but whose arguments change is reported as `"modify"`, and a step replaced by one with a different method is reported as a `"remove"` and an `"add"`. Unchanged steps aren't listed.

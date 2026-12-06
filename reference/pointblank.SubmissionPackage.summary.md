@@ -1,4 +1,4 @@
-# summary()
+# SubmissionPackage.summary()
 
 Summarize the package's contents as text.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1210-L1255)
 
 ``` python
-summary()
+SubmissionPackage.summary()
 ```
 
 The summary is a quick way to check what a package holds, such as after reading it with [`from_folder()`](../reference/pointblank.SubmissionPackage.from_folder.md). It has the study identifier, the standard and its version, the controlled terminology version, whether there is a Define-XML, and the names of the datasets. Lines for the study identifier, the terminology version and the Define-XML are left out when the package doesn't have them. Printing the package gives the same text.

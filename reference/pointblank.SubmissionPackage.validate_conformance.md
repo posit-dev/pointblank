@@ -1,4 +1,4 @@
-# validate_conformance()
+# SubmissionPackage.validate_conformance()
 
 Check the whole package for conformance to its CDISC standard.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L685-L913)
 
 ``` python
-validate_conformance(
+SubmissionPackage.validate_conformance(
     agency=None,
     engine="native",
     cross_dataset=True,

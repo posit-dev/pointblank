@@ -1,4 +1,4 @@
-# all_passed()
+# ConformanceReport.all_passed()
 
 Check whether the datasets conform, with nothing failing.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1609-L1650)
 
 ``` python
-all_passed()
+ConformanceReport.all_passed()
 ```
 
 This gives a single answer for a conformance check, as is needed in a script or a pipeline that should stop when the data don't conform. What counts as passing depends on the form of the report:

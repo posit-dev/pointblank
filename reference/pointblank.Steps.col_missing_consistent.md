@@ -1,4 +1,4 @@
-# col_missing_consistent()
+# Steps.col_missing_consistent()
 
 Add a `col_missing_consistent()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1787-L1828)
 
 ``` python
-col_missing_consistent(
+Steps.col_missing_consistent(
     columns,
     missing,
     when_reason,

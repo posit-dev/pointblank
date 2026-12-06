@@ -1,4 +1,4 @@
-# get_dataset()
+# SubmissionPackage.get_dataset()
 
 Get one of the package's datasets by name.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L447-L501)
 
 ``` python
-get_dataset(name)
+SubmissionPackage.get_dataset(name)
 ```
 
 The dataset is returned as it was given to the package, so a Polars DataFrame stays a Polars DataFrame. Indexing the package (as in `study["DM"]`) also gets a dataset, but [get_dataset()](../reference/pointblank.SubmissionPackage.get_dataset.md) gives a more helpful error for a name that isn't in the package.

@@ -854,6 +854,9 @@ Compose a validation configuration with Hydra.
 [hydra_interrogate()](hydra_interrogate.md#pointblank.hydra_interrogate)  
 Compose a validation configuration with Hydra and run it.
 
+[hydra_ablation()](hydra_ablation.md#pointblank.hydra_ablation)  
+Compose a configuration with Hydra and set up the ablation in it.
+
 [hydra_steps()](hydra_steps.md#pointblank.hydra_steps)  
 Get a check collection as a [Steps](../reference/Steps.md#pointblank.Steps) object.
 

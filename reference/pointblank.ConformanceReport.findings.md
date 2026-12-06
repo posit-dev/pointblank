@@ -1,4 +1,4 @@
-# findings()
+# ConformanceReport.findings()
 
 Get the failing records that the conformance check found.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1944-L2000)
 
 ``` python
-findings()
+ConformanceReport.findings()
 ```
 
 A rule that checks the values of a dataset (such as a codelist check on `SEX`) fails for particular records, and each of these is a finding. The [findings()](../reference/pointblank.ConformanceReport.findings.md) method gets them all as a list of objects. For the built-in rules, [`findings_df()`](../reference/pointblank.ConformanceReport.findings_df.md) gives the same findings as a DataFrame, which is often easier to work with.

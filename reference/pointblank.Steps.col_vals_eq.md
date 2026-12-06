@@ -1,4 +1,4 @@
-# col_vals_eq()
+# Steps.col_vals_eq()
 
 Add a `col_vals_eq()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L374-L416)
 
 ``` python
-col_vals_eq(
+Steps.col_vals_eq(
     columns,
     value,
     na_pass=False,

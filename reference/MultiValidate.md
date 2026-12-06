@@ -76,7 +76,7 @@ Health Score
 
 99.8%
 
-2026-12-04 20:50:16 UTC
+2026-12-06 02:41:31 UTC
 
 [](#pb-mv-run-1 "1. small_table (ERROR)")[](#pb-mv-run-2 "2. game_revenue (PASS)")
 
@@ -88,9 +88,9 @@ FAIL
 
 Health Score
 
-![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)1Polarssmall_table
+1Polarssmall_table
 
-2026-12-04 20:50:16 UTC
+2026-12-06 02:41:31 UTC
 
 2
 
@@ -104,9 +104,9 @@ ERROR
 
 [TABLE]
 
-![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)2Polarsgame_revenue
+2Polarsgame_revenue
 
-2026-12-04 20:50:16 UTC
+2026-12-06 02:41:31 UTC
 
 2
 

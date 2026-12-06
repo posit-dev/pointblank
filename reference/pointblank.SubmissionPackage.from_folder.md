@@ -1,4 +1,4 @@
-# from_folder()
+# SubmissionPackage.from_folder()
 
 Build a [SubmissionPackage](../reference/SubmissionPackage.md#pointblank.SubmissionPackage) from a folder of dataset files.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L268-L404)
 
 ``` python
-from_folder(
+SubmissionPackage.from_folder(
     path,
     define=None,
     standard="sdtmig",

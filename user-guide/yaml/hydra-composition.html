@@ -88,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-f70a75b74ec7a0e6c4264c543ea0085b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-4662582e0a415e24cad6831e0839e2fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -194,7 +194,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="507" data-forks="42"></span></span></a>
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -208,7 +208,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../user-guide/yaml/yaml-validation-workflows.html">YAML</a></li><li class="breadcrumb-item"><a href="../../user-guide/yaml/hydra-composition.html">Composing Configurations with Hydra</a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../user-guide/yaml/choosing-an-approach.html">YAML</a></li><li class="breadcrumb-item"><a href="../../user-guide/yaml/hydra-composition.html">Composing Configurations with Hydra</a></li></ol></nav>
         <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
     </div>
@@ -524,6 +524,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-8" aria-labelledby="quarto-sidebar-section-8-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../../user-guide/yaml/choosing-an-approach.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Choosing an Approach</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../../user-guide/yaml/yaml-validation-workflows.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">YAML Validation Workflows</span></a>
   </div>
@@ -544,6 +550,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../../user-guide/yaml/sharing-checks-in-a-package.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Sharing Checks in a Package</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../user-guide/yaml/composition-walkthrough.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Walkthrough: Checks Shared by Two Tables</span></a>
   </div>
 </li>
       </ul>
@@ -704,6 +716,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#select-collections-in-a-validation-config" id="toc-select-collections-in-a-validation-config" class="nav-link" data-scroll-target="#select-collections-in-a-validation-config">Select Collections in a Validation Config</a></li>
   <li><a href="#change-a-selection-or-a-value-for-one-run" id="toc-change-a-selection-or-a-value-for-one-run" class="nav-link" data-scroll-target="#change-a-selection-or-a-value-for-one-run">Change a Selection or a Value for One Run</a></li>
   <li><a href="#add-your-own-tables-and-thresholds" id="toc-add-your-own-tables-and-thresholds" class="nav-link" data-scroll-target="#add-your-own-tables-and-thresholds">Add Your Own Tables and Thresholds</a></li>
+  <li><a href="#add-actions" id="toc-add-actions" class="nav-link" data-scroll-target="#add-actions">Add Actions</a></li>
+  <li><a href="#share-missing-value-codes" id="toc-share-missing-value-codes" class="nav-link" data-scroll-target="#share-missing-value-codes">Share Missing-Value Codes</a></li>
+  <li><a href="#select-an-ablation" id="toc-select-an-ablation" class="nav-link" data-scroll-target="#select-an-ablation">Select an Ablation</a></li>
+  <li><a href="#use-environment-variables" id="toc-use-environment-variables" class="nav-link" data-scroll-target="#use-environment-variables">Use Environment Variables</a></li>
   <li><a href="#run-a-composed-config-from-the-command-line" id="toc-run-a-composed-config-from-the-command-line" class="nav-link" data-scroll-target="#run-a-composed-config-from-the-command-line">Run a Composed Config from the Command Line</a></li>
   <li><a href="#see-what-a-config-composes-to" id="toc-see-what-a-config-composes-to" class="nav-link" data-scroll-target="#see-what-a-config-composes-to">See What a Config Composes To</a></li>
   <li><a href="#keep-config-groups-in-another-directory" id="toc-keep-config-groups-in-another-directory" class="nav-link" data-scroll-target="#keep-config-groups-in-another-directory">Keep Config Groups in Another Directory</a></li>
@@ -712,13 +728,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#use-collections-in-a-pipeline" id="toc-use-collections-in-a-pipeline" class="nav-link" data-scroll-target="#use-collections-in-a-pipeline">Use Collections in a Pipeline</a></li>
   <li><a href="#use-python-objects-in-a-config" id="toc-use-python-objects-in-a-config" class="nav-link" data-scroll-target="#use-python-objects-in-a-config">Use Python Objects in a Config</a></li>
   <li><a href="#allow-python-code" id="toc-allow-python-code" class="nav-link" data-scroll-target="#allow-python-code">Allow Python Code</a></li>
+  <li><a href="#how-composition-works" id="toc-how-composition-works" class="nav-link" data-scroll-target="#how-composition-works">How Composition Works</a></li>
+  <li><a href="#troubleshooting" id="toc-troubleshooting" class="nav-link" data-scroll-target="#troubleshooting">Troubleshooting</a></li>
   </ul>
 </nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../user-guide/yaml/yaml-validation-workflows.html">YAML</a></li><li class="breadcrumb-item"><a href="../../user-guide/yaml/hydra-composition.html">Composing Configurations with Hydra</a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../user-guide/yaml/choosing-an-approach.html">YAML</a></li><li class="breadcrumb-item"><a href="../../user-guide/yaml/hydra-composition.html">Composing Configurations with Hydra</a></li></ol></nav>
 <div class="quarto-title">
 <h1 class="title">Composing Configurations with Hydra</h1>
 </div>
@@ -740,7 +758,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>This guide shows you how to build a YAML validation from parts that are kept in separate files: collections of checks, threshold presets, and table definitions. Each part is written once and selected by name, and any of them can be changed when the validation is run.</p>
 <p>The composing is done by <a href="https://hydra.cc">Hydra</a>, which is an optional dependency:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">"pointblank[hydra]"</span></span></code></pre></div>
-<p>The keys, config groups, and built-in options are listed in the <a href="../../user-guide/yaml/yaml-reference.html#composed-configurations">YAML Reference</a>.</p>
+<p>The keys, config groups, and built-in options are listed in the <a href="../../user-guide/yaml/yaml-reference.html#composed-configurations">YAML Reference</a>. For a small project built from start to finish, see <a href="../../user-guide/yaml/composition-walkthrough.html">Walkthrough: Checks Shared by Two Tables</a>.</p>
 <section id="put-shared-checks-in-a-collection" class="level1">
 <h1>Put Shared Checks in a Collection</h1>
 <p>A check collection is a YAML file with a <code>steps:</code> list, written the same way as the steps of any YAML validation. It goes in a <code>pointblank/checks/</code> directory next to your validation configs:</p>
@@ -778,10 +796,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">col_vals_gt</span><span class="kw">:</span></span>
 <span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">columns</span><span class="kw">:</span><span class="at"> d</span></span>
 <span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">value</span><span class="kw">:</span><span class="at"> </span><span class="dv">100</span></span></code></pre></div>
-<p>Each <code>override</code> line selects one option of a config group (or a list of them, for <code>pointblank/checks</code>). Here <code>small_table</code> and <code>standard</code> are options that come with Pointblank, and <code>ids</code> is the collection defined above. Keep <code>_self_</code> as the last entry, so that values in this file take precedence over the selected options.</p>
+<p>Each <code>override</code> line selects one option of a config group (or a list of them, for <code>pointblank/checks</code>). Here <code>small_table</code> and <code>standard</code> are options that come with Pointblank, and <code>ids</code> is the collection defined above. <code>_self_</code> stands for the values written in this file, and it’s usually the last entry. The values in the file take precedence over those of the selected options (see <a href="#how-composition-works">How Composition Works</a>).</p>
 <p>The steps of the selected collections come first, in the order they’re listed, followed by the <code>steps:</code> of the config itself.</p>
 <p>Run the config with <a href="../../reference/hydra_interrogate.html#pointblank.hydra_interrogate" class="gdls-link gdls-code">hydra_interrogate()</a>:</p>
-<div id="ffda69ad" class="cell" data-execution_count="2">
+<div id="4f20cd0a" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>pb.hydra_interrogate(config_dir <span class="op">/</span> <span class="st">"orders.yaml"</span>)</span></code></pre></div>
@@ -875,7 +893,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <td colspan="14" class="gt_heading gt_title gt_font_normal" id="pb_tbl-title" style="color: #444444;font-size: 28px;text-align: left;font-weight: bold; text-align: left;">Pointblank Validation</td>
   </tr>
   <tr class="gt_heading">
-    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style="text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;">2026-12-04|20:48:23</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Orders</span><span><span style="background-color: #AAAAAA; color: white; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 5px; border: solid 1px #AAAAAA; font-weight: bold; padding: 2px 15px 2px 15px; font-size: smaller;">WARNING</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #AAAAAA; padding: 2px 15px 2px 15px; font-size: smaller; margin-right: 5px;">0.05</span><span style="background-color: #EBBC14; color: white; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 1px; border: solid 1px #EBBC14; font-weight: bold; padding: 2px 15px 2px 15px; font-size: smaller;">ERROR</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #EBBC14; padding: 2px 15px 2px 15px; font-size: smaller; margin-right: 5px;">0.1</span><span style="background-color: #FF3300; color: white; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 1px; border: solid 1px #FF3300; font-weight: bold; padding: 2px 15px 2px 15px; font-size: smaller;">CRITICAL</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #FF3300; padding: 2px 15px 2px 15px; font-size: smaller;">0.15</span></span></div></div></td>
+    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style="text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;">2026-12-06|02:39:29</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Orders</span><span><span style="background-color: #AAAAAA; color: white; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 5px; border: solid 1px #AAAAAA; font-weight: bold; padding: 2px 15px 2px 15px; font-size: smaller;">WARNING</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #AAAAAA; padding: 2px 15px 2px 15px; font-size: smaller; margin-right: 5px;">0.05</span><span style="background-color: #EBBC14; color: white; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 1px; border: solid 1px #EBBC14; font-weight: bold; padding: 2px 15px 2px 15px; font-size: smaller;">ERROR</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #EBBC14; padding: 2px 15px 2px 15px; font-size: smaller; margin-right: 5px;">0.1</span><span style="background-color: #FF3300; color: white; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 1px; border: solid 1px #FF3300; font-weight: bold; padding: 2px 15px 2px 15px; font-size: smaller;">CRITICAL</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #FF3300; padding: 2px 15px 2px 15px; font-size: smaller;">0.15</span></span></div></div></td>
   </tr>
 <tr class="gt_col_headings">
   <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-status_color"></th>
@@ -1025,7 +1043,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center">—</td>
   </tr>
 </tbody>
-<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><div style="margin-top: 5px; margin-bottom: 5px;"><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin-left: 10px; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-12-04 20:48:23 UTC</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">&lt; 1 s</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 1px 5px -1px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-12-04 20:48:23 UTC</span></div></span></td></tr></tfoot>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><div style="margin-top: 5px; margin-bottom: 5px;"><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin-left: 10px; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-12-06 02:39:29 UTC</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">&lt; 1 s</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 1px 5px -1px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-12-06 02:39:29 UTC</span></div></span></td></tr></tfoot>
 </table>
 
 </div>
@@ -1035,7 +1053,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="change-a-selection-or-a-value-for-one-run" class="level1">
 <h1>Change a Selection or a Value for One Run</h1>
 <p>Pass <code>overrides=</code> to select a different option of a group, or to set a single value. Overrides take precedence over what’s in the file.</p>
-<div id="0efdedd7" class="cell" data-execution_count="3">
+<div id="cfdd079c" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>pb.hydra_interrogate(</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    config_dir <span class="op">/</span> <span class="st">"orders.yaml"</span>,</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    overrides<span class="op">=</span>[</span>
@@ -1134,7 +1152,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <td colspan="14" class="gt_heading gt_title gt_font_normal" id="pb_tbl-title" style="color: #444444;font-size: 28px;text-align: left;font-weight: bold; text-align: left;">Pointblank Validation</td>
   </tr>
   <tr class="gt_heading">
-    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style="text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;">2026-12-04|20:48:23</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Orders</span><span><span style="background-color: #AAAAAA; color: white; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 5px; border: solid 1px #AAAAAA; font-weight: bold; padding: 2px 15px 2px 15px; font-size: smaller;">WARNING</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #AAAAAA; padding: 2px 15px 2px 15px; font-size: smaller; margin-right: 5px;">0.01</span><span style="background-color: #EBBC14; color: white; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 1px; border: solid 1px #EBBC14; font-weight: bold; padding: 2px 15px 2px 15px; font-size: smaller;">ERROR</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #EBBC14; padding: 2px 15px 2px 15px; font-size: smaller; margin-right: 5px;">0.05</span><span style="background-color: #FF3300; color: white; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 1px; border: solid 1px #FF3300; font-weight: bold; padding: 2px 15px 2px 15px; font-size: smaller;">CRITICAL</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #FF3300; padding: 2px 15px 2px 15px; font-size: smaller;">0.5</span></span></div></div></td>
+    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style="text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;">2026-12-06|02:39:30</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Polars</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">Orders</span><span><span style="background-color: #AAAAAA; color: white; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 5px; border: solid 1px #AAAAAA; font-weight: bold; padding: 2px 15px 2px 15px; font-size: smaller;">WARNING</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #AAAAAA; padding: 2px 15px 2px 15px; font-size: smaller; margin-right: 5px;">0.01</span><span style="background-color: #EBBC14; color: white; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 1px; border: solid 1px #EBBC14; font-weight: bold; padding: 2px 15px 2px 15px; font-size: smaller;">ERROR</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #EBBC14; padding: 2px 15px 2px 15px; font-size: smaller; margin-right: 5px;">0.05</span><span style="background-color: #FF3300; color: white; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 1px; border: solid 1px #FF3300; font-weight: bold; padding: 2px 15px 2px 15px; font-size: smaller;">CRITICAL</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #FF3300; padding: 2px 15px 2px 15px; font-size: smaller;">0.5</span></span></div></div></td>
   </tr>
 <tr class="gt_col_headings">
   <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-status_color"></th>
@@ -1284,7 +1302,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center">—</td>
   </tr>
 </tbody>
-<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><div style="margin-top: 5px; margin-bottom: 5px;"><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin-left: 10px; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-12-04 20:48:23 UTC</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">&lt; 1 s</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 1px 5px -1px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-12-04 20:48:23 UTC</span></div></span></td></tr></tfoot>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><div style="margin-top: 5px; margin-bottom: 5px;"><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin-left: 10px; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-12-06 02:39:30 UTC</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">&lt; 1 s</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 1px 5px -1px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-12-06 02:39:30 UTC</span></div></span></td></tr></tfoot>
 </table>
 
 </div>
@@ -1304,27 +1322,99 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="fu">critical</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.02</span></span></code></pre></div>
 <p>Select them as <code>pointblank/tbl: orders_prod</code> and <code>pointblank/thresholds: release</code>. An option can’t have the name of one that’s built into Pointblank (such as <code>strict</code>).</p>
 </section>
+<section id="add-actions" class="level1">
+<h1>Add Actions</h1>
+<p>An option of <code>pointblank/actions</code> sets the <code>actions</code> (and, if you like, the <code>final_actions</code>) of a validation, written as they are in a plain config. Its header is <code># @package _global_</code>.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># config/pointblank/actions/notify.yaml</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co"># @package _global_</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">actions</span><span class="kw">:</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">warning</span><span class="kw">:</span><span class="at"> </span><span class="st">"Step {step} ({type} on {col}) exceeded the warning threshold"</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">highest_only</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code></pre></div>
+<p>Select it in the <code>defaults:</code> list as <code>override /pointblank/actions: notify</code>, or for one run:</p>
+<div id="63e9781f" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> pb.hydra_interrogate(</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    config_dir <span class="op">/</span> <span class="st">"orders.yaml"</span>,</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    overrides<span class="op">=</span>[<span class="st">"pointblank/actions=notify"</span>],</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Step 2 (rows_distinct on a) exceeded the warning threshold</code></pre>
+</div>
+</div>
+<p>Every config that selects the option reports in the same way, and a scheduled job can select a different option than the one used while writing the checks.</p>
+</section>
+<section id="share-missing-value-codes" class="level1">
+<h1>Share Missing-Value Codes</h1>
+<p>When several tables code their missing values the same way (e.g., <code>-99</code> for a question that wasn’t asked), write the codes once as an option of <code>pointblank/missing_specs</code>. The name after <code>missing_specs.</code> in the header is the name that steps use in their <code>missing:</code> parameter.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># config/pointblank/missing_specs/survey_codes.yaml</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co"># @package missing_specs.survey_codes</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="fu">reasons</span><span class="kw">:</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">-99</span><span class="kw">:</span><span class="at"> not_asked</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">-98</span><span class="kw">:</span><span class="at"> refused</span></span></code></pre></div>
+<p>Any number of these can be selected. The config can also add specs of its own under <code>missing_specs:</code>, or change a selected one, since its values are merged into those of the options key by key:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># config/survey.yaml</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">defaults</span><span class="kw">:</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /pointblank/tbl</span><span class="kw">:</span><span class="at"> survey</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /pointblank/missing_specs</span><span class="kw">:</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> survey_codes</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> _self_</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="fu">missing_specs</span><span class="kw">:</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">survey_codes</span><span class="kw">:</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">null_reason</span><span class="kw">:</span><span class="at"> skipped</span><span class="co">           # Added to the selected spec</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="fu">steps</span><span class="kw">:</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">col_vals_between</span><span class="kw">:</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">columns</span><span class="kw">:</span><span class="at"> age</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">left</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">right</span><span class="kw">:</span><span class="at"> </span><span class="dv">120</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">missing</span><span class="kw">:</span><span class="at"> survey_codes</span></span></code></pre></div>
+<p>The codes of an option are numbers used as mapping keys, and <code>lerna</code> drops those from the files of options without an error. If composition uses <code>lerna</code> (see the <a href="../../user-guide/yaml/yaml-reference.html#functions-and-commands">YAML Reference</a>), install <code>hydra-core</code>, or write the spec in the config file itself, where its codes are kept.</p>
+</section>
+<section id="select-an-ablation" class="level1">
+<h1>Select an Ablation</h1>
+<p>An option of <code>pointblank/ablation</code> holds an <code>ablation:</code> block, which describes how to measure the effect of the steps on a model (see <a href="../../user-guide/post-interrogation/data-ablation.html">Data Ablation</a>). Its header is <code># @package ablation</code>.</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># config/pointblank/ablation/error_rate.yaml</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="co"># @package ablation</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="fu">metric</span><span class="kw">:</span><span class="at"> error</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="fu">higher_is_better</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="fu">strategies</span><span class="kw">:</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> drop_each</span></span></code></pre></div>
+<p>With <code>override /pointblank/ablation: error_rate</code> in the <code>defaults:</code> list, <a href="../../reference/hydra_ablation.html#pointblank.hydra_ablation" class="gdls-link gdls-code">hydra_ablation()</a> sets up the ablation of the composed config. The <code>evaluate</code> function can be given in Python, so the config doesn’t need to allow Python code:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>ablation <span class="op">=</span> pb.hydra_ablation(<span class="st">"config/orders.yaml"</span>, evaluate<span class="op">=</span>evaluate)</span></code></pre></div>
+<p>Overrides change the ablation for one run. A key that the option sets is changed as it is (<code>ablation.strategies=[drop_all]</code>), while one that it doesn’t set needs a <code>+</code> (<code>+ablation.repeats=10</code>).</p>
+</section>
+<section id="use-environment-variables" class="level1">
+<h1>Use Environment Variables</h1>
+<p><code>${oc.env:NAME}</code> is replaced by the value of the environment variable <code>NAME</code> when the config is composed, and <code>${oc.env:NAME,default}</code> by <code>default</code> when the variable isn’t set. This keeps paths and other settings that differ between machines out of the files:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># config/pointblank/tbl/orders_prod.yaml</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="co"># @package _global_</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="fu">tbl</span><span class="kw">:</span><span class="at"> ${oc.env:DATA_DIR,data}/orders.parquet</span></span></code></pre></div>
+<p>The value of an environment variable is always a string. For a number, such as a threshold, pass it through <code>oc.decode</code>, which reads it as a YAML value:</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">thresholds</span><span class="kw">:</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">warning</span><span class="kw">:</span><span class="at"> ${oc.decode:${oc.env:WARN_AT,0.05}}</span></span></code></pre></div>
+<p>Since the variables are read during composition, <code>pb compose</code> and <a href="../../reference/hydra_compose.html#pointblank.hydra_compose" class="gdls-link gdls-code">hydra_compose()</a> show the values they had.</p>
+</section>
 <section id="run-a-composed-config-from-the-command-line" class="level1">
 <h1>Run a Composed Config from the Command Line</h1>
 <p><code>pb run</code> composes any YAML config that has a <code>defaults:</code> list. Overrides follow the file name.</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run config/orders.yaml</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run config/orders.yaml pointblank/thresholds=strict thresholds.critical=0.5</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run config/orders.yaml vars.id_column=b <span class="at">--fail-on</span> error</span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run config/orders.yaml</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run config/orders.yaml pointblank/thresholds=strict thresholds.critical=0.5</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run config/orders.yaml vars.id_column=b <span class="at">--fail-on</span> error</span></code></pre></div>
 <p>Quote an override that has brackets, since most shells give them a meaning of their own.</p>
 <p>Without a file, the config is made up of the options you select. Use <code>--config-dir</code> to say where your config groups are:</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run pointblank/tbl=small_table <span class="st">'pointblank/checks=[ids]'</span> +vars.id_column=a <span class="at">--config-dir</span> config</span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run pointblank/tbl=small_table <span class="st">'pointblank/checks=[ids]'</span> +vars.id_column=a <span class="at">--config-dir</span> config</span></code></pre></div>
 </section>
 <section id="see-what-a-config-composes-to" class="level1">
 <h1>See What a Config Composes To</h1>
 <p><code>pb compose</code> prints the composed config instead of running it:</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> compose config/orders.yaml pointblank/thresholds=strict</span></code></pre></div>
+<div class="sourceCode" id="cb20"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> compose config/orders.yaml pointblank/thresholds=strict</span></code></pre></div>
 <p>In Python, <a href="../../reference/hydra_compose.html#pointblank.hydra_compose" class="gdls-link gdls-code">hydra_compose()</a> returns it as a dictionary:</p>
-<div id="5f4236b9" class="cell" data-execution_count="4">
-<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> yaml</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>composed <span class="op">=</span> pb.hydra_compose(config_dir <span class="op">/</span> <span class="st">"orders.yaml"</span>, overrides<span class="op">=</span>[<span class="st">"pointblank/thresholds=strict"</span>])</span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(yaml.safe_dump(composed, sort_keys<span class="op">=</span><span class="va">False</span>))</span></code></pre></div>
+<div id="29461b74" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> yaml</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>composed <span class="op">=</span> pb.hydra_compose(config_dir <span class="op">/</span> <span class="st">"orders.yaml"</span>, overrides<span class="op">=</span>[<span class="st">"pointblank/thresholds=strict"</span>])</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(yaml.safe_dump(composed, sort_keys<span class="op">=</span><span class="va">False</span>))</span></code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>tbl: small_table
 thresholds:
@@ -1348,22 +1438,22 @@ steps:
 <section id="keep-config-groups-in-another-directory" class="level1">
 <h1>Keep Config Groups in Another Directory</h1>
 <p>Config groups are looked up in the directory of the validation config. To use groups that are somewhere else, pass that directory as <code>config_dir=</code> (or <code>--config-dir</code> on the command line):</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>pb.hydra_interrogate(<span class="st">"orders.yaml"</span>, config_dir<span class="op">=</span><span class="st">"shared/config"</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb23"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>pb.hydra_interrogate(<span class="st">"orders.yaml"</span>, config_dir<span class="op">=</span><span class="st">"shared/config"</span>)</span></code></pre></div>
 <p>To make check collections available to every project that installs a package, see <a href="../../user-guide/yaml/sharing-checks-in-a-package.html">Sharing Checks in a Package</a>.</p>
 </section>
 <section id="use-a-collection-in-python-code" class="level1">
 <h1>Use a Collection in Python Code</h1>
 <p><a href="../../reference/hydra_steps.html#pointblank.hydra_steps" class="gdls-link gdls-code">hydra_steps()</a> returns the steps of one collection as a <a href="../../reference/Steps.html#pointblank.Steps" class="gdls-link gdls-code">Steps</a> object, which you can add to a validation that’s written in Python. Give the collection’s variables as <code>vars=</code>.</p>
-<div id="c39ceb60" class="cell" data-execution_count="5">
-<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>id_checks <span class="op">=</span> pb.hydra_steps(<span class="st">"ids"</span>, <span class="bu">vars</span><span class="op">=</span>{<span class="st">"id_column"</span>: <span class="st">"a"</span>}, config_dir<span class="op">=</span>config_dir)</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>(</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>pb.load_dataset(<span class="st">"small_table"</span>))</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    .add_steps(id_checks)</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    .col_vals_gt(columns<span class="op">=</span><span class="st">"d"</span>, value<span class="op">=</span><span class="dv">100</span>)</span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="5">
+<div id="84553a47" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>id_checks <span class="op">=</span> pb.hydra_steps(<span class="st">"ids"</span>, <span class="bu">vars</span><span class="op">=</span>{<span class="st">"id_column"</span>: <span class="st">"a"</span>}, config_dir<span class="op">=</span>config_dir)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>(</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>pb.load_dataset(<span class="st">"small_table"</span>))</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    .add_steps(id_checks)</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    .col_vals_gt(columns<span class="op">=</span><span class="st">"d"</span>, value<span class="op">=</span><span class="dv">100</span>)</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
 <div id="pb_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
@@ -1453,7 +1543,7 @@ steps:
     <td colspan="14" class="gt_heading gt_title gt_font_normal" id="pb_tbl-title" style="color: #444444;font-size: 28px;text-align: left;font-weight: bold; text-align: left;">Pointblank Validation</td>
   </tr>
   <tr class="gt_heading">
-    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style="text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;">2026-12-04|20:48:24</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 10px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 10px 2px 10px; font-size: 10px;">Polars</span></div></div></td>
+    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style="text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;">2026-12-06|02:39:31</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 10px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 10px 2px 10px; font-size: 10px;">Polars</span></div></div></td>
   </tr>
 <tr class="gt_col_headings">
   <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666;font-weight: bold;" scope="col" id="pb_tbl-status_color"></th>
@@ -1603,7 +1693,7 @@ steps:
     <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center">—</td>
   </tr>
 </tbody>
-<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><div style="margin-top: 5px; margin-bottom: 5px;"><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin-left: 10px; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-12-04 20:48:24 UTC</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">&lt; 1 s</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 1px 5px -1px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-12-04 20:48:24 UTC</span></div></span></td></tr></tfoot>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><div style="margin-top: 5px; margin-bottom: 5px;"><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin-left: 10px; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-12-06 02:39:31 UTC</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; margin-right: 5px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">&lt; 1 s</span><span style="background-color: #FFF; color: #444; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 1px 5px -1px; border: solid 1px #999999; font-variant-numeric: tabular-nums; border-radius: 0; padding: 2px 10px 2px 10px;">2026-12-06 02:39:31 UTC</span></div></span></td></tr></tfoot>
 </table>
 
 </div>
@@ -1613,75 +1703,106 @@ steps:
 <section id="use-collections-in-a-contract" class="level1">
 <h1>Use Collections in a Contract</h1>
 <p>A contract file with a <code>defaults:</code> list is composed when it’s read with <a href="../../reference/pointblank.Contract.from_yaml.html" class="gdls-link gdls-code">Contract.from_yaml()</a>. Write the contract’s fields at the top level of the file:</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># config/orders_contract.yaml</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="fu">defaults</span><span class="kw">:</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /pointblank/thresholds</span><span class="kw">:</span><span class="at"> strict</span></span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /pointblank/checks</span><span class="kw">:</span></span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> ids</span></span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> _self_</span></span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="fu">vars</span><span class="kw">:</span></span>
-<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">id_column</span><span class="kw">:</span><span class="at"> order_id</span></span>
-<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> orders</span></span>
-<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a><span class="fu">version</span><span class="kw">:</span><span class="at"> </span><span class="st">"1.0.0"</span></span>
-<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a><span class="fu">steps</span><span class="kw">:</span></span>
-<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">col_vals_gt</span><span class="kw">:</span></span>
-<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">columns</span><span class="kw">:</span><span class="at"> amount</span></span>
-<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">value</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span></code></pre></div>
-<div class="sourceCode" id="cb17"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>orders_contract <span class="op">=</span> pb.Contract.from_yaml(<span class="st">"config/orders_contract.yaml"</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb25"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># config/orders_contract.yaml</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">defaults</span><span class="kw">:</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /pointblank/thresholds</span><span class="kw">:</span><span class="at"> strict</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /pointblank/checks</span><span class="kw">:</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> ids</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> _self_</span></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="fu">vars</span><span class="kw">:</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">id_column</span><span class="kw">:</span><span class="at"> order_id</span></span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> orders</span></span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a><span class="fu">version</span><span class="kw">:</span><span class="at"> </span><span class="st">"1.0.0"</span></span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a><span class="fu">steps</span><span class="kw">:</span></span>
+<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">col_vals_gt</span><span class="kw">:</span></span>
+<span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">columns</span><span class="kw">:</span><span class="at"> amount</span></span>
+<span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">value</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span></code></pre></div>
+<div class="sourceCode" id="cb26"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>orders_contract <span class="op">=</span> pb.Contract.from_yaml(<span class="st">"config/orders_contract.yaml"</span>)</span></code></pre></div>
 </section>
 <section id="use-collections-in-a-pipeline" class="level1">
 <h1>Use Collections in a Pipeline</h1>
 <p>A pipeline file with a <code>defaults:</code> list is composed when it’s read with <a href="../../reference/pointblank.Pipeline.from_yaml.html" class="gdls-link gdls-code">Pipeline.from_yaml()</a>. A pipeline has two contracts, so each one names the selected collections it uses in a <code>checks:</code> list. The name of a collection is the one in its <code># @package checks.&lt;name&gt;</code> header.</p>
-<div class="sourceCode" id="cb18"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># config/orders_pipeline.yaml</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">defaults</span><span class="kw">:</span></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /pointblank/thresholds</span><span class="kw">:</span><span class="at"> strict</span></span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /pointblank/checks</span><span class="kw">:</span></span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> ids</span></span>
-<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> _self_</span></span>
-<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a><span class="fu">vars</span><span class="kw">:</span></span>
-<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">id_column</span><span class="kw">:</span><span class="at"> order_id</span></span>
-<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a><span class="fu">pipeline</span><span class="kw">:</span></span>
-<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Orders</span></span>
-<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span><span class="kw">:</span></span>
-<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">name</span><span class="kw">:</span><span class="at"> raw_orders</span></span>
-<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">checks</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">ids</span><span class="kw">]</span></span>
-<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a><span class="fu">target</span><span class="kw">:</span></span>
-<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">name</span><span class="kw">:</span><span class="at"> orders</span></span>
-<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">checks</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">ids</span><span class="kw">]</span></span>
-<span id="cb18-19"><a href="#cb18-19" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">steps</span><span class="kw">:</span></span>
-<span id="cb18-20"><a href="#cb18-20" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="fu">col_vals_gt</span><span class="kw">:</span></span>
-<span id="cb18-21"><a href="#cb18-21" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">columns</span><span class="kw">:</span><span class="at"> amount</span></span>
-<span id="cb18-22"><a href="#cb18-22" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">value</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span></code></pre></div>
-<div class="sourceCode" id="cb19"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>orders_pipeline <span class="op">=</span> pb.Pipeline.from_yaml(<span class="st">"config/orders_pipeline.yaml"</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb27"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># config/orders_pipeline.yaml</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="fu">defaults</span><span class="kw">:</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /pointblank/thresholds</span><span class="kw">:</span><span class="at"> strict</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">override /pointblank/checks</span><span class="kw">:</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> ids</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> _self_</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="fu">vars</span><span class="kw">:</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">id_column</span><span class="kw">:</span><span class="at"> order_id</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a><span class="fu">pipeline</span><span class="kw">:</span></span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">label</span><span class="kw">:</span><span class="at"> Orders</span></span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span><span class="kw">:</span></span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">name</span><span class="kw">:</span><span class="at"> raw_orders</span></span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">checks</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">ids</span><span class="kw">]</span></span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a><span class="fu">target</span><span class="kw">:</span></span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">name</span><span class="kw">:</span><span class="at"> orders</span></span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">checks</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">ids</span><span class="kw">]</span></span>
+<span id="cb27-19"><a href="#cb27-19" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">steps</span><span class="kw">:</span></span>
+<span id="cb27-20"><a href="#cb27-20" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="fu">col_vals_gt</span><span class="kw">:</span></span>
+<span id="cb27-21"><a href="#cb27-21" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">columns</span><span class="kw">:</span><span class="at"> amount</span></span>
+<span id="cb27-22"><a href="#cb27-22" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">value</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span></code></pre></div>
+<div class="sourceCode" id="cb28"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>orders_pipeline <span class="op">=</span> pb.Pipeline.from_yaml(<span class="st">"config/orders_pipeline.yaml"</span>)</span></code></pre></div>
 <p>The steps of a contract’s collections come before its own <code>steps:</code>. Every selected collection has to be used by at least one of the two contracts.</p>
 </section>
 <section id="use-python-objects-in-a-config" class="level1">
 <h1>Use Python Objects in a Config</h1>
 <p>To use a Python object as a value (a table, a preprocessing function, a custom check), write a mapping with a <code>_target_</code> key. The target is the import path of a callable, and the other keys are its arguments.</p>
-<div class="sourceCode" id="cb20"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tbl</span><span class="kw">:</span></span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">_target_</span><span class="kw">:</span><span class="at"> polars.read_parquet</span></span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">source</span><span class="kw">:</span><span class="at"> data/orders.parquet</span></span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="fu">steps</span><span class="kw">:</span></span>
-<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">row_count_match</span><span class="kw">:</span></span>
-<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">count</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span>
-<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">pre</span><span class="kw">:</span></span>
-<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">_target_</span><span class="kw">:</span><span class="at"> polars.DataFrame.head</span></span>
-<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">_partial_</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
-<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">n</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span></code></pre></div>
+<div class="sourceCode" id="cb29"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tbl</span><span class="kw">:</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">_target_</span><span class="kw">:</span><span class="at"> polars.read_parquet</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">source</span><span class="kw">:</span><span class="at"> data/orders.parquet</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a><span class="fu">steps</span><span class="kw">:</span></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">row_count_match</span><span class="kw">:</span></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">count</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">pre</span><span class="kw">:</span></span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">_target_</span><span class="kw">:</span><span class="at"> polars.DataFrame.head</span></span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">_partial_</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">n</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span></code></pre></div>
 <p>Here <code>tbl</code> is what <code>polars.read_parquet("data/orders.parquet")</code> returns. With <code>_partial_: true</code> the callable isn’t called, so <code>pre</code> is the function <code>polars.DataFrame.head</code> with <code>n=5</code> filled in.</p>
 <p>A target imports and calls Python code, so like a <code>python:</code> block it isn’t run unless you allow it (see the next section). <code>pb compose</code> and <a href="../../reference/hydra_compose.html#pointblank.hydra_compose" class="gdls-link gdls-code">hydra_compose()</a> never run a target: they leave it in the composed config as it’s written.</p>
 </section>
 <section id="allow-python-code" class="level1">
 <h1>Allow Python Code</h1>
 <p>Python code in a composed config, in <code>python:</code> blocks and in <code>_target_</code> mappings, isn’t run unless you pass <code>allow_python=True</code> to <a href="../../reference/hydra_interrogate.html#pointblank.hydra_interrogate" class="gdls-link gdls-code">hydra_interrogate()</a> (or to <a href="../../reference/pointblank.Contract.from_yaml.html" class="gdls-link gdls-code">Contract.from_yaml()</a> or <a href="../../reference/pointblank.Pipeline.from_yaml.html" class="gdls-link gdls-code">Pipeline.from_yaml()</a>) or use <code>pb run --allow-python</code>. Without it, a config with such code raises an error. The code runs with full access to your system, so only allow it for configs that you trust, as you would a Python script.</p>
-<div class="sourceCode" id="cb21"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> pb.hydra_interrogate(<span class="st">"config/orders.yaml"</span>, allow_python<span class="op">=</span><span class="va">True</span>)</span></code></pre></div>
-<div class="sourceCode" id="cb22"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run config/orders.yaml <span class="at">--allow-python</span></span></code></pre></div>
+<div class="sourceCode" id="cb30"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> pb.hydra_interrogate(<span class="st">"config/orders.yaml"</span>, allow_python<span class="op">=</span><span class="va">True</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb31"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run config/orders.yaml <span class="at">--allow-python</span></span></code></pre></div>
 <p>See <a href="../../user-guide/yaml/yaml-validation-workflows.html#allowing-python-code-to-run">Allowing Python Code to Run</a>.</p>
+</section>
+<section id="how-composition-works" class="level1">
+<h1>How Composition Works</h1>
+<p>Knowing the order in which the parts are put together makes it easier to tell which value ends up in the composed config, and why.</p>
+<ol type="1">
+<li>Composition starts from a base config that comes with Pointblank. Its <code>defaults:</code> list has an entry for each config group, with no option selected.</li>
+<li>Each <code>override</code> entry of your file changes the selection of one of those entries. The selected options are merged in at the place their <code># @package</code> header names (e.g., a <code>thresholds</code> option under the top-level <code>thresholds</code> key).</li>
+<li>The values written in your file are merged in after the options, so they take precedence over them. Mappings are merged key by key: a file that sets <code>thresholds.critical</code> keeps the <a href="../../reference/Validate.warning.html#pointblank.Validate.warning" class="gdls-link gdls-code">warning</a> and <a href="../../reference/Validate.error.html#pointblank.Validate.error" class="gdls-link gdls-code">error</a> of the selected option.</li>
+<li>Overrides are applied last, so they take precedence over both.</li>
+<li>Interpolations such as <code>${vars.id_column}</code> are resolved once everything is merged. That’s why <code>vars.id_column=b</code> on the command line changes the steps of a collection.</li>
+<li>The steps of the selected collections are placed before the file’s own <code>steps</code>, and the <code>checks</code> and <code>vars</code> keys are removed. What’s left is a plain config.</li>
+<li>The plain config is checked like any other, and <code>_target_</code> mappings are replaced by Python objects (only with <code>allow_python=True</code>).</li>
+</ol>
+<p><code>pb compose</code> and <a href="../../reference/hydra_compose.html#pointblank.hydra_compose" class="gdls-link gdls-code">hydra_compose()</a> stop after the check in step 7, so what they show is what a run uses.</p>
+</section>
+<section id="troubleshooting" class="level1">
+<h1>Troubleshooting</h1>
+<p><strong>The <code>yaml_*</code> functions say the config has to be composed with Hydra.</strong> The file has a <code>defaults:</code> list, so run it with <a href="../../reference/hydra_interrogate.html#pointblank.hydra_interrogate" class="gdls-link gdls-code">hydra_interrogate()</a> (or <a href="../../reference/hydra_ablation.html#pointblank.hydra_ablation" class="gdls-link gdls-code">hydra_ablation()</a>, <a href="../../reference/hydra_compose.html#pointblank.hydra_compose" class="gdls-link gdls-code">hydra_compose()</a>, or <code>pb run</code>).</p>
+<p><strong><code>Could not override 'vars.date_column'. To append to your config use +vars.date_column=…</code>.</strong> The override sets a key that isn’t in the composed config. If it’s meant to be added, put a <code>+</code> in front of it. If the key should already be there, check its spelling.</p>
+<p><strong><code>Could not override 'pointblank/threshold'</code>.</strong> The same message is given for a group that doesn’t exist, so here a <code>+</code> won’t help: the group name is misspelled (it’s <code>pointblank/thresholds</code>).</p>
+<p><strong><code>Could not find 'pointblank/tbl/nope'</code>.</strong> No option of that name was found. The message lists the options that are available and the directories that were searched. Check the name of the file, and that its directory is the config’s own directory or the one given as <code>config_dir=</code> (<code>--config-dir</code>).</p>
+<p><strong><code>Multiple values for pointblank/tbl</code>.</strong> An entry of the <code>defaults:</code> list is missing the <code>override</code> keyword. Write <code>override /pointblank/tbl: small_table</code>.</p>
+<p><strong><code>Could not override 'pointblank/validation/pointblank/tbl@pointblank.tbl'</code>.</strong> An entry is missing the leading <code>/</code> of the group, so it was looked up relative to the file. Write <code>override /pointblank/tbl: small_table</code>.</p>
+<p><strong><code>Interpolation key 'vars.id_column' not found</code>.</strong> A selected collection uses a variable that the config doesn’t set. Add it under <code>vars:</code>, or give it for one run as <code>+vars.id_column=a</code>. If the text is meant literally, write <code>\${</code> instead of <code>${</code>.</p>
+<p><strong><code>Environment variable 'DATA_DIR' not found</code>.</strong> Set the variable, or give the interpolation a default (<code>${oc.env:DATA_DIR,data}</code>).</p>
+<p><strong><code>Threshold 'warning' must be a number</code>.</strong> If the value comes from an environment variable, it is a string. Use <code>${oc.decode:${oc.env:WARN_AT}}</code>.</p>
+<p><strong>A check collection must start with a <code># @package checks.&lt;name&gt;</code> header, or two collections are both packaged as the same name.</strong> Every collection needs the header as its first line, with a name of its own. The name doesn’t have to match the file name.</p>
+<p><strong>An option has the name of one that’s built into Pointblank.</strong> A built-in option would be used in place of the file. Rename the file (e.g., <code>strict</code> to <code>release</code>).</p>
+<p><strong>A config with a <code>_target_</code> isn’t run unless you allow it.</strong> Pass <code>allow_python=True</code>, or use <code>pb run --allow-python</code>, for a config you trust (see <a href="#allow-python-code">Allow Python Code</a>).</p>
+<p><strong>The codes of a missing-value spec are gone from the composed config.</strong> Composition is using <code>lerna</code> (see <a href="#share-missing-value-codes">Share Missing-Value Codes</a>).</p>
+<p><strong>An override with brackets fails in the terminal.</strong> Quote it, as in <code>'pointblank/checks=[ids,amounts]'</code>.</p>
 
 
 </section>

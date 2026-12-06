@@ -115,7 +115,7 @@ Health Score
 
 93.33%
 
-2026-12-04 20:42:53 UTC
+2026-12-06 02:30:51 UTC
 
 [](#pb-mv-run-1 "1. marts.dim_customers (FAIL)")[](#pb-mv-run-2 "2. marts.dim_products (PASS)")
 
@@ -127,9 +127,9 @@ FAIL
 
 Health Score
 
-![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)1DuckDBmarts.dim_customersStandard: dimension-tables v2.1.0
+1DuckDBmarts.dim_customersStandard: dimension-tables v2.1.0
 
-2026-12-04 20:42:53 UTC
+2026-12-06 02:30:51 UTC
 
 3
 
@@ -141,9 +141,9 @@ Health Score
 
 [TABLE]
 
-![](data:image/svg+xml;base64,PHN2ZyBjbGFzcz0icGItbXYtY2hldnJvbiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Ym94PSIwIDAgMTAgMTAiIHN0eWxlPSJmbGV4OiBub25lOyBkaXNwbGF5OiBibG9jazsiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMy41IDEuNSBMNyA1IEwzLjUgOC41IiBmaWxsPSJub25lIiBzdHJva2U9IiM4ODg4ODgiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9zdmc+)2DuckDBmarts.dim_productsStandard: dimension-tables v2.1.0
+2DuckDBmarts.dim_productsStandard: dimension-tables v2.1.0
 
-2026-12-04 20:42:53 UTC
+2026-12-06 02:30:51 UTC
 
 3
 

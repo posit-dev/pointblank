@@ -1,4 +1,4 @@
-# col_pct_null()
+# Steps.col_pct_null()
 
 Add a `col_pct_null()` step to the collection.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1442-L1478)
 
 ``` python
-col_pct_null(
+Steps.col_pct_null(
     columns,
     p,
     tol=0,

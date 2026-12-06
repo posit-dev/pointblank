@@ -1,4 +1,4 @@
-# to_dict()
+# Contract.to_dict()
 
 Convert the contract to a dictionary.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L933-L1020)
 
 ``` python
-to_dict()
+Contract.to_dict()
 ```
 
 This method gives you the contract as plain Python data (strings, numbers, lists, and dictionaries), ready to be written as JSON, stored in a database or configuration system, or compared with another contract's definition. It's the same structure that [`to_yaml()`](../reference/pointblank.Contract.to_yaml.md) writes, but without the top-level `contract` key. [`from_dict()`](../reference/pointblank.Contract.from_dict.md) turns it back into a [Contract](../reference/Contract.md#pointblank.Contract).

@@ -1,4 +1,4 @@
-# from_spss()
+# MissingSpec.from_spss()
 
 Create a [MissingSpec](../reference/MissingSpec.md#pointblank.MissingSpec) from SPSS-style user-defined missing values.
 
@@ -7,7 +7,7 @@ Usage
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L629-L694)
 
 ``` python
-from_spss(
+MissingSpec.from_spss(
     missing_values,
     labels=None,
     null_is_missing=True,
