@@ -81,7 +81,8 @@ editing the file. The parts can also be shared between projects in an installed 
 Composition requires the `hydra` extra (`pip install "pointblank[hydra]"`), and a composed config
 is read a little differently from a plain one (e.g., `${` starts an interpolation, and an unquoted
 date is read as a string). To see the plain config it composes to, use `hydra_compose()` or
-`pb compose`. See [Composing Configurations with Hydra](hydra-composition.qmd).
+`pb compose`. See [Composing Configurations with Hydra](hydra-composition.qmd), and for a whole
+project, [Walkthrough: Checks Shared by Two Tables](composition-walkthrough.qmd).
 
 A config with a `defaults:` list has to be run with the `hydra_*` functions (or `pb run`, which
 composes it). The plain `yaml_*` functions refuse it with an error that says so.
