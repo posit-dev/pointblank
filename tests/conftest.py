@@ -138,16 +138,24 @@ def otel_log_exporter():
     to inspect logs.
     """
     otel_sdk = pytest.importorskip("opentelemetry.sdk")
-    from opentelemetry.sdk._logs import LoggerProvider
-    from opentelemetry.sdk._logs.export import SimpleLogRecordProcessor
-
     try:
-        from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
-    except ImportError:
-        # The name before opentelemetry-sdk 1.39
-        from opentelemetry.sdk._logs.export import (
-            InMemoryLogExporter as InMemoryLogRecordExporter,
+        from opentelemetry.sdk.logs import LoggerProvider
+        from opentelemetry.sdk.logs.export import (
+            InMemoryLogRecordExporter,
+            SimpleLogRecordProcessor,
         )
+    except ImportError:
+        # The module before opentelemetry-sdk 1.46
+        from opentelemetry.sdk._logs import LoggerProvider
+        from opentelemetry.sdk._logs.export import SimpleLogRecordProcessor
+
+        try:
+            from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
+        except ImportError:
+            # The name before opentelemetry-sdk 1.39
+            from opentelemetry.sdk._logs.export import (
+                InMemoryLogExporter as InMemoryLogRecordExporter,
+            )
 
     exporter = InMemoryLogRecordExporter()
     provider = LoggerProvider()
