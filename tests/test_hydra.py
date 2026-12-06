@@ -103,6 +103,43 @@ FILES = {
         reasons:
           -1: below_detection
         """,
+    "pointblank/ablation/drop_each.yaml": """
+        # @package ablation
+        repeats: 2
+        strategies:
+          - drop_each
+        """,
+    "pointblank/ablation/drop_all.yaml": """
+        # @package ablation
+        repeats: 2
+        strategies:
+          - drop_all
+        """,
+    "pointblank/ablation/imported.yaml": """
+        # @package ablation
+        evaluate: tests.test_hydra:_evaluate
+        strategies:
+          - drop_each
+        """,
+    "pointblank/ablation/partial.yaml": """
+        # @package ablation
+        evaluate:
+          _target_: tests.test_hydra._evaluate_scaled
+          _partial_: true
+          scale: 2
+        strategies:
+          - drop_each
+        """,
+    "pointblank/ablation/with_holdout.yaml": """
+        # @package ablation
+        strategies:
+          - drop_each
+        holdout:
+          _target_: polars.DataFrame
+          data:
+            c: [1, null]
+            d: [1, 9000]
+        """,
 }
 
 # What `orders.yaml` composes to, written as a config with no composition in it
@@ -966,6 +1003,144 @@ def test_steps_from_an_unknown_collection(config_dir):
         pb.hydra_steps("nope", config_dir=config_dir)
 
 
+ABLATION = """
+defaults:
+  - override /pointblank/tbl: small_table
+  - override /pointblank/ablation: drop_each
+  - _self_
+
+steps:
+  - col_vals_lt:
+      columns: d
+      value: 5000
+  - col_vals_not_null:
+      columns: c
+"""
+
+
+def _evaluate(train, *, seed):
+    return float(len(train))
+
+
+def _evaluate_scaled(train, *, seed, scale):
+    return float(len(train)) * scale
+
+
+@pytest.fixture
+def ablation_file(config_dir):
+    path = config_dir / "ablation.yaml"
+    path.write_text(ABLATION)
+    return path
+
+
+def test_ablation_from_a_selected_option(ablation_file):
+    ablation = pb.hydra_ablation(ablation_file, evaluate=_evaluate)
+    plain = pb.yaml_ablation(yaml.safe_dump(hydra_compose(ablation_file)), evaluate=_evaluate)
+
+    assert isinstance(ablation, pb.Ablation)
+    assert ablation.repeats == plain.repeats == 2
+    assert ablation._specs == plain._specs
+    assert [step.n_failed for step in ablation.validation.validation_info] == [1, 2]
+
+
+def test_ablation_overrides(ablation_file):
+    drop_each = pb.hydra_ablation(ablation_file, evaluate=_evaluate)
+    drop_all = pb.hydra_ablation(
+        ablation_file,
+        overrides=["pointblank/ablation=drop_all", "ablation.repeats=3"],
+        evaluate=_evaluate,
+    )
+
+    assert drop_all.repeats == 3
+    assert len(drop_each._specs) == 2
+    assert len(drop_all._specs) == 1
+
+
+def test_ablation_needs_an_ablation_block(ablation_file):
+    with pytest.raises(YAMLValidationError, match="no `ablation:` block.*pointblank/ablation"):
+        pb.hydra_ablation(ablation_file, overrides=["~pointblank/ablation"], evaluate=_evaluate)
+
+
+def test_ablation_evaluate_needs_allow_python(ablation_file):
+    from tests.test_hydra import _evaluate as evaluate
+
+    overrides = ["pointblank/ablation=imported"]
+
+    with pytest.raises(YAMLValidationError, match=r"hydra_ablation\(\.\.\., allow_python=True\)"):
+        pb.hydra_ablation(ablation_file, overrides=overrides)
+
+    assert pb.hydra_ablation(ablation_file, overrides=overrides, allow_python=True).evaluate is (
+        evaluate
+    )
+    # ... unless `evaluate=` is given instead
+    assert pb.hydra_ablation(ablation_file, overrides=overrides, evaluate=len).evaluate is len
+
+
+def test_ablation_evaluate_from_a_target(ablation_file):
+    overrides = ["pointblank/ablation=partial"]
+
+    with pytest.raises(YAMLValidationError, match="_target_.*allow_python=True"):
+        pb.hydra_ablation(ablation_file, overrides=overrides)
+
+    ablation = pb.hydra_ablation(ablation_file, overrides=overrides, allow_python=True)
+
+    assert ablation.evaluate(ablation.validation.data, seed=1) == 26.0
+
+
+def test_plain_yaml_ablation_does_not_take_targets(ablation_file):
+    plain = yaml.safe_dump(hydra_compose(ablation_file, overrides=["pointblank/ablation=partial"]))
+
+    for allow_python in (False, True):
+        with pytest.raises(YAMLValidationError, match="_target_.*composed"):
+            pb.yaml_ablation(plain, allow_python=allow_python)
+    with pytest.raises(YAMLValidationError, match="_target_.*composed"):
+        pb.yaml_to_python(plain)
+
+
+def test_ablation_holdout_from_a_target(ablation_file):
+    overrides = ["pointblank/ablation=with_holdout"]
+
+    with pytest.raises(YAMLValidationError, match="_target_.*allow_python=True"):
+        pb.hydra_ablation(ablation_file, overrides=overrides, evaluate=_evaluate)
+
+    ablation = pb.hydra_ablation(
+        ablation_file, overrides=overrides, evaluate=_evaluate, allow_python=True
+    )
+
+    assert ablation.holdout_validation is not None
+    assert [step.n_failed for step in ablation.holdout_validation.validation_info] == [1, 1]
+
+
+def test_ablation_set_tbl_and_holdout_leave_their_targets_alone(ablation_file):
+    import polars as pl
+
+    table = pl.DataFrame({"c": [1, 2, 3], "d": [1, 2, 3]})
+    ablation = pb.hydra_ablation(
+        ablation_file,
+        overrides=[
+            "pointblank/ablation=with_holdout",
+            "+tbl._target_=no_such_module.load",
+            "ablation.holdout._target_=no_such_module.load",
+        ],
+        evaluate=_evaluate,
+        set_tbl=table,
+        holdout=table,
+        allow_python=True,
+    )
+
+    assert [step.n_failed for step in ablation.validation.validation_info] == [0, 0]
+    assert ablation.holdout_validation is not None
+    assert ablation.holdout_validation.data is table
+
+
+@pytest.mark.parametrize(
+    "function", [yaml_interrogate, pb.yaml_ablation, pb.validate_yaml, pb.yaml_to_python]
+)
+def test_plain_yaml_functions_point_to_composition(ablation_file, function):
+    with pytest.raises(YAMLValidationError, match=r"`defaults:` list.*hydra_interrogate\(\)"):
+        function(ablation_file)
+
+
 @pytest.fixture
 def runner():
     return CliRunner()
@@ -1143,4 +1318,5 @@ def test_importing_pointblank_does_not_import_a_backend():
 def test_exported():
     assert "hydra_compose" in pb.__all__
     assert "hydra_interrogate" in pb.__all__
+    assert "hydra_ablation" in pb.__all__
     assert "hydra_steps" in pb.__all__
