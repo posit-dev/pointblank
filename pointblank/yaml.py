@@ -563,6 +563,13 @@ class YAMLValidator:
 
         # Warn about unknown top-level keys (likely typos)
         unknown_keys = set(config.keys()) - known_keys
+        if "defaults" in unknown_keys:
+            raise YAMLValidationError(
+                "The configuration has a `defaults:` list, so it's a composed configuration, "
+                "which has to be composed with Hydra before it's run. Use `hydra_interrogate()` "
+                "to run it (or `hydra_ablation()` for its `ablation:` block, `hydra_compose()` "
+                "for the plain configuration it composes to, or `pb run` in the terminal)."
+            )
         if unknown_keys:
             raise YAMLValidationError(
                 f"Unknown top-level key(s): {sorted(unknown_keys)}. "
@@ -1366,20 +1373,21 @@ def _check_ablation_block(block: Any) -> None:
     evaluate = block.get("evaluate")
     if evaluate is not None and not (
         (isinstance(evaluate, str) and _IMPORT_PATH_PATTERN.fullmatch(evaluate.strip()))
-        or (isinstance(evaluate, dict) and set(evaluate) == {"python"})
+        or (isinstance(evaluate, dict) and (set(evaluate) == {"python"} or "_target_" in evaluate))
     ):
         raise YAMLValidationError(
             "'ablation.evaluate' must be the import path of a function (e.g., "
-            "`my_models.training:evaluate`) or a `python:` block, got "
+            "`my_models.training:evaluate`), a `python:` block, or a `_target_`, got "
             f"{evaluate!r}."
         )
     holdout = block.get("holdout")
     if holdout is not None and not (
-        isinstance(holdout, str) or (isinstance(holdout, dict) and set(holdout) == {"python"})
+        isinstance(holdout, str)
+        or (isinstance(holdout, dict) and (set(holdout) == {"python"} or "_target_" in holdout))
     ):
         raise YAMLValidationError(
-            "'ablation.holdout' must be a data source like `tbl:` (a dataset name or a file path) "
-            f"or a `python:` block, got {holdout!r}."
+            "'ablation.holdout' must be a data source like `tbl:` (a dataset name or a file path), "
+            f"a `python:` block, or a `_target_`, got {holdout!r}."
         )
     control = block.get("control", "size_matched")
     if not (
@@ -1418,8 +1426,9 @@ def _ablation_kwargs(
     namespaces: Optional[Union[Iterable[str], Mapping[str, str]]] = None,
     python_mode: _PythonMode = "deny",
     resolve_evaluate: bool = True,
+    caller: str = "yaml_ablation",
 ) -> dict[str, Any]:
-    """The arguments of `Ablation()` from an `ablation:` block."""
+    """The arguments of `Ablation()` from an `ablation:` block (`caller` is named in errors)."""
     from pointblank.ablation import Stratified
 
     # (the `holdout:` is a data source, which is loaded with the validation's `tbl:`)
@@ -1439,8 +1448,14 @@ def _ablation_kwargs(
             kwargs["control"] = control
 
     evaluate = block.get("evaluate")
+    if isinstance(evaluate, dict) and "_target_" in evaluate:
+        # (raises the error for a `_target_` that isn't in a composed config)
+        _process_python_expressions(evaluate, python_mode=python_mode)
     if evaluate is not None and resolve_evaluate:
-        if python_mode == "source":
+        if callable(evaluate):
+            # A `_target_` of a composed config, already made into the function
+            kwargs["evaluate"] = evaluate
+        elif python_mode == "source":
             kwargs["evaluate"] = (
                 _PythonSource(evaluate["python"])
                 if isinstance(evaluate, dict)
@@ -1450,8 +1465,8 @@ def _ablation_kwargs(
             shown = evaluate.strip() if isinstance(evaluate, str) else "a `python:` block"
             raise YAMLValidationError(
                 f"The `ablation:` block's `evaluate:` ({shown}) is Python code, which isn't run "
-                "unless you allow it. Use `yaml_ablation(..., allow_python=True)` for a config "
-                "you trust, or pass the function with `yaml_ablation(..., evaluate=...)`."
+                f"unless you allow it. Use `{caller}(..., allow_python=True)` for a config "
+                f"you trust, or pass the function with `{caller}(..., evaluate=...)`."
             )
         elif isinstance(evaluate, dict):
             kwargs["evaluate"] = _eval_python_code(
@@ -1613,9 +1628,8 @@ def yaml_ablation(
     --------
     Ablation : Measure how the rows that fail validation steps affect a model trained on the data.
     yaml_interrogate : Execute a YAML-based validation workflow.
+    hydra_ablation : Set up an ablation from a configuration composed with Hydra.
     """
-    from pointblank.ablation import Ablation
-
     if evaluate is not None and not callable(evaluate):
         raise TypeError(f"`evaluate=` must be a function, got {type(evaluate).__name__}.")
 
@@ -1623,12 +1637,40 @@ def yaml_ablation(
     config = validator.load_config(yaml)
     if "ablation" not in config:
         raise YAMLValidationError("The YAML configuration has no `ablation:` block.")
+    return _ablation_from_config(
+        validator,
+        config,
+        evaluate=evaluate,
+        set_tbl=set_tbl,
+        holdout=holdout,
+        namespaces=namespaces,
+        allow_python=allow_python,
+    )
+
+
+def _ablation_from_config(
+    validator: YAMLValidator,
+    config: dict,
+    evaluate: Any = None,
+    set_tbl: Any = None,
+    holdout: Any = None,
+    namespaces: Optional[Union[Iterable[str], Mapping[str, str]]] = None,
+    allow_python: bool = False,
+    caller: str = "yaml_ablation",
+) -> "Ablation":
+    """The ablation of a loaded configuration that has an `ablation:` block."""
+    from pointblank.ablation import Ablation
+
     block = config["ablation"]
     python_mode: _PythonMode = "allow" if allow_python else "deny"
 
     # Check the block (and any Python code in it) before the data is loaded and interrogated
     kwargs = _ablation_kwargs(
-        block, namespaces=namespaces, python_mode=python_mode, resolve_evaluate=evaluate is None
+        block,
+        namespaces=namespaces,
+        python_mode=python_mode,
+        resolve_evaluate=evaluate is None,
+        caller=caller,
     )
     if evaluate is not None:
         kwargs["evaluate"] = evaluate
