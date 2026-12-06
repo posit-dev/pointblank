@@ -335,19 +335,119 @@ def test_compose_inside_another_composition(config_dir, backend, tmp_path):
     assert not global_hydra.instance().is_initialized()
 
 
-def test_missing_specs_merge_by_name(config_dir, backend, request):
-    if backend == "lerna":
-        # lerna 2.2.2 drops mapping keys that aren't strings from the files it loads
-        request.applymarker(pytest.mark.xfail(strict=True))
+def test_missing_specs_merge_by_name(config_dir, backend):
+    overrides = ["pointblank/missing_specs=[survey,lab]"]
 
-    config = hydra_compose(
-        config_dir / "orders.yaml", overrides=["pointblank/missing_specs=[survey,lab]"]
-    )
+    if backend == "lerna":
+        # lerna 2.2.2 drops mapping keys that aren't strings from the files of options, so an
+        # option with them is refused rather than composed without them
+        with pytest.raises(
+            YAMLValidationError, match=r"missing_specs/survey.*isn't a string \(-99\)"
+        ):
+            hydra_compose(config_dir / "orders.yaml", overrides=overrides)
+        return
+
+    config = hydra_compose(config_dir / "orders.yaml", overrides=overrides)
 
     assert config["missing_specs"] == {
         "survey": {"reasons": {-99: "not_asked"}},
         "lab": {"reasons": {-1: "below_detection"}},
     }
+
+
+def test_non_string_keys_in_the_config_file_are_kept(tmp_path):
+    config = tmp_path / "survey.yaml"
+    config.write_text(
+        textwrap.dedent(
+            """
+            defaults:
+              - override /pointblank/tbl: small_table
+              - _self_
+
+            missing_specs:
+              survey:
+                reasons:
+                  -99: not_asked
+            steps:
+              - rows_distinct
+            """
+        )
+    )
+
+    assert hydra_compose(config)["missing_specs"] == {"survey": {"reasons": {-99: "not_asked"}}}
+
+
+def test_non_string_keys_in_an_installed_package(tmp_path, backend):
+    if backend != "lerna":
+        pytest.skip("only lerna reads the entry points of packages")
+
+    site = tmp_path / "site"
+    option = site / "acme_codes/conf/pointblank/missing_specs/acme/codes.yaml"
+    option.parent.mkdir(parents=True)
+    for package in ("acme_codes", "acme_codes/conf"):
+        (site / package / "__init__.py").write_text("")
+    option.write_text("# @package missing_specs.codes\nreasons:\n  -99: not_asked\n")
+    dist_info = site / "acme_codes-0.1.0.dist-info"
+    dist_info.mkdir()
+    (dist_info / "METADATA").write_text("Metadata-Version: 2.1\nName: acme-codes\nVersion: 0.1.0\n")
+    (dist_info / "entry_points.txt").write_text(
+        "[hydra.lernaplugins]\nacme-codes = pkg:acme_codes.conf\n"
+    )
+
+    config = tmp_path / "project/survey.yaml"
+    config.parent.mkdir()
+    config.write_text(
+        "defaults:\n"
+        "  - override /pointblank/tbl: small_table\n"
+        "  - override /pointblank/missing_specs:\n"
+        "      - acme/codes\n"
+        "  - _self_\n"
+        "steps:\n"
+        "  - rows_distinct\n"
+    )
+
+    composed = compose_in_new_process(config, backend, pythonpath=[str(site)])
+
+    assert composed.returncode != 0
+    assert "missing_specs/acme/codes" in composed.stderr
+    assert "isn't a string (-99)" in composed.stderr
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        "pointblank/threshold=strict",
+        "+pointblank/threshold=strict",
+        "~pointblank/threshold",
+    ],
+)
+def test_misspelled_group_in_an_override(config_dir, override):
+    with pytest.raises(
+        YAMLValidationError,
+        match=r"`pointblank/threshold` isn't one of .* Did you mean `pointblank/thresholds`\?",
+    ):
+        hydra_compose(config_dir / "orders.yaml", overrides=[override])
+
+
+def test_misspelled_group_in_the_defaults_list(tmp_path):
+    config = tmp_path / "orders.yaml"
+    config.write_text(
+        "defaults:\n"
+        "  - override /pointblank/chekcs:\n"
+        "      - ids\n"
+        "  - _self_\n"
+        "tbl: small_table\n"
+        "steps:\n"
+        "  - rows_distinct\n"
+    )
+
+    with pytest.raises(YAMLValidationError, match=r"Did you mean `pointblank/checks`\?"):
+        hydra_compose(config)
+
+
+def test_unknown_group_without_a_close_match(config_dir):
+    with pytest.raises(YAMLValidationError, match=r"(?s)`pointblank/zzz` isn't one of(?!.*mean)"):
+        hydra_compose(config_dir / "orders.yaml", overrides=["pointblank/zzz=x"])
 
 
 @pytest.mark.parametrize("tbl", ["small_table", "game_revenue", "nycflights", "global_sales"])
