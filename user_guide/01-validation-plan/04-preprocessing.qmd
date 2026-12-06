@@ -327,6 +327,40 @@ repeat rows). Pointblank checks the `pb_index_` column of the result, and raises
 the step if it's missing or has repeated or unknown values. Rows the function filters out simply
 weren't checked by the step, so they aren't flagged by it.
 
+## Filtering Rows with SQL
+
+Many rules are about some of the rows of a table: the amounts of paid orders, the closing dates of
+closed tickets, the incomes of adults. The filter for those rows can be written as a SQL condition
+with [`where()`](`where`), which makes a `pre=` function that keeps the rows where the condition is
+true:
+
+```{python}
+(
+    pb.Validate(data=pb.load_dataset(dataset="small_table", tbl_type="polars"))
+    .col_vals_gt(columns="d", value=1000, pre=pb.where("f = 'high'"))
+    .col_vals_sql("c > 2", pre=pb.where("a > 2 AND f <> 'low'"))
+    .interrogate()
+)
+```
+
+The note for each step gives the condition and the size of the table before and after it. The
+condition is written as in [`Validate.col_vals_sql()`](`Validate.col_vals_sql`), in the SQL of the
+table's backend (see [SQL Dialects](../02-advanced-validation/01-expressions.qmd#sql-dialects)), so
+the same filter runs in the database for a DuckDB table. A row where the condition is `NULL` is left
+out, as with `WHERE` in a query. A condition that can't be evaluated (e.g., one with a column that
+isn't in the table) marks its step as having an evaluation error, with a note that explains why.
+
+A `where()` filter has a few advantages over writing the same filter as a function:
+
+- it keeps the rows of the table, so its steps are used by
+  [`Validate.get_row_flags()`](`Validate.get_row_flags`),
+  [`Validate.get_sundered_data()`](`Validate.get_sundered_data`), and data ablations without
+  wrapping it in `row_preserving()`
+- it's written out exactly by [`Validate.to_code()`](`Validate.to_code`) and
+  [`Validate.to_yaml()`](`Validate.to_yaml`), and kept in results files
+- a [YAML configuration](../07-yaml/02-yaml-reference.qmd) can use it
+  (`pre: pb.where("f = 'high'")`) without allowing Python code
+
 ## Conclusion
 
 The preprocessing capabilities in Pointblank provide the power and flexibility for validating
@@ -338,6 +372,7 @@ Through the `pre=` parameter, you can:
 - work seamlessly across different DataFrame types using Narwhals
 - swap in completely different tables when validating properties that emerge only after
 transformation
+- check only the rows that a rule is for, with a SQL condition in `where()`
 
 By combining these preprocessing techniques with Pointblank's validation methods, you can create
 comprehensive data quality checks that address virtually any validation scenario without needing an
