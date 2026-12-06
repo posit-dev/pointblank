@@ -1148,6 +1148,11 @@ def _display_validation_summary(validation: Any) -> None:
                             values_str = "—"  # pragma: no cover
                     elif step.assertion_type in ["col_vals_expr", "conjointly"]:
                         values_str = "COLUMN EXPR"  # pragma: no cover
+                    elif step.assertion_type == "col_vals_sql":
+                        # The condition on one line (escaped, as `[` starts Rich markup)
+                        from rich.markup import escape as escape_markup
+
+                        values_str = escape_markup(" ".join(str(step.values).split()))
                     elif step.assertion_type == "specially":
                         values_str = "EXPR"  # pragma: no cover
                     elif hasattr(step, "values") and step.values is not None:

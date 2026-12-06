@@ -598,12 +598,13 @@ def _modify_datetime_compare_val(tgt_column: Any, compare_val: Any) -> Any:
     return compare_expr
 
 
-def _fill_null_as_failing(tbl: Any, source: str) -> Any:
+def _fill_null_as_failing(tbl: Any, source: str, na_pass: bool = False) -> Any:
     """
     Check that the `pb_is_good_` results are boolean, and make null results fail.
 
     Null results come from expressions on null values (e.g., `pl.col("a") > 1` where `a` is null).
-    Non-boolean results raise a `StepEvaluationError` instead of being judged by truthiness.
+    With `na_pass=True` they pass instead. Non-boolean results raise a `StepEvaluationError`
+    instead of being judged by truthiness.
     """
     tbl_nw = nw.from_native(tbl)
     dtype = tbl_nw.collect_schema()["pb_is_good_"]
@@ -620,7 +621,7 @@ def _fill_null_as_failing(tbl: Any, source: str) -> Any:
         )
 
     return tbl_nw.with_columns(
-        pb_is_good_=nw.col("pb_is_good_").fill_null(False).cast(nw.Boolean)
+        pb_is_good_=nw.col("pb_is_good_").fill_null(na_pass).cast(nw.Boolean)
     ).to_native()
 
 
@@ -663,6 +664,217 @@ def col_vals_expr(data_tbl: Any, expr: Any, tbl_type: str = "local") -> Any:
     except Exception as e:
         raise StepEvaluationError(
             f"The expr= expression couldn't be evaluated ({_first_line(e)})."
+        ) from e
+
+
+def _check_sql_delimiters(condition: str, backslash_escapes: bool = False) -> None:
+    """
+    Check that a `col_vals_sql()` condition has balanced parentheses and no `;`.
+
+    Text in quotes (strings and quoted names) and in comments is skipped. With balanced
+    parentheses, a condition put in parentheses (`_wrap_sql_condition()`) is read up to its end.
+    """
+    depth = 0
+    i = 0
+    n = len(condition)
+    while i < n:
+        char = condition[i]
+        if char in "'\"`":
+            # Skip to the closing quote (a doubled quote, or with `backslash_escapes=` a quote
+            # after a backslash, is part of the text)
+            i += 1
+            while i < n:
+                if backslash_escapes and condition[i] == "\\":
+                    i += 2
+                    continue
+                if condition[i] == char:
+                    if i + 1 < n and condition[i + 1] == char:
+                        i += 2
+                        continue
+                    break
+                i += 1
+        elif condition.startswith("--", i):
+            end = condition.find("\n", i)
+            i = n if end == -1 else end
+        elif condition.startswith("/*", i):
+            end = condition.find("*/", i + 2)
+            i = n if end == -1 else end + 1
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth < 0:
+                raise StepEvaluationError("The SQL condition has a ')' without a matching '('.")
+        elif char == ";":
+            raise StepEvaluationError(
+                "The SQL condition must be a single expression, but it has a ';'."
+            )
+        i += 1
+
+    if depth > 0:
+        raise StepEvaluationError("The SQL condition has a '(' without a matching ')'.")
+
+
+def _wrap_sql_condition(condition: str, backslash_escapes: bool = False) -> str:
+    """
+    Put a `col_vals_sql()` condition in parentheses, after checking its delimiters.
+
+    Polars and Spark read the first expression of a string and ignore the rest (so a typo like
+    `age > 18 AN b IS NULL` would check only `age > 18`); in parentheses, any text after the
+    expression is a parse error. The newline ends a trailing `--` comment before the parenthesis.
+    """
+    _check_sql_delimiters(condition, backslash_escapes=backslash_escapes)
+    return f"({condition}\n)"
+
+
+def _parse_sql_condition(condition: str, dialect: Any) -> Any:
+    """
+    Parse a `col_vals_sql()` condition with sqlglot, checking that it's a single expression.
+
+    A condition with several statements, a whole query, a subquery, or an aggregate that isn't in
+    a window raises a `StepEvaluationError`. The parsed expression is returned, so that the SQL sent to a database
+    is generated from it (and the condition can't add to the query it's placed in).
+    """
+    import sqlglot
+    from sqlglot import exp
+
+    # The delimiters are checked first, for a clearer message than a parse error would give
+    try:
+        string_escapes = sqlglot.Dialect.get_or_raise(dialect).tokenizer_class.STRING_ESCAPES
+    except Exception:
+        string_escapes = []
+    _check_sql_delimiters(condition, backslash_escapes="\\" in string_escapes)
+
+    try:
+        trees = [tree for tree in sqlglot.parse(condition, read=dialect) if tree is not None]
+    except sqlglot.errors.ParseError as e:
+        raise StepEvaluationError(
+            f"The SQL condition couldn't be parsed ({_first_line(e)})."
+        ) from e
+
+    if len(trees) != 1:
+        raise StepEvaluationError(
+            f"The SQL condition must be a single expression, but it has {len(trees)} statements."
+        )
+
+    tree = trees[0]
+    query_types = tuple(getattr(exp, name) for name in ("Query", "Subquery") if hasattr(exp, name))
+    if not isinstance(tree, exp.Condition) or any(tree.find_all(*query_types)):
+        raise StepEvaluationError(
+            "The SQL condition must be an expression on the columns of a row (e.g., "
+            "`age >= 18 OR age IS NULL`), without a query or a subquery."
+        )
+
+    # An aggregate outside of a window would make the query an aggregate one (SQLite, for one,
+    # then gives a single row instead of an error)
+    aggregate = next(
+        (agg for agg in tree.find_all(exp.AggFunc) if not agg.find_ancestor(exp.Window)), None
+    )
+    if aggregate is not None:
+        raise StepEvaluationError(
+            f"The SQL condition has an aggregate ({aggregate.sql(dialect=dialect)}), which can "
+            "only be used here in a window (e.g., `AVG(age) OVER ()`)."
+        )
+
+    return tree
+
+
+_SQL_BACKENDS_WITHOUT_BOOLEANS = frozenset({"sqlite", "mysql", "mssql", "oracle"})
+
+
+def _apply_sql_condition_ibis(data_tbl: Any, condition: str) -> Any:
+    """Add the result of a `col_vals_sql()` condition to an Ibis table, in the backend's SQL."""
+    import ibis
+    from ibis.common.exceptions import IbisError
+
+    backend = ibis.get_backend(data_tbl)
+    dialect = getattr(backend, "dialect", None) or backend.name
+    sql_condition = _parse_sql_condition(condition, dialect=dialect).sql(dialect=dialect)
+    query = f"SELECT *, ({sql_condition}) AS pb_is_good_ FROM pb_tbl_"
+
+    try:
+        result = data_tbl.alias("pb_tbl_").sql(query)
+    except IbisError:
+        # A memtable (or a table made from one) isn't in any backend until it's executed, so it's
+        # put in a view of the default backend for the query; the result is small enough to keep
+        # in memory, as the table was
+        view_name = ibis.util.gen_name("pb_sql")
+        view = backend.create_view(view_name, data_tbl)
+        try:
+            result = ibis.memtable(view.alias("pb_tbl_").sql(query).to_pyarrow())
+        finally:
+            backend.drop_view(view_name)
+
+    # Backends without a boolean type give 0 and 1 (in any other, an integer is an error)
+    if (
+        backend.name in _SQL_BACKENDS_WITHOUT_BOOLEANS
+        and result.schema()["pb_is_good_"].is_integer()
+    ):
+        result = result.mutate(pb_is_good_=result["pb_is_good_"].cast("boolean"))
+
+    return result
+
+
+def _apply_sql_condition(data_tbl: Any, condition: str) -> Any:
+    """Add the result of a `col_vals_sql()` condition to the table as `pb_is_good_`."""
+    tbl_lib = _native_lib(data_tbl)
+
+    if tbl_lib == "polars":
+        import polars as pl
+
+        return data_tbl.with_columns(pb_is_good_=pl.sql_expr(_wrap_sql_condition(condition)))
+
+    if tbl_lib == "pyarrow":
+        # Arrow data is read by Polars without a copy or a change of types; only the result is
+        # added to the table
+        try:
+            import polars as pl
+        except ImportError as e:
+            raise StepEvaluationError(
+                "A SQL condition on a pyarrow table is evaluated with Polars, which isn't installed."
+            ) from e
+
+        is_good = pl.DataFrame(data_tbl).select(
+            pb_is_good_=pl.sql_expr(_wrap_sql_condition(condition))
+        )
+        return data_tbl.append_column("pb_is_good_", is_good.to_arrow()["pb_is_good_"])
+
+    if tbl_lib == "ibis":
+        return _apply_sql_condition_ibis(data_tbl=data_tbl, condition=condition)
+
+    if tbl_lib == "pyspark":
+        from pyspark.sql import functions as F
+
+        # sqlglot (when installed) checks the condition first, so that a subquery is rejected
+        # here as it is for Ibis tables
+        if _is_lib_present(lib_name="sqlglot"):
+            _parse_sql_condition(condition, dialect="spark")
+
+        # (Spark SQL strings can have quotes escaped with a backslash)
+        return data_tbl.withColumn(
+            "pb_is_good_", F.expr(_wrap_sql_condition(condition, backslash_escapes=True))
+        )
+
+    if tbl_lib == "pandas":
+        raise StepEvaluationError(
+            "A SQL condition can't be evaluated on a pandas DataFrame (it would have to be "
+            "converted, which can change the types of its values). Use col_vals_expr() with a "
+            'function (e.g., lambda df: df["a"] > 1), or validate a Polars or DuckDB table.'
+        )
+
+    raise StepEvaluationError(f"A SQL condition can't be evaluated on a {tbl_lib} table.")
+
+
+def col_vals_sql(data_tbl: Any, condition: str, na_pass: bool = False) -> Any:
+    """Check if each row meets a SQL condition."""
+    try:
+        results_tbl = _apply_sql_condition(data_tbl=data_tbl, condition=condition)
+        return _fill_null_as_failing(results_tbl, source="SQL condition", na_pass=na_pass)
+    except StepEvaluationError:
+        raise
+    except Exception as e:
+        raise StepEvaluationError(
+            f"The SQL condition couldn't be evaluated ({_first_line(e)})."
         ) from e
 
 

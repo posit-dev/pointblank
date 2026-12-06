@@ -98,6 +98,18 @@ import polars as pl
 type), or a callable that takes the table. There's no `columns`
 parameter.
 
+```python
+.col_vals_sql(condition="end_date >= start_date OR end_date IS NULL", na_pass=False, ...)
+```
+
+`condition` is a SQL expression for each row (what would go after
+`WHERE`), in the table's own SQL: Polars SQL for Polars and pyarrow
+tables, the database's SQL for Ibis tables, and Spark SQL for PySpark.
+pandas isn't supported (use `col_vals_expr()`). A `NULL` result fails
+unless `na_pass=True`. Text after the expression, a `;`, or a subquery
+is an evaluation error. Outside Polars, an aggregate must be a window
+(`AVG(age) OVER ()`).
+
 ## Aggregate comparison methods
 
 Pattern: `col_{agg}_{comp}()` where agg is `sum`, `avg`, or `sd` and

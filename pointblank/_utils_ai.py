@@ -1276,6 +1276,7 @@ _KNOWN_PLAN_METHODS = frozenset(
         "col_vals_regex",
         "col_vals_within_spec",
         "col_vals_expr",
+        "col_vals_sql",
         "col_exists",
         "col_pct_null",
         "col_schema_match",

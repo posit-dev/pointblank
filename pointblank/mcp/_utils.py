@@ -342,6 +342,9 @@ def generate_python_code_for_validator(
                     validation_methods.append(
                         f"    .col_vals_regex(columns='{column}', pattern=r'{pattern}')"
                     )
+            elif assertion_type == "col_vals_sql":
+                if isinstance(values, str):
+                    validation_methods.append(f"    .col_vals_sql(condition={values!r})")
             elif assertion_type == "col_exists":
                 if column:
                     cols = repr(column) if isinstance(column, list) else f"'{column}'"
@@ -427,6 +430,7 @@ def get_supported_validations(validator):
         "col_vals_not_null": validator.col_vals_not_null,
         "col_vals_regex": validator.col_vals_regex,
         "col_vals_expr": validator.col_vals_expr,
+        "col_vals_sql": validator.col_vals_sql,
         "col_count_match": validator.col_count_match,
         "col_exists": validator.col_exists,
         "rows_distinct": validator.rows_distinct,
@@ -452,6 +456,7 @@ SUPPORTED_VALIDATION_TYPES = [
     "col_vals_not_null",
     "col_vals_regex",
     "col_vals_expr",
+    "col_vals_sql",
     "col_count_match",
     "col_exists",
     "rows_distinct",

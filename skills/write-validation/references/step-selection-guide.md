@@ -96,6 +96,9 @@ import polars as pl
 # A single cross-column expression
 .col_vals_expr(expr=pl.col("start") < pl.col("end"))
 
+# The same rule as a SQL condition (no Python needed in YAML)
+.col_vals_sql("start < end")
+
 # Compare against another column
 .col_vals_gt(columns="end", value=pb.col("start"))
 ```

@@ -1122,6 +1122,9 @@ async def get_pointblank_api_reference(
 ## Pattern Matching
 - `col_vals_regex(columns, pattern)` - Match regex pattern
 
+## Row Conditions
+- `col_vals_sql(condition)` - Each row meets a SQL condition (e.g., `"age >= 18 OR age IS NULL"`)
+
 ## Table Checks
 - `col_exists(columns)` - Column exists
 - `rows_distinct()` - All rows unique
