@@ -138,6 +138,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
+<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-11-12">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
 <link rel="canonical" href="https://posit-dev.github.io/pointblank/user-guide/post-interrogation/comparing-with-earlier-runs.html">
 <meta property="og:url" content="https://posit-dev.github.io/pointblank/user-guide/post-interrogation/comparing-with-earlier-runs.html">
@@ -185,11 +186,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <a class="nav-link" href="../../blog/index.html"> 
 <span class="menu-text">Blog</span></a>
   </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../changelog.html"> 
+<span class="menu-text">Changelog</span></a>
+  </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank"></span></span></a>
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -748,7 +753,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="comparing-with-the-last-run" class="level1">
 <h1>Comparing with the Last Run</h1>
 <p>Let’s say that an <code>orders</code> table is validated every day. Here are three days of runs, each with a check on the row count:</p>
-<div id="08f0e2f8" class="cell" data-execution_count="2">
+<div id="7b6cde04" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -767,7 +772,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>history <span class="op">=</span> pb.MultiValidate(<span class="op">*</span>runs)</span></code></pre></div>
 </div>
 <p>On Thursday, the table has 82 rows. Instead of a fixed count, the row count is compared with that of the last run, with 10% allowed either way:</p>
-<div id="ccbf6654" class="cell" data-execution_count="4">
+<div id="86229906" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>history)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(), tol<span class="op">=</span><span class="fl">0.1</span>)</span>
@@ -946,7 +951,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="summarizing-several-runs" class="level1">
 <h1>Summarizing Several Runs</h1>
 <p>The value of a single run can be unusual itself. With <code>stat=</code>, the baseline summarizes the earlier runs instead: <code>"mean"</code>, <code>"median"</code>, <code>"min"</code>, or <code>"max"</code> (the default is <code>"last"</code>). With <code>window=</code>, only the last few runs that have the measure are used:</p>
-<div id="d6588c23" class="cell" data-execution_count="5">
+<div id="829b2e63" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>history)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(stat<span class="op">=</span><span class="st">"median"</span>, window<span class="op">=</span><span class="dv">3</span>), tol<span class="op">=</span><span class="fl">0.2</span>)</span>
@@ -1179,7 +1184,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="when-theres-no-baseline-yet" class="level1">
 <h1>When There’s No Baseline Yet</h1>
 <p>The first run of a new validation has no earlier runs to compare with, and neither does a step that was just added to a validation. Such a step passes, and a note says that there was no baseline yet. Here, none of the earlier runs had a step for the sum of <code>amount</code>:</p>
-<div id="4d13d530" class="cell" data-execution_count="6">
+<div id="16862341" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>history)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    .col_sum_eq(columns<span class="op">=</span><span class="st">"amount"</span>, value<span class="op">=</span>pb.baseline(), tol<span class="op">=</span><span class="fl">0.2</span>)</span>
@@ -1357,7 +1362,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="the-step-report" class="level1">
 <h1>The Step Report</h1>
 <p>The step report of a step with a baseline shows the values of the earlier runs that the baseline was found from:</p>
-<div id="851f30d8" class="cell" data-execution_count="7">
+<div id="8614cff9" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>history)</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(stat<span class="op">=</span><span class="st">"mean"</span>), tol<span class="op">=</span><span class="fl">0.1</span>)</span>
@@ -1474,7 +1479,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h1>Flagging Unusual Values</h1>
 <p>A baseline needs a tolerance, and a good tolerance is hard to choose: too tight and a normal day fails, too loose and a real problem passes. With <a href="../../reference/anomaly.html#pointblank.anomaly" class="gdls-link"><code>anomaly()</code></a>, the earlier runs set the width of the check as well. The step finds the <em>normal range</em> of the measure in the earlier runs, and fails when the measure is outside of it.</p>
 <p>Here’s a month of nightly runs of the <code>orders</code> table, with about 1,000 rows each night:</p>
-<div id="2cea6b4d" class="cell" data-execution_count="8">
+<div id="7ffdd571" class="cell" data-execution_count="8">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> random</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> random.Random(<span class="dv">23</span>)</span>
@@ -1489,7 +1494,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>month_history <span class="op">=</span> pb.MultiValidate(<span class="op">*</span>month)</span></code></pre></div>
 </div>
 <p>The row count of each of those runs was well within 10% of 1,000. On the next night, 940 rows arrive, 6% fewer than usual. A check with a 10% tolerance lets that through, but it’s far from what the table usually looks like:</p>
-<div id="c350cd3b" class="cell" data-execution_count="10">
+<div id="39c04a91" class="cell" data-execution_count="10">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">940</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Day 31"</span>, history<span class="op">=</span>month_history)</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(stat<span class="op">=</span><span class="st">"median"</span>), tol<span class="op">=</span><span class="fl">0.1</span>)</span>
@@ -1712,7 +1717,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>The first step passes, and the second fails: the VALUES column shows the normal range of the row count, and 940 is well below it. By default, the range is the median of the last 30 runs plus or minus three <em>scaled median absolute deviations</em> (MAD). The MAD is the median distance of the values from their median, and scaled (multiplied by 1.4826) it’s about the same as the standard deviation for values that are normally distributed. Unlike the standard deviation, a few unusual runs in the history hardly change it, so an earlier bad night doesn’t widen the range for the nights after it.</p>
 <p>The step report shows the range, its center, and how far outside of it the measure was:</p>
-<div id="a34de50c" class="cell" data-execution_count="11">
+<div id="dc144874" class="cell" data-execution_count="11">
 <div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>validation.get_step_report(i<span class="op">=</span><span class="dv">2</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="11">
 <div id="pb_step_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -1823,7 +1828,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><code>"iqr"</code>: from the first quartile minus <code>k</code> interquartile ranges to the third quartile plus <code>k</code> of them, as in the whiskers of a box plot (<code>k=1.5</code> by default)</li>
 <li><code>"zscore"</code>: the mean plus or minus <code>k</code> standard deviations (<code>k=3</code> by default), which assumes that the values are roughly normal and that there are no unusual runs in the history</li>
 </ul>
-<div id="738c6764" class="cell" data-execution_count="12">
+<div id="f396d6ea" class="cell" data-execution_count="12">
 <div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">940</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Day 31"</span>, history<span class="op">=</span>month_history)</span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.anomaly(method<span class="op">=</span><span class="st">"iqr"</span>))</span>
@@ -2099,7 +2104,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="keeping-the-history-in-results-files" class="level1">
 <h1>Keeping the History in Results Files</h1>
 <p>A <a href="../../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls-link gdls-code">MultiValidate</a> object is handy for trying things out, but a validation that runs every day usually runs in a separate job each time. Each job keeps its results with <a href="../../reference/write_results.html#pointblank.write_results" class="gdls-link"><code>write_results()</code></a>, and the next job gives the directory of those results files to <code>history=</code>:</p>
-<div id="6ef0d90a" class="cell" data-execution_count="13">
+<div id="b6d8d274" class="cell" data-execution_count="13">
 <div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2109,7 +2114,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    pb.write_results(run, filename<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>run<span class="sc">.</span>label<span class="sc">}</span><span class="ss">_orders"</span>, path<span class="op">=</span>results_dir)</span></code></pre></div>
 </div>
 <p>Thursday’s job reads the history from the directory, and then adds its own results to it for the runs that come after:</p>
-<div id="934ed89d" class="cell" data-execution_count="14">
+<div id="5a7dd764" class="cell" data-execution_count="14">
 <div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders_on(<span class="dv">82</span>), tbl_name<span class="op">=</span><span class="st">"orders"</span>, label<span class="op">=</span><span class="st">"Thursday"</span>, history<span class="op">=</span>results_dir)</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    .row_count_match(count<span class="op">=</span>pb.baseline(stat<span class="op">=</span><span class="st">"median"</span>, window<span class="op">=</span><span class="dv">7</span>), tol<span class="op">=</span><span class="fl">0.1</span>)</span>
@@ -2292,7 +2297,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h1>Following the Measures over Time</h1>
 <p>The report of a single run says whether the measure was normal on that night, but not how the measure has been moving. The wide report of <a href="../../reference/MultiValidate.get_tabular_report.html#pointblank.MultiValidate.get_tabular_report" class="gdls-link"><code>MultiValidate.get_tabular_report()</code></a> has a row for each step and a column for each run, and with <code>values="measure"</code>, it shows the measures themselves rather than the fraction of test units that passed.</p>
 <p>Here’s a month of nightly runs that each check the row count and the sum of <code>amount</code> with <a href="../../reference/anomaly.html#pointblank.anomaly" class="gdls-link gdls-code">anomaly()</a>, every run with the runs before it as its history. On the last night, 940 rows arrive:</p>
-<div id="5f9f98ab" class="cell" data-execution_count="15">
+<div id="0af09c9f" class="cell" data-execution_count="15">
 <div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> random.Random(<span class="dv">31</span>)</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>nightly <span class="op">=</span> []</span>
@@ -2310,7 +2315,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>        .interrogate()</span>
 <span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div>
 </div>
-<div id="e6a1adb1" class="cell" data-execution_count="17">
+<div id="c9232dae" class="cell" data-execution_count="17">
 <div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>nightly_runs <span class="op">=</span> pb.MultiValidate(<span class="op">*</span>nightly)</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>nightly_runs.get_tabular_report(mode<span class="op">=</span><span class="st">"wide"</span>, values<span class="op">=</span><span class="st">"measure"</span>, max_runs<span class="op">=</span><span class="dv">7</span>)</span></code></pre></div>
@@ -2556,7 +2561,7 @@ STEP 2: 18,800 (FAIL)
 <p>Each cell is the measure of the step in that run, in the color of the step’s status, and its tooltip has the normal range that the measure was checked against. The TREND column charts the measure over the runs (all of them, not only the seven with a column), scaled to its values, with the normal ranges shaded behind it: the drop on the last night is far below the band. For a step with a <a href="../../reference/baseline.html#pointblank.baseline" class="gdls-link gdls-code">baseline()</a>, the trend has a dashed line at the baseline instead. The CHANGE column is the change in the measure from the run before the last, in gray, since a measure going up or down isn’t good or bad in itself.</p>
 <p>Only the steps that measure a value are in this report, so a row-wise check like <code>col_vals_gt()</code> is left out. As in the wide report of the fractions, the steps are matched across the runs by their step keys, so a step that changes from <code>count=1000</code> to <code>count=pb.anomaly()</code> starts a new row (even though its measure has the same history).</p>
 <p>The same values are in the table of <a href="../../reference/MultiValidate.get_dataframe.html#pointblank.MultiValidate.get_dataframe" class="gdls-link"><code>MultiValidate.get_dataframe()</code></a>, with a <code>measure</code> column and the <a href="../../reference/baseline.html#pointblank.baseline" class="gdls-link gdls-code">baseline</a>, <code>baseline_lower</code>, and <code>baseline_upper</code> columns of what each measure was checked against:</p>
-<div id="3f833304" class="cell" data-execution_count="18">
+<div id="1c3a616e" class="cell" data-execution_count="18">
 <div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>(</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    nightly_runs.get_dataframe()</span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    .select(<span class="st">"run"</span>, <span class="st">"step_description"</span>, <span class="st">"measure"</span>, <span class="st">"baseline_lower"</span>, <span class="st">"baseline_upper"</span>)</span>
@@ -2579,7 +2584,7 @@ STEP 2: 18,800 (FAIL)
 <h1>Watching the Failure Rate</h1>
 <p>A row-wise check, like <a href="../../reference/Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link"><code>col_vals_not_null()</code></a>, has no single measure to compare with earlier runs, but it does have a fraction of failing test units, and the <a href="../../user-guide/validation-plan/thresholds.html">thresholds</a> of the step say how large that fraction can be. A fixed threshold is a compromise, though. Say that about 1% of the emails in a <code>customers</code> table are missing on a normal day, and the warning threshold is 5% so that a normal day doesn’t warn. When 4% are missing, four times as many as usual, nothing warns.</p>
 <p>With the <code>trend=</code> argument of <a href="../../reference/Thresholds.html#pointblank.Thresholds" class="gdls-link"><code>Thresholds</code></a>, a level is also reached when the fraction rises above its usual value by a given amount. Here’s a week of runs with 4 to 7 missing emails of 500:</p>
-<div id="9a2901c6" class="cell" data-execution_count="19">
+<div id="c2fb2cb9" class="cell" data-execution_count="19">
 <div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> customers_on(n_missing):</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pl.DataFrame({<span class="st">"email"</span>: [<span class="va">None</span>] <span class="op">*</span> n_missing <span class="op">+</span> [<span class="st">"a@example.com"</span>] <span class="op">*</span> (<span class="dv">500</span> <span class="op">-</span> n_missing)})</span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2592,7 +2597,7 @@ STEP 2: 18,800 (FAIL)
 <span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>]</span></code></pre></div>
 </div>
 <p>On the next day, 20 emails are missing (4%). The warning threshold stays at 5%, and <a href="../../reference/trend.html#pointblank.trend" class="gdls-link"><code>trend()</code></a> adds a warning for a rise of 2 percentage points:</p>
-<div id="e4249856" class="cell" data-execution_count="21">
+<div id="9868e156" class="cell" data-execution_count="21">
 <div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(</span>
 <span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>        data<span class="op">=</span>customers_on(<span class="dv">20</span>),</span>

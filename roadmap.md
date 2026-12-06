@@ -4,6 +4,47 @@
 
 High-priority features that build on existing infrastructure.
 
+### Checks on Nested Data
+
+Struct and list columns can only be checked with a backend-specific expression in `col_vals_expr()` (e.g., `pl.col("s").struct.field("x") > 0`), and a path such as `columns="s.x"` fails. This is the most-requested feature in the Great Expectations tracker (fivetran/great_expectations#3975, \#2231), where it was declined.
+
+- Struct field paths in `columns=` for the column-based methods (e.g., `columns="address.state"`)
+- Checks on list columns: length, and conditions on all or any of the elements
+- Built on the Narwhals `struct` and `list` namespaces so that it works across backends
+- Field paths in YAML configs
+
+### Checks Written in SQL
+
+A rule that's easiest to write as a SQL condition needs a Polars or Narwhals expression today. Writing checks in SQL is the most-upvoted idea in the Great Expectations discussions (fivetran/great_expectations#5082, issue \#2004, \#12088, \#12089).
+
+Polars already turns a SQL condition into an expression with `pl.sql_expr()`, and `col_vals_expr(expr=pl.sql_expr("age >= 18 OR age IS NULL"))` works now. It also reads struct fields (`pl.sql_expr("s.x > 0")`), which ties in with nested data.
+
+- A step (e.g., `col_vals_sql()`) that takes a condition that every row should meet, such as `"age >= 18 OR age IS NULL"`
+- `pl.sql_expr()` for Polars and the backend's own SQL for Ibis tables
+- pandas without converting the table to Polars, since the conversion can change types (e.g., `object` columns, nullable dtypes, `NaN` read as null): either DuckDB querying the DataFrame in place, or no SQL step for pandas at first
+- Lets YAML configs have custom row checks without `allow_python`
+- Notes on where the SQL dialects differ (Polars SQL vs. the database's)
+
+### Outlier Checks
+
+Scan profiles report outliers, but there's no validation step for them (fivetran/great_expectations#12003, discussion \#7161).
+
+- `col_vals_not_outlier()` (or similar), with IQR and standard-deviation methods and a multiplier
+- Failing rows reported like those of other row-based steps
+
+### Blank Values
+
+`col_vals_not_null()` passes empty and whitespace-only strings. The workarounds are `col_vals_regex(pattern=r"\S")` or a [MissingSpec](./reference/MissingSpec.md#pointblank.MissingSpec) with `""`, which doesn't catch whitespace (fivetran/great_expectations#12379).
+
+- A `col_vals_not_blank()` step, or a `blank_is_null=` option for the null checks
+
+### Distribution and Correlation Checks
+
+Smaller checks asked for in the Great Expectations "Suggest an Expectation" thread (fivetran/great_expectations#4276).
+
+- The share of each value of a categorical column, within a tolerance
+- The correlation between two columns
+
 ### Multi-Table Relationship Checks
 
 `col_vals_in_table()` checks foreign keys against one reference table (and finds orphaned keys). The next step is checking a set of related tables together.
