@@ -112,6 +112,7 @@ def _get_api_text() -> str:
         "Validate.col_vals_regex",
         "Validate.col_vals_within_spec",
         "Validate.col_vals_expr",
+        "Validate.col_vals_sql",
         "Validate.col_sum_gt",
         "Validate.col_sum_lt",
         "Validate.col_sum_ge",
