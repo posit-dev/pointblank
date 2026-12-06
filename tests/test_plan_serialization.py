@@ -352,6 +352,43 @@ def test_to_yaml_warns_on_unserializable(small_table):
         validation.to_yaml()
 
 
+def _where_validation(small_table):
+    return (
+        Validate(data=small_table, tbl_name="small_table")
+        .col_vals_gt(columns="d", value=1000, pre=pb.where("f = 'high'"))
+        .col_vals_sql("c > 2", pre=pb.where("a > 2"))
+    )
+
+
+def test_to_code_roundtrips_where_filter(small_table, recwarn):
+    validation = _where_validation(small_table)
+
+    code = validation.to_code()
+
+    assert not [w for w in recwarn if "serialized" in str(w.message)]
+    assert """pre=pb.where("f = 'high'")""" in code
+    rebuilt = _exec_code(code, small_table)
+    assert [step.pre for step in rebuilt.validation_info] == [
+        pb.where("f = 'high'"),
+        pb.where("a > 2"),
+    ]
+
+
+def test_to_yaml_roundtrips_where_filter(small_table, recwarn):
+    validation = _where_validation(small_table)
+
+    yaml_str = validation.to_yaml()
+
+    assert not [w for w in recwarn if "serialized" in str(w.message)]
+    rebuilt = yaml_interrogate(yaml_str)
+    assert _step_signatures(validation) == _step_signatures(rebuilt)
+    assert [step.pre for step in rebuilt.validation_info] == [
+        pb.where("f = 'high'"),
+        pb.where("a > 2"),
+    ]
+    assert rebuilt.to_yaml() == yaml_str
+
+
 def test_to_code_roundtrips_column_to_column_comparison(small_table):
     validation = Validate(data=small_table).col_vals_gt(columns="a", value=pb.col("d"))
     code = validation.to_code()
