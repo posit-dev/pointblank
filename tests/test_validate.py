@@ -12324,6 +12324,40 @@ def test_process_action_str() -> None:
     assert partial_process_action_str(action_str="Action: {i} {ASSERTION} {SEVERITY} {time}") == (
         f"Action: 1 COL_VALS_GT WARNING {datetime_val}"
     )
+    assert (
+        partial_process_action_str(action_str="Action: {n_failed}/{n} failed", n_failed=6, n=13)
+        == "Action: 6/13 failed"
+    )
+
+    # Without counts, the placeholders are replaced by empty strings
+    assert partial_process_action_str(action_str="Action: {n_failed}/{n}") == "Action: /"
+
+
+def test_validation_actions_count_placeholders(capsys) -> None:
+    def log_counts() -> None:
+        metadata = get_action_metadata()
+        print(f"Callable: step {metadata['step']}, {metadata['n_failed']} of {metadata['n']}")
+
+    (
+        Validate(
+            data=load_dataset(dataset="small_table"),
+            thresholds=Thresholds(warning=1),
+            actions=Actions(warning=["Global: step {step}, {n_failed} of {n}", log_counts]),
+        )
+        .col_vals_gt(columns="d", value=1000)
+        .col_vals_lt(
+            columns="a",
+            value=3,
+            actions=Actions(warning=["Local: step {step}, {n_failed} of {n}", log_counts]),
+        )
+        .interrogate()
+    )
+
+    captured = capsys.readouterr()
+    assert "Global: step 1, 6 of 13" in captured.out
+    assert "Callable: step 1, 6 of 13" in captured.out
+    assert "Local: step 2, 9 of 13" in captured.out
+    assert "Callable: step 2, 9 of 13" in captured.out
 
 
 @pytest.mark.parametrize(

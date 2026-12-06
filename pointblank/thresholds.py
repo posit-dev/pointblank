@@ -656,6 +656,8 @@ class Actions:
     - `{val}` or `{value}`: An associated value for the validation method (e.g., the value to
     compare against in a 'col_vals_gt' validation step, or the count in a 'row_count_match' step);
     it's empty for a step without one
+    - `{n_failed}`: The number of failing test units in the step
+    - `{n}`: The number of test units in the step (for most steps, the number of rows)
     - `{time}`: A datetime value for when the action was executed
 
     The first two placeholders can also be used in uppercase (e.g., `{TYPE}` or `{LEVEL}`) and the

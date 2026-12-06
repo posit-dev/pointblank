@@ -261,6 +261,8 @@ def get_action_metadata() -> dict | None:
     - `time`: The time the validation step was executed (in ISO format).
     - `level`: The severity level (`"warning"`, `"error"`, or `"critical"`).
     - `level_num`: The severity level as a numeric value (`30`, `40`, or `50`).
+    - `n_failed`: The number of failing test units.
+    - `n`: The number of test units.
     - `autobrief`: A localized and brief statement of the expectation for the step.
     - `failure_text`: Localized text that explains how the validation step failed.
 
@@ -21595,6 +21597,8 @@ class Validate:
                                         type=assertion_type,
                                         time=str(start_time),
                                         level=level,
+                                        n_failed=validation.n_failed,
+                                        n=validation.n,
                                         lang=self._normalized_lang(),
                                     )
 
@@ -21609,6 +21613,8 @@ class Validate:
                                         "time": str(start_time),
                                         "level": level,
                                         "level_num": level_num,
+                                        "n_failed": validation.n_failed,
+                                        "n": validation.n,
                                         "autobrief": autobrief,
                                         "failure_text": failure_text,
                                     }
@@ -21639,6 +21645,8 @@ class Validate:
                                         type=assertion_type,
                                         time=str(start_time),
                                         level=level,
+                                        n_failed=validation.n_failed,
+                                        n=validation.n,
                                         lang=self._normalized_lang(),
                                     )
 
@@ -21653,6 +21661,8 @@ class Validate:
                                         "time": str(start_time),
                                         "level": level,
                                         "level_num": level_num,
+                                        "n_failed": validation.n_failed,
+                                        "n": validation.n,
                                         "autobrief": autobrief,
                                         "failure_text": failure_text,
                                     }
@@ -28781,6 +28791,8 @@ def _process_action_str(
     type: str,
     level: str,
     time: str,
+    n_failed: int | None = None,
+    n: int | None = None,
     lang: str = "en",
 ) -> str:
     # If the action string contains a placeholder for the step number then replace with `step`;
@@ -28817,6 +28829,11 @@ def _process_action_str(
     # If the action string contains a `time` placeholder then replace with `time`;
     # placeholder for this is {time}
     action_str = action_str.replace("{time}", time)
+
+    # Replace placeholders for the number of failing test units and the number of test units;
+    # placeholders for these are {n_failed} and {n}
+    action_str = action_str.replace("{n_failed}", "" if n_failed is None else str(n_failed))
+    action_str = action_str.replace("{n}", "" if n is None else str(n))
 
     return action_str
 

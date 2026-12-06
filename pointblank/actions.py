@@ -77,6 +77,8 @@ def send_slack_notification(
     - `"{type}"`: The assertion type (e.g., `"col_vals_gt"`, etc.).
     - `"{level}"`: The threshold level (`"warning"`, `"error"`, or `"critical"`).
     - `"{level_num}"`: The threshold level as a number (`30`, `40`, or `50`).
+    - `"{n_failed}"`: The number of failing test units.
+    - `"{n}"`: The number of test units.
     - `"{autobrief}"`: A localized and brief statement of the expectation for the step.
     - `"{failure_text}"`: Localized text that explains how the validation step failed.
     - `"{time}"`: The time of the notification.
@@ -247,6 +249,8 @@ def send_slack_notification(
             "type": "col_vals_gt",
             "level": "critical",
             "level_num": 50,
+            "n_failed": 250,
+            "n": 1000,
             "autobrief": "Values in column_name must be greater than 100",
             "failure_text": "25% of values failed this test",
             "time": datetime.now(),

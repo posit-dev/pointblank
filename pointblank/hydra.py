@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+import difflib
 import os
+import re
 import warnings
 from collections.abc import Iterable, Mapping
 from functools import cache
-from importlib import import_module
+from importlib import import_module, resources
 from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, cast
+
+import yaml
 
 from pointblank.contract import Step
 from pointblank.steps import Steps
@@ -97,6 +101,102 @@ def _check_collection_packages(defaults: Iterable[Any]) -> None:
         selected[package] = path
 
 
+@cache
+def _groups() -> tuple[str, ...]:
+    """The config groups that the base config has an entry for (e.g., `pointblank/thresholds`)."""
+    defaults = yaml.safe_load((_CONF_DIR / "base.yaml").read_text(encoding="utf-8"))["defaults"]
+    return tuple(name for entry in defaults if isinstance(entry, dict) for name in entry)
+
+
+def _unknown_group_error(group: str) -> YAMLValidationError:
+    """An error for a `pointblank/...` group that doesn't exist, with the likely intended one."""
+    groups = _groups()
+    # Compare the names without the `pointblank/` that they all start with
+    names = {name.removeprefix("pointblank/"): name for name in groups}
+    close = difflib.get_close_matches(group.removeprefix("pointblank/"), names, n=1)
+    suggestion = f" Did you mean `{names[close[0]]}`?" if close else ""
+    listed = ", ".join(f"`{name}`" for name in groups)
+    return YAMLValidationError(
+        f"`{group}` isn't one of Pointblank's config groups.{suggestion} The groups are {listed}."
+    )
+
+
+def _unknown_group_in(message: str) -> str | None:
+    """The `pointblank/...` group that a composition error is about, if it's not a known group.
+
+    Hydra reports a misspelled group as a key that can't be overridden or deleted (and suggests
+    adding a `+`, which wouldn't help).
+    """
+    match = re.search(r"Could not (?:override|delete)[^']*'(pointblank/[^'/@]+)", message)
+    if match is None or match.group(1) in _groups():
+        return None
+    return match.group(1)
+
+
+def _non_string_key(value: Any) -> tuple[bool, Any]:
+    """Find a mapping key that isn't a string, anywhere in a value read from YAML."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                return True, key
+            found = _non_string_key(item)
+            if found[0]:
+                return found
+    elif isinstance(value, list):
+        for item in value:
+            found = _non_string_key(item)
+            if found[0]:
+                return found
+    return False, None
+
+
+def _option_text(sources: list[Any], search_path: list[Path], config_path: str) -> str | None:
+    """Read the file of an option from the first place that `lerna` finds it.
+
+    That's one of the config sources of `lerna` itself (Pointblank's built-in options and the
+    config trees of installed packages), or else one of the directories of the search path.
+    """
+    name = f"{config_path}.yaml"
+    for source in sources:
+        if source.scheme() not in ("file", "pkg") or not source.is_config(config_path):
+            continue
+        if source.scheme() == "file":
+            return (Path(source.path) / name).read_text(encoding="utf-8")
+        return resources.files(source.path).joinpath(name).read_text(encoding="utf-8")
+    for directory in search_path:
+        if (directory / name).is_file():
+            return (directory / name).read_text(encoding="utf-8")
+    return None
+
+
+def _check_lerna_keys(sources: list[Any], search_path: list[Path], defaults: Iterable[Any]) -> None:
+    """Refuse an option file with mapping keys that aren't strings, when composing with `lerna`.
+
+    `lerna` reads the files of options with a YAML parser that drops these keys (such as the
+    numeric codes of a missing-value spec) without an error. The config file itself is read with
+    OmegaConf, which keeps them.
+    """
+    for default in defaults:
+        path = default.config_path or ""
+        if not path.startswith("pointblank/") or path.startswith(f"{_FILE_GROUP}/"):
+            continue
+        text = _option_text(sources, search_path, path)
+        if text is None:
+            continue
+        try:
+            found, key = _non_string_key(yaml.safe_load(text))
+        except yaml.YAMLError:
+            continue
+        if found:
+            raise YAMLValidationError(
+                f"The option '{path}' has a mapping key that isn't a string ({key!r}), which "
+                "`lerna` drops when it reads the file of an option. Write these values in the "
+                "configuration file itself, where they're kept, or compose with `hydra-core` "
+                f"(which is used when it's installed, unless `{_BACKEND_ENV_VAR}` is set to "
+                "`lerna`)."
+            )
+
+
 def _collections(config: dict) -> dict[str, list[Any]]:
     """Take the check collections out of a composed config, as the list of steps of each."""
     collections = {}
@@ -171,12 +271,13 @@ def _compose(
         kwargs = {"version_base": None} if backend.__name__ == "hydra" else {}
         try:
             with backend.initialize_config_dir(config_dir=str(_CONF_DIR), **kwargs):
-                defaults = (
-                    global_hydra.instance()
-                    .config_loader()
-                    .compute_defaults_list("base", overrides=overrides, run_mode=run_mode)
+                config_loader = global_hydra.instance().config_loader()
+                defaults = config_loader.compute_defaults_list(
+                    "base", overrides=overrides, run_mode=run_mode
                 )
                 _check_collection_packages(defaults.defaults)
+                if backend.__name__ == "lerna":
+                    _check_lerna_keys(config_loader.get_sources(), search_path, defaults.defaults)
                 composed = backend.compose("base", overrides=overrides)
         finally:
             if outer is not None:
@@ -191,7 +292,15 @@ def _compose(
     except YAMLValidationError:
         raise
     except Exception as e:
+        group = _unknown_group_in(str(e))
+        if group is not None:
+            raise _unknown_group_error(group) from e
         raise YAMLValidationError(f"Error composing configuration: {e}") from e
+
+    # With a `+`, a group that doesn't exist is added as a key with its name
+    for key in resolved:
+        if isinstance(key, str) and key.startswith("pointblank/"):
+            raise _unknown_group_error("/".join(key.split("/")[:2]))
 
     resolved.pop("vars", None)
     return resolved
