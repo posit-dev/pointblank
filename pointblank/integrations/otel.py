@@ -286,13 +286,14 @@ class OTelExporter:
         Examples
         --------
         Let's send log records for the steps of a validation that exceeded a threshold. The OTel
-        SDK's `InMemoryLogRecordExporter` keeps the records in memory so we can look at them:
+        SDK's `InMemoryLogRecordExporter` keeps the records in memory so we can look at them (with
+        an SDK older than 1.46, import these from `opentelemetry.sdk._logs` instead):
 
         ```{python}
         import pointblank as pb
         import polars as pl
-        from opentelemetry.sdk._logs import LoggerProvider
-        from opentelemetry.sdk._logs.export import (
+        from opentelemetry.sdk.logs import LoggerProvider
+        from opentelemetry.sdk.logs.export import (
             InMemoryLogRecordExporter,
             SimpleLogRecordProcessor,
         )
@@ -609,7 +610,11 @@ class OTelExporter:
     # ── Log Emission ────────────────────────────────────────────────
 
     def _emit_logs(self, validation: Validate, attrs: dict) -> None:
-        from opentelemetry._logs import LogRecord, SeverityNumber
+        try:
+            from opentelemetry.logs import LogRecord, SeverityNumber
+        except ImportError:
+            # The module before opentelemetry-api 1.46
+            from opentelemetry._logs import LogRecord, SeverityNumber
 
         logger = self._get_logger()
 
