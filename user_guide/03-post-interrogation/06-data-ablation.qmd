@@ -823,8 +823,8 @@ as with [`Validate.get_row_flags()`](`Validate.get_row_flags`)); see
 
 Only steps that check rows can be used in an ablation. Steps that check the table as a whole (like
 [`Validate.col_exists()`](`Validate.col_exists`)), inactive steps, and steps using a `pre=` function
-that isn't marked with [`row_preserving()`](`row_preserving`) are left out, and the plan and report
-have a note for each step that couldn't be used.
+that isn't marked with [`row_preserving()`](`row_preserving`) (or isn't a [`where()`](`where`)
+filter) are left out, and the plan and report have a note for each step that couldn't be used.
 
 ## Conclusion
 
