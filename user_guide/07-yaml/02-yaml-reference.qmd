@@ -1469,15 +1469,14 @@ the other keys as arguments
 - `_args_`: a list of positional arguments
 - a `_target_` can be used wherever a `python:` block can
 
-Targets are instantiated by `hydra_interrogate()`, `pb run`, `hydra_steps()`, and the composed
-forms of `Contract.from_yaml()` and `Pipeline.from_yaml()`, but only with `allow_python=True`
-(`pb run --allow-python`), since a target imports and calls Python code. Without it, a
-configuration with a target raises an error. `hydra_compose()` and `pb compose` leave targets as
-mappings.
+Targets are instantiated by `hydra_interrogate()`, `hydra_ablation()`, `pb run`, `hydra_steps()`,
+and the composed forms of `Contract.from_yaml()` and `Pipeline.from_yaml()`, but only with
+`allow_python=True` (`pb run --allow-python`), since a target imports and calls Python code.
+Without it, a configuration with a target raises an error. `hydra_compose()` and `pb compose`
+leave targets as mappings.
 
-A target is imported and called without `allow_python=True`. A composed configuration can
-therefore run any code that's installed, and should be trusted to the same degree as a Python
-script. If the application has set an execution whitelist (available with `lerna`), only the
+With `allow_python=True`, a target can import and call any code that's installed. A composed
+configuration run that way should therefore be trusted to the same degree as a Python script. If the application has set an execution whitelist (available with `lerna`), only the
 targets it allows are instantiated.
 
 ### Overrides
@@ -1520,6 +1519,7 @@ configuration that has one can't be run as a plain configuration
 
 - `hydra_compose()`: returns the composed configuration as a dictionary
 - `hydra_interrogate()`: composes a configuration and runs it
+- `hydra_ablation()`: composes a configuration and sets up the ablation of its `ablation:` block
 - `hydra_steps()`: returns the steps of one check collection as a `Steps` object
 - `Contract.from_yaml()`: composes a contract file that has a `defaults:` list. The file has
 the contract's fields at its top level, and can select options of `pointblank/checks` and
