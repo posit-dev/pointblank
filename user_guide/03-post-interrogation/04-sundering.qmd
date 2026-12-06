@@ -180,7 +180,7 @@ above, the validation step won't be used for sundering if:
 
 - the `active=` parameter for that step has been set to `False`
 - the `pre=` parameter has been used (unless the function is marked with
-[`row_preserving()`](`row_preserving`), as described below)
+[`row_preserving()`](`row_preserving`) or is a [`where()`](`where`) filter, as described below)
 
 The first one makes intuitive sense (you decided to skip this validation step entirely), the second
 one requires some explanation. Using `pre=` allows you to modify the target table, there's no easy
@@ -217,6 +217,20 @@ can't aggregate rows or repeat them (e.g., through a join). If the column is mis
 repeated or unknown values, interrogation raises an error that names the step. An aggregation that
 keeps one of each group's rows (with its `pb_index_` value) looks just like a filter, though, so
 it's up to you to only mark functions that keep the rows.
+
+A filter written as a SQL condition with [`where()`](`where`) always keeps the rows, so it's used for
+sundering without being marked:
+
+```{python}
+(
+    pb.Validate(data=pb.load_dataset(dataset="small_table"))
+    .col_vals_gt(columns="d", value=1000, pre=pb.where("f = 'high'"))
+    .interrogate()
+    .get_sundered_data(type="fail")
+)
+```
+
+This gives the same three rows as above.
 
 Steps that use `segments=` are used for sundering. Each segment's results apply only to the rows in
 that segment, so rows outside all of a step's segments aren't affected by that step.
