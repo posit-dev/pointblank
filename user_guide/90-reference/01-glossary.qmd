@@ -523,7 +523,8 @@ Preprocessing
   number of **test units** is counted after the change. Since the rows such a step checked can't
   be matched to the table's rows, steps with `pre=` are left out of **sundering**, **row flags**,
   and **ablations**. If your function only filters rows or changes their values, wrap it in
-  `row_preserving()` so that its step is used there too. [Learn
+  `row_preserving()` so that its step is used there too. To check only the rows where a SQL
+  condition is true, use `pre=where("...")`, which is always used there. [Learn
   more](../validation-plan/preprocessing.qmd).
 
 Preset
@@ -762,7 +763,7 @@ Sundering
 : Splitting a table in two after validation: the rows that passed every row-by-row check, and the
   rows that failed at least one. You get either part with `Validate.get_sundered_data()`, using
   `type="pass"` or `type="fail"`. Steps with `pre=` are left out unless the function is marked
-  with `row_preserving()` (see **preprocessing**), and checks for duplicate rows are left out
+  with `row_preserving()` or is a `where()` filter (see **preprocessing**), and checks for duplicate rows are left out
   unless you say which copy to keep with `duplicates=` (such as `"keep_first"`). To see which steps
   each row failed, use **row flags**. See also **data extract**. [Learn
   more](../post-interrogation/sundering.qmd).
