@@ -288,10 +288,12 @@ def _expression_text(expr: Any) -> str:
 def _callable_text(fn: Any) -> str:
     # The text of a callable for a step key: its source code if it can be found, so that the key
     # is the same in every session (and changes when the function is edited)
-    from pointblank.preprocessing import _RowPreservingFunction
+    from pointblank.preprocessing import _RowPreservingFunction, _SqlFilter
 
     if isinstance(fn, _RowPreservingFunction):
         return f"row_preserving({_callable_text(fn.__wrapped__)})"
+    if isinstance(fn, _SqlFilter):
+        return fn._to_code()
 
     if isinstance(fn, functools.partial):
         args = [_key_text(arg) for arg in fn.args]
