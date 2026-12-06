@@ -131,7 +131,7 @@ from pointblank.validate import (
     write_file,
     write_results,
 )
-from pointblank.hydra import hydra_compose, hydra_interrogate, hydra_steps
+from pointblank.hydra import hydra_ablation, hydra_compose, hydra_interrogate, hydra_steps
 from pointblank.yaml import (
     validate_yaml,
     yaml_ablation,
@@ -248,6 +248,7 @@ __all__ = [
     # Hydra composition of YAML configurations
     "hydra_compose",
     "hydra_interrogate",
+    "hydra_ablation",
     "hydra_steps",
     # Contract import/export
     "ContractAdapter",
