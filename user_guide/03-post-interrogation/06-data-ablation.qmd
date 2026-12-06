@@ -776,6 +776,13 @@ The block is ignored by [`yaml_interrogate()`](`yaml_interrogate`), so the same 
 for validating the data, and [`yaml_to_python()`](`yaml_to_python`) writes out the equivalent
 Python code, ablation included.
 
+In a configuration that's [composed with Hydra](../yaml/hydra-composition.qmd), the block can be
+written in the file or selected as an option of the `pointblank/ablation` group, which is a file
+with a `# @package ablation` header. [`hydra_ablation()`](`hydra_ablation`) composes the
+configuration and sets up the ablation, with the same `evaluate=`, `set_tbl=`, and `holdout=` as
+`yaml_ablation()`. With several options in the group, the same validation can be measured in
+different ways by changing the selection (e.g., `overrides=["pointblank/ablation=sweeps"]`).
+
 ## How the Comparisons Are Made
 
 For each variant, the difference from its control is computed for each repeat, and the report shows
