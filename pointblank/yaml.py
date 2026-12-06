@@ -438,6 +438,7 @@ class YAMLValidator:
         "col_vals_not_null": "col_vals_not_null",
         "col_vals_null": "col_vals_null",
         "col_vals_expr": "col_vals_expr",
+        "col_vals_sql": "col_vals_sql",
         "col_vals_increasing": "col_vals_increasing",
         "col_vals_decreasing": "col_vals_decreasing",
         "col_vals_within_spec": "col_vals_within_spec",
