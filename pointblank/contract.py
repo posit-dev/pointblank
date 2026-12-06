@@ -73,7 +73,8 @@ class Step:
     `pb.starts_with()` or `pb.col()`
     -  steps that take an expression or a function, such as `~~pointblank.Validate.col_vals_expr`
       and `~~pointblank.Validate.conjointly`, can
-    only be used in contracts kept in Python
+    only be used in contracts kept in Python (a rule on several columns of a row can instead be
+    written as a SQL condition in `~~pointblank.Validate.col_vals_sql`, which is a string)
 
     All of these work when the step is used directly in Python.
 
@@ -362,6 +363,7 @@ _VALID_VALIDATION_METHODS = frozenset(
         "col_vals_regex",
         "col_vals_within_spec",
         "col_vals_expr",
+        "col_vals_sql",
         "col_exists",
         "col_pct_null",
         "col_schema_match",
@@ -491,8 +493,8 @@ class Contract:
     `~~pointblank.Validate.col_vals_in_set`, `~~pointblank.Validate.col_vals_not_in_set`,
     `~~pointblank.Validate.col_vals_increasing`, `~~pointblank.Validate.col_vals_decreasing`,
     `~~pointblank.Validate.col_vals_null`, `~~pointblank.Validate.col_vals_not_null`,
-    `~~pointblank.Validate.col_vals_regex`, `~~pointblank.Validate.col_vals_within_spec`, and
-    `~~pointblank.Validate.col_vals_expr`
+    `~~pointblank.Validate.col_vals_regex`, `~~pointblank.Validate.col_vals_within_spec`,
+    `~~pointblank.Validate.col_vals_expr`, and `~~pointblank.Validate.col_vals_sql`
     -  column-level checks: `~~pointblank.Validate.col_exists` and
       `~~pointblank.Validate.col_pct_null`
     -  table-level checks: `~~pointblank.Validate.col_schema_match`,
