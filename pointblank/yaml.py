@@ -64,8 +64,8 @@ class YAMLValidationError(Exception):
 _PythonMode = Literal["deny", "allow", "source"]
 
 # The `pb` functions that YAML can use without `allow_python=True`: they only build column
-# references, column and table selectors, segment groups, baselines, anomaly checks, and `active=`
-# checks from literal arguments, or load one of the bundled datasets
+# references, column and table selectors, segment groups, baselines, anomaly checks, `active=`
+# checks, and `pre=` SQL filters from literal arguments, or load one of the bundled datasets
 _DECLARATIVE_PB_FUNCTIONS = frozenset(
     {
         "load_dataset",
@@ -89,6 +89,7 @@ _DECLARATIVE_PB_FUNCTIONS = frozenset(
         "tbl_matches",
         "tbl_everything",
         "in_schema",
+        "where",
     }
 )
 
