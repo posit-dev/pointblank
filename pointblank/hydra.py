@@ -7,14 +7,17 @@ from functools import cache
 from importlib import import_module
 from pathlib import Path
 from types import ModuleType
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from pointblank.contract import Step
 from pointblank.steps import Steps
 from pointblank.validate import Validate
-from pointblank.yaml import YAMLValidationError, YAMLValidator
+from pointblank.yaml import YAMLValidationError, YAMLValidator, _ablation_from_config
 
-__all__ = ["hydra_compose", "hydra_interrogate", "hydra_steps"]
+if TYPE_CHECKING:
+    from pointblank.ablation import Ablation
+
+__all__ = ["hydra_ablation", "hydra_compose", "hydra_interrogate", "hydra_steps"]
 
 _BACKEND_ENV_VAR = "POINTBLANK_CONFIG_BACKEND"
 
@@ -527,6 +530,159 @@ def hydra_interrogate(
         return validation.interrogate()
     composed = _instantiate_targets(composed, allow_python)
     return validator.execute_workflow(composed, namespaces=namespaces, allow_python=allow_python)
+
+
+def hydra_ablation(
+    config: str | Path | None = None,
+    overrides: Iterable[str] | None = None,
+    config_dir: str | Path | None = None,
+    evaluate: Any = None,
+    set_tbl: Any = None,
+    holdout: Any = None,
+    namespaces: Iterable[str] | Mapping[str, str] | None = None,
+    allow_python: bool = False,
+) -> Ablation:
+    """Compose a configuration with Hydra and set up the ablation in it.
+
+    This composes the configuration with [`hydra_compose()`](`pointblank.hydra_compose`) and
+    then does what [`yaml_ablation()`](`pointblank.yaml_ablation`) does with a plain YAML
+    configuration: it interrogates the validation and sets up the
+    [`Ablation`](`pointblank.Ablation`) that the composed `ablation:` block describes, ready to
+    [`run()`](`pointblank.Ablation.run`). The block can be written in the configuration file or
+    selected as an option of the `pointblank/ablation` group, so that one validation can be
+    measured in several ways by changing the selection.
+
+    Parameters
+    ----------
+    config
+        The path to a YAML file to compose (see `hydra_compose()`).
+    overrides
+        Hydra overrides (see `hydra_compose()`).
+    config_dir
+        A directory to add to the search path.
+    evaluate
+        The `evaluate=` function of the ablation. If given, it's used in place of the block's
+        `evaluate:` (which is then not imported), so that the configuration can be used without
+        `allow_python=True`.
+    set_tbl
+        A table to validate in place of the one in the configuration.
+    holdout
+        A table to use in place of the block's `holdout:` (as in `yaml_ablation()`).
+    namespaces
+        Modules to make available to Python code in the configuration, as a mapping of aliases
+        to module names or a list of module names. This only has an effect with
+        `allow_python=True`.
+    allow_python
+        Whether to run the Python code in the configuration: the code of `python:` blocks, the
+        mappings with a `_target_` key (see `hydra_interrogate()`), and the block's `evaluate:`,
+        which imports a function. Without this, a configuration with such code raises an error.
+        Only set it for configurations that you trust.
+
+    Returns
+    -------
+    Ablation
+        The ablation, with its variants added but not yet run.
+
+    Raises
+    ------
+    ImportError
+        If neither `hydra-core` nor `lerna` is installed.
+    YAMLValidationError
+        If the configuration can't be composed, isn't valid, has no `ablation:` block, or has
+        Python code without `allow_python=True`.
+
+    Examples
+    --------
+    ```{python}
+    #| echo: false
+    #| output: false
+    import pointblank as pb
+    pb.config(report_incl_header=False, report_incl_footer_timings=False)
+    ```
+
+    Let's write an option of the `pointblank/ablation` group and a configuration that selects
+    it to a temporary directory. The configuration validates the `small_table` dataset, an option
+    that comes with Pointblank.
+
+    ```{python}
+    import pointblank as pb
+    import tempfile
+    from pathlib import Path
+
+    config_dir = Path(tempfile.mkdtemp())
+    (config_dir / "pointblank" / "ablation").mkdir(parents=True)
+
+    (config_dir / "pointblank" / "ablation" / "drop_each.yaml").write_text('''
+    # @package ablation
+    metric: error
+    higher_is_better: false
+    strategies:
+    - drop_each
+    ''')
+
+    (config_dir / "small_table.yaml").write_text('''
+    defaults:
+    - override /pointblank/tbl: small_table
+    - override /pointblank/ablation: drop_each
+    - _self_
+
+    steps:
+    - col_vals_lt:
+        columns: d
+        value: 5000
+    - col_vals_not_null:
+        columns: c
+    ''')
+    ```
+
+    The `evaluate()` function is passed from Python, so the configuration doesn't need
+    `allow_python=True`.
+
+    ```{python}
+    def evaluate(train, *, seed):
+        sample = train.sample(fraction=1.0, with_replacement=True, seed=seed)
+        return abs(sample["d"].mean() - 2000)
+
+    ablation = pb.hydra_ablation(config_dir / "small_table.yaml", evaluate=evaluate)
+
+    ablation.run()
+    ```
+
+    The ablation was set up from the selected option, with a variant for each step of the
+    validation. Another option of the group (or an override like `ablation.repeats=10`) changes
+    how the same validation is measured.
+
+    See Also
+    --------
+    yaml_ablation : Set up an ablation from a YAML configuration.
+    hydra_interrogate : Compose a validation configuration with Hydra and run it.
+    Ablation : Measure how the rows that fail validation steps affect a model trained on the data.
+    """
+    composed = hydra_compose(config, overrides=overrides, config_dir=config_dir)
+    if "ablation" not in composed:
+        raise YAMLValidationError(
+            "The composed configuration has no `ablation:` block. Write one in the file, or "
+            "select an option of the `pointblank/ablation` group."
+        )
+
+    # The table and the holdout set that are given here replace those of the config, so the
+    # targets that would load them are left alone
+    if set_tbl is not None:
+        composed["tbl"] = None
+    if holdout is not None:
+        composed["ablation"] = {**composed["ablation"], "holdout": None}
+    composed = _instantiate_targets(composed, allow_python)
+
+    return _ablation_from_config(
+        YAMLValidator(),
+        composed,
+        evaluate=evaluate,
+        set_tbl=set_tbl,
+        holdout=holdout,
+        namespaces=namespaces,
+        allow_python=allow_python,
+        caller="hydra_ablation",
+    )
 
 
 def hydra_steps(
