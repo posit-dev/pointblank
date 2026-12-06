@@ -89,6 +89,7 @@ from pointblank._interrogation import (
     col_pct_null_details,
     col_schema_match,
     col_vals_expr,
+    col_vals_sql,
     conjointly_validation,
     interrogate_between,
     interrogate_eq,
@@ -138,6 +139,7 @@ from pointblank._utils import (
     _get_caller_arg_source,
     _get_expr_alias,
     _get_expr_root_names,
+    _get_sql_condition_columns,
     _get_fn_name,
     _get_tbl_type,
     _is_duration_dtype,
@@ -5341,6 +5343,8 @@ def _validation_info_to_step(
                 "source; a placeholder was emitted and must be edited manually."
             ),
         )
+    elif at == "col_vals_sql":
+        params["condition"] = vi.values
     elif at == "data_freshness":
         values = cast(dict[str, Any], vi.values or {})
         params["column"] = _column_to_name(vi.column) or vi.column
@@ -13017,6 +13021,314 @@ class Validate:
             dimension=dimension,
             # Keep the expression as written by the user so it can be shown in a report note
             expr_source=_get_caller_arg_source(method_name="col_vals_expr", arg_name="expr"),
+        )
+
+        self._add_validation(validation_info=val_info)
+
+        return self
+
+    def col_vals_sql(
+        self,
+        condition: str,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate that each row meets a condition written in SQL.
+
+        The `col_vals_sql()` validation method checks whether each row of a table meets a SQL
+        `condition=`, such as `"age >= 18 OR age IS NULL"` or `"end_date >= start_date"`. The
+        condition is what would go after `WHERE` in a query (or in a `CHECK` constraint). This
+        validation will operate over the number of test units that is equal to the number of rows
+        in the table (determined after any `pre=` mutation has been applied).
+
+        It does what [`col_vals_expr()`](`pointblank.Validate.col_vals_expr`) does, with the rule
+        written as a string instead of an expression from a table library. So the same rule can be
+        shared with people who write SQL, and it can be kept in a YAML configuration without
+        Python code. The condition is shown in the validation report, as are the columns it uses.
+
+        Parameters
+        ----------
+        condition
+            A SQL condition that each row of the table should meet, as a string (e.g.,
+            `"age >= 18 OR age IS NULL"`). It must be a single expression on the columns of a row
+            (not a query), in the SQL of the table's backend. Read the *SQL Dialects* section for
+            the SQL that's used for each type of table.
+        na_pass
+            Should a row where the condition evaluates to `NULL` pass? By default, it fails (as in
+            the other validation methods). With `na_pass=True`, only a condition that is false makes
+            a row fail, which is how a SQL `CHECK` constraint works.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+            Have a look at the *Preprocessing* section for more information on how to use this
+            argument.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list). Read the *Segmentation* section for usage information.
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect. Look at the *Thresholds*
+            section for information on how to set threshold levels.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing. Inspection
+            functions like [`has_columns()`](`pointblank.has_columns`) and
+            [`has_rows()`](`pointblank.has_rows`) can be used here to conditionally activate a step
+            based on properties of the target table.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is inferred automatically from the assertion type. This label appears in the
+            validation report and feeds the overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        SQL Dialects
+        ------------
+        The condition is evaluated by the table's backend, in its own SQL:
+
+        - Polars DataFrames and LazyFrames: Polars SQL (through `polars.sql_expr()`)
+        - pyarrow Tables: Polars SQL as well (the table is read by Polars without a copy or a change
+        of types, so Polars must be installed)
+        - Ibis tables: the SQL of the database (e.g., DuckDB, SQLite, or PostgreSQL)
+        - PySpark DataFrames: Spark SQL
+
+        A pandas DataFrame isn't supported, since the table would have to be converted (which can
+        change the types of its values). For a pandas DataFrame, use
+        [`col_vals_expr()`](`pointblank.Validate.col_vals_expr`) with a function (e.g.,
+        `lambda df: df["a"] > 1`).
+
+        Simple conditions (comparisons, `AND`/`OR`/`NOT`, `IS NULL`, `IN`, `BETWEEN`, `LIKE`, and
+        arithmetic) are written the same way in all of them. Where they differ is in the functions
+        that are available (e.g., for regular expressions), in how column names are quoted (with
+        double quotes in most of them, and with backticks in Spark SQL), and in aggregates such as
+        `AVG(age)`. Polars computes an aggregate over the whole table, while for an Ibis table or a
+        PySpark DataFrame it has to be written as a window (`AVG(age) OVER ()`), which Polars
+        doesn't support. In a database without a boolean type (e.g., SQLite or MySQL), a condition
+        gives `1` or `0`, which is read as true or false.
+
+        The condition must be a single expression: text after it, a `;`, or an unmatched
+        parenthesis is an evaluation error (rather than being ignored), and so is a query or a
+        subquery on an Ibis table (and on a PySpark DataFrame if sqlglot is installed). For an Ibis
+        table, the condition is parsed with sqlglot and the SQL sent to the database is generated
+        from it, so it runs as one expression in a query that Pointblank builds. It runs with the
+        permissions of the table's connection.
+
+        Missing Values and Evaluation Errors
+        ------------------------------------
+        A row where the condition evaluates to `NULL` (e.g., `age >= 18` when `age` is null) counts
+        as a failing test unit. To let such rows pass, use `na_pass=True` or allow for them in the
+        condition itself, as in `age >= 18 OR age IS NULL`.
+
+        If the condition can't be evaluated against the table (e.g., it doesn't parse, it refers to
+        a column that doesn't exist, or it doesn't give boolean values), the step is marked as
+        having an evaluation error and a note explains why. The other validation steps are still
+        interrogated.
+
+        Preprocessing
+        -------------
+        The `pre=` argument allows for a preprocessing function or lambda to be applied to the data
+        table during interrogation. This function should take a table as input and return a modified
+        table. This is useful for performing any necessary transformations or filtering on the data
+        before the validation step is applied.
+
+        The preprocessing function can be any callable that takes a table as input and returns a
+        modified table. For example, you could use a lambda function to filter the table based on
+        certain criteria or to apply a transformation to the data. Regarding the lifetime of the
+        transformed table, it only exists during the validation step and is not stored in the
+        `Validate` object or used in subsequent validation steps.
+
+        Segmentation
+        ------------
+        The `segments=` argument allows for the segmentation of a validation step into multiple
+        segments. This is useful for applying the same validation step to different subsets of the
+        data. The segmentation can be done based on a single column or specific fields within a
+        column.
+
+        Providing a single column name will result in a separate validation step for each unique
+        value in that column. For example, if you have a column called `"region"` with values
+        `"North"`, `"South"`, and `"East"`, the validation step will be applied separately to each
+        region.
+
+        Alternatively, you can provide a tuple that specifies a column name and its corresponding
+        values to segment on. For example, if you have a column called `"date"` and you want to
+        segment on only specific dates, you can provide a tuple like
+        `("date", ["2023-01-01", "2023-01-02"])`. Any other values in the column will be disregarded
+        (i.e., no validation steps will be created for them).
+
+        A list with a combination of column names and tuples can be provided as well. This allows
+        for more complex segmentation scenarios. The following inputs are both valid:
+
+        ```
+        # Segments from all unique values in the `region` column
+        # and specific dates in the `date` column
+        segments=["region", ("date", ["2023-01-01", "2023-01-02"])]
+
+        # Segments from all unique values in the `region` and `date` columns
+        segments=["region", "date"]
+        ```
+
+        The segmentation is performed during interrogation, and the resulting validation steps will
+        be numbered sequentially. Each segment will have its own validation step, and the results
+        will be reported separately. This allows for a more granular analysis of the data and helps
+        identify issues within specific segments. If no segments are found (e.g., the table has no
+        rows), a single step is kept with a note explaining why, so the steps after it keep their
+        numbers.
+
+        Importantly, the segmentation process will be performed after any preprocessing of the data
+        table. Because of this, one can conceivably use the `pre=` argument to generate a column
+        that can be used for segmentation. For example, you could create a new column called
+        `"segment"` through use of `pre=` and then use that column for segmentation.
+
+        Thresholds
+        ----------
+        The `thresholds=` parameter is used to set the failure-condition levels for the validation
+        step. If they are set here at the step level, these thresholds will override any thresholds
+        set at the global level in `Validate(thresholds=...)`.
+
+        There are three threshold levels: 'warning', 'error', and 'critical'. The threshold values
+        can either be set as a proportion failing of all test units (a value between `0` to `1`),
+        or, the absolute number of failing test units (as integer that's `1` or greater).
+
+        Thresholds can be defined using one of these input schemes:
+
+        1. use the [`Thresholds`](`pointblank.Thresholds`) class (the most direct way to create
+        thresholds)
+        2. provide a tuple of 1-3 values, where position `0` is the 'warning' level, position `1` is
+        the 'error' level, and position `2` is the 'critical' level
+        3. create a dictionary of 1-3 value entries; the valid keys: are 'warning', 'error', and
+        'critical'
+        4. a single integer/float value denoting absolute number or fraction of failing test units
+        for the 'warning' level only
+
+        If the number of failing test units exceeds set thresholds, the validation step will be
+        marked as 'warning', 'error', or 'critical'. All of the threshold levels don't need to be
+        set, you're free to set any combination of them.
+
+        Aside from reporting failure conditions, thresholds can be used to determine the actions to
+        take for each level of failure (using the `actions=` parameter).
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+        For the examples here, we'll use a simple Polars DataFrame of people, with the dates on
+        which they started and ended a membership. The table is shown below:
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+        from datetime import date
+
+        tbl = pl.DataFrame(
+            {
+                "name": ["Ann", "Bo", "Cy", "Di", "Ed"],
+                "age": [34, 17, None, 52, 26],
+                "start_date": [date(2024, 1, 5), date(2024, 3, 1), date(2024, 6, 2),
+                               date(2024, 8, 9), date(2024, 9, 30)],
+                "end_date": [date(2024, 12, 31), date(2024, 2, 1), date(2025, 6, 1),
+                             date(2025, 8, 8), date(2025, 9, 29)],
+            }
+        )
+
+        pb.preview(tbl)
+        ```
+
+        Let's validate that each person is an adult, allowing for an age that isn't known, and that
+        each membership ends after it starts. There are five test units in each step, one for each
+        row.
+
+        ```{python}
+        validation = (
+            pb.Validate(data=tbl)
+            .col_vals_sql("age >= 18 OR age IS NULL")
+            .col_vals_sql("end_date >= start_date")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Printing the `validation` object shows the validation table in an HTML viewing environment.
+        Each step shows its condition in the `VALUES` column and the columns it uses in the
+        `COLUMNS` column. The first step has one failing test unit (the person aged 17), and so does
+        the second (Bo's membership ends before it starts).
+
+        The first condition could also be written as `"age >= 18"` with `na_pass=True`, which lets
+        the row with a null `age` pass: `col_vals_sql("age >= 18", na_pass=True)`. The same step
+        works on an Ibis table (e.g., one in DuckDB), where the condition is evaluated by the
+        database.
+        """
+
+        assertion_type = _get_fn_name()
+
+        if not isinstance(condition, str):
+            raise TypeError(
+                "The `condition=` argument must be a SQL condition given as a string "
+                f"(e.g., 'age >= 18 OR age IS NULL'), not a {type(condition).__name__}."
+            )
+        if not condition.strip():
+            raise ValueError("The `condition=` argument must be a non-empty SQL condition.")
+
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        _check_pre(pre=pre)
+        _check_thresholds(thresholds=thresholds)
+        _check_active_input(param=active, param_name="active")
+
+        # Determine threshold to use (global or local) and normalize a local `thresholds=` value
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+
+        # Determine brief to use (global or local) and transform any shorthands of `brief=`
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        val_info = _ValidationInfo(
+            assertion_type=assertion_type,
+            column=None,
+            values=condition,
+            na_pass=na_pass,
+            pre=pre,
+            segments=segments,
+            thresholds=thresholds,
+            actions=actions,
+            brief=brief,
+            active=active,
+            dimension=dimension,
         )
 
         self._add_validation(validation_info=val_info)
@@ -20765,6 +21077,13 @@ class Validate:
                             data_tbl=data_tbl_step, expr=value, tbl_type=tbl_type
                         )
 
+                    elif assertion_type == "col_vals_sql":
+                        results_tbl = col_vals_sql(
+                            data_tbl=data_tbl_step,
+                            condition=value,
+                            na_pass=bool(validation.na_pass),
+                        )
+
                     elif assertion_type == "rows_distinct":
                         results_tbl = interrogate_rows_distinct(
                             data_tbl=data_tbl_step, columns_subset=column
@@ -23276,6 +23595,7 @@ class Validate:
         - [`col_vals_regex()`](`pointblank.Validate.col_vals_regex`)
         - [`col_vals_within_spec()`](`pointblank.Validate.col_vals_within_spec`)
         - [`col_vals_expr()`](`pointblank.Validate.col_vals_expr`)
+        - [`col_vals_sql()`](`pointblank.Validate.col_vals_sql`)
         - [`conjointly()`](`pointblank.Validate.conjointly`)
         - [`prompt()`](`pointblank.Validate.prompt`)
 
@@ -23432,7 +23752,9 @@ class Validate:
         [`conjointly()`](`pointblank.Validate.conjointly`), and
         [`specially()`](`pointblank.Validate.specially`), cannot be reproduced from memory. For
         those, a syntactically valid placeholder is emitted and a warning is raised so the code
-        still parses and the loss is visible.
+        still parses and the loss is visible. The SQL condition of a
+        [`col_vals_sql()`](`pointblank.Validate.col_vals_sql`) step is a string, so it's written
+        out exactly.
 
         Examples
         --------
@@ -23609,7 +23931,8 @@ class Validate:
         As with [`to_code()`](`pointblank.Validate.to_code`), steps carrying non-serializable
         Python objects (`pre=` callables, `actions=`, callable `active=`, and the expressions of
         `~~pointblank.Validate.col_vals_expr()`/`~~pointblank.Validate.conjointly()`/`specially()`)
-        cannot be represented in YAML; a placeholder is emitted and a warning is raised.
+        cannot be represented in YAML; a placeholder is emitted and a warning is raised. The SQL
+        condition of a `~~pointblank.Validate.col_vals_sql()` step is written out exactly.
 
         Values that YAML has no literal for, such as `Decimal("2.2")`, `datetime.time(9, 30)`, or
         a datetime in a named time zone, are written as `python:` blocks. These are among the few
@@ -26570,6 +26893,7 @@ class Validate:
         - [`col_vals_str_len()`](`pointblank.Validate.col_vals_str_len`)
         - [`col_vals_in_table()`](`pointblank.Validate.col_vals_in_table`)
         - [`col_vals_expr()`](`pointblank.Validate.col_vals_expr`)
+        - [`col_vals_sql()`](`pointblank.Validate.col_vals_sql`)
         - [`col_missing_coded()`](`pointblank.Validate.col_missing_coded`)
         - [`col_missing_only_coded()`](`pointblank.Validate.col_missing_only_coded`)
         - [`col_missing_consistent()`](`pointblank.Validate.col_missing_consistent`)
@@ -28951,6 +29275,13 @@ def _create_autobrief_or_failure_text(
             for_failure=for_failure,
         )
 
+    if assertion_type == "col_vals_sql":
+        return _create_text_sql(
+            lang=lang,
+            condition=values,
+            for_failure=for_failure,
+        )
+
     if assertion_type == "col_exists":
         return _create_text_col_exists(
             lang=lang,
@@ -29574,6 +29905,27 @@ def _create_text_expr(lang: str, for_failure: bool) -> str:
     type_ = _expect_failure_type(for_failure=for_failure)
 
     return EXPECT_FAIL_TEXT[f"col_vals_expr_{type_}_text"][lang]
+
+
+def _sql_condition_code_span(condition: str) -> str:
+    """Put a SQL condition in a Markdown code span (on one line, as it's shown in a brief)."""
+    condition = " ".join(str(condition).split())
+
+    # A code span is delimited by more backticks than any run of them in the condition (Spark SQL
+    # quotes names with backticks)
+    longest_run = max((len(run) for run in re.findall(r"`+", condition)), default=0)
+    fence = "`" * (longest_run + 1)
+    padding = " " if longest_run else ""
+
+    return f"{fence}{padding}{condition}{padding}{fence}"
+
+
+def _create_text_sql(lang: str, condition: str, for_failure: bool) -> str:
+    type_ = _expect_failure_type(for_failure=for_failure)
+
+    text = EXPECT_FAIL_TEXT[f"col_vals_sql_{type_}_text"]
+
+    return text.get(lang, text["en"]).format(condition_text=_sql_condition_code_span(condition))
 
 
 def _create_text_col_exists(lang: str, column: str, for_failure: bool = False) -> str:
@@ -31226,6 +31578,9 @@ def _add_report_step_text(
             # Use the columns referenced in the expression (where these can be determined)
             expr_columns = _get_expr_root_names(validation_info_dict["values"][i])
             column_text = ", ".join(expr_columns) if expr_columns else "&mdash;"
+        elif assertion_type[i] == "col_vals_sql":
+            sql_columns = _get_sql_condition_columns(validation_info_dict["values"][i])
+            column_text = html_module.escape(", ".join(sql_columns)) if sql_columns else "&mdash;"
         elif assertion_type[i] in [
             "col_schema_match",
             "row_count_match",
@@ -31446,6 +31801,9 @@ def _add_report_step_text(
 
         elif assertion_type[i] in ["col_vals_expr", "conjointly"]:
             values_upd.append("COLUMN EXPR")
+
+        elif assertion_type[i] in ["col_vals_sql"]:
+            values_upd.append(_sql_values_text(value))
 
         elif assertion_type[i] in [
             "col_vals_increasing",
@@ -32620,6 +32978,16 @@ def _create_near_distinct_note(info: dict[str, Any], value: dict[str, Any]) -> t
     return _note_html(text), text
 
 
+def _sql_values_text(condition: Any) -> str:
+    """
+    Get the VALUES cell of a `col_vals_sql()` step: the condition on one line (the cell cuts off a
+    long one), with the whole condition in a tooltip.
+    """
+    condition = str(condition)
+    one_line = html_module.escape(" ".join(condition.split()))
+    return f'<span title="{html_module.escape(condition)}">{one_line}</span>'
+
+
 def _prompt_values_text(value: dict[str, Any]) -> str:
     """Get the VALUES cell of a `prompt()` step: the prompt (and a badge for several judges)."""
     judges = value.get("judges") or []
@@ -33489,6 +33857,9 @@ def _step_report_row_based(
         text = STEP_REPORT_TEXT["column_is_not_null"][lang].format(column=column)
     elif assertion_type == "col_vals_expr":
         text = STEP_REPORT_TEXT["column_expr"][lang].format(values=values)
+    elif assertion_type == "col_vals_sql":
+        condition = html_module.escape(" ".join(str(values).split()))
+        text = STEP_REPORT_TEXT["column_expr"][lang].format(values=condition)
     elif assertion_type == "rows_complete":
         if column is None:
             text = STEP_REPORT_TEXT["rows_complete_all"][lang]
