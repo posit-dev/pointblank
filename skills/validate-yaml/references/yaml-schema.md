@@ -57,7 +57,7 @@ forms:
 | `thresholds`     | `{warning: .., error: .., critical: ..}`                          |
 | `actions`        | Same form as the top-level `actions`                              |
 | `active`         | `true`/`false`, `pb.has_columns(...)`, or `pb.has_rows(...)`      |
-| `pre`            | A lambda as a string (needs `allow_python=True`)                  |
+| `pre`            | A lambda as a string (needs `allow_python=True`), or `pb.where("<SQL condition>")` (doesn't) |
 | `expr`           | A string of code (`col_vals_expr`, `specially`; needs `allow_python=True`) |
 | `condition`      | A SQL condition as a string (`col_vals_sql`; no `allow_python` needed) |
 | `expressions`    | A list of lambda strings (`conjointly`; needs `allow_python=True`) |
@@ -84,8 +84,9 @@ steps:
 
 These are evaluated without `allow_python`: `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
-`pb.has_columns()`, `pb.has_rows()`, the column selectors, `Decimal(...)`,
-`datetime.date/time/datetime/timedelta(...)`, and `ZoneInfo(...)`.
+`pb.has_columns()`, `pb.has_rows()`, `pb.where()`, the column selectors,
+`Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
+`ZoneInfo(...)`.
 
 ## Thresholds format
 

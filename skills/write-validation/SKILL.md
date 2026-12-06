@@ -205,6 +205,12 @@ Steps with `pre=` are left out of `get_sundered_data()` and
 table. Wrap a function that only filters, reorders, or changes values
 in `pb.row_preserving(...)` to keep the step in.
 
+To check only some rows, a SQL filter is simpler:
+`pre=pb.where("status = 'active'")` keeps the rows where the condition
+is true (in the backend's SQL, as for `col_vals_sql()`). Its steps are
+kept in row flags and sundering, it's written exactly by `to_code()`
+and `to_yaml()`, and it works in YAML without `allow_python=True`.
+
 ### Reusable bundles of steps
 
 `pb.Steps` records steps (with the same methods as `Validate`) that

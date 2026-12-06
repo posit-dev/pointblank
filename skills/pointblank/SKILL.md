@@ -328,7 +328,8 @@ In YAML: `thresholds: {warning: 0.05, trend: {warning: 0.02}}`.
 A validation read with `read_results()` has no table or runnable plan:
 `interrogate()`, `get_data_extracts()`, `get_sundered_data()`,
 `get_row_flags()`, `get_step_report()`, `to_code()` and `to_yaml()` raise
-an error. Functions and expressions (e.g., `pre=`) come back as text.
+an error. Functions and expressions (e.g., `pre=`) come back as text,
+except a `pb.where()` filter, which comes back as itself.
 
 ### Multiple validations
 

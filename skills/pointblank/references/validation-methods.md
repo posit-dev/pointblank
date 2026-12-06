@@ -305,3 +305,11 @@ and adds it as a note on the step.
 values into groups. Wrap a `pre=` function in `pb.row_preserving()`
 when it only filters or changes rows, so the step still counts in
 `get_sundered_data()` and `get_row_flags()`.
+
+To check only some rows, use a SQL filter:
+`pre=pb.where("status = 'paid'")` keeps the rows where the condition
+is true (in the backend's SQL, as for `col_vals_sql()`; NULL drops the
+row). It counts in row flags and sundering without
+`row_preserving()`, is written exactly by `to_code()`/`to_yaml()`,
+and works in YAML (`pre: pb.where("status = 'paid'")`) without
+`allow_python=True`. pandas tables aren't supported.

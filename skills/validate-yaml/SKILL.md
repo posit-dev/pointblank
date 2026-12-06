@@ -290,12 +290,18 @@ since it can do anything the Python session can. Without permission,
 
 Always allowed (no `allow_python` needed): `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
-`pb.has_columns()`, `pb.has_rows()`, the column selectors, `Decimal(...)`,
-`datetime.date/time/datetime/timedelta(...)`, and `ZoneInfo(...)`.
+`pb.has_columns()`, `pb.has_rows()`, `pb.where()`, the column selectors,
+`Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
+`ZoneInfo(...)`.
 
-Needs `allow_python=True`: `pre:`, `col_vals_expr`'s `expr:`,
+Needs `allow_python=True`: `pre:` (other than a `pb.where()` SQL
+filter), `col_vals_expr`'s `expr:`,
 `conjointly`'s `expressions:`, `specially`'s `expr:`, callable actions,
 a scorer of your own, and any other `python:` block.
+
+To check only some rows without Python code, filter them with SQL:
+`pre: pb.where("f = 'high'")` (the condition is in the backend's SQL,
+as for `col_vals_sql`).
 
 ```yaml
 steps:
@@ -435,8 +441,8 @@ ablation = pb.yaml_ablation("plan.yaml", allow_python=True)
    `inclusive: [true, true]`.
 5. **`pre`, `conjointly`, `specially`, and `col_vals_expr` need
    `allow_python=True`.** `value: pb.col("x")`,
-   `active: pb.has_rows(min=5)`, and a `col_vals_sql` `condition:`
-   (a SQL string) don't.
+   `active: pb.has_rows(min=5)`, `pre: pb.where("f = 'high'")`, and
+   a `col_vals_sql` `condition:` (SQL strings) don't.
 6. **Give `columns:` as names.** Use a name or a list of names; a
    column selector in `columns:` isn't expanded in YAML (it is in
    Python).
