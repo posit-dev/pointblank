@@ -709,8 +709,8 @@ class Ablation:
 
     A variant that removes no rows (e.g., a step that no row failed) is left out of the ablation,
     with a note in the reports. Steps that can't be matched to the rows of the table, such as
-    steps with a `pre=` function not marked with [`row_preserving()`](`pointblank.row_preserving`),
-    are left out too.
+    steps with a `pre=` function not marked with [`row_preserving()`](`pointblank.row_preserving`)
+    (and not a [`where()`](`pointblank.where`) filter), are left out too.
 
     Before a long run, [`check_determinism()`](`pointblank.Ablation.check_determinism`) checks that
     `evaluate=` gives the same result for the same table and seed, which the paired comparisons
@@ -990,7 +990,8 @@ class Ablation:
         steps
             One or more step numbers. Each must be a row-level step that the ablation can use
             (active, and without a `pre=` function unless that function is marked with
-            [`row_preserving()`](`pointblank.row_preserving`)).
+            [`row_preserving()`](`pointblank.row_preserving`) or is a
+            [`where()`](`pointblank.where`) filter).
         name
             A name for the variant, shown in reports and used as its `id`. By default, it's named
             after the steps (e.g., `"Steps 1, 3"`, with the id `"steps_1_3"`).
@@ -1731,7 +1732,8 @@ class Ablation:
         step
             The number of the step to vary. It must be a row-level step that the ablation can use
             (active, and without a `pre=` function unless that function is marked with
-            [`row_preserving()`](`pointblank.row_preserving`)).
+            [`row_preserving()`](`pointblank.row_preserving`) or is a
+            [`where()`](`pointblank.where`) filter).
         param
             The name of the parameter of the step's validation method to vary (e.g., `"min_val"`
             for [`col_vals_scored()`](`pointblank.Validate.col_vals_scored`), or `"right"` for
