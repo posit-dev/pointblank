@@ -119,6 +119,9 @@ for verifying that values increase or decrease as you move down the rows
 - **Custom expression checks** ([`Validate.col_vals_expr()`](`Validate.col_vals_expr`)) for complex validations using custom
 expressions
 
+- **SQL condition checks** ([`Validate.col_vals_sql()`](`Validate.col_vals_sql`)) for checking
+each row against a condition written in SQL
+
 Now let's look at some key examples from select categories of column value validations.
 
 ### Comparison Checks
