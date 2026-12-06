@@ -1880,9 +1880,16 @@ def _step_to_data(step: Step) -> Any:
 
 
 def _selectors_to_python(value: Any) -> Any:
-    """Replace the column and table selectors in step arguments with `python:` blocks."""
+    """
+    Replace the column and table selectors (and `pb.where()` filters) in step arguments with
+    `python:` blocks.
+    """
+    from pointblank.preprocessing import _SqlFilter
+
     if isinstance(value, TableSelector):
         return {"python": value._code()}
+    if isinstance(value, _SqlFilter):
+        return {"python": value._to_code()}
     code = _column_code(value)
     if code is not None:
         return {"python": code}
