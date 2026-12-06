@@ -359,7 +359,7 @@ Exit code
 Expression check
 : A **validation step** that checks each row against a condition written in your table library's
   own syntax. For example, with Polars you might check `pl.col("end") > pl.col("start")`. Added
-  with `~~pointblank.Validate.col_vals_expr()`. [Learn
+  with `~~pointblank.Validate.col_vals_expr()`. See also **SQL check**. [Learn
   more](../advanced-validation/expressions.qmd).
 
 Field
@@ -722,6 +722,13 @@ Split check
   or has on its own (with `label=`); and columns whose values are distributed differently (with
   **drift scores**). It returns a `SplitCheck`, whose `ok` is `True` if no problems were found and
   whose `issues` lists them. [Learn more](../table-comparison/checking-splits.qmd).
+
+SQL check
+: A **validation step** that checks each row against a condition written in SQL, such as
+  `end_date >= start_date`. The condition is run in the table's own SQL (Polars SQL, the
+  database's SQL, or Spark SQL), and it can be kept in a YAML configuration without Python code.
+  Added with `~~pointblank.Validate.col_vals_sql()`. See also **expression check**. [Learn
+  more](../advanced-validation/expressions.qmd#checks-written-in-sql).
 
 Status check
 : A method that tells you how a validation went, as `True` or `False`, without stopping your code.
