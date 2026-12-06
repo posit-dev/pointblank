@@ -247,6 +247,7 @@ reference:
             - col_vals_no_pii
             - col_vals_in_table
             - col_vals_expr
+            - col_vals_sql
             - col_exists
             - col_pct_null
             - col_pct_missing
@@ -330,6 +331,7 @@ reference:
         - Validate.col_vals_str_len
         - Validate.col_vals_in_table
         - Validate.col_vals_expr
+        - Validate.col_vals_sql
         - Validate.col_exists
         - Validate.col_pct_null
         - Validate.col_pct_missing
