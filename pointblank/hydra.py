@@ -649,8 +649,9 @@ def hydra_ablation(
     ```
 
     The ablation was set up from the selected option, with a variant for each step of the
-    validation. Another option of the group (or an override like `ablation.repeats=10`) changes
-    how the same validation is measured.
+    validation. Another option of the group, or an override like `ablation.strategies=[drop_all]`,
+    changes how the same validation is measured. A key that the option doesn't set is added with a
+    leading `+`, as in `+ablation.repeats=10`.
 
     See Also
     --------
