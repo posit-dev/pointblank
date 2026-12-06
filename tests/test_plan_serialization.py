@@ -492,6 +492,9 @@ def _serialization_cases(ref_path):
         "col_avg_le": lambda v: v.col_avg_le(columns="a", value=4, tol=0.5),
         "col_sd_eq": lambda v: v.col_sd_eq(columns="a", value=2, tol=1),
         "col_vals_expr": lambda v: v.col_vals_expr(expr=pl.col("a") > 1),
+        "col_vals_sql": lambda v: v.col_vals_sql(
+            condition="c >= 3 OR f = 'it''s'", na_pass=True, segments="f"
+        ),
         "conjointly": lambda v: v.conjointly(lambda df: pl.col("a") > 1),
         "specially": lambda v: v.specially(expr=lambda df: [True]),
         "prompt": lambda v: v.prompt(
