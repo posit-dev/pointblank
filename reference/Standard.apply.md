@@ -115,7 +115,7 @@ Health Score
 
 93.33%
 
-2026-12-07 13:21:16 UTC
+2026-12-07 13:46:15 UTC
 
 [](#pb-mv-run-1 "1. marts.dim_customers (FAIL)")[](#pb-mv-run-2 "2. marts.dim_products (PASS)")
 
@@ -129,7 +129,7 @@ Health Score
 
 1DuckDBmarts.dim_customersStandard: dimension-tables v2.1.0
 
-2026-12-07 13:21:16 UTC
+2026-12-07 13:46:15 UTC
 
 3
 
@@ -143,7 +143,7 @@ Health Score
 
 2DuckDBmarts.dim_productsStandard: dimension-tables v2.1.0
 
-2026-12-07 13:21:16 UTC
+2026-12-07 13:46:15 UTC
 
 3
 
