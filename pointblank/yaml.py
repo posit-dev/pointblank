@@ -2537,6 +2537,72 @@ def _thresholds_code(thresholds: dict) -> str:
     return "pb.Thresholds(" + ", ".join(params) + ")"
 
 
+def _argument_code(value: Any) -> str:
+    """
+    Get the code of an argument of a step bundle, as parsed from YAML with `python_mode="source"`
+    (so Python code is still its source).
+    """
+    if isinstance(value, _PythonSource):
+        return value.code
+    if isinstance(value, (str, dict)):
+        return _literal_code(value)
+    if isinstance(value, list):
+        return "[" + ", ".join(_argument_code(item) for item in value) + "]"
+    if isinstance(value, tuple):
+        items = [_argument_code(item) for item in value]
+        return "(" + ", ".join(items) + ("," if len(items) == 1 else "") + ")"
+    # (a `pb.scorers` adapter is written as the call that makes it, and a date as a
+    # `datetime.date()`)
+    return _value_code(value)
+
+
+def _actions_code(actions: dict) -> str:
+    """Get the code of a `pb.Actions()` for an `actions:` dictionary of a YAML step."""
+    params = []
+    for key, value in actions.items():
+        if isinstance(value, dict) and "python" in value:
+            params.append(f"{key}={value['python'].strip()}")
+        else:
+            params.append(f"{key}={_literal_code(value)}")
+    return "pb.Actions(" + ", ".join(params) + ")"
+
+
+def _bundle_code(bundle: str, parameters: dict, arguments: dict, df_library: str) -> list[str]:
+    """
+    Get the lines of code of a step bundle in a YAML config, as an `add_steps()` of the call that
+    makes its steps (e.g., `.add_steps(pb.rag.corpus_checks("text", ...))`).
+
+    The `parameters` are the arguments as parsed with `python_mode="source"`, and the `arguments`
+    are those of the YAML (for the `actions:`, which are written as in the YAML).
+    """
+    module, name = _STEP_BUNDLES[bundle]
+    function = "pb" + module.removeprefix("pointblank") + "." + name
+    # (the first argument, the column of the text, is given by position, as in the docs)
+    first = next(iter(inspect.signature(_bundle_function(bundle)).parameters))
+
+    args = [_argument_code(parameters[first])]
+    for key, value in parameters.items():
+        if key == first:
+            continue
+        if key == "corpus" and isinstance(value, str) and value in _DATASET_NAMES:
+            code = f'pb.load_dataset("{value}", tbl_type="{df_library}")'
+        elif key == "actions" and isinstance(arguments.get("actions"), dict):
+            code = _actions_code(arguments["actions"])
+        elif key == "thresholds" and isinstance(value, dict):
+            code = _thresholds_code(value)
+        else:
+            code = _argument_code(value)
+        args.append(f"{key}={code}")
+
+    return [
+        "    .add_steps(",
+        f"        {function}(",
+        *(f"            {arg}," for arg in args),
+        "        )",
+        "    )",
+    ]
+
+
 def yaml_to_python(yaml: Union[str, Path]) -> str:
     """Convert YAML validation configuration to equivalent Python code.
 
@@ -2871,6 +2937,7 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
         code_lines.append("    )")
 
     # Add validation steps as chained method calls
+    bundle_sources: list[str] = []
     for step_index, step_config in enumerate(config["steps"]):
         # Get original expressions before parsing
         original_expressions = {}
@@ -2887,6 +2954,16 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
             0
         ]  # Get the method name (conjointly, specially, etc.)
         step_params = step_config[step_method]
+
+        # A step bundle becomes an `add_steps()` of the call that makes its steps
+        if step_method in _STEP_BUNDLES:
+            _, parameters = validator._parse_validation_step(
+                step_config, namespaces=None, missing_specs=missing_specs, python_mode="source"
+            )
+            bundle_lines = _bundle_code(step_method, parameters, step_params or {}, df_library)
+            code_lines += bundle_lines
+            bundle_sources += bundle_lines
+            continue
 
         if (
             step_method == "conjointly"
@@ -3091,6 +3168,7 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
     python_sources = [
         *step_expressions.values(),
         *original_actions_expressions.values(),
+        *bundle_sources,
         original_tbl_expression or "",
         original_reference_expression or "",
     ]
