@@ -334,7 +334,7 @@ If a directory or a pattern matches no files.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s say that two jobs each validated a table and wrote the results to the <code>results</code> directory with <a href="../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a>.</p>
-<div id="ea17b792" class="cell" data-execution_count="2">
+<div id="aa583382" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
@@ -350,7 +350,7 @@ If a directory or a pattern matches no files.
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    pb.write_results(validation, filename<span class="op">=</span>tbl_name, path<span class="op">=</span>results)</span></code></pre></div>
 </div>
 <p>A later step of the process collects the results with a glob pattern (or just the directory) and checks the whole set:</p>
-<div id="d55164fc" class="cell" data-execution_count="3">
+<div id="6e45496c" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>multi <span class="op">=</span> pb.MultiValidate.from_files(<span class="bu">str</span>(results <span class="op">/</span> <span class="st">"*.json"</span>))</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="bu">len</span>(multi), multi.all_passed()</span></code></pre></div>

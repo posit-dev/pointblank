@@ -4,7 +4,7 @@ Make validation steps that check the corpus of a RAG system.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/rag.py#L87-L308)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/rag.py#L83-L308)
 
 ``` python
 rag.corpus_checks(
@@ -28,7 +28,7 @@ rag.corpus_checks(
 
 The answers of a retrieval-augmented generation (RAG) system are only as good as the chunks of text it retrieves. Common problems of a corpus are chunks with no text (from a failed extraction of a PDF, say), chunks too short to be useful or too long for the model, the same text in many chunks (which crowds out the others in the results of a search), chunks without the metadata that the system needs (such as the source to cite, or the access control list that says who can see it), and documents that haven't been updated in a long time. This function makes a validation step for each of them:
 
-- every chunk has text (not missing, and not only whitespace): a [col_vals_regex()](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) step
+- every chunk has text (not missing, and not only whitespace): a [col_vals_not_blank()](../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) step
 - the chunk ids are unique, with `chunk_id=`: a [rows_distinct()](../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) step
 - every chunk has a value of each column of `metadata=`: a [col_vals_not_null()](../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) step for each
 - the chunks have between `min_tokens=` and `max_tokens=` tokens, with either: a [col_vals_token_len()](../reference/Validate.col_vals_token_len.md#pointblank.Validate.col_vals_token_len) step
@@ -36,6 +36,8 @@ The answers of a retrieval-augmented generation (RAG) system are only as good as
 - every chunk was updated in the `max_age=` before the reference time, with `updated_at=`: a [col_vals_ge()](../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge) step
 
 Checks of the metadata of access control (like a column of the groups that can see a chunk) matter for security as much as for quality: a chunk without one may be shown to anyone, or to no one, depending on how the system treats a missing value.
+
+In a YAML validation config (run with [`yaml_interrogate()`](../reference/yaml_interrogate.md#pointblank.yaml_interrogate)), a `rag.corpus_checks:` step entry with these arguments makes the same steps. The config is built again on each run, so there the default reference time is the time of the run.
 
 ## Parameters
 

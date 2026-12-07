@@ -4,7 +4,7 @@ Create a contract from a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1027-L1155)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1035-L1163)
 
 ``` python
 Contract.from_dict(data)

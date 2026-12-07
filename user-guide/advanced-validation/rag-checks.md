@@ -152,6 +152,77 @@ validation
 
 The first and third questions are the same once they're in lower case and without punctuation, so both fail step 2. The last question's gold document, `bill-9`, isn't in the corpus (step 4), and its passage is about something else (step 5). The second passage fails step 5 as well, since it shares only one word with its question (*invoices* and *downloaded* aren't the words *invoice* and *download*). That shows the limits of counting words: a reranker would see that a passage about downloading invoices answers it. The corpus can be any table that [col_vals_in_table()](../../reference/Validate.col_vals_in_table.md#pointblank.Validate.col_vals_in_table) takes, and `corpus_id=` names its column of ids if it's different from the column of the evaluation set.
 
+## RAG Checks in YAML
+
+In a YAML validation config, each function is a step entry, `rag.corpus_checks:` or `rag.eval_checks:`, with the function's arguments under it. The entry adds the same steps as the function does in Python. Here's the check of the corpus from above, with the chunks saved as a Parquet file:
+
+``` python
+config = """
+tbl: chunks.parquet
+tbl_name: chunks
+steps:
+  - rag.corpus_checks:
+      text: text
+      chunk_id: chunk_id
+      metadata: [source, acl]
+      min_tokens: 5
+      updated_at: updated_at
+      max_age: 104 weeks
+      reference_time: 2026-11-01
+"""
+
+pb.yaml_interrogate(config)
+```
+
+[TABLE]
+
+The steps, their briefs, and their results are those of the validation in Python. A YAML config is built again each time it's run, so without `reference_time:` the cutoff of the check of freshness is the time of each run less `max_age:`, which suits a check of a corpus that's run on a schedule.
+
+In `rag.eval_checks:`, the corpus is given as a table is in `tbl:` (a file, a connection string, a dataset name, or a `python:` block), and the scorer as it is for `col_vals_scored`, as an adapter of `pb.scorers` with its settings. The [yaml_to_python()](../../reference/yaml_to_python.md#pointblank.yaml_to_python) function shows the Python that a config stands for:
+
+``` python
+config = """
+tbl: questions.parquet
+tbl_name: questions
+steps:
+  - rag.eval_checks:
+      query: question
+      gold_doc_id: chunk_id
+      corpus: chunks.parquet
+      passage: passage
+      scorer:
+        reranker:
+          provider: sentence-transformers
+      min_relevance: 0.2
+"""
+
+print(pb.yaml_to_python(config))
+```
+
+    ```python
+    import pointblank as pb
+
+    (
+        pb.Validate(
+            data="questions.parquet",
+            tbl_name="questions",
+        )
+        .add_steps(
+            pb.rag.eval_checks(
+                "question",
+                gold_doc_id="chunk_id",
+                corpus="chunks.parquet",
+                passage="passage",
+                scorer=pb.scorers.reranker(provider="sentence-transformers"),
+                min_relevance=0.2,
+            )
+        )
+        .interrogate()
+    )
+    ```
+
+The [YAML Reference](../yaml/yaml-reference.md#step-bundles) has all the arguments of both entries. A validation made from them is written back by `to_yaml()` as the steps that ran, with the cutoff of freshness as a fixed value.
+
 ## Which Checks Matter?
 
 Like the [checks of text data](text-checks.md), these are ordinary validation steps. The rows that fail can be removed with [get_sundered_data()](../../reference/Validate.get_sundered_data.md#pointblank.Validate.get_sundered_data), and an [`Ablation`](../post-interrogation/data-ablation.md) can measure how much each check matters to the quality of the answers, by evaluating the system with a corpus that has the failing chunks of each step removed. Every check runs on any backend, so a corpus in a database or a PySpark DataFrame can be checked where it is (the checks of length, near duplicates, and relevance collect the distinct values of their columns, score them in Python, and join the results back to the table).

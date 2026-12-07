@@ -309,7 +309,7 @@ The lengths of the lists, for the <code>columns=</code> argument of a validation
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Here’s a table of orders, each with a list of its items (one order has no items, and the items of another are missing):</p>
-<div id="5ccfb247" class="cell" data-execution_count="2">
+<div id="70c914fe" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -436,7 +436,7 @@ The lengths of the lists, for the <code>columns=</code> argument of a validation
 </div>
 </div>
 <p>Let’s check that every order has between 1 and 10 items, with <a href="../reference/list_len.html#pointblank.list_len" class="gdls-link gdls-code">list_len()</a> as the column of the step:</p>
-<div id="9c69d8a7" class="cell" data-execution_count="3">
+<div id="e7cf4de0" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_between(columns<span class="op">=</span>pb.list_len(<span class="st">"items"</span>), left<span class="op">=</span><span class="dv">1</span>, right<span class="op">=</span><span class="dv">10</span>)</span>
@@ -597,7 +597,7 @@ The lengths of the lists, for the <code>columns=</code> argument of a validation
 </div>
 </div>
 <p>Orders <code>2</code> (an empty list) and <code>4</code> (a null list) failed the step. The data extract of the step has the failing rows, with the lengths of their lists in the <code>list_len(items)</code> column:</p>
-<div id="1e827a92" class="cell" data-execution_count="4">
+<div id="6da7644d" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>pb.preview(validation.get_data_extracts(i<span class="op">=</span><span class="dv">1</span>, frame<span class="op">=</span><span class="va">True</span>))</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="4">
 <div id="pb_preview_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">

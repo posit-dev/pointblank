@@ -4,7 +4,7 @@ Make validation steps that check the evaluation set of a RAG system.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/rag.py#L311-L485)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/rag.py#L311-L489)
 
 ``` python
 rag.eval_checks(
@@ -25,11 +25,13 @@ rag.eval_checks(
 
 A RAG system is evaluated with a set of queries, each with the document that has its answer (the *gold* document) and often the passage of it. The scores of the evaluation can only be trusted if the set itself is sound: every query has text, no query is asked twice (a near duplicate counts twice in the scores), every gold document is in the corpus (a query whose document was removed or renamed can never be answered), and each gold passage is relevant to its query. This function makes a validation step for each:
 
-- every query has text (not missing, and not only whitespace): a [col_vals_regex()](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) step
+- every query has text (not missing, and not only whitespace): a [col_vals_not_blank()](../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) step
 - no query is a near duplicate of another, unless `near_duplicates=False`: a [rows_near_distinct()](../reference/Validate.rows_near_distinct.md#pointblank.Validate.rows_near_distinct) step
 - every query has a gold document, with `gold_doc_id=`: a [col_vals_not_null()](../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) step
 - every gold document is in the corpus, with `corpus=`: a [col_vals_in_table()](../reference/Validate.col_vals_in_table.md#pointblank.Validate.col_vals_in_table) step
 - every passage is relevant to its query, with `passage=`, `scorer=`, and `min_relevance=`: a [col_vals_scored()](../reference/Validate.col_vals_scored.md#pointblank.Validate.col_vals_scored) step (with a reranker, like [`pb.scorers.reranker()`](../reference/scorers.reranker.md#pointblank.scorers.reranker), or another scorer of a query and a passage)
+
+In a YAML validation config (run with [`yaml_interrogate()`](../reference/yaml_interrogate.md#pointblank.yaml_interrogate)), a `rag.eval_checks:` step entry with these arguments makes the same steps. Its corpus is a file, a connection string, a dataset name, or a `python:` block.
 
 ## Parameters
 

@@ -1141,6 +1141,74 @@ Available aggregate methods:
 
 All aggregate methods accept these common parameters: `columns`, `value`, `thresholds`, `actions`, `brief`, `active`, and `pre`.
 
+## Step Bundles
+
+A step bundle is an entry of `steps:` that adds a set of steps at once. Its key is the name of a function that makes validation steps, and its arguments are those of the function, with the same names and defaults. The entry is expanded in place into the steps the function makes, as `.add_steps(...)` does in Python, so the report, the step numbers, and the briefs are the same as for the Python validation. A bundle can be mixed with ordinary steps, and the steps that come after it are numbered after all of its steps.
+
+There are two bundles, for the data of a RAG system. See [Checking RAG Data](../advanced-validation/rag-checks.md) for what each of their checks does.
+
+[`rag.corpus_checks`](../../reference/rag.corpus_checks.md#pointblank.rag.corpus_checks): does a corpus of chunks of text have text, unique ids, the metadata it needs, a useful length, no near duplicates, and recent updates?
+
+``` yaml
+- rag.corpus_checks:
+    text: text                         # REQUIRED: Column with the text of the chunks
+    chunk_id: chunk_id                 # OPTIONAL: Column of ids, which must be unique
+    metadata: [source, acl]            # OPTIONAL: Column(s) that every chunk needs a value of
+    min_tokens: 5                      # OPTIONAL: Fewest tokens a chunk can have
+    max_tokens: 512                    # OPTIONAL: Most tokens a chunk can have
+    tokenizer: whitespace              # OPTIONAL: Tokenizer of the check of length
+    near_duplicates: true              # OPTIONAL: false, or a similarity in (0, 1] (true: 0.85)
+    updated_at: updated_at             # OPTIONAL: Column of the times of update (needs max_age)
+    max_age: 104 weeks                 # OPTIONAL: How long ago a chunk can have been updated
+    reference_time: 2026-11-01         # OPTIONAL: Time the age is measured from (default: now)
+    pre: |                             # OPTIONAL: Data preprocessing, for each step
+      lambda df: df.filter(pl.col("lang") == "en")
+    segments: source                   # OPTIONAL: Segments of each step
+    thresholds:                        # OPTIONAL: Thresholds of each step
+      warning: 1
+    actions:                           # OPTIONAL: Actions of each step
+      warning: "Step {step} failed"
+    active: true                       # OPTIONAL: Whether the steps are active
+```
+
+[`rag.eval_checks`](../../reference/rag.eval_checks.md#pointblank.rag.eval_checks): does an evaluation set have text in each query, no near-duplicate queries, a gold document for each query that's in the corpus, and relevant gold passages?
+
+``` yaml
+- rag.eval_checks:
+    query: question                    # REQUIRED: Column with the queries
+    gold_doc_id: chunk_id              # OPTIONAL: Column with the id of each gold document
+    corpus: chunks.parquet             # OPTIONAL: The corpus to look up the gold documents in
+    corpus_id: chunk_id                # OPTIONAL: Its column of ids (default: as gold_doc_id)
+    passage: passage                   # OPTIONAL: Column with the gold passages
+    scorer:                            # OPTIONAL: Scorer of relevance (with passage and
+      reranker:                        #           min_relevance)
+        model: cross-encoder/ms-marco-MiniLM-L6-v2
+        provider: sentence-transformers
+    min_relevance: 0.2                 # OPTIONAL: Lowest score of relevance of a passage
+    near_duplicates: true              # OPTIONAL: false, or a similarity in (0, 1] (true: 0.85)
+    pre: |                             # OPTIONAL: Data preprocessing, for each step
+      lambda df: df.head(500)
+    thresholds:                        # OPTIONAL: Thresholds of each step
+      warning: 1
+    actions:                           # OPTIONAL: Actions of each step
+      warning: "Step {step} failed"
+    active: true                       # OPTIONAL: Whether the steps are active
+```
+
+The arguments are read as they are for any step: `pre`, `active`, `thresholds`, `actions`, and `segments` take the same forms as in [Parameter Details](#parameter-details), and each step of the bundle gets them. The scorer is written as for [`col_vals_scored`](#model-scored-validation), as `{<adapter>: {<settings>}}` or a `python:` block. The corpus is given as `tbl` is:
+
+- **A file or a connection string** (e.g., `chunks.parquet` or a `duckdb://` string) is loaded when the validation is interrogated.
+- **A dataset name** (e.g., `small_table`) is loaded with the `df_library` of the config.
+- **A `python:` block** is run to get the table, and needs `allow_python=True`.
+
+An argument that the function doesn't have is an error that lists the ones it does have, and an argument that the function rejects (such as `corpus` without `gold_doc_id`) is an error that gives the number of the entry in `steps:`.
+
+> **Note: The cutoff of freshness is relative to each run**
+>
+> A YAML config is built again each time it's run, so without `reference_time`, the cutoff of the check of freshness is the time of the run less `max_age`. That's what a scheduled check of a corpus needs. Give `reference_time` for a fixed cutoff, as a date (`2026-11-01`), a timestamp (`2026-11-01 12:00:00`), or a quoted ISO 8601 string.
+
+A validation made from a bundle is written back by `to_yaml()` as the steps it expanded into, since those are what ran. The check of freshness is then a `col_vals_ge` step with the cutoff as its value, and a corpus or scorer that isn't a literal (such as one from a `python:` block) is a placeholder to fill in. Step bundles are for validation configs only: a contract or a pipeline lists its steps one by one, and a bundle there is an error.
+
 ## Column Selection Patterns
 
 All validation methods that accept a `columns` parameter support these selection patterns:

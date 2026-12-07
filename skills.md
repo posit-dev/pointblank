@@ -2506,6 +2506,44 @@ forms:
 The adapters for `scorer:` are `embedding_similarity`, `reranker`,
 `classifier`, `langid`, `perplexity`, `text_stat`, and `token_count`.
 
+### Step bundles
+
+A step whose key is `rag.corpus_checks` or `rag.eval_checks` is a step
+bundle: it calls `pb.rag.corpus_checks()` or `pb.rag.eval_checks()`
+with the arguments under it (same names and defaults) and expands in
+place into the steps it makes. Steps after it are numbered after all of
+its steps.
+
+```yaml
+steps:
+  - rag.corpus_checks:
+      text: text                  # REQUIRED (query: for rag.eval_checks)
+      chunk_id: chunk_id
+      metadata: [source, acl]
+      min_tokens: 5
+      updated_at: updated_at
+      max_age: 104 weeks
+      reference_time: 2026-11-01  # default: the time of each run
+  - rag.eval_checks:
+      query: question
+      gold_doc_id: chunk_id
+      corpus: chunks.parquet      # file, connection string, dataset name,
+                                  # or python: block (needs allow_python)
+      passage: passage
+      scorer: {reranker: {provider: sentence-transformers}}
+      min_relevance: 0.2
+```
+
+- `pre`, `active`, `thresholds`, `actions`, `segments` (corpus checks
+  only), and `scorer` take the forms in the table above. All but
+  `scorer` apply to each step of the bundle.
+- A missing first argument (`text:` or `query:`) is an error.
+- An unknown argument is an error listing the bundle's arguments; the
+  function's own errors (e.g., `corpus` without `gold_doc_id`) give the
+  number of the entry.
+- `to_yaml()` writes the expanded steps, not the bundle.
+- Bundles aren't allowed in contract or pipeline files.
+
 ## Python code
 
 A `python:` block (or a string of code in `pre`, `expr`, and
@@ -5402,7 +5440,9 @@ metadata, near-duplicate chunks, stale chunks, and (with
 empty and repeated queries, missing gold document ids, and gold
 documents that aren't in the corpus (`corpus_id=` names its id column
 if it differs); with `passage=`, `scorer=`, and `min_relevance=`, it also
-checks that each passage answers its query.
+checks that each passage answers its query. In YAML, both are step
+entries (`rag.corpus_checks:`, `rag.eval_checks:`) with the same
+arguments.
 
 ### LLM-judged rows
 
@@ -5636,7 +5676,7 @@ from `version=` of the validation. Unknown parts say
 | ---------------- | ---------------------------------------------------- |
 | pointblank       | The general API, reports, and post-interrogation     |
 | write-validation | Choosing and combining the steps                     |
-| validate-yaml    | Scored steps and ablations in YAML                   |
+| validate-yaml    | Scored steps, RAG checks, and ablations in YAML      |
 | scan-and-profile | Profiling a table and comparing it with a baseline   |
 | generate-data    | Synthetic data and `check_synthetic()`               |
 | draft-validation | Drafting a plan with an LLM                          |
@@ -5994,7 +6034,9 @@ backends or tokenizers).
 
 The `pb.rag` functions return a `pb.Steps` bundle, added to a
 validation with `add_steps()`. They take `pre=`, `segments=`,
-`thresholds=`, `actions=`, and `active=`.
+`thresholds=`, `actions=`, and `active=`. In YAML, each is a step entry
+(`rag.corpus_checks:`, `rag.eval_checks:`); see "RAG checks in YAML"
+below.
 
 ## col_vals_text_quality
 
@@ -6170,7 +6212,7 @@ pb.rag.corpus_checks(
 
 | Step               | With                         | Method                 |
 |--------------------|------------------------------|------------------------|
-| Chunk has text     | always                       | `col_vals_regex`       |
+| Chunk has text     | always                       | `col_vals_not_blank`   |
 | Ids are unique     | `chunk_id=`                  | `rows_distinct`        |
 | Metadata present   | `metadata=` (one step each)  | `col_vals_not_null`    |
 | Token length       | `min_tokens=` or `max_tokens=` | `col_vals_token_len`   |
@@ -6194,7 +6236,7 @@ pb.rag.eval_checks(
 
 | Step                      | With                                  | Method              |
 |---------------------------|---------------------------------------|---------------------|
-| Query has text            | always                                | `col_vals_regex`    |
+| Query has text            | always                                | `col_vals_not_blank` |
 | No near-duplicate queries | `near_duplicates=True`                | `rows_near_distinct` |
 | Has a gold document       | `gold_doc_id=`                        | `col_vals_not_null` |
 | Gold document in corpus   | `corpus=`                             | `col_vals_in_table` |
@@ -6202,4 +6244,40 @@ pb.rag.eval_checks(
 
 A relevance scorer gets the query and the passage, e.g.
 `pb.scorers.reranker(provider="cohere")`.
+
+## RAG checks in YAML
+
+A `rag.corpus_checks:` or `rag.eval_checks:` entry of `steps:` takes the
+function's arguments by name and expands in place into the same steps
+(the first argument is `text:` or `query:`):
+
+```yaml
+tbl: questions.csv
+steps:
+  - rag.eval_checks:
+      query: question
+      gold_doc_id: chunk_id
+      corpus: chunks.parquet      # a file, a connection string, a dataset
+                                  # name, or a python: block
+      passage: passage
+      scorer:                     # as for col_vals_scored
+        reranker:
+          provider: sentence-transformers
+      min_relevance: 0.2
+  - col_vals_in_set:              # ordinary steps can follow
+      columns: lang
+      set: [en, fr]
+```
+
+- Without `reference_time:`, the freshness cutoff of `rag.corpus_checks`
+  is the time of each run less `max_age:`. Give `reference_time:` (a
+  date, a timestamp, or a quoted ISO string) for a fixed cutoff.
+- Unknown arguments and the function's own argument errors (e.g.,
+  `corpus:` without `gold_doc_id:`) raise `YAMLValidationError`.
+- `yaml_to_python()` writes `.add_steps(pb.rag.<bundle>(...))`;
+  `to_yaml()` writes the expanded steps (freshness as `col_vals_ge` with
+  the cutoff as a fixed value).
+- Bundles work in Hydra check collections and with `pb run`, and
+  `hydra_steps()` expands them. They're an error in contracts and
+  pipelines, which list their steps one by one.
 ````

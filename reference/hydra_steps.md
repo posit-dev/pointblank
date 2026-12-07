@@ -4,7 +4,7 @@ Get a check collection as a [Steps](../reference/Steps.md#pointblank.Steps) obje
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L798-L896)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L814-L914)
 
 ``` python
 hydra_steps(
@@ -17,7 +17,7 @@ hydra_steps(
 
 A check collection is an option of the `pointblank/checks` config group: a YAML file with a list of validation steps, in a project's own directory or in the config tree of an installed package. This gets the steps of one collection for use in a validation that's written in Python, where they're added with [`Validate.add_steps()`](../reference/Validate.add_steps.md#pointblank.Validate.add_steps).
 
-The arguments of each step are used as they're written in the collection, as they are for the steps of a [`Contract`](../reference/Contract.md#pointblank.Contract), so the `python:` blocks of a collection aren't run.
+The arguments of each step are used as they're written in the collection, as they are for the steps of a [`Contract`](../reference/Contract.md#pointblank.Contract), so the `python:` blocks of a collection aren't run. A step bundle, such as [rag.corpus_checks](../reference/rag.corpus_checks.md#pointblank.rag.corpus_checks), is expanded into the steps that [`rag.corpus_checks()`](../reference/rag.corpus_checks.md#pointblank.rag.corpus_checks) makes with those arguments.
 
 ## Parameters
 
@@ -44,7 +44,7 @@ The steps of the collection.
 If neither `hydra-core` nor `lerna` is installed.
 
 `YAMLValidationError`  
-If there's no such collection, or it has an interpolation with no value.
+If there's no such collection, it has an interpolation with no value, or the steps of a step bundle in it can't be made.
 
 ## Examples
 
