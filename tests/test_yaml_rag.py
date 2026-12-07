@@ -475,3 +475,38 @@ def test_yaml_to_python_keeps_python_code():
         '            actions=pb.Actions(critical=lambda: print("failed"), highest_only=False),\n'
         in code
     )
+
+
+def test_run_command_with_bundles(files, tmp_path):
+    from click.testing import CliRunner
+
+    from pointblank.cli import run
+
+    config = tmp_path / "rag.yaml"
+    config.write_text(
+        f"tbl: {files['queries']}\n"
+        "steps:\n"
+        "  - rag.eval_checks:\n"
+        "      query: query\n"
+        "      gold_doc_id: doc_id\n"
+        f"      corpus: {files['chunks']}\n"
+        "      corpus_id: chunk_id\n"
+    )
+
+    result = CliRunner().invoke(run, [str(config)])
+    assert result.exit_code == 0, result.output
+    assert "col_va" in result.output
+
+    # One of the gold documents isn't in the corpus
+    result = CliRunner().invoke(run, [str(config), "--fail-on", "any"])
+    assert result.exit_code == 1, result.output
+
+
+def test_contract_with_a_bundle():
+    with pytest.raises(ValueError, match="index 1 is the `rag.eval_checks` step bundle"):
+        pb.Contract.from_dict(
+            {
+                "name": "questions",
+                "steps": [{"rows_complete": None}, {"rag.eval_checks": {"query": "q"}}],
+            }
+        )
