@@ -4,7 +4,7 @@ Add a variant for each value of a step's parameter, removing the rows that fail 
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L1719-L1869)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L1720-L1871)
 
 ``` python
 Ablation.sweep_step(
@@ -19,7 +19,7 @@ A check's bounds are often picked by hand: is `min_val=0.5` the right cutoff, or
 ## Parameters
 
 `step: int`  
-The number of the step to vary. It must be a row-level step that the ablation can use (active, and without a `pre=` function unless that function is marked with [`row_preserving()`](../reference/row_preserving.md#pointblank.row_preserving)).
+The number of the step to vary. It must be a row-level step that the ablation can use (active, and without a `pre=` function unless that function is marked with [`row_preserving()`](../reference/row_preserving.md#pointblank.row_preserving) or is a [`where()`](../reference/where.md#pointblank.where) filter).
 
 `param: str`  
 The name of the parameter of the step's validation method to vary (e.g., `"min_val"` for [`col_vals_scored()`](../reference/Validate.col_vals_scored.md#pointblank.Validate.col_vals_scored), or `"right"` for [`col_vals_between()`](../reference/Validate.col_vals_between.md#pointblank.Validate.col_vals_between)). It can't be one of the parameters that don't change which rows fail (`thresholds=`, `actions=`, `brief=`, `active=`, and `dimension=`), nor `pre=` or `segments=`.

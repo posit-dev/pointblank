@@ -274,7 +274,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L543-L5403" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L543-L5405" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">Ablation</span>(</span>
@@ -403,13 +403,13 @@ An <a href="../reference/Ablation.html#pointblank.Ablation" class="gdls-link gdl
 </ul>
 <p>The variants of <a href="../reference/Ablation.drop_all_but_each.html#pointblank.Ablation.drop_all_but_each" class="gdls-link"><code>drop_all_but_each()</code></a> are judged on what their left-out step adds on top of the others instead (the <code>delta_added</code> columns), and can also be <code>"redundant"</code>: the step’s rows help on their own, but make no clear difference once the other steps’ rows are removed.</p>
 <p>With fewer than 3 repeats, there are no verdicts. The intervals aren’t adjusted for multiple comparisons, so an interval can leave out zero while the verdict is <code>"inconclusive"</code>.</p>
-<p>A variant that removes no rows (e.g., a step that no row failed) is left out of the ablation, with a note in the reports. Steps that can’t be matched to the rows of the table, such as steps with a <code>pre=</code> function not marked with <a href="../reference/row_preserving.html#pointblank.row_preserving" class="gdls-link"><code>row_preserving()</code></a>, are left out too.</p>
+<p>A variant that removes no rows (e.g., a step that no row failed) is left out of the ablation, with a note in the reports. Steps that can’t be matched to the rows of the table, such as steps with a <code>pre=</code> function not marked with <a href="../reference/row_preserving.html#pointblank.row_preserving" class="gdls-link"><code>row_preserving()</code></a> (and not a <a href="../reference/where.html#pointblank.where" class="gdls-link"><code>where()</code></a> filter), are left out too.</p>
 <p>Before a long run, <a href="../reference/Ablation.check_determinism.html#pointblank.Ablation.check_determinism" class="gdls-link"><code>check_determinism()</code></a> checks that <code>evaluate=</code> gives the same result for the same table and seed, which the paired comparisons rely on.</p>
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s take a table of temperature readings where some readings were recorded in tenths of a degree (so they’re ten times too high) and some are missing. The ‘model’ trained on it is simple: it estimates the average temperature from a bootstrap sample of the readings, and it’s evaluated by its error against the known average of <code>20</code> degrees.</p>
-<div id="49429afd" class="cell" data-execution_count="2">
+<div id="8f8cd106" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -425,7 +425,7 @@ An <a href="../reference/Ablation.html#pointblank.Ablation" class="gdls-link gdl
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"error"</span>: <span class="bu">abs</span>(sample[<span class="st">"temp"</span>].mean() <span class="op">-</span> <span class="dv">20</span>)}</span></code></pre></div>
 </div>
 <p>The validation has two steps: one for missing readings and one for readings out of range.</p>
-<div id="e9abffef" class="cell" data-execution_count="3">
+<div id="a73f51a8" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>readings)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_not_null(columns<span class="op">=</span><span class="st">"temp"</span>)</span>
@@ -434,7 +434,7 @@ An <a href="../reference/Ablation.html#pointblank.Ablation" class="gdls-link gdl
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <p>Now we can set up the ablation, with one variant for each step (<a href="../reference/Ablation.drop_each.html#pointblank.Ablation.drop_each" class="gdls-link gdls-code">drop_each()</a>) and one for both steps (<a href="../reference/Ablation.drop_all.html#pointblank.Ablation.drop_all" class="gdls-link gdls-code">drop_all()</a>). The error is the metric, and lower errors are better.</p>
-<div id="cc15f9d9" class="cell" data-execution_count="4">
+<div id="43b31333" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>ablation <span class="op">=</span> (</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    pb.Ablation(validation, evaluate<span class="op">=</span>evaluate, metric<span class="op">=</span><span class="st">"error"</span>, higher_is_better<span class="op">=</span><span class="va">False</span>)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    .drop_each()</span>

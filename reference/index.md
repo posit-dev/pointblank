@@ -752,6 +752,9 @@ Helper functions for use with the `pre=` parameter of validation methods.
 [row_preserving()](row_preserving.md#pointblank.row_preserving)  
 Mark a `pre=` function as one that keeps the rows of the table.
 
+[where()](where.md#pointblank.where)  
+Keep the rows of the table where a SQL condition is true, as a `pre=` function.
+
 ## Data Ablation
 
 Measure how the rows that fail validation steps affect a downstream model. An [Ablation](../reference/Ablation.md#pointblank.Ablation) trains and evaluates a model (with a function you provide) on the full table and on versions of it with the failing rows of some steps removed, repeats this over several seeds, and compares each version to the full table and to a version with the same number of rows removed at random.

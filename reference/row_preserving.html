@@ -273,7 +273,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/preprocessing.py#L41-L131" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/preprocessing.py#L43-L137" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">row_preserving</span>(<span class="va">fn</span>)</span></code></pre></div>
@@ -281,6 +281,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="doc-text">
 <p>Validation methods have a <code>pre=</code> argument for a function that changes the table before a step checks it. Such a function can do anything to the table (e.g., aggregate it, or join another table to it), so Pointblank can’t match the rows that a step with <code>pre=</code> checked to the rows of the target table. Because of this, steps with <code>pre=</code> are left out of <a href="../reference/Validate.get_row_flags.html#pointblank.Validate.get_row_flags" class="gdls-link"><code>get_row_flags()</code></a> and <a href="../reference/Validate.get_sundered_data.html#pointblank.Validate.get_sundered_data" class="gdls-link"><code>get_sundered_data()</code></a>. Wrapping the function in <a href="../reference/row_preserving.html#pointblank.row_preserving" class="gdls-link gdls-code">row_preserving()</a> says that it only filters, reorders, or changes the values of rows, so that its step can be used there too.</p>
 <p>For a marked function, Pointblank adds a column called <code>pb_index_</code> (the row number) to the table before calling the function, and uses it to match the rows the function returns to the rows of the target table. The function must keep this column (if it selects columns, include <code>pb_index_</code> among them) and must not change its values. Each row of its result must come from a different row of the table, so the function can’t aggregate rows, join a table that repeats rows, or combine the table with itself. If its result is missing the <code>pb_index_</code> column, or has repeated or unknown values in it, interrogation raises an error naming the step. These checks can’t tell a filter from an aggregation that keeps one of each group’s rows, along with its <code>pb_index_</code> value (e.g., taking the first row of each group), so only mark functions that keep the rows. Rows that the function filters out weren’t checked by the step, so they don’t count as failing it.</p>
+<p>A filter written as a SQL condition with <a href="../reference/where.html#pointblank.where" class="gdls-link"><code>where()</code></a> doesn’t need to be marked, since it always keeps the rows.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -307,7 +308,7 @@ The function, marked as keeping the rows of the table. It behaves just like <cod
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s validate the order amounts in a table, checking only the orders that were paid. The <code>pre=</code> function filters the table to those rows, and <a href="../reference/row_preserving.html#pointblank.row_preserving" class="gdls-link gdls-code">row_preserving()</a> marks it as one that keeps the table’s rows (it only removes some of them).</p>
-<div id="cebb90a4" class="cell" data-execution_count="2">
+<div id="facb85ae" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -475,6 +476,10 @@ The function, marked as keeping the rows of the table. It behaves just like <cod
 <dt><a href="../reference/Validate.get_sundered_data.html#pointblank.Validate.get_sundered_data" class="gdls-link gdls-code">get_sundered_data()</a></dt>
 <dd>
 <p>Split the table into the rows that passed and failed the steps.</p>
+</dd>
+<dt><a href="../reference/where.html#pointblank.where" class="gdls-link gdls-code">where()</a></dt>
+<dd>
+<p>Keep the rows of the table where a SQL condition is true, as a <code>pre=</code> function.</p>
 </dd>
 </dl>
 

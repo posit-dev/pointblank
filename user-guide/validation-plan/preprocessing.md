@@ -210,9 +210,9 @@ shape: (3, 2)
 | f      | n   |
 |--------|-----|
 | str    | u32 |
-| "low"  | 5   |
 | "mid"  | 2   |
 | "high" | 6   |
+| "low"  | 5   |
 
 Then, we'll plug in the `data_transformed` DataFrame with a preprocessing function:
 
@@ -282,6 +282,29 @@ The three `"high"` rows with a `d` value below `1000` are flagged in `pb_failed_
 
 For a marked function, Pointblank adds a row number column called `pb_index_` to the table before calling the function. The function needs to keep that column and leave its values alone, and every row it returns must come from a different row of the table (so no aggregating, and no joins that repeat rows). Pointblank checks the `pb_index_` column of the result, and raises an error naming the step if it's missing or has repeated or unknown values. Rows the function filters out simply weren't checked by the step, so they aren't flagged by it.
 
+## Filtering Rows with SQL
+
+Many rules are about some of the rows of a table: the amounts of paid orders, the closing dates of closed tickets, the incomes of adults. The filter for those rows can be written as a SQL condition with [`where()`](../../reference/where.md#pointblank.where), which makes a `pre=` function that keeps the rows where the condition is true:
+
+``` python
+(
+    pb.Validate(data=pb.load_dataset(dataset="small_table", tbl_type="polars"))
+    .col_vals_gt(columns="d", value=1000, pre=pb.where("f = 'high'"))
+    .col_vals_sql("c > 2", pre=pb.where("a > 2 AND f <> 'low'"))
+    .interrogate()
+)
+```
+
+[TABLE]
+
+The note for each step gives the condition and the size of the table before and after it. The condition is written as in [`Validate.col_vals_sql()`](../../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql), in the SQL of the table's backend (see [SQL Dialects](../advanced-validation/expressions.md#sql-dialects)), so the same filter runs in the database for a DuckDB table. A row where the condition is `NULL` is left out, as with `WHERE` in a query. A condition that can't be evaluated (e.g., one with a column that isn't in the table) marks its step as having an evaluation error, with a note that explains why.
+
+A [where()](../../reference/where.md#pointblank.where) filter has a few advantages over writing the same filter as a function:
+
+- it keeps the rows of the table, so its steps are used by [`Validate.get_row_flags()`](../../reference/Validate.get_row_flags.md#pointblank.Validate.get_row_flags), [`Validate.get_sundered_data()`](../../reference/Validate.get_sundered_data.md#pointblank.Validate.get_sundered_data), and data ablations without wrapping it in [row_preserving()](../../reference/row_preserving.md#pointblank.row_preserving)
+- it's written out exactly by [`Validate.to_code()`](../../reference/Validate.to_code.md#pointblank.Validate.to_code) and [`Validate.to_yaml()`](../../reference/Validate.to_yaml.md#pointblank.Validate.to_yaml), and kept in results files
+- a [YAML configuration](../yaml/yaml-reference.md) can use it (`pre: pb.where("f = 'high'")`) without allowing Python code
+
 ## Conclusion
 
 The preprocessing capabilities in Pointblank provide the power and flexibility for validating complex data properties beyond what's directly possible with the standard validation methods. Through the `pre=` parameter, you can:
@@ -290,6 +313,7 @@ The preprocessing capabilities in Pointblank provide the power and flexibility f
 - generate aggregated metrics to validate statistical properties
 - work seamlessly across different DataFrame types using Narwhals
 - swap in completely different tables when validating properties that emerge only after transformation
+- check only the rows that a rule is for, with a SQL condition in [where()](../../reference/where.md#pointblank.where)
 
 By combining these preprocessing techniques with Pointblank's validation methods, you can create comprehensive data quality checks that address virtually any validation scenario without needing an endless library of specialized validation functions. This composable approach keeps your validation code concise while allowing you to verify even the most complex data quality requirements.
 

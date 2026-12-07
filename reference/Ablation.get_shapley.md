@@ -4,7 +4,7 @@ Get the Shapley values of the steps as a table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L4549-L4658)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L4551-L4660)
 
 ``` python
 Ablation.get_shapley()

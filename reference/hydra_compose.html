@@ -327,7 +327,7 @@ If the configuration can’t be composed, or the result isn’t a valid configur
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s write a check collection and a configuration that selects it to a temporary directory. The configuration also selects the <code>small_table</code> dataset and the <code>strict</code> thresholds, which are options that come with Pointblank.</p>
-<div id="387fca6b" class="cell" data-execution_count="2">
+<div id="b121469c" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
@@ -366,7 +366,7 @@ If the configuration can’t be composed, or the result isn’t a valid configur
 </div>
 <p>The result has the keys of a plain YAML configuration. The step of the collection comes before the step of the configuration, and <code>${vars.id_column}</code> has been replaced.</p>
 <p>An override selects a different option of a group, or sets a value:</p>
-<div id="fa1490d5" class="cell" data-execution_count="3">
+<div id="6354e351" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>pb.hydra_compose(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    config_dir <span class="op">/</span> <span class="st">"small_table.yaml"</span>,</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    overrides<span class="op">=</span>[<span class="st">"pointblank/thresholds=lenient"</span>, <span class="st">"vars.id_column=b"</span>],</span>

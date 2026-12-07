@@ -4,7 +4,7 @@ List the tables of a source that each standard of the registry applies to.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2458-L2505)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2465-L2512)
 
 ``` python
 StandardsRegistry.find_tables(source)

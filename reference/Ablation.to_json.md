@@ -4,7 +4,7 @@ Get the settings and results of the ablation as a JSON string.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L4949-L5017)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L4951-L5019)
 
 ``` python
 Ablation.to_json(indent=2)

@@ -4,7 +4,7 @@ Suggest thresholds for the steps, from what their failing test units cost the mo
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L4660-L4823)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L4662-L4825)
 
 ``` python
 Ablation.suggest_thresholds(tolerance)

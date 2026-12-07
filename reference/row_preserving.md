@@ -4,7 +4,7 @@ Mark a `pre=` function as one that keeps the rows of the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/preprocessing.py#L41-L131)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/preprocessing.py#L43-L137)
 
 ``` python
 row_preserving(fn)
@@ -13,6 +13,8 @@ row_preserving(fn)
 Validation methods have a `pre=` argument for a function that changes the table before a step checks it. Such a function can do anything to the table (e.g., aggregate it, or join another table to it), so Pointblank can't match the rows that a step with `pre=` checked to the rows of the target table. Because of this, steps with `pre=` are left out of [`get_row_flags()`](../reference/Validate.get_row_flags.md#pointblank.Validate.get_row_flags) and [`get_sundered_data()`](../reference/Validate.get_sundered_data.md#pointblank.Validate.get_sundered_data). Wrapping the function in [row_preserving()](../reference/row_preserving.md#pointblank.row_preserving) says that it only filters, reorders, or changes the values of rows, so that its step can be used there too.
 
 For a marked function, Pointblank adds a column called `pb_index_` (the row number) to the table before calling the function, and uses it to match the rows the function returns to the rows of the target table. The function must keep this column (if it selects columns, include `pb_index_` among them) and must not change its values. Each row of its result must come from a different row of the table, so the function can't aggregate rows, join a table that repeats rows, or combine the table with itself. If its result is missing the `pb_index_` column, or has repeated or unknown values in it, interrogation raises an error naming the step. These checks can't tell a filter from an aggregation that keeps one of each group's rows, along with its `pb_index_` value (e.g., taking the first row of each group), so only mark functions that keep the rows. Rows that the function filters out weren't checked by the step, so they don't count as failing it.
+
+A filter written as a SQL condition with [`where()`](../reference/where.md#pointblank.where) doesn't need to be marked, since it always keeps the rows.
 
 ## Parameters
 
@@ -69,3 +71,6 @@ Get which steps each row failed, as columns added to the table.
 
 [get_sundered_data()](../reference/Validate.get_sundered_data.md#pointblank.Validate.get_sundered_data)  
 Split the table into the rows that passed and failed the steps.
+
+[where()](../reference/where.md#pointblank.where)  
+Keep the rows of the table where a SQL condition is true, as a `pre=` function.

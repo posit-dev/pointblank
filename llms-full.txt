@@ -28401,7 +28401,8 @@ only involve steps where:
 the `col_vals_*()` methods and `~~pointblank.Validate.rows_complete()`)
 - `active=` is not set to `False`
 - `pre=` has not been given an expression for modifying the input table, unless it's
-marked with [`row_preserving()`](`pointblank.row_preserving`)
+marked with [`row_preserving()`](`pointblank.row_preserving`) or is a
+[`where()`](`pointblank.where`) filter
 
 So long as these conditions are met, the data will be split into two constituent tables: one
 with the rows that passed all validation steps and another with the rows that failed at
@@ -28573,9 +28574,10 @@ when training a model) instead of dropping them.
 
 The steps that get flag columns are the same ones used by `get_sundered_data()`: steps that
 check rows or cells down a column, that are active, and that don't use `pre=` (unless the
-`pre=` function is marked with [`row_preserving()`](`pointblank.row_preserving`)). A row
-that a step didn't check (e.g., a row outside the segment of a step that uses `segments=`,
-or a row that a row-preserving `pre=` function filtered out) isn't flagged by it, and isn't
+`pre=` function is marked with [`row_preserving()`](`pointblank.row_preserving`) or is a
+[`where()`](`pointblank.where`) filter). A row that a step didn't check (e.g., a row
+outside the segment of a step that uses `segments=`, or a row that a row-preserving `pre=`
+function filtered out) isn't flagged by it, and isn't
 counted in its `pb_row_score_`. A row that no step checked has a missing `pb_row_score_`.
 
 Unlike `get_sundered_data()`, steps that use
@@ -39099,6 +39101,9 @@ can't tell a filter from an aggregation that keeps one of each group's rows, alo
 `pb_index_` value (e.g., taking the first row of each group), so only mark functions that keep
 the rows. Rows that the function filters out weren't checked by the step, so they don't count
 as failing it.
+
+A filter written as a SQL condition with [`where()`](`pointblank.where`) doesn't need to be
+marked, since it always keeps the rows.
 :::
 
 ## Parameters {.doc-parameters}
@@ -39170,6 +39175,124 @@ amount, but it wasn't checked (the `pre=` function filtered it out), so it isn't
 [](`~Validate.get_sundered_data`) 
 
 :   Split the table into the rows that passed and failed the steps.
+
+[](`~where`) 
+
+:   Keep the rows of the table where a SQL condition is true, as a `pre=` function.
+
+where(condition: str) -> Callable
+
+Keep the rows of the table where a SQL condition is true, as a `pre=` function.
+
+::: {.doc-text}
+
+Validation methods have a `pre=` argument for a function that changes the table before a
+step checks it. `where()` makes one that filters the table with a SQL condition, so that a
+step checks only the rows it's meant for (e.g., the amounts of paid orders with
+`pre=pb.where("status = 'paid'")`). It works with every validation method.
+
+The condition is written as in [`Validate.col_vals_sql()`](`pointblank.Validate.col_vals_sql`):
+it's what would go after `WHERE` in a query, in the SQL of the table's backend (Polars SQL for
+Polars DataFrames and LazyFrames and for pyarrow tables, the database's SQL for Ibis tables,
+and Spark SQL for PySpark DataFrames). A row is kept when the condition is true for it, and
+left out when it's false or `NULL` (as in `WHERE`). A pandas DataFrame isn't supported.
+
+Unlike other `pre=` functions, a `where()` filter keeps the table's rows, so its steps can be
+used in [`get_row_flags()`](`pointblank.Validate.get_row_flags`) and
+[`get_sundered_data()`](`pointblank.Validate.get_sundered_data`) without
+[`row_preserving()`](`pointblank.row_preserving`). Rows that it leaves out weren't checked by
+the step, so they don't count as failing it. And since the condition is a string, the filter
+is written out exactly by [`Validate.to_code()`](`pointblank.Validate.to_code`) and
+[`Validate.to_yaml()`](`pointblank.Validate.to_yaml`), and a YAML configuration can use it
+(`pre: pb.where("status = 'paid'")`) without `allow_python=True`.
+
+The condition must be a single expression on the values of a row, as for `col_vals_sql()`:
+text after it, a `;`, an unmatched parenthesis, a subquery, or (except for Polars) an
+aggregate outside a window is an evaluation error. A condition that can't be evaluated (e.g.,
+one with a column that isn't in the table) marks the step as having an evaluation error, with
+a note that explains why, and the other steps are still interrogated.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[condition]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
+
+:   A SQL condition on the columns of the table (e.g., `"status = 'paid'"` or
+    `"age >= 18 AND country IN ('CA', 'US')"`). The rows where it's true are kept.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Callable]{.doc-parameter-annotation}</code>
+
+:   A function that filters a table with the condition, for the `pre=` argument of a
+    validation method. Called on a table (outside of a validation), it returns the filtered
+    table.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Let's validate the order amounts in a table, checking only the orders that were paid. The
+`pre=` argument of the step gets a `where()` filter for those rows.
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+orders = pl.DataFrame(
+    {
+        "order_id": [1, 2, 3, 4],
+        "amount": [25.0, -5.0, -10.0, 40.0],
+        "status": ["paid", "paid", "open", "paid"],
+    }
+)
+
+validation = (
+    pb.Validate(data=orders)
+    .col_vals_gt(columns="amount", value=0, pre=pb.where("status = 'paid'"))
+    .interrogate()
+)
+
+validation
+```
+
+The step checked the three paid orders (the note in the report gives the condition and the
+rows that were kept), and order `2` failed it. Order `3` also has a negative amount, but it
+isn't a paid order, so it wasn't checked. The rows that the step checked can be matched to
+the rows of the table, so it has a flag column in the table from `get_row_flags()`:
+
+```{python}
+pb.preview(validation.get_row_flags())
+```
+
+Only order `2` is flagged. The filter is also written out as it is in the code for the
+validation plan, so the step can be shared or kept in a YAML file with its filter:
+
+```{python}
+print(validation.to_yaml())
+```
+
+The `pre:` line of the YAML is read back as the same filter by `yaml_interrogate()`, without
+needing `allow_python=True`.
+
+## See Also {.doc-see-also}
+
+[](`~Validate.col_vals_sql`) 
+
+:   Check that each row meets a SQL condition.
+
+[](`~row_preserving`) 
+
+:   Mark a `pre=` function as one that keeps the rows of the table.
 
 
 ## Data Ablation
@@ -39390,8 +39513,8 @@ comparisons, so an interval can leave out zero while the verdict is `"inconclusi
 
 A variant that removes no rows (e.g., a step that no row failed) is left out of the ablation,
 with a note in the reports. Steps that can't be matched to the rows of the table, such as
-steps with a `pre=` function not marked with [`row_preserving()`](`pointblank.row_preserving`),
-are left out too.
+steps with a `pre=` function not marked with [`row_preserving()`](`pointblank.row_preserving`)
+(and not a [`where()`](`pointblank.where`) filter), are left out too.
 
 Before a long run, [`check_determinism()`](`pointblank.Ablation.check_determinism`) checks that
 `evaluate=` gives the same result for the same table and seed, which the paired comparisons
@@ -39968,7 +40091,8 @@ on one column), or to give a variant a name of its own.
 
 :   One or more step numbers. Each must be a row-level step that the ablation can use
     (active, and without a `pre=` function unless that function is marked with
-    [`row_preserving()`](`pointblank.row_preserving`)).
+    [`row_preserving()`](`pointblank.row_preserving`) or is a
+    [`where()`](`pointblank.where`) filter).
 
 <code>[name]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
@@ -40585,7 +40709,8 @@ report plots the curve, along with what removing as many random rows does.
 
 :   The number of the step to vary. It must be a row-level step that the ablation can use
     (active, and without a `pre=` function unless that function is marked with
-    [`row_preserving()`](`pointblank.row_preserving`)).
+    [`row_preserving()`](`pointblank.row_preserving`) or is a
+    [`where()`](`pointblank.where`) filter).
 
 <code>[param]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
 
@@ -56288,6 +56413,40 @@ repeat rows). Pointblank checks the `pb_index_` column of the result, and raises
 the step if it's missing or has repeated or unknown values. Rows the function filters out simply
 weren't checked by the step, so they aren't flagged by it.
 
+## Filtering Rows with SQL
+
+Many rules are about some of the rows of a table: the amounts of paid orders, the closing dates of
+closed tickets, the incomes of adults. The filter for those rows can be written as a SQL condition
+with [`where()`](`where`), which makes a `pre=` function that keeps the rows where the condition is
+true:
+
+```{python}
+(
+    pb.Validate(data=pb.load_dataset(dataset="small_table", tbl_type="polars"))
+    .col_vals_gt(columns="d", value=1000, pre=pb.where("f = 'high'"))
+    .col_vals_sql("c > 2", pre=pb.where("a > 2 AND f <> 'low'"))
+    .interrogate()
+)
+```
+
+The note for each step gives the condition and the size of the table before and after it. The
+condition is written as in [`Validate.col_vals_sql()`](`Validate.col_vals_sql`), in the SQL of the
+table's backend (see [SQL Dialects](../02-advanced-validation/01-expressions.qmd#sql-dialects)), so
+the same filter runs in the database for a DuckDB table. A row where the condition is `NULL` is left
+out, as with `WHERE` in a query. A condition that can't be evaluated (e.g., one with a column that
+isn't in the table) marks its step as having an evaluation error, with a note that explains why.
+
+A `where()` filter has a few advantages over writing the same filter as a function:
+
+- it keeps the rows of the table, so its steps are used by
+  [`Validate.get_row_flags()`](`Validate.get_row_flags`),
+  [`Validate.get_sundered_data()`](`Validate.get_sundered_data`), and data ablations without
+  wrapping it in `row_preserving()`
+- it's written out exactly by [`Validate.to_code()`](`Validate.to_code`) and
+  [`Validate.to_yaml()`](`Validate.to_yaml`), and kept in results files
+- a [YAML configuration](../07-yaml/02-yaml-reference.qmd) can use it
+  (`pre: pb.where("f = 'high'")`) without allowing Python code
+
 ## Conclusion
 
 The preprocessing capabilities in Pointblank provide the power and flexibility for validating
@@ -56299,6 +56458,7 @@ Through the `pre=` parameter, you can:
 - work seamlessly across different DataFrame types using Narwhals
 - swap in completely different tables when validating properties that emerge only after
 transformation
+- check only the rows that a rule is for, with a SQL condition in `where()`
 
 By combining these preprocessing techniques with Pointblank's validation methods, you can create
 comprehensive data quality checks that address virtually any validation scenario without needing an
@@ -63072,7 +63232,7 @@ above, the validation step won't be used for sundering if:
 
 - the `active=` parameter for that step has been set to `False`
 - the `pre=` parameter has been used (unless the function is marked with
-[`row_preserving()`](`row_preserving`), as described below)
+[`row_preserving()`](`row_preserving`) or is a [`where()`](`where`) filter, as described below)
 
 The first one makes intuitive sense (you decided to skip this validation step entirely), the second
 one requires some explanation. Using `pre=` allows you to modify the target table, there's no easy
@@ -63109,6 +63269,20 @@ can't aggregate rows or repeat them (e.g., through a join). If the column is mis
 repeated or unknown values, interrogation raises an error that names the step. An aggregation that
 keeps one of each group's rows (with its `pb_index_` value) looks just like a filter, though, so
 it's up to you to only mark functions that keep the rows.
+
+A filter written as a SQL condition with [`where()`](`where`) always keeps the rows, so it's used for
+sundering without being marked:
+
+```{python}
+(
+    pb.Validate(data=pb.load_dataset(dataset="small_table"))
+    .col_vals_gt(columns="d", value=1000, pre=pb.where("f = 'high'"))
+    .interrogate()
+    .get_sundered_data(type="fail")
+)
+```
+
+This gives the same three rows as above.
 
 Steps that use `segments=` are used for sundering. Each segment's results apply only to the rows in
 that segment, so rows outside all of a step's segments aren't affected by that step.
@@ -64452,8 +64626,8 @@ as with [`Validate.get_row_flags()`](`Validate.get_row_flags`)); see
 
 Only steps that check rows can be used in an ablation. Steps that check the table as a whole (like
 [`Validate.col_exists()`](`Validate.col_exists`)), inactive steps, and steps using a `pre=` function
-that isn't marked with [`row_preserving()`](`row_preserving`) are left out, and the plan and report
-have a note for each step that couldn't be used.
+that isn't marked with [`row_preserving()`](`row_preserving`) (or isn't a [`where()`](`where`)
+filter) are left out, and the plan and report have a note for each step that couldn't be used.
 
 ## Conclusion
 
@@ -70157,7 +70331,8 @@ These parameters are available for most validation methods:
 
 - `columns`: column selection (string, list, or selector expression)
 - `na_pass`: whether to pass NULL/missing values (boolean, default: false)
-- `pre`: data preprocessing function (Python lambda expression)
+- `pre`: data preprocessing function (a Python lambda expression, or a SQL filter with
+  `pb.where()`; see [Preprocessing Parameter](#preprocessing-parameter))
 - `segments`: split the step by segment; a column name (one step per distinct value), or a list
   of column names and two-item `[column, value]` pairs (e.g., `[region, [quarter, Q1]]`), where
   the value can also be a list of values
@@ -70183,6 +70358,29 @@ steps:
   - col_vals_not_null:
       columns: [customer_id]
 ```
+
+### Preprocessing Parameter
+
+The `pre` parameter changes the table before a step checks it. To check only some of the rows,
+give it a SQL filter with `pb.where()`, which keeps the rows where a SQL condition is true:
+
+```yaml
+steps:
+  # Only paid orders need a positive amount
+  - col_vals_gt:
+      columns: [amount]
+      value: 0
+      pre: pb.where("status = 'paid'")
+
+  # Only closed tickets need a closing date
+  - col_vals_not_null:
+      columns: [closed_at]
+      pre: pb.where("status = 'closed'")
+```
+
+The condition is written as for `col_vals_sql`, in the SQL of the table's backend. A filter isn't
+Python code, so it doesn't need `allow_python=True`. Any other `pre` (e.g., a lambda) is Python code
+(see [Python Expressions](#python-expressions)).
 
 ### Brief Parameter Options
 
@@ -70270,6 +70468,7 @@ numbers, lists, and so on), so they work without `allow_python=True`:
 - `pb.baseline()` and `pb.anomaly()`
 - `pb.seg_group()`
 - `pb.has_columns()` and `pb.has_rows()`
+- `pb.where()` (a SQL filter for `pre`)
 - the column selectors: `pb.starts_with()`, `pb.ends_with()`, `pb.contains()`, `pb.matches()`,
   `pb.everything()`, `pb.first_n()`, and `pb.last_n()` (combined with `&`, `|`, `-`, and `~` if you
   like)
@@ -78851,7 +79050,8 @@ Preprocessing
   number of **test units** is counted after the change. Since the rows such a step checked can't
   be matched to the table's rows, steps with `pre=` are left out of **sundering**, **row flags**,
   and **ablations**. If your function only filters rows or changes their values, wrap it in
-  `row_preserving()` so that its step is used there too. [Learn
+  `row_preserving()` so that its step is used there too. To check only the rows where a SQL
+  condition is true, use `pre=where("...")`, which is always used there. [Learn
   more](../validation-plan/preprocessing.qmd).
 
 Preset
@@ -79090,7 +79290,7 @@ Sundering
 : Splitting a table in two after validation: the rows that passed every row-by-row check, and the
   rows that failed at least one. You get either part with `Validate.get_sundered_data()`, using
   `type="pass"` or `type="fail"`. Steps with `pre=` are left out unless the function is marked
-  with `row_preserving()` (see **preprocessing**), and checks for duplicate rows are left out
+  with `row_preserving()` or is a `where()` filter (see **preprocessing**), and checks for duplicate rows are left out
   unless you say which copy to keep with `duplicates=` (such as `"keep_first"`). To see which steps
   each row failed, use **row flags**. See also **data extract**. [Learn
   more](../post-interrogation/sundering.qmd).

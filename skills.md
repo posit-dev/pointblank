@@ -396,7 +396,8 @@ In YAML: `thresholds: {warning: 0.05, trend: {warning: 0.02}}`.
 A validation read with `read_results()` has no table or runnable plan:
 `interrogate()`, `get_data_extracts()`, `get_sundered_data()`,
 `get_row_flags()`, `get_step_report()`, `to_code()` and `to_yaml()` raise
-an error. Functions and expressions (e.g., `pre=`) come back as text.
+an error. Functions and expressions (e.g., `pre=`) come back as text,
+except a `pb.where()` filter, which comes back as itself.
 
 ### Multiple validations
 
@@ -1040,6 +1041,14 @@ and adds it as a note on the step.
 values into groups. Wrap a `pre=` function in `pb.row_preserving()`
 when it only filters or changes rows, so the step still counts in
 `get_sundered_data()` and `get_row_flags()`.
+
+To check only some rows, use a SQL filter:
+`pre=pb.where("status = 'paid'")` keeps the rows where the condition
+is true (in the backend's SQL, as for `col_vals_sql()`; NULL drops the
+row). It counts in row flags and sundering without
+`row_preserving()`, is written exactly by `to_code()`/`to_yaml()`,
+and works in YAML (`pre: pb.where("status = 'paid'")`) without
+`allow_python=True`. pandas tables aren't supported.
 ````
 
 ### SKILL LAYOUT
@@ -1265,6 +1274,12 @@ Steps with `pre=` are left out of `get_sundered_data()` and
 `get_row_flags()`, since their rows can't be matched to the target
 table. Wrap a function that only filters, reorders, or changes values
 in `pb.row_preserving(...)` to keep the step in.
+
+To check only some rows, a SQL filter is simpler:
+`pre=pb.where("status = 'active'")` keeps the rows where the condition
+is true (in the backend's SQL, as for `col_vals_sql()`). Its steps are
+kept in row flags and sundering, it's written exactly by `to_code()`
+and `to_yaml()`, and it works in YAML without `allow_python=True`.
 
 ### Reusable bundles of steps
 
@@ -2168,12 +2183,18 @@ since it can do anything the Python session can. Without permission,
 
 Always allowed (no `allow_python` needed): `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
-`pb.has_columns()`, `pb.has_rows()`, the column selectors, `Decimal(...)`,
-`datetime.date/time/datetime/timedelta(...)`, and `ZoneInfo(...)`.
+`pb.has_columns()`, `pb.has_rows()`, `pb.where()`, the column selectors,
+`Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
+`ZoneInfo(...)`.
 
-Needs `allow_python=True`: `pre:`, `col_vals_expr`'s `expr:`,
+Needs `allow_python=True`: `pre:` (other than a `pb.where()` SQL
+filter), `col_vals_expr`'s `expr:`,
 `conjointly`'s `expressions:`, `specially`'s `expr:`, callable actions,
 a scorer of your own, and any other `python:` block.
+
+To check only some rows without Python code, filter them with SQL:
+`pre: pb.where("f = 'high'")` (the condition is in the backend's SQL,
+as for `col_vals_sql`).
 
 ```yaml
 steps:
@@ -2313,8 +2334,8 @@ ablation = pb.yaml_ablation("plan.yaml", allow_python=True)
    `inclusive: [true, true]`.
 5. **`pre`, `conjointly`, `specially`, and `col_vals_expr` need
    `allow_python=True`.** `value: pb.col("x")`,
-   `active: pb.has_rows(min=5)`, and a `col_vals_sql` `condition:`
-   (a SQL string) don't.
+   `active: pb.has_rows(min=5)`, `pre: pb.where("f = 'high'")`, and
+   a `col_vals_sql` `condition:` (SQL strings) don't.
 6. **Give `columns:` as names.** Use a name or a list of names; a
    column selector in `columns:` isn't expanded in YAML (it is in
    Python).
@@ -2392,7 +2413,7 @@ forms:
 | `thresholds`     | `{warning: .., error: .., critical: ..}`                          |
 | `actions`        | Same form as the top-level `actions`                              |
 | `active`         | `true`/`false`, `pb.has_columns(...)`, or `pb.has_rows(...)`      |
-| `pre`            | A lambda as a string (needs `allow_python=True`)                  |
+| `pre`            | A lambda as a string (needs `allow_python=True`), or `pb.where("<SQL condition>")` (doesn't) |
 | `expr`           | A string of code (`col_vals_expr`, `specially`; needs `allow_python=True`) |
 | `condition`      | A SQL condition as a string (`col_vals_sql`; no `allow_python` needed) |
 | `expressions`    | A list of lambda strings (`conjointly`; needs `allow_python=True`) |
@@ -2419,8 +2440,9 @@ steps:
 
 These are evaluated without `allow_python`: `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
-`pb.has_columns()`, `pb.has_rows()`, the column selectors, `Decimal(...)`,
-`datetime.date/time/datetime/timedelta(...)`, and `ZoneInfo(...)`.
+`pb.has_columns()`, `pb.has_rows()`, `pb.where()`, the column selectors,
+`Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
+`ZoneInfo(...)`.
 
 ## Thresholds format
 
@@ -5134,6 +5156,7 @@ skills/check-training-data/
 | Judge rows with an LLM                             | `prompt(prompt, model)`                     |
 | Measure how far to trust the LLM judge             | `calibrate_prompt(i, labels)`               |
 | See which checks each row failed, or weight rows   | `get_row_flags()`                           |
+| Check only some rows, with a SQL filter            | `pre=pb.where("status = 'paid'")`           |
 | Use a filtering `pre=` step in flags and ablation  | `pre=pb.row_preserving(fn)`                 |
 | Measure whether removing failing rows helps a model | `pb.Ablation(validation, evaluate, metric)` |
 | Write an ablation in YAML                          | `pb.yaml_ablation(yaml, evaluate=...)`      |
@@ -5339,8 +5362,15 @@ one copy unflagged (`duplicates="keep_first"`, or `"keep_last"` with
 `duplicates_order_by=`, or `"flag_all"`).
 
 Steps with `pre=` are left out of the flags, sundering, and ablation,
-because a `pre=` function can change the rows. Mark a function that
-only filters, reorders, or changes values with `pb.row_preserving()`:
+because a `pre=` function can change the rows. A SQL filter made with
+`pb.where()` always keeps the rows, so its steps are used there:
+
+```python
+.col_vals_gt(columns="amount", value=0, pre=pb.where("status = 'paid'"))
+```
+
+Mark any other function that only filters, reorders, or changes values
+with `pb.row_preserving()`:
 
 ```python
 .col_vals_gt(
@@ -5495,8 +5525,9 @@ from `version=` of the validation. Unknown parts say
    stable scorer name: use `pb.scorers.from_function(fn, name=...)`,
    and change `version=` when the model changes.
 5. **`pre=` steps are left out of flags and ablation** unless the
-   function is wrapped in `pb.row_preserving()` (it must keep the
-   `pb_index_` column and not aggregate rows).
+   `pre=` is a `pb.where()` SQL filter or the function is wrapped in
+   `pb.row_preserving()` (it must keep the `pb_index_` column and not
+   aggregate rows).
 6. **The heuristic filters assume English web documents.** The default
    `min_words=50` fails short texts, and `min_stop_words=2` uses
    English stop words (set `stop_words=` for other languages).

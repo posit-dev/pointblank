@@ -4,7 +4,7 @@ Add a variant that removes the rows failing any of the given steps.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L980-L1081)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L980-L1082)
 
 ``` python
 Ablation.drop_steps(
@@ -18,7 +18,7 @@ This is the most flexible strategy: it adds one variant, with the rows that fail
 ## Parameters
 
 `steps: int | list[int]`  
-One or more step numbers. Each must be a row-level step that the ablation can use (active, and without a `pre=` function unless that function is marked with [`row_preserving()`](../reference/row_preserving.md#pointblank.row_preserving)).
+One or more step numbers. Each must be a row-level step that the ablation can use (active, and without a `pre=` function unless that function is marked with [`row_preserving()`](../reference/row_preserving.md#pointblank.row_preserving) or is a [`where()`](../reference/where.md#pointblank.where) filter).
 
 `name: str | None = None`  
 A name for the variant, shown in reports and used as its `id`. By default, it's named after the steps (e.g., `"Steps 1, 3"`, with the id `"steps_1_3"`).

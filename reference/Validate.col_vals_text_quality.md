@@ -4,7 +4,7 @@ Validate whether text passes the heuristic quality filters of web text.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L16838-L17055)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L16847-L17064)
 
 ``` python
 Validate.col_vals_text_quality(

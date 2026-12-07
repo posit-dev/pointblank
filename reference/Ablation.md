@@ -4,7 +4,7 @@ Measure how the rows that fail validation steps affect a model trained on the da
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L543-L5403)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L543-L5405)
 
 ``` python
 Ablation(
@@ -108,7 +108,7 @@ The variants of [`drop_all_but_each()`](../reference/Ablation.drop_all_but_each.
 
 With fewer than 3 repeats, there are no verdicts. The intervals aren't adjusted for multiple comparisons, so an interval can leave out zero while the verdict is `"inconclusive"`.
 
-A variant that removes no rows (e.g., a step that no row failed) is left out of the ablation, with a note in the reports. Steps that can't be matched to the rows of the table, such as steps with a `pre=` function not marked with [`row_preserving()`](../reference/row_preserving.md#pointblank.row_preserving), are left out too.
+A variant that removes no rows (e.g., a step that no row failed) is left out of the ablation, with a note in the reports. Steps that can't be matched to the rows of the table, such as steps with a `pre=` function not marked with [`row_preserving()`](../reference/row_preserving.md#pointblank.row_preserving) (and not a [`where()`](../reference/where.md#pointblank.where) filter), are left out too.
 
 Before a long run, [`check_determinism()`](../reference/Ablation.check_determinism.md#pointblank.Ablation.check_determinism) checks that `evaluate=` gives the same result for the same table and seed, which the paired comparisons rely on.
 

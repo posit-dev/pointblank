@@ -4,7 +4,7 @@ Add a variant for each step, removing only the rows that failed that step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L1083-L1175)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L1084-L1176)
 
 ``` python
 Ablation.drop_each(steps=None)

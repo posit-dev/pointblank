@@ -4,7 +4,7 @@ Perform a specialized validation with customized logic.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19882-L20245)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19891-L20254)
 
 ``` python
 Validate.specially(

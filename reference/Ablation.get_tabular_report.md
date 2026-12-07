@@ -4,7 +4,7 @@ Get a tabular report of the ablation's results.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L5019-L5368)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L5021-L5370)
 
 ``` python
 Ablation.get_tabular_report(

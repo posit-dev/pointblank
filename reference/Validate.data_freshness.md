@@ -4,7 +4,7 @@ Validate that data in a datetime column is not older than a specified maximum ag
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18078-L18550)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18087-L18559)
 
 ``` python
 Validate.data_freshness(

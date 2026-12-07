@@ -1142,7 +1142,7 @@ These parameters are available for most validation methods:
 
 - `columns`: column selection (string, list, or selector expression)
 - `na_pass`: whether to pass NULL/missing values (boolean, default: false)
-- `pre`: data preprocessing function (Python lambda expression)
+- `pre`: data preprocessing function (a Python lambda expression, or a SQL filter with `pb.where()`; see [Preprocessing Parameter](#preprocessing-parameter))
 - `segments`: split the step by segment; a column name (one step per distinct value), or a list of column names and two-item `[column, value]` pairs (e.g., `[region, [quarter, Q1]]`), where the value can also be a list of values
 - `thresholds`: step-level failure thresholds (dict)
 - `actions`: step-level failure actions (dict)
@@ -1165,6 +1165,26 @@ steps:
   - col_vals_not_null:
       columns: [customer_id]
 ```
+
+### Preprocessing Parameter
+
+The `pre` parameter changes the table before a step checks it. To check only some of the rows, give it a SQL filter with `pb.where()`, which keeps the rows where a SQL condition is true:
+
+``` yaml
+steps:
+  # Only paid orders need a positive amount
+  - col_vals_gt:
+      columns: [amount]
+      value: 0
+      pre: pb.where("status = 'paid'")
+
+  # Only closed tickets need a closing date
+  - col_vals_not_null:
+      columns: [closed_at]
+      pre: pb.where("status = 'closed'")
+```
+
+The condition is written as for `col_vals_sql`, in the SQL of the table's backend. A filter isn't Python code, so it doesn't need `allow_python=True`. Any other `pre` (e.g., a lambda) is Python code (see [Python Expressions](#python-expressions)).
 
 ### Brief Parameter Options
 
@@ -1245,6 +1265,7 @@ A few `pb` functions don't count as Python code when they're called with plain v
 - `pb.baseline()` and `pb.anomaly()`
 - `pb.seg_group()`
 - `pb.has_columns()` and `pb.has_rows()`
+- `pb.where()` (a SQL filter for `pre`)
 - the column selectors: `pb.starts_with()`, `pb.ends_with()`, `pb.contains()`, `pb.matches()`, `pb.everything()`, `pb.first_n()`, and `pb.last_n()` (combined with `&`, `|`, `-`, and `~` if you like)
 
 The same goes for building the values that YAML has no way of writing: `Decimal()`, `datetime.date()`, `datetime.time()`, `datetime.datetime()`, `datetime.timedelta()`, and `ZoneInfo()`. For example, `value: {python: 'Decimal("2.2")'}` compares a column against an exact decimal, and `value: {python: 'datetime.time(9, 30)'}` against a time of day. This is how [Validate.to_yaml()](../../reference/Validate.to_yaml.md#pointblank.Validate.to_yaml) writes these values.
