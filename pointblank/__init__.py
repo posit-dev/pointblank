@@ -63,6 +63,7 @@ from pointblank.inspect import has_columns, has_rows
 from pointblank.integrations.otel import emit_otel
 from pointblank.missing import MissingSpec
 from pointblank.multivalidate import MultiValidate, MultiValidateReport
+from pointblank._nested import elements, list_len
 from pointblank.metadata import (
     ADaMDatasetTemplate,
     ADaMVariableSpec,
@@ -185,6 +186,8 @@ __all__ = [
     "everything",
     "first_n",
     "last_n",
+    "list_len",
+    "elements",
     "load_dataset",
     "write_file",
     "read_file",
