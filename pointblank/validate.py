@@ -79,7 +79,9 @@ from pointblank._interrogation import (
     NumberOfTestUnits,
     SpeciallyValidation,
     StepEvaluationError,
+    _blank_values_expr,
     _first_line,
+    _spec_blank_expr,
     _ibis_backend_supports_is_nan,
     _safe_is_nan_or_null_expr,
     apply_missing_exclusion,
@@ -92,6 +94,7 @@ from pointblank._interrogation import (
     col_vals_sql,
     conjointly_validation,
     interrogate_between,
+    interrogate_blank,
     interrogate_eq,
     interrogate_ge,
     interrogate_gt,
@@ -102,6 +105,7 @@ from pointblank._interrogation import (
     interrogate_missing_consistent,
     interrogate_missing_only_coded,
     interrogate_ne,
+    interrogate_not_blank,
     interrogate_not_null,
     interrogate_notin,
     interrogate_null,
@@ -184,7 +188,12 @@ from pointblank.column import (
     ReferenceColumn,
     col,
 )
-from pointblank.missing import MissingSpec, _missing_spec_to_code, _missing_spec_to_yaml
+from pointblank.missing import (
+    MissingSpec,
+    _blank_spec_for,
+    _missing_spec_to_code,
+    _missing_spec_to_yaml,
+)
 from pointblank.preprocessing import (
     _ROW_INDEX,
     _check_row_preserving_result,
@@ -3389,10 +3398,18 @@ def _build_structured_missing_tbl(
 
     # Build the ordered union of *declared* (coded) reason labels across all specs (first-seen
     # order). Raw Null/None/NA values are tallied separately in a fixed "Null" column rather than
-    # being treated as a reason, since they are not part of any MissingSpec.
+    # being treated as a reason, since they are not part of any MissingSpec. Blank strings (with
+    # `blank_is_missing=True`) have a reason, so they get a reason column, but only for a string
+    # column (another column has no blank values).
+    def _counts_blanks(column: str, spec: MissingSpec) -> bool:
+        return spec.blank_is_missing and _blank_values_expr(nw_frame, column) is not None
+
     reason_order: list[str] = []
-    for spec in missing.values():
-        for r in spec.reasons.values():
+    for column, spec in missing.items():
+        reasons = list(spec.reasons.values())
+        if column in available_columns and _counts_blanks(column, spec):
+            reasons.append(spec.blank_reason)
+        for r in reasons:
             if r not in reason_order:
                 reason_order.append(r)
 
@@ -3418,6 +3435,11 @@ def _build_structured_missing_tbl(
             # A NaN in a float column is a null too, as in the checks that take a `MissingSpec`
             null_expr = _safe_is_nan_or_null_expr(data, nw.col(column), column)
             select_exprs["__null__"] = null_expr.cast(nw.Int32).sum()
+        counts_blanks = _counts_blanks(column, spec)
+        if counts_blanks:
+            # A blank string that's also a sentinel value has the sentinel's reason
+            blank_expr = cast(nw.Expr, _spec_blank_expr(nw_frame, column, spec))
+            select_exprs["__blank__"] = blank_expr.cast(nw.Int32).sum()
 
         out = nw_frame.select(**select_exprs)
         if is_lazy:  # pragma: no cover
@@ -3426,13 +3448,16 @@ def _build_structured_missing_tbl(
         total = int(out["__total__"][0])
         coded_counts = {r: int(out[reason_alias[r]][0]) for r in declared_reasons}
         n_null = int(out["__null__"][0]) if spec.null_is_missing else 0
+        if counts_blanks:
+            n_blank = int(out["__blank__"][0])
+            coded_counts[spec.blank_reason] = coded_counts.get(spec.blank_reason, 0) + n_blank
 
         total_missing = sum(coded_counts.values()) + n_null
         complete = total - total_missing
 
         # A coded reason only *applies* to a column if its spec declares it; non-applicable reasons
         # render as an em dash (not "0"). The "Null" column applies only when null_is_missing=True.
-        applicable = set(declared_reasons)
+        applicable = set(coded_counts)
 
         def _prop(count: int) -> float:
             return (count / total) if total > 0 else 0.0
@@ -5127,7 +5152,9 @@ _SERIALIZE_COMPARE_METHODS = frozenset(
 )
 _SERIALIZE_RANGE_METHODS = frozenset({"col_vals_between", "col_vals_outside"})
 _SERIALIZE_SET_METHODS = frozenset({"col_vals_in_set", "col_vals_not_in_set"})
-_SERIALIZE_COLUMN_ONLY_METHODS = frozenset({"col_vals_null", "col_vals_not_null", "col_exists"})
+_SERIALIZE_COLUMN_ONLY_METHODS = frozenset(
+    {"col_vals_null", "col_vals_not_null", "col_vals_blank", "col_vals_not_blank", "col_exists"}
+)
 _SERIALIZE_SEQUENCE_METHODS = frozenset({"col_vals_increasing", "col_vals_decreasing"})
 
 # Methods whose primary argument is `columns=` and can therefore be coalesced across
@@ -5426,6 +5453,8 @@ def _validation_info_to_step(
     elif at in ("rows_distinct", "rows_complete"):
         if vi.column is not None:
             _columns_param(key="columns_subset")
+        if isinstance(vi.values, dict) and vi.values.get("blank_is_null"):
+            params["blank_is_null"] = True
     elif at in ("tbl_match", "tbl_reconcile"):
         values = cast(dict[str, Any], vi.values or {})
         tbl_compare = values.get("tbl_compare")
@@ -12023,6 +12052,572 @@ class Validate:
 
         return self
 
+    def col_vals_blank(
+        self,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether values in a column are blank strings.
+
+        The `col_vals_blank()` validation method checks whether the values in a string column are
+        blank: the empty string, or a string of only whitespace (such as `"   "` or `"\\t"`). This
+        validation will operate over the number of test units that is equal to the number of rows
+        in the table (determined after any `pre=` mutation has been applied).
+
+        This is the inverse of
+        [`col_vals_not_blank()`](`pointblank.Validate.col_vals_not_blank`), and it's useful for a
+        column that should be left empty, such as a field that's only filled in for some kinds of
+        rows (choose those rows with `pre=` or `segments=`). A null value isn't a blank string, so
+        it fails unless `na_pass=True` is set.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+            multiple columns are supplied or resolved, there will be a separate validation step
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.city"`), and the elements of a list column by
+            [`elements()`](`pointblank.elements`) (e.g., `pb.elements("tags")`).
+        na_pass
+            Should any encountered None, NA, or Null values be considered as passing test units? By
+            default, this is `False`.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+            Have a look at the *Preprocessing* section for more information on how to use this
+            argument.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list). Read the *Segmentation* section for usage information.
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect. Look at the *Thresholds*
+            section for information on how to set threshold levels.
+        actions
+            Optional actions to take when the validation step(s) meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing. Inspection
+            functions like [`has_columns()`](`pointblank.has_columns`) and
+            [`has_rows()`](`pointblank.has_rows`) can be used here to conditionally activate a step
+            based on properties of the target table.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is inferred automatically from the assertion type. This label appears in the
+            validation report and feeds the overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        What Counts as Blank
+        --------------------
+        A value is blank when it's the empty string (`""`) or a string of only whitespace
+        characters: the characters with the Unicode `White_Space` property. These are the space,
+        the control characters `\\t`, `\\n`, `\\v`, `\\f`, and `\\r`, the next-line character
+        (NEL), the line and paragraph separators, the no-break space, the ideographic space, and
+        the other Unicode space separators. The zero-width space and the byte-order mark aren't
+        whitespace in Unicode, so a string of them isn't blank.
+
+        The step looks for these characters with a regular expression that lists each of them, so
+        they're the same on every backend (Polars, pandas, PyArrow, PySpark, and the Ibis
+        backends), whatever the backend's own `trim()` or `\\s` matches. A null value
+        isn't blank, and neither is a value in a pandas `object` column that isn't a string. A
+        column that isn't a string column (Categorical and string-view columns are strings) can't
+        be checked, and the step is an evaluation error with a note in the report.
+
+        Preprocessing
+        -------------
+        The `pre=` argument allows for a preprocessing function or lambda to be applied to the data
+        table during interrogation. This function should take a table as input and return a modified
+        table. This is useful for performing any necessary transformations or filtering on the data
+        before the validation step is applied.
+
+        The preprocessing function can be any callable that takes a table as input and returns a
+        modified table. For example, you could use a lambda function to filter the table based on
+        certain criteria or to apply a transformation to the data. Note that you can refer to
+        a column via `columns=` that is expected to be present in the transformed table, but may not
+        exist in the table before preprocessing. Regarding the lifetime of the transformed table, it
+        only exists during the validation step and is not stored in the `Validate` object or used in
+        subsequent validation steps.
+
+        Segmentation
+        ------------
+        The `segments=` argument allows for the segmentation of a validation step into multiple
+        segments. This is useful for applying the same validation step to different subsets of the
+        data. The segmentation can be done based on a single column or specific fields within a
+        column.
+
+        Providing a single column name will result in a separate validation step for each unique
+        value in that column. For example, if you have a column called `"region"` with values
+        `"North"`, `"South"`, and `"East"`, the validation step will be applied separately to each
+        region.
+
+        Alternatively, you can provide a tuple that specifies a column name and its corresponding
+        values to segment on. For example, if you have a column called `"date"` and you want to
+        segment on only specific dates, you can provide a tuple like
+        `("date", ["2023-01-01", "2023-01-02"])`. Any other values in the column will be disregarded
+        (i.e., no validation steps will be created for them).
+
+        A list with a combination of column names and tuples can be provided as well. This allows
+        for more complex segmentation scenarios. The following inputs are both valid:
+
+        ```
+        # Segments from all unique values in the `region` column
+        # and specific dates in the `date` column
+        segments=["region", ("date", ["2023-01-01", "2023-01-02"])]
+
+        # Segments from all unique values in the `region` and `date` columns
+        segments=["region", "date"]
+        ```
+
+        The segmentation is performed during interrogation, and the resulting validation steps will
+        be numbered sequentially. Each segment will have its own validation step, and the results
+        will be reported separately. This allows for a more granular analysis of the data and helps
+        identify issues within specific segments. If no segments are found (e.g., the table has no
+        rows), a single step is kept with a note explaining why, so the steps after it keep their
+        numbers.
+
+        Importantly, the segmentation process will be performed after any preprocessing of the data
+        table. Because of this, one can conceivably use the `pre=` argument to generate a column
+        that can be used for segmentation. For example, you could create a new column called
+        `"segment"` through use of `pre=` and then use that column for segmentation.
+
+        Thresholds
+        ----------
+        The `thresholds=` parameter is used to set the failure-condition levels for the validation
+        step. If they are set here at the step level, these thresholds will override any thresholds
+        set at the global level in `Validate(thresholds=...)`.
+
+        There are three threshold levels: 'warning', 'error', and 'critical'. The threshold values
+        can either be set as a proportion failing of all test units (a value between `0` to `1`),
+        or, the absolute number of failing test units (as integer that's `1` or greater).
+
+        Thresholds can be defined using one of these input schemes:
+
+        1. use the [`Thresholds`](`pointblank.Thresholds`) class (the most direct way to create
+        thresholds)
+        2. provide a tuple of 1-3 values, where position `0` is the 'warning' level, position `1` is
+        the 'error' level, and position `2` is the 'critical' level
+        3. create a dictionary of 1-3 value entries; the valid keys: are 'warning', 'error', and
+        'critical'
+        4. a single integer/float value denoting absolute number or fraction of failing test units
+        for the 'warning' level only
+
+        If the number of failing test units exceeds set thresholds, the validation step will be
+        marked as 'warning', 'error', or 'critical'. All of the threshold levels don't need to be
+        set, you're free to set any combination of them.
+
+        Aside from reporting failure conditions, thresholds can be used to determine the actions to
+        take for each level of failure (using the `actions=` parameter).
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+        For the examples here, we'll use a simple Polars DataFrame of support tickets, where a
+        reason for closing should only be given for the tickets that are closed. The table is shown
+        below:
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        tbl = pl.DataFrame(
+            {
+                "status": ["open", "closed", "open", "open"],
+                "close_reason": ["", "duplicate", " ", "fixed"],
+            }
+        )
+
+        pb.preview(tbl)
+        ```
+
+        Let's validate that the `close_reason` column is blank for the tickets that are open, using
+        `pre=` to keep only those rows.
+
+        ```{python}
+        validation = (
+            pb.Validate(data=tbl)
+            .col_vals_blank(
+                columns="close_reason",
+                pre=lambda df: df.filter(pl.col("status") == "open"),
+            )
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        There are three test units (the open tickets), and one of them fails: the open ticket with
+        a reason of `"fixed"`.
+        """
+        assertion_type = _get_fn_name()
+
+        _check_column(column=columns)
+        _check_pre(pre=pre)
+        # TODO: add check for segments
+        # _check_segments(segments=segments)
+        _check_thresholds(thresholds=thresholds)
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        _check_active_input(param=active, param_name="active")
+
+        # Determine threshold to use (global or local) and normalize a local `thresholds=` value
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+
+        # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
+        # resolve the columns
+        if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
+            columns = col(columns)
+
+        # If `columns` is Column value or a string, place it in a list for iteration
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
+
+        # Determine brief to use (global or local) and transform any shorthands of `brief=`
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        # Iterate over the columns and create a validation step for each
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                na_pass=na_pass,
+                pre=pre,
+                segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
+    def col_vals_not_blank(
+        self,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether values in a column are not blank strings.
+
+        The `col_vals_not_blank()` validation method checks whether the values in a string column
+        are not blank: not the empty string, nor a string of only whitespace (such as `"   "` or
+        `"\\t"`). This validation will operate over the number of test units that is equal to the
+        number of rows in the table (determined after any `pre=` mutation has been applied).
+
+        In data read from CSV files, spreadsheets, web forms, and fixed-width exports, a missing
+        value is often a blank string rather than a null, so a required field can pass
+        [`col_vals_not_null()`](`pointblank.Validate.col_vals_not_null`) with nothing in it. A
+        null value fails `col_vals_not_blank()` too, unless `na_pass=True` is set, so one step
+        checks that a required text field has something in it. For the inverse (a column that
+        should be left blank), use [`col_vals_blank()`](`pointblank.Validate.col_vals_blank`).
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+            multiple columns are supplied or resolved, there will be a separate validation step
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.city"`), and the elements of a list column by
+            [`elements()`](`pointblank.elements`) (e.g., `pb.elements("tags")`).
+        na_pass
+            Should any encountered None, NA, or Null values be considered as passing test units? By
+            default, this is `False`. Set to `True` to check only the strings that are there.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+            Have a look at the *Preprocessing* section for more information on how to use this
+            argument.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list). Read the *Segmentation* section for usage information.
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect. Look at the *Thresholds*
+            section for information on how to set threshold levels.
+        actions
+            Optional actions to take when the validation step(s) meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing. Inspection
+            functions like [`has_columns()`](`pointblank.has_columns`) and
+            [`has_rows()`](`pointblank.has_rows`) can be used here to conditionally activate a step
+            based on properties of the target table.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is inferred automatically from the assertion type. This label appears in the
+            validation report and feeds the overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        What Counts as Blank
+        --------------------
+        A value is blank when it's the empty string (`""`) or a string of only whitespace
+        characters: the characters with the Unicode `White_Space` property. These are the space,
+        the control characters `\\t`, `\\n`, `\\v`, `\\f`, and `\\r`, the next-line character
+        (NEL), the line and paragraph separators, the no-break space, the ideographic space, and
+        the other Unicode space separators. The zero-width space and the byte-order mark aren't
+        whitespace in Unicode, so a string of them isn't blank.
+
+        The step looks for these characters with a regular expression that lists each of them, so
+        they're the same on every backend (Polars, pandas, PyArrow, PySpark, and the Ibis
+        backends), whatever the backend's own `trim()` or `\\s` matches. A null value
+        isn't blank, and neither is a value in a pandas `object` column that isn't a string. A
+        column that isn't a string column (Categorical and string-view columns are strings) can't
+        be checked, and the step is an evaluation error with a note in the report.
+
+        Preprocessing
+        -------------
+        The `pre=` argument allows for a preprocessing function or lambda to be applied to the data
+        table during interrogation. This function should take a table as input and return a modified
+        table. This is useful for performing any necessary transformations or filtering on the data
+        before the validation step is applied.
+
+        The preprocessing function can be any callable that takes a table as input and returns a
+        modified table. For example, you could use a lambda function to filter the table based on
+        certain criteria or to apply a transformation to the data. Note that you can refer to
+        a column via `columns=` that is expected to be present in the transformed table, but may not
+        exist in the table before preprocessing. Regarding the lifetime of the transformed table, it
+        only exists during the validation step and is not stored in the `Validate` object or used in
+        subsequent validation steps.
+
+        Segmentation
+        ------------
+        The `segments=` argument allows for the segmentation of a validation step into multiple
+        segments. This is useful for applying the same validation step to different subsets of the
+        data. The segmentation can be done based on a single column or specific fields within a
+        column.
+
+        Providing a single column name will result in a separate validation step for each unique
+        value in that column. For example, if you have a column called `"region"` with values
+        `"North"`, `"South"`, and `"East"`, the validation step will be applied separately to each
+        region.
+
+        Alternatively, you can provide a tuple that specifies a column name and its corresponding
+        values to segment on. For example, if you have a column called `"date"` and you want to
+        segment on only specific dates, you can provide a tuple like
+        `("date", ["2023-01-01", "2023-01-02"])`. Any other values in the column will be disregarded
+        (i.e., no validation steps will be created for them).
+
+        A list with a combination of column names and tuples can be provided as well. This allows
+        for more complex segmentation scenarios. The following inputs are both valid:
+
+        ```
+        # Segments from all unique values in the `region` column
+        # and specific dates in the `date` column
+        segments=["region", ("date", ["2023-01-01", "2023-01-02"])]
+
+        # Segments from all unique values in the `region` and `date` columns
+        segments=["region", "date"]
+        ```
+
+        The segmentation is performed during interrogation, and the resulting validation steps will
+        be numbered sequentially. Each segment will have its own validation step, and the results
+        will be reported separately. This allows for a more granular analysis of the data and helps
+        identify issues within specific segments. If no segments are found (e.g., the table has no
+        rows), a single step is kept with a note explaining why, so the steps after it keep their
+        numbers.
+
+        Importantly, the segmentation process will be performed after any preprocessing of the data
+        table. Because of this, one can conceivably use the `pre=` argument to generate a column
+        that can be used for segmentation. For example, you could create a new column called
+        `"segment"` through use of `pre=` and then use that column for segmentation.
+
+        Thresholds
+        ----------
+        The `thresholds=` parameter is used to set the failure-condition levels for the validation
+        step. If they are set here at the step level, these thresholds will override any thresholds
+        set at the global level in `Validate(thresholds=...)`.
+
+        There are three threshold levels: 'warning', 'error', and 'critical'. The threshold values
+        can either be set as a proportion failing of all test units (a value between `0` to `1`),
+        or, the absolute number of failing test units (as integer that's `1` or greater).
+
+        Thresholds can be defined using one of these input schemes:
+
+        1. use the [`Thresholds`](`pointblank.Thresholds`) class (the most direct way to create
+        thresholds)
+        2. provide a tuple of 1-3 values, where position `0` is the 'warning' level, position `1` is
+        the 'error' level, and position `2` is the 'critical' level
+        3. create a dictionary of 1-3 value entries; the valid keys: are 'warning', 'error', and
+        'critical'
+        4. a single integer/float value denoting absolute number or fraction of failing test units
+        for the 'warning' level only
+
+        If the number of failing test units exceeds set thresholds, the validation step will be
+        marked as 'warning', 'error', or 'critical'. All of the threshold levels don't need to be
+        set, you're free to set any combination of them.
+
+        Aside from reporting failure conditions, thresholds can be used to determine the actions to
+        take for each level of failure (using the `actions=` parameter).
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+        For the examples here, we'll use a simple Polars DataFrame with a column of names, some of
+        which are blank or missing. The table is shown below:
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        tbl = pl.DataFrame(
+            {
+                "id": [1, 2, 3, 4, 5],
+                "name": ["Ana", "", "Ben", "   ", None],
+            }
+        )
+
+        pb.preview(tbl)
+        ```
+
+        Let's validate that none of the values in the `name` column are blank. There are five test
+        units, one for each row.
+
+        ```{python}
+        validation = (
+            pb.Validate(data=tbl)
+            .col_vals_not_blank(columns="name")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        The validation table reports three failing test units: the empty string, the string of
+        spaces, and the null value. A null can be allowed with `na_pass=True`, so that only the
+        strings that are there are checked.
+
+        ```{python}
+        validation = (
+            pb.Validate(data=tbl)
+            .col_vals_not_blank(columns="name", na_pass=True)
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Now there are two failing test units, the rows with the blank strings.
+        """
+        assertion_type = _get_fn_name()
+
+        _check_column(column=columns)
+        _check_pre(pre=pre)
+        # TODO: add check for segments
+        # _check_segments(segments=segments)
+        _check_thresholds(thresholds=thresholds)
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        _check_active_input(param=active, param_name="active")
+
+        # Determine threshold to use (global or local) and normalize a local `thresholds=` value
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+
+        # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
+        # resolve the columns
+        if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
+            columns = col(columns)
+
+        # If `columns` is Column value or a string, place it in a list for iteration
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
+
+        # Determine brief to use (global or local) and transform any shorthands of `brief=`
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        # Iterate over the columns and create a validation step for each
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                na_pass=na_pass,
+                pre=pre,
+                segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
     def col_vals_regex(
         self,
         columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
@@ -14847,6 +15442,7 @@ class Validate:
         | ColumnSelector
         | ColumnSelectorNarwhals
         | None = None,
+        blank_is_null: bool = False,
         pre: Callable | None = None,
         segments: SegmentSpec | None = None,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
@@ -14872,6 +15468,13 @@ class Validate:
             `None` (the default), then all columns in the table will be used. A column selector
             (e.g., [`starts_with()`](`pointblank.starts_with`)) can be used too, and the columns it
             selects are checked together in a single validation step.
+        blank_is_null
+            Should a blank string (the empty string, or a string of only whitespace, as in
+            [`col_vals_not_blank()`](`pointblank.Validate.col_vals_not_blank`)) make a row
+            incomplete, as a null does? Data read from CSV files, spreadsheets, and web forms often
+            has a blank string where a value is missing. Only string columns have blank values; the
+            other columns are checked for nulls. With `True`, the report's VALUES cell says
+            `blank = null`. Default is `False`.
         pre
             An optional preprocessing function or lambda to apply to the data table during
             interrogation. This function should take a table as input and return a modified table.
@@ -15063,7 +15666,31 @@ class Validate:
 
         The validation table reports a single failing test units. The last row contains missing
         values in both the `col_2` and `col_3` columns.
-        others.
+
+        A blank string isn't a null, so it doesn't make a row incomplete unless
+        `blank_is_null=True`. Here's a table of contact details where some values were left blank:
+
+        ```{python}
+        contacts = pl.DataFrame(
+            {
+                "name": ["Ana", "Ben", "  ", "Dee"],
+                "email": ["ana@example.com", "", "cy@example.com", None],
+            }
+        )
+
+        validation = (
+            pb.Validate(data=contacts)
+            .rows_complete()
+            .rows_complete(blank_is_null=True)
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Step 1 finds one incomplete row, the one with a null `email`. Step 2 also counts the empty
+        `email` and the `name` of only spaces as missing, so three of the four rows are incomplete,
+        and its VALUES cell says `blank = null`.
         """
 
         assertion_type = _get_fn_name()
@@ -15073,6 +15700,7 @@ class Validate:
         # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
+        _check_boolean_input(param=blank_is_null, param_name="blank_is_null")
 
         # Determine threshold to use (global or local) and normalize a local `thresholds=` value
         thresholds = (
@@ -15089,6 +15717,8 @@ class Validate:
         val_info = _ValidationInfo(
             assertion_type=assertion_type,
             column=columns_subset,
+            # Kept only when it's set, so the step (and its step key) is otherwise unchanged
+            values={"blank_is_null": True} if blank_is_null else None,
             pre=pre,
             segments=segments,
             thresholds=thresholds,
@@ -21029,6 +21659,8 @@ class Validate:
                         "col_vals_le",
                         "col_vals_null",
                         "col_vals_not_null",
+                        "col_vals_blank",
+                        "col_vals_not_blank",
                         "col_missing_coded",
                         "col_missing_only_coded",
                         "col_vals_increasing",
@@ -21086,6 +21718,12 @@ class Validate:
                             results_tbl = interrogate_null(tbl=tbl, column=column)
                         elif assertion_method == "not_null":
                             results_tbl = interrogate_not_null(tbl=tbl, column=column)
+                        elif assertion_method == "blank":
+                            results_tbl = interrogate_blank(tbl=tbl, column=column, na_pass=na_pass)
+                        elif assertion_method == "not_blank":
+                            results_tbl = interrogate_not_blank(
+                                tbl=tbl, column=column, na_pass=na_pass
+                            )
                         elif assertion_method == "missing_coded":
                             results_tbl = interrogate_missing_coded(tbl=tbl, column=column)
                         elif assertion_method == "missing_only_coded":
@@ -21097,6 +21735,7 @@ class Validate:
                                 allowed=value["allowed"],
                                 min_val=value["min_val"],
                                 max_val=value["max_val"],
+                                blank_spec=_blank_spec_for(value["spec"]),
                             )
 
                         elif assertion_type == "col_vals_increasing":
@@ -21228,6 +21867,9 @@ class Validate:
                             sentinels=value["sentinels"],
                             count_null=value["count_null"],
                             max_pct=value["max_pct"],
+                            blank_spec=_blank_spec_for(
+                                value["spec"], reason=value["reason"], category=value["category"]
+                            ),
                         )
 
                         # Store the observed missing-value count for the step report
@@ -21259,7 +21901,12 @@ class Validate:
                         )
 
                     elif assertion_type == "rows_complete":
-                        results_tbl = rows_complete(data_tbl=data_tbl_step, columns_subset=column)
+                        results_tbl = rows_complete(
+                            data_tbl=data_tbl_step,
+                            columns_subset=column,
+                            blank_is_null=isinstance(value, dict)
+                            and bool(value.get("blank_is_null")),
+                        )
 
                     elif assertion_type == "col_missing_consistent":
                         results_tbl = interrogate_missing_consistent(
@@ -21267,6 +21914,7 @@ class Validate:
                             columns=cast(list[str], column),
                             sentinels=value["sentinels"],
                             count_null=value["count_null"],
+                            blank_spec=_blank_spec_for(value["spec"], reason=value["when_reason"]),
                         )
 
                     elif assertion_type == "prompt":
@@ -23810,6 +24458,8 @@ class Validate:
         - [`col_vals_decreasing()`](`pointblank.Validate.col_vals_decreasing`)
         - [`col_vals_null()`](`pointblank.Validate.col_vals_null`)
         - [`col_vals_not_null()`](`pointblank.Validate.col_vals_not_null`)
+        - [`col_vals_blank()`](`pointblank.Validate.col_vals_blank`)
+        - [`col_vals_not_blank()`](`pointblank.Validate.col_vals_not_blank`)
         - [`col_vals_regex()`](`pointblank.Validate.col_vals_regex`)
         - [`col_vals_within_spec()`](`pointblank.Validate.col_vals_within_spec`)
         - [`col_vals_expr()`](`pointblank.Validate.col_vals_expr`)
@@ -24320,6 +24970,7 @@ class Validate:
         | `~~pointblank.Validate.col_vals_in_set()` | `enum` |
         | `~~pointblank.Validate.col_vals_between()` | `minimum` + `maximum` |
         | `~~pointblank.Validate.col_vals_regex()` | `pattern`  |
+        | `~~pointblank.Validate.col_vals_not_blank()` | `pattern` (`\\S`), and `required` without `na_pass=True` |
         | `~~pointblank.Validate.col_vals_within_spec()` | `format` |
 
         Steps with no JSON Schema equivalent (e.g., `~~pointblank.Validate.rows_distinct()`,
@@ -27110,6 +27761,8 @@ class Validate:
         - [`col_vals_decreasing()`](`pointblank.Validate.col_vals_decreasing`)
         - [`col_vals_null()`](`pointblank.Validate.col_vals_null`)
         - [`col_vals_not_null()`](`pointblank.Validate.col_vals_not_null`)
+        - [`col_vals_blank()`](`pointblank.Validate.col_vals_blank`)
+        - [`col_vals_not_blank()`](`pointblank.Validate.col_vals_not_blank`)
         - [`col_vals_regex()`](`pointblank.Validate.col_vals_regex`)
         - [`col_vals_within_spec()`](`pointblank.Validate.col_vals_within_spec`)
         - [`col_vals_str_len()`](`pointblank.Validate.col_vals_str_len`)
@@ -29510,6 +30163,14 @@ def _create_autobrief_or_failure_text(
             for_failure=for_failure,
         )
 
+    if assertion_type in ("col_vals_blank", "col_vals_not_blank"):
+        return _create_text_blank(
+            lang=lang,
+            column=column,
+            not_=assertion_type == "col_vals_not_blank",
+            for_failure=for_failure,
+        )
+
     if assertion_type == "col_vals_regex":
         return _create_text_regex(
             lang=lang,
@@ -30109,6 +30770,17 @@ def _create_text_null(lang: str, column: str, not_: bool = False, for_failure: b
         )
 
     return text
+
+
+def _create_text_blank(
+    lang: str, column: str, not_: bool = False, for_failure: bool = False
+) -> str:
+    type_ = _expect_failure_type(for_failure=for_failure)
+
+    column_text = _prep_column_text(column=column)
+
+    key = f"not_blank_{type_}_text" if not_ else f"blank_{type_}_text"
+    return EXPECT_FAIL_TEXT[key][lang].format(column_text=column_text)
 
 
 def _create_text_regex(lang: str, column: str, pattern: str, for_failure: bool = False) -> str:
@@ -30895,11 +31567,13 @@ def _build_missing_note(validation: Any) -> tuple[str, str] | None:
     if spec is None or not hasattr(spec, "reasons"):
         return None
 
-    codes_md = ", ".join(f"`{value}`&rarr;{reason}" for value, reason in spec.reasons.items())
-    codes_tx = ", ".join(f"{value}->{reason}" for value, reason in spec.reasons.items())
+    codes = [(f"`{value}`", str(value), reason) for value, reason in spec.reasons.items()]
     if getattr(spec, "null_is_missing", False):
-        codes_md += f", `null`&rarr;{spec.null_reason}"
-        codes_tx += f", null->{spec.null_reason}"
+        codes.append(("`null`", "null", spec.null_reason))
+    if getattr(spec, "blank_is_missing", False):
+        codes.append(("blank", "blank", spec.blank_reason))
+    codes_md = ", ".join(f"{value_md}&rarr;{reason}" for value_md, _, reason in codes)
+    codes_tx = ", ".join(f"{value_tx}->{reason}" for _, value_tx, reason in codes)
 
     md = f"**Missing codes:** {codes_md}"
     tx = f"Missing codes: {codes_tx}"
@@ -30946,6 +31620,8 @@ def _missing_legend_html(spec: Any) -> str:  # pragma: no cover
     ]  # pragma: no cover
     if getattr(spec, "null_is_missing", False):  # pragma: no cover
         items.append(f"<code>null</code> &rarr; {spec.null_reason}")  # pragma: no cover
+    if getattr(spec, "blank_is_missing", False):  # pragma: no cover
+        items.append(f"blank &rarr; {spec.blank_reason}")  # pragma: no cover
     if not items:  # pragma: no cover
         return ""  # pragma: no cover
     return (
@@ -31941,10 +32617,20 @@ def _add_report_step_text(
         elif assertion_type[i] in ["col_vals_in_set", "col_vals_not_in_set"]:
             values_upd.append(str(value)[1:-1].replace("'", ""))
 
+        # A compact note when blank strings count as nulls (the cell is otherwise an em dash)
+        elif assertion_type[i] == "rows_complete" and isinstance(value, dict):
+            values_upd.append(
+                "<span style='font-size: 11px;'>blank&nbsp;=&nbsp;null</span>"
+                if value.get("blank_is_null")
+                else "&mdash;"
+            )
+
         # Certain assertion types don't have an associated value, so use an em dash for those
         elif assertion_type[i] in [
             "col_vals_null",
             "col_vals_not_null",
+            "col_vals_blank",
+            "col_vals_not_blank",
             "col_missing_coded",
             "col_exists",
             "rows_distinct",
@@ -34205,6 +34891,10 @@ def _step_report_row_based(
         text = STEP_REPORT_TEXT["column_is_null"][lang].format(column=column)
     elif assertion_type == "col_vals_not_null":
         text = STEP_REPORT_TEXT["column_is_not_null"][lang].format(column=column)
+    elif assertion_type == "col_vals_blank":
+        text = STEP_REPORT_TEXT["column_is_blank"][lang].format(column=column)
+    elif assertion_type == "col_vals_not_blank":
+        text = STEP_REPORT_TEXT["column_is_not_blank"][lang].format(column=column)
     elif assertion_type == "col_vals_expr":
         text = STEP_REPORT_TEXT["column_expr"][lang].format(values=values)
     elif assertion_type == "col_vals_sql":
