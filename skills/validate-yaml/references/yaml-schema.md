@@ -44,7 +44,7 @@ forms:
 
 | Parameter        | YAML form                                                         |
 |------------------|-------------------------------------------------------------------|
-| `columns`        | A name or a list of names                                         |
+| `columns`        | A name, a field path (`address.country`), `pb.list_len("items")`, `pb.elements("tags")`, or a list of names |
 | `value`, `left`, `right` | A literal, an ISO date string, or `pb.col("other")` / `pb.ref("col")` |
 | `count`, `p`, `value` | `pb.baseline(...)`, in `row_count_match`, `col_count_match`, `col_pct_null`, and the aggregate methods; `pb.anomaly(...)` in the same, but only the `_eq` aggregate methods |
 | `set`            | A list                                                            |
@@ -84,7 +84,8 @@ steps:
 
 These are evaluated without `allow_python`: `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
-`pb.has_columns()`, `pb.has_rows()`, `pb.where()`, the column selectors,
+`pb.has_columns()`, `pb.has_rows()`, `pb.where()`, `pb.list_len()`,
+`pb.elements()`, the column selectors,
 `Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
 `ZoneInfo(...)`.
 

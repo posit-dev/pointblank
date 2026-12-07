@@ -211,6 +211,35 @@ is true (in the backend's SQL, as for `col_vals_sql()`). Its steps are
 kept in row flags and sundering, it's written exactly by `to_code()`
 and `to_yaml()`, and it works in YAML without `allow_python=True`.
 
+### Nested data
+
+A field of a struct column is given by its path, anywhere a column
+name goes (`columns=`, `pb.col()`, `columns_subset=`, `col_exists`).
+The lengths and the elements of a list column are checked with
+`pb.list_len()` and `pb.elements()` in `columns=`:
+
+```python
+(
+    pb.Validate(data=orders)
+    .col_vals_in_set(columns="address.country", set=["CA", "US", "MX"])
+    .col_vals_between(columns=pb.list_len("items"), left=1, right=50)
+    # Every element passes (an empty list passes)
+    .col_vals_gt(columns=pb.elements("items.price"), value=0)
+    # At least one element passes (an empty list fails)
+    .col_vals_in_set(columns=pb.elements("tags", how="any"), set=["sale"])
+    .interrogate()
+)
+```
+
+Each row is one test unit, so row flags and sundering work as usual.
+A null list follows `na_pass=`. `list_len()` works with the value
+checks and the aggregates; `elements()` only with the checks of each
+value on its own (comparisons, ranges, sets, null checks, regex, specs,
+string lengths). A column whose own name has a dot is used before a
+path. Polars, pyarrow, pandas with `ArrowDtype` columns, Ibis, and
+PySpark are supported; pandas `object` columns of dicts and lists
+aren't.
+
 ### Reusable bundles of steps
 
 `pb.Steps` records steps (with the same methods as `Validate`) that
@@ -425,3 +454,6 @@ configuration unless changing it is part of the task.
 8. **Comparison methods can't check boolean columns.** Use
    `col_vals_expr(expr=pl.col("flag"))` (or `~pl.col("flag")`) instead
    of `col_vals_eq(columns="flag", value=True)`.
+9. **A list column can't be compared directly.** Use
+   `pb.list_len("tags")` or `pb.elements("tags")` in `columns=`; a
+   path or a helper in `segments=` isn't supported.
