@@ -21,10 +21,6 @@ if TYPE_CHECKING:
 
 __all__ = ["corpus_checks", "eval_checks"]
 
-# A value has text if it has a character that isn't whitespace (written with the features of
-# regular expressions that every backend has)
-_HAS_TEXT = r"[^ \t\r\n]"
-
 
 def _check_column_name(column: Any, param: str) -> None:
     if not isinstance(column, str) or not column:
@@ -113,7 +109,7 @@ def corpus_checks(
     function makes a validation step for each of them:
 
     -  every chunk has text (not missing, and not only whitespace): a
-      `~~pointblank.Validate.col_vals_regex()` step
+      `~~pointblank.Validate.col_vals_not_blank()` step
     - the chunk ids are unique, with `chunk_id=`: a `~~pointblank.Validate.rows_distinct()` step
     -  every chunk has a value of each column of `metadata=`: a
       `~~pointblank.Validate.col_vals_not_null()` step for each
@@ -265,8 +261,8 @@ def corpus_checks(
         "active": active,
     }
 
-    steps = Steps().col_vals_regex(
-        columns=text, pattern=_HAS_TEXT, brief=f"Every chunk has text in `{text}`.", **common
+    steps = Steps().col_vals_not_blank(
+        columns=text, brief=f"Every chunk has text in `{text}`.", **common
     )
     if chunk_id is not None:
         steps.rows_distinct(
@@ -333,7 +329,7 @@ def eval_checks(
     its query. This function makes a validation step for each:
 
     -  every query has text (not missing, and not only whitespace): a
-      `~~pointblank.Validate.col_vals_regex()` step
+      `~~pointblank.Validate.col_vals_not_blank()` step
     - no query is a near duplicate of another, unless `near_duplicates=False`: a
       `~~pointblank.Validate.rows_near_distinct()` step
     -  every query has a gold document, with `gold_doc_id=`: a
@@ -448,8 +444,8 @@ def eval_checks(
 
     common = {"pre": pre, "thresholds": thresholds, "actions": actions, "active": active}
 
-    steps = Steps().col_vals_regex(
-        columns=query, pattern=_HAS_TEXT, brief=f"Every query has text in `{query}`.", **common
+    steps = Steps().col_vals_not_blank(
+        columns=query, brief=f"Every query has text in `{query}`.", **common
     )
     if threshold is not None:
         steps.rows_near_distinct(
