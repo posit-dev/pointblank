@@ -13,7 +13,9 @@ backends or tokenizers).
 
 The `pb.rag` functions return a `pb.Steps` bundle, added to a
 validation with `add_steps()`. They take `pre=`, `segments=`,
-`thresholds=`, `actions=`, and `active=`.
+`thresholds=`, `actions=`, and `active=`. In YAML, each is a step entry
+(`rag.corpus_checks:`, `rag.eval_checks:`); see "RAG checks in YAML"
+below.
 
 ## col_vals_text_quality
 
@@ -221,3 +223,39 @@ pb.rag.eval_checks(
 
 A relevance scorer gets the query and the passage, e.g.
 `pb.scorers.reranker(provider="cohere")`.
+
+## RAG checks in YAML
+
+A `rag.corpus_checks:` or `rag.eval_checks:` entry of `steps:` takes the
+function's arguments by name and expands in place into the same steps
+(the first argument is `text:` or `query:`):
+
+```yaml
+tbl: questions.csv
+steps:
+  - rag.eval_checks:
+      query: question
+      gold_doc_id: chunk_id
+      corpus: chunks.parquet      # a file, a connection string, a dataset
+                                  # name, or a python: block
+      passage: passage
+      scorer:                     # as for col_vals_scored
+        reranker:
+          provider: sentence-transformers
+      min_relevance: 0.2
+  - col_vals_in_set:              # ordinary steps can follow
+      columns: lang
+      set: [en, fr]
+```
+
+- Without `reference_time:`, the freshness cutoff of `rag.corpus_checks`
+  is the time of each run less `max_age:`. Give `reference_time:` (a
+  date, a timestamp, or a quoted ISO string) for a fixed cutoff.
+- Unknown arguments and the function's own argument errors (e.g.,
+  `corpus:` without `gold_doc_id:`) raise `YAMLValidationError`.
+- `yaml_to_python()` writes `.add_steps(pb.rag.<bundle>(...))`;
+  `to_yaml()` writes the expanded steps (freshness as `col_vals_ge` with
+  the cutoff as a fixed value).
+- Bundles work in Hydra check collections and with `pb run`, and
+  `hydra_steps()` expands them. They're an error in contracts and
+  pipelines, which list their steps one by one.

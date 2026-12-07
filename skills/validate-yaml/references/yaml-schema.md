@@ -65,6 +65,44 @@ forms:
 The adapters for `scorer:` are `embedding_similarity`, `reranker`,
 `classifier`, `langid`, `perplexity`, `text_stat`, and `token_count`.
 
+### Step bundles
+
+A step whose key is `rag.corpus_checks` or `rag.eval_checks` is a step
+bundle: it calls `pb.rag.corpus_checks()` or `pb.rag.eval_checks()`
+with the arguments under it (same names and defaults) and expands in
+place into the steps it makes. Steps after it are numbered after all of
+its steps.
+
+```yaml
+steps:
+  - rag.corpus_checks:
+      text: text                  # REQUIRED (query: for rag.eval_checks)
+      chunk_id: chunk_id
+      metadata: [source, acl]
+      min_tokens: 5
+      updated_at: updated_at
+      max_age: 104 weeks
+      reference_time: 2026-11-01  # default: the time of each run
+  - rag.eval_checks:
+      query: question
+      gold_doc_id: chunk_id
+      corpus: chunks.parquet      # file, connection string, dataset name,
+                                  # or python: block (needs allow_python)
+      passage: passage
+      scorer: {reranker: {provider: sentence-transformers}}
+      min_relevance: 0.2
+```
+
+- `pre`, `active`, `thresholds`, `actions`, `segments` (corpus checks
+  only), and `scorer` take the forms in the table above. All but
+  `scorer` apply to each step of the bundle.
+- A missing first argument (`text:` or `query:`) is an error.
+- An unknown argument is an error listing the bundle's arguments; the
+  function's own errors (e.g., `corpus` without `gold_doc_id`) give the
+  number of the entry.
+- `to_yaml()` writes the expanded steps, not the bundle.
+- Bundles aren't allowed in contract or pipeline files.
+
 ## Python code
 
 A `python:` block (or a string of code in `pre`, `expr`, and
