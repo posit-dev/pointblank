@@ -161,6 +161,8 @@ def _get_api_text() -> str:
         "first_n",
         "last_n",
         "expr_col",
+        "list_len",
+        "elements",
     ]
 
     segments_exported = [

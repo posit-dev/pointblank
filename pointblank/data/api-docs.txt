@@ -1566,7 +1566,7 @@ Validation steps can be thought of as sequential validations on the target
 data. We call `Validate`'s validation methods to build up a validation plan: a collection of steps
 that, in the aggregate, provides good validation coverage.
 
-col_vals_gt(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_gt(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Are column data greater than a fixed value or data in another column?
 
@@ -1583,7 +1583,10 @@ col_vals_gt(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSe
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         value
             The value to compare against. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -1816,7 +1819,7 @@ col_vals_gt(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSe
         - Row 3: `c` is `2` and `b` is `2`.
         
 
-col_vals_lt(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_lt(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Are column data less than a fixed value or data in another column?
 
@@ -1833,7 +1836,10 @@ col_vals_lt(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSe
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         value
             The value to compare against. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -2066,7 +2072,7 @@ col_vals_lt(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSe
         - Row 2: `b` is `1` and `c` is `1`.
         
 
-col_vals_ge(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_ge(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Are column data greater than or equal to a fixed value or data in another column?
 
@@ -2083,7 +2089,10 @@ col_vals_ge(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSe
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         value
             The value to compare against. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -2316,7 +2325,7 @@ col_vals_ge(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSe
         - Row 4: `b` is `3` and `c` is `4`.
         
 
-col_vals_le(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_le(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Are column data less than or equal to a fixed value or data in another column?
 
@@ -2333,7 +2342,10 @@ col_vals_le(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSe
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         value
             The value to compare against. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -2566,7 +2578,7 @@ col_vals_le(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSe
         - Row 4: `c` is `3` and `b` is `2`.
         
 
-col_vals_eq(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_eq(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Are column data equal to a fixed value or data in another column?
 
@@ -2583,7 +2595,10 @@ col_vals_eq(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSe
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         value
             The value to compare against. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -2814,7 +2829,7 @@ col_vals_eq(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSe
         - Row 5: `a` is `5` and `b` is `4`.
         
 
-col_vals_ne(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_ne(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Are column data not equal to a fixed value or data in another column?
 
@@ -2831,7 +2846,10 @@ col_vals_ne(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSe
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         value
             The value to compare against. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -3060,7 +3078,7 @@ col_vals_ne(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSe
         0 and 4, where `a` is `5` and `b` is `5` in both cases (i.e., they are equal to each other).
         
 
-col_vals_between(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', left: 'float | int | Column', right: 'float | int | Column', inclusive: 'tuple[bool, bool]' = (True, True), na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_between(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', left: 'float | int | Column', right: 'float | int | Column', inclusive: 'tuple[bool, bool]' = (True, True), na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Do column data lie between two specified values or data in other columns?
 
@@ -3078,7 +3096,10 @@ col_vals_between(self, columns: 'str | list[str] | Column | ColumnSelector | Col
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         left
             The lower bound of the range. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -3330,7 +3351,7 @@ col_vals_between(self, columns: 'str | list[str] | Column | ColumnSelector | Col
         - Row 4: `b` is `8` but the bounds are `3` (`a`) and `7` (`c`).
         
 
-col_vals_outside(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', left: 'float | int | Column', right: 'float | int | Column', inclusive: 'tuple[bool, bool]' = (True, True), na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_outside(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', left: 'float | int | Column', right: 'float | int | Column', inclusive: 'tuple[bool, bool]' = (True, True), na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Do column data lie outside of two specified values or data in other columns?
 
@@ -3348,7 +3369,10 @@ col_vals_outside(self, columns: 'str | list[str] | Column | ColumnSelector | Col
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         left
             The lower bound of the range. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -3600,7 +3624,7 @@ col_vals_outside(self, columns: 'str | list[str] | Column | ColumnSelector | Col
         - Row 5: `b` is `6` and the bounds are `5` (`a`) and `7` (`c`).
         
 
-col_vals_in_set(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', set: 'Collection[Any]', missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_in_set(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', set: 'Collection[Any]', missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Validate whether column values are in a set of values.
 
@@ -3625,7 +3649,10 @@ col_vals_in_set(self, columns: 'str | list[str] | Column | ColumnSelector | Colu
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         set
             A collection of values to compare against. Can be a list of values, a Python Enum class,
             or a collection containing Enum instances. When an Enum class is provided, all enum
@@ -3888,7 +3915,7 @@ col_vals_in_set(self, columns: 'str | list[str] | Column | ColumnSelector | Colu
         specified set.
         
 
-col_vals_not_in_set(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', set: 'Collection[Any]', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_not_in_set(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', set: 'Collection[Any]', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Validate whether column values are not in a set of values.
 
@@ -3903,7 +3930,10 @@ col_vals_not_in_set(self, columns: 'str | list[str] | Column | ColumnSelector | 
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         set
             A collection of values to compare against. Can be a list of values, a Python Enum class,
             or a collection containing Enum instances. When an Enum class is provided, all enum
@@ -4144,7 +4174,7 @@ col_vals_not_in_set(self, columns: 'str | list[str] | Column | ColumnSelector | 
         statuses in the `InvalidStatus` enum.
         
 
-col_vals_increasing(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', allow_stationary: 'bool' = False, decreasing_tol: 'float | None' = None, na_pass: 'bool' = False, order_by: 'str | list[str] | None' = None, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_increasing(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', allow_stationary: 'bool' = False, decreasing_tol: 'float | None' = None, na_pass: 'bool' = False, order_by: 'str | list[str] | None' = None, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Are column data increasing by row?
 
@@ -4163,7 +4193,9 @@ col_vals_increasing(self, columns: 'str | list[str] | Column | ColumnSelector | 
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths of a list column by
+            [`list_len()`](`pointblank.list_len`).
         allow_stationary
             An option to allow pauses in increasing values. For example, if the values for the test
             units are `[80, 82, 82, 85, 88]` then the third unit (`82`, appearing a second time)
@@ -4321,7 +4353,7 @@ col_vals_increasing(self, columns: 'str | list[str] | Column | ColumnSelector | 
         setting; only the `decreasing_tol=` parameter can allow drops like that.
         
 
-col_vals_decreasing(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', allow_stationary: 'bool' = False, increasing_tol: 'float | None' = None, na_pass: 'bool' = False, order_by: 'str | list[str] | None' = None, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_decreasing(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', allow_stationary: 'bool' = False, increasing_tol: 'float | None' = None, na_pass: 'bool' = False, order_by: 'str | list[str] | None' = None, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Are column data decreasing by row?
 
@@ -4340,7 +4372,9 @@ col_vals_decreasing(self, columns: 'str | list[str] | Column | ColumnSelector | 
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths of a list column by
+            [`list_len()`](`pointblank.list_len`).
         allow_stationary
             An option to allow pauses in decreasing values. For example, if the values for the test
             units are `[88, 85, 85, 82, 80]` then the third unit (`85`, appearing a second time)
@@ -4498,7 +4532,7 @@ col_vals_decreasing(self, columns: 'str | list[str] | Column | ColumnSelector | 
         setting; only the `increasing_tol=` parameter can allow rises like that.
         
 
-col_vals_null(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_null(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Validate whether values in a column are Null.
 
@@ -4523,7 +4557,10 @@ col_vals_null(self, columns: 'str | list[str] | Column | ColumnSelector | Column
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         pre
             An optional preprocessing function or lambda to apply to the data table during
             interrogation. This function should take a table as input and return a modified table.
@@ -4708,7 +4745,7 @@ col_vals_null(self, columns: 'str | list[str] | Column | ColumnSelector | Column
         two non-Null values in column `b`.
         
 
-col_vals_not_null(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_not_null(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Validate whether values in a column are not Null.
 
@@ -4736,7 +4773,10 @@ col_vals_not_null(self, columns: 'str | list[str] | Column | ColumnSelector | Co
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         pre
             An optional preprocessing function or lambda to apply to the data table during
             interrogation. This function should take a table as input and return a modified table.
@@ -4921,7 +4961,7 @@ col_vals_not_null(self, columns: 'str | list[str] | Column | ColumnSelector | Co
         two Null values in column `b`.
         
 
-col_vals_regex(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', pattern: 'str', na_pass: 'bool' = False, inverse: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_regex(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', pattern: 'str', na_pass: 'bool' = False, inverse: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Validate whether column values match a regular expression pattern.
 
@@ -4946,7 +4986,10 @@ col_vals_regex(self, columns: 'str | list[str] | Column | ColumnSelector | Colum
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         pattern
             A regular expression pattern to compare against.
         na_pass
@@ -5148,7 +5191,7 @@ col_vals_regex(self, columns: 'str | list[str] | Column | ColumnSelector | Colum
         string values of rows 1 and 2 in column `b`.
         
 
-col_vals_within_spec(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', spec: 'str', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_within_spec(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', spec: 'str', na_pass: 'bool' = False, missing: 'MissingSpec | None' = None, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Validate whether column values fit within a specification.
 
@@ -5165,7 +5208,10 @@ col_vals_within_spec(self, columns: 'str | list[str] | Column | ColumnSelector |
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         spec
             A specification string for defining the specification type. Examples are `"email"`,
             `"url"`, and `"postal_code[USA]"`. See the *Specifications* section for all available
@@ -5847,7 +5893,7 @@ col_vals_sql(self, condition: 'str', na_pass: 'bool' = False, pre: 'Callable | N
         database.
         
 
-col_sum_gt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sum_gt(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column sum satisfy a greater than comparison?
 
     The `col_sum_gt()` validation method checks whether the sum of a column is greater than a
@@ -6093,7 +6139,7 @@ Does the column sum satisfy a greater than comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 > 451` (the sum of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sum_lt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sum_lt(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column sum satisfy a less than comparison?
 
     The `col_sum_lt()` validation method checks whether the sum of a column is less than a
@@ -6339,7 +6385,7 @@ Does the column sum satisfy a less than comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 < 451` (the sum of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sum_ge(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sum_ge(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column sum satisfy a greater than or equal to comparison?
 
     The `col_sum_ge()` validation method checks whether the sum of a column is at least a
@@ -6585,7 +6631,7 @@ Does the column sum satisfy a greater than or equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 >= 451` (the sum of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sum_le(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sum_le(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column sum satisfy a less than or equal to comparison?
 
     The `col_sum_le()` validation method checks whether the sum of a column is at most a
@@ -6831,7 +6877,7 @@ Does the column sum satisfy a less than or equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 <= 451` (the sum of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sum_eq(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sum_eq(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column sum satisfy an equal to comparison?
 
     The `col_sum_eq()` validation method checks whether the sum of a column equals a
@@ -7077,7 +7123,7 @@ Does the column sum satisfy an equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `446.7 == 451` (the sum of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_gt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_avg_gt(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column average satisfy a greater than comparison?
 
     The `col_avg_gt()` validation method checks whether the average of a column is greater than a
@@ -7323,7 +7369,7 @@ Does the column average satisfy a greater than comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 > 112.75` (the average of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_lt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_avg_lt(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column average satisfy a less than comparison?
 
     The `col_avg_lt()` validation method checks whether the average of a column is less than a
@@ -7569,7 +7615,7 @@ Does the column average satisfy a less than comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 < 112.75` (the average of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_ge(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_avg_ge(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column average satisfy a greater than or equal to comparison?
 
     The `col_avg_ge()` validation method checks whether the average of a column is at least a
@@ -7815,7 +7861,7 @@ Does the column average satisfy a greater than or equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 >= 112.75` (the average of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_le(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_avg_le(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column average satisfy a less than or equal to comparison?
 
     The `col_avg_le()` validation method checks whether the average of a column is at most a
@@ -8061,7 +8107,7 @@ Does the column average satisfy a less than or equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 <= 112.75` (the average of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_avg_eq(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_avg_eq(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column average satisfy an equal to comparison?
 
     The `col_avg_eq()` validation method checks whether the average of a column equals a
@@ -8307,7 +8353,7 @@ Does the column average satisfy an equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `111.675 == 112.75` (the average of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_gt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sd_gt(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column standard deviation satisfy a greater than comparison?
 
     The `col_sd_gt()` validation method checks whether the standard deviation of a column is greater than a
@@ -8553,7 +8599,7 @@ Does the column standard deviation satisfy a greater than comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `25.0684 > 26.1454` (the standard deviation of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_lt(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sd_lt(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column standard deviation satisfy a less than comparison?
 
     The `col_sd_lt()` validation method checks whether the standard deviation of a column is less than a
@@ -8799,7 +8845,7 @@ Does the column standard deviation satisfy a less than comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `25.0684 < 26.1454` (the standard deviation of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_ge(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sd_ge(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column standard deviation satisfy a greater than or equal to comparison?
 
     The `col_sd_ge()` validation method checks whether the standard deviation of a column is at least a
@@ -9045,7 +9091,7 @@ Does the column standard deviation satisfy a greater than or equal to comparison
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `25.0684 >= 26.1454` (the standard deviation of `revenue` in `current`, then in `baseline`), so it fails. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_le(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sd_le(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column standard deviation satisfy a less than or equal to comparison?
 
     The `col_sd_le()` validation method checks whether the standard deviation of a column is at most a
@@ -9291,7 +9337,7 @@ Does the column standard deviation satisfy a less than or equal to comparison?
 
     With `reference=` set, leaving out `value=` compares against the same column in the reference table. Step 1 checks `25.0684 <= 26.1454` (the standard deviation of `revenue` in `current`, then in `baseline`), so it passes. Step 2 names the target column with [`ref()`](`pointblank.ref`), which you'd need if the column had a different name in the reference table, and allows a 5% tolerance, so it passes. Comparing each new load of a table with the last one known to be good like this catches drift that no single row would reveal.
 
-col_sd_eq(self: 'Validate', columns: 'str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_sd_eq(self: 'Validate', columns: 'str | Collection[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', value: 'float | int | Column | ReferenceColumn | Baseline | Anomaly | None' = None, tol: 'float' = 0, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, brief: 'str | bool | None' = None, actions: 'Actions | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 Does the column standard deviation satisfy an equal to comparison?
 
     The `col_sd_eq()` validation method checks whether the standard deviation of a column equals a
@@ -9979,7 +10025,8 @@ col_exists(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSel
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), to check that the struct has the field.
         thresholds
             Set threshold failure levels for reporting and reacting to exceedences of the levels.
             The thresholds are set at the step level and will override any global thresholds set in
@@ -10098,7 +10145,7 @@ col_exists(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSel
         failing validation step (the check for column `c`, which doesn't exist).
         
 
-col_pct_null(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', p: 'float | Baseline | Anomaly', tol: 'Tolerance' = 0, thresholds: 'int | float | None | bool | tuple | dict | Thresholds' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_pct_null(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', p: 'float | Baseline | Anomaly', tol: 'Tolerance' = 0, thresholds: 'int | float | None | bool | tuple | dict | Thresholds' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Validate whether a column has a specific percentage of Null values.
 
@@ -10115,7 +10162,9 @@ col_pct_null(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnS
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths of a list column by
+            [`list_len()`](`pointblank.list_len`).
         p
             The expected percentage of Null values in the column, expressed as a decimal between
             `0.0` and `1.0`. For example, `p=0.5` means 50% of values should be Null. It can also
@@ -15303,6 +15352,213 @@ expr_col(column_name: 'str') -> 'ColumnExpression'
     See Also
     --------
     Validate.conjointly : The validation step where these expressions are used.
+    
+
+list_len(column: 'str') -> 'ListLength'
+
+    Check the number of elements in each row's list, as the column of a validation step.
+
+    A list column (e.g., `items`, with a list of the items of an order in each row) can't be
+    compared with a value, but the lengths of its lists can. Given to the `columns=` argument of a
+    validation method, `list_len("items")` makes the step check the number of elements in each
+    row's list, as though it were a column of integers:
+    `col_vals_between(columns=pb.list_len("items"), left=1, right=50)` checks that every order has
+    between 1 and 50 items. An empty list has a length of `0`, and a null list a null length (so
+    it passes or fails as `na_pass=` says).
+
+    It works with the methods that check the values of a column: the comparisons (e.g.,
+    `~~pointblank.Validate.col_vals_gt()`, also with a `pb.col()` value), the ranges, the sets, the
+    null checks, and the aggregate methods (e.g., `~~pointblank.Validate.col_avg_ge()` checks the
+    average length). It can't be used in `~~pointblank.Validate.col_exists()` (which takes the name
+    of the list column) or in `columns_subset=`.
+
+    The column can be a list field of a struct column, given by its path (e.g., `"order.lines"`),
+    and a column with exactly the name given is used if there is one. A fixed-size list (e.g., the
+    Polars `Array` type) is checked as a list. A column that isn't in the table, or that isn't a
+    list, makes the step an evaluation error, with a note that says why. The lists of a pandas
+    `object` column can't be read, so use `ArrowDtype` columns (or a Polars table) for them.
+
+    The step is shown as `list_len(items)` in the reports, and the column of lengths is in its
+    data extracts under that name. The helper is written out exactly by
+    [`Validate.to_code()`](`pointblank.Validate.to_code`) and
+    [`Validate.to_yaml()`](`pointblank.Validate.to_yaml`), so a YAML configuration can use it
+    (`columns: pb.list_len("items")`) without `allow_python=True`.
+
+    Parameters
+    ----------
+    column
+        The name of a list column, or a path to a list field of a struct column (e.g.,
+        `"order.lines"`).
+
+    Returns
+    -------
+    ListLength
+        The lengths of the lists, for the `columns=` argument of a validation method.
+
+    Examples
+    --------
+    Here's a table of orders, each with a list of its items (one order has no items, and the
+    items of another are missing):
+
+    ```python
+    import pointblank as pb
+    import polars as pl
+
+    orders = pl.DataFrame(
+        {
+            "order_id": [1, 2, 3, 4],
+            "items": [
+                [{"sku": "A1", "price": 12.5}],
+                [],
+                [{"sku": "B2", "price": 8.0}, {"sku": "C3", "price": -3.0}],
+                None,
+            ],
+        }
+    )
+
+    pb.preview(orders)
+    ```
+
+    Let's check that every order has between 1 and 10 items, with `list_len()` as the column of
+    the step:
+
+    ```python
+    validation = (
+        pb.Validate(data=orders)
+        .col_vals_between(columns=pb.list_len("items"), left=1, right=10)
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    Orders `2` (an empty list) and `4` (a null list) failed the step. The data extract of the
+    step has the failing rows, with the lengths of their lists in the `list_len(items)` column:
+
+    ```python
+    pb.preview(validation.get_data_extracts(i=1, frame=True))
+    ```
+
+    The length of order `4`'s list is null, so it would pass the step with `na_pass=True`.
+
+    See Also
+    --------
+    elements : Check each element of each row's list, as the column of a validation step.
+    
+
+elements(column: 'str', how: "Literal['all', 'any']" = 'all') -> 'ListElements'
+
+    Check each element of each row's list, as the column of a validation step.
+
+    Given to the `columns=` argument of a validation method, `elements("tags")` makes the step
+    check every element of the lists in the `tags` column:
+    `col_vals_in_set(columns=pb.elements("tags"), set=["gift", "sale", "new"])` checks that each
+    tag is one of those. Each row is still one test unit, and it passes when all of its elements
+    pass (or, with `how="any"`, when at least one of them does). So the step's counts and its
+    failing rows (in the data extracts, `~~pointblank.Validate.get_row_flags()`, and
+    `~~pointblank.Validate.get_sundered_data()`) are those of the table's rows.
+
+    An empty list passes with `how="all"` (none of its elements fail) and fails with `how="any"`
+    (none of them pass). A null list passes or fails as `na_pass=` says, and a null element is
+    checked as any null value is (e.g., it passes `~~pointblank.Validate.col_vals_gt()` only with
+    `na_pass=True`).
+
+    For a list of structs, the path can go on into the fields of the elements:
+    `elements("items.price")` checks the `price` of each element of `items`. The list itself can
+    also be a field of a struct column (e.g., `"order.lines"`), and a column with exactly the name
+    given is used if there is one. A fixed-size list (e.g., the Polars `Array` type) is checked as
+    a list.
+
+    It works with the methods that check each value on its own: the comparisons
+    (`~~pointblank.Validate.col_vals_gt()` and the others, also with a `pb.col()` value, which is
+    the value of the element's row), `~~pointblank.Validate.col_vals_between()`,
+    `~~pointblank.Validate.col_vals_outside()`, `~~pointblank.Validate.col_vals_in_set()`,
+    `~~pointblank.Validate.col_vals_not_in_set()`, `~~pointblank.Validate.col_vals_null()`,
+    `~~pointblank.Validate.col_vals_not_null()`, `~~pointblank.Validate.col_vals_regex()`,
+    `~~pointblank.Validate.col_vals_within_spec()`, and `~~pointblank.Validate.col_vals_str_len()`.
+    With any other method it's an error.
+
+    A column that isn't in the table, one that isn't a list, or a field that the elements don't
+    have makes the step an evaluation error, with a note that says why. The lists of a pandas
+    `object` column can't be read, so use `ArrowDtype` columns (or a Polars table) for them. The
+    lists of pyarrow and pandas tables are taken apart with Polars, so Polars needs to be
+    installed for those.
+
+    The step is shown as `elements(tags)` in the reports (`elements(tags, any)` with `how="any"`).
+    The helper is written out exactly by [`Validate.to_code()`](`pointblank.Validate.to_code`) and
+    [`Validate.to_yaml()`](`pointblank.Validate.to_yaml`), so a YAML configuration can use it
+    (`columns: pb.elements("tags")`) without `allow_python=True`.
+
+    Parameters
+    ----------
+    column
+        The name of a list column, or a path to a list field of a struct column (e.g.,
+        `"order.lines"`). For a list of structs, the path can end with a field of the elements
+        (e.g., `"items.price"`).
+    how
+        Whether a row passes when all of its elements pass (`"all"`, the default) or when at least
+        one of them does (`"any"`).
+
+    Returns
+    -------
+    ListElements
+        The elements of the lists, for the `columns=` argument of a validation method.
+
+    Examples
+    --------
+    Here's a table of orders with a list of items (each a struct with a `sku` and a `price`) and a
+    list of tags:
+
+    ```python
+    import pointblank as pb
+    import polars as pl
+
+    orders = pl.DataFrame(
+        {
+            "order_id": [1, 2, 3, 4],
+            "items": [
+                [{"sku": "A1", "price": 12.5}],
+                [],
+                [{"sku": "B2", "price": 8.0}, {"sku": "C3", "price": -3.0}],
+                None,
+            ],
+            "tags": [["gift", "sale"], ["new"], ["sale", "promo"], []],
+        }
+    )
+
+    pb.preview(orders)
+    ```
+
+    Let's check that every tag is a known one, that every item has a positive price, and that each
+    order has the `"sale"` tag:
+
+    ```python
+    validation = (
+        pb.Validate(data=orders)
+        .col_vals_in_set(columns=pb.elements("tags"), set=["gift", "sale", "new"])
+        .col_vals_gt(columns=pb.elements("items.price"), value=0)
+        .col_vals_in_set(columns=pb.elements("tags", how="any"), set=["sale"])
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    Each step has four test units, one for each order. In the first step, order `3` failed (its
+    `"promo"` tag isn't in the set), and order `4` passed, since an empty list has no element that
+    fails. The second step failed order `3`, for its item with a negative price, and order `4`, for
+    its null list of items. The third step failed orders `2` and `4`, which don't have a `"sale"`
+    tag. The failing rows of a step are the orders, with their lists:
+
+    ```python
+    pb.preview(validation.get_data_extracts(i=2, frame=True))
+    ```
+
+    Order `2` passed the second step: its list of items is empty, so none of its prices fail.
+
+    See Also
+    --------
+    list_len : Check the number of elements in each row's list, as the column of a validation step.
     
 
 

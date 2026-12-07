@@ -6,6 +6,7 @@ from great_tables import GT
 from narwhals.typing import IntoDataFrame, IntoFrame
 from pathlib import Path
 from pointblank._baseline import Anomaly, Baseline
+from pointblank._nested import ListColumn
 from pointblank._typing import SegmentSpec, Tolerance
 from pointblank._utils import _PBUnresolvedColumn
 from pointblank.ablation import Ablation
@@ -217,6 +218,7 @@ class _ValidationInfo:
     failure_text: str | None = ...
     tbl_checked: Any = ...
     row_index_map: Any = ...
+    field_columns: dict[str, str] | None = ...
     extract: Any = ...
     val_info: dict[str, Any] | None = ...
     time_processed: str | None = ...
@@ -281,7 +283,12 @@ class Validate:
         self,
         *,
         assertion_type: str,
-        columns: str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str
+        | Collection[str]
+        | Column
+        | ListColumn
+        | ColumnSelector
+        | ColumnSelectorNarwhals,
         value,
         tol: int = 0,
         thresholds=None,
@@ -304,7 +311,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_gt(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         value: float | int | Column,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -318,7 +325,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_lt(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         value: float | int | Column,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -332,7 +339,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_eq(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         value: float | int | Column,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -346,7 +353,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_ne(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         value: float | int | Column,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -360,7 +367,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_ge(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         value: float | int | Column,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -374,7 +381,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_le(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         value: float | int | Column,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -388,7 +395,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_between(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         left: float | int | Column,
         right: float | int | Column,
         inclusive: tuple[bool, bool] = (True, True),
@@ -404,7 +411,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_outside(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         left: float | int | Column,
         right: float | int | Column,
         inclusive: tuple[bool, bool] = (True, True),
@@ -420,7 +427,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_in_set(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         set: Collection[Any],
         missing: MissingSpec | None = None,
         pre: Callable | None = None,
@@ -433,7 +440,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_not_in_set(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         set: Collection[Any],
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -447,7 +454,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_increasing(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         allow_stationary: bool = False,
         decreasing_tol: float | None = None,
         na_pass: bool = False,
@@ -463,7 +470,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_decreasing(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         allow_stationary: bool = False,
         increasing_tol: float | None = None,
         na_pass: bool = False,
@@ -479,7 +486,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_null(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         pre: Callable | None = None,
         segments: SegmentSpec | None = None,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
@@ -490,7 +497,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_not_null(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         pre: Callable | None = None,
         segments: SegmentSpec | None = None,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
@@ -501,7 +508,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_regex(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         pattern: str,
         na_pass: bool = False,
         inverse: bool = False,
@@ -516,7 +523,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_within_spec(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         spec: str,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -530,7 +537,7 @@ class Validate:
     ) -> Validate: ...
     def col_vals_str_len(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         min_val: int | None = None,
         max_val: int | None = None,
         na_pass: bool = False,
@@ -577,7 +584,7 @@ class Validate:
     ) -> Validate: ...
     def col_pct_null(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         p: float | Baseline | Anomaly,
         tol: Tolerance = 0,
         thresholds: int | float | None | bool | tuple | dict | Thresholds = None,
@@ -588,7 +595,7 @@ class Validate:
     ) -> Validate: ...
     def col_pct_missing(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         missing: MissingSpec,
         max_pct: float,
         reason: str | None = None,
@@ -601,7 +608,7 @@ class Validate:
     ) -> Validate: ...
     def col_missing_coded(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         missing: MissingSpec,
         pre: Callable | None = None,
         segments: SegmentSpec | None = None,
@@ -613,7 +620,7 @@ class Validate:
     ) -> Validate: ...
     def col_missing_only_coded(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         missing: MissingSpec,
         allowed: Collection[Any] | None = None,
         min_val: float | int | None = None,

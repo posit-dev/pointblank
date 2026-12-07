@@ -413,7 +413,9 @@ reference:
       desc: >
         Use the `col()` function along with column selection helpers to flexibly select columns for
         validation. Combine `col()` with `starts_with()`, `~~pointblank.matches()`, etc. for
-        selecting multiple target columns.
+        selecting multiple target columns. A field of a struct column is given by its path (e.g.,
+        `"address.country"`), and the lengths and elements of a list column are checked with
+        `list_len()` and `elements()`.
       contents:
         - col
         - starts_with
@@ -424,6 +426,8 @@ reference:
         - first_n
         - last_n
         - expr_col
+        - list_len
+        - elements
 
     - title: Segment Groups
       desc: >

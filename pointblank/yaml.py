@@ -18,6 +18,7 @@ import yaml
 
 from pointblank._agg import is_valid_agg
 from pointblank._baseline import _baseline_arg
+from pointblank._nested import ListColumn
 from pointblank._utils import _is_lib_present
 from pointblank.column import Column, ColumnSelector
 from pointblank.missing import MissingSpec, _missing_spec_to_code
@@ -50,6 +51,10 @@ _COLUMN_REF_PATTERN = re.compile(r"\s*pb\.(col|ref)\(.*\)\s*", re.DOTALL)
 # A baseline or an anomaly check written directly as the expected value of a step (e.g.,
 # `count: pb.baseline()` or `count: pb.anomaly()`)
 _BASELINE_PATTERN = re.compile(r"\s*pb\.(baseline|anomaly)\(.*\)\s*", re.DOTALL)
+
+# The `pb.list_len()` and `pb.elements()` columns, which can be written directly as `columns:`
+# (e.g., `columns: pb.list_len("items")`)
+_LIST_COLUMN_PATTERN = re.compile(r"\s*pb\.(list_len|elements)\(.*\)\s*", re.DOTALL)
 
 
 class YAMLValidationError(Exception):
@@ -90,6 +95,8 @@ _DECLARATIVE_PB_FUNCTIONS = frozenset(
         "tbl_everything",
         "in_schema",
         "where",
+        "list_len",
+        "elements",
     }
 )
 
@@ -775,7 +782,7 @@ class YAMLValidator:
         list[str] | Column | ColumnSelector | nw.selectors.Selector
             List of column names, or the column selector (resolved against the table later).
         """
-        if isinstance(columns_expr, (Column, ColumnSelector, nw.selectors.Selector)):
+        if isinstance(columns_expr, (Column, ColumnSelector, nw.selectors.Selector, ListColumn)):
             return columns_expr
 
         if isinstance(columns_expr, list):
@@ -1028,6 +1035,15 @@ class YAMLValidator:
                 key == _baseline_arg(method_name)
                 and isinstance(value, str)
                 and _BASELINE_PATTERN.fullmatch(value)
+            ):
+                processed_parameters[key] = _eval_python_code(
+                    value, namespaces=namespaces, python_mode=python_mode
+                )
+            # And a `pb.list_len()` or `pb.elements()` column (e.g., `columns: pb.elements("tags")`)
+            elif (
+                key == "columns"
+                and isinstance(value, str)
+                and _LIST_COLUMN_PATTERN.fullmatch(value)
             ):
                 processed_parameters[key] = _eval_python_code(
                     value, namespaces=namespaces, python_mode=python_mode
@@ -2805,6 +2821,14 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
                 # A column reference written directly (e.g., `value: pb.col("b")`)
                 param_parts.append(f"{key}={step_params[key].strip()}")
             elif (
+                key == "columns"
+                and isinstance(step_params, dict)
+                and isinstance(step_params.get(key), str)
+                and _LIST_COLUMN_PATTERN.fullmatch(step_params[key])
+            ):
+                # A `pb.list_len()` or `pb.elements()` column (e.g., `columns: pb.list_len("a")`)
+                param_parts.append(f"{key}={step_params[key].strip()}")
+            elif (
                 key == _baseline_arg(method_name)
                 and isinstance(step_params, dict)
                 and isinstance(step_params.get(key), str)
@@ -2832,7 +2856,8 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
                         # Multiple columns as list
                         param_parts.append(f"{key}={_literal_code(value)}")
                 else:
-                    param_parts.append(f"{key}={_literal_code(value)}")  # pragma: no cover
+                    # e.g., a `pb.list_len()` or `pb.elements()` column
+                    param_parts.append(f"{key}={_literal_code(value)}")
             elif key == "schema" and isinstance(value, Schema):
                 # Render a `Schema` as a `pb.Schema(columns=[...])` constructor call
                 param_parts.append(f"schema={_render_schema_code(value)}")

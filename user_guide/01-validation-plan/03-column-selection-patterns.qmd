@@ -324,6 +324,15 @@ validation
 This creates validation steps checking that values in both columns `d` and `e` are greater than
 their corresponding values in column `a`.
 
+## Fields and Lists
+
+A field of a struct column is given by its path, wherever a column name goes:
+`columns="address.country"` checks the `country` field of the `address` column, and
+`pb.col("address.country")` compares against it. The lengths and the elements of a list column are
+checked with [`list_len()`](`pointblank.list_len`) and [`elements()`](`pointblank.elements`) in
+`columns=` (e.g., `columns=pb.elements("tags")`). The [Checking Nested
+Data](../02-advanced-validation/11-nested-data.qmd) page has the details.
+
 ## Conclusion
 
 Pointblank provides flexible approaches to working with columns:

@@ -248,6 +248,21 @@ steps:
       value: 0
       segments: [[region, [north, south]]]
 
+  # Nested data: a field of a struct, and the lengths and elements of lists
+  - col_vals_in_set:
+      columns: address.country
+      set: [CA, US, MX]
+  - col_vals_between:
+      columns: pb.list_len("items")
+      left: 1
+      right: 50
+  - col_vals_gt:
+      columns: pb.elements("items.price")
+      value: 0
+  - col_vals_in_set:
+      columns: pb.elements("tags", how="any")
+      set: [sale]
+
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:
       columns: new_feature
@@ -290,7 +305,8 @@ since it can do anything the Python session can. Without permission,
 
 Always allowed (no `allow_python` needed): `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
-`pb.has_columns()`, `pb.has_rows()`, `pb.where()`, the column selectors,
+`pb.has_columns()`, `pb.has_rows()`, `pb.where()`, `pb.list_len()`,
+`pb.elements()`, the column selectors,
 `Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
 `ZoneInfo(...)`.
 
@@ -445,7 +461,8 @@ ablation = pb.yaml_ablation("plan.yaml", allow_python=True)
    a `col_vals_sql` `condition:` (SQL strings) don't.
 6. **Give `columns:` as names.** Use a name or a list of names; a
    column selector in `columns:` isn't expanded in YAML (it is in
-   Python).
+   Python). A field path (`address.country`), `pb.list_len("items")`,
+   and `pb.elements("tags")` are fine.
 7. **`col_schema_match` takes `schema: {columns: [...]}`**, not a
    mapping of names to types.
 8. **Action strings support `{step}`/`{i}`, `{col}`/`{column}`,

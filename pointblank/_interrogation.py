@@ -36,6 +36,7 @@ from pointblank._utils import (
     _is_in,
     _is_lazy_frame,
     _is_lib_present,
+    _nested_columns_as_text,
     _with_row_index,
 )
 from pointblank.column import Column
@@ -969,11 +970,20 @@ def col_exists_details(data_tbl: IntoFrame | Frame, column: str) -> dict:
     Check if a column exists in a DataFrame, returning the details for reporting.
 
     The returned dictionary has the result (`passed`) along with the `column` checked and the
-    columns of the table (`tbl_columns`).
+    columns of the table (`tbl_columns`). A path to a field of a struct column (e.g.,
+    `"address.country"`) passes if the field is there.
     """
+    from pointblank._nested import FieldPathError, field_path
+
     tbl = _convert_to_narwhals(df=data_tbl)
     tbl_columns = list(tbl.columns)
-    return {"passed": column in tbl_columns, "column": column, "tbl_columns": tbl_columns}
+    passed = column in tbl_columns
+    if not passed and isinstance(column, str) and "." in column:
+        try:
+            passed = field_path(tbl.collect_schema(), column) is not None
+        except FieldPathError:
+            passed = False
+    return {"passed": passed, "column": column, "tbl_columns": tbl_columns}
 
 
 def col_schema_match(
@@ -2774,8 +2784,12 @@ def interrogate_rows_distinct(data_tbl: IntoFrame | Frame, columns_subset: list[
     # The previous group_by + join approach failed because NULL != NULL in join semantics,
     # causing rows with nulls to be excluded from both PASS and FAIL counts.
     if is_narwhals_dataframe(tbl):
-        # For DataFrames, is_duplicated() correctly treats nulls as equal
-        result = tbl.with_columns(pb_is_good_=~tbl.select(columns_subset).is_duplicated())
+        # For DataFrames, is_duplicated() correctly treats nulls as equal; only Polars can compare
+        # struct and list values, so other tables compare them as JSON text
+        keys = tbl.select(columns_subset)
+        if tbl.implementation != nw.Implementation.POLARS:
+            keys = _nested_columns_as_text(keys)
+        result = tbl.with_columns(pb_is_good_=~keys.is_duplicated())
         return result.to_native()
     elif is_narwhals_lazyframe(tbl):
         # For LazyFrames, use a window function which treats nulls as equal

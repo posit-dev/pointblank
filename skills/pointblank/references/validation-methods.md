@@ -313,3 +313,13 @@ row). It counts in row flags and sundering without
 `row_preserving()`, is written exactly by `to_code()`/`to_yaml()`,
 and works in YAML (`pre: pb.where("status = 'paid'")`) without
 `allow_python=True`. pandas tables aren't supported.
+
+A field of a struct column is given by its path anywhere a column name
+goes (`columns="address.country"`, `pb.col("customer.id")`,
+`columns_subset=`, `col_exists`). For a list column, `columns=` takes
+`pb.list_len("items")` (the length of each row's list, in the value
+checks and the aggregates) or `pb.elements("items.price")` (each
+element, in the checks of each value on its own; a row passes when all
+of its elements pass, or any with `how="any"`). Each row is one test
+unit, and a null list follows `na_pass=`. Both work in YAML without
+`allow_python=True`.

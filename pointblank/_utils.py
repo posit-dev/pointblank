@@ -20,6 +20,7 @@ from narwhals.dependencies import is_narwhals_dataframe, is_narwhals_lazyframe, 
 from narwhals.utils import Implementation
 
 from pointblank._constants import ASSERTION_TYPE_METHOD_MAP, GENERAL_COLUMN_TYPES, IBIS_BACKENDS
+from pointblank._nested import ListColumn
 from pointblank._results_file import StoredValue
 from pointblank.column import Column, ColumnLiteral, ColumnSelector, ColumnSelectorNarwhals, col
 
@@ -671,6 +672,65 @@ def _is_duration_dtype(dtype: str) -> bool:
     return bool(duration_pattern.match(dtype))
 
 
+def _is_nested_value(value: Any) -> bool:
+    # A struct or list value: a dict, a list (or a NumPy array), or a PySpark `Row`
+    return (
+        hasattr(value, "asDict")
+        or isinstance(value, (dict, list, tuple))
+        or getattr(value, "ndim", 0) > 0
+    )
+
+
+def _nested_value_as_json(value: Any) -> Any:
+    # The value with plain Python containers, for `json.dumps()`
+    if hasattr(value, "asDict"):
+        value = value.asDict()
+    if isinstance(value, dict):
+        return {str(key): _nested_value_as_json(item) for key, item in value.items()}
+    if getattr(value, "ndim", 0) > 0:
+        value = value.tolist()
+    if isinstance(value, (list, tuple)):
+        return [_nested_value_as_json(item) for item in value]
+    if hasattr(value, "item") and getattr(value, "ndim", None) == 0:
+        # A NumPy scalar
+        return value.item()
+    return value
+
+
+def _nested_columns_as_text(frame: nw.DataFrame[Any]) -> nw.DataFrame[Any]:
+    """
+    Write the values of struct and list columns as JSON text.
+
+    Great Tables and CSV writers can't take nested values, so tables are displayed and written
+    with these columns as text (e.g., `{"x": 1, "y": null}` and `["a", "b"]`). A null value stays
+    null. A pandas `object` column is used if it has dicts or lists in it (as PySpark tables have
+    once they're converted to pandas).
+    """
+    import json
+
+    pandas_like = frame.implementation.is_pandas_like()
+    text_columns = []
+    for name, dtype in frame.schema.items():
+        nested = dtype.is_nested()
+        if not nested and not (pandas_like and isinstance(dtype, (nw.Object, nw.String))):
+            continue
+        values = frame[name].to_list()
+        if not nested and not any(_is_nested_value(value) for value in values):
+            continue
+        missing = frame[name].is_null().to_list()
+        text = [
+            None
+            if is_missing
+            else json.dumps(_nested_value_as_json(value), default=str, ensure_ascii=False)
+            if _is_nested_value(value)
+            else str(value)
+            for value, is_missing in zip(values, missing)
+        ]
+        text_columns.append(nw.new_series(name, text, nw.String(), backend=frame.implementation))
+
+    return frame.with_columns(*text_columns) if text_columns else frame
+
+
 def _get_column_dtype(
     dfn: nw.DataFrame[Any] | nw.LazyFrame[Any],
     column: str,
@@ -793,10 +853,21 @@ def _column_subset_test_prep(
 
 
 _PBUnresolvedColumn = (
-    str | Collection[str] | Collection[Column] | Column | ColumnSelector | ColumnSelectorNarwhals
+    str
+    | Collection[str]
+    | Collection[Column]
+    | Column
+    | ColumnSelector
+    | ColumnSelectorNarwhals
+    | ListColumn
 )
 _PBResolvedColumn = (
-    Column | ColumnLiteral | ColumnSelectorNarwhals | Collection[Column] | Collection[str]
+    Column
+    | ColumnLiteral
+    | ColumnSelectorNarwhals
+    | Collection[Column]
+    | Collection[str]
+    | Collection[ListColumn]
 )
 
 
@@ -806,9 +877,10 @@ def _resolve_columns(columns: _PBUnresolvedColumn) -> _PBResolvedColumn:
     if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
         columns = col(columns)
 
-    # If `columns` is Column value or a string, place it in a list for iteration
-    if isinstance(columns, (Column, str)):
-        return cast("list[Column] | list[str]", [columns])
+    # If `columns` is Column value, a string, or a `pb.list_len()` or `pb.elements()` column,
+    # place it in a list for iteration
+    if isinstance(columns, (Column, str, ListColumn)):
+        return cast("list[Column] | list[str] | list[ListColumn]", [columns])
 
     return columns
 
@@ -816,6 +888,15 @@ def _resolve_columns(columns: _PBUnresolvedColumn) -> _PBResolvedColumn:
 def _resolve_columns_subset(
     columns_subset: _PBUnresolvedColumn | None,
 ) -> Column | list[str] | None:
+    if isinstance(columns_subset, ListColumn) or (
+        isinstance(columns_subset, Collection)
+        and not isinstance(columns_subset, str)
+        and any(isinstance(name, ListColumn) for name in columns_subset)
+    ):
+        raise ValueError(
+            "`columns_subset=` takes the names of columns (or paths to fields of struct columns), "
+            "not `pb.list_len()` or `pb.elements()`."
+        )
     # A selector becomes a `Column` that's resolved at interrogation, where all the columns it
     # selects are used together in one step (unlike `columns=`, which makes a step per column)
     if isinstance(columns_subset, (ColumnSelector, nw.selectors.Selector)):
