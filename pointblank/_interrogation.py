@@ -20,7 +20,7 @@ from narwhals.dependencies import (
     is_polars_lazyframe,
 )
 
-from pointblank._constants import IBIS_BACKENDS
+from pointblank._constants import BLANK_PATTERN, IBIS_BACKENDS
 from pointblank._spec_utils import (
     check_credit_card,
     check_iban,
@@ -539,15 +539,21 @@ def _get_compare_expr_nw(compare: Any) -> Any:
     return compare
 
 
-def _check_nulls_across_columns_nw(table, columns_subset):
+def _check_nulls_across_columns_nw(table, columns_subset, blank_is_null=False):
     # Get all column names from the table
     column_names = columns_subset if columns_subset else table.columns
 
-    # Build the expression by combining each column's null (or NaN) check with OR operations
-    null_expr = functools.reduce(
-        lambda acc, expr: acc | expr,
-        [_safe_is_nan_or_null_expr(table, nw.col(col), col) for col in column_names],
-    )
+    # Each column's null (or NaN) check, and with `blank_is_null=True` a string column's blank check
+    checks = []
+    for col in column_names:
+        check = _safe_is_nan_or_null_expr(table, nw.col(col), col)
+        blank_expr = _blank_values_expr(table, col) if blank_is_null else None
+        if blank_expr is not None:
+            check = check | blank_expr
+        checks.append(check)
+
+    # Build the expression by combining the checks with OR operations
+    null_expr = functools.reduce(lambda acc, expr: acc | expr, checks)
 
     # Add the expression as a new column to the table
     result = table.with_columns(_any_is_null_=null_expr)
@@ -934,15 +940,17 @@ def _lower_first(error: BaseException) -> str:
     return message[:1].lower() + message[1:]
 
 
-def rows_complete(data_tbl: IntoFrame | Frame, columns_subset: list[str] | None) -> Any:
+def rows_complete(
+    data_tbl: IntoFrame | Frame, columns_subset: list[str] | None, blank_is_null: bool = False
+) -> Any:
     """
-    Check if rows in a DataFrame are complete (no null values).
+    Check if rows in a DataFrame are complete (no null values, and with `blank_is_null=True`, no
+    blank strings).
 
     This function replaces the RowsComplete dataclass for direct usage.
     """
     return interrogate_rows_complete(
-        tbl=data_tbl,
-        columns_subset=columns_subset,
+        tbl=data_tbl, columns_subset=columns_subset, blank_is_null=blank_is_null
     )
 
 
@@ -1138,6 +1146,7 @@ def col_pct_missing_details(
     sentinels: list,
     count_null: bool,
     max_pct: float,
+    blank_spec: Any = None,
 ) -> dict:
     """
     Check that the percentage of missing values in a column does not exceed `max_pct`, returning
@@ -1157,6 +1166,10 @@ def col_pct_missing_details(
     if count_null:
         null_expr = _safe_is_nan_or_null_expr(data_tbl, nw.col(column), column)
         missing_expr = null_expr if missing_expr is None else (missing_expr | null_expr)
+    # The blank strings of `blank_spec` (a `MissingSpec`) count too, when they have the reason
+    blank_expr = _spec_blank_expr(nw_frame, column, blank_spec) if blank_spec else None
+    if blank_expr is not None:
+        missing_expr = blank_expr if missing_expr is None else (missing_expr | blank_expr)
 
     if missing_expr is None:
         # Nothing counts as missing under this spec/filter
@@ -2323,12 +2336,51 @@ def interrogate_not_null(tbl: IntoFrame | Frame, column: str) -> Any:
     return result_tbl.to_native()
 
 
+def _is_blank_expr(nw_tbl: Any, column: str) -> nw.Expr:
+    """
+    A null-free expression that's `True` where `column` holds a blank string.
+
+    A null isn't blank, and neither is a value in a pandas `object` column that isn't a string.
+    """
+    return _string_expr(nw_tbl, column).str.contains(BLANK_PATTERN, literal=False).fill_null(False)
+
+
+def _interrogate_blank(tbl: IntoFrame | Frame, column: str, na_pass: bool, blank: bool) -> Any:
+    """
+    A row passes when its value is blank (`blank=True`) or when it isn't (`blank=False`); a null
+    passes only with `na_pass=True`.
+    """
+
+    nw_tbl = nw.from_native(tbl)
+    assert isinstance(nw_tbl, (nw.DataFrame, nw.LazyFrame))
+
+    # Nulls are found first, since the match is `False` (not null) for a `None` in a pandas
+    # `object` column; `when()` rather than `~` keeps the result boolean on pandas
+    is_good = nw.when(_is_blank_expr(nw_tbl, column)).then(blank).otherwise(not blank)
+
+    result_tbl = nw_tbl.with_columns(
+        pb_is_good_=nw.when(nw.col(column).is_null()).then(nw.lit(na_pass)).otherwise(is_good)
+    )
+    return result_tbl.to_native()
+
+
+def interrogate_blank(tbl: IntoFrame | Frame, column: str, na_pass: bool) -> Any:
+    """Blank interrogation."""
+    return _interrogate_blank(tbl=tbl, column=column, na_pass=na_pass, blank=True)
+
+
+def interrogate_not_blank(tbl: IntoFrame | Frame, column: str, na_pass: bool) -> Any:
+    """Not blank interrogation."""
+    return _interrogate_blank(tbl=tbl, column=column, na_pass=na_pass, blank=False)
+
+
 def apply_missing_exclusion(results_tbl: IntoFrame | Frame, column: str, spec: Any) -> Any:
     """Mark rows with structured-missing values as passing.
 
     Given a `results_tbl` that already carries a boolean `pb_is_good_` column, force that column to
     `True` for any row whose value in `column` is a declared sentinel of `spec` (a `MissingSpec`),
-    or a null when `spec.null_is_missing` is `True`. This implements the `missing=` exclusion on
+    a null when `spec.null_is_missing` is `True`, or a blank string when `spec.blank_is_missing` is
+    `True`. This implements the `missing=` exclusion on
     `col_vals_*` validation methods: sentinel/missing values are excluded from the check (they pass)
     so that only the "real" values are validated.
     """
@@ -2345,7 +2397,8 @@ def apply_missing_exclusion(results_tbl: IntoFrame | Frame, column: str, spec: A
 def _missing_spec_mask(tbl: IntoFrame | Frame, column: str, spec: Any) -> nw.Expr | None:
     """
     Get a null-free expression that's `True` where `column` holds a code of `spec` (a
-    `MissingSpec`), or a null (or NaN) when `spec.null_is_missing` is `True`.
+    `MissingSpec`), a null (or NaN) when `spec.null_is_missing` is `True`, or a blank string when
+    `spec.blank_is_missing` is `True` (in a string column; other columns have no blank values).
 
     Returns `None` when the spec declares nothing that could match.
     """
@@ -2353,18 +2406,51 @@ def _missing_spec_mask(tbl: IntoFrame | Frame, column: str, spec: Any) -> nw.Exp
 
     nw_tbl = nw.from_native(tbl)
     assert isinstance(nw_tbl, (nw.DataFrame, nw.LazyFrame))
+    dtype = nw_tbl.collect_schema()[column]
 
     # Note `is_in()` yields null for null inputs, and OR-ing a null into `pb_is_good_` would corrupt
     # a failing row (False | null = null under Kleene logic), so the sentinel mask is explicitly
     # filled with `False` for null rows.
     mask = None
     if sentinels:
-        mask = _is_in(column, sentinels, nw_tbl.collect_schema()[column]).fill_null(False)
+        mask = _is_in(column, sentinels, dtype).fill_null(False)
     if spec.null_is_missing:
         null_expr = _safe_is_nan_or_null_expr(tbl, nw.col(column), column)
         mask = null_expr if mask is None else (mask | null_expr)
+    blank_expr = _blank_values_expr(nw_tbl, column) if spec.blank_is_missing else None
+    if blank_expr is not None:
+        mask = blank_expr if mask is None else (mask | blank_expr)
 
     return mask
+
+
+def _blank_values_expr(nw_tbl: Any, column: str) -> nw.Expr | None:
+    """
+    A null-free expression that's `True` where `column` holds a blank string, or `None` if the
+    column doesn't hold strings (it has no blank values, so a `MissingSpec` with
+    `blank_is_missing=True` can be used with columns of any type).
+    """
+    dtype = nw_tbl.collect_schema()[column]
+    if dtype == nw.String or dtype == nw.Categorical or dtype == nw.Enum:
+        return _is_blank_expr(nw_tbl, column)
+    return None
+
+
+def _spec_blank_expr(nw_tbl: Any, column: str, spec: Any) -> nw.Expr | None:
+    """
+    A null-free expression that's `True` where `column` holds a blank string that has the
+    `blank_reason` of `spec` (a `MissingSpec` with `blank_is_missing=True`), or `None` if the
+    column doesn't hold strings. A blank string that's also a sentinel value (e.g., `""`) has the
+    sentinel's reason instead.
+    """
+    from pointblank.missing import _is_blank_value
+
+    blank_expr = _blank_values_expr(nw_tbl, column)
+    blank_sentinels = [v for v in spec.sentinel_values() if _is_blank_value(v)]
+    if blank_expr is not None and blank_sentinels:
+        dtype = nw_tbl.collect_schema()[column]
+        blank_expr = blank_expr & ~_is_in(column, blank_sentinels, dtype).fill_null(False)
+    return blank_expr
 
 
 def interrogate_missing_only_coded(
@@ -2375,11 +2461,13 @@ def interrogate_missing_only_coded(
     allowed: list | None,
     min_val: Any,
     max_val: Any,
+    blank_spec: Any = None,
 ) -> Any:
     """Missing-only-coded interrogation.
 
     A row passes when its value is either a declared sentinel (a documented missing code), a null
-    (when `count_null=True`), or a legitimate "real" value — one in `allowed` or within the
+    (when `count_null=True`), a blank string that `blank_spec` (a `MissingSpec`) treats as missing,
+    or a legitimate "real" value — one in `allowed` or within the
     `[min_val, max_val]` range. Any other value is treated as an *undocumented* code and fails.
     """
     nw_tbl = nw.from_native(tbl)
@@ -2395,6 +2483,9 @@ def interrogate_missing_only_coded(
         _or(_is_in(column, sentinels, dtype).fill_null(False))
     if count_null:
         _or(_safe_is_nan_or_null_expr(tbl, nw.col(column), column))
+    blank_expr = _spec_blank_expr(nw_tbl, column, blank_spec) if blank_spec else None
+    if blank_expr is not None:
+        _or(blank_expr)
     if allowed:
         _or(_is_in(column, allowed, dtype).fill_null(False))
     if min_val is not None or max_val is not None:
@@ -2413,14 +2504,19 @@ def interrogate_missing_only_coded(
 
 
 def interrogate_missing_consistent(
-    tbl: IntoFrame | Frame, columns: list[str], sentinels: list, count_null: bool
+    tbl: IntoFrame | Frame,
+    columns: list[str],
+    sentinels: list,
+    count_null: bool,
+    blank_spec: Any = None,
 ) -> Any:
     """Cross-column missing-consistency interrogation.
 
     Given a set of related `columns`, a row passes when the "missing for a given reason" status is
     consistent across all of them: either *none* of the columns carry the reason, or *all* of them
     do. A row fails when some-but-not-all of the columns are missing for that reason. Missingness
-    for the reason is encoded by the `sentinels` values (and, when `count_null=True`, actual nulls).
+    for the reason is encoded by the `sentinels` values (and, when `count_null=True`, actual nulls,
+    and with `blank_spec`, a `MissingSpec`, its blank strings in the string columns).
     """
     nw_tbl = nw.from_native(tbl)
     schema = nw_tbl.collect_schema()
@@ -2434,6 +2530,9 @@ def interrogate_missing_consistent(
             col_expr = nw.lit(False)  # noqa
         if count_null:
             col_expr = col_expr | _safe_is_nan_or_null_expr(tbl, nw.col(c), c)
+        blank_expr = _spec_blank_expr(nw_tbl, c, blank_spec) if blank_spec else None
+        if blank_expr is not None:
+            col_expr = col_expr | blank_expr
         col_count = col_expr.cast(nw.Int32)
         count_expr = col_count if count_expr is None else (count_expr + col_count)
 
@@ -2800,13 +2899,17 @@ def interrogate_rows_distinct(data_tbl: IntoFrame | Frame, columns_subset: list[
         raise TypeError(msg)
 
 
-def interrogate_rows_complete(tbl: IntoFrame | Frame, columns_subset: list[str] | None) -> Any:
+def interrogate_rows_complete(
+    tbl: IntoFrame | Frame, columns_subset: list[str] | None, blank_is_null: bool = False
+) -> Any:
     """Rows complete interrogation."""
     nw_tbl = nw.from_native(tbl)
 
     # Determine the number of null values in each row (column subsets are handled in
     # the `_check_nulls_across_columns_nw()` function)
-    result_tbl = _check_nulls_across_columns_nw(table=nw_tbl, columns_subset=columns_subset)
+    result_tbl = _check_nulls_across_columns_nw(
+        table=nw_tbl, columns_subset=columns_subset, blank_is_null=blank_is_null
+    )
 
     # Failing rows will have the value `True` in the generated column, so we need to negate
     # the result to get the passing rows
