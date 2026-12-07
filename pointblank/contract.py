@@ -708,6 +708,8 @@ class Contract:
             raise ValueError("Contract name must be a non-empty string.")
 
         # Validate steps
+        from pointblank.yaml import _STEP_BUNDLES
+
         if not isinstance(self.steps, list):
             raise TypeError("Contract steps must be a list of Step objects.")
         for i, step in enumerate(self.steps):
@@ -715,6 +717,12 @@ class Contract:
                 raise TypeError(
                     f"All items in steps must be Step objects, got {type(step).__name__} "
                     f"at index {i}."
+                )
+            if step.method in _STEP_BUNDLES:
+                raise ValueError(
+                    f"The step at index {i} is the `{step.method}` step bundle. Step bundles "
+                    "can only be used in YAML validation configs. In a contract (or in the "
+                    "source or target of a pipeline), list the steps one by one."
                 )
             if step.method not in _VALID_VALIDATION_METHODS:
                 raise ValueError(
