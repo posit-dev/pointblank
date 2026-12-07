@@ -335,3 +335,143 @@ def test_parse_bundle_step():
         {"rag.corpus_checks": {"text": "t", "segments": ["a", ["b", "x"]]}}
     )
     assert parameters["segments"] == ["a", ("b", "x")]
+
+
+def _run_code(code):
+    # Run the code from `yaml_to_python()` and get the validation it makes
+    lines = code.removeprefix("```python\n").removesuffix("\n```").splitlines()
+    lines[lines.index("(")] = "validation = ("
+    namespace = {}
+    exec("\n".join(lines), namespace)
+    return namespace["validation"]
+
+
+def test_yaml_to_python_corpus_checks(files):
+    config = f"""
+        tbl: {files["chunks"]}
+        steps:
+          - col_exists:
+              columns: text
+          - rag.corpus_checks:
+              text: text
+              chunk_id: chunk_id
+              metadata: [source, acl]
+              min_tokens: 8
+              updated_at: updated_at
+              max_age: 365 days
+              reference_time: 2026-11-01
+              pre: pb.where("chunk_id <> 'd-1'")
+              segments: [[source, help/billing]]
+              thresholds:
+                warning: 1
+              actions:
+                warning: "Step {{step}} failed"
+              active: pb.has_columns("text")
+        """
+    code = pb.yaml_to_python(config)
+
+    assert code == (
+        "```python\n"
+        "import datetime\n"
+        "\n"
+        "import pointblank as pb\n"
+        "\n"
+        "(\n"
+        f'    pb.Validate(data="{files["chunks"]}")\n'
+        '    .col_exists(columns="text")\n'
+        "    .add_steps(\n"
+        "        pb.rag.corpus_checks(\n"
+        '            "text",\n'
+        '            chunk_id="chunk_id",\n'
+        '            metadata=["source", "acl"],\n'
+        "            min_tokens=8,\n"
+        '            updated_at="updated_at",\n'
+        '            max_age="365 days",\n'
+        "            reference_time=datetime.date(2026, 11, 1),\n"
+        "            pre=pb.where(\"chunk_id <> 'd-1'\"),\n"
+        '            segments=[("source", "help/billing")],\n'
+        "            thresholds=pb.Thresholds(warning=1),\n"
+        '            actions=pb.Actions(warning="Step {step} failed"),\n'
+        '            active=pb.has_columns("text"),\n'
+        "        )\n"
+        "    )\n"
+        "    .interrogate()\n"
+        ")\n"
+        "```"
+    )
+    assert _summary(_run_code(code)) == _summary(pb.yaml_interrogate(config))
+
+
+def test_yaml_to_python_eval_checks(files):
+    config = f"""
+        tbl: {files["queries"]}
+        steps:
+          - rag.eval_checks:
+              query: query
+              gold_doc_id: doc_id
+              corpus: {files["chunks"]}
+              corpus_id: chunk_id
+              passage: passage
+              scorer:
+                text_stat:
+                  stat: word_count
+                  column: passage
+              min_relevance: 2
+              near_duplicates: 0.9
+        """
+    code = pb.yaml_to_python(config)
+
+    assert f'            corpus="{files["chunks"]}",\n' in code
+    assert '            scorer=pb.scorers.text_stat(stat="word_count", column="passage"),\n' in code
+    assert "            near_duplicates=0.9,\n" in code
+    assert _summary(_run_code(code)) == _summary(pb.yaml_interrogate(config))
+
+
+def test_yaml_to_python_corpus_as_dataset():
+    code = pb.yaml_to_python(
+        """
+        tbl: small_table
+        df_library: pandas
+        steps:
+          - rag.eval_checks:
+              query: b
+              gold_doc_id: f
+              corpus: small_table
+        """
+    )
+
+    assert '            corpus=pb.load_dataset("small_table", tbl_type="pandas"),\n' in code
+    # (two of the values of `b` are near duplicates)
+    assert [step.n_failed for step in _run_code(code).validation_info] == [0, 2, 0, 0]
+
+
+def test_yaml_to_python_keeps_python_code():
+    # Python code is written into the code as it is, without being run (or allowed)
+    code = pb.yaml_to_python(
+        """
+        tbl: small_table
+        steps:
+          - rag.eval_checks:
+              query: b
+              gold_doc_id: f
+              corpus:
+                python: pl.read_parquet("corpus.parquet")
+              passage: b
+              scorer:
+                python: my_scorer
+              min_relevance: 0.5
+              actions:
+                critical:
+                  python: |
+                    lambda: print("failed")
+                highest_only: false
+        """
+    )
+
+    assert "import polars as pl\n" in code
+    assert '            corpus=pl.read_parquet("corpus.parquet"),\n' in code
+    assert "            scorer=my_scorer,\n" in code
+    assert (
+        '            actions=pb.Actions(critical=lambda: print("failed"), highest_only=False),\n'
+        in code
+    )
