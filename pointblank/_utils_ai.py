@@ -1273,6 +1273,8 @@ _KNOWN_PLAN_METHODS = frozenset(
         "col_vals_decreasing",
         "col_vals_null",
         "col_vals_not_null",
+        "col_vals_blank",
+        "col_vals_not_blank",
         "col_vals_regex",
         "col_vals_within_spec",
         "col_vals_expr",
