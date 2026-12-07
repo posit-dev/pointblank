@@ -36,6 +36,9 @@ _DBT_TYPE_MAP: dict[str, str] = {
 }
 
 
+_NOT_EMPTY_STRING = "dbt_utils.not_empty_string"
+
+
 def _normalize_dbt_type(raw_type: str) -> str | None:
     raw_lower = raw_type.lower().strip()
     # Strip precision/scale suffixes like "varchar(256)" or "numeric(10,2)"
@@ -270,6 +273,8 @@ class DbtAdapter(ContractAdapter):
                     source_description=f"test: unique on {col_name}",
                 )
             )
+        elif test_name == _NOT_EMPTY_STRING:
+            constraints.append(_not_empty_string_constraint(col_name, {}))
         else:
             warnings.append(
                 f"Column '{col_name}': dbt test '{test_name}' has no Pointblank equivalent — skipped."
@@ -297,6 +302,10 @@ class DbtAdapter(ContractAdapter):
                     kwargs={"columns_subset": col_name},
                     source_description=f"test: unique on {col_name}",
                 )
+            )
+        elif _NOT_EMPTY_STRING in test:
+            constraints.append(
+                _not_empty_string_constraint(col_name, test[_NOT_EMPTY_STRING] or {})
             )
         elif "accepted_values" in test:
             config = test["accepted_values"]
@@ -391,6 +400,27 @@ class DbtAdapter(ContractAdapter):
         return {"version": 2, "models": [model]}
 
 
+def _not_empty_string_constraint(col_name: str, config: dict[str, Any]) -> MappedConstraint:
+    # The test's settings are under `arguments:` from dbt 1.10 on
+    args = config.get("arguments", config) if isinstance(config, dict) else {}
+    args = args if isinstance(args, dict) else {}
+    source_description = f"test: {_NOT_EMPTY_STRING} on {col_name}"
+
+    # dbt's test lets nulls pass; by default it trims the values first, so a string of only
+    # whitespace fails (as with `col_vals_not_blank()`), and without trimming only `""` fails
+    if args.get("trim_whitespace", True) is False:
+        return MappedConstraint(
+            method="col_vals_ne",
+            kwargs={"columns": col_name, "value": "", "na_pass": True},
+            source_description=f"{source_description} (trim_whitespace: false)",
+        )
+    return MappedConstraint(
+        method="col_vals_not_blank",
+        kwargs={"columns": col_name, "na_pass": True},
+        source_description=source_description,
+    )
+
+
 def _is_dbt_schema(data: dict[str, Any]) -> bool:
     if "models" in data and isinstance(data.get("models"), list):
         return True
@@ -456,6 +486,16 @@ def _apply_step_to_dbt_columns(
         elif method == "col_vals_in_set":
             values = kwargs.get("set", [])
             tests.append({"accepted_values": {"values": values}})
+        elif method == "col_vals_not_blank" or (
+            method == "col_vals_ne" and kwargs.get("value") == ""
+        ):
+            # dbt's test lets nulls pass, so a check that fails them also needs `not_null`
+            if not kwargs.get("na_pass", False) and "not_null" not in tests:
+                tests.append("not_null")
+            if method == "col_vals_not_blank":
+                tests.append(_NOT_EMPTY_STRING)
+            else:
+                tests.append({_NOT_EMPTY_STRING: {"trim_whitespace": False}})
 
 
 def _extract_validate_step_kwargs(step_info: Any) -> dict[str, Any]:
@@ -468,4 +508,6 @@ def _extract_validate_step_kwargs(step_info: Any) -> dict[str, Any]:
             kwargs["set"] = list(val)
         else:
             kwargs["value"] = val
+    if getattr(step_info, "na_pass", None) is not None:
+        kwargs["na_pass"] = step_info.na_pass
     return kwargs
