@@ -189,7 +189,7 @@ pb.rag.corpus_checks(
 
 | Step               | With                         | Method                 |
 |--------------------|------------------------------|------------------------|
-| Chunk has text     | always                       | `col_vals_regex`       |
+| Chunk has text     | always                       | `col_vals_not_blank`   |
 | Ids are unique     | `chunk_id=`                  | `rows_distinct`        |
 | Metadata present   | `metadata=` (one step each)  | `col_vals_not_null`    |
 | Token length       | `min_tokens=` or `max_tokens=` | `col_vals_token_len`   |
@@ -213,7 +213,7 @@ pb.rag.eval_checks(
 
 | Step                      | With                                  | Method              |
 |---------------------------|---------------------------------------|---------------------|
-| Query has text            | always                                | `col_vals_regex`    |
+| Query has text            | always                                | `col_vals_not_blank` |
 | No near-duplicate queries | `near_duplicates=True`                | `rows_near_distinct` |
 | Has a gold document       | `gold_doc_id=`                        | `col_vals_not_null` |
 | Gold document in corpus   | `corpus=`                             | `col_vals_in_table` |
