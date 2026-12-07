@@ -109,6 +109,8 @@ def _get_api_text() -> str:
         "Validate.col_vals_decreasing",
         "Validate.col_vals_null",
         "Validate.col_vals_not_null",
+        "Validate.col_vals_blank",
+        "Validate.col_vals_not_blank",
         "Validate.col_vals_regex",
         "Validate.col_vals_within_spec",
         "Validate.col_vals_expr",
