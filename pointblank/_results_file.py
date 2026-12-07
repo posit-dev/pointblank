@@ -225,6 +225,7 @@ def _encode(value: Any, depth: int = 0) -> Any:
     Get a value as JSON data, with a tag (a `"$type"` key) for those that JSON has no type for.
     """
     from pointblank._baseline import Anomaly, Baseline
+    from pointblank._nested import ListElements, ListLength
     from pointblank.column import Column, ColumnLiteral, ColumnSelector, ReferenceColumn
     from pointblank.schema import Schema
     from pointblank.segments import Segment
@@ -302,6 +303,10 @@ def _encode(value: Any, depth: int = 0) -> Any:
         }
     if isinstance(value, (Column, ColumnSelector)):
         return {_TYPE: "column_selector", "text": repr(value)}
+    if isinstance(value, ListLength):
+        return {_TYPE: "list_len", "column": value.column}
+    if isinstance(value, ListElements):
+        return {_TYPE: "elements", "column": value.column, "how": value.how}
     if isinstance(value, Thresholds):
         return {_TYPE: "thresholds", **(_thresholds_record(value) or {})}
     if isinstance(value, Segment):
@@ -358,6 +363,7 @@ def _decode(value: Any) -> Any:
     Get a value back from its JSON data (see `_encode()`).
     """
     from pointblank._baseline import Anomaly, Baseline
+    from pointblank._nested import ListElements, ListLength
     from pointblank.column import ReferenceColumn, col
     from pointblank.preprocessing import _SqlFilter
     from pointblank.schema import Schema
@@ -415,6 +421,10 @@ def _decode(value: Any) -> Any:
         return Segment(segments=_decode(value["segments"]))
     if kind == "sql_filter":
         return _SqlFilter(value["condition"])
+    if kind == "list_len":
+        return ListLength(value["column"])
+    if kind == "elements":
+        return ListElements(value["column"], how=value.get("how", "all"))
     if kind == "schema":
         schema = Schema.__new__(Schema)
         columns = value.get("columns")
