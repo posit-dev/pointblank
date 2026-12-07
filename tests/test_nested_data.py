@@ -78,7 +78,8 @@ def orders(request):
 def _to_polars(tbl) -> pl.DataFrame:
     if hasattr(tbl, "toPandas"):
         tbl = tbl.toPandas()
-    if hasattr(tbl, "execute"):
+    # (Polars 2 LazyFrames have an `execute()` method too, so Ibis tables are found by module)
+    if type(tbl).__module__.startswith("ibis"):
         tbl = tbl.execute()
     return (
         pl.from_pandas(tbl)
@@ -250,9 +251,10 @@ def test_nested_columns_as_text_for_pandas_objects():
 
     text = _nested_columns_as_text(nw.from_native(native)).to_native()
 
-    assert text["s"].to_list() == ['{"a": 1, "b": "é"}', None]
+    # (a missing string is `None` before pandas 3 and `NaN` with its `str` dtype)
+    assert text["s"].iloc[0] == '{"a": 1, "b": "é"}' and pd.isna(text["s"].iloc[1])
     assert text["l"].to_list() == ["[1.5, 2.0]", "[]"]
-    assert text["t"].to_list() == ["text", None]
+    assert text["t"].iloc[0] == "text" and pd.isna(text["t"].iloc[1])
     assert list(text.index) == [5, 9]
 
 
