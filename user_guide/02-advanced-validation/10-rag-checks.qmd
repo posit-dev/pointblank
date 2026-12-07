@@ -192,6 +192,73 @@ downloading invoices answers it. The corpus can be any table that
 `~~pointblank.Validate.col_vals_in_table()` takes, and `corpus_id=` names its column of ids if it's
 different from the column of the evaluation set.
 
+## RAG Checks in YAML
+
+In a YAML validation config, each function is a step entry, `rag.corpus_checks:` or
+`rag.eval_checks:`, with the function's arguments under it. The entry adds the same steps as the
+function does in Python. Here's the check of the corpus from above, with the chunks saved as a
+Parquet file:
+
+```{python}
+#| echo: false
+#| output: false
+import os
+import tempfile
+
+os.chdir(tempfile.mkdtemp())
+chunks.write_parquet("chunks.parquet")
+```
+
+```{python}
+config = """
+tbl: chunks.parquet
+tbl_name: chunks
+steps:
+  - rag.corpus_checks:
+      text: text
+      chunk_id: chunk_id
+      metadata: [source, acl]
+      min_tokens: 5
+      updated_at: updated_at
+      max_age: 104 weeks
+      reference_time: 2026-11-01
+"""
+
+pb.yaml_interrogate(config)
+```
+
+The steps, their briefs, and their results are those of the validation in Python. A YAML config is
+built again each time it's run, so without `reference_time:` the cutoff of the check of freshness
+is the time of each run less `max_age:`, which suits a check of a corpus that's run on a schedule.
+
+In `rag.eval_checks:`, the corpus is given as a table is in `tbl:` (a file, a connection string, a
+dataset name, or a `python:` block), and the scorer as it is for `col_vals_scored`, as an adapter
+of `pb.scorers` with its settings. The `yaml_to_python()` function shows the Python that a config
+stands for:
+
+```{python}
+config = """
+tbl: questions.parquet
+tbl_name: questions
+steps:
+  - rag.eval_checks:
+      query: question
+      gold_doc_id: chunk_id
+      corpus: chunks.parquet
+      passage: passage
+      scorer:
+        reranker:
+          provider: sentence-transformers
+      min_relevance: 0.2
+"""
+
+print(pb.yaml_to_python(config))
+```
+
+The [YAML Reference](../yaml/yaml-reference.qmd#step-bundles) has all the arguments of both
+entries. A validation made from them is written back by `to_yaml()` as the steps that ran, with the
+cutoff of freshness as a fixed value.
+
 ## Which Checks Matter?
 
 Like the [checks of text data](text-checks.qmd), these are ordinary validation steps. The rows that
