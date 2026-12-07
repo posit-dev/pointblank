@@ -37,6 +37,8 @@ ELEMENTS_METHODS = frozenset(
         "col_vals_not_in_set",
         "col_vals_null",
         "col_vals_not_null",
+        "col_vals_blank",
+        "col_vals_not_blank",
         "col_vals_regex",
         "col_vals_within_spec",
         "col_vals_str_len",
@@ -590,7 +592,8 @@ def elements(column: str, how: Literal["all", "any"] = "all") -> ListElements:
     the value of the element's row), `~~pointblank.Validate.col_vals_between()`,
     `~~pointblank.Validate.col_vals_outside()`, `~~pointblank.Validate.col_vals_in_set()`,
     `~~pointblank.Validate.col_vals_not_in_set()`, `~~pointblank.Validate.col_vals_null()`,
-    `~~pointblank.Validate.col_vals_not_null()`, `~~pointblank.Validate.col_vals_regex()`,
+    `~~pointblank.Validate.col_vals_not_null()`, `~~pointblank.Validate.col_vals_blank()`,
+    `~~pointblank.Validate.col_vals_not_blank()`, `~~pointblank.Validate.col_vals_regex()`,
     `~~pointblank.Validate.col_vals_within_spec()`, and `~~pointblank.Validate.col_vals_str_len()`.
     With any other method it's an error.
 
