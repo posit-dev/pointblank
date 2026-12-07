@@ -66,7 +66,7 @@ def test_corpus_checks(tbl_type):
     validation = pb.Validate(data=_table(tbl_type, _CHUNKS)).add_steps(steps).interrogate()
 
     assert [step.assertion_type for step in validation.validation_info] == [
-        "col_vals_regex",
+        "col_vals_not_blank",
         "rows_distinct",
         "col_vals_not_null",
         "col_vals_not_null",
@@ -92,14 +92,14 @@ def test_corpus_checks(tbl_type):
 def test_corpus_checks_defaults_and_options():
     # By default: text, and near duplicates
     steps = pb.rag.corpus_checks("text")
-    assert [step.method for step in steps._steps] == ["col_vals_regex", "rows_near_distinct"]
+    assert [step.method for step in steps._steps] == ["col_vals_not_blank", "rows_near_distinct"]
     assert steps._steps[1].kwargs["threshold"] == 0.85
 
     steps = pb.rag.corpus_checks(
         "text", near_duplicates=0.5, metadata="acl", max_tokens=10, thresholds=0.1
     )
     assert [step.method for step in steps._steps] == [
-        "col_vals_regex",
+        "col_vals_not_blank",
         "col_vals_not_null",
         "col_vals_token_len",
         "rows_near_distinct",
@@ -201,7 +201,7 @@ def test_eval_checks(tbl_type):
     validation = pb.Validate(data=_tbl(tbl_type, _QUERIES)).add_steps(steps).interrogate()
 
     assert [step.assertion_type for step in validation.validation_info] == [
-        "col_vals_regex",
+        "col_vals_not_blank",
         "rows_near_distinct",
         "col_vals_not_null",
         "col_vals_in_table",
@@ -215,10 +215,23 @@ def test_eval_checks(tbl_type):
 
 def test_eval_checks_defaults():
     steps = pb.rag.eval_checks("query", near_duplicates=False)
-    assert [step.method for step in steps._steps] == ["col_vals_regex"]
+    assert [step.method for step in steps._steps] == ["col_vals_not_blank"]
 
     steps = pb.rag.eval_checks("query", gold_doc_id="doc_id", corpus=_CHUNKS)
     assert steps._steps[-1].kwargs["ref_column"] == "doc_id"
+
+
+@pytest.mark.parametrize("tbl_type", _TBL_TYPES)
+def test_text_check_counts_unicode_whitespace_as_blank(tbl_type):
+    # A no-break space, an ideographic space, or a line separator isn't text
+    texts = pl.DataFrame({"text": ["Some text.", "\u00a0", "\u3000 ", "\u2028", "", None]})
+
+    for steps in (
+        pb.rag.corpus_checks("text", near_duplicates=False),
+        pb.rag.eval_checks("text", near_duplicates=False),
+    ):
+        validation = pb.Validate(data=_tbl(tbl_type, texts)).add_steps(steps).interrogate()
+        assert _failed(validation) == [5]
 
 
 @pytest.mark.parametrize(
