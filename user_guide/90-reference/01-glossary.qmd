@@ -370,6 +370,13 @@ Field
   pass it to `generate_dataset()`. [Learn
   more](../test-data-generation/generating-test-data.qmd#field-types).
 
+Field path
+: The name of a field in a struct column (a column with a few named fields in each row), written
+  as the column's name, a dot, and the field's name, such as `"address.country"`. A field path can
+  be used anywhere a column name can, for example in `columns=` or `pb.col()`. A column whose own
+  name is exactly the text given is used first. See also **nested data**. [Learn
+  more](../advanced-validation/nested-data.qmd#fields-of-struct-columns).
+
 Final action
 : An **action** that runs once, after all the **validation steps** are finished, whatever the
   results were. Final actions are useful for sending a summary, such as a message to a chat
@@ -432,6 +439,13 @@ JSON report
 Leakage
 : See **split check**.
 
+List check
+: A **validation step** on a list column (a column with a list of values in each row). Give
+  [`list_len()`](`pointblank.list_len`) to `columns=` to check the length of each row's list, or
+  [`elements()`](`pointblank.elements`) to check its elements, where a row passes when all of its
+  elements pass (or at least one, with `how="any"`). Each row is one **test unit**. See also
+  **nested data**. [Learn more](../advanced-validation/nested-data.qmd#lengths-of-lists).
+
 MCP server
 : A way for AI assistants (such as the AI chat in VS Code or Positron) to use Pointblank for
   you. MCP (Model Context Protocol) is a standard way for AI tools to connect to
@@ -469,6 +483,12 @@ Near duplicate
   **step report** shows each group together. **Row flags** keep the first row of each group by
   default, and so does **sundering** with `duplicates="keep_first"`. [Learn
   more](../advanced-validation/text-checks.qmd#near-duplicates).
+
+Nested data
+: Columns whose values have parts, such as structs (with named fields) and lists, which are common
+  in tables read from JSON and Parquet files. Pointblank checks them with a **field path** or a
+  **list check**, using the usual **validation methods**. [Learn
+  more](../advanced-validation/nested-data.qmd).
 
 Null flavor
 : A standard code from the HL7 and **CDISC** standards that says why a value is missing. For
