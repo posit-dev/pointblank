@@ -79,11 +79,11 @@ comparison
 
 | Table Comparison |  |
 |----|----|
-| **/tmp/tmpn_dzh1kc/source.csv** (200,000 rows) → **/tmp/tmpn_dzh1kc/target.csv** (199,850 rows), aligned by key `order_id` DIFFERENT 650 of 200,050 rows fail (0.3%) 400 of the 399,600 compared values differ. match **199,400**changed **400**missing **200**extra **50** |  |
+| **/tmp/tmpf2hrdrdy/source.csv** (200,000 rows) → **/tmp/tmpf2hrdrdy/target.csv** (199,850 rows), aligned by key `order_id` DIFFERENT 650 of 200,050 rows fail (0.3%) 400 of the 399,600 compared values differ. match **199,400**changed **400**missing **200**extra **50** |  |
 | Column mismatches (1 of 2 columns) |  |
 | amount | 400 of 199,800 matched rows differ (0.2%) |
 | Changed rows (showing 10 of 400 rows) |  |
-| order_id | /tmp/tmpn_dzh1kc/source…/tmp/tmpn_dzh1kc/target… |
+| order_id | /tmp/tmpf2hrdrdy/source…/tmp/tmpf2hrdrdy/target… |
 | 3 | amount53.62→54.62(+1) |
 | 503 | amount115.89→116.89(+1) |
 | 1003 | amount104.27→105.27(+1) |

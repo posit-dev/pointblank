@@ -76,7 +76,7 @@ Health Score
 
 99.8%
 
-2026-12-07 20:57:58 UTC
+2026-12-07 23:47:28 UTC
 
 [](#pb-mv-run-1 "1. small_table (ERROR)")[](#pb-mv-run-2 "2. game_revenue (PASS)")
 
@@ -90,7 +90,7 @@ Health Score
 
 1Polarssmall_table
 
-2026-12-07 20:57:58 UTC
+2026-12-07 23:47:28 UTC
 
 2
 
@@ -106,7 +106,7 @@ ERROR
 
 2Polarsgame_revenue
 
-2026-12-07 20:57:58 UTC
+2026-12-07 23:47:28 UTC
 
 2
 

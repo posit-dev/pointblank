@@ -74,7 +74,7 @@ registry = pb.StandardsRegistry(standards_dir)
 registry
 ```
 
-    StandardsRegistry: /tmp/tmp3sy_l_mp (2 standards)
+    StandardsRegistry: /tmp/tmp0jipnl_n (2 standards)
       email-fields    1 step, applies to every table  [email-fields.yaml]
       dimension-keys  1 step, applies to tbl_starts_with('dim_')  [dimensions/dimension-keys.yaml]
 
