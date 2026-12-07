@@ -777,8 +777,9 @@ Step bundle
   add to a validation with `Validate.add_steps()`. For RAG data, there are
   [`pb.rag.corpus_checks()`](`pointblank.rag.corpus_checks`) and
   [`pb.rag.eval_checks()`](`pointblank.rag.eval_checks`). Each step of a bundle is an ordinary
-  step, so you can change it or turn it off. See also **composable steps**. [Learn
-  more](../advanced-validation/rag-checks.qmd).
+  step, so you can change it or turn it off. In a **YAML workflow**, a bundle is a step entry named
+  for its function (`rag.corpus_checks:` or `rag.eval_checks:`) that expands into the same steps.
+  See also **composable steps**. [Learn more](../advanced-validation/rag-checks.qmd).
 
 Step report
 : A detailed view of a single **validation step**, showing what it checked and, where it makes
