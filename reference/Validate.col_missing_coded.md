@@ -4,7 +4,7 @@ Validate that all missing values in a column are *coded* (no uncoded nulls).
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14075-L14263)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14165-L14355)
 
 ``` python
 Validate.col_missing_coded(
@@ -26,8 +26,8 @@ This validation operates over the number of test units equal to the number of ro
 
 ## Parameters
 
-`columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals`  
-A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column.
+`columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals`  
+A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column. A field of a struct column is given by its path (e.g., `"address.country"`), and the lengths of a list column by [`list_len()`](../reference/list_len.md#pointblank.list_len).
 
 `missing: MissingSpec`  
 A [`MissingSpec`](../reference/MissingSpec.md#pointblank.MissingSpec) describing the sentinel values (and their reasons) that encode missingness for this column. The spec documents which codes are considered valid expressions of missingness.

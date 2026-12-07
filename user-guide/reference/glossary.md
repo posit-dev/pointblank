@@ -164,6 +164,9 @@ A **validation step** that checks each row against a condition written in your t
 Field  
 A description of one column for **test data generation**, made with a helper such as [int_field()](../../reference/int_field.md#pointblank.int_field), [float_field()](../../reference/float_field.md#pointblank.float_field), [string_field()](../../reference/string_field.md#pointblank.string_field), [bool_field()](../../reference/bool_field.md#pointblank.bool_field), or [date_field()](../../reference/date_field.md#pointblank.date_field). The options say what values are allowed, for example `min_val=`, `max_val=`, `allowed=`, `pattern=`, `preset=`, or `unique=True`, depending on the type. You put fields together in a [Schema](../../reference/Schema.md#pointblank.Schema) and pass it to [generate_dataset()](../../reference/generate_dataset.md#pointblank.generate_dataset). [Learn more](../test-data-generation/generating-test-data.md#field-types).
 
+Field path  
+The name of a field in a struct column (a column with a few named fields in each row), written as the column's name, a dot, and the field's name, such as `"address.country"`. A field path can be used anywhere a column name can, for example in `columns=` or `pb.col()`. A column whose own name is exactly the text given is used first. See also **nested data**. [Learn more](../advanced-validation/nested-data.md#fields-of-struct-columns).
+
 Final action  
 An **action** that runs once, after all the **validation steps** are finished, whatever the results were. Final actions are useful for sending a summary, such as a message to a chat channel ([send_slack_notification()](../../reference/send_slack_notification.md#pointblank.send_slack_notification) makes one for Slack). You set them with the [FinalActions](../../reference/FinalActions.md#pointblank.FinalActions) class. Inside a final action, [get_validation_summary()](../../reference/get_validation_summary.md#pointblank.get_validation_summary) gives you the results. [Learn more](../validation-plan/actions.md).
 
@@ -194,6 +197,9 @@ The validation results as JSON text, which other programs can read. You get it w
 Leakage  
 See **split check**.
 
+List check  
+A **validation step** on a list column (a column with a list of values in each row). Give [`list_len()`](../../reference/list_len.md#pointblank.list_len) to `columns=` to check the length of each row's list, or [`elements()`](../../reference/elements.md#pointblank.elements) to check its elements, where a row passes when all of its elements pass (or at least one, with `how="any"`). Each row is one **test unit**. See also **nested data**. [Learn more](../advanced-validation/nested-data.md#lengths-of-lists).
+
 MCP server  
 A way for AI assistants (such as the AI chat in VS Code or Positron) to use Pointblank for you. MCP (Model Context Protocol) is a standard way for AI tools to connect to other programs. Through it, an assistant can load data, build and run validations, and show previews and summaries. [Learn more](../integrations/mcp-quick-start.md).
 
@@ -211,6 +217,9 @@ The library Pointblank uses to work with tables from different **backends** in t
 
 Near duplicate  
 A row that's almost the same as another, such as two copies of a web page that differ only in a date or a footer. [rows_near_distinct()](../../reference/Validate.rows_near_distinct.md#pointblank.Validate.rows_near_distinct) finds them by comparing the text in lower case and without punctuation, with `threshold=` setting how alike two rows must be. As with [rows_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct), every row of a group of near duplicates fails, and the **step report** shows each group together. **Row flags** keep the first row of each group by default, and so does **sundering** with `duplicates="keep_first"`. [Learn more](../advanced-validation/text-checks.md#near-duplicates).
+
+Nested data  
+Columns whose values have parts, such as structs (with named fields) and lists, which are common in tables read from JSON and Parquet files. Pointblank checks them with a **field path** or a **list check**, using the usual **validation methods**. [Learn more](../advanced-validation/nested-data.md).
 
 Null flavor  
 A standard code from the HL7 and **CDISC** standards that says why a value is missing. For example, `"NI"` means no information, `"UNK"` means unknown, and `"ASKU"` means asked but unknown. [MissingSpec.from_cdisc_null_flavors()](../../reference/pointblank.MissingSpec.from_cdisc_null_flavors.md) sets up all 14 codes for you. See also **coded missing value**. [Learn more](../metadata-import/cdisc-validation.md).

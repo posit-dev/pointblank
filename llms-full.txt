@@ -4385,7 +4385,7 @@ threshold.
 
 :   A schema, steps, and metadata that make up an agreement about a table.
 
-col_vals_gt(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_gt(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_gt()` step to the collection.
 
@@ -4408,7 +4408,7 @@ validation is interrogated.
     can be chained.
 :::
 
-col_vals_lt(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_lt(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_lt()` step to the collection.
 
@@ -4431,7 +4431,7 @@ validation is interrogated.
     can be chained.
 :::
 
-col_vals_ge(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_ge(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_ge()` step to the collection.
 
@@ -4455,7 +4455,7 @@ interrogated.
     can be chained.
 :::
 
-col_vals_le(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_le(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_le()` step to the collection.
 
@@ -4479,7 +4479,7 @@ interrogated.
     can be chained.
 :::
 
-col_vals_eq(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_eq(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_eq()` step to the collection.
 
@@ -4502,7 +4502,7 @@ validation is interrogated.
     can be chained.
 :::
 
-col_vals_ne(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_ne(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_ne()` step to the collection.
 
@@ -4525,7 +4525,7 @@ validation is interrogated.
     can be chained.
 :::
 
-col_vals_between(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, left: float | int | Column, right: float | int | Column, inclusive: tuple[bool, bool] = (True, True), na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_between(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, left: float | int | Column, right: float | int | Column, inclusive: tuple[bool, bool] = (True, True), na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_between()` step to the collection.
 
@@ -4549,7 +4549,7 @@ is interrogated.
     can be chained.
 :::
 
-col_vals_outside(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, left: float | int | Column, right: float | int | Column, inclusive: tuple[bool, bool] = (True, True), na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_outside(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, left: float | int | Column, right: float | int | Column, inclusive: tuple[bool, bool] = (True, True), na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_outside()` step to the collection.
 
@@ -4573,7 +4573,7 @@ is interrogated.
     can be chained.
 :::
 
-col_vals_in_set(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, set: Collection[Any], missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_in_set(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, set: Collection[Any], missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_in_set()` step to the collection.
 
@@ -4597,7 +4597,7 @@ interrogated.
     can be chained.
 :::
 
-col_vals_not_in_set(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, set: Collection[Any], na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_not_in_set(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, set: Collection[Any], na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_not_in_set()` step to the collection.
 
@@ -4621,7 +4621,7 @@ interrogated.
     can be chained.
 :::
 
-col_vals_increasing(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, allow_stationary: bool = False, decreasing_tol: float | None = None, na_pass: bool = False, order_by: str | list[str] | None = None, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_increasing(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, allow_stationary: bool = False, decreasing_tol: float | None = None, na_pass: bool = False, order_by: str | list[str] | None = None, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_increasing()` step to the collection.
 
@@ -4645,7 +4645,7 @@ interrogated.
     can be chained.
 :::
 
-col_vals_decreasing(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, allow_stationary: bool = False, increasing_tol: float | None = None, na_pass: bool = False, order_by: str | list[str] | None = None, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_decreasing(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, allow_stationary: bool = False, increasing_tol: float | None = None, na_pass: bool = False, order_by: str | list[str] | None = None, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_decreasing()` step to the collection.
 
@@ -4669,7 +4669,7 @@ interrogated.
     can be chained.
 :::
 
-col_vals_null(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_null(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_null()` step to the collection.
 
@@ -4693,7 +4693,7 @@ interrogated.
     can be chained.
 :::
 
-col_vals_not_null(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_not_null(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_not_null()` step to the collection.
 
@@ -4717,7 +4717,7 @@ interrogated.
     can be chained.
 :::
 
-col_vals_regex(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, pattern: str, na_pass: bool = False, inverse: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_regex(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, pattern: str, na_pass: bool = False, inverse: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_regex()` step to the collection.
 
@@ -4741,7 +4741,7 @@ interrogated.
     can be chained.
 :::
 
-col_vals_within_spec(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, spec: str, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_within_spec(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, spec: str, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_within_spec()` step to the collection.
 
@@ -4765,7 +4765,7 @@ validation is interrogated.
     can be chained.
 :::
 
-col_vals_str_len(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, min_val: int | None = None, max_val: int | None = None, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_str_len(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, min_val: int | None = None, max_val: int | None = None, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_str_len()` step to the collection.
 
@@ -5030,7 +5030,7 @@ interrogated.
     can be chained.
 :::
 
-col_pct_null(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, p: float | Baseline | Anomaly, tol: Tolerance = 0, thresholds: int | float | None | bool | tuple | dict | Thresholds = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_pct_null(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, p: float | Baseline | Anomaly, tol: Tolerance = 0, thresholds: int | float | None | bool | tuple | dict | Thresholds = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_pct_null()` step to the collection.
 
@@ -5053,7 +5053,7 @@ is interrogated.
     can be chained.
 :::
 
-col_pct_missing(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, missing: MissingSpec, max_pct: float, reason: str | None = None, category: str | None = None, thresholds: int | float | None | bool | tuple | dict | Thresholds = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_pct_missing(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, missing: MissingSpec, max_pct: float, reason: str | None = None, category: str | None = None, thresholds: int | float | None | bool | tuple | dict | Thresholds = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_pct_missing()` step to the collection.
 
@@ -5077,7 +5077,7 @@ interrogated.
     can be chained.
 :::
 
-col_missing_coded(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, missing: MissingSpec, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_missing_coded(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, missing: MissingSpec, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_missing_coded()` step to the collection.
 
@@ -5101,7 +5101,7 @@ interrogated.
     can be chained.
 :::
 
-col_missing_only_coded(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, missing: MissingSpec, allowed: Collection[Any] | None = None, min_val: float | int | None = None, max_val: float | int | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_missing_only_coded(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, missing: MissingSpec, allowed: Collection[Any] | None = None, min_val: float | int | None = None, max_val: float | int | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_missing_only_coded()` step to the collection.
 
@@ -8840,7 +8840,7 @@ Validation steps are sequential validations on the target data. Call `Validate`'
 
 
 
-col_vals_gt(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_gt(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Are column data greater than a fixed value or data in another column?
 
@@ -8857,12 +8857,15 @@ mutation has been applied).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | int | Column]{.doc-parameter-annotation}</code>
 
@@ -9124,7 +9127,7 @@ The validation table reports two failing test units. The specific failing cases 
 - Row 1: `c` is `1` and `b` is `2`.
 - Row 3: `c` is `2` and `b` is `2`.
 
-col_vals_lt(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_lt(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Are column data less than a fixed value or data in another column?
 
@@ -9141,12 +9144,15 @@ mutation has been applied).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | int | Column]{.doc-parameter-annotation}</code>
 
@@ -9408,7 +9414,7 @@ The validation table reports two failing test units. The specific failing cases 
 - Row 1: `b` is `2` and `c` is `1`.
 - Row 2: `b` is `1` and `c` is `1`.
 
-col_vals_ge(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_ge(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Are column data greater than or equal to a fixed value or data in another column?
 
@@ -9425,12 +9431,15 @@ number of test units that is equal to the number of rows in the table (determine
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | int | Column]{.doc-parameter-annotation}</code>
 
@@ -9692,7 +9701,7 @@ The validation table reports two failing test units. The specific failing cases 
 - Row 0: `b` is `2` and `c` is `3`.
 - Row 4: `b` is `3` and `c` is `4`.
 
-col_vals_le(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_le(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Are column data less than or equal to a fixed value or data in another column?
 
@@ -9709,12 +9718,15 @@ mutation has been applied).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | int | Column]{.doc-parameter-annotation}</code>
 
@@ -9976,7 +9988,7 @@ The validation table reports two failing test units. The specific failing cases 
 - Row 0: `c` is `2` and `b` is `1`.
 - Row 4: `c` is `3` and `b` is `2`.
 
-col_vals_eq(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_eq(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Are column data equal to a fixed value or data in another column?
 
@@ -9993,12 +10005,15 @@ mutation has been applied).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | int | Column]{.doc-parameter-annotation}</code>
 
@@ -10258,7 +10273,7 @@ The validation table reports two failing test units. The specific failing cases 
 - Row 3: `a` is `5` and `b` is `6`.
 - Row 5: `a` is `5` and `b` is `4`.
 
-col_vals_ne(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_ne(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, value: float | int | Column, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Are column data not equal to a fixed value or data in another column?
 
@@ -10275,12 +10290,15 @@ mutation has been applied).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[value]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | int | Column]{.doc-parameter-annotation}</code>
 
@@ -10538,7 +10556,7 @@ validation
 The validation table reports two failing test units. The specific failing cases are in rows
 0 and 4, where `a` is `5` and `b` is `5` in both cases (i.e., they are equal to each other).
 
-col_vals_between(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, left: float | int | Column, right: float | int | Column, inclusive: tuple[bool, bool] = (True, True), na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_between(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, left: float | int | Column, right: float | int | Column, inclusive: tuple[bool, bool] = (True, True), na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Do column data lie between two specified values or data in other columns?
 
@@ -10556,12 +10574,15 @@ applied).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[left]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | int | Column]{.doc-parameter-annotation}</code>
 
@@ -10846,7 +10867,7 @@ The validation table reports two failing test units. The specific failing cases 
 - Row 2: `b` is `1` but the bounds are `2` (`a`) and `8` (`c`).
 - Row 4: `b` is `8` but the bounds are `3` (`a`) and `7` (`c`).
 
-col_vals_outside(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, left: float | int | Column, right: float | int | Column, inclusive: tuple[bool, bool] = (True, True), na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_outside(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, left: float | int | Column, right: float | int | Column, inclusive: tuple[bool, bool] = (True, True), na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Do column data lie outside of two specified values or data in other columns?
 
@@ -10864,12 +10885,15 @@ mutation has been applied).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[left]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | int | Column]{.doc-parameter-annotation}</code>
 
@@ -11154,7 +11178,7 @@ The validation table reports two failing test units. The specific failing cases 
 - Row 2: `b` is `6` and the bounds are `5` (`a`) and `8` (`c`).
 - Row 5: `b` is `6` and the bounds are `5` (`a`) and `7` (`c`).
 
-col_vals_in_set(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, set: Collection[Any], missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_in_set(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, set: Collection[Any], missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate whether column values are in a set of values.
 
@@ -11179,12 +11203,15 @@ follow a pattern rather than a list, use
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[set]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Collection[Any]]{.doc-parameter-annotation}</code>
 
@@ -11474,7 +11501,7 @@ validation
 In this case, the `"green"` value will cause a failing test unit since it's not part of the
 specified set.
 
-col_vals_not_in_set(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, set: Collection[Any], na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_not_in_set(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, set: Collection[Any], na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate whether column values are not in a set of values.
 
@@ -11489,12 +11516,15 @@ mutation has been applied).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[set]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Collection[Any]]{.doc-parameter-annotation}</code>
 
@@ -11764,7 +11794,7 @@ validation
 This `"deleted"` value in the `status` column will fail since it matches one of the invalid
 statuses in the `InvalidStatus` enum.
 
-col_vals_increasing(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, allow_stationary: bool = False, decreasing_tol: float | None = None, na_pass: bool = False, order_by: str | list[str] | None = None, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_increasing(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, allow_stationary: bool = False, decreasing_tol: float | None = None, na_pass: bool = False, order_by: str | list[str] | None = None, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Are column data increasing by row?
 
@@ -11783,12 +11813,14 @@ any `pre=` mutation has been applied).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths of a list column by
+    [`list_len()`](`pointblank.list_len`).
 
 <code>[allow_stationary]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
 
@@ -11980,7 +12012,7 @@ With `allow_stationary=True`, the repeated `2` counts as a passing value, so all
 units pass. Column `c`, where the value drops from `2` to `1`, would still fail with this
 setting; only the `decreasing_tol=` parameter can allow drops like that.
 
-col_vals_decreasing(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, allow_stationary: bool = False, increasing_tol: float | None = None, na_pass: bool = False, order_by: str | list[str] | None = None, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_decreasing(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, allow_stationary: bool = False, increasing_tol: float | None = None, na_pass: bool = False, order_by: str | list[str] | None = None, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Are column data decreasing by row?
 
@@ -11999,12 +12031,14 @@ any `pre=` mutation has been applied).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths of a list column by
+    [`list_len()`](`pointblank.list_len`).
 
 <code>[allow_stationary]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
 
@@ -12196,7 +12230,7 @@ With `allow_stationary=True`, the repeated `4` counts as a passing value, so all
 units pass. Column `c`, where the value rises from `4` to `5`, would still fail with this
 setting; only the `increasing_tol=` parameter can allow rises like that.
 
-col_vals_null(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_null(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate whether values in a column are Null.
 
@@ -12221,12 +12255,15 @@ methods such as [`col_vals_gt()`](`pointblank.Validate.col_vals_gt`)), so it pas
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[pre]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
@@ -12434,7 +12471,7 @@ validation
 The validation table reports two failing test units. The specific failing cases are for the
 two non-Null values in column `b`.
 
-col_vals_not_null(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_not_null(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate whether values in a column are not Null.
 
@@ -12462,12 +12499,15 @@ methods such as [`col_vals_gt()`](`pointblank.Validate.col_vals_gt`)), so it fai
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[pre]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
@@ -12675,7 +12715,7 @@ validation
 The validation table reports two failing test units. The specific failing cases are for the
 two Null values in column `b`.
 
-col_vals_regex(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, pattern: str, na_pass: bool = False, inverse: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_regex(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, pattern: str, na_pass: bool = False, inverse: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate whether column values match a regular expression pattern.
 
@@ -12700,12 +12740,15 @@ allowed values, [`col_vals_in_set()`](`pointblank.Validate.col_vals_in_set`) is 
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[pattern]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
 
@@ -12938,7 +12981,7 @@ validation
 The validation table reports two failing test units. The specific failing cases are for the
 string values of rows 1 and 2 in column `b`.
 
-col_vals_within_spec(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, spec: str, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_within_spec(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, spec: str, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate whether column values fit within a specification.
 
@@ -12955,12 +12998,15 @@ is equal to the number of rows in the table.
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[spec]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
 
@@ -13212,7 +13258,7 @@ validation
 
 The validation table shows that one test unit failed (the invalid email address in row 3).
 
-col_vals_str_len(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, min_val: int | None = None, max_val: int | None = None, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_str_len(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, min_val: int | None = None, max_val: int | None = None, na_pass: bool = False, missing: MissingSpec | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate whether the length of string values falls within specified bounds.
 
@@ -13227,12 +13273,15 @@ operate over the number of test units that is equal to the number of rows in the
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths or the elements of a list column by
+    [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+    `pb.elements("tags")`).
 
 <code>[min_val]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
@@ -14084,7 +14133,8 @@ skip the steps on a column when it's absent, give them
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), to check that the struct has the field.
 
 <code>[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int | float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
@@ -14222,7 +14272,7 @@ validation
 The validation table reports one passing validation step (the check for column `b`) and one
 failing validation step (the check for column `c`, which doesn't exist).
 
-col_pct_null(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, p: float | Baseline | Anomaly, tol: Tolerance = 0, thresholds: int | float | None | bool | tuple | dict | Thresholds = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_pct_null(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, p: float | Baseline | Anomaly, tol: Tolerance = 0, thresholds: int | float | None | bool | tuple | dict | Thresholds = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate whether a column has a specific percentage of Null values.
 
@@ -14239,12 +14289,14 @@ every backend.
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths of a list column by
+    [`list_len()`](`pointblank.list_len`).
 
 <code>[p]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | Baseline | Anomaly]{.doc-parameter-annotation}</code>
 
@@ -14507,7 +14559,7 @@ validation
 This passes because 4 Null values falls within the acceptable range (3 - 0.3 to 3 + 0.9
 calculates to 2.7 to 3.9, which rounds down to 2 to 3 rows).
 
-col_pct_missing(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, missing: MissingSpec, max_pct: float, reason: str | None = None, category: str | None = None, thresholds: int | float | None | bool | tuple | dict | Thresholds = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_pct_missing(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, missing: MissingSpec, max_pct: float, reason: str | None = None, category: str | None = None, thresholds: int | float | None | bool | tuple | dict | Thresholds = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate that the percentage of *structured* missing values stays within a limit.
 
@@ -14529,12 +14581,14 @@ or "at most 15% are item nonresponse".
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths of a list column by
+    [`list_len()`](`pointblank.list_len`).
 
 <code>[missing]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [MissingSpec]{.doc-parameter-annotation}</code>
 
@@ -14666,7 +14720,7 @@ Both steps pass. Three of the eight values are missing codes, so the overall mis
 of 37.5% is within `max_pct=0.5`. The `reason="refused"` step counts only the two `-98`
 values, and their share of 25% is within `max_pct=0.30`.
 
-col_missing_coded(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, missing: MissingSpec, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_missing_coded(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, missing: MissingSpec, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate that all missing values in a column are *coded* (no uncoded nulls).
 
@@ -14686,12 +14740,14 @@ table (determined after any `pre=` mutation has been applied).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
     [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
     multiple columns are supplied or resolved, there will be a separate validation step
-    generated for each column.
+    generated for each column. A field of a struct column is given by its path (e.g.,
+    `"address.country"`), and the lengths of a list column by
+    [`list_len()`](`pointblank.list_len`).
 
 <code>[missing]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [MissingSpec]{.doc-parameter-annotation}</code>
 
@@ -14829,7 +14885,7 @@ validation
 The validation reports a single failing test unit: the row where `age` is a raw null, which
 represents missingness without a documented reason.
 
-col_missing_only_coded(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, missing: MissingSpec, allowed: Collection[Any] | None = None, min_val: float | int | None = None, max_val: float | int | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_missing_only_coded(self, columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals, missing: MissingSpec, allowed: Collection[Any] | None = None, min_val: float | int | None = None, max_val: float | int | None = None, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate that a column contains only documented codes and legitimate values.
 
@@ -14851,10 +14907,12 @@ number of test units equal to the number of rows in the table.
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
+<code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals]{.doc-parameter-annotation}</code>
 
 :   A single column or a list of columns to validate. Can also use
-    [`col()`](`pointblank.col`) with column selectors to specify one or more columns.
+    [`col()`](`pointblank.col`) with column selectors to specify one or more columns. A
+    field of a struct column is given by its path (e.g., `"address.country"`), and the
+    lengths of a list column by [`list_len()`](`pointblank.list_len`).
 
 <code>[missing]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [MissingSpec]{.doc-parameter-annotation}</code>
 
@@ -25261,7 +25319,7 @@ such as `scorer=pb.scorers.reranker(provider="cohere")` with `passage=` and
 
 ## Column Selection
 
-Use the `col()` function along with column selection helpers to flexibly select columns for validation. Combine `col()` with `starts_with()`, `~~pointblank.matches()`, etc. for selecting multiple target columns.
+Use the `col()` function along with column selection helpers to flexibly select columns for validation. Combine `col()` with `starts_with()`, `~~pointblank.matches()`, etc. for selecting multiple target columns. A field of a struct column is given by its path (e.g., `"address.country"`), and the lengths and elements of a list column are checked with `list_len()` and `elements()`.
 
 
 
@@ -26796,6 +26854,249 @@ satisfied for each row in the table.
 [](`~Validate.conjointly`) 
 
 :   The validation step where these expressions are used.
+
+list_len(column: str) -> ListLength
+
+Check the number of elements in each row's list, as the column of a validation step.
+
+::: {.doc-text}
+
+A list column (e.g., `items`, with a list of the items of an order in each row) can't be
+compared with a value, but the lengths of its lists can. Given to the `columns=` argument of a
+validation method, `list_len("items")` makes the step check the number of elements in each
+row's list, as though it were a column of integers:
+`col_vals_between(columns=pb.list_len("items"), left=1, right=50)` checks that every order has
+between 1 and 50 items. An empty list has a length of `0`, and a null list a null length (so
+it passes or fails as `na_pass=` says).
+
+It works with the methods that check the values of a column: the comparisons (e.g.,
+`~~pointblank.Validate.col_vals_gt()`, also with a `pb.col()` value), the ranges, the sets, the
+null checks, and the aggregate methods (e.g., `~~pointblank.Validate.col_avg_ge()` checks the
+average length). It can't be used in `~~pointblank.Validate.col_exists()` (which takes the name
+of the list column) or in `columns_subset=`.
+
+The column can be a list field of a struct column, given by its path (e.g., `"order.lines"`),
+and a column with exactly the name given is used if there is one. A fixed-size list (e.g., the
+Polars `Array` type) is checked as a list. A column that isn't in the table, or that isn't a
+list, makes the step an evaluation error, with a note that says why. The lists of a pandas
+`object` column can't be read, so use `ArrowDtype` columns (or a Polars table) for them.
+
+The step is shown as `list_len(items)` in the reports, and the column of lengths is in its
+data extracts under that name. The helper is written out exactly by
+[`Validate.to_code()`](`pointblank.Validate.to_code`) and
+[`Validate.to_yaml()`](`pointblank.Validate.to_yaml`), so a YAML configuration can use it
+(`columns: pb.list_len("items")`) without `allow_python=True`.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[column]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
+
+:   The name of a list column, or a path to a list field of a struct column (e.g.,
+    `"order.lines"`).
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [ListLength]{.doc-parameter-annotation}</code>
+
+:   The lengths of the lists, for the `columns=` argument of a validation method.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Here's a table of orders, each with a list of its items (one order has no items, and the
+items of another are missing):
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+orders = pl.DataFrame(
+    {
+        "order_id": [1, 2, 3, 4],
+        "items": [
+            [{"sku": "A1", "price": 12.5}],
+            [],
+            [{"sku": "B2", "price": 8.0}, {"sku": "C3", "price": -3.0}],
+            None,
+        ],
+    }
+)
+
+pb.preview(orders)
+```
+
+Let's check that every order has between 1 and 10 items, with `list_len()` as the column of
+the step:
+
+```{python}
+validation = (
+    pb.Validate(data=orders)
+    .col_vals_between(columns=pb.list_len("items"), left=1, right=10)
+    .interrogate()
+)
+
+validation
+```
+
+Orders `2` (an empty list) and `4` (a null list) failed the step. The data extract of the
+step has the failing rows, with the lengths of their lists in the `list_len(items)` column:
+
+```{python}
+pb.preview(validation.get_data_extracts(i=1, frame=True))
+```
+
+The length of order `4`'s list is null, so it would pass the step with `na_pass=True`.
+
+## See Also {.doc-see-also}
+
+[](`~elements`) 
+
+:   Check each element of each row's list, as the column of a validation step.
+
+elements(column: str, how: Literal['all', 'any'] = 'all') -> ListElements
+
+Check each element of each row's list, as the column of a validation step.
+
+::: {.doc-text}
+
+Given to the `columns=` argument of a validation method, `elements("tags")` makes the step
+check every element of the lists in the `tags` column:
+`col_vals_in_set(columns=pb.elements("tags"), set=["gift", "sale", "new"])` checks that each
+tag is one of those. Each row is still one test unit, and it passes when all of its elements
+pass (or, with `how="any"`, when at least one of them does). So the step's counts and its
+failing rows (in the data extracts, `~~pointblank.Validate.get_row_flags()`, and
+`~~pointblank.Validate.get_sundered_data()`) are those of the table's rows.
+
+An empty list passes with `how="all"` (none of its elements fail) and fails with `how="any"`
+(none of them pass). A null list passes or fails as `na_pass=` says, and a null element is
+checked as any null value is (e.g., it passes `~~pointblank.Validate.col_vals_gt()` only with
+`na_pass=True`).
+
+For a list of structs, the path can go on into the fields of the elements:
+`elements("items.price")` checks the `price` of each element of `items`. The list itself can
+also be a field of a struct column (e.g., `"order.lines"`), and a column with exactly the name
+given is used if there is one. A fixed-size list (e.g., the Polars `Array` type) is checked as
+a list.
+
+It works with the methods that check each value on its own: the comparisons
+(`~~pointblank.Validate.col_vals_gt()` and the others, also with a `pb.col()` value, which is
+the value of the element's row), `~~pointblank.Validate.col_vals_between()`,
+`~~pointblank.Validate.col_vals_outside()`, `~~pointblank.Validate.col_vals_in_set()`,
+`~~pointblank.Validate.col_vals_not_in_set()`, `~~pointblank.Validate.col_vals_null()`,
+`~~pointblank.Validate.col_vals_not_null()`, `~~pointblank.Validate.col_vals_regex()`,
+`~~pointblank.Validate.col_vals_within_spec()`, and `~~pointblank.Validate.col_vals_str_len()`.
+With any other method it's an error.
+
+A column that isn't in the table, one that isn't a list, or a field that the elements don't
+have makes the step an evaluation error, with a note that says why. The lists of a pandas
+`object` column can't be read, so use `ArrowDtype` columns (or a Polars table) for them. The
+lists of pyarrow and pandas tables are taken apart with Polars, so Polars needs to be
+installed for those.
+
+The step is shown as `elements(tags)` in the reports (`elements(tags, any)` with `how="any"`).
+The helper is written out exactly by [`Validate.to_code()`](`pointblank.Validate.to_code`) and
+[`Validate.to_yaml()`](`pointblank.Validate.to_yaml`), so a YAML configuration can use it
+(`columns: pb.elements("tags")`) without `allow_python=True`.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[column]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
+
+:   The name of a list column, or a path to a list field of a struct column (e.g.,
+    `"order.lines"`). For a list of structs, the path can end with a field of the elements
+    (e.g., `"items.price"`).
+
+<code>[how]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal[[&quot;all&quot;]{.st}, [&quot;any&quot;]{.st}]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;all&quot;]{.st}]{.doc-parameter-default}</code>
+
+:   Whether a row passes when all of its elements pass (`"all"`, the default) or when at least
+    one of them does (`"any"`).
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [ListElements]{.doc-parameter-annotation}</code>
+
+:   The elements of the lists, for the `columns=` argument of a validation method.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Here's a table of orders with a list of items (each a struct with a `sku` and a `price`) and a
+list of tags:
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+orders = pl.DataFrame(
+    {
+        "order_id": [1, 2, 3, 4],
+        "items": [
+            [{"sku": "A1", "price": 12.5}],
+            [],
+            [{"sku": "B2", "price": 8.0}, {"sku": "C3", "price": -3.0}],
+            None,
+        ],
+        "tags": [["gift", "sale"], ["new"], ["sale", "promo"], []],
+    }
+)
+
+pb.preview(orders)
+```
+
+Let's check that every tag is a known one, that every item has a positive price, and that each
+order has the `"sale"` tag:
+
+```{python}
+validation = (
+    pb.Validate(data=orders)
+    .col_vals_in_set(columns=pb.elements("tags"), set=["gift", "sale", "new"])
+    .col_vals_gt(columns=pb.elements("items.price"), value=0)
+    .col_vals_in_set(columns=pb.elements("tags", how="any"), set=["sale"])
+    .interrogate()
+)
+
+validation
+```
+
+Each step has four test units, one for each order. In the first step, order `3` failed (its
+`"promo"` tag isn't in the set), and order `4` passed, since an empty list has no element that
+fails. The second step failed order `3`, for its item with a negative price, and order `4`, for
+its null list of items. The third step failed orders `2` and `4`, which don't have a `"sale"`
+tag. The failing rows of a step are the orders, with their lists:
+
+```{python}
+pb.preview(validation.get_data_extracts(i=2, frame=True))
+```
+
+Order `2` passed the second step: its list of items is empty, so none of its prices fail.
+
+## See Also {.doc-see-also}
+
+[](`~list_len`) 
+
+:   Check the number of elements in each row's list, as the column of a validation step.
 
 
 ## Segment Groups
@@ -56072,6 +56373,15 @@ validation
 This creates validation steps checking that values in both columns `d` and `e` are greater than
 their corresponding values in column `a`.
 
+## Fields and Lists
+
+A field of a struct column is given by its path, wherever a column name goes:
+`columns="address.country"` checks the `country` field of the `address` column, and
+`pb.col("address.country")` compares against it. The lengths and the elements of a list column are
+checked with [`list_len()`](`pointblank.list_len`) and [`elements()`](`pointblank.elements`) in
+`columns=` (e.g., `columns=pb.elements("tags")`). The [Checking Nested
+Data](../02-advanced-validation/11-nested-data.qmd) page has the details.
+
 ## Conclusion
 
 Pointblank provides flexible approaches to working with columns:
@@ -61461,6 +61771,296 @@ function checks that the chunks have text, unique ids, the metadata the system n
 length, no near duplicates, and recent updates; `pb.rag.eval_checks()` checks that the questions
 have text and aren't repeated, that their gold documents are in the corpus, and that their gold
 passages are relevant to them.
+
+
+### Checking Nested Data
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Tables that come from JSON, Parquet files, event streams, and APIs often have nested columns. A
+*struct* column has a few named fields in each row (an `address` with a `country` and a
+`postal_code`), and a *list* column has a list of values in each row (the `tags` of an order, or
+its `items`, each a struct with a `sku` and a `price`). Pointblank checks the fields of structs and
+the lengths and elements of lists with the usual validation methods, so a nested table is validated
+like any other.
+
+## A Table with Nested Columns
+
+Let's make a small table of orders. The `customer` and `address` columns are structs, `items` is a
+list of structs, and `tags` is a list of strings. A few of the values have problems: a customer
+without an `id`, an email address without a domain, an address in a country that isn't served, an
+order with no items, an item with a negative price, and a tag that isn't one of the known ones.
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+orders = pl.DataFrame(
+    {
+        "order_id": [101, 102, 103, 104, 105],
+        "customer": [
+            {"id": 1, "email": "ana@example.com"},
+            {"id": 2, "email": None},
+            {"id": None, "email": "li@example.com"},
+            {"id": 4, "email": "sam@example.com"},
+            {"id": 5, "email": "kim@example"},
+        ],
+        "address": [
+            {"country": "CA", "postal_code": "K1A 0B1"},
+            {"country": "US", "postal_code": "10001"},
+            {"country": "MX", "postal_code": "06600"},
+            {"country": "FR", "postal_code": "75001"},
+            None,
+        ],
+        "items": [
+            [{"sku": "A1", "price": 12.5, "qty": 1}],
+            [{"sku": "B2", "price": 8.0, "qty": 2}, {"sku": "C3", "price": -3.0, "qty": 1}],
+            [],
+            [{"sku": "D4", "price": 20.0, "qty": 3}],
+            None,
+        ],
+        "tags": [["gift"], ["sale", "new"], [], ["clearance"], ["sale"]],
+    }
+)
+
+pb.preview(orders)
+```
+
+The preview, the reports, and the data extracts show a nested value as its JSON text.
+
+## Fields of Struct Columns
+
+A field of a struct column is given by its *path*: the name of the column, a dot, and the name of
+the field. A path can be used anywhere that a column name can, so `columns="address.country"`
+checks the `country` field of the `address` column:
+
+```{python}
+(
+    pb.Validate(data=orders, tbl_name="orders")
+    .col_vals_not_null(columns="customer.id")
+    .col_vals_regex(columns="customer.email", pattern=r"^[^@]+@[^@]+\.[a-z]+$", na_pass=True)
+    .col_vals_in_set(columns="address.country", set=["CA", "US", "MX"])
+    .interrogate()
+)
+```
+
+The report shows the paths, and each row of the table is a test unit, as for any column. The last
+step has two failing rows: order `104`, whose address is in France, and order `105`, whose address
+is null (a field of a null struct is null). The data extract of a step has the failing rows with
+all of their columns, and the field that the step checked is added to it under its path:
+
+```{python}
+validation = (
+    pb.Validate(data=orders, tbl_name="orders")
+    .col_vals_in_set(columns="address.country", set=["CA", "US", "MX"])
+    .interrogate()
+)
+
+pb.preview(validation.get_data_extracts(i=1, frame=True))
+```
+
+Paths work in the other places that take a column name too:
+
+- comparisons with another column, as in `col_vals_gt(columns="order_id", value=pb.col("customer.id"))`;
+- the aggregate methods, as in `col_avg_ge(columns="items_summary.total", value=10)`;
+- `columns_subset=` in [`Validate.rows_distinct()`](`Validate.rows_distinct`) and
+  [`Validate.rows_complete()`](`Validate.rows_complete`), to compare or check the fields of rows;
+- [`Validate.col_exists()`](`Validate.col_exists`), which checks that the struct has the field.
+
+A path can go through several levels of structs (e.g., `"order.customer.id"`).
+
+### How a Path Is Read
+
+A column with exactly the name given is always used, so a column whose own name has a dot (e.g.,
+a column named `"address.country"`) keeps its meaning. Otherwise the name is split on its dots:
+the first part must be a column of the table, and each part after it a field of the struct before
+it. When a field isn't there, the step can't be evaluated, and its note gives the fields that the
+struct has:
+
+```{python}
+(
+    pb.Validate(data=orders, tbl_name="orders")
+    .col_vals_not_null(columns="address.street")
+    .interrogate()
+)
+```
+
+The other steps of a validation are still interrogated when one of them has an evaluation error.
+
+## Lengths of Lists
+
+A list column can't be compared with a value, but the lengths of its lists can.
+[`list_len()`](`pointblank.list_len`) is given to `columns=` in place of a column name, and the step
+checks the number of elements in each row's list, as though it were a column of integers. Let's
+check that each order has between 1 and 50 items:
+
+```{python}
+validation = (
+    pb.Validate(data=orders, tbl_name="orders")
+    .col_vals_between(columns=pb.list_len("items"), left=1, right=50)
+    .interrogate()
+)
+
+validation
+```
+
+Two orders failed: order `103` has an empty list (a length of `0`), and the list of order `105`
+is null (so its length is null, which fails unless `na_pass=True`). The extract has the lengths
+in a `list_len(items)` column:
+
+```{python}
+pb.preview(validation.get_data_extracts(i=1, frame=True))
+```
+
+`list_len()` works with the methods that check the values of a column: the comparisons (also with
+a `pb.col()` value), the ranges, the sets, the null checks, and the aggregates (e.g.,
+`col_avg_ge(columns=pb.list_len("tags"), value=1)` checks the average number of tags).
+
+## Elements of Lists
+
+[`elements()`](`pointblank.elements`) checks each element of each row's list. Each row is still
+one test unit, and it passes when all of its elements pass. For a list of structs, the path can go
+on into the fields of the elements, so `pb.elements("items.price")` checks the `price` of every
+item:
+
+```{python}
+(
+    pb.Validate(data=orders, tbl_name="orders")
+    .col_vals_gt(columns=pb.elements("items.price"), value=0)
+    .col_vals_in_set(columns=pb.elements("tags"), set=["gift", "sale", "new"])
+    .col_vals_in_set(columns=pb.elements("tags", how="any"), set=["sale"])
+    .interrogate()
+)
+```
+
+In the first step, order `102` failed for its item with a negative price, and order `105` for its
+null list of items. A null list passes or fails as `na_pass=` says, as a null value does, and a
+null element is checked as any null value is. The second step failed only order `104`, whose
+`"clearance"` tag isn't one of the known tags. Order `103` passed it, since an empty list has no
+elements that fail.
+
+The third step uses `how="any"`: a row passes when at least one of its elements passes, so it
+checks that each order has the `"sale"` tag. Here an empty list fails, since none of its elements
+pass, and orders `101`, `103`, and `104` failed.
+
+`elements()` works with the methods that check each value on its own: the comparisons, the ranges,
+the sets, the null checks, [`Validate.col_vals_regex()`](`Validate.col_vals_regex`),
+[`Validate.col_vals_within_spec()`](`Validate.col_vals_within_spec`), and
+[`Validate.col_vals_str_len()`](`Validate.col_vals_str_len`). With the methods that look at a
+column as a whole (e.g., the aggregates, or
+[`Validate.col_vals_increasing()`](`Validate.col_vals_increasing`)) it's an error.
+
+## Failing Rows
+
+Since the test units of these steps are the rows of the table, the failing rows can be flagged and
+split off as for any other step. Here's the table from
+[`Validate.get_row_flags()`](`Validate.get_row_flags`), with a flag for each step:
+
+```{python}
+validation = (
+    pb.Validate(data=orders, tbl_name="orders")
+    .col_vals_in_set(columns="address.country", set=["CA", "US", "MX"])
+    .col_vals_between(columns=pb.list_len("items"), left=1, right=50)
+    .col_vals_gt(columns=pb.elements("items.price"), value=0)
+    .interrogate()
+)
+
+pb.preview(validation.get_row_flags())
+```
+
+The rows that passed every step are the ones from
+[`Validate.get_sundered_data()`](`Validate.get_sundered_data`):
+
+```{python}
+pb.preview(validation.get_sundered_data(type="pass"))
+```
+
+Only order `101` passed all three steps, with its nested values as they were.
+
+## In YAML
+
+A path is a string, so it's written as a column name. The helpers are written as they are in
+Python, and a YAML configuration can use them without `allow_python=True`:
+
+```{python}
+yaml_config = """
+tbl: orders
+steps:
+  - col_vals_in_set:
+      columns: address.country
+      set: [CA, US, MX]
+  - col_vals_between:
+      columns: pb.list_len("items")
+      left: 1
+      right: 50
+  - col_vals_gt:
+      columns: pb.elements("items.price")
+      value: 0
+"""
+
+pb.yaml_interrogate(yaml_config, set_tbl=orders)
+```
+
+[`Validate.to_code()`](`Validate.to_code`) and [`Validate.to_yaml()`](`Validate.to_yaml`) write
+paths and helpers in the same way, so a validation with them can be saved and read back.
+
+## Backends
+
+Fields and lists are read with each backend's own operations, so the checks run in the database
+for an Ibis table and in Spark for a PySpark DataFrame.
+
+| Table | Fields and `list_len()` | `elements()` |
+|---|---|---|
+| Polars DataFrame or LazyFrame | yes | yes |
+| pyarrow Table | yes | yes (the lists are taken apart with Polars) |
+| pandas DataFrame with `ArrowDtype` columns | yes | yes (the lists are taken apart with Polars) |
+| pandas DataFrame with `object` columns | no | no |
+| Ibis table (e.g., DuckDB) | yes | yes |
+| PySpark DataFrame | yes | yes |
+
+A fixed-size list (e.g., the Polars `Array` type) is checked as a list. The values of a pandas
+`object` column of dicts and lists can't be read as fields or lists, so a step on one is an
+evaluation error with a note that says so. A pandas DataFrame with nested columns can be read with
+`ArrowDtype` columns (e.g., `pd.read_parquet(path, dtype_backend="pyarrow")`), or converted to a
+Polars DataFrame.
+
+## Checks Written in SQL
+
+[`Validate.col_vals_sql()`](`Validate.col_vals_sql`) reads nested values too, in the SQL of the
+table's backend. A field is written with a dot in Polars, DuckDB, and Spark SQL, and the length
+of a list with a function, whose name depends on the SQL (`array_length()` in Polars, `len()` in
+DuckDB):
+
+```{python}
+(
+    pb.Validate(data=orders, tbl_name="orders")
+    .col_vals_sql("address.country IN ('CA', 'US', 'MX')")
+    .col_vals_sql("array_length(tags) >= 1")
+    .interrogate()
+)
+```
+
+This is handy for a rule that combines a few values of a row (e.g., a field and a list length),
+but a path or a helper is written the same way for every backend, and gives a report, notes, and
+extracts that show the field or list that was checked.
+
+## Not Yet Supported
+
+These aren't supported at present:
+
+- field names that contain a dot (in a path, every dot separates a column or field from the field
+  after it);
+- an index into a list (e.g., the first tag), maps (key-value columns), and lists of lists;
+- a path, `list_len()`, or `elements()` in `segments=`;
+- pandas `object` columns of dicts and lists.
+
+For any of these, a step on a column made with `pre=` (or a
+[`Validate.col_vals_expr()`](`Validate.col_vals_expr`) or `col_vals_sql()` step) can do the check.
 
 
 ### Validation Reports
@@ -70321,7 +70921,22 @@ columns:
 # Examples of common patterns
 columns: [customer_id, order_id]     # Specific columns
 columns: user_email                  # Single column
+
+# A field of a struct column, by its path
+columns: address.country
+
+# The lengths, or the elements, of a list column
+columns: pb.list_len("items")
+columns: pb.elements("tags")
+columns: pb.elements("tags", how="any")
+columns: pb.elements("items.price")  # A field of the elements of a list of structs
 ```
+
+A column with exactly the name given is used if there is one, so a column whose name has a dot
+keeps its meaning; otherwise a name with dots is a path to a field of a struct column. A path is a
+string, so it needs nothing more. `pb.list_len()` and `pb.elements()` are written as they are in
+Python, and don't need `allow_python=True`. See the
+[Checking Nested Data](../02-advanced-validation/11-nested-data.qmd) page for what each one checks.
 
 ## Parameter Details
 
@@ -70329,7 +70944,8 @@ columns: user_email                  # Single column
 
 These parameters are available for most validation methods:
 
-- `columns`: column selection (string, list, or selector expression)
+- `columns`: column selection (string, list, or selector expression; a path to a field of a
+  struct column; or `pb.list_len()` or `pb.elements()` for a list column)
 - `na_pass`: whether to pass NULL/missing values (boolean, default: false)
 - `pre`: data preprocessing function (a Python lambda expression, or a SQL filter with
   `pb.where()`; see [Preprocessing Parameter](#preprocessing-parameter))
@@ -70469,6 +71085,8 @@ numbers, lists, and so on), so they work without `allow_python=True`:
 - `pb.seg_group()`
 - `pb.has_columns()` and `pb.has_rows()`
 - `pb.where()` (a SQL filter for `pre`)
+- `pb.list_len()` and `pb.elements()` (the lengths or the elements of a list column, for
+  `columns`)
 - the column selectors: `pb.starts_with()`, `pb.ends_with()`, `pb.contains()`, `pb.matches()`,
   `pb.everything()`, `pb.first_n()`, and `pb.last_n()` (combined with `&`, `|`, `-`, and `~` if you
   like)
@@ -78897,6 +79515,13 @@ Field
   pass it to `generate_dataset()`. [Learn
   more](../test-data-generation/generating-test-data.qmd#field-types).
 
+Field path
+: The name of a field in a struct column (a column with a few named fields in each row), written
+  as the column's name, a dot, and the field's name, such as `"address.country"`. A field path can
+  be used anywhere a column name can, for example in `columns=` or `pb.col()`. A column whose own
+  name is exactly the text given is used first. See also **nested data**. [Learn
+  more](../advanced-validation/nested-data.qmd#fields-of-struct-columns).
+
 Final action
 : An **action** that runs once, after all the **validation steps** are finished, whatever the
   results were. Final actions are useful for sending a summary, such as a message to a chat
@@ -78959,6 +79584,13 @@ JSON report
 Leakage
 : See **split check**.
 
+List check
+: A **validation step** on a list column (a column with a list of values in each row). Give
+  [`list_len()`](`pointblank.list_len`) to `columns=` to check the length of each row's list, or
+  [`elements()`](`pointblank.elements`) to check its elements, where a row passes when all of its
+  elements pass (or at least one, with `how="any"`). Each row is one **test unit**. See also
+  **nested data**. [Learn more](../advanced-validation/nested-data.qmd#lengths-of-lists).
+
 MCP server
 : A way for AI assistants (such as the AI chat in VS Code or Positron) to use Pointblank for
   you. MCP (Model Context Protocol) is a standard way for AI tools to connect to
@@ -78996,6 +79628,12 @@ Near duplicate
   **step report** shows each group together. **Row flags** keep the first row of each group by
   default, and so does **sundering** with `duplicates="keep_first"`. [Learn
   more](../advanced-validation/text-checks.qmd#near-duplicates).
+
+Nested data
+: Columns whose values have parts, such as structs (with named fields) and lists, which are common
+  in tables read from JSON and Parquet files. Pointblank checks them with a **field path** or a
+  **list check**, using the usual **validation methods**. [Learn
+  more](../advanced-validation/nested-data.qmd).
 
 Null flavor
 : A standard code from the HL7 and **CDISC** standards that says why a value is missing. For

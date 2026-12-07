@@ -4,7 +4,7 @@ Do column data lie outside of two specified values or data in other columns?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L9856-L10206)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L9913-L10266)
 
 ``` python
 Validate.col_vals_outside(
@@ -28,8 +28,8 @@ The [col_vals_between()](../reference/Validate.col_vals_between.md#pointblank.Va
 
 ## Parameters
 
-`columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals`  
-A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column.
+`columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals`  
+A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column. A field of a struct column is given by its path (e.g., `"address.country"`), and the lengths or the elements of a list column by [`list_len()`](../reference/list_len.md#pointblank.list_len) or [`elements()`](../reference/elements.md#pointblank.elements) (e.g., `pb.elements("tags")`).
 
 `left: float | int | Column`  
 The lower bound of the range. This can be a single value or a single column name given in [`col()`](../reference/col.md#pointblank.col). The latter option allows for a column-to-column comparison for this bound. See the *What Can Be Used in `left=` and `right=`?* section for details on this.

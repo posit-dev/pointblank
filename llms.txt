@@ -136,7 +136,7 @@
 - [rag.eval_checks](https://posit-dev.github.io/pointblank/reference/rag.eval_checks.html): Make validation steps that check the evaluation set of a RAG system
 
 #### Column Selection
-> Use the `col()` function along with column selection helpers to flexibly select columns for validation. Combine `col()` with `starts_with()`, `~~pointblank.matches()`, etc. for selecting multiple target columns.
+> Use the `col()` function along with column selection helpers to flexibly select columns for validation. Combine `col()` with `starts_with()`, `~~pointblank.matches()`, etc. for selecting multiple target columns. A field of a struct column is given by its path (e.g., `"address.country"`), and the lengths and elements of a list column are checked with `list_len()` and `elements()`.
 
 
 - [col](https://posit-dev.github.io/pointblank/reference/col.html): Helper function for referencing a column in the input table
@@ -148,6 +148,8 @@
 - [first_n](https://posit-dev.github.io/pointblank/reference/first_n.html): Select the first `n` columns in the column list
 - [last_n](https://posit-dev.github.io/pointblank/reference/last_n.html): Select the last `n` columns in the column list
 - [expr_col](https://posit-dev.github.io/pointblank/reference/expr_col.html): Create a column expression for use in `Validate.conjointly()` validation
+- [list_len](https://posit-dev.github.io/pointblank/reference/list_len.html): Check the number of elements in each row's list, as the column of a validation step
+- [elements](https://posit-dev.github.io/pointblank/reference/elements.html): Check each element of each row's list, as the column of a validation step
 
 #### Segment Groups
 > Combine multiple values into a single segment using `seg_*()` helper functions.

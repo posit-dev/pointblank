@@ -4,7 +4,7 @@ Validate whether the length of string values falls within specified bounds.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L12561-L12770)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L12643-L12855)
 
 ``` python
 Validate.col_vals_str_len(
@@ -27,8 +27,8 @@ The `col_vals_str_len()` validation method checks whether the character length o
 
 ## Parameters
 
-`columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals`  
-A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column.
+`columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals`  
+A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column. A field of a struct column is given by its path (e.g., `"address.country"`), and the lengths or the elements of a list column by [`list_len()`](../reference/list_len.md#pointblank.list_len) or [`elements()`](../reference/elements.md#pointblank.elements) (e.g., `pb.elements("tags")`).
 
 `min_val: int | None = None`  
 The minimum acceptable string length (inclusive). If `None`, no lower bound is applied. At least one of `min_val=` or `max_val=` must be provided.

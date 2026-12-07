@@ -4,7 +4,7 @@ The results of applying a standard to the tables of a source.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1995-L2279)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1996-L2280)
 
 ``` python
 StandardResult(
@@ -83,7 +83,7 @@ Health Score
 
 83.33%
 
-2026-12-07 00:16:30 UTC
+2026-12-07 13:22:10 UTC
 
 [](#pb-mv-run-1 "1. orders (FAIL)")[](#pb-mv-run-2 "2. customers (PASS)")[](#pb-mv-run-3 "3. countries (N/A)")
 
@@ -97,7 +97,7 @@ Health Score
 
 1PolarsordersStandard: id-columns
 
-2026-12-07 00:16:30 UTC
+2026-12-07 13:22:10 UTC
 
 2
 
@@ -111,7 +111,7 @@ Health Score
 
 2PolarscustomersStandard: id-columns
 
-2026-12-07 00:16:30 UTC
+2026-12-07 13:22:10 UTC
 
 1
 
@@ -125,7 +125,7 @@ Health Score
 
 3PolarscountriesStandard: id-columns
 
-2026-12-07 00:16:30 UTC
+2026-12-07 13:22:10 UTC
 
 1
 

@@ -4,7 +4,9 @@
 
 High-priority features that build on existing infrastructure.
 
-### Checks on Nested Data
+### Checks on Nested Data (Done)
+
+Done: field paths in `columns=` and `pb.col()`, and `pb.list_len()` and `pb.elements()` for list columns, in Python and YAML.
 
 Struct and list columns can only be checked with a backend-specific expression in `col_vals_expr()` (e.g., `pl.col("s").struct.field("x") > 0`), and a path such as `columns="s.x"` fails. This is the most-requested feature in the Great Expectations tracker (fivetran/great_expectations#3975, \#2231), where it was declined.
 
@@ -13,7 +15,9 @@ Struct and list columns can only be checked with a backend-specific expression i
 - Built on the Narwhals `struct` and `list` namespaces so that it works across backends
 - Field paths in YAML configs
 
-### Checks Written in SQL
+### Checks Written in SQL (Done)
+
+Done: `col_vals_sql()`, and `pb.where()` for a SQL filter in `pre=`, in Python and YAML.
 
 A rule that's easiest to write as a SQL condition needs a Polars or Narwhals expression today. Writing checks in SQL is the most-upvoted idea in the Great Expectations discussions (fivetran/great_expectations#5082, issue \#2004, \#12088, \#12089).
 

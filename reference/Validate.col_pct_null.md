@@ -4,7 +4,7 @@ Validate whether a column has a specific percentage of Null values.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L13545-L13860)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L13631-L13948)
 
 ``` python
 Validate.col_pct_null(
@@ -23,8 +23,8 @@ The `col_pct_null()` validation method checks whether the percentage of Null val
 
 ## Parameters
 
-`columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals`  
-A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column.
+`columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals`  
+A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column. A field of a struct column is given by its path (e.g., `"address.country"`), and the lengths of a list column by [`list_len()`](../reference/list_len.md#pointblank.list_len).
 
 `p: float | Baseline | Anomaly`  
 The expected percentage of Null values in the column, expressed as a decimal between `0.0` and `1.0`. For example, `p=0.5` means 50% of values should be Null. It can also be a [`baseline()`](../reference/baseline.md#pointblank.baseline), which takes the percentage of Null values in earlier runs of the validation (given with `Validate(history=)`), or an [`anomaly()`](../reference/anomaly.md#pointblank.anomaly), which checks that the percentage is in the normal range of those runs (with no `tol=`).

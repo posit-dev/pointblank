@@ -359,6 +359,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Checking RAG Data</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../user-guide/advanced-validation/nested-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Checking Nested Data</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1698,7 +1704,17 @@ OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
 <span id="cb59-11"><a href="#cb59-11" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb59-12"><a href="#cb59-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Examples of common patterns</span></span>
 <span id="cb59-13"><a href="#cb59-13" aria-hidden="true" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">customer_id</span><span class="kw">,</span><span class="at"> order_id</span><span class="kw">]</span><span class="co">     # Specific columns</span></span>
-<span id="cb59-14"><a href="#cb59-14" aria-hidden="true" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span><span class="at"> user_email</span><span class="co">                  # Single column</span></span></code></pre></div>
+<span id="cb59-14"><a href="#cb59-14" aria-hidden="true" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span><span class="at"> user_email</span><span class="co">                  # Single column</span></span>
+<span id="cb59-15"><a href="#cb59-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb59-16"><a href="#cb59-16" aria-hidden="true" tabindex="-1"></a><span class="co"># A field of a struct column, by its path</span></span>
+<span id="cb59-17"><a href="#cb59-17" aria-hidden="true" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span><span class="at"> address.country</span></span>
+<span id="cb59-18"><a href="#cb59-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb59-19"><a href="#cb59-19" aria-hidden="true" tabindex="-1"></a><span class="co"># The lengths, or the elements, of a list column</span></span>
+<span id="cb59-20"><a href="#cb59-20" aria-hidden="true" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span><span class="at"> pb.list_len("items")</span></span>
+<span id="cb59-21"><a href="#cb59-21" aria-hidden="true" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span><span class="at"> pb.elements("tags")</span></span>
+<span id="cb59-22"><a href="#cb59-22" aria-hidden="true" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span><span class="at"> pb.elements("tags", how="any")</span></span>
+<span id="cb59-23"><a href="#cb59-23" aria-hidden="true" tabindex="-1"></a><span class="fu">columns</span><span class="kw">:</span><span class="at"> pb.elements("items.price")</span><span class="co">  # A field of the elements of a list of structs</span></span></code></pre></div>
+<p>A column with exactly the name given is used if there is one, so a column whose name has a dot keeps its meaning; otherwise a name with dots is a path to a field of a struct column. A path is a string, so it needs nothing more. <code>pb.list_len()</code> and <code>pb.elements()</code> are written as they are in Python, and don’t need <code>allow_python=True</code>. See the <a href="../../user-guide/advanced-validation/nested-data.html">Checking Nested Data</a> page for what each one checks.</p>
 </section>
 <section id="parameter-details" class="level1">
 <h1>Parameter Details</h1>
@@ -1706,7 +1722,7 @@ OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
 <h2 class="anchored" data-anchor-id="common-parameters">Common Parameters</h2>
 <p>These parameters are available for most validation methods:</p>
 <ul>
-<li><code>columns</code>: column selection (string, list, or selector expression)</li>
+<li><code>columns</code>: column selection (string, list, or selector expression; a path to a field of a struct column; or <code>pb.list_len()</code> or <code>pb.elements()</code> for a list column)</li>
 <li><code>na_pass</code>: whether to pass NULL/missing values (boolean, default: false)</li>
 <li><code>pre</code>: data preprocessing function (a Python lambda expression, or a SQL filter with <code>pb.where()</code>; see <a href="#preprocessing-parameter">Preprocessing Parameter</a>)</li>
 <li><code>segments</code>: split the step by segment; a column name (one step per distinct value), or a list of column names and two-item <code>[column, value]</code> pairs (e.g., <code>[region, [quarter, Q1]]</code>), where the value can also be a list of values</li>
@@ -1808,6 +1824,7 @@ OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
 <li><code>pb.seg_group()</code></li>
 <li><code>pb.has_columns()</code> and <code>pb.has_rows()</code></li>
 <li><code>pb.where()</code> (a SQL filter for <code>pre</code>)</li>
+<li><code>pb.list_len()</code> and <code>pb.elements()</code> (the lengths or the elements of a list column, for <code>columns</code>)</li>
 <li>the column selectors: <code>pb.starts_with()</code>, <code>pb.ends_with()</code>, <code>pb.contains()</code>, <code>pb.matches()</code>, <code>pb.everything()</code>, <code>pb.first_n()</code>, and <code>pb.last_n()</code> (combined with <code>&amp;</code>, <code>|</code>, <code>-</code>, and <code>~</code> if you like)</li>
 </ul>
 <p>The same goes for building the values that YAML has no way of writing: <code>Decimal()</code>, <code>datetime.date()</code>, <code>datetime.time()</code>, <code>datetime.datetime()</code>, <code>datetime.timedelta()</code>, and <code>ZoneInfo()</code>. For example, <code>value: {python: 'Decimal("2.2")'}</code> compares a column against an exact decimal, and <code>value: {python: 'datetime.time(9, 30)'}</code> against a time of day. This is how <a href="../../reference/Validate.to_yaml.html#pointblank.Validate.to_yaml" class="gdls-link gdls-code">Validate.to_yaml()</a> writes these values.</p>

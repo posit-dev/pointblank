@@ -4,7 +4,7 @@ Validate whether column values fit within a specification.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L12250-L12559)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L12329-L12641)
 
 ``` python
 Validate.col_vals_within_spec(
@@ -26,8 +26,8 @@ The `col_vals_within_spec()` validation method checks whether column values in a
 
 ## Parameters
 
-`columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals`  
-A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column.
+`columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals`  
+A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column. A field of a struct column is given by its path (e.g., `"address.country"`), and the lengths or the elements of a list column by [`list_len()`](../reference/list_len.md#pointblank.list_len) or [`elements()`](../reference/elements.md#pointblank.elements) (e.g., `pb.elements("tags")`).
 
 `spec: str`  
 A specification string for defining the specification type. Examples are `"email"`, `"url"`, and `"postal_code[USA]"`. See the *Specifications* section for all available options.

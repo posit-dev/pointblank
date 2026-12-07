@@ -689,7 +689,7 @@ ul.task-list li input[type="checkbox"] {
 <section id="column-selection" class="level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="column-selection">Column Selection</h2>
 <div class="doc-description">
-<p>Use the <a href="../reference/col.html#pointblank.col" class="gdls-link gdls-code">col()</a> function along with column selection helpers to flexibly select columns for validation. Combine <a href="../reference/col.html#pointblank.col" class="gdls-link gdls-code">col()</a> with <a href="../reference/starts_with.html#pointblank.starts_with" class="gdls-link gdls-code">starts_with()</a>, <a href="../reference/matches.html#pointblank.matches" class="gdls-link gdls-code">matches()</a>, etc. for selecting multiple target columns.</p>
+<p>Use the <a href="../reference/col.html#pointblank.col" class="gdls-link gdls-code">col()</a> function along with column selection helpers to flexibly select columns for validation. Combine <a href="../reference/col.html#pointblank.col" class="gdls-link gdls-code">col()</a> with <a href="../reference/starts_with.html#pointblank.starts_with" class="gdls-link gdls-code">starts_with()</a>, <a href="../reference/matches.html#pointblank.matches" class="gdls-link gdls-code">matches()</a>, etc. for selecting multiple target columns. A field of a struct column is given by its path (e.g., <code>"address.country"</code>), and the lengths and elements of a list column are checked with <a href="../reference/list_len.html#pointblank.list_len" class="gdls-link gdls-code">list_len()</a> and <a href="../reference/elements.html#pointblank.elements" class="gdls-link gdls-code">elements()</a>.</p>
 </div>
 <dl>
 <dt><a href="../reference/col.html#pointblank.col" class="doc-function doc-label doc-label-function">col()</a></dt>
@@ -727,6 +727,14 @@ ul.task-list li input[type="checkbox"] {
 <dt><a href="../reference/expr_col.html#pointblank.expr_col" class="doc-function doc-label doc-label-function">expr_col()</a></dt>
 <dd>
 <p>Create a column expression for use in <a href="../reference/Validate.conjointly.html#pointblank.Validate.conjointly" class="gdls-link gdls-code">Validate.conjointly()</a> validation.</p>
+</dd>
+<dt><a href="../reference/list_len.html#pointblank.list_len" class="doc-function doc-label doc-label-function">list_len()</a></dt>
+<dd>
+<p>Check the number of elements in each row’s list, as the column of a validation step.</p>
+</dd>
+<dt><a href="../reference/elements.html#pointblank.elements" class="doc-function doc-label doc-label-function">elements()</a></dt>
+<dd>
+<p>Check each element of each row’s list, as the column of a validation step.</p>
 </dd>
 </dl>
 </section>

@@ -236,6 +236,11 @@ Selectors: `col()`, `starts_with()`, `ends_with()`, `contains()`,
 
 Operators: `&` (and), `|` (or), `-` (difference), `~` (not).
 
+A field of a struct column is given by its path (`columns="address.country"`,
+`pb.col("customer.id")`), and the lengths and elements of a list column by
+`pb.list_len("items")` and `pb.elements("items.price")` (with `how="any"`
+for at least one element) in `columns=`.
+
 ### Thresholds and actions
 
 Set failure thresholds at three severity levels:
@@ -1049,6 +1054,16 @@ row). It counts in row flags and sundering without
 `row_preserving()`, is written exactly by `to_code()`/`to_yaml()`,
 and works in YAML (`pre: pb.where("status = 'paid'")`) without
 `allow_python=True`. pandas tables aren't supported.
+
+A field of a struct column is given by its path anywhere a column name
+goes (`columns="address.country"`, `pb.col("customer.id")`,
+`columns_subset=`, `col_exists`). For a list column, `columns=` takes
+`pb.list_len("items")` (the length of each row's list, in the value
+checks and the aggregates) or `pb.elements("items.price")` (each
+element, in the checks of each value on its own; a row passes when all
+of its elements pass, or any with `how="any"`). Each row is one test
+unit, and a null list follows `na_pass=`. Both work in YAML without
+`allow_python=True`.
 ````
 
 ### SKILL LAYOUT
@@ -1281,6 +1296,35 @@ is true (in the backend's SQL, as for `col_vals_sql()`). Its steps are
 kept in row flags and sundering, it's written exactly by `to_code()`
 and `to_yaml()`, and it works in YAML without `allow_python=True`.
 
+### Nested data
+
+A field of a struct column is given by its path, anywhere a column
+name goes (`columns=`, `pb.col()`, `columns_subset=`, `col_exists`).
+The lengths and the elements of a list column are checked with
+`pb.list_len()` and `pb.elements()` in `columns=`:
+
+```python
+(
+    pb.Validate(data=orders)
+    .col_vals_in_set(columns="address.country", set=["CA", "US", "MX"])
+    .col_vals_between(columns=pb.list_len("items"), left=1, right=50)
+    # Every element passes (an empty list passes)
+    .col_vals_gt(columns=pb.elements("items.price"), value=0)
+    # At least one element passes (an empty list fails)
+    .col_vals_in_set(columns=pb.elements("tags", how="any"), set=["sale"])
+    .interrogate()
+)
+```
+
+Each row is one test unit, so row flags and sundering work as usual.
+A null list follows `na_pass=`. `list_len()` works with the value
+checks and the aggregates; `elements()` only with the checks of each
+value on its own (comparisons, ranges, sets, null checks, regex, specs,
+string lengths). A column whose own name has a dot is used before a
+path. Polars, pyarrow, pandas with `ArrowDtype` columns, Ibis, and
+PySpark are supported; pandas `object` columns of dicts and lists
+aren't.
+
 ### Reusable bundles of steps
 
 `pb.Steps` records steps (with the same methods as `Validate`) that
@@ -1495,6 +1539,9 @@ configuration unless changing it is part of the task.
 8. **Comparison methods can't check boolean columns.** Use
    `col_vals_expr(expr=pl.col("flag"))` (or `~pl.col("flag")`) instead
    of `col_vals_eq(columns="flag", value=True)`.
+9. **A list column can't be compared directly.** Use
+   `pb.list_len("tags")` or `pb.elements("tags")` in `columns=`; a
+   path or a helper in `segments=` isn't supported.
 ````
 
 ### references/step-selection-guide.md
@@ -2141,6 +2188,21 @@ steps:
       value: 0
       segments: [[region, [north, south]]]
 
+  # Nested data: a field of a struct, and the lengths and elements of lists
+  - col_vals_in_set:
+      columns: address.country
+      set: [CA, US, MX]
+  - col_vals_between:
+      columns: pb.list_len("items")
+      left: 1
+      right: 50
+  - col_vals_gt:
+      columns: pb.elements("items.price")
+      value: 0
+  - col_vals_in_set:
+      columns: pb.elements("tags", how="any")
+      set: [sale]
+
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:
       columns: new_feature
@@ -2183,7 +2245,8 @@ since it can do anything the Python session can. Without permission,
 
 Always allowed (no `allow_python` needed): `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
-`pb.has_columns()`, `pb.has_rows()`, `pb.where()`, the column selectors,
+`pb.has_columns()`, `pb.has_rows()`, `pb.where()`, `pb.list_len()`,
+`pb.elements()`, the column selectors,
 `Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
 `ZoneInfo(...)`.
 
@@ -2338,7 +2401,8 @@ ablation = pb.yaml_ablation("plan.yaml", allow_python=True)
    a `col_vals_sql` `condition:` (SQL strings) don't.
 6. **Give `columns:` as names.** Use a name or a list of names; a
    column selector in `columns:` isn't expanded in YAML (it is in
-   Python).
+   Python). A field path (`address.country`), `pb.list_len("items")`,
+   and `pb.elements("tags")` are fine.
 7. **`col_schema_match` takes `schema: {columns: [...]}`**, not a
    mapping of names to types.
 8. **Action strings support `{step}`/`{i}`, `{col}`/`{column}`,
@@ -2400,7 +2464,7 @@ forms:
 
 | Parameter        | YAML form                                                         |
 |------------------|-------------------------------------------------------------------|
-| `columns`        | A name or a list of names                                         |
+| `columns`        | A name, a field path (`address.country`), `pb.list_len("items")`, `pb.elements("tags")`, or a list of names |
 | `value`, `left`, `right` | A literal, an ISO date string, or `pb.col("other")` / `pb.ref("col")` |
 | `count`, `p`, `value` | `pb.baseline(...)`, in `row_count_match`, `col_count_match`, `col_pct_null`, and the aggregate methods; `pb.anomaly(...)` in the same, but only the `_eq` aggregate methods |
 | `set`            | A list                                                            |
@@ -2440,7 +2504,8 @@ steps:
 
 These are evaluated without `allow_python`: `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
-`pb.has_columns()`, `pb.has_rows()`, `pb.where()`, the column selectors,
+`pb.has_columns()`, `pb.has_rows()`, `pb.where()`, `pb.list_len()`,
+`pb.elements()`, the column selectors,
 `Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
 `ZoneInfo(...)`.
 

@@ -312,7 +312,7 @@ Make validation steps that check the evaluation set of a RAG system.
 
 ## Column Selection
 
-Use the [col()](../reference/col.md#pointblank.col) function along with column selection helpers to flexibly select columns for validation. Combine [col()](../reference/col.md#pointblank.col) with [starts_with()](../reference/starts_with.md#pointblank.starts_with), [matches()](../reference/matches.md#pointblank.matches), etc. for selecting multiple target columns.
+Use the [col()](../reference/col.md#pointblank.col) function along with column selection helpers to flexibly select columns for validation. Combine [col()](../reference/col.md#pointblank.col) with [starts_with()](../reference/starts_with.md#pointblank.starts_with), [matches()](../reference/matches.md#pointblank.matches), etc. for selecting multiple target columns. A field of a struct column is given by its path (e.g., `"address.country"`), and the lengths and elements of a list column are checked with [list_len()](../reference/list_len.md#pointblank.list_len) and [elements()](../reference/elements.md#pointblank.elements).
 
 [col()](col.md#pointblank.col)  
 Helper function for referencing a column in the input table.
@@ -340,6 +340,12 @@ Select the last `n` columns in the column list.
 
 [expr_col()](expr_col.md#pointblank.expr_col)  
 Create a column expression for use in [Validate.conjointly()](../reference/Validate.conjointly.md#pointblank.Validate.conjointly) validation.
+
+[list_len()](list_len.md#pointblank.list_len)  
+Check the number of elements in each row's list, as the column of a validation step.
+
+[elements()](elements.md#pointblank.elements)  
+Check each element of each row's list, as the column of a validation step.
 
 ## Segment Groups
 

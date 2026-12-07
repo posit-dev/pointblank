@@ -4,7 +4,7 @@ Validate that the percentage of *structured* missing values stays within a limit
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L13862-L14073)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L13950-L14163)
 
 ``` python
 Validate.col_pct_missing(
@@ -27,8 +27,8 @@ You can narrow the check to a single reason (via `reason=`) or a category of rea
 
 ## Parameters
 
-`columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals`  
-A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column.
+`columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals`  
+A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column. A field of a struct column is given by its path (e.g., `"address.country"`), and the lengths of a list column by [`list_len()`](../reference/list_len.md#pointblank.list_len).
 
 `missing: MissingSpec`  
 A [`MissingSpec`](../reference/MissingSpec.md#pointblank.MissingSpec) describing the sentinel values (and their reasons) that encode missingness for this column.

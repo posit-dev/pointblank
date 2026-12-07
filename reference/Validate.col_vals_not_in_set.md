@@ -4,7 +4,7 @@ Validate whether column values are not in a set of values.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L10571-L10903)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L10634-L10969)
 
 ``` python
 Validate.col_vals_not_in_set(
@@ -26,8 +26,8 @@ The `col_vals_not_in_set()` validation method checks whether column values in a 
 
 ## Parameters
 
-`columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals`  
-A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column.
+`columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals`  
+A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column. A field of a struct column is given by its path (e.g., `"address.country"`), and the lengths or the elements of a list column by [`list_len()`](../reference/list_len.md#pointblank.list_len) or [`elements()`](../reference/elements.md#pointblank.elements) (e.g., `pb.elements("tags")`).
 
 `set: Collection[Any]`  
 A collection of values to compare against. Can be a list of values, a Python Enum class, or a collection containing Enum instances. When an Enum class is provided, all enum values will be used. When a collection contains Enum instances, their values will be extracted automatically. It can't contain `None`; see the *Missing Values* section.

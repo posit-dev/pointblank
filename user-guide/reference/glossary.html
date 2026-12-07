@@ -323,6 +323,12 @@ ul.task-list li input[type="checkbox"] {
  <span class="menu-text">Checking RAG Data</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../user-guide/advanced-validation/nested-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Checking Nested Data</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -911,6 +917,10 @@ A <strong>validation step</strong> that checks each row against a condition writ
 <dd>
 A description of one column for <strong>test data generation</strong>, made with a helper such as <a href="../../reference/int_field.html#pointblank.int_field" class="gdls-link gdls-code">int_field()</a>, <a href="../../reference/float_field.html#pointblank.float_field" class="gdls-link gdls-code">float_field()</a>, <a href="../../reference/string_field.html#pointblank.string_field" class="gdls-link gdls-code">string_field()</a>, <a href="../../reference/bool_field.html#pointblank.bool_field" class="gdls-link gdls-code">bool_field()</a>, or <a href="../../reference/date_field.html#pointblank.date_field" class="gdls-link gdls-code">date_field()</a>. The options say what values are allowed, for example <code>min_val=</code>, <code>max_val=</code>, <code>allowed=</code>, <code>pattern=</code>, <code>preset=</code>, or <code>unique=True</code>, depending on the type. You put fields together in a <a href="../../reference/Schema.html#pointblank.Schema" class="gdls-link gdls-code">Schema</a> and pass it to <a href="../../reference/generate_dataset.html#pointblank.generate_dataset" class="gdls-link gdls-code">generate_dataset()</a>. <a href="../../user-guide/test-data-generation/generating-test-data.html#field-types">Learn more</a>.
 </dd>
+<dt>Field path</dt>
+<dd>
+The name of a field in a struct column (a column with a few named fields in each row), written as the column’s name, a dot, and the field’s name, such as <code>"address.country"</code>. A field path can be used anywhere a column name can, for example in <code>columns=</code> or <code>pb.col()</code>. A column whose own name is exactly the text given is used first. See also <strong>nested data</strong>. <a href="../../user-guide/advanced-validation/nested-data.html#fields-of-struct-columns">Learn more</a>.
+</dd>
 <dt>Final action</dt>
 <dd>
 An <strong>action</strong> that runs once, after all the <strong>validation steps</strong> are finished, whatever the results were. Final actions are useful for sending a summary, such as a message to a chat channel (<a href="../../reference/send_slack_notification.html#pointblank.send_slack_notification" class="gdls-link gdls-code">send_slack_notification()</a> makes one for Slack). You set them with the <a href="../../reference/FinalActions.html#pointblank.FinalActions" class="gdls-link gdls-code">FinalActions</a> class. Inside a final action, <a href="../../reference/get_validation_summary.html#pointblank.get_validation_summary" class="gdls-link gdls-code">get_validation_summary()</a> gives you the results. <a href="../../user-guide/validation-plan/actions.html">Learn more</a>.
@@ -951,6 +961,10 @@ The validation results as JSON text, which other programs can read. You get it w
 <dd>
 See <strong>split check</strong>.
 </dd>
+<dt>List check</dt>
+<dd>
+A <strong>validation step</strong> on a list column (a column with a list of values in each row). Give <a href="../../reference/list_len.html#pointblank.list_len" class="gdls-link"><code>list_len()</code></a> to <code>columns=</code> to check the length of each row’s list, or <a href="../../reference/elements.html#pointblank.elements" class="gdls-link"><code>elements()</code></a> to check its elements, where a row passes when all of its elements pass (or at least one, with <code>how="any"</code>). Each row is one <strong>test unit</strong>. See also <strong>nested data</strong>. <a href="../../user-guide/advanced-validation/nested-data.html#lengths-of-lists">Learn more</a>.
+</dd>
 <dt>MCP server</dt>
 <dd>
 A way for AI assistants (such as the AI chat in VS Code or Positron) to use Pointblank for you. MCP (Model Context Protocol) is a standard way for AI tools to connect to other programs. Through it, an assistant can load data, build and run validations, and show previews and summaries. <a href="../../user-guide/integrations/mcp-quick-start.html">Learn more</a>.
@@ -974,6 +988,10 @@ The library Pointblank uses to work with tables from different <strong>backends<
 <dt>Near duplicate</dt>
 <dd>
 A row that’s almost the same as another, such as two copies of a web page that differ only in a date or a footer. <a href="../../reference/Validate.rows_near_distinct.html#pointblank.Validate.rows_near_distinct" class="gdls-link gdls-code">rows_near_distinct()</a> finds them by comparing the text in lower case and without punctuation, with <code>threshold=</code> setting how alike two rows must be. As with <a href="../../reference/Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a>, every row of a group of near duplicates fails, and the <strong>step report</strong> shows each group together. <strong>Row flags</strong> keep the first row of each group by default, and so does <strong>sundering</strong> with <code>duplicates="keep_first"</code>. <a href="../../user-guide/advanced-validation/text-checks.html#near-duplicates">Learn more</a>.
+</dd>
+<dt>Nested data</dt>
+<dd>
+Columns whose values have parts, such as structs (with named fields) and lists, which are common in tables read from JSON and Parquet files. Pointblank checks them with a <strong>field path</strong> or a <strong>list check</strong>, using the usual <strong>validation methods</strong>. <a href="../../user-guide/advanced-validation/nested-data.html">Learn more</a>.
 </dd>
 <dt>Null flavor</dt>
 <dd>

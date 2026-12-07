@@ -168,6 +168,11 @@ Selectors: `col()`, `starts_with()`, `ends_with()`, `contains()`,
 
 Operators: `&` (and), `|` (or), `-` (difference), `~` (not).
 
+A field of a struct column is given by its path (`columns="address.country"`,
+`pb.col("customer.id")`), and the lengths and elements of a list column by
+`pb.list_len("items")` and `pb.elements("items.price")` (with `how="any"`
+for at least one element) in `columns=`.
+
 ### Thresholds and actions
 
 Set failure thresholds at three severity levels:

@@ -1132,7 +1132,18 @@ columns:
 # Examples of common patterns
 columns: [customer_id, order_id]     # Specific columns
 columns: user_email                  # Single column
+
+# A field of a struct column, by its path
+columns: address.country
+
+# The lengths, or the elements, of a list column
+columns: pb.list_len("items")
+columns: pb.elements("tags")
+columns: pb.elements("tags", how="any")
+columns: pb.elements("items.price")  # A field of the elements of a list of structs
 ```
+
+A column with exactly the name given is used if there is one, so a column whose name has a dot keeps its meaning; otherwise a name with dots is a path to a field of a struct column. A path is a string, so it needs nothing more. `pb.list_len()` and `pb.elements()` are written as they are in Python, and don't need `allow_python=True`. See the [Checking Nested Data](../advanced-validation/nested-data.md) page for what each one checks.
 
 ## Parameter Details
 
@@ -1140,7 +1151,7 @@ columns: user_email                  # Single column
 
 These parameters are available for most validation methods:
 
-- `columns`: column selection (string, list, or selector expression)
+- `columns`: column selection (string, list, or selector expression; a path to a field of a struct column; or `pb.list_len()` or `pb.elements()` for a list column)
 - `na_pass`: whether to pass NULL/missing values (boolean, default: false)
 - `pre`: data preprocessing function (a Python lambda expression, or a SQL filter with `pb.where()`; see [Preprocessing Parameter](#preprocessing-parameter))
 - `segments`: split the step by segment; a column name (one step per distinct value), or a list of column names and two-item `[column, value]` pairs (e.g., `[region, [quarter, Q1]]`), where the value can also be a list of values
@@ -1266,6 +1277,7 @@ A few `pb` functions don't count as Python code when they're called with plain v
 - `pb.seg_group()`
 - `pb.has_columns()` and `pb.has_rows()`
 - `pb.where()` (a SQL filter for `pre`)
+- `pb.list_len()` and `pb.elements()` (the lengths or the elements of a list column, for `columns`)
 - the column selectors: `pb.starts_with()`, `pb.ends_with()`, `pb.contains()`, `pb.matches()`, `pb.everything()`, `pb.first_n()`, and `pb.last_n()` (combined with `&`, `|`, `-`, and `~` if you like)
 
 The same goes for building the values that YAML has no way of writing: `Decimal()`, `datetime.date()`, `datetime.time()`, `datetime.datetime()`, `datetime.timedelta()`, and `ZoneInfo()`. For example, `value: {python: 'Decimal("2.2")'}` compares a column against an exact decimal, and `value: {python: 'datetime.time(9, 30)'}` against a time of day. This is how [Validate.to_yaml()](../../reference/Validate.to_yaml.md#pointblank.Validate.to_yaml) writes these values.

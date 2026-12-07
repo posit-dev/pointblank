@@ -4,7 +4,7 @@ Are column data decreasing by row?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11156-L11405)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11224-L11475)
 
 ``` python
 Validate.col_vals_decreasing(
@@ -28,8 +28,8 @@ The `col_vals_decreasing()` validation method checks whether column values in a 
 
 ## Parameters
 
-`columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals`  
-A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column.
+`columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals`  
+A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column. A field of a struct column is given by its path (e.g., `"address.country"`), and the lengths of a list column by [`list_len()`](../reference/list_len.md#pointblank.list_len).
 
 `allow_stationary: bool = False`  
 An option to allow pauses in decreasing values. For example, if the values for the test units are `[88, 85, 85, 82, 80]` then the third unit (`85`, appearing a second time) would be marked as failing when `allow_stationary` is `False`. Using `allow_stationary=True` will result in all the test units in `[88, 85, 85, 82, 80]` to be marked as passing.

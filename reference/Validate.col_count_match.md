@@ -4,7 +4,7 @@ Validate whether the column count of the table matches a specified count.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18561-L18756)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18655-L18850)
 
 ``` python
 Validate.col_count_match(

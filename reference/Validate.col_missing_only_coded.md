@@ -4,7 +4,7 @@ Validate that a column contains only documented codes and legitimate values.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14265-L14477)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14357-L14571)
 
 ``` python
 Validate.col_missing_only_coded(
@@ -29,8 +29,8 @@ At least one of `allowed=`, `min_val=`, or `max_val=` must be provided so that l
 
 ## Parameters
 
-`columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals`  
-A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns.
+`columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals`  
+A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. A field of a struct column is given by its path (e.g., `"address.country"`), and the lengths of a list column by [`list_len()`](../reference/list_len.md#pointblank.list_len).
 
 `missing: MissingSpec`  
 A [`MissingSpec`](../reference/MissingSpec.md#pointblank.MissingSpec) declaring the documented sentinel codes.

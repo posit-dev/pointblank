@@ -4,7 +4,7 @@ Are column data increasing by row?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L10905-L11154)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L10971-L11222)
 
 ``` python
 Validate.col_vals_increasing(
@@ -28,8 +28,8 @@ The `col_vals_increasing()` validation method checks whether column values in a 
 
 ## Parameters
 
-`columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals`  
-A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column.
+`columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals`  
+A single column or a list of columns to validate. Can also use [`col()`](../reference/col.md#pointblank.col) with column selectors to specify one or more columns. If multiple columns are supplied or resolved, there will be a separate validation step generated for each column. A field of a struct column is given by its path (e.g., `"address.country"`), and the lengths of a list column by [`list_len()`](../reference/list_len.md#pointblank.list_len).
 
 `allow_stationary: bool = False`  
 An option to allow pauses in increasing values. For example, if the values for the test units are `[80, 82, 82, 85, 88]` then the third unit (`82`, appearing a second time) would be marked as failing when `allow_stationary` is `False`. Using `allow_stationary=True` will result in all the test units in `[80, 82, 82, 85, 88]` to be marked as passing.

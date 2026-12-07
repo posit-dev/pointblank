@@ -359,7 +359,7 @@ If the configuration can’t be composed, isn’t valid, has no <code>ablation:<
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s write an option of the <code>pointblank/ablation</code> group and a configuration that selects it to a temporary directory. The configuration validates the <code>small_table</code> dataset, an option that comes with Pointblank.</p>
-<div id="7d23bb78" class="cell" data-execution_count="2">
+<div id="227d09f5" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
@@ -393,7 +393,7 @@ If the configuration can’t be composed, isn’t valid, has no <code>ablation:<
 </div>
 </div>
 <p>The <code>evaluate()</code> function is passed from Python, so the configuration doesn’t need <code>allow_python=True</code>.</p>
-<div id="9b8f4c07" class="cell" data-execution_count="3">
+<div id="71e4b5dc" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> evaluate(train, <span class="op">*</span>, seed):</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    sample <span class="op">=</span> train.sample(fraction<span class="op">=</span><span class="fl">1.0</span>, with_replacement<span class="op">=</span><span class="va">True</span>, seed<span class="op">=</span>seed)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">abs</span>(sample[<span class="st">"d"</span>].mean() <span class="op">-</span> <span class="dv">2000</span>)</span>
