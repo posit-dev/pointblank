@@ -241,7 +241,9 @@ metadata, near-duplicate chunks, stale chunks, and (with
 empty and repeated queries, missing gold document ids, and gold
 documents that aren't in the corpus (`corpus_id=` names its id column
 if it differs); with `passage=`, `scorer=`, and `min_relevance=`, it also
-checks that each passage answers its query.
+checks that each passage answers its query. In YAML, both are step
+entries (`rag.corpus_checks:`, `rag.eval_checks:`) with the same
+arguments.
 
 ### LLM-judged rows
 
@@ -475,7 +477,7 @@ from `version=` of the validation. Unknown parts say
 | ---------------- | ---------------------------------------------------- |
 | pointblank       | The general API, reports, and post-interrogation     |
 | write-validation | Choosing and combining the steps                     |
-| validate-yaml    | Scored steps and ablations in YAML                   |
+| validate-yaml    | Scored steps, RAG checks, and ablations in YAML      |
 | scan-and-profile | Profiling a table and comparing it with a baseline   |
 | generate-data    | Synthetic data and `check_synthetic()`               |
 | draft-validation | Drafting a plan with an LLM                          |

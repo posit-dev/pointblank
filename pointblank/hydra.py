@@ -16,7 +16,13 @@ import yaml
 from pointblank.contract import Step
 from pointblank.steps import Steps
 from pointblank.validate import Validate
-from pointblank.yaml import YAMLValidationError, YAMLValidator, _ablation_from_config
+from pointblank.yaml import (
+    _STEP_BUNDLES,
+    YAMLValidationError,
+    YAMLValidator,
+    _ablation_from_config,
+    _bundle_function,
+)
 
 if TYPE_CHECKING:
     from pointblank.ablation import Ablation
@@ -353,6 +359,16 @@ def _instantiate_targets(value: Any, allow_python: bool) -> Any:
 def _step_mappings(steps: list[Any]) -> list[Any]:
     """Write steps that are only a method name (e.g., `rows_distinct`) as mappings."""
     return [{step: None} if isinstance(step, str) else step for step in steps]
+
+
+def _expanded_steps(step: Step) -> list[Step]:
+    """Expand a step bundle (e.g., `rag.corpus_checks`) into its steps, called as written."""
+    if step.method not in _STEP_BUNDLES:
+        return [step]
+    try:
+        return _bundle_function(step.method)(**step.kwargs)._steps
+    except (TypeError, ValueError) as e:
+        raise YAMLValidationError(f"The steps of `{step.method}` couldn't be made: {e}") from e
 
 
 def _compose_contract(
@@ -810,7 +826,8 @@ def hydra_steps(
 
     The arguments of each step are used as they're written in the collection, as they are for
     the steps of a [`Contract`](`pointblank.Contract`), so the `python:` blocks of a collection
-    aren't run.
+    aren't run. A step bundle, such as `rag.corpus_checks`, is expanded into the steps that
+    [`rag.corpus_checks()`](`pointblank.rag.corpus_checks`) makes with those arguments.
 
     Parameters
     ----------
@@ -835,7 +852,8 @@ def hydra_steps(
     ImportError
         If neither `hydra-core` nor `lerna` is installed.
     YAMLValidationError
-        If there's no such collection, or it has an interpolation with no value.
+        If there's no such collection, it has an interpolation with no value, or the steps of a
+        step bundle in it can't be made.
 
     Examples
     --------
@@ -893,4 +911,4 @@ def hydra_steps(
         )
     )
     steps = _instantiate_targets(_step_mappings(composed.get("steps") or []), allow_python)
-    return Steps([Step.from_dict(step) for step in steps])
+    return Steps([each for step in steps for each in _expanded_steps(Step.from_dict(step))])

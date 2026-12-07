@@ -23324,7 +23324,7 @@ rag.corpus_checks(text: 'str', chunk_id: 'str | None' = None, metadata: 'str | l
     function makes a validation step for each of them:
 
     -  every chunk has text (not missing, and not only whitespace): a
-      `~~pointblank.Validate.col_vals_regex()` step
+      `~~pointblank.Validate.col_vals_not_blank()` step
     - the chunk ids are unique, with `chunk_id=`: a `~~pointblank.Validate.rows_distinct()` step
     -  every chunk has a value of each column of `metadata=`: a
       `~~pointblank.Validate.col_vals_not_null()` step for each
@@ -23338,6 +23338,10 @@ rag.corpus_checks(text: 'str', chunk_id: 'str | None' = None, metadata: 'str | l
     Checks of the metadata of access control (like a column of the groups that can see a chunk)
     matter for security as much as for quality: a chunk without one may be shown to anyone, or
     to no one, depending on how the system treats a missing value.
+
+    In a YAML validation config (run with [`yaml_interrogate()`](`pointblank.yaml_interrogate`)), a
+    `rag.corpus_checks:` step entry with these arguments makes the same steps. The config is built
+    again on each run, so there the default reference time is the time of the run.
 
     Parameters
     ----------
@@ -23450,7 +23454,7 @@ rag.eval_checks(query: 'str', gold_doc_id: 'str | None' = None, corpus: 'Any' = 
     its query. This function makes a validation step for each:
 
     -  every query has text (not missing, and not only whitespace): a
-      `~~pointblank.Validate.col_vals_regex()` step
+      `~~pointblank.Validate.col_vals_not_blank()` step
     - no query is a near duplicate of another, unless `near_duplicates=False`: a
       `~~pointblank.Validate.rows_near_distinct()` step
     -  every query has a gold document, with `gold_doc_id=`: a
@@ -23461,6 +23465,10 @@ rag.eval_checks(query: 'str', gold_doc_id: 'str | None' = None, corpus: 'Any' = 
       `~~pointblank.Validate.col_vals_scored()` step (with a reranker, like
       [`pb.scorers.reranker()`](`pointblank.scorers.reranker`), or another scorer of a query and
       a passage)
+
+    In a YAML validation config (run with [`yaml_interrogate()`](`pointblank.yaml_interrogate`)), a
+    `rag.eval_checks:` step entry with these arguments makes the same steps. Its corpus is a file, a
+    connection string, a dataset name, or a `python:` block.
 
     Parameters
     ----------

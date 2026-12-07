@@ -36,11 +36,6 @@ and a report of schema changes. What's left builds on that comparison.
 - Distribution visualization
 - Automatic validation generation from drift
 
-### YAML Support for RAG Checks
-
-Bring the RAG step bundles (`pb.rag.corpus_checks()` and `pb.rag.eval_checks()`) to YAML
-validation configs, as was done for the text checks.
-
 ### Rich Notification Ecosystem
 
 Expand alerting beyond Slack to additional platforms.

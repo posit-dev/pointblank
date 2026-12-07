@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 import datetime
 import decimal
+import inspect
 import json
 import math
 import operator
@@ -57,6 +58,22 @@ _BASELINE_PATTERN = re.compile(r"\s*pb\.(baseline|anomaly)\(.*\)\s*", re.DOTALL)
 # The `pb.list_len()` and `pb.elements()` columns, which can be written directly as `columns:`
 # (e.g., `columns: pb.list_len("items")`)
 _LIST_COLUMN_PATTERN = re.compile(r"\s*pb\.(list_len|elements)\(.*\)\s*", re.DOTALL)
+
+# The step bundles that a YAML step can name, each with the module and the function that makes
+# its `Steps` collection (e.g., `rag.corpus_checks:` for `pb.rag.corpus_checks()`)
+_STEP_BUNDLES = {
+    "rag.corpus_checks": ("pointblank.rag", "corpus_checks"),
+    "rag.eval_checks": ("pointblank.rag", "eval_checks"),
+}
+
+# The datasets of `load_dataset()`, which the `corpus:` of a step bundle can name
+_DATASET_NAMES = ("small_table", "game_revenue", "nycflights", "global_sales")
+
+
+def _bundle_function(bundle: str) -> Any:
+    """The function that makes the steps of a step bundle."""
+    module, name = _STEP_BUNDLES[bundle]
+    return getattr(import_module(module), name)
 
 
 class YAMLValidationError(Exception):
@@ -932,7 +949,7 @@ class YAMLValidator:
 
         if len(spec) != 1 or next(iter(spec)) not in scorers.ADAPTERS:
             raise YAMLValidationError(
-                "A `col_vals_scored` scorer must be written as `{<adapter>: {...}}`, where the "
+                "A scorer must be written as `{<adapter>: {...}}`, where the "
                 f"adapter is one of {', '.join(scorers.ADAPTERS)} (or as a `python:` block); got "
                 f"{spec!r}."
             )
@@ -944,6 +961,87 @@ class YAMLValidator:
             return getattr(scorers, kind)(**settings)
         except (TypeError, ValueError) as e:
             raise YAMLValidationError(f"The `{kind}` scorer couldn't be made: {e}") from e
+
+    def _parse_bundle_step(
+        self,
+        bundle: str,
+        arguments: dict,
+        namespaces: Optional[Union[Iterable[str], Mapping[str, str]]] = None,
+        python_mode: _PythonMode = "deny",
+    ) -> dict:
+        """Parse the arguments of a step bundle (e.g., `rag.corpus_checks:`) from YAML.
+
+        The keys are the arguments of the bundle's function. The settings that the bundle passes
+        on to each of its steps (`pre=`, `active=`, `segments=`, `actions=`, and `thresholds=`)
+        are read as they are for a single step, and a `scorer=` can be written as
+        `{<adapter>: {...}}`, as for `col_vals_scored`.
+        """
+        parameters_of = inspect.signature(_bundle_function(bundle)).parameters
+        unknown = [key for key in arguments if key not in parameters_of]
+        if unknown:
+            raise YAMLValidationError(
+                f"Unknown argument(s) {unknown} for the `{bundle}` step bundle. Its arguments "
+                f"are: {list(parameters_of)}"
+            )
+        required = [
+            name
+            for name, parameter in parameters_of.items()
+            if parameter.default is inspect.Parameter.empty and arguments.get(name) is None
+        ]
+        if required:
+            raise YAMLValidationError(
+                f"The `{bundle}` step bundle needs "
+                f"{' and '.join(f'`{name}:`' for name in required)}."
+            )
+
+        parameters = {}
+        for key, value in arguments.items():
+            if key in ("pre", "active") and isinstance(value, str):
+                # As for a single step, these can be written without a `python:` block (e.g.,
+                # `active: pb.has_columns("updated_at")`)
+                parameters[key] = _eval_python_code(
+                    value, namespaces=namespaces, python_mode=python_mode
+                )
+            else:
+                parameters[key] = _process_python_expressions(
+                    value, namespaces=namespaces, python_mode=python_mode
+                )
+
+        if isinstance(parameters.get("scorer"), dict):
+            parameters["scorer"] = self._parse_scorer_spec(parameters["scorer"])
+        if isinstance(parameters.get("actions"), dict):
+            parameters["actions"] = Actions(**parameters["actions"])
+        if "segments" in parameters:
+            parameters["segments"] = self._parse_segments_spec(parameters["segments"])
+
+        return parameters
+
+    def _make_bundle(
+        self,
+        bundle: str,
+        parameters: dict,
+        entry: int,
+        df_library: Literal["polars", "pandas", "duckdb"] = "polars",
+        python_mode: _PythonMode = "deny",
+    ) -> Any:
+        """Make the `Steps` collection of a step bundle from its parsed arguments.
+
+        A `corpus:` that names one of the datasets of `load_dataset()` is loaded here. Any other
+        string is a file path or a connection string, which `col_vals_in_table()` loads when the
+        validation is interrogated.
+        """
+        corpus = parameters.get("corpus")
+        if isinstance(corpus, str) and corpus in _DATASET_NAMES:
+            parameters = {
+                **parameters,
+                "corpus": self._load_data_source(corpus, df_library, python_mode=python_mode),
+            }
+        try:
+            return _bundle_function(bundle)(**parameters)
+        except (TypeError, ValueError) as e:
+            raise YAMLValidationError(
+                f"The steps of `{bundle}` (entry {entry} of `steps:`) couldn't be made: {e}"
+            ) from e
 
     def _parse_validation_step(
         self,
@@ -991,13 +1089,20 @@ class YAMLValidator:
         else:
             raise YAMLValidationError(f"Invalid step configuration type: {type(step_config)}")
 
+        # A step bundle (e.g., `rag.corpus_checks:`) is parsed into the arguments of its function,
+        # which makes its steps when the validation is built
+        if method_name in _STEP_BUNDLES:
+            return method_name, self._parse_bundle_step(
+                method_name, parameters, namespaces=namespaces, python_mode=python_mode
+            )
+
         # Validate that we know this method (static map or dynamic aggregate method)
         if method_name not in self.validation_method_map and not is_valid_agg(method_name):
-            available_methods = list(self.validation_method_map.keys()) + [
-                "col_sum_*",
-                "col_avg_*",
-                "col_sd_*",
-            ]
+            available_methods = (
+                list(self.validation_method_map.keys())
+                + ["col_sum_*", "col_avg_*", "col_sd_*"]
+                + list(_STEP_BUNDLES)
+            )
             raise YAMLValidationError(
                 f"Unknown validation method '{method_name}'. Available methods: {available_methods}"
             )
@@ -1255,13 +1360,21 @@ class YAMLValidator:
         missing_specs = self._parse_missing_specs(config)
 
         # Add validation steps
-        for step_config in config["steps"]:
+        for entry, step_config in enumerate(config["steps"], start=1):
             method_name, parameters = self._parse_validation_step(
                 step_config,
                 namespaces=namespaces,
                 missing_specs=missing_specs,
                 python_mode=python_mode,
             )
+
+            # A step bundle adds all its steps, in place
+            if method_name in _STEP_BUNDLES:
+                bundle = self._make_bundle(
+                    method_name, parameters, entry, df_library=df_library, python_mode=python_mode
+                )
+                validation = validation.add_steps(bundle)
+                continue
 
             # Get the method from the validation object
             method = getattr(validation, method_name)
@@ -2424,6 +2537,72 @@ def _thresholds_code(thresholds: dict) -> str:
     return "pb.Thresholds(" + ", ".join(params) + ")"
 
 
+def _argument_code(value: Any) -> str:
+    """
+    Get the code of an argument of a step bundle, as parsed from YAML with `python_mode="source"`
+    (so Python code is still its source).
+    """
+    if isinstance(value, _PythonSource):
+        return value.code
+    if isinstance(value, (str, dict)):
+        return _literal_code(value)
+    if isinstance(value, list):
+        return "[" + ", ".join(_argument_code(item) for item in value) + "]"
+    if isinstance(value, tuple):
+        items = [_argument_code(item) for item in value]
+        return "(" + ", ".join(items) + ("," if len(items) == 1 else "") + ")"
+    # (a `pb.scorers` adapter is written as the call that makes it, and a date as a
+    # `datetime.date()`)
+    return _value_code(value)
+
+
+def _actions_code(actions: dict) -> str:
+    """Get the code of a `pb.Actions()` for an `actions:` dictionary of a YAML step."""
+    params = []
+    for key, value in actions.items():
+        if isinstance(value, dict) and "python" in value:
+            params.append(f"{key}={value['python'].strip()}")
+        else:
+            params.append(f"{key}={_literal_code(value)}")
+    return "pb.Actions(" + ", ".join(params) + ")"
+
+
+def _bundle_code(bundle: str, parameters: dict, arguments: dict, df_library: str) -> list[str]:
+    """
+    Get the lines of code of a step bundle in a YAML config, as an `add_steps()` of the call that
+    makes its steps (e.g., `.add_steps(pb.rag.corpus_checks("text", ...))`).
+
+    The `parameters` are the arguments as parsed with `python_mode="source"`, and the `arguments`
+    are those of the YAML (for the `actions:`, which are written as in the YAML).
+    """
+    module, name = _STEP_BUNDLES[bundle]
+    function = "pb" + module.removeprefix("pointblank") + "." + name
+    # (the first argument, the column of the text, is given by position, as in the docs)
+    first = next(iter(inspect.signature(_bundle_function(bundle)).parameters))
+
+    args = [_argument_code(parameters[first])]
+    for key, value in parameters.items():
+        if key == first:
+            continue
+        if key == "corpus" and isinstance(value, str) and value in _DATASET_NAMES:
+            code = f'pb.load_dataset("{value}", tbl_type="{df_library}")'
+        elif key == "actions" and isinstance(arguments.get("actions"), dict):
+            code = _actions_code(arguments["actions"])
+        elif key == "thresholds" and isinstance(value, dict):
+            code = _thresholds_code(value)
+        else:
+            code = _argument_code(value)
+        args.append(f"{key}={code}")
+
+    return [
+        "    .add_steps(",
+        f"        {function}(",
+        *(f"            {arg}," for arg in args),
+        "        )",
+        "    )",
+    ]
+
+
 def yaml_to_python(yaml: Union[str, Path]) -> str:
     """Convert YAML validation configuration to equivalent Python code.
 
@@ -2758,6 +2937,7 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
         code_lines.append("    )")
 
     # Add validation steps as chained method calls
+    bundle_sources: list[str] = []
     for step_index, step_config in enumerate(config["steps"]):
         # Get original expressions before parsing
         original_expressions = {}
@@ -2774,6 +2954,16 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
             0
         ]  # Get the method name (conjointly, specially, etc.)
         step_params = step_config[step_method]
+
+        # A step bundle becomes an `add_steps()` of the call that makes its steps
+        if step_method in _STEP_BUNDLES:
+            _, parameters = validator._parse_validation_step(
+                step_config, namespaces=None, missing_specs=missing_specs, python_mode="source"
+            )
+            bundle_lines = _bundle_code(step_method, parameters, step_params or {}, df_library)
+            code_lines += bundle_lines
+            bundle_sources += bundle_lines
+            continue
 
         if (
             step_method == "conjointly"
@@ -2978,6 +3168,7 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
     python_sources = [
         *step_expressions.values(),
         *original_actions_expressions.values(),
+        *bundle_sources,
         original_tbl_expression or "",
         original_reference_expression or "",
     ]
