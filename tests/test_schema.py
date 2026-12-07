@@ -668,11 +668,19 @@ def test_schema_from_ibis_pyspark_table_uses_ibis_dtypes():
     # `List(String)`), so a schema from an Ibis table on another backend didn't match it
     spark_df = _spark_tbl(IBIS_TBL)
     spark_df.createOrReplaceTempView("ibis_schema_tbl")
-    tbl = ibis.pyspark.connect(spark_df.sparkSession).table("ibis_schema_tbl")
+    session = spark_df.sparkSession
 
-    assert Schema(tbl=tbl).columns == IBIS_DTYPES
-    duckdb_schema = Schema(tbl=ibis.duckdb.connect().create_table("tbl", IBIS_TBL))
-    assert Validate(tbl).col_schema_match(duckdb_schema).interrogate().all_passed()
+    # Connecting Ibis sets the time zone of the session (shared by the other PySpark tests of
+    # this worker) to UTC, so it's set back afterward
+    time_zone = session.conf.get("spark.sql.session.timeZone")
+    try:
+        tbl = ibis.pyspark.connect(session).table("ibis_schema_tbl")
+
+        assert Schema(tbl=tbl).columns == IBIS_DTYPES
+        duckdb_schema = Schema(tbl=ibis.duckdb.connect().create_table("tbl", IBIS_TBL))
+        assert Validate(tbl).col_schema_match(duckdb_schema).interrogate().all_passed()
+    finally:
+        session.conf.set("spark.sql.session.timeZone", time_zone)
 
     # A PySpark DataFrame keeps its Narwhals dtypes
     assert Schema(tbl=spark_df).columns[:2] == [("name", "String"), ("tags", "List(String)")]
