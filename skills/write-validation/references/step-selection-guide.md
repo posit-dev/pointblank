@@ -28,6 +28,8 @@ Decision tree for choosing the right validation method.
 | Exists in a lookup table    | `col_vals_in_table(columns, ref_table, ref_column)` |
 | Not a forbidden value       | `col_vals_not_in_set(columns, set)`       |
 | Not null                    | `col_vals_not_null(columns)`              |
+| Not empty or only whitespace | `col_vals_not_blank(columns, na_pass=False)` |
+| Left empty (blank)          | `col_vals_blank(columns, na_pass=False)`  |
 
 ### Date/datetime columns
 
@@ -157,6 +159,10 @@ spec = pb.MissingSpec(
     description="Clinical trial data missingness codes",
 )
 ```
+
+Add `blank_is_missing=True` (and optionally `blank_reason="blank"`) to
+count empty or whitespace-only strings as missing; the option is ignored
+on non-string columns, so one spec can cover both kinds.
 
 Use with `missing=spec` in value checks, or standalone:
 

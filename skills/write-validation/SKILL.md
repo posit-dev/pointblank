@@ -71,9 +71,11 @@ skills/write-validation/
 | Expected column count             | `col_count_match`                    |
 | No null values                    | `col_vals_not_null`                  |
 | All null (placeholder column)     | `col_vals_null`                      |
+| No empty/whitespace-only strings  | `col_vals_not_blank`                 |
+| Empty strings (field left blank)  | `col_vals_blank`                     |
 | No duplicate rows                 | `rows_distinct`                      |
 | No near-duplicate text            | `rows_near_distinct`                 |
-| All rows complete (no nulls)      | `rows_complete`                      |
+| All rows complete (no nulls)      | `rows_complete` (`blank_is_null=True` to count blank strings) |
 | Values above/below a bound        | `col_vals_gt/lt/ge/le`               |
 | Values in a numeric range         | `col_vals_between`                   |
 | Values outside a range            | `col_vals_outside`                   |
@@ -108,8 +110,8 @@ Organize validation steps from structural to semantic:
 
 1. **Schema checks** -- `col_exists`, `col_schema_match`,
    `col_count_match`, `row_count_match`
-2. **Completeness checks** -- `col_vals_not_null`, `rows_complete`,
-   `col_pct_null`, `col_missing_*`
+2. **Completeness checks** -- `col_vals_not_null`, `col_vals_not_blank`,
+   `rows_complete`, `col_pct_null`, `col_missing_*`
 3. **Uniqueness checks** -- `rows_distinct`, `rows_near_distinct`
 4. **Value-range checks** -- `col_vals_gt`, `col_vals_between`, etc.
 5. **Format checks** -- `col_vals_regex`, `col_vals_within_spec`,
