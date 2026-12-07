@@ -782,15 +782,15 @@ def _parse_sql_condition(condition: str, dialect: Any) -> Any:
 _SQL_BACKENDS_WITHOUT_BOOLEANS = frozenset({"sqlite", "mysql", "mssql", "oracle"})
 
 
-def _apply_sql_condition_ibis(data_tbl: Any, condition: str) -> Any:
-    """Add the result of a `col_vals_sql()` condition to an Ibis table, in the backend's SQL."""
+def _apply_sql_condition_ibis(data_tbl: Any, condition: str, name: str = "pb_is_good_") -> Any:
+    """Add the result of a SQL condition to an Ibis table as column `name`, in the backend's SQL."""
     import ibis
     from ibis.common.exceptions import IbisError
 
     backend = ibis.get_backend(data_tbl)
     dialect = getattr(backend, "dialect", None) or backend.name
     sql_condition = _parse_sql_condition(condition, dialect=dialect).sql(dialect=dialect)
-    query = f"SELECT *, ({sql_condition}) AS pb_is_good_ FROM pb_tbl_"
+    query = f"SELECT *, ({sql_condition}) AS {name} FROM pb_tbl_"
 
     try:
         result = data_tbl.alias("pb_tbl_").sql(query)
@@ -806,23 +806,23 @@ def _apply_sql_condition_ibis(data_tbl: Any, condition: str) -> Any:
             backend.drop_view(view_name)
 
     # Backends without a boolean type give 0 and 1 (in any other, an integer is an error)
-    if (
-        backend.name in _SQL_BACKENDS_WITHOUT_BOOLEANS
-        and result.schema()["pb_is_good_"].is_integer()
-    ):
-        result = result.mutate(pb_is_good_=result["pb_is_good_"].cast("boolean"))
+    if backend.name in _SQL_BACKENDS_WITHOUT_BOOLEANS and result.schema()[name].is_integer():
+        result = result.mutate(**{name: result[name].cast("boolean")})
 
     return result
 
 
-def _apply_sql_condition(data_tbl: Any, condition: str) -> Any:
-    """Add the result of a `col_vals_sql()` condition to the table as `pb_is_good_`."""
+def _apply_sql_condition(data_tbl: Any, condition: str, name: str = "pb_is_good_") -> Any:
+    """
+    Add the result of a SQL condition to the table as column `name` (`pb_is_good_` for
+    `col_vals_sql()`, and a temporary column for a `pb.where()` filter).
+    """
     tbl_lib = _native_lib(data_tbl)
 
     if tbl_lib == "polars":
         import polars as pl
 
-        return data_tbl.with_columns(pb_is_good_=pl.sql_expr(_wrap_sql_condition(condition)))
+        return data_tbl.with_columns(pl.sql_expr(_wrap_sql_condition(condition)).alias(name))
 
     if tbl_lib == "pyarrow":
         # Arrow data is read by Polars without a copy or a change of types; only the result is
@@ -834,13 +834,13 @@ def _apply_sql_condition(data_tbl: Any, condition: str) -> Any:
                 "A SQL condition on a pyarrow table is evaluated with Polars, which isn't installed."
             ) from e
 
-        is_good = pl.DataFrame(data_tbl).select(
-            pb_is_good_=pl.sql_expr(_wrap_sql_condition(condition))
+        result = pl.DataFrame(data_tbl).select(
+            pl.sql_expr(_wrap_sql_condition(condition)).alias(name)
         )
-        return data_tbl.append_column("pb_is_good_", is_good.to_arrow()["pb_is_good_"])
+        return data_tbl.append_column(name, result.to_arrow()[name])
 
     if tbl_lib == "ibis":
-        return _apply_sql_condition_ibis(data_tbl=data_tbl, condition=condition)
+        return _apply_sql_condition_ibis(data_tbl=data_tbl, condition=condition, name=name)
 
     if tbl_lib == "pyspark":
         from pyspark.sql import functions as F
@@ -852,7 +852,7 @@ def _apply_sql_condition(data_tbl: Any, condition: str) -> Any:
 
         # (Spark SQL strings can have quotes escaped with a backslash)
         return data_tbl.withColumn(
-            "pb_is_good_", F.expr(_wrap_sql_condition(condition, backslash_escapes=True))
+            name, F.expr(_wrap_sql_condition(condition, backslash_escapes=True))
         )
 
     if tbl_lib == "pandas":
@@ -876,6 +876,61 @@ def col_vals_sql(data_tbl: Any, condition: str, na_pass: bool = False) -> Any:
         raise StepEvaluationError(
             f"The SQL condition couldn't be evaluated ({_first_line(e)})."
         ) from e
+
+
+# The temporary column with the result of a `pb.where()` condition
+_SQL_FILTER_COLUMN = "pb_where_"
+
+
+def _filter_by_sql_condition(data_tbl: Any, condition: str) -> Any:
+    """
+    Keep the rows of a table where a SQL condition is true (a `pb.where()` filter).
+
+    The condition is evaluated as for `col_vals_sql()` (with the same checks), as a temporary
+    column that the table is filtered on, so a row where it's NULL is left out (as in `WHERE`).
+    """
+    try:
+        if _native_lib(data_tbl) == "pandas":
+            raise StepEvaluationError(
+                "A SQL condition can't be evaluated on a pandas DataFrame (it would have to be "
+                "converted, which can change the types of its values). Use a function that "
+                "filters the table (e.g., lambda df: df[df['a'] > 1]), or validate a Polars or "
+                "DuckDB table."
+            )
+        if _SQL_FILTER_COLUMN in nw.from_native(data_tbl).collect_schema().names():
+            raise StepEvaluationError(
+                f"The table has a column called {_SQL_FILTER_COLUMN}, which is the name of the "
+                "column that a pb.where() filter adds to it. Rename that column first."
+            )
+
+        results_tbl = nw.from_native(
+            _apply_sql_condition(data_tbl=data_tbl, condition=condition, name=_SQL_FILTER_COLUMN)
+        )
+        dtype = results_tbl.collect_schema()[_SQL_FILTER_COLUMN]
+        if dtype != nw.Boolean:
+            raise StepEvaluationError(
+                f"The SQL condition must evaluate to boolean values, but the result has the "
+                f"{dtype} type."
+            )
+
+        return (
+            results_tbl.filter(nw.col(_SQL_FILTER_COLUMN).fill_null(False))
+            .drop(_SQL_FILTER_COLUMN)
+            .to_native()
+        )
+    except StepEvaluationError as e:
+        raise StepEvaluationError(f"The pre= filter couldn't be applied: {_lower_first(e)}") from e
+    except Exception as e:
+        raise StepEvaluationError(
+            f"The pre= filter couldn't be applied: the SQL condition couldn't be evaluated "
+            f"({_first_line(e)})."
+        ) from e
+
+
+def _lower_first(error: BaseException) -> str:
+    # The message of an error, to follow a colon (e.g., "the SQL condition has a ';'.")
+    message = str(error)
+    return message[:1].lower() + message[1:]
 
 
 def rows_complete(data_tbl: IntoFrame | Frame, columns_subset: list[str] | None) -> Any:

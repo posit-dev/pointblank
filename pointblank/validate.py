@@ -177,7 +177,9 @@ from pointblank.preprocessing import (
     _ROW_INDEX,
     _check_row_preserving_result,
     _is_row_preserving,
+    _is_sql_filter,
     _RowPreservingError,
+    _SqlFilter,
 )
 from pointblank.schema import Schema, _get_schema_validation_info
 from pointblank.segments import Segment
@@ -5590,7 +5592,10 @@ def _validation_info_to_step(
     if vi.missing is not None:
         params["missing"] = vi.missing
 
-    if vi.pre is not None:
+    if isinstance(vi.pre, _SqlFilter):
+        # A `pb.where()` filter is written as it is
+        params["pre"] = vi.pre
+    elif vi.pre is not None:
         params["pre"] = _placeholder(
             vi.pre,
             code="None",
@@ -5724,7 +5729,7 @@ def _render_code_value(value: Any) -> str:
         return repr(value)
     if isinstance(value, ReferenceColumn):
         return f"pb.ref({json.dumps(value.column_name)})"
-    if isinstance(value, _HistoryMarker):
+    if isinstance(value, (_HistoryMarker, _SqlFilter)):
         return value._to_code()
     if isinstance(value, Column):
         name = _column_to_name(value)
@@ -5903,6 +5908,10 @@ def _value_to_yaml(value: Any, warnings_out: list[str]) -> Any:
     if isinstance(value, _HistoryMarker):
         # Written directly (e.g., `count: pb.baseline()`), which `yaml_interrogate()` reads as a
         # baseline without needing `allow_python=True`
+        return value._to_code()
+    if isinstance(value, _SqlFilter):
+        # Written directly (e.g., `pre: pb.where("status = 'paid'")`), which `yaml_interrogate()`
+        # reads as the filter without needing `allow_python=True`
         return value._to_code()
     if isinstance(value, Column):
         name = _column_to_name(value)
@@ -20668,7 +20677,8 @@ class Validate:
                     # Apply the preprocessing function to the table
                     data_tbl_step = _apply_pre(validation.pre, data_tbl_step)
 
-                    if row_preserving:
+                    # (a `pb.where()` filter can only leave rows out, so its result isn't checked)
+                    if row_preserving and not _is_sql_filter(validation.pre):
                         _check_row_preserving_result(
                             data_tbl_step, n_rows=original_rows, step=validation.i
                         )
@@ -20679,21 +20689,31 @@ class Validate:
                     processed_rows = get_row_count(data_tbl_step)
                     processed_cols = get_column_count(data_tbl_step) - row_preserving
 
-                    # Always add a note when preprocessing is applied
-                    if original_rows != processed_rows or original_cols != processed_cols:
-                        # Dimensions changed - show the change
+                    # Always add a note when preprocessing is applied (for a `pb.where()` filter,
+                    # with its condition)
+                    sql_condition = (
+                        validation.pre.condition if isinstance(validation.pre, _SqlFilter) else None
+                    )
+                    if (
+                        sql_condition is not None
+                        or original_rows != processed_rows
+                        or original_cols != processed_cols
+                    ):
+                        # Dimensions changed (or a filter was applied) - show the change
                         note_html = _create_preprocessing_note_html(
                             original_rows=original_rows,
                             original_cols=original_cols,
                             processed_rows=processed_rows,
                             processed_cols=processed_cols,
                             locale=self._normalized_locale(),
+                            sql_condition=sql_condition,
                         )
                         note_text = _create_preprocessing_note_text(
                             original_rows=original_rows,
                             original_cols=original_cols,
                             processed_rows=processed_rows,
                             processed_cols=processed_cols,
+                            sql_condition=sql_condition,
                         )
 
                     else:
@@ -20734,8 +20754,16 @@ class Validate:
                     # (its results would be matched to the wrong rows), so it isn't passed over
                     raise
 
-                except Exception:
-                    # If preprocessing fails, mark the validation as having an eval_error
+                except Exception as e:
+                    # If preprocessing fails, mark the validation as having an eval_error, with a
+                    # note on why (a `pb.where()` filter's error says what was wrong with it)
+                    if isinstance(e, StepEvaluationError):
+                        note = str(e)
+                    else:
+                        note = f"The pre= function couldn't be applied ({_first_line(e)})."
+                    validation._add_note(
+                        key="eval_error", markdown=html_module.escape(note), text=note
+                    )
                     validation.eval_error = True
                     end_time = datetime.datetime.now(datetime.timezone.utc)
                     validation.proc_duration_s = (end_time - start_time).total_seconds()
@@ -25378,7 +25406,8 @@ class Validate:
         the `col_vals_*()` methods and `~~pointblank.Validate.rows_complete()`)
         - `active=` is not set to `False`
         - `pre=` has not been given an expression for modifying the input table, unless it's
-        marked with [`row_preserving()`](`pointblank.row_preserving`)
+        marked with [`row_preserving()`](`pointblank.row_preserving`) or is a
+        [`where()`](`pointblank.where`) filter
 
         So long as these conditions are met, the data will be split into two constituent tables: one
         with the rows that passed all validation steps and another with the rows that failed at
@@ -25598,9 +25627,10 @@ class Validate:
         -------
         The steps that get flag columns are the same ones used by `get_sundered_data()`: steps that
         check rows or cells down a column, that are active, and that don't use `pre=` (unless the
-        `pre=` function is marked with [`row_preserving()`](`pointblank.row_preserving`)). A row
-        that a step didn't check (e.g., a row outside the segment of a step that uses `segments=`,
-        or a row that a row-preserving `pre=` function filtered out) isn't flagged by it, and isn't
+        `pre=` function is marked with [`row_preserving()`](`pointblank.row_preserving`) or is a
+        [`where()`](`pointblank.where`) filter). A row that a step didn't check (e.g., a row
+        outside the segment of a step that uses `segments=`, or a row that a row-preserving `pre=`
+        function filtered out) isn't flagged by it, and isn't
         counted in its `pb_row_score_`. A row that no step checked has a missing `pb_row_score_`.
 
         Unlike `get_sundered_data()`, steps that use
@@ -28156,7 +28186,7 @@ def _row_result_steps(
     These are the steps that check rows (the `ROW_BASED_VALIDATION_TYPES`, `rows_distinct()`,
     `rows_complete()`, and `tbl_match()` when it gives a row-aligned result table) and that are
     active and have no `pre=` (it can change the rows, so the results may not line up with the
-    data) unless it's marked with `row_preserving()`. A `rows_distinct()` step takes part only when
+    data) unless it's marked with `row_preserving()` or is a `where()` filter. A `rows_distinct()` step takes part only when
     `duplicates=` says which copy of a duplicate row to keep, as the step itself counts every copy
     as failing (and so does a `rows_near_distinct()` step).
 
@@ -32079,9 +32109,9 @@ def _apply_pre_to_target(pre: Callable, tbl: Any) -> Any:
     Apply a `pre=` function to the target table to see which columns or segments it gives.
 
     A function marked with `row_preserving()` is given the table with its row numbers, as in
-    interrogation, and they're taken off the result.
+    interrogation, and they're taken off the result. A `pb.where()` filter doesn't need them.
     """
-    if not _is_row_preserving(pre):
+    if not _is_row_preserving(pre) or isinstance(pre, _SqlFilter):
         return _apply_pre(pre, tbl)
 
     result = nw.from_native(_apply_pre(pre, _with_row_index(tbl, name=_ROW_INDEX).to_native()))
@@ -32094,6 +32124,8 @@ def _pre_processing_funcs_to_str(pre: Callable) -> str | list[str] | None:
     if isinstance(pre, StoredValue):
         # A function read from a results file has its source code
         return pre.text
+    if isinstance(pre, _SqlFilter):
+        return pre._to_code()
     if isinstance(pre, Callable):
         return _get_callable_source(fn=pre)
     return None
@@ -33351,6 +33383,7 @@ def _create_preprocessing_note_html(
     processed_rows: int,
     processed_cols: int,
     locale: str = "en",
+    sql_condition: str | None = None,
 ) -> str:
     """
     Create an HTML note showing table dimension changes from preprocessing.
@@ -33367,6 +33400,8 @@ def _create_preprocessing_note_html(
         Number of columns after preprocessing.
     locale
         The locale string (e.g., 'en', 'fr').
+    sql_condition
+        The condition of a `pb.where()` filter, which the note gives (as "rows where ...").
 
     Returns
     -------
@@ -33425,6 +33460,15 @@ def _create_preprocessing_note_html(
 
     processed_dim = f'<span style="font-family: monospace;">[{rows_display}, {cols_display}]</span>'
 
+    # A `pb.where()` filter is described by its condition
+    if sql_condition is not None:
+        rows_where_text = NOTES_TEXT.get("precondition_rows_where", {}).get(
+            locale,
+            NOTES_TEXT.get("precondition_rows_where", {}).get("en", "rows where {condition}"),
+        )
+        condition_html = f"<code>{html_module.escape(sql_condition)}</code>"
+        precondition_text += f" ({rows_where_text.format(condition=condition_html)})"
+
     # Build the HTML note
     html = f"{precondition_text}: {table_dims_text} {original_dim} → {processed_dim}."
 
@@ -33436,6 +33480,7 @@ def _create_preprocessing_note_text(
     original_cols: int,
     processed_rows: int,
     processed_cols: int,
+    sql_condition: str | None = None,
 ) -> str:
     """
     Create a plain text note showing table dimension changes from preprocessing.
@@ -33450,6 +33495,8 @@ def _create_preprocessing_note_text(
         Number of rows after preprocessing.
     processed_cols
         Number of columns after preprocessing.
+    sql_condition
+        The condition of a `pb.where()` filter, which the note gives (as "rows where ...").
 
     Returns
     -------
@@ -33462,8 +33509,12 @@ def _create_preprocessing_note_text(
     processed_rows_text = "row" if processed_rows == 1 else "rows"
     processed_cols_text = "column" if processed_cols == 1 else "columns"
 
+    applied = "Precondition applied"
+    if sql_condition is not None:
+        applied += f" (rows where {sql_condition})"
+
     return (
-        f"Precondition applied: table dimensions "
+        f"{applied}: table dimensions "
         f"[{original_rows:,} {original_rows_text}, {original_cols} {original_cols_text}] → "
         f"[{processed_rows:,} {processed_rows_text}, {processed_cols} {processed_cols_text}]."
     )

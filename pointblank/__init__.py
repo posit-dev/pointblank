@@ -93,7 +93,7 @@ from pointblank.metadata import (
     validate_sdtmig,
 )
 from pointblank.pipeline import ContractViolationError, Pipeline, PipelineResult
-from pointblank.preprocessing import row_preserving
+from pointblank.preprocessing import row_preserving, where
 from pointblank.ablation import Ablation, AblationVariant
 from pointblank import scorers
 from pointblank import rag
@@ -202,6 +202,7 @@ __all__ = [
     "get_row_count",
     "seg_group",
     "row_preserving",
+    "where",
     "Ablation",
     "AblationVariant",
     "scorers",

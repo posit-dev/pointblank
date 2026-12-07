@@ -644,6 +644,7 @@ reference:
         Helper functions for use with the `pre=` parameter of validation methods.
       contents:
         - row_preserving
+        - where
 
     - title: Data Ablation
       desc: >
