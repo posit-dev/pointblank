@@ -304,6 +304,10 @@ def generate_python_code_for_validator(
             elif assertion_type == "col_vals_not_null":
                 if column:
                     validation_methods.append(f"    .col_vals_not_null(columns='{column}')")
+            elif assertion_type in ("col_vals_blank", "col_vals_not_blank"):
+                if column:
+                    na_pass = ", na_pass=True" if step.get("na_pass") else ""
+                    validation_methods.append(f"    .{assertion_type}(columns='{column}'{na_pass})")
             elif assertion_type == "col_vals_between":
                 if column and values and len(values) >= 2:
                     left, right = values[0], values[1]
@@ -428,6 +432,8 @@ def get_supported_validations(validator):
         "col_vals_not_in_set": validator.col_vals_not_in_set,
         "col_vals_null": validator.col_vals_null,
         "col_vals_not_null": validator.col_vals_not_null,
+        "col_vals_blank": validator.col_vals_blank,
+        "col_vals_not_blank": validator.col_vals_not_blank,
         "col_vals_regex": validator.col_vals_regex,
         "col_vals_expr": validator.col_vals_expr,
         "col_vals_sql": validator.col_vals_sql,
@@ -454,6 +460,8 @@ SUPPORTED_VALIDATION_TYPES = [
     "col_vals_not_in_set",
     "col_vals_null",
     "col_vals_not_null",
+    "col_vals_blank",
+    "col_vals_not_blank",
     "col_vals_regex",
     "col_vals_expr",
     "col_vals_sql",
