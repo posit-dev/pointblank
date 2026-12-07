@@ -4,7 +4,7 @@ Validate that each row meets a condition written in SQL.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L13124-L13430)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L13719-L14025)
 
 ``` python
 Validate.col_vals_sql(

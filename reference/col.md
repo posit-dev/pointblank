@@ -4,7 +4,7 @@ Helper function for referencing a column in the input table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L252-L547)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L252-L549)
 
 ``` python
 col(exprs)
@@ -44,6 +44,8 @@ The [col()](../reference/col.md#pointblank.col) function can be used in the `col
 - [`col_vals_decreasing()`](../reference/Validate.col_vals_decreasing.md#pointblank.Validate.col_vals_decreasing)
 - [`col_vals_null()`](../reference/Validate.col_vals_null.md#pointblank.Validate.col_vals_null)
 - [`col_vals_not_null()`](../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)
+- [`col_vals_blank()`](../reference/Validate.col_vals_blank.md#pointblank.Validate.col_vals_blank)
+- [`col_vals_not_blank()`](../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank)
 - [`col_vals_regex()`](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)
 - [`col_vals_within_spec()`](../reference/Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec)
 - [`col_exists()`](../reference/Validate.col_exists.md#pointblank.Validate.col_exists)

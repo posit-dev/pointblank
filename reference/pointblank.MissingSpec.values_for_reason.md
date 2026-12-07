@@ -4,7 +4,7 @@ Get all sentinel values that correspond to a given reason.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L342-L372)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L383-L414)
 
 ``` python
 MissingSpec.values_for_reason(reason)
@@ -18,7 +18,7 @@ A reason label.
 ## Returns
 
 `list`  
-All sentinel values mapped to `reason`, or an empty list if no sentinel value has that reason. Nulls are never included, even when `reason` is the spec's `null_reason`.
+All sentinel values mapped to `reason`, or an empty list if no sentinel value has that reason. Nulls and blank strings are never included, even when `reason` is the spec's `null_reason` or `blank_reason`.
 
 ## Examples
 

@@ -11,12 +11,6 @@ Scan profiles report the quartiles and IQR of a column, but there's no validatio
 - `col_vals_not_outlier()` (or similar), with IQR and standard-deviation methods and a multiplier
 - Failing rows reported like those of other row-based steps
 
-### Blank Values
-
-`col_vals_not_null()` passes empty and whitespace-only strings. The workarounds are `col_vals_regex(pattern=r"\S")` or a [MissingSpec](./reference/MissingSpec.md#pointblank.MissingSpec) with `""`, which doesn't catch whitespace.
-
-- A `col_vals_not_blank()` step, or a `blank_is_null=` option for the null checks
-
 ### Distribution and Correlation Checks
 
 Smaller checks on the shape of a column, and on how two columns relate.

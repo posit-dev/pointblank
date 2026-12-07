@@ -94,6 +94,8 @@ These methods check individual values within columns against specific criteria:
 
 - **Null value checks** ([`Validate.col_vals_null()`](../../reference/Validate.col_vals_null.md#pointblank.Validate.col_vals_null), [`Validate.col_vals_not_null()`](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)) for testing presence or absence of null values
 
+- **Blank value checks** ([`Validate.col_vals_blank()`](../../reference/Validate.col_vals_blank.md#pointblank.Validate.col_vals_blank), [`Validate.col_vals_not_blank()`](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank)) for testing whether strings are empty or only whitespace
+
 - **Pattern matching checks** ([`Validate.col_vals_regex()`](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex), [`Validate.col_vals_within_spec()`](../../reference/Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec)) for validating text patterns with regular expressions or against standard specifications
 
 - **Trending value checks** ([`Validate.col_vals_increasing()`](../../reference/Validate.col_vals_increasing.md#pointblank.Validate.col_vals_increasing), [`Validate.col_vals_decreasing()`](../../reference/Validate.col_vals_decreasing.md#pointblank.Validate.col_vals_decreasing)) for verifying that values increase or decrease as you move down the rows
@@ -187,6 +189,38 @@ This validation checks that approximately 15% of values in column `c` are missin
 ```
 
 [TABLE]
+
+### Checking for Blank Strings
+
+A string can be empty without being null. A form field that was left empty is often stored as `""`, and one with a stray space as `" "`, and [`Validate.col_vals_not_null()`](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) lets both through. The [`Validate.col_vals_not_blank()`](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) method checks that each value has at least one character that isn't whitespace:
+
+``` python
+import polars as pl
+
+contacts = pl.DataFrame(
+    {
+        "name": ["Ana", "Ben", "  ", "Dee", None],
+        "email": ["ana@example.com", "", "cy@example.com", "dee@example.com", None],
+    }
+)
+
+(
+    pb.Validate(data=contacts)
+    .col_vals_not_blank(columns="name")
+    .col_vals_not_blank(columns="email", na_pass=True)
+    .interrogate()
+)
+```
+
+[TABLE]
+
+In `name`, the `"  "` and the null fail (a null fails unless `na_pass=True`, as in the other value checks). In `email`, only the `""` fails, since the null is let through.
+
+A blank string is the empty string or a string of only whitespace: spaces, tabs, line breaks, the no-break space (U+00A0), the other Unicode space separators (such as the ideographic space, U+3000), and the line and paragraph separators. These are the characters that Python's `str.isspace()` is true for, except the four information separators (U+001C to U+001F). Zero-width characters, such as the zero-width space (U+200B) and the byte-order mark (U+FEFF), aren't whitespace, so a string of them isn't blank.
+
+The answer is the same on every backend: Polars, pandas, pyarrow, Ibis tables (DuckDB, SQLite, and the others), and PySpark. Pointblank doesn't use a backend's own `trim()` or `\s`, since these strip or match different characters on each one. Categorical and Enum columns are checked as strings, and a column of another type (a number column, say) gives an evaluation error in the report.
+
+The inverse, [`Validate.col_vals_blank()`](../../reference/Validate.col_vals_blank.md#pointblank.Validate.col_vals_blank), checks that a column is left empty, which is most often useful for some of the rows (with `pre=` or `segments=`). Keep in mind that CSV readers often read an empty field as a null (Polars does by default), so in a table from a CSV file an empty field may be a null rather than `""`.
 
 ### Checking Strings with Regexes
 
@@ -337,6 +371,25 @@ validation
 
 [TABLE]
 
+A blank string can be declared missing too. With `blank_is_missing=True`, an empty or whitespace-only string in a string column is missing, with the reason given by `blank_reason=` (`"blank"` by default). That reason can be used with `reason=` and in `categories=` like any other. Number columns have no blank strings, so the option is ignored for them and one spec can be shared across columns of both kinds:
+
+``` python
+comment_missing = pb.MissingSpec(reasons={"N/A": "not_applicable"}, blank_is_missing=True)
+
+feedback = pl.DataFrame({"comment": ["Great", "", "N/A", "  ", "Slow", "Fine"]})
+
+(
+    pb.Validate(data=feedback)
+    # No more than 25% of the comments may be left blank
+    .col_pct_missing(columns="comment", missing=comment_missing, reason="blank", max_pct=0.25)
+    .interrogate()
+)
+```
+
+[TABLE]
+
+Two of the six comments (33%) are blank, so the step fails. The `"N/A"` is missing as well, but for its own reason.
+
 [MissingSpec](../../reference/MissingSpec.md#pointblank.MissingSpec) also offers pre-built factories for common standards (e.g., `pb.MissingSpec.from_cdisc_null_flavors()`, `pb.MissingSpec.from_sas()`, `pb.MissingSpec.from_spss()`), and importing metadata from SPSS/Stata/SAS files can auto-generate specs via [`MetadataImport.missing_specs()`](../../reference/MetadataImport.md#pointblank.MetadataImport). For a fuller treatment of structured-missingness *reporting*, see the *Missing Values Reporting* article.
 
 ### Referential Integrity with `col_vals_in_table()`
@@ -473,6 +526,21 @@ Here's an example checking if all rows in the table are complete (have no missin
 [TABLE]
 
 As the report indicates, there are some incomplete rows in the table.
+
+By default, only nulls make a row incomplete. With `blank_is_null=True`, a blank string (empty or only whitespace) in a string column does too, and the report's VALUES cell notes this with `blank = null`:
+
+``` python
+(
+    pb.Validate(data=contacts)
+    .rows_complete()
+    .rows_complete(blank_is_null=True)
+    .interrogate()
+)
+```
+
+[TABLE]
+
+The first step finds only the row with nulls, while the second also finds the rows with `"  "` and `""`.
 
 ## 3. Table Structure Validations
 

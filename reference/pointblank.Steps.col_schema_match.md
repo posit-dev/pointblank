@@ -4,7 +4,7 @@ Add a `col_schema_match()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1872-L1917)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1958-L2003)
 
 ``` python
 Steps.col_schema_match(

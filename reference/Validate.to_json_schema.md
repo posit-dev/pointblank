@@ -4,7 +4,7 @@ Export this validation plan as a JSON Schema document.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L24285-L24393)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L24935-L25044)
 
 ``` python
 Validate.to_json_schema(path=None)
@@ -39,6 +39,7 @@ The following validation methods have direct JSON Schema equivalents:
 | [col_vals_in_set()](../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) | `enum` |
 | [col_vals_between()](../reference/Validate.col_vals_between.md#pointblank.Validate.col_vals_between) | `minimum` + `maximum` |
 | [col_vals_regex()](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) | `pattern` |
+| [col_vals_not_blank()](../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) | `pattern` (`\S`), and `required` without `na_pass=True` |
 | [col_vals_within_spec()](../reference/Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec) | `format` |
 
 Steps with no JSON Schema equivalent (e.g., [rows_distinct()](../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct), [tbl_match()](../reference/Validate.tbl_match.md#pointblank.Validate.tbl_match), [col_vals_outside()](../reference/Validate.col_vals_outside.md#pointblank.Validate.col_vals_outside)) are silently skipped.

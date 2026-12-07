@@ -244,7 +244,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L239-L267" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L271-L300" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">MissingSpec</span><span class="op">.</span><span class="fu">sentinel_values</span>()</span></code></pre></div>
@@ -258,14 +258,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dl>
 <dt><code> <span class="doc-parameter-annotation">list</span></code></dt>
 <dd>
-The keys of <code>reasons</code> (the actual values in the data that represent missingness). Note that this does <em>not</em> include <code>None</code> even when <code>null_is_missing=True</code>; use <a href="../reference/pointblank.MissingSpec.is_missing.html" class="gdls-link"><code>is_missing()</code></a> to test individual values.
+The keys of <code>reasons</code> (the actual values in the data that represent missingness). Note that this does <em>not</em> include <code>None</code> even when <code>null_is_missing=True</code> (nor blank strings when <code>blank_is_missing=True</code>); use <a href="../reference/pointblank.MissingSpec.is_missing.html" class="gdls-link"><code>is_missing()</code></a> to test individual values.
 </dd>
 </dl>
 </div>
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<div id="7568d670" class="cell" data-execution_count="1">
+<div id="2db783a7" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>spec <span class="op">=</span> pb.MissingSpec(reasons<span class="op">=</span>{<span class="op">-</span><span class="dv">99</span>: <span class="st">"not_asked"</span>, <span class="op">-</span><span class="dv">98</span>: <span class="st">"refused"</span>, <span class="op">-</span><span class="dv">97</span>: <span class="st">"refused"</span>})</span>

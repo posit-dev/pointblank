@@ -4,11 +4,12 @@ Validate whether row data are complete by having no missing values.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14842-L15103)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L15437-L15733)
 
 ``` python
 Validate.rows_complete(
     columns_subset=None,
+    blank_is_null=False,
     pre=None,
     segments=None,
     thresholds=None,
@@ -25,6 +26,9 @@ The `rows_complete()` method checks whether rows in the table are complete. Comp
 
 `columns_subset: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals | None = None`  
 A single column or a list of columns to use as a subset for the completeness check. If `None` (the default), then all columns in the table will be used. A column selector (e.g., [`starts_with()`](../reference/starts_with.md#pointblank.starts_with)) can be used too, and the columns it selects are checked together in a single validation step.
+
+`blank_is_null: bool = False`  
+Should a blank string (the empty string, or a string of only whitespace, as in [`col_vals_not_blank()`](../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank)) make a row incomplete, as a null does? Data read from CSV files, spreadsheets, and web forms often has a blank string where a value is missing. Only string columns have blank values; the other columns are checked for nulls. With `True`, the report's VALUES cell says `blank = null`. Default is `False`.
 
 `pre: Callable | None = None`  
 An optional preprocessing function or lambda to apply to the data table during interrogation. This function should take a table as input and return a modified table. Have a look at the *Preprocessing* section for more information on how to use this argument.
@@ -152,4 +156,28 @@ validation
 
 [TABLE]
 
-The validation table reports a single failing test units. The last row contains missing values in both the `col_2` and `col_3` columns. others.
+The validation table reports a single failing test units. The last row contains missing values in both the `col_2` and `col_3` columns.
+
+A blank string isn't a null, so it doesn't make a row incomplete unless `blank_is_null=True`. Here's a table of contact details where some values were left blank:
+
+``` python
+contacts = pl.DataFrame(
+    {
+        "name": ["Ana", "Ben", "  ", "Dee"],
+        "email": ["ana@example.com", "", "cy@example.com", None],
+    }
+)
+
+validation = (
+    pb.Validate(data=contacts)
+    .rows_complete()
+    .rows_complete(blank_is_null=True)
+    .interrogate()
+)
+
+validation
+```
+
+[TABLE]
+
+Step 1 finds one incomplete row, the one with a null `email`. Step 2 also counts the empty `email` and the `name` of only spaces as missing, so three of the four rows are incomplete, and its VALUES cell says `blank = null`.

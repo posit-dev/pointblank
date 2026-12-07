@@ -132,6 +132,7 @@ skills/pointblank/
 | ------------------------------------ | ----------------------------------------- |
 | Check column values meet a condition | `col_vals_gt/lt/eq/...`                   |
 | Ensure no nulls in a column          | `col_vals_not_null`                       |
+| Ensure no empty/whitespace strings   | `col_vals_not_blank`                      |
 | Check values are in an allowed set   | `col_vals_in_set`, `col_vals_in_table`    |
 | Match a regex pattern                | `col_vals_regex`                          |
 | Check string lengths                 | `col_vals_str_len`                        |
@@ -813,6 +814,17 @@ interval, `(False, False)` = open interval.
 
 No `na_pass` or `missing` parameters on these methods.
 
+## Blank checks
+
+```python
+.col_vals_not_blank(columns, na_pass=False, ...)  # no "" or whitespace-only strings
+.col_vals_blank(columns, na_pass=False, ...)      # all values "" or whitespace-only
+```
+
+Blank means the empty string or only Unicode whitespace (the same on every
+backend). Nulls fail unless `na_pass=True`. A non-string column is an
+evaluation error; Categorical/Enum columns are checked as strings.
+
 ## Pattern, spec, and length matching
 
 ```python
@@ -881,6 +893,7 @@ the earlier runs (`method="mad"`, `"iqr"`, or `"zscore"`; no `tol=`).
 .col_pct_missing(columns, missing=spec, max_pct=0.10, reason=None, category=None, ...)
 
 # Structured missingness (spec = pb.MissingSpec(reasons={-99: "refused"}))
+# blank_is_missing=True on the spec also counts "" and whitespace-only strings
 .col_missing_coded(columns, missing=spec, ...)          # no raw nulls, only codes
 .col_missing_only_coded(columns, missing=spec, allowed=None, min_val=None, max_val=None, ...)
 .col_missing_consistent(columns=["a", "b"], missing=spec, when_reason="not_asked", ...)
@@ -900,7 +913,7 @@ compared as real values.
 .col_count_match(count=10, inverse=False, ...)        # count can be a table
 .row_count_match(count=1000, tol=0, inverse=False, ...)
 .rows_distinct(columns_subset=None, ...)
-.rows_complete(columns_subset=None, ...)
+.rows_complete(columns_subset=None, blank_is_null=False, ...)
 ```
 
 ## Data freshness
@@ -1156,9 +1169,11 @@ skills/write-validation/
 | Expected column count             | `col_count_match`                    |
 | No null values                    | `col_vals_not_null`                  |
 | All null (placeholder column)     | `col_vals_null`                      |
+| No empty/whitespace-only strings  | `col_vals_not_blank`                 |
+| Empty strings (field left blank)  | `col_vals_blank`                     |
 | No duplicate rows                 | `rows_distinct`                      |
 | No near-duplicate text            | `rows_near_distinct`                 |
-| All rows complete (no nulls)      | `rows_complete`                      |
+| All rows complete (no nulls)      | `rows_complete` (`blank_is_null=True` to count blank strings) |
 | Values above/below a bound        | `col_vals_gt/lt/ge/le`               |
 | Values in a numeric range         | `col_vals_between`                   |
 | Values outside a range            | `col_vals_outside`                   |
@@ -1193,8 +1208,8 @@ Organize validation steps from structural to semantic:
 
 1. **Schema checks** -- `col_exists`, `col_schema_match`,
    `col_count_match`, `row_count_match`
-2. **Completeness checks** -- `col_vals_not_null`, `rows_complete`,
-   `col_pct_null`, `col_missing_*`
+2. **Completeness checks** -- `col_vals_not_null`, `col_vals_not_blank`,
+   `rows_complete`, `col_pct_null`, `col_missing_*`
 3. **Uniqueness checks** -- `rows_distinct`, `rows_near_distinct`
 4. **Value-range checks** -- `col_vals_gt`, `col_vals_between`, etc.
 5. **Format checks** -- `col_vals_regex`, `col_vals_within_spec`,
@@ -1580,6 +1595,8 @@ Decision tree for choosing the right validation method.
 | Exists in a lookup table    | `col_vals_in_table(columns, ref_table, ref_column)` |
 | Not a forbidden value       | `col_vals_not_in_set(columns, set)`       |
 | Not null                    | `col_vals_not_null(columns)`              |
+| Not empty or only whitespace | `col_vals_not_blank(columns, na_pass=False)` |
+| Left empty (blank)          | `col_vals_blank(columns, na_pass=False)`  |
 
 ### Date/datetime columns
 
@@ -1709,6 +1726,10 @@ spec = pb.MissingSpec(
     description="Clinical trial data missingness codes",
 )
 ```
+
+Add `blank_is_missing=True` (and optionally `blank_reason="blank"`) to
+count empty or whitespace-only strings as missing; the option is ignored
+on non-string columns, so one spec can cover both kinds.
 
 Use with `missing=spec` in value checks, or standalone:
 
@@ -2552,6 +2573,8 @@ missing_specs:
       design: [not asked]
     null_is_missing: true
     null_reason: unknown
+    blank_is_missing: false     # true: "" and whitespace-only strings are missing
+    blank_reason: blank
     description: Survey nonresponse codes
 
 steps:
@@ -3671,6 +3694,7 @@ contract is created):
 - `col_vals_between`, `col_vals_outside`
 - `col_vals_in_set`, `col_vals_not_in_set`
 - `col_vals_null`, `col_vals_not_null`
+- `col_vals_blank`, `col_vals_not_blank`
 - `col_vals_regex`, `col_vals_within_spec`, `col_vals_expr`,
   `col_vals_sql`
 - `col_vals_increasing`, `col_vals_decreasing`

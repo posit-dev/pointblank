@@ -4,7 +4,7 @@ Add a `col_vals_scored()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1054-L1103)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1138-L1187)
 
 ``` python
 Steps.col_vals_scored(

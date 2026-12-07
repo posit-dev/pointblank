@@ -4,7 +4,7 @@ Select all columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L1289-L1423)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L1299-L1435)
 
 ``` python
 everything()
@@ -35,6 +35,8 @@ This selector function can be used in the `columns=` argument of the following v
 - [`col_vals_decreasing()`](../reference/Validate.col_vals_decreasing.md#pointblank.Validate.col_vals_decreasing)
 - [`col_vals_null()`](../reference/Validate.col_vals_null.md#pointblank.Validate.col_vals_null)
 - [`col_vals_not_null()`](../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)
+- [`col_vals_blank()`](../reference/Validate.col_vals_blank.md#pointblank.Validate.col_vals_blank)
+- [`col_vals_not_blank()`](../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank)
 - [`col_vals_regex()`](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)
 - [`col_vals_within_spec()`](../reference/Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec)
 - [`col_exists()`](../reference/Validate.col_exists.md#pointblank.Validate.col_exists)

@@ -4,7 +4,7 @@ Access step-level metadata when authoring custom actions.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L256-L330)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L265-L339)
 
 ``` python
 get_action_metadata()

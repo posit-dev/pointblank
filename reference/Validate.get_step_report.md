@@ -4,7 +4,7 @@ Get a detailed report for a single validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27043-L27466)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27694-L28119)
 
 ``` python
 Validate.get_step_report(
@@ -58,6 +58,8 @@ The [get_step_report()](../reference/Validate.get_step_report.md#pointblank.Vali
 - [`col_vals_decreasing()`](../reference/Validate.col_vals_decreasing.md#pointblank.Validate.col_vals_decreasing)
 - [`col_vals_null()`](../reference/Validate.col_vals_null.md#pointblank.Validate.col_vals_null)
 - [`col_vals_not_null()`](../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)
+- [`col_vals_blank()`](../reference/Validate.col_vals_blank.md#pointblank.Validate.col_vals_blank)
+- [`col_vals_not_blank()`](../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank)
 - [`col_vals_regex()`](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)
 - [`col_vals_within_spec()`](../reference/Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec)
 - [`col_vals_str_len()`](../reference/Validate.col_vals_str_len.md#pointblank.Validate.col_vals_str_len)

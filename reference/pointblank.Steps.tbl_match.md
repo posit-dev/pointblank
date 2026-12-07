@@ -4,7 +4,7 @@ Add a `tbl_match()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2089-L2143)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2175-L2229)
 
 ``` python
 Steps.tbl_match(

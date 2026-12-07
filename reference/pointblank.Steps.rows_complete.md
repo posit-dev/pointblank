@@ -4,11 +4,12 @@ Add a `rows_complete()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1790-L1827)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1874-L1913)
 
 ``` python
 Steps.rows_complete(
     columns_subset=None,
+    blank_is_null=False,
     pre=None,
     segments=None,
     thresholds=None,

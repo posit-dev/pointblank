@@ -309,9 +309,13 @@ The `resource=` parameter accepts either a string (the resource name) or an inte
 | `not_null` test | [col_vals_not_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) |
 | `unique` test | [rows_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) |
 | `accepted_values` test | [col_vals_in_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) |
+| `dbt_utils.not_empty_string` test | [col_vals_not_blank()](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) with `na_pass=True` |
+| `dbt_utils.not_empty_string` test with `trim_whitespace: false` | [col_vals_ne()](../../reference/Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne) with `value=""` and `na_pass=True` |
 | `relationships` test | Warning (cross-table not yet supported) |
 
 Both the newer `data_tests` key (dbt v1.8+) and the legacy `tests` key are supported.
+
+The dbt-utils test `not_empty_string` lets nulls pass and, by default, trims the values before checking that they aren't `""`, so it finds the same strings as [col_vals_not_blank()](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank). (Pointblank counts all Unicode whitespace as blank, on every backend, whereas a database's `trim()` may only strip spaces.) With `trim_whitespace: false`, only the empty string fails. On export, [col_vals_not_blank()](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) becomes `not_empty_string`, plus a `not_null` test unless the step has `na_pass=True`.
 
 **Importing from a dict:**
 

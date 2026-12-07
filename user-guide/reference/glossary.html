@@ -741,6 +741,10 @@ A chat window where you can ask an LLM questions about your data and about Point
 <dd>
 The library or database that holds your table. Pointblank works with Polars, Pandas, and PySpark tables, and (through the Ibis library) with databases such as DuckDB, PostgreSQL, MySQL, SQLite, SQL Server, Snowflake, Databricks, and BigQuery. It can also read CSV and Parquet files directly, and database tables given as a <strong>connection string</strong>. You don’t need to tell Pointblank which backend you’re using, since it works this out from the data you pass in. See also <strong>Narwhals</strong>. <a href="../../user-guide/getting-started/installation.html">Learn more</a>.
 </dd>
+<dt>Blank value</dt>
+<dd>
+A string that’s empty (<code>""</code>) or holds only whitespace (spaces, tabs, line breaks, and the other Unicode whitespace characters), such as a form field left empty. It isn’t a null, so <a href="../../reference/Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> lets it through. <a href="../../reference/Validate.col_vals_not_blank.html#pointblank.Validate.col_vals_not_blank" class="gdls-link gdls-code">col_vals_not_blank()</a> and <a href="../../reference/Validate.col_vals_blank.html#pointblank.Validate.col_vals_blank" class="gdls-link gdls-code">col_vals_blank()</a> check for blank values, with the same answer on every <strong>backend</strong>. A <a href="../../reference/MissingSpec.html#pointblank.MissingSpec" class="gdls-link gdls-code">MissingSpec</a> with <code>blank_is_missing=True</code> counts them as missing (see <strong>coded missing value</strong>), and <code>rows_complete(blank_is_null=True)</code> counts them as nulls. <a href="../../user-guide/validation-plan/validation-methods.html#checking-for-blank-strings">Learn more</a>.
+</dd>
 <dt>Boundary enforcement</dt>
 <dd>
 See <strong>pipeline</strong>.

@@ -64,6 +64,7 @@ skills/pointblank/
 | ------------------------------------ | ----------------------------------------- |
 | Check column values meet a condition | `col_vals_gt/lt/eq/...`                   |
 | Ensure no nulls in a column          | `col_vals_not_null`                       |
+| Ensure no empty/whitespace strings   | `col_vals_not_blank`                      |
 | Check values are in an allowed set   | `col_vals_in_set`, `col_vals_in_table`    |
 | Match a regex pattern                | `col_vals_regex`                          |
 | Check string lengths                 | `col_vals_str_len`                        |

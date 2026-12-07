@@ -61,6 +61,8 @@
 - [Validate.col_vals_decreasing](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_decreasing.html): Are column data decreasing by row?
 - [Validate.col_vals_null](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_null.html): Validate whether values in a column are Null
 - [Validate.col_vals_not_null](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_not_null.html): Validate whether values in a column are not Null
+- [Validate.col_vals_blank](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_blank.html): Validate whether values in a column are blank strings
+- [Validate.col_vals_not_blank](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_not_blank.html): Validate whether values in a column are not blank strings
 - [Validate.col_vals_regex](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_regex.html): Validate whether column values match a regular expression pattern
 - [Validate.col_vals_within_spec](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_within_spec.html): Validate whether column values fit within a specification
 - [Validate.col_vals_str_len](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_str_len.html): Validate whether the length of string values falls within specified bounds

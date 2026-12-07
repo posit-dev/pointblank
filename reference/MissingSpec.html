@@ -274,7 +274,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L43-L771" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L50-L815" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">MissingSpec</span>(</span>
@@ -283,10 +283,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">null_is_missing</span><span class="op">=</span><span class="bn">True</span>,</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">null_reason</span><span class="op">=</span><span class="st">"unknown"</span>,</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">description</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>,</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">blank_is_missing</span><span class="op">=</span><span class="bn">False</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">blank_reason</span><span class="op">=</span><span class="st">"blank"</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>Real-world data rarely encodes missingness as a single <code>null</code> value. Survey data distinguishes <em>refused</em> from <em>don’t know</em> from <em>not applicable</em>; clinical data uses codes like <code>"NOT DONE"</code>; statistical packages use sentinel values such as <code>-99</code>, <code>".A"</code>, or <code>""</code>. A <a href="../reference/MissingSpec.html#pointblank.MissingSpec" class="gdls-link gdls-code">MissingSpec</a> captures these sentinel values, the <em>reason</em> each one represents, and how they should be handled during validation and analysis.</p>
+<p>Real-world data rarely encodes missingness as a single <code>null</code> value. Survey data distinguishes <em>refused</em> from <em>don’t know</em> from <em>not applicable</em>; clinical data uses codes like <code>"NOT DONE"</code>; statistical packages use sentinel values such as <code>-99</code>, <code>".A"</code>, or <code>""</code>; and text read from CSV files, spreadsheets, and web forms often has a blank string where a value is missing. A <a href="../reference/MissingSpec.html#pointblank.MissingSpec" class="gdls-link gdls-code">MissingSpec</a> captures these sentinel values, the <em>reason</em> each one represents, and how they should be handled during validation and analysis.</p>
 <p>This brings the idea of <em>structured missingness</em> (a missing value carries a reason for its absence) into Pointblank’s runtime validation layer. Without a spec, a sentinel like <code>-99</code> is just a number: a range check on an <code>age</code> column fails it, and a null check passes it, so both checks give the wrong answer. Declaring the sentinels once and passing the spec to each check keeps the codes out of the value checks, while still letting you check the codes themselves.</p>
 <p>A spec can be used in these places:</p>
 <ul>
@@ -304,11 +307,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dl>
 <dt><code><span class="doc-parameter-name">reasons</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">dict[Any, str]</span></code></dt>
 <dd>
-<p>A dictionary mapping sentinel values to reason labels. Keys are the actual values present in the data (e.g., <code>-99</code>, <code>"NA"</code>, <code>".A"</code>), and they must have the same type as the column: use <code>"-99"</code> rather than <code>-99</code> for a string column. Values are reason identifiers (e.g., <code>"refused"</code>, <code>"not_asked"</code>). Several sentinel values can share a reason. The dictionary can be empty if <code>null_is_missing=True</code>.</p>
+<p>A dictionary mapping sentinel values to reason labels. Keys are the actual values present in the data (e.g., <code>-99</code>, <code>"NA"</code>, <code>".A"</code>), and they must have the same type as the column: use <code>"-99"</code> rather than <code>-99</code> for a string column. Values are reason identifiers (e.g., <code>"refused"</code>, <code>"not_asked"</code>). Several sentinel values can share a reason. The dictionary can be empty if <code>null_is_missing=True</code> or <code>blank_is_missing=True</code>.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">categories</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">dict[str, list[str]] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>Optional grouping of reasons into categories (e.g., an <code>"item_nonresponse"</code> category that groups <code>"refused"</code> and <code>"dont_know"</code>). Useful for aggregate reporting and for checking missingness rates by category. Each value is a list of reason labels that appear in <code>reasons</code> (or <code>null_reason</code>, when <code>null_is_missing=True</code>); any other label raises a <code>ValueError</code>. Default is <code>None</code>.</p>
+<p>Optional grouping of reasons into categories (e.g., an <code>"item_nonresponse"</code> category that groups <code>"refused"</code> and <code>"dont_know"</code>). Useful for aggregate reporting and for checking missingness rates by category. Each value is a list of reason labels that appear in <code>reasons</code> (or <code>null_reason</code>, when <code>null_is_missing=True</code>, and <code>blank_reason</code>, when <code>blank_is_missing=True</code>); any other label raises a <code>ValueError</code>. Default is <code>None</code>.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">null_is_missing</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
 <dd>
@@ -317,6 +320,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dt><code><span class="doc-parameter-name">null_reason</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"unknown"</span></span></code></dt>
 <dd>
 <p>The reason label assigned to actual null values when <code>null_is_missing=True</code>. Default is <code>"unknown"</code>.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">blank_is_missing</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">False</span></span></code></dt>
+<dd>
+<p>Whether blank strings (the empty string, or a string of only whitespace, as in <a href="../reference/Validate.col_vals_not_blank.html#pointblank.Validate.col_vals_not_blank" class="gdls-link"><code>Validate.col_vals_not_blank()</code></a>) should also be treated as missing, with the reason given by <code>blank_reason</code>. Default is <code>False</code>. Only string columns have blank values, so in any other column this has no effect (a spec can be shared by columns of different types). A blank string that’s also a key of <code>reasons</code> gets the reason given there.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">blank_reason</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"blank"</span></span></code></dt>
+<dd>
+<p>The reason label assigned to blank strings when <code>blank_is_missing=True</code>. Default is <code>"blank"</code>.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">description</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
@@ -339,7 +350,7 @@ A missing-value specification that can be passed to validation methods (via <cod
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Suppose a survey records the respondent’s age, with three codes for an age that wasn’t given: <code>-99</code> when the question wasn’t asked, <code>-98</code> when the respondent refused, and <code>-97</code> when they didn’t know. The last two are both <em>item nonresponse</em> (the question was asked but not answered), so we’ll group them in a category:</p>
-<div id="095f5037" class="cell" data-execution_count="2">
+<div id="f5959dea" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -358,7 +369,7 @@ refused
 </div>
 </div>
 <p>The spec lists its sentinel values, gives the reason for any of them, and finds the values in a category. Here’s some survey data that uses these codes, along with a null and an age of <code>150</code> that’s a genuine error:</p>
-<div id="f81fa742" class="cell" data-execution_count="3">
+<div id="079a917a" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>survey <span class="op">=</span> pl.DataFrame({<span class="st">"age"</span>: [<span class="dv">34</span>, <span class="op">-</span><span class="dv">98</span>, <span class="dv">51</span>, <span class="op">-</span><span class="dv">99</span>, <span class="va">None</span>, <span class="dv">27</span>, <span class="dv">150</span>, <span class="op">-</span><span class="dv">97</span>, <span class="dv">45</span>, <span class="dv">62</span>]})</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>pb.preview(survey)</span></code></pre></div>
@@ -490,7 +501,7 @@ refused
 </div>
 </div>
 <p>We’ll check the ages with and without the spec, and then limit the item nonresponse to 10% of the rows:</p>
-<div id="f50440f6" class="cell" data-execution_count="4">
+<div id="de240fbc" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>survey)</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_between(columns<span class="op">=</span><span class="st">"age"</span>, left<span class="op">=</span><span class="dv">0</span>, right<span class="op">=</span><span class="dv">120</span>)</span>

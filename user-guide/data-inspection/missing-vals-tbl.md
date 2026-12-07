@@ -142,6 +142,33 @@ Each [MissingSpec](../../reference/MissingSpec.md#pointblank.MissingSpec) declar
 
 The reason columns are the *union* of reasons across all the specs you provide. When a reason isn't defined for a particular column, that cell shows an em dash (`--`) rather than `0`. This signals "not applicable to this column", as distinct from a reason that *is* defined but simply wasn't observed (which shows `0 (0%)`).
 
+### Blank strings as a reason
+
+In text data, a value is often missing as an empty string (`""`) or one of only whitespace (`" "`) rather than as a null, as when a form field was left empty. Set `blank_is_missing=True` on the spec to count these as missing, with the reason given by `blank_reason=` (`"blank"` by default):
+
+``` python
+contacts = pl.DataFrame(
+    {
+        "email": ["ana@example.com", "", "N/A", "  ", None, "dee@example.com"],
+        "phone": ["555-0100", "N/A", "\t", "555-0103", "", "555-0105"],
+    }
+)
+
+contact_spec = pb.MissingSpec(reasons={"N/A": "not_applicable"}, blank_is_missing=True)
+
+pb.missing_vals_tbl(contacts, missing={"email": contact_spec, "phone": contact_spec})
+```
+
+| Missing Values by Reason |          |                 |         |         |
+|--------------------------|----------|-----------------|---------|---------|
+| PolarsRows6Columns2      |          |                 |         |         |
+| Column                   | Complete | Missing Reasons |         | Null    |
+|                          |          | not_applicable  | blank   |         |
+| email                    | 2 (33%)  | 1 (17%)         | 2 (33%) | 1 (17%) |
+| phone                    | 3 (50%)  | 1 (17%)         | 2 (33%) | 0 (0%)  |
+
+Each string column gets a count of its blank values in the **blank** column. A blank string that's also one of the spec's sentinel values (e.g., `""` given its own reason in `reasons=`) is counted under that reason instead. Number columns have no blank strings, so a spec with `blank_is_missing=True` can be shared with them, and their **blank** cell shows an em dash.
+
 ### Viewing the pattern as a heatmap
 
 For a more visual read of *where* missingness concentrates, pass `as_heatmap=True`. The reason columns are then shaded from light to dark by the proportion missing:

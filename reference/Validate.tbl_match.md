@@ -4,7 +4,7 @@ Validate whether the target table matches a comparison table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19046-L19415)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19676-L20045)
 
 ``` python
 Validate.tbl_match(

@@ -4,7 +4,7 @@ Get the reason label for a specific value.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L269-L302)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L302-L340)
 
 ``` python
 MissingSpec.reason_for(value)
@@ -18,7 +18,7 @@ A value from the data.
 ## Returns
 
 `str | None`  
-The reason label if `value` is a declared sentinel value, `null_reason` if `value` is null (`None` or a float `NaN`) and `null_is_missing=True`, or `None` if the value is not considered missing.
+The reason label if `value` is a declared sentinel value, `null_reason` if `value` is null (`None` or a float `NaN`) and `null_is_missing=True`, `blank_reason` if `value` is a blank string and `blank_is_missing=True`, or `None` if the value is not considered missing.
 
 ## Examples
 

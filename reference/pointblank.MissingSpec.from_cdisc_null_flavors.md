@@ -4,7 +4,7 @@ Create a [MissingSpec](../reference/MissingSpec.md#pointblank.MissingSpec) for t
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L445-L522)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L489-L566)
 
 ``` python
 MissingSpec.from_cdisc_null_flavors(

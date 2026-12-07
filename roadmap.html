@@ -176,7 +176,6 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#planned-near-term" id="toc-planned-near-term" class="nav-link active" data-scroll-target="#planned-near-term">Planned — Near Term</a>
   <ul class="collapse">
   <li><a href="#outlier-checks" id="toc-outlier-checks" class="nav-link" data-scroll-target="#outlier-checks">Outlier Checks</a></li>
-  <li><a href="#blank-values" id="toc-blank-values" class="nav-link" data-scroll-target="#blank-values">Blank Values</a></li>
   <li><a href="#distribution-and-correlation-checks" id="toc-distribution-and-correlation-checks" class="nav-link" data-scroll-target="#distribution-and-correlation-checks">Distribution and Correlation Checks</a></li>
   <li><a href="#multi-table-relationship-checks" id="toc-multi-table-relationship-checks" class="nav-link" data-scroll-target="#multi-table-relationship-checks">Multi-Table Relationship Checks</a></li>
   <li><a href="#drift-detection-follow-ons" id="toc-drift-detection-follow-ons" class="nav-link" data-scroll-target="#drift-detection-follow-ons">Drift Detection Follow-Ons</a></li>
@@ -237,13 +236,6 @@ ul.task-list li input[type="checkbox"] {
 <ul>
 <li><code>col_vals_not_outlier()</code> (or similar), with IQR and standard-deviation methods and a multiplier</li>
 <li>Failing rows reported like those of other row-based steps</li>
-</ul>
-</section>
-<section id="blank-values" class="level2">
-<h2 class="anchored" data-anchor-id="blank-values">Blank Values</h2>
-<p><code>col_vals_not_null()</code> passes empty and whitespace-only strings. The workarounds are <code>col_vals_regex(pattern=r"\S")</code> or a <a href="./reference/MissingSpec.html#pointblank.MissingSpec" class="gdls-link gdls-code">MissingSpec</a> with <code>""</code>, which doesn’t catch whitespace.</p>
-<ul>
-<li>A <code>col_vals_not_blank()</code> step, or a <code>blank_is_null=</code> option for the null checks</li>
 </ul>
 </section>
 <section id="distribution-and-correlation-checks" class="level2">

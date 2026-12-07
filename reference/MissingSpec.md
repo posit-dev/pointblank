@@ -4,7 +4,7 @@ Specification for structured missing values in a column.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L43-L771)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L50-L815)
 
 ``` python
 MissingSpec(
@@ -13,10 +13,13 @@ MissingSpec(
     null_is_missing=True,
     null_reason="unknown",
     description=None,
+    *,
+    blank_is_missing=False,
+    blank_reason="blank",
 )
 ```
 
-Real-world data rarely encodes missingness as a single `null` value. Survey data distinguishes *refused* from *don't know* from *not applicable*; clinical data uses codes like `"NOT DONE"`; statistical packages use sentinel values such as `-99`, `".A"`, or `""`. A [MissingSpec](../reference/MissingSpec.md#pointblank.MissingSpec) captures these sentinel values, the *reason* each one represents, and how they should be handled during validation and analysis.
+Real-world data rarely encodes missingness as a single `null` value. Survey data distinguishes *refused* from *don't know* from *not applicable*; clinical data uses codes like `"NOT DONE"`; statistical packages use sentinel values such as `-99`, `".A"`, or `""`; and text read from CSV files, spreadsheets, and web forms often has a blank string where a value is missing. A [MissingSpec](../reference/MissingSpec.md#pointblank.MissingSpec) captures these sentinel values, the *reason* each one represents, and how they should be handled during validation and analysis.
 
 This brings the idea of *structured missingness* (a missing value carries a reason for its absence) into Pointblank's runtime validation layer. Without a spec, a sentinel like `-99` is just a number: a range check on an `age` column fails it, and a null check passes it, so both checks give the wrong answer. Declaring the sentinels once and passing the spec to each check keeps the codes out of the value checks, while still letting you check the codes themselves.
 
@@ -33,16 +36,22 @@ The factory methods build common specs: [`from_sas()`](../reference/pointblank.M
 ## Parameters
 
 `reasons: dict[Any, str]`  
-A dictionary mapping sentinel values to reason labels. Keys are the actual values present in the data (e.g., `-99`, `"NA"`, `".A"`), and they must have the same type as the column: use `"-99"` rather than `-99` for a string column. Values are reason identifiers (e.g., `"refused"`, `"not_asked"`). Several sentinel values can share a reason. The dictionary can be empty if `null_is_missing=True`.
+A dictionary mapping sentinel values to reason labels. Keys are the actual values present in the data (e.g., `-99`, `"NA"`, `".A"`), and they must have the same type as the column: use `"-99"` rather than `-99` for a string column. Values are reason identifiers (e.g., `"refused"`, `"not_asked"`). Several sentinel values can share a reason. The dictionary can be empty if `null_is_missing=True` or `blank_is_missing=True`.
 
 `categories: dict[str, list[str]] | None = None`  
-Optional grouping of reasons into categories (e.g., an `"item_nonresponse"` category that groups `"refused"` and `"dont_know"`). Useful for aggregate reporting and for checking missingness rates by category. Each value is a list of reason labels that appear in `reasons` (or `null_reason`, when `null_is_missing=True`); any other label raises a `ValueError`. Default is `None`.
+Optional grouping of reasons into categories (e.g., an `"item_nonresponse"` category that groups `"refused"` and `"dont_know"`). Useful for aggregate reporting and for checking missingness rates by category. Each value is a list of reason labels that appear in `reasons` (or `null_reason`, when `null_is_missing=True`, and `blank_reason`, when `blank_is_missing=True`); any other label raises a `ValueError`. Default is `None`.
 
 `null_is_missing: bool = True`  
 Whether actual null values (`None`, and `NaN` in floating-point columns) should also be treated as missing, with the reason given by `null_reason`. Default is `True`. With `False`, nulls are left to the method's usual null handling (such as `na_pass=` in the `col_vals_*()` methods).
 
 `null_reason: str = "unknown"`  
 The reason label assigned to actual null values when `null_is_missing=True`. Default is `"unknown"`.
+
+`blank_is_missing: bool = False`  
+Whether blank strings (the empty string, or a string of only whitespace, as in [`Validate.col_vals_not_blank()`](../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank)) should also be treated as missing, with the reason given by `blank_reason`. Default is `False`. Only string columns have blank values, so in any other column this has no effect (a spec can be shared by columns of different types). A blank string that's also a key of `reasons` gets the reason given there.
+
+`blank_reason: str = "blank"`  
+The reason label assigned to blank strings when `blank_is_missing=True`. Default is `"blank"`.
 
 `description: str | None = None`  
 Optional human-readable description of the overall missingness pattern. Default is `None`.

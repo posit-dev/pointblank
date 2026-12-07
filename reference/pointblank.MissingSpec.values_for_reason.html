@@ -245,7 +245,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L342-L372" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L383-L414" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">MissingSpec</span><span class="op">.</span><span class="fu">values_for_reason</span>(<span class="va">reason</span>)</span></code></pre></div>
@@ -267,14 +267,14 @@ A reason label.
 <dl>
 <dt><code> <span class="doc-parameter-annotation">list</span></code></dt>
 <dd>
-All sentinel values mapped to <code>reason</code>, or an empty list if no sentinel value has that reason. Nulls are never included, even when <code>reason</code> is the spec’s <code>null_reason</code>.
+All sentinel values mapped to <code>reason</code>, or an empty list if no sentinel value has that reason. Nulls and blank strings are never included, even when <code>reason</code> is the spec’s <code>null_reason</code> or <code>blank_reason</code>.
 </dd>
 </dl>
 </div>
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<div id="3aa9fe2d" class="cell" data-execution_count="1">
+<div id="ace7fe76" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>spec <span class="op">=</span> pb.MissingSpec(</span>

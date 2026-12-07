@@ -219,7 +219,7 @@ income = pb.VariableMetadata(
 income.to_missing_spec()
 ```
 
-    MissingSpec(reasons={-99: 'not_asked', -98: 'refused'}, categories=None, null_is_missing=True, null_reason='unknown', description="Imported missing values for 'income'")
+    MissingSpec(reasons={-99: 'not_asked', -98: 'refused'}, categories=None, null_is_missing=True, null_reason='unknown', blank_is_missing=False, blank_reason='blank', description="Imported missing values for 'income'")
 
 The two labels became the reasons `"not_asked"` and `"refused"`. The spec can be given to the `missing=` parameter of a validation method so that these codes are reported as missing data rather than as failing values. For a variable without missing values the method returns `None`:
 

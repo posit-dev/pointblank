@@ -4,7 +4,7 @@ Get all sentinel values that encode missingness.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L239-L267)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L271-L300)
 
 ``` python
 MissingSpec.sentinel_values()
@@ -15,7 +15,7 @@ The sentinel values are the keys of `reasons`, in the order they were given. Thi
 ## Returns
 
 `list`  
-The keys of `reasons` (the actual values in the data that represent missingness). Note that this does *not* include `None` even when `null_is_missing=True`; use [`is_missing()`](../reference/pointblank.MissingSpec.is_missing.md) to test individual values.
+The keys of `reasons` (the actual values in the data that represent missingness). Note that this does *not* include `None` even when `null_is_missing=True` (nor blank strings when `blank_is_missing=True`); use [`is_missing()`](../reference/pointblank.MissingSpec.is_missing.md) to test individual values.
 
 ## Examples
 

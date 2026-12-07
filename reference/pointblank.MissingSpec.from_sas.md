@@ -4,7 +4,7 @@ Create a [MissingSpec](../reference/MissingSpec.md#pointblank.MissingSpec) for S
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L559-L627)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L603-L671)
 
 ``` python
 MissingSpec.from_sas(

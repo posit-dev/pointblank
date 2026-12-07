@@ -4,13 +4,13 @@ Check whether a value should be considered missing under this spec.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L304-L340)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L342-L381)
 
 ``` python
 MissingSpec.is_missing(value)
 ```
 
-This applies the same rule that validation methods use with `missing=`: a value is missing if it's one of the declared sentinel values, or if it's null and the spec treats nulls as missing.
+This applies the same rule that validation methods use with `missing=`: a value is missing if it's one of the declared sentinel values, if it's null and the spec treats nulls as missing, or if it's a blank string and the spec treats blanks as missing.
 
 ## Parameters
 
@@ -20,7 +20,7 @@ A value from the data.
 ## Returns
 
 `bool`  
-`True` if `value` is a declared sentinel value, or if `value` is null (`None` or a float `NaN`) and `null_is_missing=True`.
+`True` if `value` is a declared sentinel value, if `value` is null (`None` or a float `NaN`) and `null_is_missing=True`, or if `value` is a blank string and `blank_is_missing=True`.
 
 ## Examples
 

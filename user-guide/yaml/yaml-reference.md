@@ -185,7 +185,7 @@ Template variables available for action strings:
 
 ### Structured Missingness (`missing_specs`)
 
-The optional top-level [missing_specs](../../reference/pointblank.MetadataImport.missing_specs.md) key defines named [`MissingSpec`](../../reference/MissingSpec.md#pointblank.MissingSpec) objects that steps can reference. Each named spec maps sentinel values to reason labels, and may declare `categories`, `null_is_missing`, and `null_reason`:
+The optional top-level [missing_specs](../../reference/pointblank.MetadataImport.missing_specs.md) key defines named [`MissingSpec`](../../reference/MissingSpec.md#pointblank.MissingSpec) objects that steps can reference. Each named spec maps sentinel values to reason labels, and may declare `categories`, `null_is_missing`, `null_reason`, `blank_is_missing`, and `blank_reason`:
 
 ``` yaml
 missing_specs:
@@ -198,6 +198,8 @@ missing_specs:
       nonresponse: [refused, dont_know]
     null_is_missing: true        # OPTIONAL (default true)
     null_reason: unknown         # OPTIONAL (default "unknown")
+    blank_is_missing: false      # OPTIONAL (default false): empty or whitespace-only strings
+    blank_reason: blank          # OPTIONAL (default "blank")
 ```
 
 Steps reference a named spec by name through the `missing:` parameter. This works both on the `col_vals_*` methods (to exclude sentinel values from a check) and on the dedicated missingness methods ([col_pct_missing](../../reference/Validate.col_pct_missing.md#pointblank.Validate.col_pct_missing), [col_missing_coded](../../reference/Validate.col_missing_coded.md#pointblank.Validate.col_missing_coded), [col_missing_only_coded](../../reference/Validate.col_missing_only_coded.md#pointblank.Validate.col_missing_only_coded), [col_missing_consistent](../../reference/Validate.col_missing_consistent.md#pointblank.Validate.col_missing_consistent)):
@@ -397,6 +399,31 @@ To compare against the data in another column, give the column as the value. It 
 - col_vals_not_null:
     columns: [column_name]
     # ... (same parameters as col_vals_null)
+```
+
+#### Blank Value Methods
+
+[col_vals_not_blank](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank): are string column data not blank (not empty or only whitespace)?
+
+``` yaml
+- col_vals_not_blank:
+    columns: [column_name]             # REQUIRED: Column(s) to validate
+    na_pass: false                     # OPTIONAL: Whether nulls pass (default false)
+    pre: |                             # OPTIONAL: Data preprocessing
+      lambda df: df.filter(condition)
+    thresholds:                        # OPTIONAL: Step-level thresholds
+      warning: 0.1
+    actions:                           # OPTIONAL: Step-level actions
+      warning: "Custom message"
+    brief: "Names must not be blank"   # OPTIONAL: Step description
+```
+
+[col_vals_blank](../../reference/Validate.col_vals_blank.md#pointblank.Validate.col_vals_blank): are string column data blank (empty or only whitespace)?
+
+``` yaml
+- col_vals_blank:
+    columns: [column_name]
+    # ... (same parameters as col_vals_not_blank)
 ```
 
 #### Pattern Matching Methods
@@ -651,6 +678,7 @@ A conversation is a list of messages (each a dictionary with a role and some con
 
 - rows_complete:                       # With parameters
     columns_subset: [col1, col2]       # OPTIONAL: Check subset of columns
+    blank_is_null: false               # OPTIONAL: Blank strings make a row incomplete
     pre: |                             # OPTIONAL: Data preprocessing
       lambda df: df.filter(condition)
     thresholds:                        # OPTIONAL: Step-level thresholds

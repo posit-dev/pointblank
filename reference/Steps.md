@@ -4,7 +4,7 @@ A reusable collection of validation step definitions.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L23-L2231)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L23-L2317)
 
 ``` python
 Steps(steps=None)
@@ -155,6 +155,8 @@ A schema, steps, and metadata that make up an agreement about a table.
 | [col_vals_decreasing()](pointblank.Steps.col_vals_decreasing.md) | Add a `col_vals_decreasing()` step to the collection. |
 | [col_vals_null()](pointblank.Steps.col_vals_null.md) | Add a `col_vals_null()` step to the collection. |
 | [col_vals_not_null()](pointblank.Steps.col_vals_not_null.md) | Add a `col_vals_not_null()` step to the collection. |
+| [col_vals_blank()](pointblank.Steps.col_vals_blank.md) | Add a `col_vals_blank()` step to the collection. |
+| [col_vals_not_blank()](pointblank.Steps.col_vals_not_blank.md) | Add a `col_vals_not_blank()` step to the collection. |
 | [col_vals_regex()](pointblank.Steps.col_vals_regex.md) | Add a `col_vals_regex()` step to the collection. |
 | [col_vals_within_spec()](pointblank.Steps.col_vals_within_spec.md) | Add a `col_vals_within_spec()` step to the collection. |
 | [col_vals_str_len()](pointblank.Steps.col_vals_str_len.md) | Add a `col_vals_str_len()` step to the collection. |

@@ -4,7 +4,7 @@ Create a [MissingSpec](../reference/MissingSpec.md#pointblank.MissingSpec) from 
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L629-L694)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L673-L738)
 
 ``` python
 MissingSpec.from_spss(

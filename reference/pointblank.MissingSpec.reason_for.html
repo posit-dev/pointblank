@@ -245,7 +245,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L269-L302" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/missing.py#L302-L340" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">MissingSpec</span><span class="op">.</span><span class="fu">reason_for</span>(<span class="va">value</span>)</span></code></pre></div>
@@ -267,14 +267,14 @@ A value from the data.
 <dl>
 <dt><code> <span class="doc-parameter-annotation">str | None</span></code></dt>
 <dd>
-The reason label if <code>value</code> is a declared sentinel value, <code>null_reason</code> if <code>value</code> is null (<code>None</code> or a float <code>NaN</code>) and <code>null_is_missing=True</code>, or <code>None</code> if the value is not considered missing.
+The reason label if <code>value</code> is a declared sentinel value, <code>null_reason</code> if <code>value</code> is null (<code>None</code> or a float <code>NaN</code>) and <code>null_is_missing=True</code>, <code>blank_reason</code> if <code>value</code> is a blank string and <code>blank_is_missing=True</code>, or <code>None</code> if the value is not considered missing.
 </dd>
 </dl>
 </div>
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<div id="cda1a15c" class="cell" data-execution_count="1">
+<div id="4df8c2b8" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>spec <span class="op">=</span> pb.MissingSpec(reasons<span class="op">=</span>{<span class="op">-</span><span class="dv">99</span>: <span class="st">"not_asked"</span>, <span class="op">-</span><span class="dv">98</span>: <span class="st">"refused"</span>})</span>

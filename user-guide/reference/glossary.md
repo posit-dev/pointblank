@@ -32,6 +32,9 @@ A chat window where you can ask an LLM questions about your data and about Point
 Backend  
 The library or database that holds your table. Pointblank works with Polars, Pandas, and PySpark tables, and (through the Ibis library) with databases such as DuckDB, PostgreSQL, MySQL, SQLite, SQL Server, Snowflake, Databricks, and BigQuery. It can also read CSV and Parquet files directly, and database tables given as a **connection string**. You don't need to tell Pointblank which backend you're using, since it works this out from the data you pass in. See also **Narwhals**. [Learn more](../getting-started/installation.md).
 
+Blank value  
+A string that's empty (`""`) or holds only whitespace (spaces, tabs, line breaks, and the other Unicode whitespace characters), such as a form field left empty. It isn't a null, so [col_vals_not_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) lets it through. [col_vals_not_blank()](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) and [col_vals_blank()](../../reference/Validate.col_vals_blank.md#pointblank.Validate.col_vals_blank) check for blank values, with the same answer on every **backend**. A [MissingSpec](../../reference/MissingSpec.md#pointblank.MissingSpec) with `blank_is_missing=True` counts them as missing (see **coded missing value**), and `rows_complete(blank_is_null=True)` counts them as nulls. [Learn more](../validation-plan/validation-methods.md#checking-for-blank-strings).
+
 Boundary enforcement  
 See **pipeline**.
 

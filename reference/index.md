@@ -124,6 +124,12 @@ Validate whether values in a column are Null.
 [Validate.col_vals_not_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)  
 Validate whether values in a column are not Null.
 
+[Validate.col_vals_blank()](Validate.col_vals_blank.md#pointblank.Validate.col_vals_blank)  
+Validate whether values in a column are blank strings.
+
+[Validate.col_vals_not_blank()](Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank)  
+Validate whether values in a column are not blank strings.
+
 [Validate.col_vals_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)  
 Validate whether column values match a regular expression pattern.
 
