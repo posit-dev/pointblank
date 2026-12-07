@@ -132,6 +132,8 @@ missing_specs:
       design: [not asked]
     null_is_missing: true
     null_reason: unknown
+    blank_is_missing: false     # true: "" and whitespace-only strings are missing
+    blank_reason: blank
     description: Survey nonresponse codes
 
 steps:

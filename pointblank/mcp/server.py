@@ -1118,6 +1118,8 @@ async def get_pointblank_api_reference(
 ## Null Checks
 - `col_vals_null(columns)` - Values are null
 - `col_vals_not_null(columns)` - Values are not null
+- `col_vals_blank(columns)` - Values are blank strings (empty or whitespace only)
+- `col_vals_not_blank(columns)` - Values are not blank strings (empty or whitespace only)
 
 ## Pattern Matching
 - `col_vals_regex(columns, pattern)` - Match regex pattern

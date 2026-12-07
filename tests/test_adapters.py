@@ -960,6 +960,103 @@ class TestDbtRoundTrip:
         assert original_methods == roundtrip_methods
 
 
+class TestDbtNotEmptyString:
+    @staticmethod
+    def _schema(*tests):
+        return {
+            "version": 2,
+            "models": [{"name": "m", "columns": [{"name": "s", "data_tests": list(tests)}]}],
+        }
+
+    def test_import(self):
+        result = import_contract(
+            self._schema(
+                "dbt_utils.not_empty_string",
+                {"dbt_utils.not_empty_string": None},
+                {"dbt_utils.not_empty_string": {"trim_whitespace": True}},
+                {"dbt_utils.not_empty_string": {"trim_whitespace": False}},
+                {"dbt_utils.not_empty_string": {"arguments": {"trim_whitespace": False}}},
+            ),
+            format="dbt",
+        )
+
+        assert [(c.method, c.kwargs) for c in result.constraints] == [
+            *[("col_vals_not_blank", {"columns": "s", "na_pass": True})] * 3,
+            *[("col_vals_ne", {"columns": "s", "value": "", "na_pass": True})] * 2,
+        ]
+        assert result.warnings == []
+        assert result.coverage == 1.0
+
+    def test_imported_checks_match_dbt(self):
+        tbl = pl.DataFrame({"s": ["a", "", "  ", None]})
+        result = import_contract(
+            self._schema(
+                "dbt_utils.not_empty_string",
+                {"dbt_utils.not_empty_string": {"trim_whitespace": False}},
+            ),
+            format="dbt",
+        )
+
+        validation = result.to_validate(data=tbl).interrogate()
+
+        # Nulls pass; trimmed, `"  "` is empty too
+        assert [s.n_failed for s in validation.validation_info] == [2, 1]
+
+    def test_export_from_contract(self):
+        contract = pb.Contract(
+            name="m",
+            steps=[
+                pb.Step("col_vals_not_blank", columns="a", na_pass=True),
+                pb.Step("col_vals_not_blank", columns="b"),
+                pb.Step("col_vals_not_null", columns="b"),
+                pb.Step("col_vals_ne", columns="c", value="", na_pass=True),
+                pb.Step("col_vals_blank", columns="d"),
+            ],
+        )
+
+        tests = {
+            c["name"]: c["data_tests"]
+            for c in export_contract(contract, format="dbt")["models"][0]["columns"]
+        }
+
+        assert tests == {
+            "a": ["dbt_utils.not_empty_string"],
+            # dbt's test lets nulls pass, so `not_null` is added (once)
+            "b": ["not_null", "dbt_utils.not_empty_string"],
+            "c": [{"dbt_utils.not_empty_string": {"trim_whitespace": False}}],
+            # No dbt test checks that values are blank, so the step is left out
+            "d": [],
+        }
+
+    def test_export_from_validate(self):
+        validation = (
+            pb.Validate(data=pl.DataFrame({"a": ["x"], "b": ["y"]}), tbl_name="m")
+            .col_vals_not_blank(columns="a", na_pass=True)
+            .col_vals_not_blank(columns="b")
+        )
+
+        columns = export_contract(validation, format="dbt")["models"][0]["columns"]
+
+        assert [c["data_tests"] for c in columns] == [
+            ["dbt_utils.not_empty_string"],
+            ["not_null", "dbt_utils.not_empty_string"],
+        ]
+
+    def test_round_trip(self):
+        original = self._schema(
+            "dbt_utils.not_empty_string",
+            {"dbt_utils.not_empty_string": {"trim_whitespace": False}},
+        )
+
+        contract = import_contract(original, format="dbt").to_contract(name="m")
+        exported = export_contract(contract, format="dbt")
+
+        assert (
+            exported["models"][0]["columns"][0]["data_tests"]
+            == original["models"][0]["columns"][0]["data_tests"]
+        )
+
+
 # ── ODCS adapter fixtures ────────────────────────────────────────────────────
 
 

@@ -136,6 +136,30 @@ defined for a particular column, that cell shows an em dash (`—`) rather than 
 "not applicable to this column", as distinct from a reason that *is* defined but simply wasn't
 observed (which shows `0 (0%)`).
 
+### Blank strings as a reason
+
+In text data, a value is often missing as an empty string (`""`) or one of only whitespace (`" "`)
+rather than as a null, as when a form field was left empty. Set `blank_is_missing=True` on the spec
+to count these as missing, with the reason given by `blank_reason=` (`"blank"` by default):
+
+```{python}
+contacts = pl.DataFrame(
+    {
+        "email": ["ana@example.com", "", "N/A", "  ", None, "dee@example.com"],
+        "phone": ["555-0100", "N/A", "\t", "555-0103", "", "555-0105"],
+    }
+)
+
+contact_spec = pb.MissingSpec(reasons={"N/A": "not_applicable"}, blank_is_missing=True)
+
+pb.missing_vals_tbl(contacts, missing={"email": contact_spec, "phone": contact_spec})
+```
+
+Each string column gets a count of its blank values in the **blank** column. A blank string that's
+also one of the spec's sentinel values (e.g., `""` given its own reason in `reasons=`) is counted
+under that reason instead. Number columns have no blank strings, so a spec with
+`blank_is_missing=True` can be shared with them, and their **blank** cell shows an em dash.
+
 ### Viewing the pattern as a heatmap
 
 For a more visual read of *where* missingness concentrates, pass `as_heatmap=True`. The reason

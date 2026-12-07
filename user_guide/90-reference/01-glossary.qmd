@@ -86,6 +86,15 @@ Backend
   backend you're using, since it works this out from the data you pass in. See also **Narwhals**.
   [Learn more](../getting-started/installation.qmd).
 
+Blank value
+: A string that's empty (`""`) or holds only whitespace (spaces, tabs, line breaks, and the other
+  Unicode whitespace characters), such as a form field left empty. It isn't a null, so
+  `~~pointblank.Validate.col_vals_not_null()` lets it through. `~~pointblank.Validate.col_vals_not_blank()`
+  and `~~pointblank.Validate.col_vals_blank()` check for blank values, with the same answer on
+  every **backend**. A `MissingSpec` with `blank_is_missing=True` counts them as missing (see
+  **coded missing value**), and `rows_complete(blank_is_null=True)` counts them as nulls. [Learn
+  more](../validation-plan/validation-methods.qmd#checking-for-blank-strings).
+
 Boundary enforcement
 : See **pipeline**.
 

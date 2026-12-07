@@ -201,7 +201,7 @@ Template variables available for action strings:
 
 The optional top-level `missing_specs` key defines named [`MissingSpec`](`pointblank.MissingSpec`)
 objects that steps can reference. Each named spec maps sentinel values to reason labels, and may
-declare `categories`, `null_is_missing`, and `null_reason`:
+declare `categories`, `null_is_missing`, `null_reason`, `blank_is_missing`, and `blank_reason`:
 
 ```yaml
 missing_specs:
@@ -214,6 +214,8 @@ missing_specs:
       nonresponse: [refused, dont_know]
     null_is_missing: true        # OPTIONAL (default true)
     null_reason: unknown         # OPTIONAL (default "unknown")
+    blank_is_missing: false      # OPTIONAL (default false): empty or whitespace-only strings
+    blank_reason: blank          # OPTIONAL (default "blank")
 ```
 
 Steps reference a named spec by name through the `missing:` parameter. This works both on the
@@ -423,6 +425,32 @@ column?
 - col_vals_not_null:
     columns: [column_name]
     # ... (same parameters as col_vals_null)
+```
+
+#### Blank Value Methods
+
+`~~pointblank.Validate.col_vals_not_blank`: are string column data not blank (not empty or only
+whitespace)?
+
+```yaml
+- col_vals_not_blank:
+    columns: [column_name]             # REQUIRED: Column(s) to validate
+    na_pass: false                     # OPTIONAL: Whether nulls pass (default false)
+    pre: |                             # OPTIONAL: Data preprocessing
+      lambda df: df.filter(condition)
+    thresholds:                        # OPTIONAL: Step-level thresholds
+      warning: 0.1
+    actions:                           # OPTIONAL: Step-level actions
+      warning: "Custom message"
+    brief: "Names must not be blank"   # OPTIONAL: Step description
+```
+
+`~~pointblank.Validate.col_vals_blank`: are string column data blank (empty or only whitespace)?
+
+```yaml
+- col_vals_blank:
+    columns: [column_name]
+    # ... (same parameters as col_vals_not_blank)
 ```
 
 #### Pattern Matching Methods
@@ -686,6 +714,7 @@ as JSON text.
 
 - rows_complete:                       # With parameters
     columns_subset: [col1, col2]       # OPTIONAL: Check subset of columns
+    blank_is_null: false               # OPTIONAL: Blank strings make a row incomplete
     pre: |                             # OPTIONAL: Data preprocessing
       lambda df: df.filter(condition)
     thresholds:                        # OPTIONAL: Step-level thresholds

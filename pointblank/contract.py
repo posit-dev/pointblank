@@ -360,6 +360,8 @@ _VALID_VALIDATION_METHODS = frozenset(
         "col_vals_decreasing",
         "col_vals_null",
         "col_vals_not_null",
+        "col_vals_blank",
+        "col_vals_not_blank",
         "col_vals_regex",
         "col_vals_within_spec",
         "col_vals_expr",
@@ -493,6 +495,7 @@ class Contract:
     `~~pointblank.Validate.col_vals_in_set`, `~~pointblank.Validate.col_vals_not_in_set`,
     `~~pointblank.Validate.col_vals_increasing`, `~~pointblank.Validate.col_vals_decreasing`,
     `~~pointblank.Validate.col_vals_null`, `~~pointblank.Validate.col_vals_not_null`,
+    `~~pointblank.Validate.col_vals_blank`, `~~pointblank.Validate.col_vals_not_blank`,
     `~~pointblank.Validate.col_vals_regex`, `~~pointblank.Validate.col_vals_within_spec`,
     `~~pointblank.Validate.col_vals_expr`, and `~~pointblank.Validate.col_vals_sql`
     -  column-level checks: `~~pointblank.Validate.col_exists` and

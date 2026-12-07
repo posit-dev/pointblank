@@ -72,6 +72,17 @@ interval, `(False, False)` = open interval.
 
 No `na_pass` or `missing` parameters on these methods.
 
+## Blank checks
+
+```python
+.col_vals_not_blank(columns, na_pass=False, ...)  # no "" or whitespace-only strings
+.col_vals_blank(columns, na_pass=False, ...)      # all values "" or whitespace-only
+```
+
+Blank means the empty string or only Unicode whitespace (the same on every
+backend). Nulls fail unless `na_pass=True`. A non-string column is an
+evaluation error; Categorical/Enum columns are checked as strings.
+
 ## Pattern, spec, and length matching
 
 ```python
@@ -140,6 +151,7 @@ the earlier runs (`method="mad"`, `"iqr"`, or `"zscore"`; no `tol=`).
 .col_pct_missing(columns, missing=spec, max_pct=0.10, reason=None, category=None, ...)
 
 # Structured missingness (spec = pb.MissingSpec(reasons={-99: "refused"}))
+# blank_is_missing=True on the spec also counts "" and whitespace-only strings
 .col_missing_coded(columns, missing=spec, ...)          # no raw nulls, only codes
 .col_missing_only_coded(columns, missing=spec, allowed=None, min_val=None, max_val=None, ...)
 .col_missing_consistent(columns=["a", "b"], missing=spec, when_reason="not_asked", ...)
@@ -159,7 +171,7 @@ compared as real values.
 .col_count_match(count=10, inverse=False, ...)        # count can be a table
 .row_count_match(count=1000, tol=0, inverse=False, ...)
 .rows_distinct(columns_subset=None, ...)
-.rows_complete(columns_subset=None, ...)
+.rows_complete(columns_subset=None, blank_is_null=False, ...)
 ```
 
 ## Data freshness

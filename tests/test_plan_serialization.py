@@ -480,6 +480,8 @@ def _serialization_cases(ref_path):
         "col_vals_not_in_set": lambda v: v.col_vals_not_in_set(columns="f", set=["low"]),
         "col_vals_null": lambda v: v.col_vals_null(columns="c"),
         "col_vals_not_null": lambda v: v.col_vals_not_null(columns=["a", "c"]),
+        "col_vals_blank": lambda v: v.col_vals_blank(columns="f", segments="f"),
+        "col_vals_not_blank": lambda v: v.col_vals_not_blank(columns=["b", "f"], na_pass=True),
         "col_vals_regex": lambda v: v.col_vals_regex(columns="b", pattern="^[0-5]", inverse=True),
         "col_vals_within_spec": lambda v: v.col_vals_within_spec(columns="b", spec="isbn"),
         "col_vals_str_len": lambda v: v.col_vals_str_len(columns="b", min_val=9, max_val=9),

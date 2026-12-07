@@ -5,6 +5,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from pointblank._constants import BLANK_PATTERN
+
 __all__ = [
     "MissingSpec",
 ]
@@ -34,6 +36,11 @@ def _is_null_value(value: Any) -> bool:
     return value is None or (isinstance(value, float) and math.isnan(value))
 
 
+def _is_blank_value(value: Any) -> bool:
+    """Check whether a single value is a blank string (empty, or only whitespace)."""
+    return isinstance(value, str) and re.fullmatch(BLANK_PATTERN, value) is not None
+
+
 def _slugify(label: Any) -> str:
     """Convert a human-readable label into a snake_case reason identifier."""
     slug = re.sub(r"[^0-9a-zA-Z]+", "_", str(label).strip().lower()).strip("_")
@@ -47,7 +54,9 @@ class MissingSpec:
 
     Real-world data rarely encodes missingness as a single `null` value. Survey data distinguishes
     *refused* from *don't know* from *not applicable*; clinical data uses codes like `"NOT DONE"`;
-    statistical packages use sentinel values such as `-99`, `".A"`, or `""`. A `MissingSpec`
+    statistical packages use sentinel values such as `-99`, `".A"`, or `""`; and text read from CSV
+    files, spreadsheets, and web forms often has a blank string where a value is missing. A
+    `MissingSpec`
     captures these sentinel values, the *reason* each one represents, and how they should be
     handled during validation and analysis.
 
@@ -86,13 +95,13 @@ class MissingSpec:
         in the data (e.g., `-99`, `"NA"`, `".A"`), and they must have the same type as the column:
         use `"-99"` rather than `-99` for a string column. Values are reason identifiers (e.g.,
         `"refused"`, `"not_asked"`). Several sentinel values can share a reason. The dictionary can
-        be empty if `null_is_missing=True`.
+        be empty if `null_is_missing=True` or `blank_is_missing=True`.
     categories
         Optional grouping of reasons into categories (e.g., an `"item_nonresponse"` category that
         groups `"refused"` and `"dont_know"`). Useful for aggregate reporting and for checking
         missingness rates by category. Each value is a list of reason labels that appear in
-        `reasons` (or `null_reason`, when `null_is_missing=True`); any other label raises a
-        `ValueError`. Default is `None`.
+        `reasons` (or `null_reason`, when `null_is_missing=True`, and `blank_reason`, when
+        `blank_is_missing=True`); any other label raises a `ValueError`. Default is `None`.
     null_is_missing
         Whether actual null values (`None`, and `NaN` in floating-point columns) should also be
         treated as missing, with the reason given by `null_reason`. Default is `True`. With
@@ -101,6 +110,16 @@ class MissingSpec:
     null_reason
         The reason label assigned to actual null values when `null_is_missing=True`. Default is
         `"unknown"`.
+    blank_is_missing
+        Whether blank strings (the empty string, or a string of only whitespace, as in
+        [`Validate.col_vals_not_blank()`](`pointblank.Validate.col_vals_not_blank`)) should also be
+        treated as missing, with the reason given by `blank_reason`. Default is `False`. Only
+        string columns have blank values, so in any other column this has no effect (a spec can be
+        shared by columns of different types). A blank string that's also a key of `reasons` gets
+        the reason given there.
+    blank_reason
+        The reason label assigned to blank strings when `blank_is_missing=True`. Default is
+        `"blank"`.
     description
         Optional human-readable description of the overall missingness pattern. Default is `None`.
 
@@ -183,6 +202,8 @@ class MissingSpec:
     categories: dict[str, list[str]] | None = None
     null_is_missing: bool = True
     null_reason: str = "unknown"
+    blank_is_missing: bool = field(default=False, kw_only=True)
+    blank_reason: str = field(default="blank", kw_only=True)
     description: str | None = field(default=None)
 
     def __post_init__(self) -> None:
@@ -196,10 +217,10 @@ class MissingSpec:
                 f"got {type(self.reasons).__name__}"
             )
 
-        if len(self.reasons) == 0 and not self.null_is_missing:
+        if len(self.reasons) == 0 and not self.null_is_missing and not self.blank_is_missing:
             raise ValueError(
                 "A MissingSpec must define at least one sentinel value in `reasons`, "
-                "or set `null_is_missing=True`."
+                "or set `null_is_missing=True` or `blank_is_missing=True`."
             )
 
         for value, reason in self.reasons.items():
@@ -212,6 +233,15 @@ class MissingSpec:
         if not isinstance(self.null_reason, str):
             raise TypeError(f"null_reason must be a string, got {type(self.null_reason).__name__}.")
 
+        if not isinstance(self.blank_is_missing, bool):
+            raise TypeError(
+                f"blank_is_missing must be a boolean, got {type(self.blank_is_missing).__name__}."
+            )
+        if not isinstance(self.blank_reason, str):
+            raise TypeError(
+                f"blank_reason must be a string, got {type(self.blank_reason).__name__}."
+            )
+
         if self.categories is not None:
             if not isinstance(self.categories, dict):
                 raise TypeError(
@@ -222,6 +252,8 @@ class MissingSpec:
             known_reasons = set(self.reasons.values())
             if self.null_is_missing:
                 known_reasons.add(self.null_reason)
+            if self.blank_is_missing:
+                known_reasons.add(self.blank_reason)
 
             for category, reason_list in self.categories.items():
                 if not isinstance(reason_list, (list, tuple)):
@@ -247,7 +279,8 @@ class MissingSpec:
         -------
         list
             The keys of `reasons` (the actual values in the data that represent missingness).
-            Note that this does *not* include `None` even when `null_is_missing=True`; use
+            Note that this does *not* include `None` even when `null_is_missing=True` (nor blank
+            strings when `blank_is_missing=True`); use
             [`is_missing()`](`pointblank.MissingSpec.is_missing`) to test individual values.
 
         Examples
@@ -278,8 +311,9 @@ class MissingSpec:
         -------
         str | None
             The reason label if `value` is a declared sentinel value, `null_reason` if `value`
-            is null (`None` or a float `NaN`) and `null_is_missing=True`, or `None` if the value is
-            not considered missing.
+            is null (`None` or a float `NaN`) and `null_is_missing=True`, `blank_reason` if `value`
+            is a blank string and `blank_is_missing=True`, or `None` if the value is not considered
+            missing.
 
         Examples
         --------
@@ -299,14 +333,18 @@ class MissingSpec:
         """
         if _is_null_value(value):
             return self.null_reason if self.null_is_missing else None
-        return self.reasons.get(value)
+        if value in self.reasons:
+            return self.reasons[value]
+        if self.blank_is_missing and _is_blank_value(value):
+            return self.blank_reason
+        return None
 
     def is_missing(self, value: Any) -> bool:
         """Check whether a value should be considered missing under this spec.
 
         This applies the same rule that validation methods use with `missing=`: a value is missing
-        if it's one of the declared sentinel values, or if it's null and the spec treats nulls as
-        missing.
+        if it's one of the declared sentinel values, if it's null and the spec treats nulls as
+        missing, or if it's a blank string and the spec treats blanks as missing.
 
         Parameters
         ----------
@@ -316,8 +354,9 @@ class MissingSpec:
         Returns
         -------
         bool
-            `True` if `value` is a declared sentinel value, or if `value` is null (`None` or a
-            float `NaN`) and `null_is_missing=True`.
+            `True` if `value` is a declared sentinel value, if `value` is null (`None` or a float
+            `NaN`) and `null_is_missing=True`, or if `value` is a blank string and
+            `blank_is_missing=True`.
 
         Examples
         --------
@@ -337,7 +376,9 @@ class MissingSpec:
         """
         if _is_null_value(value):
             return self.null_is_missing
-        return value in self.reasons
+        if value in self.reasons:
+            return True
+        return self.blank_is_missing and _is_blank_value(value)
 
     def values_for_reason(self, reason: str) -> list:
         """Get all sentinel values that correspond to a given reason.
@@ -351,7 +392,8 @@ class MissingSpec:
         -------
         list
             All sentinel values mapped to `reason`, or an empty list if no sentinel value has that
-            reason. Nulls are never included, even when `reason` is the spec's `null_reason`.
+            reason. Nulls and blank strings are never included, even when `reason` is the spec's
+            `null_reason` or `blank_reason`.
 
         Examples
         --------
@@ -415,7 +457,7 @@ class MissingSpec:
         -------
         list[str]
             The distinct reason labels (in first-seen order), including `null_reason` when
-            `null_is_missing=True`.
+            `null_is_missing=True` and `blank_reason` when `blank_is_missing=True`.
 
         Examples
         --------
@@ -436,6 +478,8 @@ class MissingSpec:
             seen.setdefault(r, None)
         if self.null_is_missing:
             seen.setdefault(self.null_reason, None)
+        if self.blank_is_missing:
+            seen.setdefault(self.blank_reason, None)
         return list(seen.keys())
 
     # ------------------------------------------------------------------
@@ -771,6 +815,22 @@ class MissingSpec:
         )
 
 
+def _blank_spec_for(
+    spec: MissingSpec, reason: str | None = None, category: str | None = None
+) -> MissingSpec | None:
+    """
+    The spec if its blank strings are missing for `reason` or `category` (or at all, with neither),
+    otherwise `None`.
+    """
+    if not spec.blank_is_missing:
+        return None
+    if reason is not None and spec.blank_reason != reason:
+        return None
+    if category is not None and spec.blank_reason not in (spec.categories or {}).get(category, []):
+        return None
+    return spec
+
+
 def _missing_spec_to_code(spec: MissingSpec) -> str:
     """Render a `MissingSpec` as a `pb.MissingSpec(...)` constructor call for code generation."""
     parts = [f"reasons={spec.reasons!r}"]
@@ -780,6 +840,10 @@ def _missing_spec_to_code(spec: MissingSpec) -> str:
         parts.append(f"null_is_missing={spec.null_is_missing!r}")
     if spec.null_reason != "unknown":
         parts.append(f"null_reason={spec.null_reason!r}")
+    if spec.blank_is_missing:
+        parts.append("blank_is_missing=True")
+    if spec.blank_reason != "blank":
+        parts.append(f"blank_reason={spec.blank_reason!r}")
     if spec.description is not None:
         parts.append(f"description={spec.description!r}")
     return f"pb.MissingSpec({', '.join(parts)})"
@@ -795,6 +859,10 @@ def _missing_spec_to_yaml(spec: MissingSpec) -> dict[str, Any]:
         result["null_is_missing"] = spec.null_is_missing
     if spec.null_reason != "unknown":
         result["null_reason"] = spec.null_reason
+    if spec.blank_is_missing:
+        result["blank_is_missing"] = True
+    if spec.blank_reason != "blank":
+        result["blank_reason"] = spec.blank_reason
     if spec.description is not None:
         result["description"] = spec.description
     return result
