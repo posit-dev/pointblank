@@ -247,6 +247,8 @@ class Steps:
             "allow_empty": False,
             "role_key": "role",
             "content_key": "content",
+            # `rows_complete()` settings
+            "blank_is_null": False,
         }
         if method is not None and key in _METHOD_DEFAULTS.get(method, {}):
             return value == _METHOD_DEFAULTS[method][key]
@@ -903,6 +905,88 @@ class Steps:
         return self._add(
             "col_vals_not_null",
             columns=columns,
+            pre=pre,
+            segments=segments,
+            thresholds=thresholds,
+            actions=actions,
+            brief=brief,
+            active=active,
+            dimension=dimension,
+        )
+
+    def col_vals_blank(
+        self,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Steps:
+        """Add a `col_vals_blank()` step to the collection.
+
+        The step records a call to
+        [`Validate.col_vals_blank()`](`pointblank.Validate.col_vals_blank`), which checks
+        whether column values are blank strings (empty or whitespace only). It takes the same arguments as that method, so see its
+        reference page for what each one does. Nothing is checked when the step is recorded: it
+        runs when the collection is added to a validation with
+        [`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+        interrogated.
+
+        Returns
+        -------
+        Steps
+            This same `Steps` object, with the new step added at the end, so that calls
+            can be chained.
+        """
+        return self._add(
+            "col_vals_blank",
+            columns=columns,
+            na_pass=na_pass,
+            pre=pre,
+            segments=segments,
+            thresholds=thresholds,
+            actions=actions,
+            brief=brief,
+            active=active,
+            dimension=dimension,
+        )
+
+    def col_vals_not_blank(
+        self,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Steps:
+        """Add a `col_vals_not_blank()` step to the collection.
+
+        The step records a call to
+        [`Validate.col_vals_not_blank()`](`pointblank.Validate.col_vals_not_blank`), which checks
+        whether column values are not blank strings (empty or whitespace only). It takes the same arguments as that method, so see its
+        reference page for what each one does. Nothing is checked when the step is recorded: it
+        runs when the collection is added to a validation with
+        [`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+        interrogated.
+
+        Returns
+        -------
+        Steps
+            This same `Steps` object, with the new step added at the end, so that calls
+            can be chained.
+        """
+        return self._add(
+            "col_vals_not_blank",
+            columns=columns,
+            na_pass=na_pass,
             pre=pre,
             segments=segments,
             thresholds=thresholds,
@@ -1790,6 +1874,7 @@ class Steps:
     def rows_complete(
         self,
         columns_subset: str | list[str] | None = None,
+        blank_is_null: bool = False,
         pre: Callable | None = None,
         segments: SegmentSpec | None = None,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
@@ -1817,6 +1902,7 @@ class Steps:
         return self._add(
             "rows_complete",
             columns_subset=columns_subset,
+            blank_is_null=blank_is_null,
             pre=pre,
             segments=segments,
             thresholds=thresholds,
