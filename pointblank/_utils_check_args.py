@@ -4,6 +4,7 @@ from typing import Any, Callable
 
 import narwhals as nw
 
+from pointblank._nested import ListColumn
 from pointblank.column import Column, ColumnSelector
 from pointblank.thresholds import Thresholds
 
@@ -56,7 +57,7 @@ def _check_active_input(param: bool | Callable, param_name: str) -> None:
 
 
 def _check_column(
-    column: str | list[str] | Column | ColumnSelector | nw.selectors.Selector,
+    column: str | list[str] | Column | ColumnSelector | nw.selectors.Selector | ListColumn,
 ) -> None:
     """
     Check the input value of the `column=` parameter.
@@ -77,7 +78,7 @@ def _check_column(
             raise ValueError("If a list is supplied to `column=` all elements must be strings.")
         return
 
-    if isinstance(column, (Column, ColumnSelector)):
+    if isinstance(column, (Column, ColumnSelector, ListColumn)):
         return
 
     if isinstance(column, nw.selectors.Selector):
