@@ -407,6 +407,12 @@ def _apply_step_to_properties(
         if method == "col_vals_not_null":
             if col not in required:
                 required.append(col)
+        elif method == "col_vals_not_blank":
+            # A string with a character that isn't whitespace (a `col_vals_regex()` pattern for the
+            # column is kept, since there's only one); a null fails too unless `na_pass=True`
+            properties[col].setdefault("pattern", "\\S")
+            if not kwargs.get("na_pass") and col not in required:
+                required.append(col)
         elif method == "col_vals_ge":
             properties[col]["minimum"] = kwargs.get("value")
         elif method == "col_vals_le":
@@ -443,6 +449,9 @@ def _extract_step_kwargs_from_info(step_info: Any) -> dict[str, Any]:
 
     if hasattr(step_info, "column") and step_info.column:
         kwargs["columns"] = step_info.column
+
+    if getattr(step_info, "na_pass", False):
+        kwargs["na_pass"] = True
 
     assertion_type = getattr(step_info, "assertion_type", "")
 
