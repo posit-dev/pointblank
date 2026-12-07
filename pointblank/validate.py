@@ -125,6 +125,17 @@ from pointblank._baseline import (
     _values_marker,
     _with_baseline,
 )
+from pointblank._nested import (
+    FieldPathError,
+    ELEMENTS_METHODS,
+    ListColumn,
+    ListColumnError,
+    ListElements,
+    ListLength,
+    add_field_columns,
+    column_expr,
+    combine_elements,
+)
 from pointblank._results_file import StoredValue, _results_record, _validation_from_record
 from pointblank._step_keys import _measure_key, _step_key, _step_measure
 from pointblank._typing import SegmentSpec
@@ -148,6 +159,7 @@ from pointblank._utils import (
     _is_lib_present,
     _is_narwhals_table,
     _is_value_a_df,
+    _nested_columns_as_text,
     _PBUnresolvedColumn,
     _resolve_columns,
     _resolve_columns_subset,
@@ -3135,6 +3147,9 @@ def _generate_display_table(
             for c in duration_cols:  # pragma: no cover
                 data[c] = data[c].astype(str)  # pragma: no cover
 
+    # Show struct and list values as JSON text, since Great Tables can't format them
+    data = _nested_columns_as_text(nw.from_native(data, eager_only=True)).to_native()
+
     # Import Great Tables to get preliminary renders of the columns
     import great_tables as gt
 
@@ -4757,6 +4772,9 @@ class _ValidationInfo:
         For a step whose `pre=` function is marked with `row_preserving()`, a table matching the
         number of each row in `tbl_checked` (`pb_row_`, in the order `_with_row_index()` numbers
         them) to its row number in the target table (`pb_index_`).
+    field_columns
+        For a step that checks fields of struct columns (e.g., `"address.country"`), the internal
+        name of the column that held each field in `tbl_checked` (e.g., `pb_field_1_`), by path.
     extract
         The extracted rows from the table that failed the validation step.
     time_processed
@@ -4862,6 +4880,7 @@ class _ValidationInfo:
     failure_text: str | None = None
     tbl_checked: Any = None
     row_index_map: Any = None
+    field_columns: dict[str, str] | None = None
     extract: Any = None
     val_info: dict[str, Any] | None = None
     time_processed: str | None = None
@@ -4905,6 +4924,7 @@ class _ValidationInfo:
             "failure_text",
             "tbl_checked",
             "row_index_map",
+            "field_columns",
             "extract",
             "time_processed",
             "proc_duration_s",
@@ -5242,6 +5262,11 @@ def _validation_info_to_step(
         column = vi.column
         if keep_objects and not as_interrogated and vi.column_spec is not None:
             column = vi.column_spec
+        # A `pb.list_len()` or `pb.elements()` column is kept (it's written out exactly)
+        helper = column[0] if isinstance(column, (list, tuple)) and len(column) == 1 else column
+        if isinstance(helper, ListColumn):
+            params[key] = helper
+            return
         if isinstance(column, (list, tuple)):
             names = [_column_to_name(c) for c in column]
             if names and all(n is not None for n in names):
@@ -5729,7 +5754,7 @@ def _render_code_value(value: Any) -> str:
         return repr(value)
     if isinstance(value, ReferenceColumn):
         return f"pb.ref({json.dumps(value.column_name)})"
-    if isinstance(value, (_HistoryMarker, _SqlFilter)):
+    if isinstance(value, (_HistoryMarker, _SqlFilter, ListColumn)):
         return value._to_code()
     if isinstance(value, Column):
         name = _column_to_name(value)
@@ -5912,6 +5937,10 @@ def _value_to_yaml(value: Any, warnings_out: list[str]) -> Any:
     if isinstance(value, _SqlFilter):
         # Written directly (e.g., `pre: pb.where("status = 'paid'")`), which `yaml_interrogate()`
         # reads as the filter without needing `allow_python=True`
+        return value._to_code()
+    if isinstance(value, ListColumn):
+        # Written directly (e.g., `columns: pb.list_len("items")`), which `yaml_interrogate()`
+        # reads without needing `allow_python=True`
         return value._to_code()
     if isinstance(value, Column):
         name = _column_to_name(value)
@@ -7087,7 +7116,12 @@ class Validate:
         self,
         *,
         assertion_type: str,
-        columns: str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str
+        | Collection[str]
+        | Column
+        | ListColumn
+        | ColumnSelector
+        | ColumnSelectorNarwhals,
         value,
         tol=0,
         thresholds=None,
@@ -7172,7 +7206,9 @@ class Validate:
             )
         # A collection of names (e.g., a tuple) is checked as a list, so that a `col()` or selector
         # inside it gets the same clear error as in other methods
-        if not isinstance(columns, (str, Column, ColumnSelector, nw.selectors.Selector)):
+        if not isinstance(
+            columns, (str, Column, ColumnSelector, nw.selectors.Selector, ListColumn)
+        ):
             columns = list(columns)
         _check_column(column=columns)
         if isinstance(value, Anomaly):
@@ -7577,7 +7613,7 @@ class Validate:
 
     def col_vals_gt(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         value: float | int | Column,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -7605,7 +7641,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         value
             The value to compare against. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -7893,7 +7932,7 @@ class Validate:
 
     def col_vals_lt(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         value: float | int | Column,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -7921,7 +7960,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         value
             The value to compare against. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -8187,7 +8229,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -8215,7 +8257,7 @@ class Validate:
 
     def col_vals_eq(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         value: float | int | Column,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -8243,7 +8285,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         value
             The value to compare against. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -8509,7 +8554,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -8537,7 +8582,7 @@ class Validate:
 
     def col_vals_ne(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         value: float | int | Column,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -8565,7 +8610,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         value
             The value to compare against. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -8829,7 +8877,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -8857,7 +8905,7 @@ class Validate:
 
     def col_vals_ge(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         value: float | int | Column,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -8885,7 +8933,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         value
             The value to compare against. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -9152,7 +9203,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -9180,7 +9231,7 @@ class Validate:
 
     def col_vals_le(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         value: float | int | Column,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -9208,7 +9259,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         value
             The value to compare against. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -9475,7 +9529,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -9503,7 +9557,7 @@ class Validate:
 
     def col_vals_between(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         left: float | int | Column,
         right: float | int | Column,
         inclusive: tuple[bool, bool] = (True, True),
@@ -9534,7 +9588,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         left
             The lower bound of the range. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -9826,7 +9883,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -9855,7 +9912,7 @@ class Validate:
 
     def col_vals_outside(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         left: float | int | Column,
         right: float | int | Column,
         inclusive: tuple[bool, bool] = (True, True),
@@ -9886,7 +9943,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         left
             The lower bound of the range. This can be a single value or a single column name given
             in [`col()`](`pointblank.col`). The latter option allows for a column-to-column
@@ -10178,7 +10238,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -10207,7 +10267,7 @@ class Validate:
 
     def col_vals_in_set(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         set: Collection[Any],
         missing: MissingSpec | None = None,
         pre: Callable | None = None,
@@ -10242,7 +10302,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         set
             A collection of values to compare against. Can be a list of values, a Python Enum class,
             or a collection containing Enum instances. When an Enum class is provided, all enum
@@ -10543,7 +10606,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -10570,7 +10633,7 @@ class Validate:
 
     def col_vals_not_in_set(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         set: Collection[Any],
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -10596,7 +10659,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         set
             A collection of values to compare against. Can be a list of values, a Python Enum class,
             or a collection containing Enum instances. When an Enum class is provided, all enum
@@ -10876,7 +10942,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -10904,7 +10970,7 @@ class Validate:
 
     def col_vals_increasing(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         allow_stationary: bool = False,
         decreasing_tol: float | None = None,
         na_pass: bool = False,
@@ -10936,7 +11002,9 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths of a list column by
+            [`list_len()`](`pointblank.list_len`).
         allow_stationary
             An option to allow pauses in increasing values. For example, if the values for the test
             units are `[80, 82, 82, 85, 88]` then the third unit (`82`, appearing a second time)
@@ -11122,7 +11190,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -11155,7 +11223,7 @@ class Validate:
 
     def col_vals_decreasing(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         allow_stationary: bool = False,
         increasing_tol: float | None = None,
         na_pass: bool = False,
@@ -11187,7 +11255,9 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths of a list column by
+            [`list_len()`](`pointblank.list_len`).
         allow_stationary
             An option to allow pauses in decreasing values. For example, if the values for the test
             units are `[88, 85, 85, 82, 80]` then the third unit (`85`, appearing a second time)
@@ -11373,7 +11443,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -11406,7 +11476,7 @@ class Validate:
 
     def col_vals_null(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         pre: Callable | None = None,
         segments: SegmentSpec | None = None,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
@@ -11439,7 +11509,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         pre
             An optional preprocessing function or lambda to apply to the data table during
             interrogation. This function should take a table as input and return a modified table.
@@ -11651,7 +11724,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -11676,7 +11749,7 @@ class Validate:
 
     def col_vals_not_null(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         pre: Callable | None = None,
         segments: SegmentSpec | None = None,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
@@ -11712,7 +11785,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         pre
             An optional preprocessing function or lambda to apply to the data table during
             interrogation. This function should take a table as input and return a modified table.
@@ -11924,7 +12000,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -11949,7 +12025,7 @@ class Validate:
 
     def col_vals_regex(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         pattern: str,
         na_pass: bool = False,
         inverse: bool = False,
@@ -11986,7 +12062,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         pattern
             A regular expression pattern to compare against.
         na_pass
@@ -12218,7 +12297,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -12249,7 +12328,7 @@ class Validate:
 
     def col_vals_within_spec(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         spec: str,
         na_pass: bool = False,
         missing: MissingSpec | None = None,
@@ -12277,7 +12356,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         spec
             A specification string for defining the specification type. Examples are `"email"`,
             `"url"`, and `"postal_code[USA]"`. See the *Specifications* section for all available
@@ -12529,7 +12611,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -12560,7 +12642,7 @@ class Validate:
 
     def col_vals_str_len(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         min_val: int | None = None,
         max_val: int | None = None,
         na_pass: bool = False,
@@ -12587,7 +12669,10 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths or the elements of a list column by
+            [`list_len()`](`pointblank.list_len`) or [`elements()`](`pointblank.elements`) (e.g.,
+            `pb.elements("tags")`).
         min_val
             The minimum acceptable string length (inclusive). If `None`, no lower bound is applied.
             At least one of `min_val=` or `max_val=` must be provided.
@@ -12740,7 +12825,7 @@ class Validate:
             columns = col(columns)  # pragma: no cover
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -13376,7 +13461,8 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), to check that the struct has the field.
         thresholds
             Set threshold failure levels for reporting and reacting to exceedences of the levels.
             The thresholds are set at the step level and will override any global thresholds set in
@@ -13520,7 +13606,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -13544,7 +13630,7 @@ class Validate:
 
     def col_pct_null(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         p: float | Baseline | Anomaly,
         tol: Tolerance = 0,
         thresholds: int | float | None | bool | tuple | dict | Thresholds = None,
@@ -13569,7 +13655,9 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths of a list column by
+            [`list_len()`](`pointblank.list_len`).
         p
             The expected percentage of Null values in the column, expressed as a decimal between
             `0.0` and `1.0`. For example, `p=0.5` means 50% of values should be Null. It can also
@@ -13833,7 +13921,7 @@ class Validate:
             columns = col(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -13861,7 +13949,7 @@ class Validate:
 
     def col_pct_missing(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         missing: MissingSpec,
         max_pct: float,
         reason: str | None = None,
@@ -13893,7 +13981,9 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths of a list column by
+            [`list_len()`](`pointblank.list_len`).
         missing
             A [`MissingSpec`](`pointblank.MissingSpec`) describing the sentinel values (and their
             reasons) that encode missingness for this column.
@@ -14043,7 +14133,7 @@ class Validate:
             columns = col(columns)  # pragma: no cover
 
         # If `columns` is Column value or a string, place it in a list for iteration
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         # Determine brief to use (global or local) and transform any shorthands of `brief=`
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
@@ -14074,7 +14164,7 @@ class Validate:
 
     def col_missing_coded(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         missing: MissingSpec,
         pre: Callable | None = None,
         segments: SegmentSpec | None = None,
@@ -14103,7 +14193,9 @@ class Validate:
             A single column or a list of columns to validate. Can also use
             [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
             multiple columns are supplied or resolved, there will be a separate validation step
-            generated for each column.
+            generated for each column. A field of a struct column is given by its path (e.g.,
+            `"address.country"`), and the lengths of a list column by
+            [`list_len()`](`pointblank.list_len`).
         missing
             A [`MissingSpec`](`pointblank.MissingSpec`) describing the sentinel values (and their
             reasons) that encode missingness for this column. The spec documents which codes are
@@ -14264,7 +14356,7 @@ class Validate:
 
     def col_missing_only_coded(
         self,
-        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals,
         missing: MissingSpec,
         allowed: Collection[Any] | None = None,
         min_val: float | int | None = None,
@@ -14296,7 +14388,9 @@ class Validate:
         ----------
         columns
             A single column or a list of columns to validate. Can also use
-            [`col()`](`pointblank.col`) with column selectors to specify one or more columns.
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns. A
+            field of a struct column is given by its path (e.g., `"address.country"`), and the
+            lengths of a list column by [`list_len()`](`pointblank.list_len`).
         missing
             A [`MissingSpec`](`pointblank.MissingSpec`) declaring the documented sentinel codes.
         allowed
@@ -16811,7 +16905,7 @@ class Validate:
         # A column selector is resolved to its columns at interrogation, like `col_vals_regex()`
         if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
             columns = col(columns)
-        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+        resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
@@ -18898,8 +18992,14 @@ class Validate:
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
 
+        cols = [columns] if isinstance(columns, (str, ListColumn)) else list(columns)
+        if any(isinstance(col, ListColumn) for col in cols):
+            raise ValueError(
+                "`col_vals_in_table()` takes the names of columns, not `pb.list_len()` or "
+                "`pb.elements()`."
+            )
+
         # Validate columns/ref_column length agreement
-        cols = [columns] if isinstance(columns, str) else list(columns)
         ref_cols = [ref_column] if isinstance(ref_column, str) else list(ref_column)
         if len(cols) != len(ref_cols):
             raise ValueError(
@@ -20795,6 +20895,47 @@ class Validate:
                 data_tbl_step = nw.from_native(data_tbl_step).drop(_ROW_INDEX).to_native()
 
             # ------------------------------------------------
+            # Field stage
+            # ------------------------------------------------
+
+            # The fields of struct columns that the step checks (paths like `"address.country"`,
+            # in `columns=` or in a `pb.col()` value) are added to the table as columns with
+            # internal names, and the step is run on those columns; once it has run, `column` and
+            # `value` are the paths again (`col_exists()` checks a path itself)
+            step_column, step_value = column, value
+            elements_tbls = None
+            if assertion_type != "col_exists":
+                try:
+                    (
+                        data_tbl_step,
+                        column,
+                        value,
+                        validation.field_columns,
+                        elements_tbls,
+                    ) = add_field_columns(data_tbl_step, column=column, value=value)
+                except Exception as e:
+                    if isinstance(e, FieldPathError):
+                        note_html, note_text = _create_field_path_note(
+                            e, locale=self._normalized_locale()
+                        )
+                    elif isinstance(e, ListColumnError):
+                        note_html, note_text = _create_list_column_note(
+                            e,
+                            available_columns=_get_column_names_safe(data_tbl_step),
+                            locale=self._normalized_locale(),
+                        )
+                    else:
+                        note_text = f"The fields of the step couldn't be read ({_first_line(e)})."
+                        note_html = html_module.escape(note_text)
+                    validation._add_note(key="eval_error", markdown=note_html, text=note_text)
+                    validation.eval_error = True
+                    end_time = datetime.datetime.now(datetime.timezone.utc)
+                    validation.proc_duration_s = (end_time - start_time).total_seconds()
+                    validation.time_processed = end_time.isoformat(timespec="milliseconds")
+                    validation.active = False
+                    continue
+
+            # ------------------------------------------------
             # Determine table type
             # ------------------------------------------------
 
@@ -21562,7 +21703,8 @@ class Validate:
                         vec = nw.from_native(data_tbl_step).select(cast(Any, column))
                         real = agg(vec)
 
-                        raw_value = _agg_target_value(value, column)
+                        # (the reference data has the column, or field, of the step's path)
+                        raw_value = _agg_target_value(value, step_column)
                         tol = value["tol"]
 
                         # Handle ReferenceColumn: compute target from reference data
@@ -21573,7 +21715,10 @@ class Validate:
                                     "setting reference data on the Validate object. "
                                     "Use Validate(data=..., reference=...) to set reference data."
                                 )
-                            ref_vec = nw.from_native(self.reference).select(raw_value.column_name)
+                            ref_nw = nw.from_native(self.reference)
+                            ref_vec = ref_nw.select(
+                                column_expr(ref_nw.collect_schema(), raw_value.column_name)
+                            )
                             target: float | int = agg(ref_vec)
                         # Handle col(): compare against the same aggregate of another column
                         elif isinstance(raw_value, ColumnLiteral):
@@ -21612,12 +21757,16 @@ class Validate:
                             f"Unknown assertion type: {assertion_type}"
                         )  # pragma: no cover
 
-                except StepEvaluationError as e:
+                except (StepEvaluationError, FieldPathError) as e:
                     # The step can't be evaluated against this table (e.g., an expression that
-                    # references a missing column): record that on the step and move on
+                    # references a missing column): record that on the step and move on (giving
+                    # the paths of any fields, not their internal names)
+                    note_text = str(e)
+                    for path, internal in (validation.field_columns or {}).items():
+                        note_text = note_text.replace(internal, path)
                     validation.eval_error = True
                     validation._add_note(
-                        key="eval_error", markdown=html_module.escape(str(e)), text=str(e)
+                        key="eval_error", markdown=html_module.escape(note_text), text=note_text
                     )
 
                     end_time = datetime.datetime.now(datetime.timezone.utc)
@@ -21774,6 +21923,18 @@ class Validate:
                         # If the result is not a list, then we assume it's a table in the conventional
                         # form (where the column is `pb_is_good_` exists, with boolean values
                         results_tbl = results_tbl_list
+
+            # The results for the elements of lists are combined into a result for each row
+            if elements_tbls is not None and results_tbl is not None:
+                results_tbl = combine_elements(
+                    results_tbl,
+                    tables=elements_tbls,
+                    elements=cast(ListElements, step_column),
+                    na_pass=na_pass,
+                )
+
+            # The failure text, actions, and extract give the paths of the fields that were checked
+            column, value = step_column, step_value
 
             # If the results table is not `None`, then we assume there is a table with a column
             # called `pb_is_good_` that contains boolean values; we can then use this table to
@@ -22112,9 +22273,11 @@ class Validate:
 
                     # Only include the columns that were defined in `rows_distinct(columns_subset=)`
                     # (stored here in `column`), if supplied
+                    # (a field is in the column with its internal name)
                     if column is not None:
-                        column_names = column
-                        column_names_subset = ["_row_num_"] + cast(list[str], column)
+                        fields = validation.field_columns or {}
+                        column_names = [fields.get(c, c) for c in cast(list[str], column)]
+                        column_names_subset = ["_row_num_"] + column_names
                         validation_extract_nw = validation_extract_nw.select(column_names_subset)
 
                     # Use cast-to-string + fill_null before grouping to avoid issues with
@@ -22122,8 +22285,26 @@ class Validate:
                     # in window functions on pandas). We add temporary filled columns for
                     # grouping only. Casting to string first avoids type mismatch errors
                     # on backends like PySpark where fill_null requires matching types.
+                    # Struct and list values can't be cast to strings, so their JSON text is used
+                    # (the extract is collected for that, as it only has a few rows)
+                    extract_schema = validation_extract_nw.collect_schema()
+                    nested_names = [c for c in column_names if extract_schema[c].is_nested()]
+                    text_names = {c: f"__pb_text_{c}__" for c in nested_names}
+                    if nested_names:
+                        if is_narwhals_lazyframe(validation_extract_nw):
+                            validation_extract_nw = validation_extract_nw.collect(
+                                backend=cast(
+                                    Literal["polars", "pandas"] | None, _extract_collect_backend()
+                                )
+                            )
+                        nested_text = _nested_columns_as_text(
+                            validation_extract_nw.select(nested_names)
+                        )
+                        validation_extract_nw = validation_extract_nw.with_columns(
+                            *[nested_text[c].alias(text_names[c]) for c in nested_names]
+                        )
                     fill_cols = [
-                        nw.col(c)
+                        nw.col(text_names.get(c, c))
                         .cast(nw.String)
                         .fill_null(value="__pb_null__")
                         .alias(f"__pb_filled_{c}__")
@@ -22138,7 +22319,7 @@ class Validate:
                         # within groups; this type of sorting will preserve the original order in a
                         # single operation
                         .sort(by=["group_min_row"] + filled_names + ["_row_num_"])
-                        .drop("group_min_row", *filled_names)
+                        .drop("group_min_row", *filled_names, *text_names.values())
                     )
 
                 # The rows of each group of near duplicates are put together, in the order of
@@ -22155,6 +22336,15 @@ class Validate:
                 if is_narwhals_lazyframe(validation_extract_nw):
                     validation_extract_nw = validation_extract_nw.collect(
                         backend=cast(Literal["polars", "pandas"] | None, _extract_collect_backend())
+                    )
+                # The columns of the fields that were checked are named by their paths
+                if validation.field_columns:
+                    validation_extract_nw = validation_extract_nw.rename(
+                        {
+                            internal: path
+                            for path, internal in validation.field_columns.items()
+                            if internal in validation_extract_nw.columns
+                        }
                     )
                 validation.extract = nw.to_native(validation_extract_nw)
 
@@ -25587,7 +25777,9 @@ class Validate:
         # (e.g., Polars >= 2.0 collects LazyFrames with the streaming engine), so the original
         # order is restored via the index
         sundered_tbl = (
-            data_nw.join(failed_rows, on=index_name, how="anti" if type == "pass" else "semi")
+            _join_on_row_index(
+                data_nw, failed_rows, index_name, how="anti" if type == "pass" else "semi"
+            )
             .sort(index_name)
             .drop(index_name)
             .to_native()
@@ -25827,7 +26019,7 @@ class Validate:
         )
 
         flags_tbl = (
-            data_nw.join(results, on=index_name, how="left")
+            _join_on_row_index(data_nw, results, index_name, how="left")
             .with_columns(
                 *[(f == 1).alias(f"pb_failed_{v.i}_") for v, f in zip(steps, failed)],
                 pb_n_failed_=functools.reduce(operator.add, failed).cast(nw.Int64),
@@ -26509,7 +26701,7 @@ class Validate:
             # Write the CSV text (ensure LazyFrames are collected first)
             if is_narwhals_lazyframe(extract_nw):  # pragma: no cover
                 extract_nw = extract_nw.collect()
-            csv_text = extract_nw.write_csv()
+            csv_text = _nested_columns_as_text(extract_nw).write_csv()
 
             # Use Base64 encoding to encode the CSV text
             csv_text_encoded = base64.b64encode(csv_text.encode("utf-8")).decode("utf-8")
@@ -27660,6 +27852,8 @@ class Validate:
         # Set the `i_o` attribute to the largest value of `i_o` plus 1
         validation_info.i_o = max_i_o + 1
 
+        _check_list_column(validation_info)
+
         # Automatically infer the data quality dimension from the assertion type if it was not
         # set explicitly via the `dimension=` parameter on the validation method
         if validation_info.dimension is None:
@@ -28065,6 +28259,26 @@ def _as_named_query(tbl_nw: Any, name: str) -> Any:
     return tbl_nw
 
 
+def _join_on_row_index(tbl_nw: Any, other: Any, index_name: str, how: str) -> Any:
+    """
+    Join `other` to a table on a row number column (`index_name`), which is unique in both.
+
+    pyarrow can't join a table that has struct or list columns, so for such a table only the row
+    numbers are joined, and the table's rows are then matched to them (the result is in the order
+    of the row numbers, as joins don't keep the order of the rows anyway).
+    """
+    if tbl_nw.implementation != nw.Implementation.PYARROW or not any(
+        dtype.is_nested() for dtype in tbl_nw.schema.values()
+    ):
+        return tbl_nw.join(other, on=index_name, how=how)
+
+    matched = tbl_nw.select(index_name).join(other, on=index_name, how=how).sort(index_name)
+    rows = tbl_nw.filter(nw.col(index_name).is_in(matched[index_name].to_list())).sort(index_name)
+    if how in ("semi", "anti"):
+        return rows
+    return nw.concat([rows, matched.drop(index_name)], how="horizontal")
+
+
 def _results_on_data_backend(results_tbl: Any, data_nw: Any) -> Any:
     """
     Put a step's results table on the same backend as the target table, so the two can be joined.
@@ -28132,10 +28346,13 @@ def _results_with_data_row_index(
     segment_index = _with_row_index(segment_rows.select(index_name), name=position_name)
 
     return (
-        results_nw.rename({index_name: position_name})
-        .join(segment_index, on=position_name, how="inner")
-        .drop(position_name)
-    )
+        _join_on_row_index(
+            results_nw.rename({index_name: position_name}),
+            segment_index,
+            index_name=position_name,
+            how="inner",
+        )
+    ).drop(position_name)
 
 
 # The ways of choosing which copy of a group of duplicate rows (in a `rows_distinct()` step) isn't
@@ -28272,13 +28489,14 @@ def _step_row_results(
         # also covers the rows of a segment); the results are then put on the data's backend, in
         # case `pre=` changed it
         index_map = nw.from_native(validation.row_index_map)
-        results_tbl = (
+        results_tbl = _join_on_row_index(
             _with_row_index(
                 _results_on_data_backend(validation.tbl_checked, index_map), name="pb_row_"
-            )
-            .join(index_map, on="pb_row_", how="inner")
-            .drop("pb_row_")
-        )
+            ),
+            index_map,
+            index_name="pb_row_",
+            how="inner",
+        ).drop("pb_row_")
         results_tbl = nw.from_native(
             _results_on_data_backend(results_tbl.to_native(), data_nw)
         ).with_columns(nw.col(_ROW_INDEX).cast(data_nw.collect_schema()[index_name]))
@@ -28314,6 +28532,12 @@ def _step_row_results(
 
     if validation.assertion_type == "rows_distinct" and duplicates != "flag_all":
         keys = validation.column
+        if keys is not None and validation.field_columns:
+            # A field is in the results with its internal name
+            keys = [
+                validation.field_columns.get(key, key)
+                for key in ([keys] if isinstance(keys, str) else keys)
+            ]
         if keys is None:
             keys = [
                 c
@@ -28353,7 +28577,10 @@ def _with_kept_duplicates(
     if isinstance(candidates, nw.DataFrame):
         # Put the preferred copy of each group first and keep it (window functions aren't used
         # here, as in older Narwhals versions a pandas window leaves out the rows with a missing
-        # key, while `unique()` treats missing keys as equal on every eager backend)
+        # key, while `unique()` treats missing keys as equal on every eager backend); only Polars
+        # can compare struct and list values, so other tables compare them as JSON text
+        if candidates.implementation != nw.Implementation.POLARS:
+            candidates = _nested_columns_as_text(candidates)
         candidates = candidates.sort(
             [*order_by, index_name], descending=last, nulls_last=True
         ).unique(subset=keys, keep="first")
@@ -28371,7 +28598,7 @@ def _with_kept_duplicates(
     kept = candidates.select(index_name).with_columns(pb_kept_=nw.lit(True))
 
     return (
-        results_nw.join(kept, on=index_name, how="left")
+        _join_on_row_index(results_nw, kept, index_name=index_name, how="left")
         .with_columns(pb_failed_=nw.col("pb_failed_") & nw.col("pb_kept_").is_null())
         .drop("pb_kept_")
     )
@@ -30290,11 +30517,11 @@ def _create_text_prompt(lang: str, prompt: str, for_failure: bool = False) -> st
     return prompt
 
 
-def _prep_column_text(column: str | list[str]) -> str:
+def _prep_column_text(column: str | list[str] | ListColumn) -> str:
     if isinstance(column, list):
         return "`" + str(column[0]) + "`"
-    if isinstance(column, str):
-        return "`" + column + "`"
+    if isinstance(column, (str, ListColumn)):
+        return "`" + str(column) + "`"
     raise AssertionError
 
 
@@ -33288,6 +33515,78 @@ def _create_column_not_found_note_text(column_name: str, available_columns: list
     return f"The target column provided ({column_name}) does not match any columns in the table."
 
 
+def _create_field_path_note(error: FieldPathError, locale: str = "en") -> tuple[str, str]:
+    """
+    Create the HTML and plain text of the note for a path to a field that isn't in the table.
+    """
+    if error.is_object:
+        key = "field_parent_object"
+    elif error.fields is None:
+        key = "field_parent_not_struct"
+    else:
+        key = "field_not_found"
+    template = NOTES_TEXT[key].get(locale, NOTES_TEXT[key]["en"])
+
+    def code(name: str) -> str:
+        return f"<code style='font-family: \"IBM Plex Mono\", monospace;'>{html_module.escape(name)}</code>"
+
+    note_html = template.format(
+        parent=code(error.parent),
+        field=code(error.field),
+        fields=", ".join(code(name) for name in error.fields or []),
+    )
+    return note_html, str(error)
+
+
+def _check_list_column(validation_info: _ValidationInfo) -> None:
+    """
+    Check that a step's method can be used with a `pb.elements()` or `pb.list_len()` column in
+    `columns=`: the elements of lists can only be checked by the methods that check each value on
+    its own, and the lengths of lists aren't a column that `col_exists()` can look for.
+    """
+    column = validation_info.column
+    column = column[0] if isinstance(column, list) and len(column) == 1 else column
+    method = validation_info.assertion_type
+    if isinstance(column, ListElements) and method not in ELEMENTS_METHODS:
+        raise ValueError(
+            f"`{column!r}` can't be used in `columns=` of `{method}()`, which doesn't check "
+            "each value on its own; the elements of lists can be checked by the methods that do "
+            "(e.g., `col_vals_gt()`, `col_vals_in_set()`, or `col_vals_regex()`)."
+        )
+    if isinstance(column, ListLength) and method == "col_exists":
+        raise ValueError(
+            f"`{column!r}` can't be used in `col_exists()`: use the name of the list column "
+            f'instead (`columns="{column.column}"`).'
+        )
+    if isinstance(column, ListLength) and method == "col_vals_chat_format":
+        raise ValueError(f"`{column!r}` can't be used in `columns=` of `{method}()`.")
+
+
+def _create_list_column_note(
+    error: ListColumnError, available_columns: list[str], locale: str = "en"
+) -> tuple[str, str]:
+    """
+    Create the HTML and plain text of the note for the list column of a `pb.list_len()` or
+    `pb.elements()` that isn't in the table or isn't a list.
+    """
+    if error.missing:
+        return (
+            _create_column_not_found_note_html(
+                column_name=html_module.escape(error.column),
+                available_columns=available_columns,
+                locale=locale,
+            ),
+            str(error),
+        )
+    key = "list_column_object" if error.is_object else "column_not_list"
+    template = NOTES_TEXT[key].get(locale, NOTES_TEXT[key]["en"])
+    column_html = (
+        "<code style='font-family: \"IBM Plex Mono\", monospace;'>"
+        f"{html_module.escape(error.column)}</code>"
+    )
+    return template.format(column=column_html), str(error)
+
+
 def _create_comparison_column_not_found_note_html(
     column_name: str, position: str | None, available_columns: list[str], locale: str = "en"
 ) -> str:
@@ -36022,7 +36321,12 @@ def make_agg_validator(name: str):
 
     def agg_validator(
         self: Validate,
-        columns: str | Collection[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        columns: str
+        | Collection[str]
+        | Column
+        | ListColumn
+        | ColumnSelector
+        | ColumnSelectorNarwhals,
         value: float | int | Column | ReferenceColumn | Baseline | Anomaly | None = None,
         tol: float = 0,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
