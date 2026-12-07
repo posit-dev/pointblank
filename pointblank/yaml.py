@@ -41,6 +41,8 @@ def _missing_spec_from_dict(spec_def: dict) -> MissingSpec:
         categories=spec_def.get("categories"),
         null_is_missing=spec_def.get("null_is_missing", True),
         null_reason=spec_def.get("null_reason", "unknown"),
+        blank_is_missing=spec_def.get("blank_is_missing", False),
+        blank_reason=spec_def.get("blank_reason", "blank"),
         description=spec_def.get("description"),
     )
 
@@ -445,6 +447,8 @@ class YAMLValidator:
         "col_vals_not_in_set": "col_vals_not_in_set",
         "col_vals_not_null": "col_vals_not_null",
         "col_vals_null": "col_vals_null",
+        "col_vals_blank": "col_vals_blank",
+        "col_vals_not_blank": "col_vals_not_blank",
         "col_vals_expr": "col_vals_expr",
         "col_vals_sql": "col_vals_sql",
         "col_vals_increasing": "col_vals_increasing",
