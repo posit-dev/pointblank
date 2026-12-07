@@ -124,6 +124,10 @@ def corpus_checks(
     matter for security as much as for quality: a chunk without one may be shown to anyone, or
     to no one, depending on how the system treats a missing value.
 
+    In a YAML validation config (run with [`yaml_interrogate()`](`pointblank.yaml_interrogate`)), a
+    `rag.corpus_checks:` step entry with these arguments makes the same steps. The config is built
+    again on each run, so there the default reference time is the time of the run.
+
     Parameters
     ----------
     text
@@ -340,6 +344,10 @@ def eval_checks(
       `~~pointblank.Validate.col_vals_scored()` step (with a reranker, like
       [`pb.scorers.reranker()`](`pointblank.scorers.reranker`), or another scorer of a query and
       a passage)
+
+    In a YAML validation config (run with [`yaml_interrogate()`](`pointblank.yaml_interrogate`)), a
+    `rag.eval_checks:` step entry with these arguments makes the same steps. Its corpus is a file, a
+    connection string, a dataset name, or a `python:` block.
 
     Parameters
     ----------
