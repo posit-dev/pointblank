@@ -90,8 +90,11 @@ def import_contract(source: Any, *, format: str | None = None, **kwargs: Any) ->
     `~~pointblank.Validate.rows_distinct()` over all of them. Foreign keys produce a warning.
     - **dbt** (`"dbt"`): the models and source tables of a `schema.yml` file. The column tests
     `not_null`, `unique`, and `accepted_values` are mapped (from either `data_tests:` or the older
-    `tests:` key), as is a model-level `unique` test with `combination_of_columns`.
-    `relationships` and any other tests produce a warning. The model name becomes the title.
+    `tests:` key), as is a model-level `unique` test with `combination_of_columns`. The dbt-utils
+    test `not_empty_string` becomes `~~pointblank.Validate.col_vals_not_blank()` with
+    `na_pass=True` (dbt's test lets nulls pass), or, with `trim_whitespace: false`,
+    `~~pointblank.Validate.col_vals_ne()` with `value=""`. `relationships` and any other tests
+    produce a warning. The model name becomes the title.
     - **Open Data Contract Standard** (`"odcs"`): documents with a `dataset:` list of tables and
     their columns. `isNullable: false`, `isUnique`, `isPrimaryKey`, `enum` (or `values`),
     `pattern`, and `minimum`/`maximum` are mapped. Length limits and `checks`/`quality` entries
@@ -351,7 +354,10 @@ def export_contract(
     - **dbt** (`"dbt"`): a `version: 2` document with one model named after the contract.
     `~~pointblank.Validate.col_vals_not_null()`, `~~pointblank.Validate.rows_distinct()`, and
     `~~pointblank.Validate.col_vals_in_set()` become the generic tests `not_null`, `unique`, and
-    `accepted_values`.
+    `accepted_values`. `~~pointblank.Validate.col_vals_not_blank()` becomes the dbt-utils test
+    `not_empty_string` (and `~~pointblank.Validate.col_vals_ne()` with `value=""` becomes that
+    test with `trim_whitespace: false`). Since dbt's test lets nulls pass, a `not_null` test is
+    added unless the step has `na_pass=True`.
     - **Open Data Contract Standard** (`"odcs"`): a `DataContract` document with an `info` block
     and one dataset table. `~~pointblank.Validate.col_vals_not_null()` sets `isNullable: false`,
     `~~pointblank.Validate.rows_distinct()` sets `isUnique`,
