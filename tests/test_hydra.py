@@ -1103,6 +1103,69 @@ def test_steps_from_an_unknown_collection(config_dir):
         pb.hydra_steps("nope", config_dir=config_dir)
 
 
+RAG_CHECKS = """
+# @package checks.rag
+steps:
+  - rag.corpus_checks:
+      text: ${vars.text_column}
+      chunk_id: a
+      min_tokens: 2
+"""
+
+
+@pytest.fixture
+def rag_checks(config_dir):
+    (config_dir / "pointblank/checks/rag.yaml").write_text(RAG_CHECKS)
+    return config_dir
+
+
+def test_collection_with_a_step_bundle(rag_checks):
+    overrides = ["pointblank/tbl=small_table", "pointblank/checks=[rag]", "+vars.text_column=b"]
+
+    # The dotted key of the bundle is kept by the composition
+    composed = hydra_compose(overrides=overrides, config_dir=rag_checks)
+    assert composed["steps"] == [
+        {"rag.corpus_checks": {"text": "b", "chunk_id": "a", "min_tokens": 2}}
+    ]
+
+    validation = hydra_interrogate(overrides=overrides, config_dir=rag_checks)
+    expected = (
+        pb.Validate(pb.load_dataset("small_table"))
+        .add_steps(pb.rag.corpus_checks("b", chunk_id="a", min_tokens=2))
+        .interrogate()
+    )
+
+    assert [
+        (step.assertion_type, step.brief, step.n_failed) for step in validation.validation_info
+    ] == [(step.assertion_type, step.brief, step.n_failed) for step in expected.validation_info]
+
+
+def test_steps_from_a_collection_with_a_step_bundle(rag_checks):
+    steps = pb.hydra_steps("rag", vars={"text_column": "b"}, config_dir=rag_checks)
+
+    assert steps._steps == pb.rag.corpus_checks("b", chunk_id="a", min_tokens=2)._steps
+
+    (rag_checks / "pointblank/checks/rag.yaml").write_text(
+        RAG_CHECKS + "      updated_at: date_time\n"
+    )
+    with pytest.raises(YAMLValidationError, match=r"`rag.corpus_checks` couldn't be made.*max_age"):
+        pb.hydra_steps("rag", vars={"text_column": "b"}, config_dir=rag_checks)
+
+
+def test_contract_and_pipeline_with_a_step_bundle(rag_checks, contract_file, pipeline_file):
+    contract_file.write_text(COMPOSED_CONTRACT.replace("- ids", "- ids\n      - rag"))
+    with pytest.raises(ValueError, match="`rag.corpus_checks` step bundle.*validation configs"):
+        pb.Contract.from_yaml(contract_file, overrides=["+vars.text_column=b"])
+
+    pipeline_file.write_text(
+        COMPOSED_PIPELINE.replace("- ids", "- ids\n      - rag", 1)
+        .replace("checks: [ids]", "checks: [ids, rag]")
+        .replace("shipment_id", "shipment_id\n  text_column: b", 1)
+    )
+    with pytest.raises(ValueError, match="`rag.corpus_checks` step bundle.*validation configs"):
+        pb.Pipeline.from_yaml(pipeline_file)
+
+
 ABLATION = """
 defaults:
   - override /pointblank/tbl: small_table
@@ -1265,6 +1328,18 @@ def test_run_composes_a_file_with_defaults(runner, config_dir):
 
     assert result.exit_code == 1, result.output
     assert "critical" in result.output
+
+
+def test_run_with_a_step_bundle(runner, rag_checks):
+    (rag_checks / "rag.yaml").write_text(
+        "defaults:\n  - override /pointblank/checks: [rag]\n  - _self_\n"
+        "vars:\n  text_column: b\ntbl: small_table\n"
+    )
+
+    # The step of the bundle that checks for duplicate chunk ids fails for 9 of the 13 rows
+    result = runner.invoke(run, [str(rag_checks / "rag.yaml"), "--fail-on", "any"])
+    assert result.exit_code == 1, result.output
+    assert "rows_d" in result.output
 
 
 def test_run_with_a_group_override(runner, config_dir):
