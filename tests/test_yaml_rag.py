@@ -1,7 +1,10 @@
 import datetime
+import sys
+import types
 
 import polars as pl
 import pytest
+import yaml
 
 import pointblank as pb
 from pointblank.yaml import YAMLValidationError, YAMLValidator
@@ -15,6 +18,37 @@ _CORPUS_ARGS = {
     "max_age": "365 days",
 }
 
+# The data of the RAG guide (`10-rag-checks.qmd`)
+_GUIDE_CHUNKS = pl.DataFrame(
+    {
+        "chunk_id": ["acct-1", "acct-2", "bill-1", "bill-2", "bill-2", "ship-1", "hol-1"],
+        "text": [
+            "To reset your password, open Settings, choose Security, and select Reset password.",
+            "Two-step verification can be turned on from the Security page of your Settings.",
+            "Invoices can be downloaded as PDF files from the Billing page of your account.",
+            "Invoices can be downloaded as PDF files from the Billing page of your account!",
+            "Refunds are paid to the card used for the order within five working days.",
+            " ",
+            "Our offices are closed on public holidays.",
+        ],
+        "source": ["help/account"] * 2 + ["help/billing"] * 3 + ["help/shipping", None],
+        "acl": ["all", "all", "finance", "finance", "finance", "all", None],
+        "updated_at": [datetime.date(2026, 9, 14)] * 6 + [datetime.date(2022, 12, 1)],
+    }
+)
+
+_GUIDE_QUESTIONS = pl.DataFrame(
+    {
+        "question": [
+            "How do I reset my password?",
+            "Where can I download an invoice?",
+            "how do I reset my password",
+            "When are refunds paid?",
+        ],
+        "chunk_id": ["acct-1", "bill-1", "acct-1", "bill-9"],
+    }
+)
+
 
 @pytest.fixture
 def files(tmp_path):
@@ -27,7 +61,7 @@ def files(tmp_path):
 
 def _summary(validation):
     return [
-        (step.assertion_type, step.n_failed, step.brief, step.eval_error)
+        (step.assertion_type, step.segments, step.n_failed, step.brief, step.eval_error)
         for step in validation.validation_info
     ]
 
@@ -81,7 +115,7 @@ def test_corpus_checks_mixed_with_steps(files):
 
     assert [(step.i, step.assertion_type) for step in validation.validation_info] == [
         (1, "col_exists"),
-        (2, "col_vals_regex"),
+        (2, "col_vals_not_blank"),
         (3, "rows_complete"),
     ]
 
@@ -124,7 +158,10 @@ def test_corpus_checks_shared_settings(files):
     )
 
     steps = validation.validation_info
-    assert [step.assertion_type for step in steps[:2]] == ["col_vals_regex", "col_vals_regex"]
+    assert [step.assertion_type for step in steps[:2]] == [
+        "col_vals_not_blank",
+        "col_vals_not_blank",
+    ]
     # (the segments are those of the table after `pre=`, which leaves out the chunk of 'x')
     assert {step.segments for step in steps} == {
         ("source", "help/account"),
@@ -286,6 +323,10 @@ def test_eval_checks_scorer(files):
             "      scorer: {gpt: {model: x}}\n      min_relevance: 1",
             "must be written as `{<adapter>: {...}}`",
         ),
+        (
+            "rag.eval_checks:\n      query: query\n      passage: passage",
+            r"needs `passage=`, `scorer=`, and `min_relevance=`",
+        ),
         ("rag.corpus_check:\n      text: text", "rag.corpus_checks', 'rag.eval_checks'"),
     ],
 )
@@ -298,6 +339,149 @@ steps:
 """
     with pytest.raises(YAMLValidationError, match=message):
         pb.yaml_interrogate(config)
+
+
+def test_guide_examples(tmp_path):
+    chunks = tmp_path / "chunks.parquet"
+    questions = tmp_path / "questions.parquet"
+    _GUIDE_CHUNKS.write_parquet(chunks)
+    _GUIDE_QUESTIONS.write_parquet(questions)
+
+    corpus = pb.yaml_interrogate(
+        f"""
+        tbl: {chunks.as_posix()}
+        tbl_name: chunks
+        steps:
+          - rag.corpus_checks:
+              text: text
+              chunk_id: chunk_id
+              metadata: [source, acl]
+              min_tokens: 5
+              updated_at: updated_at
+              max_age: 104 weeks
+              reference_time: 2026-11-01
+        """
+    )
+    expected = (
+        pb.Validate(data=_GUIDE_CHUNKS, tbl_name="chunks")
+        .add_steps(
+            pb.rag.corpus_checks(
+                "text",
+                chunk_id="chunk_id",
+                metadata=["source", "acl"],
+                min_tokens=5,
+                updated_at="updated_at",
+                max_age="104 weeks",
+                reference_time=datetime.date(2026, 11, 1),
+            )
+        )
+        .interrogate()
+    )
+    assert _summary(corpus) == _summary(expected)
+    assert [step.n_failed for step in corpus.validation_info] == [1, 2, 1, 1, 1, 2, 1]
+
+    evaluation = pb.yaml_interrogate(
+        f"""
+        tbl: {questions.as_posix()}
+        tbl_name: questions
+        steps:
+          - rag.eval_checks:
+              query: question
+              gold_doc_id: chunk_id
+              corpus: {chunks.as_posix()}
+        """
+    )
+    expected = (
+        pb.Validate(data=_GUIDE_QUESTIONS, tbl_name="questions")
+        .add_steps(pb.rag.eval_checks("question", gold_doc_id="chunk_id", corpus=_GUIDE_CHUNKS))
+        .interrogate()
+    )
+    assert _summary(evaluation) == _summary(expected)
+    assert [step.n_failed for step in evaluation.validation_info] == [0, 2, 0, 1]
+
+
+def test_eval_checks_reranker(files, monkeypatch):
+    # A stand-in for the model of a reranker, whose score is how much longer the passage is
+    class CrossEncoder:
+        def __init__(self, name):
+            self.name = name
+
+        def predict(self, pairs):
+            return [float(len(passage) - len(query)) for query, passage in pairs]
+
+    module = types.ModuleType("sentence_transformers")
+    module.CrossEncoder = CrossEncoder
+    monkeypatch.setitem(sys.modules, "sentence_transformers", module)
+
+    validation = pb.yaml_interrogate(
+        f"""
+        tbl: {files["queries"]}
+        steps:
+          - rag.eval_checks:
+              query: query
+              near_duplicates: false
+              passage: passage
+              scorer:
+                reranker:
+                  provider: sentence-transformers
+              min_relevance: 0
+        """
+    )
+
+    step = validation.validation_info[-1]
+    assert step.assertion_type == "col_vals_scored"
+    assert (step.n_passed, step.n_failed) == (2, 2)
+    written = yaml.safe_load(validation.to_yaml())["steps"][-1]["col_vals_scored"]
+    assert written["scorer"] == {"reranker": {"provider": "sentence-transformers"}}
+
+
+@pytest.mark.parametrize(
+    "table, step",
+    [
+        (
+            "chunks",
+            """
+          - rag.corpus_checks:
+              text: text
+              chunk_id: chunk_id
+              metadata: [source, acl]
+              min_tokens: 8
+              updated_at: updated_at
+              max_age: 365 days
+              reference_time: 2026-11-01
+              segments: source
+              thresholds:
+                warning: 1
+            """,
+        ),
+        (
+            "queries",
+            """
+          - rag.eval_checks:
+              query: query
+              gold_doc_id: doc_id
+              corpus: {chunks}
+              corpus_id: chunk_id
+              passage: passage
+              scorer:
+                text_stat:
+                  stat: word_count
+                  column: passage
+              min_relevance: 2
+            """,
+        ),
+    ],
+)
+def test_to_yaml_writes_the_steps_of_a_bundle(files, table, step):
+    config = f"tbl: {files[table]}\nsteps:{step.format(chunks=files['chunks'])}"
+    validation = pb.yaml_interrogate(config)
+
+    # The YAML has the steps that the bundle made, which give the same validation
+    written = validation.to_yaml()
+    assert "rag." not in written
+    again = pb.yaml_interrogate(written, set_tbl=files[table])
+
+    assert _summary(again) == _summary(validation)
 
 
 def test_validate_yaml_accepts_bundles():
