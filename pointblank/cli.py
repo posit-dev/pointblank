@@ -16,6 +16,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 import pointblank as pb
+from pointblank._constants import DATASET_NAMES, DATASETS
 from pointblank._utils import _get_tbl_type, _is_lib_present
 
 console = Console()
@@ -76,7 +77,7 @@ def _load_data_source(data_source: str) -> Any:
     ----------
     data_source : str
         The data source which could be:
-        - A pointblank dataset name (small_table, game_revenue, nycflights, global_sales)
+        - A pointblank dataset name (small_table, game_revenue, nycflights, global_sales, training_runs)
         - A GitHub URL pointing to a CSV or Parquet file
         - A database connection string (e.g., "duckdb:///path/to/file.ddb::table_name")
         - A CSV file path (string or Path object with .csv extension)
@@ -93,8 +94,8 @@ def _load_data_source(data_source: str) -> Any:
         If the pointblank dataset name is not recognized
     """
     # Check if it's a pointblank dataset name first
-    if data_source in ["small_table", "game_revenue", "nycflights", "global_sales"]:
-        return pb.load_dataset(data_source)
+    if data_source in DATASET_NAMES:
+        return pb.load_dataset(cast(Any, data_source))
 
     # Otherwise, use the centralized _process_data() function for all other data sources
     from pointblank.validate import _process_data
@@ -1354,7 +1355,7 @@ def info(data_source: str | None) -> None:
     - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
     - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales)
+    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
     """
     try:
         # Handle missing data_source with concise help
@@ -1438,7 +1439,7 @@ def preview(
     - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
     - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales)
+    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
     - Piped data from pb pl command
 
     COLUMN SELECTION OPTIONS:
@@ -1603,7 +1604,7 @@ def preview(
                         source_type = "Polars expression (serialized to CSV) from `pb pl`"
                     else:
                         source_type = "Polars expression from `pb pl`"
-                elif data_source in ["small_table", "game_revenue", "nycflights", "global_sales"]:
+                elif data_source in DATASET_NAMES:
                     source_type = f"Pointblank dataset: {data_source}"
                 else:
                     source_type = f"External source: {data_source}"
@@ -1685,7 +1686,7 @@ def scan(
     - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
     - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales)
+    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
     - Piped data from pb pl command
     """
     try:
@@ -1758,7 +1759,7 @@ def scan(
                     source_type = "Polars expression (serialized to CSV) from `pb pl`"
                 else:
                     source_type = "Polars expression from `pb pl`"
-            elif data_source in ["small_table", "game_revenue", "nycflights", "global_sales"]:
+            elif data_source in DATASET_NAMES:
                 source_type = f"Pointblank dataset: {data_source}"
             else:
                 source_type = f"External source: {data_source}"
@@ -1820,7 +1821,7 @@ def missing(data_source: str | None, output_html: str | None) -> None:
     - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
     - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales)
+    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
     - Piped data from pb pl command
     """
     try:
@@ -1896,7 +1897,7 @@ def missing(data_source: str | None, output_html: str | None) -> None:
                         source_type = "Polars expression (serialized to CSV) from `pb pl`"
                     else:
                         source_type = "Polars expression from `pb pl`"
-                elif data_source in ["small_table", "game_revenue", "nycflights", "global_sales"]:
+                elif data_source in DATASET_NAMES:
                     source_type = f"Pointblank dataset: {data_source}"
                 else:
                     source_type = f"External source: {data_source}"
@@ -2002,7 +2003,7 @@ def validate(
     - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
     - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales)
+    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
 
     AVAILABLE CHECK_TYPES:
 
@@ -2496,8 +2497,8 @@ def _compare_load_source(data_source: str, duckdb_con: Any = None) -> Any:
     DuckDB relations; everything else is passed to `pb.compare()` as-is (so that file paths are
     scanned lazily with Polars).
     """
-    if data_source in ["small_table", "game_revenue", "nycflights", "global_sales"]:
-        return pb.load_dataset(data_source)
+    if data_source in DATASET_NAMES:
+        return pb.load_dataset(cast(Any, data_source))
     if duckdb_con is not None:
         suffix = Path(data_source).suffix.lower()
         if suffix == ".csv" or data_source.lower().endswith(".csv.gz"):
@@ -2884,12 +2885,7 @@ def datasets() -> None:
     """
     from rich.box import SIMPLE_HEAD
 
-    datasets_info = [
-        ("small_table", "13 rows × 8 columns", "Small demo dataset for testing"),
-        ("game_revenue", "2,000 rows × 11 columns", "Game development company revenue data"),
-        ("nycflights", "336,776 rows × 18 columns", "NYC airport flights data from 2013"),
-        ("global_sales", "50,000 rows × 20 columns", "Global sales data across regions"),
-    ]
+    datasets_info = [(name, info["dims"], info["description"]) for name, info in DATASETS.items()]
 
     table = Table(
         title="Available Pointblank Datasets", show_header=True, header_style="bold magenta"
@@ -4819,7 +4815,7 @@ def run(
     - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
     - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales)
+    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
 
     Examples:
 
