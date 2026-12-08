@@ -4,14 +4,6 @@
 
 High-priority features that build on existing infrastructure.
 
-### Outlier Checks
-
-Scan profiles report the quartiles and IQR of a column, but there's no validation step that fails
-the rows with outlying values.
-
-- `col_vals_not_outlier()` (or similar), with IQR and standard-deviation methods and a multiplier
-- Failing rows reported like those of other row-based steps
-
 ### Distribution and Correlation Checks
 
 Smaller checks on the shape of a column, and on how two columns relate.
