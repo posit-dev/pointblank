@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime
 import functools
+import math
 import numbers
 import operator
 import statistics
@@ -3780,6 +3781,676 @@ def interrogate_chat_format(
     if was_polars_lazy:
         results = results.lazy()
     return results.to_native(), {"reasons": reasons_count, "n_missing": n_missing}
+
+
+# Outlier checks: `col_vals_not_outlier()`
+
+# The bounds of the normal range of each row in the rolling case of `col_vals_not_outlier()`
+# (dropped from the results once each row is checked)
+_LOWER_COLUMN = "pb_lower_"
+_UPPER_COLUMN = "pb_upper_"
+
+# The relative slack given to the bounds of a normal range, so that a value equal to a bound
+# isn't failed by the rounding of a statistic found on the backend (e.g., the mean of identical
+# values, whose standard deviation is 0)
+_BOUND_SLACK = 1e-9
+
+
+def _plain_number(value: Any) -> float | None:
+    """A value of a numeric column as a float, or `None` if it's missing (null, NA, or NaN)."""
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return None if number != number else number
+
+
+def _with_slack(lower: float, upper: float) -> tuple[float, float]:
+    slack = _BOUND_SLACK * max(abs(lower), abs(upper), 1e-300)
+    return lower - slack, upper + slack
+
+
+def _first_row(frame: Any) -> dict[str, Any]:
+    if isinstance(frame, nw.LazyFrame):
+        frame = frame.collect()
+    return frame.rows(named=True)[0]
+
+
+def _column_stats(values_tbl: Any, value: str, method: str) -> tuple[int, dict[str, Any] | None]:
+    """
+    Get the number of values in a one-column table and the statistics of `method` (see
+    `pointblank._baseline._range_from_stats()`), as aggregates on the table's backend. A backend
+    that can't find a statistic (e.g., SQLite has no median) has the column collected, and the
+    statistics are found in Python.
+    """
+    try:
+        return _backend_column_stats(values_tbl, value, method)
+    except StepEvaluationError:
+        raise
+    except Exception:
+        from pointblank._baseline import _method_stats
+
+        frame = values_tbl.collect() if isinstance(values_tbl, nw.LazyFrame) else values_tbl
+        values = [float(v) for v in frame.get_column(value).to_list()]
+        if not values:
+            return 0, None
+        return len(values), {key: float(v) for key, v in _method_stats(method, values).items()}
+
+
+def _backend_column_stats(
+    values_tbl: Any, value: str, method: str
+) -> tuple[int, dict[str, Any] | None]:
+    v = nw.col(value)
+    if method == "mad":
+        first = _first_row(values_tbl.select(nw.len().alias("n"), v.median().alias("center")))
+        n = int(first["n"] or 0)
+        if not n:
+            return 0, None
+        center = float(first["center"])
+        mad = _first_row(values_tbl.select((v - center).abs().median().alias("mad")))["mad"]
+        return n, {"center": center, "mad": float(mad)}
+    if method == "iqr":
+        row = _first_row(
+            values_tbl.select(
+                nw.len().alias("n"),
+                v.median().alias("center"),
+                v.quantile(0.25, interpolation="linear").alias("q1"),
+                v.quantile(0.75, interpolation="linear").alias("q3"),
+            )
+        )
+    else:
+        row = _first_row(
+            values_tbl.select(
+                nw.len().alias("n"), v.mean().alias("center"), v.std(ddof=1).alias("sd")
+            )
+        )
+    n = int(row["n"] or 0)
+    if not n:
+        return 0, None
+    stats = {key: (None if row[key] is None else float(row[key])) for key in row if key != "n"}
+    if method == "zscore" and (stats["sd"] is None or stats["sd"] != stats["sd"]):
+        # The standard deviation of a single value
+        stats["sd"] = 0.0
+    return n, stats
+
+
+def _ordered_positions(keys: list[tuple], order_by: list[str]) -> list[int]:
+    """
+    Get the positions of rows in the order of their `order_by=` values, which must have no missing
+    values and no ties (so that the rows have one order, on every backend).
+    """
+    for key in keys:
+        if any(_is_missing_key(v) for v in key):
+            raise StepEvaluationError(
+                f"The order_by= column(s) {', '.join(repr(c) for c in order_by)} have a missing "
+                "value, so the rows can't be put in order."
+            )
+    try:
+        positions = sorted(range(len(keys)), key=lambda k: keys[k])
+    except TypeError as e:
+        raise StepEvaluationError(
+            f"The values of the order_by= column(s) can't be put in order ({e})."
+        ) from e
+    for before, after in zip(positions, positions[1:]):
+        if keys[before] == keys[after]:
+            shown = keys[after][0] if len(keys[after]) == 1 else keys[after]
+            raise StepEvaluationError(
+                f"The order_by= column(s) {', '.join(repr(c) for c in order_by)} have ties (e.g., "
+                f"{shown!r}), so the rows have no single order: add a column that breaks them."
+            )
+    return positions
+
+
+def _is_missing_key(value: Any) -> bool:
+    if value is None:
+        return True
+    try:
+        return bool(value != value)
+    except (TypeError, ValueError):  # pragma: no cover
+        return False
+
+
+def interrogate_outlier(
+    tbl: IntoFrame | Frame, column: str, config: dict[str, Any], na_pass: bool
+) -> tuple[Any, dict[str, Any]]:
+    """
+    Check that the values of a numeric column aren't outliers.
+
+    With `window=None`, each value is checked against the normal range of all the non-missing
+    values of the column, found by a method of `pb.anomaly()` (`"mad"`, `"iqr"`, or `"zscore"`)
+    from aggregates on the table's backend. With `window=n`, each value is checked against the
+    normal range of the `n` non-missing values before it, in `order_by=` order (or the row order
+    of an eager table); a value with fewer than `n` values before it passes. The rolling ranges
+    are found in Python, from the order columns and the column (collected), and are joined back to
+    a lazy table by the order columns. A missing value (null or NaN) passes if `na_pass=True`.
+
+    Returns the results table and the information for the step's note.
+    """
+    from pointblank._baseline import _DEFAULT_K, _range_from_stats, _rolling_ranges
+
+    method = config["method"]
+    k = _DEFAULT_K[method] if config.get("k") is None else config["k"]
+    window = config.get("window")
+    order_by = list(config.get("order_by") or [])
+
+    nw_tbl = nw.from_native(tbl)
+    _check_step_columns(nw_tbl, [column, *order_by], "col_vals_not_outlier", "pb_is_good_")
+    dtype = nw_tbl.collect_schema()[column]
+    if not dtype.is_numeric():
+        raise StepEvaluationError(
+            f"col_vals_not_outlier() needs a numeric column, and column {column!r} has dtype "
+            f"{dtype}."
+        )
+
+    value = nw.col(column).cast(nw.Float64)
+    is_missing = _safe_is_nan_or_null_expr(nw_tbl.to_native(), nw.col(column), column)
+    n_missing = int(_first_row(nw_tbl.select(is_missing.cast(nw.Int64).sum().alias("n")))["n"] or 0)
+    info: dict[str, Any] = {
+        "method": method,
+        "k": k,
+        "window": window,
+        "order_by": order_by,
+        "n_missing": n_missing,
+    }
+
+    if window is None:
+        values_name = _unused_column_name("pb_value_", list(nw_tbl.collect_schema().names()))
+        values_tbl = nw_tbl.filter(~is_missing).select(value.alias(values_name))
+        n, stats = _column_stats(values_tbl, values_name, method)
+        info["n"] = n
+        if stats is None:
+            # Every value is missing
+            results = nw_tbl.with_columns(
+                pb_is_good_=nw.when(is_missing).then(nw.lit(bool(na_pass))).otherwise(nw.lit(True))
+            )
+            return results.to_native(), info
+        center, lower, upper = _range_from_stats(method, k, stats)
+        info.update({"center": center, "lower": lower, "upper": upper, "stats": stats})
+        low, high = _with_slack(lower, upper)
+        results = nw_tbl.with_columns(
+            pb_is_good_=nw.when(is_missing)
+            .then(nw.lit(bool(na_pass)))
+            .otherwise((value >= low) & (value <= high))
+        )
+        return results.to_native(), info
+
+    was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
+    if was_polars_lazy:
+        nw_tbl = cast(Any, nw_tbl).collect()
+
+    eager = isinstance(nw_tbl, nw.DataFrame)
+    if not eager:
+        _check_lazy_backend(nw_tbl, "col_vals_not_outlier")
+        if not order_by:
+            raise StepEvaluationError(
+                "This table has no inherent row order (e.g., it's a database table), so use "
+                'order_by= to give the column(s) that put the rows in order (e.g., order_by="step").'
+            )
+
+    selected: Any = nw_tbl.select(*order_by, column)
+    if not eager:
+        selected = selected.collect()
+    rows = selected.rows(named=True)
+    if order_by:
+        positions = _ordered_positions([tuple(row[c] for c in order_by) for row in rows], order_by)
+    else:
+        positions = list(range(len(rows)))
+
+    values = [_plain_number(rows[p][column]) for p in positions]
+    bounds = _rolling_ranges(method, k, values, window)
+    info["n_short"] = sum(
+        1 for number, bound in zip(values, bounds) if number is not None and bound is None
+    )
+
+    lower_name, upper_name = (
+        _unused_column_name(name, list(nw_tbl.collect_schema().names()))
+        for name in (_LOWER_COLUMN, _UPPER_COLUMN)
+    )
+    if eager:
+        lowers: list[Any] = [None] * len(rows)
+        uppers: list[Any] = [None] * len(rows)
+        for position, bound in zip(positions, bounds):
+            if bound is not None:
+                lowers[position], uppers[position] = _with_slack(*bound)
+        nw_tbl = _with_eager_columns(
+            nw_tbl, {lower_name: (lowers, "float64"), upper_name: (uppers, "float64")}
+        )
+    else:
+        keep = [k_ for k_, bound in enumerate(bounds) if bound is not None]
+        slacked = [_with_slack(*cast(tuple[float, float], bounds[k_])) for k_ in keep]
+        lookup = _value_lookup(
+            nw_tbl,
+            order_by,
+            [{c: rows[positions[k_]][c] for c in order_by} for k_ in keep],
+            {
+                lower_name: ([b[0] for b in slacked], "float64"),
+                upper_name: ([b[1] for b in slacked], "float64"),
+            },
+            step="col_vals_not_outlier",
+        )
+        nw_tbl = nw_tbl.join(lookup, on=order_by, how="left")
+
+    lower, upper = nw.col(lower_name), nw.col(upper_name)
+    results = nw_tbl.with_columns(
+        pb_is_good_=nw.when(is_missing)
+        .then(nw.lit(bool(na_pass)))
+        .otherwise(
+            # A value with fewer than `window` values before it has no range, and passes
+            nw.when(lower.is_null())
+            .then(nw.lit(True))
+            .otherwise((value >= lower) & (value <= upper))
+        )
+    ).drop(lower_name, upper_name)
+    if was_polars_lazy:
+        results = results.lazy()
+    return results.to_native(), info
+
+
+# Run comparison: `col_vals_within_runs()`
+
+
+def _first_row_or_none(frame: Any) -> dict[str, Any] | None:
+    if isinstance(frame, nw.LazyFrame):
+        frame = frame.collect()
+    rows = frame.rows(named=True)
+    return rows[0] if rows else None
+
+
+def _same_connection(run: Any, nw_tbl: Any) -> bool:
+    """Whether a run can be queried with the table under validation (not on another database)."""
+    if nw_tbl.implementation != nw.Implementation.IBIS:
+        return True
+    try:
+        return run._find_backend(use_default=True) is nw_tbl.to_native()._find_backend(
+            use_default=True
+        )
+    except Exception:  # pragma: no cover
+        return False
+
+
+def _run_values(
+    nw_tbl: Any, run: Any, i: int, column: str, keys: list[str], value_name: str
+) -> Any:
+    """
+    Get the keys and the non-missing values of `column` of a reference run (the `i`-th, from 1),
+    on the backend of the table under validation, with the keys cast to the table's types.
+    """
+    step = "col_vals_within_runs"
+    try:
+        nw_run = nw.from_native(run)
+    except TypeError as e:
+        raise StepEvaluationError(
+            f"Reference run {i} must be a table, a file path, or a database connection string (or "
+            f"a function that returns one), not a {type(run).__name__}."
+        ) from e
+
+    run_schema = nw_run.collect_schema()
+    missing = [c for c in [*keys, column] if c not in run_schema.names()]
+    if missing:
+        listed = ", ".join(repr(c) for c in missing)
+        raise StepEvaluationError(
+            f"Reference run {i} of the {step}() step has no column{'s' if len(missing) > 1 else ''} "
+            f"{listed}."
+        )
+    if not run_schema[column].is_numeric():
+        raise StepEvaluationError(
+            f"{step}() needs numeric columns, and column {column!r} of reference run {i} has dtype "
+            f"{run_schema[column]}."
+        )
+
+    # Each key can have one row in a run (a repeated key would count that run more than once)
+    repeated = _first_row_or_none(
+        nw_run.group_by(keys)
+        .agg(nw.len().alias("pb_n_"))
+        .filter(nw.col("pb_n_") > 1)
+        .select(keys)
+        .head(1)
+    )
+    if repeated is not None:
+        shown = ", ".join(f"{c} = {repeated[c]!r}" for c in keys)
+        raise StepEvaluationError(
+            f"Reference run {i} of the {step}() step has more than one row for a key ({shown}): "
+            "each row of a run needs its own key (add a column to keys= that tells them apart)."
+        )
+
+    run_native = nw_run.to_native()
+    is_missing = [_safe_is_nan_or_null_expr(run_native, nw.col(c), c) for c in [*keys, column]]
+    target_schema = nw_tbl.collect_schema()
+    values = nw_run.filter(~nw.any_horizontal(*is_missing, ignore_nulls=False)).select(
+        *[
+            nw.col(c) if run_schema[c] == target_schema[c] else nw.col(c).cast(target_schema[c])
+            for c in keys
+        ],
+        nw.col(column).cast(nw.Float64).alias(value_name),
+    )
+
+    if nw_run.implementation == nw_tbl.implementation and _same_connection(run_native, nw_tbl):
+        # (a Polars run and a Polars LazyFrame, or the reverse)
+        if isinstance(nw_tbl, nw.LazyFrame) and isinstance(values, nw.DataFrame):
+            return values.lazy()
+        if isinstance(nw_tbl, nw.DataFrame) and isinstance(values, nw.LazyFrame):
+            return values.collect()
+        return values
+
+    # A run on another backend is collected (its keys and values only) and made again on the
+    # table's backend
+    collected = values.collect() if isinstance(values, nw.LazyFrame) else values
+    if isinstance(nw_tbl, nw.DataFrame):
+        data = collected.to_dict(as_series=False)
+        return nw.from_dict(
+            data,
+            schema={**{c: target_schema[c] for c in keys}, value_name: nw.Float64()},
+            backend=nw_tbl.implementation,
+        )
+    rows = collected.rows(named=True)
+    return _value_lookup(
+        nw_tbl,
+        keys,
+        rows,
+        {value_name: ([row[value_name] for row in rows], "float64")},
+        step=step,
+    )
+
+
+def _band_table(
+    stacked: Any,
+    keys: list[str],
+    value_name: str,
+    method: str,
+    k: float,
+    spread: str,
+    config: dict[str, Any],
+) -> tuple[Any, str, str, dict[str, Any]]:
+    """
+    Get the band of each key from the stacked values of the reference runs, as a table of the
+    keys and the lower and upper bounds (keys with fewer than `min_runs` values have no band),
+    and the pooled spread (if `spread="pooled"`).
+    """
+    from pointblank._baseline import _MAD_SCALE
+
+    v = nw.col(value_name)
+    n_name, center = "pb_n_", "pb_center_"
+    min_runs = config.get("min_runs", 2)
+    pooled: dict[str, Any] = {}
+    if method == "zscore":
+        band = stacked.group_by(keys).agg(
+            nw.len().alias(n_name), v.mean().alias(center), v.std(ddof=1).alias("pb_sd_")
+        )
+        if spread == "pooled":
+            # The standard deviation relative to the mean, pooled from the keys with a band (and
+            # a mean other than 0), is a scalar; the uncertainty of each key's mean widens its
+            # band by a factor of `sqrt(1 + 1/n)`
+            n = nw.col(n_name).cast(nw.Float64)
+            sums = _first_row(
+                band.filter((nw.col(n_name) >= min_runs) & (nw.col(center) != 0)).select(
+                    ((n - 1) * (nw.col("pb_sd_") / nw.col(center)) ** 2).sum().alias("ss"),
+                    (n - 1).sum().alias("df"),
+                    nw.len().alias("n_keys"),
+                )
+            )
+            df = float(sums["df"] or 0)
+            sd_rel = math.sqrt(float(sums["ss"] or 0) / df) if df else 0.0
+            pooled = {"sd_rel": sd_rel, "n_pooled": int(sums["n_keys"] or 0)}
+            half = k * sd_rel * nw.col(center).abs() * (1 + 1 / n).sqrt()
+        else:
+            half = k * nw.col("pb_sd_")
+        low, high = nw.col(center) - half, nw.col(center) + half
+    elif method == "mad":
+        medians = stacked.group_by(keys).agg(nw.len().alias(n_name), v.median().alias(center))
+        deviations = (
+            stacked.join(medians, on=keys, how="inner")
+            .with_columns((v - nw.col(center)).abs().alias("pb_dev_"))
+            .group_by(keys)
+            .agg(nw.col("pb_dev_").median().alias("pb_mad_"))
+        )
+        band = medians.join(deviations, on=keys, how="inner")
+        half = k * _MAD_SCALE * nw.col("pb_mad_")
+        low, high = nw.col(center) - half, nw.col(center) + half
+    elif method == "iqr":
+        band = stacked.group_by(keys).agg(
+            nw.len().alias(n_name),
+            v.median().alias(center),
+            v.quantile(0.25, interpolation="linear").alias("pb_q1_"),
+            v.quantile(0.75, interpolation="linear").alias("pb_q3_"),
+        )
+        q1, q3 = nw.col("pb_q1_"), nw.col("pb_q3_")
+        low, high = q1 - k * (q3 - q1), q3 + k * (q3 - q1)
+    else:
+        band = stacked.group_by(keys).agg(
+            nw.len().alias(n_name),
+            v.mean().alias(center),
+            v.min().alias("pb_min_"),
+            v.max().alias("pb_max_"),
+        )
+        lowest, highest = nw.col("pb_min_"), nw.col("pb_max_")
+        low, high = lowest - k * (highest - lowest), highest + k * (highest - lowest)
+
+    # The floor (`atol + rtol * |center|`) widens each band on both sides, and the slack keeps a
+    # value on a bound from failing on the rounding of the statistics
+    floor = config.get("atol", 0) + config.get("rtol", 0) * nw.col(center).abs()
+    low, high = low - floor, high + floor
+    slack = _BOUND_SLACK * (low.abs() + high.abs())
+    lower_name, upper_name = "pb_lower_", "pb_upper_"
+    band = band.filter(nw.col(n_name) >= min_runs).select(
+        *keys, (low - slack).alias(lower_name), (high + slack).alias(upper_name)
+    )
+    return band, lower_name, upper_name, pooled
+
+
+def _python_band(
+    nw_tbl: Any,
+    stacked: Any,
+    keys: list[str],
+    value_name: str,
+    method: str,
+    k: float,
+    spread: str,
+    config: dict[str, Any],
+) -> tuple[Any, str, str, dict[str, Any]]:
+    """
+    Get the band of each key as `_band_table()` does, but in Python, from the stacked values of
+    the runs (collected), for a backend that can't find a statistic of the method (e.g., SQLite
+    has no median). The band is made again on the backend of the table under validation.
+    """
+    from pointblank._baseline import _anomaly_range, _method_stats, _pooled_relative_sd
+
+    frame = stacked.collect() if isinstance(stacked, nw.LazyFrame) else stacked
+    groups: dict[tuple, list[float]] = {}
+    key_rows: dict[tuple, dict[str, Any]] = {}
+    for row in frame.rows(named=True):
+        key = tuple(row[c] for c in keys)
+        groups.setdefault(key, []).append(float(row[value_name]))
+        key_rows.setdefault(key, {c: row[c] for c in keys})
+
+    min_runs = config.get("min_runs", 2)
+    pooled: dict[str, Any] = {}
+    stats: dict[tuple, dict[str, Any]] = {}
+    if method == "zscore" and spread == "pooled":
+        stats = {
+            key: _method_stats("zscore", values)
+            for key, values in groups.items()
+            if len(values) >= min_runs
+        }
+        sd_rel, n_pooled = _pooled_relative_sd(
+            [(len(groups[key]), st["center"], st["sd"]) for key, st in stats.items()]
+        )
+        pooled = {"sd_rel": sd_rel, "n_pooled": n_pooled}
+
+    rows, lowers, uppers = [], [], []
+    for key, values in groups.items():
+        if len(values) < min_runs:
+            continue
+        if pooled:
+            center = stats[key]["center"]
+            half = k * pooled["sd_rel"] * abs(center) * math.sqrt(1 + 1 / len(values))
+            low, high = center - half, center + half
+        else:
+            center, low, high = _anomaly_range(method, k, values)
+        floor = config.get("atol", 0) + config.get("rtol", 0) * abs(center)
+        low, high = low - floor, high + floor
+        slack = _BOUND_SLACK * (abs(low) + abs(high))
+        rows.append(key_rows[key])
+        lowers.append(low - slack)
+        uppers.append(high + slack)
+
+    lower_name, upper_name = "pb_lower_", "pb_upper_"
+    if isinstance(nw_tbl, nw.DataFrame):
+        schema = nw_tbl.collect_schema()
+        band = nw.from_dict(
+            {**{c: [row[c] for row in rows] for c in keys}, lower_name: lowers, upper_name: uppers},
+            schema={
+                **{c: schema[c] for c in keys},
+                lower_name: nw.Float64(),
+                upper_name: nw.Float64(),
+            },
+            backend=nw_tbl.implementation,
+        )
+    else:
+        band = _value_lookup(
+            nw_tbl,
+            keys,
+            rows,
+            {lower_name: (lowers, "float64"), upper_name: (uppers, "float64")},
+            step="col_vals_within_runs",
+        )
+    return band, lower_name, upper_name, pooled
+
+
+def interrogate_within_runs(
+    tbl: IntoFrame | Frame, column: str, runs: list[Any], config: dict[str, Any], na_pass: bool
+) -> tuple[Any, dict[str, Any]]:
+    """
+    Check that each value of a numeric column is within the spread of the values of reference
+    runs at the same key.
+
+    The runs (tables, already loaded and with `pre=` applied) are stacked on the backend of the
+    table under validation (a run on another backend is collected, its keys and values only, and
+    made again there), grouped by `keys`, and aggregated to a band for each key with a method of
+    `pb.anomaly()` (`"zscore"`, `"mad"`, `"iqr"`) or `"range"` (the lowest to the highest value),
+    widened by `atol + rtol * |center|`. With `spread="pooled"` (the default for `"zscore"`), the
+    standard deviation is pooled from all the keys, relative to their means. Each row passes if its value is in the band of its key;
+    a key with fewer than `min_runs` values (or a missing key) has no band, and fails. A missing
+    value (null or NaN) passes if `na_pass=True`.
+
+    Returns the results table and the information for the step's note.
+    """
+    from pointblank._baseline import _runs_settings
+
+    step = "col_vals_within_runs"
+    keys = list(config["keys"])
+    method = config.get("method", "zscore")
+    spread, k = _runs_settings(method, config.get("spread"), config.get("k"))
+
+    nw_tbl = nw.from_native(tbl)
+    _check_step_columns(nw_tbl, [column, *keys], step, "pb_is_good_")
+    dtype = nw_tbl.collect_schema()[column]
+    if not dtype.is_numeric():
+        raise StepEvaluationError(
+            f"{step}() needs a numeric column, and column {column!r} has dtype {dtype}."
+        )
+
+    was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
+    if was_polars_lazy:
+        nw_tbl = cast(Any, nw_tbl).collect()
+    eager = isinstance(nw_tbl, nw.DataFrame)
+    if not eager:
+        _check_lazy_backend(nw_tbl, step)
+
+    names = list(nw_tbl.collect_schema().names())
+    value_name = _unused_column_name("pb_value_", names)
+    stacked = nw.concat(
+        [_run_values(nw_tbl, run, i + 1, column, keys, value_name) for i, run in enumerate(runs)],
+        how="vertical",
+    )
+    is_missing = _safe_is_nan_or_null_expr(nw_tbl.to_native(), nw.col(column), column)
+
+    def with_band(band: Any, lower_name: str, upper_name: str) -> tuple[Any, str, str, dict]:
+        renamed = {
+            name: _unused_column_name(name, names)
+            for name in (lower_name, upper_name)
+            if _unused_column_name(name, names) != name
+        }
+        if renamed:
+            band = band.rename(renamed)
+            lower_name = renamed.get(lower_name, lower_name)
+            upper_name = renamed.get(upper_name, upper_name)
+
+        if eager:
+            # The bounds are joined by position, so that the table keeps its rows' order
+            index_name = _unused_column_name("pb_row_index_", names)
+            joined = (
+                nw_tbl.select(keys)
+                .with_row_index(index_name)
+                .join(band, on=keys, how="left")
+                .sort(index_name)
+            )
+            banded = _with_eager_columns(
+                nw_tbl,
+                {
+                    lower_name: (
+                        [_plain_number(v) for v in joined.get_column(lower_name)],
+                        "float64",
+                    ),
+                    upper_name: (
+                        [_plain_number(v) for v in joined.get_column(upper_name)],
+                        "float64",
+                    ),
+                },
+            )
+        else:
+            banded = nw_tbl.join(band, on=keys, how="left")
+        counts = _first_row(
+            banded.select(
+                is_missing.cast(nw.Int64).sum().alias("n_missing"),
+                (~is_missing & nw.col(lower_name).is_null())
+                .cast(nw.Int64)
+                .sum()
+                .alias("n_no_band"),
+            )
+        )
+        return banded, lower_name, upper_name, counts
+
+    try:
+        *band, pooled = _band_table(stacked, keys, value_name, method, k, spread, config)
+        nw_tbl, lower_name, upper_name, counts = with_band(*band)
+    except StepEvaluationError:
+        raise
+    except Exception:
+        # The backend can't find a statistic of the method (e.g., SQLite has no median)
+        *band, pooled = _python_band(nw_tbl, stacked, keys, value_name, method, k, spread, config)
+        nw_tbl, lower_name, upper_name, counts = with_band(*band)
+
+    value = nw.col(column).cast(nw.Float64)
+    lower, upper = nw.col(lower_name), nw.col(upper_name)
+    results = nw_tbl.with_columns(
+        pb_is_good_=nw.when(is_missing)
+        .then(nw.lit(bool(na_pass)))
+        .otherwise(
+            # A key without a band fails, as an unmatched row does in `tbl_match()`
+            nw.when(lower.is_null())
+            .then(nw.lit(False))
+            .otherwise((value >= lower) & (value <= upper))
+        )
+    ).drop(lower_name, upper_name)
+    if was_polars_lazy:
+        results = results.lazy()
+
+    info = {
+        "n_runs": len(runs),
+        "keys": keys,
+        "method": method,
+        "spread": spread,
+        "k": k,
+        **pooled,
+        "atol": config.get("atol", 0),
+        "rtol": config.get("rtol", 0),
+        "min_runs": config.get("min_runs", 2),
+        "n_missing": int(counts["n_missing"] or 0),
+        "n_no_band": int(counts["n_no_band"] or 0),
+    }
+    return results.to_native(), info
 
 
 def data_freshness(
