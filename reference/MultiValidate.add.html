@@ -269,7 +269,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L349-L415" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L350-L392" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">MultiValidate</span><span class="op">.</span><span class="fu">add</span>(<span class="op">*</span><span class="va">validations</span>)</span></code></pre></div>
@@ -299,7 +299,7 @@ The same <a href="../reference/MultiValidate.html#pointblank.MultiValidate" clas
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Runs can be added one at a time, as they finish:</p>
-<div id="6900812c" class="cell" data-execution_count="1">
+<div id="4c7706ce" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>multi <span class="op">=</span> pb.MultiValidate()</span>
@@ -318,6 +318,7 @@ The same <a href="../reference/MultiValidate.html#pointblank.MultiValidate" clas
 </div>
 </div>
 <p>With <code>order="time"</code> (the default), each added run is put in its place by the time its interrogation ended, so the order doesn’t depend on when it was added.</p>
+<p>A run that’s already in the object (the same <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a> object, or a run with the same run ID, as when one results file is a copy of another) is skipped with a warning, so that it doesn’t count twice.</p>
 
 
 </section>

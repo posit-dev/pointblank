@@ -311,7 +311,7 @@ A <a href="../reference/ablation.Stratified.html#pointblank.ablation.Stratified"
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Here’s a table of temperature readings from two sensors in different places: sensor <code>"a"</code> has two thirds of the readings and reads about 20 degrees, while sensor <code>"b"</code> has the other third and reads about 40 degrees. One reading in ten comes from a device that was never calibrated (<code>calibrated_on</code> is missing), and those read 1.5 degrees too high. The ‘model’ estimates the average temperature across both sensors, and it’s evaluated by its error against the true average of the calibrated readings. It’s deterministic, so the only randomness in the ablation is in the rows that the controls remove.</p>
-<div id="3fc7ffbb" class="cell" data-execution_count="2">
+<div id="cb68688a" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -359,6 +359,7 @@ A <a href="../reference/ablation.Stratified.html#pointblank.ablation.Stratified"
         }
 
 #pb_ablation_report {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -379,59 +380,6 @@ A <a href="../reference/ablation.Stratified.html#pointblank.ablation.Stratified"
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-width: 100%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_ablation_report {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_ablation_report,
-  body.vscode-dark #pb_ablation_report,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_ablation_report,
-  body.quarto-dark #pb_ablation_report,
-  [data-bs-theme="dark"] #pb_ablation_report,
-  body.dark-theme[data-theme="dark"] #pb_ablation_report {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_ablation_report,
-  body.vscode-light #pb_ablation_report,
-  body.vscode-high-contrast-light #pb_ablation_report,
-  body.quarto-light #pb_ablation_report,
-  [data-bs-theme="light"] #pb_ablation_report,
-  body.light-theme[data-theme="light"] #pb_ablation_report {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_ablation_report {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_ablation_report {
-    color-scheme: light;
-  }
 }
 
 #pb_ablation_report thead, #pb_ablation_report tbody, #pb_ablation_report tfoot, #pb_ablation_report tr, #pb_ablation_report td, #pb_ablation_report th { border-style: none; }
@@ -489,6 +437,8 @@ A <a href="../reference/ablation.Stratified.html#pointblank.ablation.Stratified"
  #pb_ablation_report .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_ablation_report .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
 
+body[data-jp-theme-light="false"] #pb_ablation_report code, body.vscode-dark #pb_ablation_report code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_ablation_report code, body.quarto-dark #pb_ablation_report code, [data-bs-theme="dark"] #pb_ablation_report code, body.dark-theme[data-theme="dark"] #pb_ablation_report code { color: inherit; background-color: #F0F0F0; }
+
 </style>
 <table style="table-layout: fixed;; width: 100%" class="gt_table" aria-labelledby="pb_ablation_report-title" aria-describedby="pb_ablation_report-subtitle" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
 <colgroup>
@@ -528,7 +478,7 @@ A <a href="../reference/ablation.Stratified.html#pointblank.ablation.Stratified"
 </div>
 </div>
 <p>Removing the 30 uncalibrated readings helps. Each repeat of the control removes 30 random readings, always 20 from sensor <code>"a"</code> and 10 from sensor <code>"b"</code>, so the control has the same mix of sensors as the full table. Here’s the same ablation with the default control, which removes 30 readings from anywhere in the table:</p>
-<div id="34b5e490" class="cell" data-execution_count="3">
+<div id="0d8ec93c" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>pl.concat(</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    [</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        ablation.get_effects()</span>

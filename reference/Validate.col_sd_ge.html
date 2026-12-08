@@ -275,7 +275,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1701-L1744" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1702-L1745" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">Validate</span><span class="op">.</span><span class="fu">col_sd_ge</span>(</span>
@@ -375,7 +375,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>For the examples, we’ll use a simple Polars DataFrame with two numeric columns. The table is shown below:</p>
-<div id="00c72c70" class="cell" data-execution_count="2">
+<div id="075e6853" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -399,6 +399,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
         }
 
 #pb_preview_tbl {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -424,61 +425,6 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
   --gt-table-body-vlines-style: solid;
   --gt-table-body-vlines-width: 1px;
   --gt-table-body-vlines-color: #E9E9E9;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_preview_tbl {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --gt-column-labels-vlines-color: light-dark(#F2F2F2, color-mix(in srgb, #F2F2F2 35%, currentcolor));
-    --gt-table-body-vlines-color: light-dark(#E9E9E9, color-mix(in srgb, #E9E9E9 35%, currentcolor));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_preview_tbl,
-  body.vscode-dark #pb_preview_tbl,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_preview_tbl,
-  body.quarto-dark #pb_preview_tbl,
-  [data-bs-theme="dark"] #pb_preview_tbl,
-  body.dark-theme[data-theme="dark"] #pb_preview_tbl {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_preview_tbl,
-  body.vscode-light #pb_preview_tbl,
-  body.vscode-high-contrast-light #pb_preview_tbl,
-  body.quarto-light #pb_preview_tbl,
-  [data-bs-theme="light"] #pb_preview_tbl,
-  body.light-theme[data-theme="light"] #pb_preview_tbl {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_preview_tbl {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_preview_tbl {
-    color-scheme: light;
-  }
 }
 
 #pb_preview_tbl thead, #pb_preview_tbl tbody, #pb_preview_tbl tfoot, #pb_preview_tbl tr, #pb_preview_tbl td, #pb_preview_tbl th { border-style: none; }
@@ -536,6 +482,8 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
  #pb_preview_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_preview_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
 
+body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_preview_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_preview_tbl code, body.quarto-dark #pb_preview_tbl code, [data-bs-theme="dark"] #pb_preview_tbl code, body.dark-theme[data-theme="dark"] #pb_preview_tbl code { color: inherit; background-color: #F0F0F0; }
+
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
 <colgroup>
@@ -586,7 +534,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
 </div>
 </div>
 <p>Let’s validate that the standard deviation of column <code>a</code> is at least <code>1</code>:</p>
-<div id="5b54dd6b" class="cell" data-execution_count="3">
+<div id="ce9407da" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>tbl)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    .col_sd_ge(columns<span class="op">=</span><span class="st">"a"</span>, value<span class="op">=</span><span class="dv">1</span>)</span>
@@ -606,6 +554,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
         }
 
 #pb_tbl {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -626,59 +575,6 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-font-size: 90%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_tbl {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_tbl,
-  body.vscode-dark #pb_tbl,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl,
-  body.quarto-dark #pb_tbl,
-  [data-bs-theme="dark"] #pb_tbl,
-  body.dark-theme[data-theme="dark"] #pb_tbl {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_tbl,
-  body.vscode-light #pb_tbl,
-  body.vscode-high-contrast-light #pb_tbl,
-  body.quarto-light #pb_tbl,
-  [data-bs-theme="light"] #pb_tbl,
-  body.light-theme[data-theme="light"] #pb_tbl {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_tbl {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_tbl {
-    color-scheme: light;
-  }
 }
 
 #pb_tbl thead, #pb_tbl tbody, #pb_tbl tfoot, #pb_tbl tr, #pb_tbl td, #pb_tbl th { border-style: none; }
@@ -735,6 +631,8 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
  #pb_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
  #pb_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl code, body.quarto-dark #pb_tbl code, [data-bs-theme="dark"] #pb_tbl code, body.dark-theme[data-theme="dark"] #pb_tbl code { color: inherit; background-color: #F0F0F0; }
 
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
@@ -829,7 +727,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
 </div>
 <p>The standard deviation of <code>a</code> is <code>1.58114</code>, and <code>1.58114 &gt;= 1</code> holds, so the step’s one test unit passes.</p>
 <p>When validating multiple columns, each column gets its own validation step:</p>
-<div id="1ff1b3d4" class="cell" data-execution_count="4">
+<div id="296d056e" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>tbl)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    .col_sd_ge(columns<span class="op">=</span>[<span class="st">"a"</span>, <span class="st">"b"</span>], value<span class="op">=</span><span class="dv">1</span>)</span>
@@ -849,6 +747,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
         }
 
 #pb_tbl {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -869,59 +768,6 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-font-size: 90%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_tbl {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_tbl,
-  body.vscode-dark #pb_tbl,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl,
-  body.quarto-dark #pb_tbl,
-  [data-bs-theme="dark"] #pb_tbl,
-  body.dark-theme[data-theme="dark"] #pb_tbl {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_tbl,
-  body.vscode-light #pb_tbl,
-  body.vscode-high-contrast-light #pb_tbl,
-  body.quarto-light #pb_tbl,
-  [data-bs-theme="light"] #pb_tbl,
-  body.light-theme[data-theme="light"] #pb_tbl {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_tbl {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_tbl {
-    color-scheme: light;
-  }
 }
 
 #pb_tbl thead, #pb_tbl tbody, #pb_tbl tfoot, #pb_tbl tr, #pb_tbl td, #pb_tbl th { border-style: none; }
@@ -978,6 +824,8 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
  #pb_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
  #pb_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl code, body.quarto-dark #pb_tbl code, [data-bs-theme="dark"] #pb_tbl code, body.dark-theme[data-theme="dark"] #pb_tbl code { color: inherit; background-color: #F0F0F0; }
 
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
@@ -1116,7 +964,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
 </div>
 </div>
 <p>Each column gets its own step: step 1 is for <code>a</code> and step 2 is for <code>b</code>. The standard deviation of <code>b</code> is <code>0</code>, so step 2 fails. The report doesn’t show the computed standard deviation, but the step report does:</p>
-<div id="7263356e" class="cell" data-execution_count="5">
+<div id="05ea3cae" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>validation.get_step_report(i<span class="op">=</span><span class="dv">2</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="5">
 <div id="pb_step_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -1130,6 +978,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
         }
 
 #pb_step_tbl {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -1155,61 +1004,6 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
   --gt-table-body-vlines-style: solid;
   --gt-table-body-vlines-width: 1px;
   --gt-table-body-vlines-color: #E9E9E9;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_step_tbl {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --gt-column-labels-vlines-color: light-dark(#F2F2F2, color-mix(in srgb, #F2F2F2 35%, currentcolor));
-    --gt-table-body-vlines-color: light-dark(#E9E9E9, color-mix(in srgb, #E9E9E9 35%, currentcolor));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_step_tbl,
-  body.vscode-dark #pb_step_tbl,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_step_tbl,
-  body.quarto-dark #pb_step_tbl,
-  [data-bs-theme="dark"] #pb_step_tbl,
-  body.dark-theme[data-theme="dark"] #pb_step_tbl {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_step_tbl,
-  body.vscode-light #pb_step_tbl,
-  body.vscode-high-contrast-light #pb_step_tbl,
-  body.quarto-light #pb_step_tbl,
-  [data-bs-theme="light"] #pb_step_tbl,
-  body.light-theme[data-theme="light"] #pb_step_tbl {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_step_tbl {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_step_tbl {
-    color-scheme: light;
-  }
 }
 
 #pb_step_tbl thead, #pb_step_tbl tbody, #pb_step_tbl tfoot, #pb_step_tbl tr, #pb_step_tbl td, #pb_step_tbl th { border-style: none; }
@@ -1267,6 +1061,8 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
  #pb_step_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_step_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
 
+body[data-jp-theme-light="false"] #pb_step_tbl code, body.vscode-dark #pb_step_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_step_tbl code, body.quarto-dark #pb_step_tbl code, [data-bs-theme="dark"] #pb_step_tbl code, body.dark-theme[data-theme="dark"] #pb_step_tbl code { color: inherit; background-color: #F0F0F0; }
+
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_step_tbl-title" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
 <colgroup>
@@ -1307,7 +1103,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
 </div>
 <p>The step report shows the standard deviation computed for <code>b</code> (<em>ACTUAL</em>), the target (<em>EXPECTED</em>), the tolerance (<em>TOL</em>, none here), and <em>DIFFERENCE</em>, which is how far the computed value is from the boundary it had to meet. Here that’s <code>-1</code>, with positive values above the boundary and negative values below it.</p>
 <p>Next, a target that the standard deviation of <code>a</code> just misses, first with an exact comparison and then with a 5% tolerance:</p>
-<div id="af6c385d" class="cell" data-execution_count="6">
+<div id="54dbb3e6" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>tbl)</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    .col_sd_ge(columns<span class="op">=</span><span class="st">"a"</span>, value<span class="op">=</span><span class="fl">1.65</span>)</span>
@@ -1328,6 +1124,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
         }
 
 #pb_tbl {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -1348,59 +1145,6 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-font-size: 90%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_tbl {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_tbl,
-  body.vscode-dark #pb_tbl,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl,
-  body.quarto-dark #pb_tbl,
-  [data-bs-theme="dark"] #pb_tbl,
-  body.dark-theme[data-theme="dark"] #pb_tbl {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_tbl,
-  body.vscode-light #pb_tbl,
-  body.vscode-high-contrast-light #pb_tbl,
-  body.quarto-light #pb_tbl,
-  [data-bs-theme="light"] #pb_tbl,
-  body.light-theme[data-theme="light"] #pb_tbl {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_tbl {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_tbl {
-    color-scheme: light;
-  }
 }
 
 #pb_tbl thead, #pb_tbl tbody, #pb_tbl tfoot, #pb_tbl tr, #pb_tbl td, #pb_tbl th { border-style: none; }
@@ -1457,6 +1201,8 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
  #pb_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
  #pb_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl code, body.quarto-dark #pb_tbl code, [data-bs-theme="dark"] #pb_tbl code, body.dark-theme[data-theme="dark"] #pb_tbl code { color: inherit; background-color: #F0F0F0; }
 
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
@@ -1596,7 +1342,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
 </div>
 <p>The standard deviation of <code>a</code> is <code>1.58114</code>, so <code>1.58114 &gt;= 1.65</code> doesn’t hold, if only just, and step 1 fails. In step 2, <code>tol=0.05</code> allows 5% of the target (<code>0.0825</code>), so the standard deviation only has to be at least <code>1.5675</code>, and the step passes.</p>
 <p>The target can also be the same aggregate of another column, given with <a href="../reference/col.html#pointblank.col" class="gdls-link"><code>col()</code></a>:</p>
-<div id="53caaaba" class="cell" data-execution_count="7">
+<div id="acdf85be" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>tbl)</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    .col_sd_ge(columns<span class="op">=</span><span class="st">"a"</span>, value<span class="op">=</span>pb.col(<span class="st">"b"</span>))</span>
@@ -1616,6 +1362,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
         }
 
 #pb_tbl {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -1636,59 +1383,6 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-font-size: 90%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_tbl {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_tbl,
-  body.vscode-dark #pb_tbl,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl,
-  body.quarto-dark #pb_tbl,
-  [data-bs-theme="dark"] #pb_tbl,
-  body.dark-theme[data-theme="dark"] #pb_tbl {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_tbl,
-  body.vscode-light #pb_tbl,
-  body.vscode-high-contrast-light #pb_tbl,
-  body.quarto-light #pb_tbl,
-  [data-bs-theme="light"] #pb_tbl,
-  body.light-theme[data-theme="light"] #pb_tbl {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_tbl {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_tbl {
-    color-scheme: light;
-  }
 }
 
 #pb_tbl thead, #pb_tbl tbody, #pb_tbl tfoot, #pb_tbl tr, #pb_tbl td, #pb_tbl th { border-style: none; }
@@ -1745,6 +1439,8 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
  #pb_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
  #pb_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl code, body.quarto-dark #pb_tbl code, [data-bs-theme="dark"] #pb_tbl code, body.dark-theme[data-theme="dark"] #pb_tbl code { color: inherit; background-color: #F0F0F0; }
 
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
@@ -1839,7 +1535,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
 </div>
 <p>Here the target is the standard deviation of <code>b</code> (<code>0</code>) rather than a fixed number. The standard deviation of <code>a</code> is <code>1.58114</code>, so <code>1.58114 &gt;= 0</code> holds and the step passes. Both aggregates are computed from the same table when the validation is interrogated.</p>
 <p>Finally, the target can come from reference data, such as an earlier load of the same table that passed its checks:</p>
-<div id="2d60305e" class="cell" data-execution_count="8">
+<div id="10f9d520" class="cell" data-execution_count="8">
 <div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>current <span class="op">=</span> pl.DataFrame({<span class="st">"revenue"</span>: [<span class="fl">120.0</span>, <span class="fl">95.5</span>, <span class="fl">143.2</span>, <span class="fl">88.0</span>]})</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>baseline <span class="op">=</span> pl.DataFrame({<span class="st">"revenue"</span>: [<span class="fl">110.0</span>, <span class="fl">101.0</span>, <span class="fl">150.0</span>, <span class="fl">90.0</span>]})</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1863,6 +1559,7 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
         }
 
 #pb_tbl {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -1883,59 +1580,6 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-font-size: 90%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_tbl {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_tbl,
-  body.vscode-dark #pb_tbl,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl,
-  body.quarto-dark #pb_tbl,
-  [data-bs-theme="dark"] #pb_tbl,
-  body.dark-theme[data-theme="dark"] #pb_tbl {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_tbl,
-  body.vscode-light #pb_tbl,
-  body.vscode-high-contrast-light #pb_tbl,
-  body.quarto-light #pb_tbl,
-  [data-bs-theme="light"] #pb_tbl,
-  body.light-theme[data-theme="light"] #pb_tbl {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_tbl {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_tbl {
-    color-scheme: light;
-  }
 }
 
 #pb_tbl thead, #pb_tbl tbody, #pb_tbl tfoot, #pb_tbl tr, #pb_tbl td, #pb_tbl th { border-style: none; }
@@ -1992,6 +1636,8 @@ The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gd
  #pb_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
  #pb_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl code, body.quarto-dark #pb_tbl code, [data-bs-theme="dark"] #pb_tbl code, body.dark-theme[data-theme="dark"] #pb_tbl code { color: inherit; background-color: #F0F0F0; }
 
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">

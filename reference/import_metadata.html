@@ -401,7 +401,7 @@ If the format needs an optional package that isn’t installed.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Pointblank bundles a few metadata files to experiment with, which can be found with <a href="../reference/load_metadata_example.html#pointblank.load_metadata_example" class="gdls-link"><code>load_metadata_example()</code></a>. Let’s import a Frictionless Data Package that describes a table of sales transactions:</p>
-<div id="890aec49" class="cell" data-execution_count="2">
+<div id="f7a45eb6" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>meta <span class="op">=</span> pb.import_metadata(pb.load_metadata_example(<span class="st">"datapackage.json"</span>))</span>
@@ -412,7 +412,7 @@ If the format needs an optional package that isn’t installed.
 </div>
 </div>
 <p>The format was detected from the file’s contents. The metadata describes eight variables and one codelist (the allowed values of <code>category</code>). Each variable’s metadata can be looked up by name:</p>
-<div id="8ef00635" class="cell" data-execution_count="3">
+<div id="69404e72" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>amount <span class="op">=</span> meta.get_variable(<span class="st">"amount"</span>)</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(amount.dtype, amount.required, amount.min_val, amount.max_val)</span></code></pre></div>
@@ -421,7 +421,7 @@ If the format needs an optional package that isn’t installed.
 </div>
 </div>
 <p>The <code>amount</code> variable must be a non-null float from <code>0.01</code> to <code>99999.99</code>. Constraints like these can be checked against a table with <a href="../reference/pointblank.MetadataImport.to_validate.html" class="gdls-link"><code>to_validate()</code></a>, which builds a validation plan from the metadata:</p>
-<div id="54db23a4" class="cell" data-execution_count="4">
+<div id="53977c00" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> datetime</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -451,6 +451,7 @@ If the format needs an optional package that isn’t installed.
         }
 
 #pb_tbl {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -471,59 +472,6 @@ If the format needs an optional package that isn’t installed.
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-font-size: 90%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_tbl {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_tbl,
-  body.vscode-dark #pb_tbl,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl,
-  body.quarto-dark #pb_tbl,
-  [data-bs-theme="dark"] #pb_tbl,
-  body.dark-theme[data-theme="dark"] #pb_tbl {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_tbl,
-  body.vscode-light #pb_tbl,
-  body.vscode-high-contrast-light #pb_tbl,
-  body.quarto-light #pb_tbl,
-  [data-bs-theme="light"] #pb_tbl,
-  body.light-theme[data-theme="light"] #pb_tbl {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_tbl {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_tbl {
-    color-scheme: light;
-  }
 }
 
 #pb_tbl thead, #pb_tbl tbody, #pb_tbl tfoot, #pb_tbl tr, #pb_tbl td, #pb_tbl th { border-style: none; }
@@ -580,6 +528,8 @@ If the format needs an optional package that isn’t installed.
  #pb_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
  #pb_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl code, body.quarto-dark #pb_tbl code, [data-bs-theme="dark"] #pb_tbl code, body.dark-theme[data-theme="dark"] #pb_tbl code { color: inherit; background-color: #F0F0F0; }
 
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
@@ -1366,6 +1316,7 @@ If the format needs an optional package that isn’t installed.
           -moz-osx-font-smoothing: grayscale;
         }
 <p>#pb_step_tbl {
+color-scheme: light;
 --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
 --_gt-border: var(--gt-color-border, #D3D3D3);
 --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -1386,55 +1337,6 @@ If the format needs an optional package that isn’t installed.
 --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
 --gt-heading-align: left;
 --gt-source-notes-font-size: 12px;
-}</p>
-<p>@supports (color: light-dark(#000, #fff)) {
-#pb_step_tbl {
---_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
---_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
---_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
---_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
---_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
---_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
---_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-}
-}</p>
-<p>@layer {
-body[data-jp-theme-light=&quot;false&quot;] #pb_step_tbl,
-body.vscode-dark #pb_step_tbl,
-body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_step_tbl,
-body.quarto-dark #pb_step_tbl,
-[data-bs-theme=&quot;dark&quot;] #pb_step_tbl,
-body.dark-theme[data-theme=&quot;dark&quot;] #pb_step_tbl {
-color-scheme: dark;
-}
-body[data-jp-theme-light=&quot;true&quot;] #pb_step_tbl,
-body.vscode-light #pb_step_tbl,
-body.vscode-high-contrast-light #pb_step_tbl,
-body.quarto-light #pb_step_tbl,
-[data-bs-theme=&quot;light&quot;] #pb_step_tbl,
-body.light-theme[data-theme=&quot;light&quot;] #pb_step_tbl {
-color-scheme: light;
-}
-}</p>
-<p>@scope (body[data-jp-theme-light=&quot;false&quot;], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme=&quot;dark&quot;], body.dark-theme[data-theme=&quot;dark&quot;]) {
-#pb_step_tbl {
-color-scheme: dark;
-}
-}</p>
-<p>@scope (body[data-jp-theme-light=&quot;true&quot;], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme=&quot;light&quot;], body.light-theme[data-theme=&quot;light&quot;]) {
-#pb_step_tbl {
-color-scheme: light;
-}
 }</p>
 <p>#pb_step_tbl thead, #pb_step_tbl tbody, #pb_step_tbl tfoot, #pb_step_tbl tr, #pb_step_tbl td, #pb_step_tbl th { border-style: none; }
 #pb_step_tbl tr { background-color: transparent; }
@@ -1490,6 +1392,7 @@ color-scheme: light;
 #pb_step_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
 #pb_step_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
 #pb_step_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }</p>
+<p>body[data-jp-theme-light=&quot;false&quot;] #pb_step_tbl code, body.vscode-dark #pb_step_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_step_tbl code, body.quarto-dark #pb_step_tbl code, [data-bs-theme=&quot;dark&quot;] #pb_step_tbl code, body.dark-theme[data-theme=&quot;dark&quot;] #pb_step_tbl code { color: inherit; background-color: #F0F0F0; }</p>
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
 <colgroup>
@@ -1620,7 +1523,7 @@ color-scheme: light;
 </div>
 <p>The table has the declared column types, so the schema check in step 1 passes. Three later steps find a failing row each: the <code>amount</code> of <code>0.00</code> is below the minimum, <code>"toys"</code> isn’t one of the allowed categories, and <code>"not-an-email"</code> doesn’t match the pattern given for <code>email</code>.</p>
 <p>A Define-XML document usually describes all the datasets in a study, so importing one gives a <a href="../reference/MetadataPackage.html#pointblank.MetadataPackage" class="gdls-link"><code>MetadataPackage</code></a>:</p>
-<div id="0a74f110" class="cell" data-execution_count="5">
+<div id="b5d4ed54" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>package <span class="op">=</span> pb.import_metadata(pb.load_metadata_example(<span class="st">"define.xml"</span>))</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>package</span></code></pre></div>
@@ -1629,7 +1532,7 @@ color-scheme: light;
 </div>
 </div>
 <p>The package holds the Demographics (<code>DM</code>) and Adverse Events (<code>AE</code>) datasets, and <code>package["DM"]</code> gives the <a href="../reference/MetadataImport.html#pointblank.MetadataImport" class="gdls-link gdls-code">MetadataImport</a> for one of them. If only one dataset is needed, the <code>dataset=</code> option of the Define-XML reader returns it directly:</p>
-<div id="9398aa26" class="cell" data-execution_count="6">
+<div id="f90cdd44" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>dm <span class="op">=</span> pb.import_metadata(pb.load_metadata_example(<span class="st">"define.xml"</span>), dataset<span class="op">=</span><span class="st">"DM"</span>)</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(dm.dataset_label)</span>

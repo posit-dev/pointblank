@@ -4,7 +4,7 @@ Read the results of a validation from a file written by [write_results()](../ref
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1843-L1939)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1849-L1949)
 
 ``` python
 read_results(filepath)
@@ -14,7 +14,7 @@ This gives a [Validate](../reference/Validate.md#pointblank.Validate) object wit
 
 A results file holds no table, no data extracts, and no validation plan that could be run, so the methods that need them ([interrogate()](../reference/Validate.interrogate.md#pointblank.Validate.interrogate), [get_data_extracts()](../reference/Validate.get_data_extracts.md#pointblank.Validate.get_data_extracts), [get_sundered_data()](../reference/Validate.get_sundered_data.md#pointblank.Validate.get_sundered_data), [get_row_flags()](../reference/Validate.get_row_flags.md#pointblank.Validate.get_row_flags), [get_step_report()](../reference/Validate.get_step_report.md#pointblank.Validate.get_step_report), `to_code()`, `to_yaml()`, and [add_steps()](../reference/Validate.add_steps.md#pointblank.Validate.add_steps)) raise an error. The `pre=` functions, expressions, and other values that a results file keeps only as a description come back as objects that print as that description (e.g., the source code of a function), for the reports.
 
-Reading a results file runs no code, so it's safe to read one from any source.
+Reading a results file runs no code, so it's safe to read one from any source. Its text (the table name, the label, the values of the steps, and so on) is shown as text in the reports, not as HTML, and the briefs and notes keep only their Markdown and the HTML that formats text (like `<strong>` or `<span style=...>`), so a file can't add scripts or links that run code to a report.
 
 ## Parameters
 

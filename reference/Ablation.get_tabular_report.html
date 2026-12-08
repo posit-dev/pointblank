@@ -273,7 +273,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L5021-L5370" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L5023-L5374" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">Ablation</span><span class="op">.</span><span class="fu">get_tabular_report</span>(</span>
@@ -323,7 +323,7 @@ A Great Tables object.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Here’s an ablation of a table of temperature readings with missing values and with readings that were recorded in tenths of a degree (so they’re ten times too high). The ‘model’ estimates the average temperature, ignoring missing readings. The <code>evaluate()</code> function returns two metrics: the error against the true average of <code>20</code>, which the verdicts are based on, and the estimate itself.</p>
-<div id="cc7e4d22" class="cell" data-execution_count="2">
+<div id="3a5a68db" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -364,6 +364,7 @@ A Great Tables object.
         }
 
 #pb_ablation_report {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -384,59 +385,6 @@ A Great Tables object.
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-width: 100%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_ablation_report {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_ablation_report,
-  body.vscode-dark #pb_ablation_report,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_ablation_report,
-  body.quarto-dark #pb_ablation_report,
-  [data-bs-theme="dark"] #pb_ablation_report,
-  body.dark-theme[data-theme="dark"] #pb_ablation_report {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_ablation_report,
-  body.vscode-light #pb_ablation_report,
-  body.vscode-high-contrast-light #pb_ablation_report,
-  body.quarto-light #pb_ablation_report,
-  [data-bs-theme="light"] #pb_ablation_report,
-  body.light-theme[data-theme="light"] #pb_ablation_report {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_ablation_report {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_ablation_report {
-    color-scheme: light;
-  }
 }
 
 #pb_ablation_report thead, #pb_ablation_report tbody, #pb_ablation_report tfoot, #pb_ablation_report tr, #pb_ablation_report td, #pb_ablation_report th { border-style: none; }
@@ -493,6 +441,8 @@ A Great Tables object.
  #pb_ablation_report .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
  #pb_ablation_report .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_ablation_report .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_ablation_report code, body.vscode-dark #pb_ablation_report code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_ablation_report code, body.quarto-dark #pb_ablation_report code, [data-bs-theme="dark"] #pb_ablation_report code, body.dark-theme[data-theme="dark"] #pb_ablation_report code { color: inherit; background-color: #F0F0F0; }
 
 </style>
 <table style="table-layout: fixed;; width: 100%" class="gt_table" aria-labelledby="pb_ablation_report-title" aria-describedby="pb_ablation_report-subtitle" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
@@ -539,7 +489,7 @@ A Great Tables object.
 </div>
 </div>
 <p>Removing the readings in tenths (step 2) helps, while removing the missing readings (step 1) makes no clear difference. The error doesn’t say in which direction the model was wrong, though. The report for the other metric does:</p>
-<div id="c90bae38" class="cell" data-execution_count="3">
+<div id="feab7264" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>ablation.get_tabular_report(metric<span class="op">=</span><span class="st">"estimate"</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="3">
 <div id="pb_ablation_report" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -552,6 +502,7 @@ A Great Tables object.
         }
 
 #pb_ablation_report {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -572,59 +523,6 @@ A Great Tables object.
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-width: 100%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_ablation_report {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_ablation_report,
-  body.vscode-dark #pb_ablation_report,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_ablation_report,
-  body.quarto-dark #pb_ablation_report,
-  [data-bs-theme="dark"] #pb_ablation_report,
-  body.dark-theme[data-theme="dark"] #pb_ablation_report {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_ablation_report,
-  body.vscode-light #pb_ablation_report,
-  body.vscode-high-contrast-light #pb_ablation_report,
-  body.quarto-light #pb_ablation_report,
-  [data-bs-theme="light"] #pb_ablation_report,
-  body.light-theme[data-theme="light"] #pb_ablation_report {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_ablation_report {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_ablation_report {
-    color-scheme: light;
-  }
 }
 
 #pb_ablation_report thead, #pb_ablation_report tbody, #pb_ablation_report tfoot, #pb_ablation_report tr, #pb_ablation_report td, #pb_ablation_report th { border-style: none; }
@@ -681,6 +579,8 @@ A Great Tables object.
  #pb_ablation_report .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
  #pb_ablation_report .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_ablation_report .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_ablation_report code, body.vscode-dark #pb_ablation_report code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_ablation_report code, body.quarto-dark #pb_ablation_report code, [data-bs-theme="dark"] #pb_ablation_report code, body.dark-theme[data-theme="dark"] #pb_ablation_report code { color: inherit; background-color: #F0F0F0; }
 
 </style>
 <table style="table-layout: fixed;; width: 100%" class="gt_table" aria-labelledby="pb_ablation_report-title" aria-describedby="pb_ablation_report-subtitle" data-quarto-disable-processing="false" data-quarto-bootstrap="false">

@@ -4,7 +4,7 @@ Get the results of every step of every run as a DataFrame.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1548-L1899)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L1592-L1976)
 
 ``` python
 MultiValidate.get_dataframe(
@@ -26,7 +26,7 @@ The first columns say which run the row is from:
 - `time_end`: when the run's interrogation ended (in UTC)
 - `step_key`: a key that identifies the step across runs
 
-The other columns are those of [get_dataframe_report()](../reference/Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report), from `active` and `step_number` to `segmented`. This table is the place to start for a dashboard, a log of results, or an analysis of how the results change between runs.
+The next columns are those of [get_dataframe_report()](../reference/Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report), from `active` and `step_number` to `segmented`, followed by `segment`: the step's segment, as `column / value` (`None` for a step that isn't segmented), as in the wide table. This table is the place to start for a dashboard, a log of results, or an analysis of how the results change between runs.
 
 The last four columns are for the steps that measure a value of the table, like the row count of [`row_count_match()`](../reference/Validate.row_count_match.md#pointblank.Validate.row_count_match), the fraction of Null values of [`col_pct_null()`](../reference/Validate.col_pct_null.md#pointblank.Validate.col_pct_null), or the sum of [`col_sum_eq()`](../reference/Validate.col_sum_eq.md#pointblank.Validate.col_sum_eq):
 
@@ -60,7 +60,7 @@ With `shape="summary"`, there's a row for each run, in the order of the [MultiVa
 - `steps`, `steps_passed`, and `steps_failed`: the number of steps, and of those where every test unit passed and where some failed
 - `health_score`: the health score of the run, from `0` to `100` (see [`Validate.get_health_score()`](../reference/Validate.get_health_score.md#pointblank.Validate.get_health_score)), or `None` for a run without any test units
 
-With `by="tbl_name"`, there's a row for each table instead (in the order the tables first appear), with the values of the table's latest run. The `run` column is replaced by `runs` (the number of runs of the table) and `latest_run` (the run number of its latest run).
+With `by="tbl_name"`, there's a row for each table instead (in the order the tables first appear), with the values of the table's latest run. The `run` column is replaced by `runs` (the number of runs of the table) and `latest_run` (the run number of its latest run). The runs without a `tbl_name=` share a row.
 
 ## The dimensions table
 

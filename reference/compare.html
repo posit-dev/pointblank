@@ -402,7 +402,7 @@ The result of the comparison.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s compare two versions of a product catalog. In the newer version, one product was discontinued, one was added, one had its price lowered, and one went out of stock.</p>
-<div id="8c0cbd4b" class="cell" data-execution_count="2">
+<div id="4b38a662" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -425,7 +425,7 @@ The result of the comparison.
 <span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <p>Every product has a unique <code>sku</code>, so we’ll use it as the key that lines up the rows. Naming the two tables makes the report easier to read.</p>
-<div id="aa6e9f82" class="cell" data-execution_count="3">
+<div id="c7afc952" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>comparison <span class="op">=</span> pb.compare(</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    catalog_v1, catalog_v2, keys<span class="op">=</span><span class="st">"sku"</span>, source_name<span class="op">=</span><span class="st">"catalog_v1"</span>, target_name<span class="op">=</span><span class="st">"catalog_v2"</span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>)</span>
@@ -443,6 +443,7 @@ The result of the comparison.
         }
 
 #pb_comparison_tbl {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -463,59 +464,6 @@ The result of the comparison.
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-width: 100%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_comparison_tbl {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_comparison_tbl,
-  body.vscode-dark #pb_comparison_tbl,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_comparison_tbl,
-  body.quarto-dark #pb_comparison_tbl,
-  [data-bs-theme="dark"] #pb_comparison_tbl,
-  body.dark-theme[data-theme="dark"] #pb_comparison_tbl {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_comparison_tbl,
-  body.vscode-light #pb_comparison_tbl,
-  body.vscode-high-contrast-light #pb_comparison_tbl,
-  body.quarto-light #pb_comparison_tbl,
-  [data-bs-theme="light"] #pb_comparison_tbl,
-  body.light-theme[data-theme="light"] #pb_comparison_tbl {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_comparison_tbl {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_comparison_tbl {
-    color-scheme: light;
-  }
 }
 
 #pb_comparison_tbl thead, #pb_comparison_tbl tbody, #pb_comparison_tbl tfoot, #pb_comparison_tbl tr, #pb_comparison_tbl td, #pb_comparison_tbl th { border-style: none; }
@@ -572,6 +520,8 @@ The result of the comparison.
  #pb_comparison_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
  #pb_comparison_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_comparison_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_comparison_tbl code, body.vscode-dark #pb_comparison_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_comparison_tbl code, body.quarto-dark #pb_comparison_tbl code, [data-bs-theme="dark"] #pb_comparison_tbl code, body.dark-theme[data-theme="dark"] #pb_comparison_tbl code { color: inherit; background-color: #F0F0F0; }
 
 </style>
 <table class="gt_table" aria-labelledby="pb_comparison_tbl-title" aria-describedby="pb_comparison_tbl-subtitle" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
@@ -643,14 +593,14 @@ The result of the comparison.
 </div>
 <p>The report’s header gives the verdict and a breakdown of the six aligned rows. Below it are the columns with mismatched values, then samples of the changed, missing, and extra rows. For changed rows, only the differing values are shown.</p>
 <p>The same information is available programmatically. The status counts add up to the number of test units (aligned rows):</p>
-<div id="2a4d8580" class="cell" data-execution_count="4">
+<div id="863b562d" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>comparison.status_counts</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="4">
 <pre><code>{'match': 2, 'changed': 2, 'missing': 1, 'extra': 1, 'dup_key': 0}</code></pre>
 </div>
 </div>
 <p>To work with the differing rows, get them by status with <a href="../reference/Comparison.rows.html#pointblank.Comparison.rows" class="gdls-link"><code>rows()</code></a>. Changed rows have a <code>&lt;column&gt;_source</code> and a <code>&lt;column&gt;_target</code> column for each compared column.</p>
-<div id="c9f17aa6" class="cell" data-execution_count="5">
+<div id="c936d7f8" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>comparison.rows(<span class="st">"changed"</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="5">
 <div><style>
@@ -664,21 +614,21 @@ The result of the comparison.
 </div>
 </div>
 <p><code>A-102</code> changed price and <code>A-105</code> changed its stock status. If only prices matter, list the columns to compare with <code>columns=</code>. The stock change is then ignored and <code>A-105</code> matches:</p>
-<div id="1b5f10f3" class="cell" data-execution_count="6">
+<div id="84935747" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>pb.compare(catalog_v1, catalog_v2, keys<span class="op">=</span><span class="st">"sku"</span>, columns<span class="op">=</span><span class="st">"price"</span>).status_counts</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="6">
 <pre><code>{'match': 3, 'changed': 1, 'missing': 1, 'extra': 1, 'dup_key': 0}</code></pre>
 </div>
 </div>
 <p>Without <code>keys=</code>, rows are compared by position. Since a product was removed from the middle of the catalog, most rows no longer line up, and four of the five rows count as changed. This is why a key gives a much more useful answer when the data has one.</p>
-<div id="b08095de" class="cell" data-execution_count="7">
+<div id="8d43c1da" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>pb.compare(catalog_v1, catalog_v2).status_counts</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="7">
 <pre><code>{'match': 1, 'changed': 4, 'missing': 0, 'extra': 0, 'dup_key': 0}</code></pre>
 </div>
 </div>
 <p>Schema changes are found too. Suppose the next version renames <code>price</code> to <code>unit_price</code>. With the default <code>schema="strict"</code>, the comparison fails every row until the schemas agree. <code>column_map=</code> pairs up the renamed column, after which the values are compared as before:</p>
-<div id="2b1ee7df" class="cell" data-execution_count="8">
+<div id="52184b16" class="cell" data-execution_count="8">
 <div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>catalog_v3 <span class="op">=</span> catalog_v2.rename({<span class="st">"price"</span>: <span class="st">"unit_price"</span>})</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>pb.compare(catalog_v1, catalog_v3, keys<span class="op">=</span><span class="st">"sku"</span>, column_map<span class="op">=</span>{<span class="st">"price"</span>: <span class="st">"unit_price"</span>})</span></code></pre></div>
@@ -694,6 +644,7 @@ The result of the comparison.
         }
 
 #pb_comparison_tbl {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -714,59 +665,6 @@ The result of the comparison.
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-width: 100%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_comparison_tbl {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_comparison_tbl,
-  body.vscode-dark #pb_comparison_tbl,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_comparison_tbl,
-  body.quarto-dark #pb_comparison_tbl,
-  [data-bs-theme="dark"] #pb_comparison_tbl,
-  body.dark-theme[data-theme="dark"] #pb_comparison_tbl {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_comparison_tbl,
-  body.vscode-light #pb_comparison_tbl,
-  body.vscode-high-contrast-light #pb_comparison_tbl,
-  body.quarto-light #pb_comparison_tbl,
-  [data-bs-theme="light"] #pb_comparison_tbl,
-  body.light-theme[data-theme="light"] #pb_comparison_tbl {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_comparison_tbl {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_comparison_tbl {
-    color-scheme: light;
-  }
 }
 
 #pb_comparison_tbl thead, #pb_comparison_tbl tbody, #pb_comparison_tbl tfoot, #pb_comparison_tbl tr, #pb_comparison_tbl td, #pb_comparison_tbl th { border-style: none; }
@@ -823,6 +721,8 @@ The result of the comparison.
  #pb_comparison_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
  #pb_comparison_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_comparison_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_comparison_tbl code, body.vscode-dark #pb_comparison_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_comparison_tbl code, body.quarto-dark #pb_comparison_tbl code, [data-bs-theme="dark"] #pb_comparison_tbl code, body.dark-theme[data-theme="dark"] #pb_comparison_tbl code { color: inherit; background-color: #F0F0F0; }
 
 </style>
 <table class="gt_table" aria-labelledby="pb_comparison_tbl-title" aria-describedby="pb_comparison_tbl-subtitle" data-quarto-disable-processing="false" data-quarto-bootstrap="false">

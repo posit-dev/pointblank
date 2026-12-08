@@ -4,7 +4,7 @@ Validate whether column values are within the spread of reference runs.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11862-L12227)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11874-L12239)
 
 ``` python
 Validate.col_vals_within_runs(

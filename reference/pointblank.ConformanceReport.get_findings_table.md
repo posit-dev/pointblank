@@ -4,7 +4,7 @@ Make a table of the failing records found by the built-in rules.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2490-L2660)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2490-L2662)
 
 ``` python
 ConformanceReport.get_findings_table()

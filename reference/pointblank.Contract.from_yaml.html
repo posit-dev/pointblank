@@ -331,7 +331,7 @@ If the file is empty, if it has no contract <code>name</code>, or if a field has
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s write the contract file shown above to a temporary directory, then load it.</p>
-<div id="5abecdae" class="cell" data-execution_count="2">
+<div id="ac386ffc" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
@@ -366,7 +366,7 @@ If the file is empty, if it has no contract <code>name</code>, or if a field has
 </div>
 </div>
 <p>The loaded contract works like one defined in Python. Here it is applied to a small payments table:</p>
-<div id="dbdd9742" class="cell" data-execution_count="3">
+<div id="9f0d0a2e" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>payments <span class="op">=</span> pl.DataFrame({<span class="st">"payment_id"</span>: [<span class="st">"T1"</span>, <span class="st">"T2"</span>, <span class="st">"T3"</span>], <span class="st">"amount"</span>: [<span class="fl">50.0</span>, <span class="fl">0.0</span>, <span class="fl">12.5</span>]})</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>payments_contract.validate(payments)</span></code></pre></div>
@@ -382,6 +382,7 @@ If the file is empty, if it has no contract <code>name</code>, or if a field has
         }
 
 #pb_tbl {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -402,59 +403,6 @@ If the file is empty, if it has no contract <code>name</code>, or if a field has
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-font-size: 90%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_tbl {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_tbl,
-  body.vscode-dark #pb_tbl,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl,
-  body.quarto-dark #pb_tbl,
-  [data-bs-theme="dark"] #pb_tbl,
-  body.dark-theme[data-theme="dark"] #pb_tbl {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_tbl,
-  body.vscode-light #pb_tbl,
-  body.vscode-high-contrast-light #pb_tbl,
-  body.quarto-light #pb_tbl,
-  [data-bs-theme="light"] #pb_tbl,
-  body.light-theme[data-theme="light"] #pb_tbl {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_tbl {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_tbl {
-    color-scheme: light;
-  }
 }
 
 #pb_tbl thead, #pb_tbl tbody, #pb_tbl tfoot, #pb_tbl tr, #pb_tbl td, #pb_tbl th { border-style: none; }
@@ -511,6 +459,8 @@ If the file is empty, if it has no contract <code>name</code>, or if a field has
  #pb_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
  #pb_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl code, body.quarto-dark #pb_tbl code, [data-bs-theme="dark"] #pb_tbl code, body.dark-theme[data-theme="dark"] #pb_tbl code { color: inherit; background-color: #F0F0F0; }
 
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_tbl-title" aria-describedby="pb_tbl-subtitle" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
@@ -704,6 +654,7 @@ If the file is empty, if it has no contract <code>name</code>, or if a field has
           -moz-osx-font-smoothing: grayscale;
         }
 <p>#pb_step_tbl {
+color-scheme: light;
 --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
 --_gt-border: var(--gt-color-border, #D3D3D3);
 --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -724,55 +675,6 @@ If the file is empty, if it has no contract <code>name</code>, or if a field has
 --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
 --gt-heading-align: left;
 --gt-source-notes-font-size: 12px;
-}</p>
-<p>@supports (color: light-dark(#000, #fff)) {
-#pb_step_tbl {
---_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
---_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
---_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
---_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
---_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
---_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
---_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
---_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-}
-}</p>
-<p>@layer {
-body[data-jp-theme-light=&quot;false&quot;] #pb_step_tbl,
-body.vscode-dark #pb_step_tbl,
-body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_step_tbl,
-body.quarto-dark #pb_step_tbl,
-[data-bs-theme=&quot;dark&quot;] #pb_step_tbl,
-body.dark-theme[data-theme=&quot;dark&quot;] #pb_step_tbl {
-color-scheme: dark;
-}
-body[data-jp-theme-light=&quot;true&quot;] #pb_step_tbl,
-body.vscode-light #pb_step_tbl,
-body.vscode-high-contrast-light #pb_step_tbl,
-body.quarto-light #pb_step_tbl,
-[data-bs-theme=&quot;light&quot;] #pb_step_tbl,
-body.light-theme[data-theme=&quot;light&quot;] #pb_step_tbl {
-color-scheme: light;
-}
-}</p>
-<p>@scope (body[data-jp-theme-light=&quot;false&quot;], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme=&quot;dark&quot;], body.dark-theme[data-theme=&quot;dark&quot;]) {
-#pb_step_tbl {
-color-scheme: dark;
-}
-}</p>
-<p>@scope (body[data-jp-theme-light=&quot;true&quot;], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme=&quot;light&quot;], body.light-theme[data-theme=&quot;light&quot;]) {
-#pb_step_tbl {
-color-scheme: light;
-}
 }</p>
 <p>#pb_step_tbl thead, #pb_step_tbl tbody, #pb_step_tbl tfoot, #pb_step_tbl tr, #pb_step_tbl td, #pb_step_tbl th { border-style: none; }
 #pb_step_tbl tr { background-color: transparent; }
@@ -828,6 +730,7 @@ color-scheme: light;
 #pb_step_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
 #pb_step_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
 #pb_step_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }</p>
+<p>body[data-jp-theme-light=&quot;false&quot;] #pb_step_tbl code, body.vscode-dark #pb_step_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_step_tbl code, body.quarto-dark #pb_step_tbl code, [data-bs-theme=&quot;dark&quot;] #pb_step_tbl code, body.dark-theme[data-theme=&quot;dark&quot;] #pb_step_tbl code { color: inherit; background-color: #F0F0F0; }</p>
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
 <colgroup>

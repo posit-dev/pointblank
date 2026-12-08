@@ -65,6 +65,8 @@ pb report results/2026-11-29_*.json
 pb report "results/*_orders.json" "results/*_payments.json"
 ```
 
+A `.json` file of a directory or a pattern that isn't a results file (like a configuration file), or that can't be read (like one that's still being written), is skipped with a warning, and so is a copy of a run that's already in the report. A file given by its path has to be a results file.
+
 In a narrow terminal, the table gets more compact rather than being squeezed: the time of each run is left out first, and then the health bar and labels are shortened.
 
 ## A Row for Each Table
@@ -79,7 +81,7 @@ pb report results/ --by tbl_name --fail-on error
 
 The `payments` table reached the critical level in its latest run, and its trend shows that this is new. The `orders` table passed its latest run, although the dip in its trend shows a run with a warning earlier in the week.
 
-The `--fail-on` option works as in `pb run`: the command exits with a code of `1` when a run reached the given threshold level ([critical](../../reference/Validate.critical.md#pointblank.Validate.critical), [error](../../reference/Validate.error.md#pointblank.Validate.error), or [warning](../../reference/Validate.warning.md#pointblank.Validate.warning)), or with `any`, when any test unit failed or a step couldn't be evaluated. With `--by tbl_name`, only the latest run of each table counts, so a table that failed on Tuesday but passed since then doesn't stop the pipeline. That makes `pb report results/ --by tbl_name --fail-on error` a good last step for a scheduled job or a CI workflow.
+The `--fail-on` option works as in `pb run`: the command exits with a code of `1` when a run reached the given threshold level ([critical](../../reference/Validate.critical.md#pointblank.Validate.critical), [error](../../reference/Validate.error.md#pointblank.Validate.error), or [warning](../../reference/Validate.warning.md#pointblank.Validate.warning)), or with `any`, when any test unit failed or a step couldn't be evaluated. With `--by tbl_name`, only the latest run of each table counts, so a table that failed on Tuesday but passed since then doesn't stop the pipeline. That makes `pb report results/ --by tbl_name --fail-on error` a good last step for a scheduled job or a CI workflow. Runs without a table name (`tbl_name=` of [Validate](../../reference/Validate.md#pointblank.Validate)) share a row, marked with a dash, but each of them counts for `--fail-on`, since they may be runs of different tables. Name the tables so that only their latest runs count.
 
 ## Following the Steps Across Runs
 

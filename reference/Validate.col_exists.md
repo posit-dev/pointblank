@@ -4,7 +4,7 @@ Validate whether one or more columns exist in the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14750-L14947)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14762-L14959)
 
 ``` python
 Validate.col_exists(

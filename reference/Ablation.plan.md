@@ -4,7 +4,7 @@ Show the versions of the table that the ablation will evaluate.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L2989-L3156)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L2989-L3158)
 
 ``` python
 Ablation.plan(

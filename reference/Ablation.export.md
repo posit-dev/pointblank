@@ -4,7 +4,7 @@ Write out the versions of the table to evaluate, for training them elsewhere.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L3413-L3580)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L3415-L3582)
 
 ``` python
 Ablation.export(

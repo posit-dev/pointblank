@@ -4,7 +4,7 @@ Add more validations.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L349-L415)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L350-L392)
 
 ``` python
 MultiValidate.add(*validations)
@@ -43,3 +43,5 @@ len(multi)
     2
 
 With `order="time"` (the default), each added run is put in its place by the time its interrogation ended, so the order doesn't depend on when it was added.
+
+A run that's already in the object (the same [Validate](../reference/Validate.md#pointblank.Validate) object, or a run with the same run ID, as when one results file is a copy of another) is skipped with a warning, so that it doesn't count twice.

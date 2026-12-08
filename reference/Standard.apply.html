@@ -341,7 +341,7 @@ If no table of the source is selected (the result is then empty).
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s set up a DuckDB database with a few tables in two schemas: the tables of the default schema (<code>main</code>) are raw extracts, and the <code>marts</code> schema has the tables that analysts use.</p>
-<div id="e39dd10d" class="cell" data-execution_count="2">
+<div id="0f34f6c7" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> ibis</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
@@ -372,7 +372,7 @@ If no table of the source is selected (the result is then empty).
 </div>
 </div>
 <p>Our standard for dimension tables says that each must have unique rows and that its columns are complete. It applies to the tables of the <code>marts</code> schema whose names start with <code>"dim_"</code>.</p>
-<div id="75f0dca1" class="cell" data-execution_count="3">
+<div id="531b4727" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>dim_standard <span class="op">=</span> pb.Standard(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">"dimension-tables"</span>,</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    version<span class="op">=</span><span class="st">"2.1.0"</span>,</span>
@@ -387,7 +387,7 @@ If no table of the source is selected (the result is then empty).
 <span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>result</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="3">
-<div class="pb-multi-validate" style="font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #333333; max-width: 1200px; margin: 0 auto;"><style>.pb-multi-validate details > summary { list-style: none; cursor: pointer; }.pb-multi-validate details > summary::-webkit-details-marker { display: none; }.pb-multi-validate details > summary:hover { background-color: #F5F7FA; }.pb-multi-validate details > summary:focus-visible { outline: 2px solid #4D90FE; outline-offset: -2px; }.pb-multi-validate .pb-mv-chevron { transition: transform 0.15s ease; }.pb-multi-validate details[dir="rtl"] > summary .pb-mv-chevron { transform: scaleX(-1); }.pb-multi-validate details[open] > summary .pb-mv-chevron { transform: rotate(90deg); }.pb-multi-validate .pb-mv-strip a:hover { opacity: 0.7; }</style><div style="font-size: 24px; color: #333333; padding: 10px 16px 6px 16px;">Standard: dimension-tables v2.1.0</div><div style="display: flex; align-items: flex-end; flex-wrap: wrap; gap: 32px; padding: 8px 16px 18px 16px;"><div style="flex: none; align-self: center;"><span style="background-color: #FF3300; color: white; font-weight: 700; font-size: 14px; letter-spacing: 1px; padding: 5px 14px; border-radius: 3px; text-transform: uppercase;">FAIL</span></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">TABLES</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #333333;">2</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">PASS</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #4CA64C;">1</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">FAIL</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #FF3300;">1</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">Health Score</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums;"><span style="color: #2E7D32;">93.33%</span></div></div><div style="flex: 1 1 240px; min-width: 0;"><div style="margin-bottom: 4px;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #888888; font-size: 11px;">2026-12-08 19:05:55 UTC</span></div><div class="pb-mv-strip" style="display: flex; gap: 2px;"><a href="#pb-mv-run-1" title="1. marts.dim_customers (FAIL)" style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; background-color: #4CA64C66;"></a><a href="#pb-mv-run-2" title="2. marts.dim_products (PASS)" style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; background-color: #4CA64C;"></a></div></div></div><div style="display: flex; align-items: center; padding: 6px 12px 6px 16px; border-bottom: 1px solid #D3D3D3;"><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;"></span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">STEPS</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">PASS</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">FAIL</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">Health Score</span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;"></span></div></div></div><details open="" id="pb-mv-run-1" style="border-inline-start: 4px solid #4CA64C66; border-bottom: 1px solid #E6E6E6;"><summary><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px;"><div style="display: flex; align-items: center; gap: 10px; min-width: 0;"><svg class="pb-mv-chevron" width="10" height="10" viewbox="0 0 10 10" style="flex: none; display: block;" aria-hidden="true"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="#888888" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="flex: none; min-width: 1.6em; text-align: end; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #888888;">1</span><span style="flex: none;"><span style="background-color: #000000; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #000000; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">DuckDB</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #000000; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">marts.dim_customers</span></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #333333;">Standard: dimension-tables v2.1.0</span></div><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #777777; font-size: 11px;">2026-12-08 19:05:55 UTC</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">3</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333; font-weight: 600;">1</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="display: inline-block; width: 44px; height: 6px; border-radius: 3px; background-color: #E8E8E8; overflow: hidden;"><span style="display: block; height: 100%; width: 88.89%; background-color: #A15C00;"></span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #A15C00; font-weight: 600;">88.89%</span></span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"></div></div></div></summary><div style="padding: 8px 16px 20px 16px; background-color: #FAFAFA; border-top: 1px solid #EEEEEE;"><div id="pb_tbl_1" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div class="pb-multi-validate" style="font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #333333; background-color: #FFFFFF; color-scheme: light; max-width: 1200px; margin: 0 auto;"><style>.pb-multi-validate details > summary { list-style: none; cursor: pointer; }.pb-multi-validate details > summary::-webkit-details-marker { display: none; }.pb-multi-validate details > summary:hover { background-color: #F5F7FA; }.pb-multi-validate details > summary:focus-visible { outline: 2px solid #4D90FE; outline-offset: -2px; }.pb-multi-validate .pb-mv-chevron { transition: transform 0.15s ease; }.pb-multi-validate details[dir="rtl"] > summary .pb-mv-chevron { transform: scaleX(-1); }.pb-multi-validate details[open] > summary .pb-mv-chevron { transform: rotate(90deg); }.pb-multi-validate .pb-mv-strip a:hover { opacity: 0.7; }</style><div style="font-size: 24px; color: #333333; padding: 10px 16px 6px 16px;">Standard: dimension-tables v2.1.0</div><div style="display: flex; align-items: flex-end; flex-wrap: wrap; gap: 32px; padding: 8px 16px 18px 16px;"><div style="flex: none; align-self: center;"><span style="background-color: #FF3300; color: white; font-weight: 700; font-size: 14px; letter-spacing: 1px; padding: 5px 14px; border-radius: 3px; text-transform: uppercase;">FAIL</span></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">TABLES</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #333333;">2</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">PASS</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #4CA64C;">1</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">FAIL</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; color: #FF3300;">1</div></div><div style="flex: none;"><div style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">Health Score</div><div style="font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums;"><span style="color: #2E7D32;">93.33%</span></div></div><div style="flex: 1 1 240px; min-width: 0;"><div style="margin-bottom: 4px;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #888888; font-size: 11px;">2026-12-08 22:56:45 UTC</span></div><div class="pb-mv-strip" style="display: flex; gap: 2px;"><a href="#pb-mv-run-1" title="1. marts.dim_customers (FAIL)" style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; background-color: #4CA64C66;"></a><a href="#pb-mv-run-2" title="2. marts.dim_products (PASS)" style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; border-radius: 3px; background-color: #4CA64C;"></a></div></div></div><div style="display: flex; align-items: center; padding: 6px 12px 6px 16px; border-bottom: 1px solid #D3D3D3;"><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;"></span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">STEPS</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">PASS</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">FAIL</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;">Health Score</span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"><span style="font-weight: 600; color: #888888; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin-inline-end: 4px; vertical-align: middle; margin-inline-end: 0;"></span></div></div></div><details open="" id="pb-mv-run-1" style="border-inline-start: 4px solid #4CA64C66; border-bottom: 1px solid #E6E6E6;"><summary><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px;"><div style="display: flex; align-items: center; gap: 10px; min-width: 0;"><svg class="pb-mv-chevron" width="10" height="10" viewbox="0 0 10 10" style="flex: none; display: block;" aria-hidden="true"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="#888888" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="flex: none; min-width: 1.6em; text-align: end; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #888888;">1</span><span style="flex: none;"><span style="background-color: #000000; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #000000; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">DuckDB</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #000000; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">marts.dim_customers</span></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #333333;">Standard: dimension-tables v2.1.0</span></div><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #777777; font-size: 11px;">2026-12-08 22:56:45 UTC</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">3</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">2</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333; font-weight: 600;">1</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="display: inline-block; width: 44px; height: 6px; border-radius: 3px; background-color: #E8E8E8; overflow: hidden;"><span style="display: block; height: 100%; width: 88.89%; background-color: #A15C00;"></span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #A15C00; font-weight: 600;">88.89%</span></span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"></div></div></div></summary><div style="padding: 8px 16px 20px 16px; background-color: #FAFAFA; border-top: 1px solid #EEEEEE;"><div id="pb_tbl_1" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
@@ -398,6 +398,7 @@ If no table of the source is selected (the result is then empty).
         }
 
 #pb_tbl_1 {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -418,59 +419,6 @@ If no table of the source is selected (the result is then empty).
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-font-size: 90%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_tbl_1 {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_tbl_1,
-  body.vscode-dark #pb_tbl_1,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl_1,
-  body.quarto-dark #pb_tbl_1,
-  [data-bs-theme="dark"] #pb_tbl_1,
-  body.dark-theme[data-theme="dark"] #pb_tbl_1 {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_tbl_1,
-  body.vscode-light #pb_tbl_1,
-  body.vscode-high-contrast-light #pb_tbl_1,
-  body.quarto-light #pb_tbl_1,
-  [data-bs-theme="light"] #pb_tbl_1,
-  body.light-theme[data-theme="light"] #pb_tbl_1 {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_tbl_1 {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_tbl_1 {
-    color-scheme: light;
-  }
 }
 
 #pb_tbl_1 thead, #pb_tbl_1 tbody, #pb_tbl_1 tfoot, #pb_tbl_1 tr, #pb_tbl_1 td, #pb_tbl_1 th { border-style: none; }
@@ -527,6 +475,8 @@ If no table of the source is selected (the result is then empty).
  #pb_tbl_1 .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
  #pb_tbl_1 .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_tbl_1 .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl code, body.quarto-dark #pb_tbl code, [data-bs-theme="dark"] #pb_tbl code, body.dark-theme[data-theme="dark"] #pb_tbl code { color: inherit; background-color: #F0F0F0; }
 
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_tbl_1-title" aria-describedby="pb_tbl_1-subtitle" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
@@ -709,7 +659,7 @@ If no table of the source is selected (the result is then empty).
 </table>
 
 </div>
-</div></details><details id="pb-mv-run-2" style="border-inline-start: 4px solid #4CA64C; border-bottom: 1px solid #E6E6E6;"><summary><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px;"><div style="display: flex; align-items: center; gap: 10px; min-width: 0;"><svg class="pb-mv-chevron" width="10" height="10" viewbox="0 0 10 10" style="flex: none; display: block;" aria-hidden="true"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="#888888" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="flex: none; min-width: 1.6em; text-align: end; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #888888;">2</span><span style="flex: none;"><span style="background-color: #000000; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #000000; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">DuckDB</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #000000; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">marts.dim_products</span></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #333333;">Standard: dimension-tables v2.1.0</span></div><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #777777; font-size: 11px;">2026-12-08 19:05:55 UTC</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">3</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">3</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #BBBBBB;">0</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="display: inline-block; width: 44px; height: 6px; border-radius: 3px; background-color: #E8E8E8; overflow: hidden;"><span style="display: block; height: 100%; width: 100%; background-color: #2E7D32;"></span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #2E7D32; font-weight: 600;">100%</span></span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"></div></div></div></summary><div style="padding: 8px 16px 20px 16px; background-color: #FAFAFA; border-top: 1px solid #EEEEEE;"><div id="pb_tbl_2" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+</div></details><details id="pb-mv-run-2" style="border-inline-start: 4px solid #4CA64C; border-bottom: 1px solid #E6E6E6;"><summary><div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px;"><div style="display: flex; align-items: center; gap: 10px; min-width: 0;"><svg class="pb-mv-chevron" width="10" height="10" viewbox="0 0 10 10" style="flex: none; display: block;" aria-hidden="true"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="#888888" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="flex: none; min-width: 1.6em; text-align: end; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #888888;">2</span><span style="flex: none;"><span style="background-color: #000000; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #000000; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">DuckDB</span><span style="background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #000000; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;">marts.dim_products</span></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #333333;">Standard: dimension-tables v2.1.0</span></div><div style="display: flex; align-items: center; margin-inline-start: auto;"><div style="flex: none; box-sizing: border-box; width: 170px; text-align: center;"><span dir="ltr" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #777777; font-size: 11px;">2026-12-08 22:56:45 UTC</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">3</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #333333;">3</span></div><div style="flex: none; box-sizing: border-box; width: 56px; text-align: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; font-size: 13px; color: #BBBBBB;">0</span></div><div style="flex: none; box-sizing: border-box; width: 124px; text-align: start; padding-inline-start: 12px;"><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="display: inline-block; width: 44px; height: 6px; border-radius: 3px; background-color: #E8E8E8; overflow: hidden;"><span style="display: block; height: 100%; width: 100%; background-color: #2E7D32;"></span></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #444444; vertical-align: middle; color: #2E7D32; font-weight: 600;">100%</span></span></div><div style="flex: none; box-sizing: border-box; width: 88px; text-align: center;"></div></div></div></summary><div style="padding: 8px 16px 20px 16px; background-color: #FAFAFA; border-top: 1px solid #EEEEEE;"><div id="pb_tbl_2" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
@@ -720,6 +670,7 @@ If no table of the source is selected (the result is then empty).
         }
 
 #pb_tbl_2 {
+  color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -740,59 +691,6 @@ If no table of the source is selected (the result is then empty).
   --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
   --gt-table-font-size: 90%;
   --gt-heading-align: left;
-}
-
-@supports (color: light-dark(#000, #fff)) {
-  #pb_tbl_2 {
-    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
-    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
-    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
-    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
-    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
-    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
-    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
-  }
-}
-
-@layer {
-  body[data-jp-theme-light="false"] #pb_tbl_2,
-  body.vscode-dark #pb_tbl_2,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl_2,
-  body.quarto-dark #pb_tbl_2,
-  [data-bs-theme="dark"] #pb_tbl_2,
-  body.dark-theme[data-theme="dark"] #pb_tbl_2 {
-    color-scheme: dark;
-  }
-  body[data-jp-theme-light="true"] #pb_tbl_2,
-  body.vscode-light #pb_tbl_2,
-  body.vscode-high-contrast-light #pb_tbl_2,
-  body.quarto-light #pb_tbl_2,
-  [data-bs-theme="light"] #pb_tbl_2,
-  body.light-theme[data-theme="light"] #pb_tbl_2 {
-    color-scheme: light;
-  }
-}
-
-@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #pb_tbl_2 {
-    color-scheme: dark;
-  }
-}
-
-@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #pb_tbl_2 {
-    color-scheme: light;
-  }
 }
 
 #pb_tbl_2 thead, #pb_tbl_2 tbody, #pb_tbl_2 tfoot, #pb_tbl_2 tr, #pb_tbl_2 td, #pb_tbl_2 th { border-style: none; }
@@ -849,6 +747,8 @@ If no table of the source is selected (the result is then empty).
  #pb_tbl_2 .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
  #pb_tbl_2 .gt_asterisk { font-size: 100%; vertical-align: 0; }
  #pb_tbl_2 .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl code, body.quarto-dark #pb_tbl code, [data-bs-theme="dark"] #pb_tbl code, body.dark-theme[data-theme="dark"] #pb_tbl code { color: inherit; background-color: #F0F0F0; }
 
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_tbl_2-title" aria-describedby="pb_tbl_2-subtitle" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
@@ -1035,14 +935,14 @@ If no table of the source is selected (the result is then empty).
 </div>
 </div>
 <p>The standard found the two dimension tables, and the report has a section for each. The <code>dim_customers</code> table has a missing region, so it fails:</p>
-<div id="c6468a8f" class="cell" data-execution_count="4">
+<div id="47f971ee" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>result.failing_tables()</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="4">
 <pre><code>['marts.dim_customers']</code></pre>
 </div>
 </div>
 <p>The same standard can be applied with another selector, for instance to check the uniqueness of the raw tables too:</p>
-<div id="5f2c6bcf" class="cell" data-execution_count="5">
+<div id="9c3896b6" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>dim_standard.<span class="bu">apply</span>(con, applies_to<span class="op">=</span>pb.tbl_starts_with(<span class="st">"raw_"</span>)).failing_tables()</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="5">
 <pre><code>['raw_events']</code></pre>

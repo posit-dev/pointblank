@@ -4,7 +4,7 @@ Measure how the rows that fail validation steps affect a model trained on the da
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L543-L5405)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L543-L5409)
 
 ``` python
 Ablation(

@@ -4,7 +4,7 @@ Get the results of the ablation as a table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L4416-L4549)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L4418-L4551)
 
 ``` python
 Ablation.get_effects()

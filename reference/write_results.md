@@ -4,7 +4,7 @@ Write the results of an interrogated validation to a JSON file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1656-L1840)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1662-L1846)
 
 ``` python
 write_results(
@@ -18,7 +18,7 @@ write_results(
 
 A results file holds one run of a validation, as plain JSON: the metadata of the run (the table name, label, start and end times, owner, …), any metadata you give in `metadata=`, and every step with its results. It's meant for keeping the results of many runs (e.g., a nightly job that writes a file per run), for reporting on them together with [`MultiValidate.from_files()`](../reference/MultiValidate.from_files.md#pointblank.MultiValidate.from_files), and for reading them in other tools. Read a results file back with [`read_results()`](../reference/read_results.md#pointblank.read_results), which gives a validation with all the reports of the original.
 
-Unlike [`write_file()`](../reference/write_file.md#pointblank.write_file), which saves the validation object itself as a pickle, a results file holds no table and no data extracts, can be read by any version of Pointblank that supports its format version, and is safe to read from any source (reading it runs no code).
+Unlike [`write_file()`](../reference/write_file.md#pointblank.write_file), which saves the validation object itself as a pickle, a results file holds no table and no data extracts, can be read by any version of Pointblank that supports its format version, and is safe to read from any source (reading it runs no code, and the reports of what's read can't run scripts that are in its text).
 
 ## Parameters
 

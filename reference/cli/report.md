@@ -6,13 +6,13 @@ Report on many validation runs from their results files.
 pb report [OPTIONS] [FILES]...
 ```
 
-FILES are results files written by pb.write_results() (.json files), directories (all of their .json files are read), or glob patterns. The runs are ordered by the time their interrogation ended.
+FILES are results files written by pb.write_results() (.json files), directories (all of their .json files are read), or glob patterns. The runs are ordered by the time their interrogation ended. A file of a directory or a pattern that isn't a results file (or can't be read) is skipped with a warning, and a run that's in several files (e.g., a copy) is reported once.
 
 Without `--output-html`, the report is printed as a table in the terminal. The summary report (the default) has a row for each run, with the runs that most need attention first; with `--by` tbl_name, it has a row for each table, with the values of its latest run and a trend of the health scores of its runs. The wide report has a row for each step and a column for each run. The long report adds the failing steps of each run. With `--values` measure, the wide report has a row for each step that measures a value (like the row count of row_count_match) and shows the measure of each run instead of the fraction of test units that passed.
 
 Pickles written by pb.write_file() (.pkl files) aren't read, since reading a pickle can run code that's in it. To report on pickles you trust, use pb.MultiValidate.from_files() in Python.
 
-With `--fail-on`, the exit code is 1 when the runs in the report reached the threshold level (every run, or with `--by` tbl_name in the summary report, the latest run of each table).
+With `--fail-on`, the exit code is 1 when the runs in the report reached the threshold level (every run, or with `--by` tbl_name in the summary report, the latest run of each table). Runs without a table name are shown in one row with `--by` tbl_name, but each of them counts for `--fail-on`, since they may be runs of different tables.
 
 Full `--help` output
 
@@ -22,7 +22,9 @@ Full `--help` output
 
       FILES are results files written by pb.write_results() (.json files),
       directories (all of their .json files are read), or glob patterns. The runs
-      are ordered by the time their interrogation ended.
+      are ordered by the time their interrogation ended. A file of a directory or
+      a pattern that isn't a results file (or can't be read) is skipped with a
+      warning, and a run that's in several files (e.g., a copy) is reported once.
 
       Without --output-html, the report is printed as a table in the terminal. The
       summary report (the default) has a row for each run, with the runs that most
@@ -40,7 +42,9 @@ Full `--help` output
 
       With --fail-on, the exit code is 1 when the runs in the report reached the
       threshold level (every run, or with --by tbl_name in the summary report, the
-      latest run of each table).
+      latest run of each table). Runs without a table name are shown in one row
+      with --by tbl_name, but each of them counts for --fail-on, since they may be
+      runs of different tables.
 
       Examples:
 

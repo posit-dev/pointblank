@@ -4,7 +4,7 @@ Raise an `AssertionError` if any run reached a threshold level.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2468-L2540)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2545-L2617)
 
 ``` python
 MultiValidate.assert_below_threshold(

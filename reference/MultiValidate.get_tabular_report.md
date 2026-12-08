@@ -4,7 +4,7 @@ Get a report on all runs: each run's report on one page, a table of steps by run
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L579-L1019)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L613-L1058)
 
 ``` python
 MultiValidate.get_tabular_report(
@@ -77,7 +77,7 @@ With many runs, only the most recent ones get a column (`max_runs=`, 20 by defau
 
 ## The measures over time
 
-With `values="measure"`, the wide report shows what each step measured in each run, rather than its fraction of passing test units. Only the steps that measure a value of the table have rows: those of [`row_count_match()`](../reference/Validate.row_count_match.md#pointblank.Validate.row_count_match), [`col_count_match()`](../reference/Validate.col_count_match.md#pointblank.Validate.col_count_match), [`col_pct_null()`](../reference/Validate.col_pct_null.md#pointblank.Validate.col_pct_null), and the aggregate methods (like [`col_sum_eq()`](../reference/Validate.col_sum_eq.md#pointblank.Validate.col_sum_eq)). Each cell has the row count, the column count, the percentage of Null values, or the sum, mean, or standard deviation of the column, on the step's status color as before. The tooltip of a cell gives the measure in full and what it was checked against, for a step with a baseline or an anomaly check (see `Validate(history=)`).
+With `values="measure"`, the wide report shows what each step measured in each run, rather than its fraction of passing test units. Only the steps that measure a value of the table have rows: those of [`row_count_match()`](../reference/Validate.row_count_match.md#pointblank.Validate.row_count_match), [`col_count_match()`](../reference/Validate.col_count_match.md#pointblank.Validate.col_count_match), [`col_pct_null()`](../reference/Validate.col_pct_null.md#pointblank.Validate.col_pct_null), and the aggregate methods (like [`col_sum_eq()`](../reference/Validate.col_sum_eq.md#pointblank.Validate.col_sum_eq)). Each cell has the row count, the column count, the percentage of Null values, or the sum, mean, or standard deviation of the column, on the step's status color as before. The tooltip of a cell gives the measure in full and what it was checked against, for a step with a baseline or an anomaly check (see `Validate(history=)`). The steps are matched across the runs by what they measure, so a step's measures stay in one row when what they're checked against changes (e.g., when `row_count_match(count=2000)` becomes `row_count_match(count=pb.anomaly())`), as they do for `history=`.
 
 The trend is a chart of the measure, scaled to its values (rather than from 0 to 1). For a step with [`anomaly()`](../reference/anomaly.md#pointblank.anomaly), the normal range of each run is a shaded band, so the runs that fell outside of it stand out; for a step with [`baseline()`](../reference/baseline.md#pointblank.baseline), the baseline of each run is a dashed line. The change column has the change in the measure between its last two results (in gray, since a measure going up or down isn't good or bad in itself).
 
@@ -85,7 +85,7 @@ The trend is a chart of the measure, scaled to its values (rather than from 0 to
 
 The summary report has a row for each run, with the values of the summary line of the long report: the status color (as a bar at the side of the row), the run number, the table type and name, the label, the time the interrogation ended, the numbers of steps and of those that passed and failed, the health score, and the highest threshold level reached. The rows are sorted by status, so that the runs that most need attention come first: those that reached the critical level, then the error level, then the warning level, then those with failing test units, and last those where every step passed (runs with the same status stay in their order). Below the title, a tally gives the number of runs with each status, and the times of the first and last runs.
 
-With `by="tbl_name"`, there's a row for each table (by `tbl_name=` of [Validate](../reference/Validate.md#pointblank.Validate)) instead, with the values of the table's latest run (the last in the order of the [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object), the number of runs of the table, and a trend of the health scores of all of them. This is a status board for a set of tables that are checked over and over: one look shows which tables are failing now, and whether that's new.
+With `by="tbl_name"`, there's a row for each table (by `tbl_name=` of [Validate](../reference/Validate.md#pointblank.Validate)) instead, with the values of the table's latest run (the last in the order of the [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object), the number of runs of the table, and a trend of the health scores of all of them. The runs without a `tbl_name=` share a row. This is a status board for a set of tables that are checked over and over: one look shows which tables are failing now, and whether that's new.
 
 ## Parameters
 
@@ -173,7 +173,7 @@ Health Score
 
 83.33%
 
-2026-12-08 19:16:20 UTC
+2026-12-08 23:05:21 UTC
 
 [](#pb-mv-run-1 "1. readings, Monday (PASS)")[](#pb-mv-run-2 "2. readings, Tuesday (PASS)")[](#pb-mv-run-3 "3. readings, Wednesday (ERROR)")
 
@@ -187,7 +187,7 @@ Health Score
 
 1PolarsreadingsMonday
 
-2026-12-08 19:16:20 UTC
+2026-12-08 23:05:21 UTC
 
 2
 
@@ -201,7 +201,7 @@ Health Score
 
 2PolarsreadingsTuesday
 
-2026-12-08 19:16:20 UTC
+2026-12-08 23:05:21 UTC
 
 2
 
@@ -215,7 +215,7 @@ Health Score
 
 3PolarsreadingsWednesday
 
-2026-12-08 19:16:20 UTC
+2026-12-08 23:05:21 UTC
 
 2
 
@@ -251,7 +251,7 @@ Puntuación de salud
 
 83.33%
 
-2026-12-08 19:16:20 UTC
+2026-12-08 23:05:21 UTC
 
 [](#pb-mv-run-1 "1. readings, Monday (PASA)")[](#pb-mv-run-2 "2. readings, Tuesday (PASA)")[](#pb-mv-run-3 "3. readings, Wednesday (ERROR)")
 
@@ -265,7 +265,7 @@ Puntuación de salud
 
 1PolarsreadingsMonday
 
-2026-12-08 19:16:20 UTC
+2026-12-08 23:05:21 UTC
 
 2
 
@@ -279,7 +279,7 @@ Puntuación de salud
 
 2PolarsreadingsTuesday
 
-2026-12-08 19:16:20 UTC
+2026-12-08 23:05:21 UTC
 
 2
 
@@ -293,7 +293,7 @@ Puntuación de salud
 
 3PolarsreadingsWednesday
 
-2026-12-08 19:16:20 UTC
+2026-12-08 23:05:21 UTC
 
 2
 
@@ -327,11 +327,11 @@ multi.get_tabular_report(mode="summary")
 
 | Pointblank Validations |  |  |  |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|----|----|----|
-| 1ERROR2PASS2026-12-08 19:16:20 UTC |  |  |  |  |  |  |  |  |  |
+| 1ERROR2PASS2026-12-08 23:05:21 UTC |  |  |  |  |  |  |  |  |  |
 |  |  | TABLE | LABEL | TIME | STEPS | PASS | FAIL | HEALTH SCORE | LEVEL |
-| \#EBBC14 | 3 | Polarsreadings | Wednesday | 2026-12-08 19:16:20 UTC | 2 | 0 | 2 | 50% | ERROR |
-| \#4CA64C | 1 | Polarsreadings | Monday | 2026-12-08 19:16:20 UTC | 2 | 2 | 0 | 100% |  |
-| \#4CA64C | 2 | Polarsreadings | Tuesday | 2026-12-08 19:16:20 UTC | 2 | 2 | 0 | 100% |  |
+| \#EBBC14 | 3 | Polarsreadings | Wednesday | 2026-12-08 23:05:21 UTC | 2 | 0 | 2 | 50% | ERROR |
+| \#4CA64C | 1 | Polarsreadings | Monday | 2026-12-08 23:05:21 UTC | 2 | 2 | 0 | 100% |  |
+| \#4CA64C | 2 | Polarsreadings | Tuesday | 2026-12-08 23:05:21 UTC | 2 | 2 | 0 | 100% |  |
 
 Wednesday's run is at the top, since it's the only one that reached a threshold level. With runs of several tables, `by="tbl_name"` gives a row for each table instead. Here, a run of a second table is added:
 
@@ -347,9 +347,9 @@ multi.add(sensors).get_tabular_report(mode="summary", by="tbl_name")
 
 | Pointblank Validations |  |  |  |  |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|----|----|----|----|
-| 1ERROR1PASS2026-12-08 19:16:20 UTC |  |  |  |  |  |  |  |  |  |  |
+| 1ERROR1PASS2026-12-08 23:05:21 UTC - 2026-12-08 23:05:22 UTC |  |  |  |  |  |  |  |  |  |  |
 |  | TABLE | LABEL | RUNS | TIME | STEPS | PASS | FAIL | HEALTH SCORE | TREND | LEVEL |
-| \#EBBC14 | Polarsreadings | Wednesday | 3 | 2026-12-08 19:16:20 UTC | 2 | 0 | 2 | 50% |  | ERROR |
-| \#4CA64C | Polarssensors | Wednesday | 1 | 2026-12-08 19:16:20 UTC | 1 | 1 | 0 | 100% |  |  |
+| \#EBBC14 | Polarsreadings | Wednesday | 3 | 2026-12-08 23:05:21 UTC | 2 | 0 | 2 | 50% |  | ERROR |
+| \#4CA64C | Polarssensors | Wednesday | 1 | 2026-12-08 23:05:22 UTC | 1 | 1 | 0 | 100% |  |  |
 
 The `readings` row has the values of Wednesday's run, with the number of runs (`3`) and a trend of their health scores, and the `sensors` row has those of its only run.

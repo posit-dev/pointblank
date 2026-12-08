@@ -4,7 +4,7 @@ Export the profile as a structured dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L735-L817)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L740-L822)
 
 ``` python
 DataScan.to_dict()

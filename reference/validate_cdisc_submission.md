@@ -4,7 +4,7 @@ Check a CDISC submission with the CDISC CORE engine.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2976-L3148)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2980-L3152)
 
 ``` python
 validate_cdisc_submission(

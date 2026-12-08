@@ -4,7 +4,7 @@ Edit an existing validation plan with a plain-English instruction using an LLM.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L102-L804)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L102-L806)
 
 ``` python
 EditValidation(

@@ -271,7 +271,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1656-L1840" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1662-L1846" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write_results</span>(</span>
@@ -284,7 +284,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-text">
 <p>A results file holds one run of a validation, as plain JSON: the metadata of the run (the table name, label, start and end times, owner, …), any metadata you give in <code>metadata=</code>, and every step with its results. It’s meant for keeping the results of many runs (e.g., a nightly job that writes a file per run), for reporting on them together with <a href="../reference/MultiValidate.from_files.html#pointblank.MultiValidate.from_files" class="gdls-link"><code>MultiValidate.from_files()</code></a>, and for reading them in other tools. Read a results file back with <a href="../reference/read_results.html#pointblank.read_results" class="gdls-link"><code>read_results()</code></a>, which gives a validation with all the reports of the original.</p>
-<p>Unlike <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link"><code>write_file()</code></a>, which saves the validation object itself as a pickle, a results file holds no table and no data extracts, can be read by any version of Pointblank that supports its format version, and is safe to read from any source (reading it runs no code).</p>
+<p>Unlike <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link"><code>write_file()</code></a>, which saves the validation object itself as a pickle, a results file holds no table and no data extracts, can be read by any version of Pointblank that supports its format version, and is safe to read from any source (reading it runs no code, and the reports of what’s read can’t run scripts that are in its text).</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -348,7 +348,7 @@ This function doesn’t return anything but writes the results file.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s interrogate a validation of the <code>small_table</code> dataset and write its results to a file, with some metadata about the run:</p>
-<div id="b92ba525" class="cell" data-execution_count="2">
+<div id="cf070784" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -369,7 +369,7 @@ This function doesn’t return anything but writes the results file.
 <span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>pb.write_results(validation, <span class="st">"nightly"</span>, path<span class="op">=</span>results_dir, metadata<span class="op">=</span>{<span class="st">"job"</span>: <span class="st">"nightly"</span>})</span></code></pre></div>
 </div>
 <p>The file is plain JSON, so it can be read with any JSON reader. Here are a few of the fields of the run:</p>
-<div id="377c1401" class="cell" data-execution_count="3">
+<div id="b70fbd6b" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -385,7 +385,7 @@ This function doesn’t return anything but writes the results file.
 </div>
 </div>
 <p>And here are a few of the fields of the second step:</p>
-<div id="8c38d299" class="cell" data-execution_count="4">
+<div id="8ff7f7a9" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>step <span class="op">=</span> record[<span class="st">"steps"</span>][<span class="dv">1</span>]</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>{key: step[key] <span class="cf">for</span> key <span class="kw">in</span> (<span class="st">"assertion_type"</span>, <span class="st">"column"</span>, <span class="st">"values"</span>, <span class="st">"n_failed"</span>, <span class="st">"warning"</span>)}</span></code></pre></div>
