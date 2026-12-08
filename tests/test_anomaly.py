@@ -317,6 +317,33 @@ def test_no_normal_range_yet_with_an_empty_history(tmp_path):
     assert _step(validation).baseline["n_found"] == 0
 
 
+def test_history_skips_other_files_and_reads_a_run_once(history, tmp_path):
+    for day, run in enumerate(history, start=1):
+        pb.write_results(run, f"run_{day:02}", path=tmp_path)
+    (tmp_path / "config.json").write_text('{"a": 1}')
+    text = (tmp_path / "run_01.json").read_text()
+    (tmp_path / "partial.json").write_text(text[:100])
+    (tmp_path / "run_01_copy.json").write_text(text)
+
+    with pytest.warns(UserWarning) as record:
+        validation = (
+            pb.Validate(data=_tbl(82), tbl_name="orders", history=tmp_path)
+            .row_count_match(count=pb.anomaly())
+            .interrogate()
+        )
+    assert _step(validation).baseline["n_found"] == 10
+    messages = [str(warning.message) for warning in record]
+    assert any("config.json (not a results file)" in m for m in messages)
+    assert any("partial.json (not a JSON file)" in m for m in messages)
+    assert any("run_01_copy.json (the same run as" in m for m in messages)
+
+    # A file given by name must be a results file
+    with pytest.raises(ValueError, match="isn't a Pointblank results file"):
+        pb.Validate(
+            data=_tbl(82), tbl_name="orders", history=[tmp_path / "config.json"]
+        ).row_count_match(count=pb.anomaly()).interrogate()
+
+
 def test_anomaly_needs_tbl_name_and_history(history):
     with pytest.raises(ValueError, match=r"uses `anomaly\(\)` needs the validation to have a"):
         pb.Validate(data=_tbl(10), history=history).row_count_match(
