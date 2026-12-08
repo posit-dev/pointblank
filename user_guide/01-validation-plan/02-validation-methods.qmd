@@ -119,6 +119,12 @@ for validating text patterns with regular expressions or against standard specif
 - **Trending value checks** ([`Validate.col_vals_increasing()`](`Validate.col_vals_increasing`), [`Validate.col_vals_decreasing()`](`Validate.col_vals_decreasing`))
 for verifying that values increase or decrease as you move down the rows
 
+- **Outlier checks** ([`Validate.col_vals_not_outlier()`](`Validate.col_vals_not_outlier`)) for
+flagging values far from the rest of their column, or from the values just before them
+
+- **Run comparison checks** ([`Validate.col_vals_within_runs()`](`Validate.col_vals_within_runs`))
+for checking each value against the spread of several reference runs at the same key
+
 - **Custom expression checks** ([`Validate.col_vals_expr()`](`Validate.col_vals_expr`)) for complex validations using custom
 expressions
 
@@ -331,6 +337,69 @@ The rows are compared in the table's own order. Database tables have no inherent
 them (or to check a different order) use `order_by=` to name the column(s) that put the rows in
 order, such as `order_by="date"`. Missing values fail unless `na_pass=True`, and they don't break
 the sequence: with `[1, 2, None, 5]`, the `5` is compared with the `2`.
+
+### Checking for Outliers
+
+The [`Validate.col_vals_not_outlier()`](`Validate.col_vals_not_outlier`) method checks that each
+value of a numeric column is in the normal range of the column. The range isn't given: it's found
+from the values, with the methods of [`anomaly()`](`pointblank.anomaly`) (by default, the median plus or minus
+3 scaled median absolute deviations). With `window=`, each value is compared with the values just
+before it instead, which suits a column that trends, like the loss of a training run.
+
+The `"training_runs"` dataset has the metrics of four runs of a training job, and the fourth went
+wrong in a few ways. Let's check its gradient norm, first against the whole column, and then
+against the 20 values before each one:
+
+```{python}
+import polars as pl
+
+training_runs = pb.load_dataset(dataset="training_runs")
+run_4 = training_runs.filter(pl.col("run") == "run_4")
+
+(
+    pb.Validate(data=run_4)
+    .col_vals_not_outlier(columns="grad_norm")
+    .col_vals_not_outlier(columns="grad_norm", window=20, k=10, order_by="step")
+    .interrogate()
+)
+```
+
+Both steps fail the spike to 25 at step 1200. The first also fails a gradient norm of 1.32 at step
+670, which is just noise: with the default `k=3`, about 1 value in 370 of normally distributed noise
+is outside the range, and the column has 200 values. The second step compares each value with the
+values before it, so its range moves with the run (which matters for a metric that trends), and
+with `k=10` only a value many times the usual spread fails. The note below each step gives the
+range (or the window) that was used. Database tables and PySpark DataFrames have no row order, so
+`order_by=` is needed with `window=` for them.
+
+### Comparing with Reference Runs
+
+Two runs of the same training code don't give the same numbers, and the noise isn't the same at
+every step, so a single tolerance is either too tight early in a run or too loose late in it. The
+[`Validate.col_vals_within_runs()`](`Validate.col_vals_within_runs`) method gives each key its own
+band, from the values of several reference runs at that key. The first three runs of the dataset
+are alike, so they're the reference runs for the fourth:
+
+```{python}
+runs = [training_runs.filter(pl.col("run") == f"run_{i}") for i in (1, 2, 3)]
+
+(
+    pb.Validate(data=run_4)
+    .col_vals_within_runs(columns="loss", runs=runs, keys="step")
+    .interrogate()
+)
+```
+
+Of the 200 rows, 41 fail: the NaN loss at step 1210, and the rows from step 1590 on, where the loss
+of the fourth run drifts up. By default, the band at each step is the mean of the runs' losses plus
+or minus 5 standard deviations, with one standard deviation for all the steps: that of each step's
+losses as a share of their mean, pooled from all 200 steps. Three runs give a rough standard
+deviation at a single step, but a steady one when it's pooled. With `spread="key"`, each band uses
+the values at its step alone, and then needs widening with `atol=` or `rtol=` for a good run not to
+fail some of its rows. The runs can also be file paths (read at interrogation), and `method=` and
+`k=` set how the bands are found. The [Checking Training
+Runs](../table-comparison/checking-training-runs.qmd) guide uses both of these methods on the
+metrics of a training run, and shows how often each setting fails a good run.
 
 ### Handling Missing Values with `na_pass=`
 
