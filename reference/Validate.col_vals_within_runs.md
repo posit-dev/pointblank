@@ -4,7 +4,7 @@ Validate whether column values are within the spread of reference runs.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11847-L12212)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11862-L12227)
 
 ``` python
 Validate.col_vals_within_runs(
@@ -181,10 +181,10 @@ Now 68 rows fail, and 21 of them are before step 1500, where `run_4` is just lik
 
 ## See Also
 
-`tbl_match`  
+[tbl_match()](../reference/Validate.tbl_match.md#pointblank.Validate.tbl_match)  
 Check that a table matches a comparison table, row by row.
 
-`col_vals_not_outlier`  
+[col_vals_not_outlier()](../reference/Validate.col_vals_not_outlier.md#pointblank.Validate.col_vals_not_outlier)  
 Check that column values aren't outliers.
 
 [anomaly()](../reference/anomaly.md#pointblank.anomaly)  

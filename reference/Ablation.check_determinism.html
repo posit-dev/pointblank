@@ -87,7 +87,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-4662582e0a415e24cad6831e0839e2fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -310,7 +310,7 @@ The largest difference in a metric that still counts as the same. Differences fr
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Here’s an <code>evaluate()</code> function that forgets to use its seed, so that its model starts from a different random weight every time.</p>
-<div id="7085d240" class="cell" data-execution_count="1">
+<div id="4fc36d26" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> random</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> warnings</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
@@ -339,7 +339,7 @@ The largest difference in a metric that still counts as the same. Differences fr
 <span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(caught[<span class="dv">0</span>].message)</span></code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>False
-`evaluate=` isn't deterministic: given the full table and the seed 0 twice, it returned different results (score: 0.3332687246304822 and 1.9083156679884858). Use the seed for every source of randomness in training, or the ablation's comparisons will be noisier than they need to be.</code></pre>
+`evaluate=` isn't deterministic: given the full table and the seed 0 twice, it returned different results (score: 0.7689023179706034 and 0.25055070978340055). Use the seed for every source of randomness in training, or the ablation's comparisons will be noisier than they need to be.</code></pre>
 </div>
 </div>
 <p>Creating the generator with <code>random.Random(seed)</code> would fix it, and the check would then return <code>True</code>.</p>
@@ -778,7 +778,7 @@ The largest difference in a metric that still counts as the same. Differences fr
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
     <div class="nav-footer-right">
       &nbsp;

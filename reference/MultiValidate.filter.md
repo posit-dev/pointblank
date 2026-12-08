@@ -4,7 +4,7 @@ Keep the runs that match.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L411-L501)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L417-L507)
 
 ``` python
 MultiValidate.filter(

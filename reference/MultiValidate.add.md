@@ -4,7 +4,7 @@ Add more validations.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L343-L409)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L349-L415)
 
 ``` python
 MultiValidate.add(*validations)

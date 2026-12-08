@@ -4,7 +4,7 @@ Validate that aggregates of the target table reconcile with a comparison table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20755-L21055)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20770-L21070)
 
 ``` python
 Validate.tbl_reconcile(

@@ -4,7 +4,7 @@ Collect validations saved with [write_results()](../reference/write_results.md#p
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L235-L341)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L235-L347)
 
 ``` python
 MultiValidate.from_files(
@@ -22,7 +22,7 @@ The [from_files()](../reference/MultiValidate.from_files.md#pointblank.MultiVali
 ## Parameters
 
 `files: str | Path | list[str | Path] | tuple[str | Path, …]`  
-The files to read. This can be a path to a file, a directory (all of its `.json` and `.pkl` files are read), a glob pattern (e.g., `"results/*.json"`), or a list of paths to files. A `.json` file is read as a results file and any other file as a file of [write_file()](../reference/write_file.md#pointblank.write_file) (as in [read_file()](../reference/read_file.md#pointblank.read_file), a path without an extension gets `.pkl`).
+The files to read. This can be a path to a file, a directory (all of its `.json` and `.pkl` files are read), a glob pattern (e.g., `"results/*.json"`), or a list of paths to files. A `.json` file is read as a results file and any other file as a file of [write_file()](../reference/write_file.md#pointblank.write_file) (as in [read_file()](../reference/read_file.md#pointblank.read_file), a path without an extension gets `.pkl`). The `.json` files of a directory or a pattern that aren't results files (or can't be read, e.g., one that's still being written) are skipped with a warning, but a file given by name must be a results file. A run that's in more than one results file (with the same run ID, e.g., a file that was copied) is read once, from the first of its files.
 
 `order: Literal["time", "given"] = "time"`  
 The order of the runs: `"time"` (the default) orders them by the time their interrogation ended, and `"given"` keeps the order of the files (for a directory or a pattern, the files are sorted by name).
@@ -36,6 +36,9 @@ A [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object
 
 `FileNotFoundError`  
 If a directory or a pattern matches no files.
+
+`ValueError`  
+If a file given by name isn't a results file, or if a results file was written in a later version of the format than this version of Pointblank can read.
 
 ## Examples
 

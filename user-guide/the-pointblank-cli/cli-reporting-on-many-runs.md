@@ -31,7 +31,7 @@ pb run orders.yaml --write-results results/
 
     ✓ Results saved to: results/20261129T020014Z_orders.json
 
-Each file is named by the time its interrogation ended (in UTC) and the table name, so that the files of a directory sort by time and the file of an earlier run is never overwritten.
+Each file is named by the time its interrogation ended (in UTC) and the table name, so that the files of a directory sort by time and the file of an earlier run is never overwritten (not even by a job that ends in the same second and writes to the same directory: the later one gets a name ending in `_2`).
 
 The same directory can be the history that later runs compare with. A YAML config with `history: results/` and `count: pb.baseline()` in a step checks the row count against that of the last run (see [Comparing with Earlier Runs](../post-interrogation/comparing-with-earlier-runs.md)).
 

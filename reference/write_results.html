@@ -87,7 +87,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-4662582e0a415e24cad6831e0839e2fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -271,7 +271,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1649-L1830" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1656-L1840" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write_results</span>(</span>
@@ -296,7 +296,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">filename</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span></code></dt>
 <dd>
-<p>The name of the file to write. The <code>.json</code> extension is added if it’s not in the name.</p>
+<p>The name of the file to write. The <code>.json</code> extension is added if it’s not in the name. A file that’s already there is replaced. The file is written in one step (to a temporary file that then takes its place), so that a job reading the directory at the same time (e.g., through <code>history=</code>) never sees a partly written file.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">path</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | Path | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
@@ -308,7 +308,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">run_id</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-An optional ID for the run. By default, a new random ID (a UUID) is used. A validation read from a results file keeps the run ID and metadata of its file when it’s written again, unless new ones are given.
+An optional ID for the run. By default, a new random ID (a UUID) is used. A validation read from a results file keeps the run ID and metadata of its file when it’s written again, unless new ones are given. Files with the same run ID (e.g., a file that was copied) are one run to <a href="../reference/MultiValidate.from_files.html#pointblank.MultiValidate.from_files" class="gdls-link"><code>MultiValidate.from_files()</code></a> and to <code>history=</code>, which read it once.
 </dd>
 </dl>
 </div>
@@ -340,7 +340,7 @@ This function doesn’t return anything but writes the results file.
 <li><code>{"$type": "col", "name": ...}</code> for <a href="../reference/col.html#pointblank.col" class="gdls-link gdls-code">col()</a> and <code>{"$type": "ref", "column": ...}</code> for <a href="../reference/ref.html#pointblank.ref" class="gdls-link gdls-code">ref()</a></li>
 <li><code>{"$type": "baseline", "stat": ..., "window": ..., "min_runs": ...}</code> for <a href="../reference/baseline.html#pointblank.baseline" class="gdls-link gdls-code">baseline()</a> and <code>{"$type": "anomaly", "window": ..., "method": ..., "k": ..., "min_runs": ...}</code> for <a href="../reference/anomaly.html#pointblank.anomaly" class="gdls-link gdls-code">anomaly()</a></li>
 <li><code>{"$type": "tuple", "items": [...]}</code>, <code>{"$type": "set", "items": [...]}</code>, and <code>{"$type": "dict", "items": [[key, value], ...]}</code> for a dictionary with keys that aren’t strings</li>
-<li><code>{"$type": "datetime", "value": ...}</code> (and <code>"date"</code> and <code>"time"</code>) with an ISO 8601 value, <code>{"$type": "timedelta", "seconds": ...}</code>, <code>{"$type": "decimal", "value": ...}</code>, <code>{"$type": "path", "value": ...}</code>, and <code>{"$type": "float", "value": "nan"}</code> (or <code>"inf"</code> and <code>"-inf"</code>)</li>
+<li><code>{"$type": "datetime", "value": ...}</code> (and <code>"date"</code> and <code>"time"</code>) with an ISO 8601 value, <code>{"$type": "timedelta", "seconds": ...}</code>, <code>{"$type": "decimal", "value": ...}</code>, <code>{"$type": "path", "value": ...}</code>, and <code>{"$type": "float", "value": "nan"}</code> (or <code>"inf"</code> and <code>"-inf"</code>); a missing datetime or duration (pandas’ <code>NaT</code>) is written as <code>null</code></li>
 <li><code>{"$type": "thresholds", ...}</code>, <code>{"$type": "schema", "columns": [[name, dtype], ...]}</code>, and <code>{"$type": "seg_group", "segments": [...]}</code></li>
 </ul>
 <p>Values that can’t be kept as data are written as a description, with a <code>text</code> field (and for some, a <code>fields</code> object): <code>"callable"</code> for a function (its source code), <code>"expr"</code> for an expression (its printed form, and the columns it uses), <code>"table"</code> for a table (its type), <code>"column_selector"</code>, <code>"bytes"</code>, and <code>"object"</code> for any other value (its class and printed form). The comparison results of a <code>tbl_match()</code> or <code>tbl_reconcile()</code> step are written as in <a href="../reference/Validate.get_json_report.html#pointblank.Validate.get_json_report" class="gdls-link gdls-code">get_json_report()</a>, without samples of the differing rows.</p>
@@ -348,7 +348,7 @@ This function doesn’t return anything but writes the results file.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s interrogate a validation of the <code>small_table</code> dataset and write its results to a file, with some metadata about the run:</p>
-<div id="83d6b3b1" class="cell" data-execution_count="2">
+<div id="b92ba525" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -369,7 +369,7 @@ This function doesn’t return anything but writes the results file.
 <span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>pb.write_results(validation, <span class="st">"nightly"</span>, path<span class="op">=</span>results_dir, metadata<span class="op">=</span>{<span class="st">"job"</span>: <span class="st">"nightly"</span>})</span></code></pre></div>
 </div>
 <p>The file is plain JSON, so it can be read with any JSON reader. Here are a few of the fields of the run:</p>
-<div id="c19a0005" class="cell" data-execution_count="3">
+<div id="377c1401" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -385,7 +385,7 @@ This function doesn’t return anything but writes the results file.
 </div>
 </div>
 <p>And here are a few of the fields of the second step:</p>
-<div id="5051c46b" class="cell" data-execution_count="4">
+<div id="8c38d299" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>step <span class="op">=</span> record[<span class="st">"steps"</span>][<span class="dv">1</span>]</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>{key: step[key] <span class="cf">for</span> key <span class="kw">in</span> (<span class="st">"assertion_type"</span>, <span class="st">"column"</span>, <span class="st">"values"</span>, <span class="st">"n_failed"</span>, <span class="st">"warning"</span>)}</span></code></pre></div>
@@ -841,7 +841,7 @@ This function doesn’t return anything but writes the results file.
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
     <div class="nav-footer-right">
       &nbsp;

@@ -87,7 +87,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-4662582e0a415e24cad6831e0839e2fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -270,7 +270,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L235-L341" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L235-L347" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">MultiValidate</span><span class="op">.</span><span class="fu">from_files</span>(</span>
@@ -300,7 +300,7 @@ Warning
 <dl>
 <dt><code><span class="doc-parameter-name">files</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | Path | list[str | Path] | tuple[str | Path, …]</span></code></dt>
 <dd>
-<p>The files to read. This can be a path to a file, a directory (all of its <code>.json</code> and <code>.pkl</code> files are read), a glob pattern (e.g., <code>"results/*.json"</code>), or a list of paths to files. A <code>.json</code> file is read as a results file and any other file as a file of <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link gdls-code">write_file()</a> (as in <a href="../reference/read_file.html#pointblank.read_file" class="gdls-link gdls-code">read_file()</a>, a path without an extension gets <code>.pkl</code>).</p>
+<p>The files to read. This can be a path to a file, a directory (all of its <code>.json</code> and <code>.pkl</code> files are read), a glob pattern (e.g., <code>"results/*.json"</code>), or a list of paths to files. A <code>.json</code> file is read as a results file and any other file as a file of <a href="../reference/write_file.html#pointblank.write_file" class="gdls-link gdls-code">write_file()</a> (as in <a href="../reference/read_file.html#pointblank.read_file" class="gdls-link gdls-code">read_file()</a>, a path without an extension gets <code>.pkl</code>). The <code>.json</code> files of a directory or a pattern that aren’t results files (or can’t be read, e.g., one that’s still being written) are skipped with a warning, but a file given by name must be a results file. A run that’s in more than one results file (with the same run ID, e.g., a file that was copied) is read once, from the first of its files.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">order</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"time"</span>, <span class="st">"given"</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"time"</span></span></code></dt>
 <dd>
@@ -326,7 +326,11 @@ A <a href="../reference/MultiValidate.html#pointblank.MultiValidate" class="gdls
 <dl>
 <dt><code> <span class="doc-parameter-annotation">FileNotFoundError</span></code></dt>
 <dd>
-If a directory or a pattern matches no files.
+<p>If a directory or a pattern matches no files.</p>
+</dd>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If a file given by name isn’t a results file, or if a results file was written in a later version of the format than this version of Pointblank can read.
 </dd>
 </dl>
 </div>
@@ -334,7 +338,7 @@ If a directory or a pattern matches no files.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s say that two jobs each validated a table and wrote the results to the <code>results</code> directory with <a href="../reference/write_results.html#pointblank.write_results" class="gdls-link gdls-code">write_results()</a>.</p>
-<div id="bdf49efb" class="cell" data-execution_count="2">
+<div id="e57ca649" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
@@ -350,7 +354,7 @@ If a directory or a pattern matches no files.
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    pb.write_results(validation, filename<span class="op">=</span>tbl_name, path<span class="op">=</span>results)</span></code></pre></div>
 </div>
 <p>A later step of the process collects the results with a glob pattern (or just the directory) and checks the whole set:</p>
-<div id="536c17bb" class="cell" data-execution_count="3">
+<div id="9692a7aa" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>multi <span class="op">=</span> pb.MultiValidate.from_files(<span class="bu">str</span>(results <span class="op">/</span> <span class="st">"*.json"</span>))</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="bu">len</span>(multi), multi.all_passed()</span></code></pre></div>
@@ -785,7 +789,7 @@ If a directory or a pattern matches no files.
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
     <div class="nav-footer-right">
       &nbsp;

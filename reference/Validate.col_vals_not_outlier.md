@@ -4,7 +4,7 @@ Validate whether column values aren't outliers.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11572-L11845)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11587-L11860)
 
 ``` python
 Validate.col_vals_not_outlier(
@@ -160,5 +160,5 @@ Only the spike at step 1200 fails now. The first 20 rows have no 20 values befor
 [anomaly()](../reference/anomaly.md#pointblank.anomaly)  
 Check a measure of the table against the normal range of earlier runs.
 
-`col_vals_within_runs`  
+[col_vals_within_runs()](../reference/Validate.col_vals_within_runs.md#pointblank.Validate.col_vals_within_runs)  
 Check values against the spread of reference runs at each key.

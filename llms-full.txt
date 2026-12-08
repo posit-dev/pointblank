@@ -162,8 +162,11 @@ table based on passing and failing rows.
     read from. The history is read at the start of
     [`interrogate()`](`pointblank.Validate.interrogate`), and only if a step uses a baseline
     or an anomaly check. The runs used are those with the same `tbl_name=` that ended
-    before the interrogation started. The history is only read, never written to; keep the
-    results of each run with `write_results()`. Only results files are read (never the
+    before the interrogation started. The `.json` files of a directory or a pattern that aren't
+    results files (or can't be read) are skipped with a warning, as are the files of runs that
+    were already read from other files (a run is used once); a file given by name must be a
+    results file. The history is only read, never written to; keep the results of each run
+    with `write_results()`. Only results files are read (never the
     pickles of `write_file()`, since reading a pickle can run code); for pickles you trust,
     give a `MultiValidate` object made with
     [`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`).
@@ -32154,7 +32157,10 @@ runs no code).
 
 <code>[filename]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
 
-:   The name of the file to write. The `.json` extension is added if it's not in the name.
+:   The name of the file to write. The `.json` extension is added if it's not in the name. A
+    file that's already there is replaced. The file is written in one step (to a temporary
+    file that then takes its place), so that a job reading the directory at the same time
+    (e.g., through `history=`) never sees a partly written file.
 
 <code>[path]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
@@ -32171,7 +32177,9 @@ runs no code).
 
 :   An optional ID for the run. By default, a new random ID (a UUID) is used. A validation read
     from a results file keeps the run ID and metadata of its file when it's written again,
-    unless new ones are given.
+    unless new ones are given. Files with the same run ID (e.g., a file that was copied) are
+    one run to [`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`) and to
+    `history=`, which read it once.
 :::
 
 ## Returns {.doc-returns}
@@ -32227,7 +32235,7 @@ the type of the value. These are kept as data:
 - `{"$type": "datetime", "value": ...}` (and `"date"` and `"time"`) with an ISO 8601 value,
   `{"$type": "timedelta", "seconds": ...}`, `{"$type": "decimal", "value": ...}`,
   `{"$type": "path", "value": ...}`, and `{"$type": "float", "value": "nan"}` (or `"inf"` and
-  `"-inf"`)
+  `"-inf"`); a missing datetime or duration (pandas' `NaT`) is written as `null`
 - `{"$type": "thresholds", ...}`, `{"$type": "schema", "columns": [[name, dtype], ...]}`, and
   `{"$type": "seg_group", "segments": [...]}`
 
@@ -33017,7 +33025,11 @@ Results files (`.json` files) are safe to read from any source.
 :   The files to read. This can be a path to a file, a directory (all of its `.json` and
     `.pkl` files are read), a glob pattern (e.g., `"results/*.json"`), or a list of paths
     to files. A `.json` file is read as a results file and any other file as a file of
-    `write_file()` (as in `read_file()`, a path without an extension gets `.pkl`).
+    `write_file()` (as in `read_file()`, a path without an extension gets `.pkl`). The
+    `.json` files of a directory or a pattern that aren't results files (or can't be read,
+    e.g., one that's still being written) are skipped with a warning, but a file given by
+    name must be a results file. A run that's in more than one results file (with the same
+    run ID, e.g., a file that was copied) is read once, from the first of its files.
 
 <code>[order]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal[[&quot;time&quot;]{.st}, [&quot;given&quot;]{.st}]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;time&quot;]{.st}]{.doc-parameter-default}</code>
 
@@ -33040,6 +33052,11 @@ Results files (`.json` files) are safe to read from any source.
 <code> [FileNotFoundError]{.doc-parameter-annotation}</code>
 
 :   If a directory or a pattern matches no files.
+
+<code> [ValueError]{.doc-parameter-annotation}</code>
+
+:   If a file given by name isn't a results file, or if a results file was written in a
+    later version of the format than this version of Pointblank can read.
 :::
 
 ## Examples {.doc-examples}
@@ -67106,8 +67123,11 @@ collected = pb.MultiValidate.from_files(results_dir)
 collected.get_tabular_report(mode="summary", by="tbl_name", title="Daily checks")
 ```
 
-The collected runs report just like the original ones. From the terminal, the `pb report` command
-does the same with no Python code at all (see
+The collected runs report just like the original ones. A `.json` file of the directory that isn't a
+results file (or can't be read, like one that's still being written) is skipped with a warning, and
+so is a copy of a file that was already read: a run is collected once, however many files it's in.
+
+From the terminal, the `pb report` command does the same with no Python code at all (see
 [Reporting on Many Runs](../09-the-pointblank-cli/03-cli-reporting-on-many-runs.qmd)), which makes
 it a good last step for a scheduled job or a CI workflow.
 
@@ -67434,9 +67454,10 @@ directory doesn't exist yet, that counts as an empty history, so the step passes
 
 `history=` also takes a glob pattern (like `"results/*_orders.json"`) or a list of paths. It only
 reads results files, never the `.pkl` files of [`write_file()`](`pointblank.write_file`), since
-reading a pickle can run code that's in it. The history is only read from, never written to, so
-keeping each run's results is up to the job (with `write_results()`, or with the
-`--write-results` option of `pb run`).
+reading a pickle can run code that's in it. Other `.json` files of the directory (ones that aren't
+results files, or can't be read) are skipped with a warning, and a run whose file was copied is
+still counted once. The history is only read from, never written to, so keeping each run's
+results is up to the job (with `write_results()`, or with the `--write-results` option of `pb run`).
 
 The results file of a run with a baseline keeps the baseline as well: its value, how it was
 found, and the earlier values it was found from (and for an `anomaly()`, the normal range). A
@@ -78242,7 +78263,9 @@ pb run orders.yaml --write-results results/
 ```
 
 Each file is named by the time its interrogation ended (in UTC) and the table name, so that the
-files of a directory sort by time and the file of an earlier run is never overwritten.
+files of a directory sort by time and the file of an earlier run is never overwritten (not even by
+a job that ends in the same second and writes to the same directory: the later one gets a name
+ending in `_2`).
 
 The same directory can be the history that later runs compare with. A YAML config with
 `history: results/` and `count: pb.baseline()` in a step checks the row count against that of the

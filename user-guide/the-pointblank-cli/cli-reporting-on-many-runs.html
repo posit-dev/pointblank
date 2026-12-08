@@ -88,7 +88,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-4662582e0a415e24cad6831e0839e2fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -779,7 +779,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>A validation that’s run with <code>pb run</code> doesn’t need the call. The <code>--write-results</code> option writes a results file for each validation of the script or YAML config to a directory:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run orders.yaml <span class="at">--write-results</span> results/</span></code></pre></div>
 <pre><code>✓ Results saved to: results/20261129T020014Z_orders.json</code></pre>
-<p>Each file is named by the time its interrogation ended (in UTC) and the table name, so that the files of a directory sort by time and the file of an earlier run is never overwritten.</p>
+<p>Each file is named by the time its interrogation ended (in UTC) and the table name, so that the files of a directory sort by time and the file of an earlier run is never overwritten (not even by a job that ends in the same second and writes to the same directory: the later one gets a name ending in <code>_2</code>).</p>
 <p>The same directory can be the history that later runs compare with. A YAML config with <code>history: results/</code> and <code>count: pb.baseline()</code> in a step checks the row count against that of the last run (see <a href="../../user-guide/post-interrogation/comparing-with-earlier-runs.html">Comparing with Earlier Runs</a>).</p>
 <p>For the examples on this page, three tables (<code>orders</code>, <code>customers</code>, and <code>payments</code>) were validated every night for a week, and each run wrote its file to the <code>results/</code> directory:</p>
 <pre><code>results/
@@ -1284,7 +1284,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       &nbsp;
     </div>   
     <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
     <div class="nav-footer-right">
       &nbsp;

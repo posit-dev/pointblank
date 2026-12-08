@@ -4,7 +4,7 @@ Write the results of an interrogated validation to a JSON file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1649-L1830)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1656-L1840)
 
 ``` python
 write_results(
@@ -26,7 +26,7 @@ Unlike [`write_file()`](../reference/write_file.md#pointblank.write_file), which
 The interrogated [Validate](../reference/Validate.md#pointblank.Validate) object to write.
 
 `filename: str`  
-The name of the file to write. The `.json` extension is added if it's not in the name.
+The name of the file to write. The `.json` extension is added if it's not in the name. A file that's already there is replaced. The file is written in one step (to a temporary file that then takes its place), so that a job reading the directory at the same time (e.g., through `history=`) never sees a partly written file.
 
 `path: str | Path | None = None`  
 An optional directory to write the file to (it's created if it doesn't exist). By default, the file is written to the current working directory.
@@ -35,7 +35,7 @@ An optional directory to write the file to (it's created if it doesn't exist). B
 An optional dictionary of metadata for the run, e.g., `{"job": "nightly", "commit": "a1b2c"}`. It's written as is (its values can be any value a step can hold) and can be read back from the file, but it isn't shown in the reports.
 
 `run_id: str | None = None`  
-An optional ID for the run. By default, a new random ID (a UUID) is used. A validation read from a results file keeps the run ID and metadata of its file when it's written again, unless new ones are given.
+An optional ID for the run. By default, a new random ID (a UUID) is used. A validation read from a results file keeps the run ID and metadata of its file when it's written again, unless new ones are given. Files with the same run ID (e.g., a file that was copied) are one run to [`MultiValidate.from_files()`](../reference/MultiValidate.from_files.md#pointblank.MultiValidate.from_files) and to `history=`, which read it once.
 
 ## Returns
 
@@ -58,7 +58,7 @@ Values that JSON has no type for are written as an object with a `"$type"` field
 - `{"$type": "col", "name": ...}` for [col()](../reference/col.md#pointblank.col) and `{"$type": "ref", "column": ...}` for [ref()](../reference/ref.md#pointblank.ref)
 - `{"$type": "baseline", "stat": ..., "window": ..., "min_runs": ...}` for [baseline()](../reference/baseline.md#pointblank.baseline) and `{"$type": "anomaly", "window": ..., "method": ..., "k": ..., "min_runs": ...}` for [anomaly()](../reference/anomaly.md#pointblank.anomaly)
 - `{"$type": "tuple", "items": [...]}`, `{"$type": "set", "items": [...]}`, and `{"$type": "dict", "items": [[key, value], ...]}` for a dictionary with keys that aren't strings
-- `{"$type": "datetime", "value": ...}` (and `"date"` and `"time"`) with an ISO 8601 value, `{"$type": "timedelta", "seconds": ...}`, `{"$type": "decimal", "value": ...}`, `{"$type": "path", "value": ...}`, and `{"$type": "float", "value": "nan"}` (or `"inf"` and `"-inf"`)
+- `{"$type": "datetime", "value": ...}` (and `"date"` and `"time"`) with an ISO 8601 value, `{"$type": "timedelta", "seconds": ...}`, `{"$type": "decimal", "value": ...}`, `{"$type": "path", "value": ...}`, and `{"$type": "float", "value": "nan"}` (or `"inf"` and `"-inf"`); a missing datetime or duration (pandas' `NaT`) is written as `null`
 - `{"$type": "thresholds", ...}`, `{"$type": "schema", "columns": [[name, dtype], ...]}`, and `{"$type": "seg_group", "segments": [...]}`
 
 Values that can't be kept as data are written as a description, with a `text` field (and for some, a `fields` object): `"callable"` for a function (its source code), `"expr"` for an expression (its printed form, and the columns it uses), `"table"` for a table (its type), `"column_selector"`, `"bytes"`, and `"object"` for any other value (its class and printed form). The comparison results of a `tbl_match()` or `tbl_reconcile()` step are written as in [get_json_report()](../reference/Validate.get_json_report.md#pointblank.Validate.get_json_report), without samples of the differing rows.
