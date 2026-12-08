@@ -218,6 +218,8 @@ class Steps:
             },
             "col_vals_in_language": {"min_confidence": 0.5, "backend": "langid"},
             "col_vals_no_pii": {"entities": ("email", "phone", "credit_card"), "na_pass": True},
+            "col_vals_not_outlier": {"method": "mad"},
+            "col_vals_within_runs": {"method": "zscore", "atol": 0, "rtol": 0, "min_runs": 2},
         }
         _DEFAULTS = {
             "na_pass": False,
@@ -827,6 +829,114 @@ class Steps:
             na_pass=na_pass,
             order_by=order_by,
             missing=missing,
+            pre=pre,
+            segments=segments,
+            thresholds=thresholds,
+            actions=actions,
+            brief=brief,
+            active=active,
+            dimension=dimension,
+        )
+
+    def col_vals_not_outlier(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        method: Literal["mad", "iqr", "zscore"] = "mad",
+        k: float | None = None,
+        window: int | None = None,
+        order_by: str | list[str] | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Steps:
+        """Add a `col_vals_not_outlier()` step to the collection.
+
+        The step records a call to
+        [`Validate.col_vals_not_outlier()`](`pointblank.Validate.col_vals_not_outlier`), which
+        checks that the values of a numeric column aren't outliers (far from the rest of the
+        column, or from the values just before them). It takes the same arguments as that method,
+        so see its reference page for what each one does. Nothing is checked when the step is
+        recorded: it runs when the collection is added to a validation with
+        [`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+        interrogated.
+
+        Returns
+        -------
+        Steps
+            This same `Steps` object, with the new step added at the end, so that calls
+            can be chained.
+        """
+        return self._add(
+            "col_vals_not_outlier",
+            columns=columns,
+            method=method,
+            k=k,
+            window=window,
+            order_by=order_by,
+            na_pass=na_pass,
+            pre=pre,
+            segments=segments,
+            thresholds=thresholds,
+            actions=actions,
+            brief=brief,
+            active=active,
+            dimension=dimension,
+        )
+
+    def col_vals_within_runs(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        runs: list[Any],
+        keys: str | list[str],
+        method: Literal["zscore", "mad", "iqr", "range"] = "zscore",
+        k: float | None = None,
+        spread: Literal["pooled", "key"] | None = None,
+        atol: float = 0,
+        rtol: float = 0,
+        min_runs: int = 2,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Steps:
+        """Add a `col_vals_within_runs()` step to the collection.
+
+        The step records a call to
+        [`Validate.col_vals_within_runs()`](`pointblank.Validate.col_vals_within_runs`), which
+        checks each value of a numeric column against the spread of several reference runs at
+        the same key. It takes the same arguments as that method, so see its reference page for
+        what each one does. Nothing is checked when the step is recorded: it runs when the
+        collection is added to a validation with
+        [`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+        interrogated.
+
+        Returns
+        -------
+        Steps
+            This same `Steps` object, with the new step added at the end, so that calls
+            can be chained.
+        """
+        return self._add(
+            "col_vals_within_runs",
+            columns=columns,
+            runs=runs,
+            keys=keys,
+            method=method,
+            k=k,
+            spread=spread,
+            atol=atol,
+            rtol=rtol,
+            min_runs=min_runs,
+            na_pass=na_pass,
             pre=pre,
             segments=segments,
             thresholds=thresholds,
