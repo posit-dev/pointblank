@@ -1206,6 +1206,27 @@ def test_yaml_to_python_writes_nonfinite_floats(typed_table):
     compile(python_code.strip("`\n").removeprefix("python\n"), "<yaml_to_python>", "exec")
 
 
+def test_to_code_and_to_yaml_write_nanosecond_numpy_datetimes():
+    import datetime
+
+    import numpy as np
+    import polars as pl
+
+    data = pl.DataFrame({"ts": [datetime.datetime(2024, 1, 1, h) for h in (8, 9, 10)]})
+    validation = Validate(data=data).col_vals_gt(
+        columns="ts", value=np.datetime64("2024-01-01T08:30", "ns")
+    )
+    expected = _results(validation.interrogate())
+
+    code = validation.to_code()
+    assert 'value="2024-01-01T08:30:00"' in code
+    namespace = {"your_data": data}
+    exec(code, namespace)
+    assert _results(namespace["validation"].interrogate()) == expected
+
+    assert _results(yaml_interrogate(validation.to_yaml(), set_tbl=data)) == expected
+
+
 @pytest.mark.parametrize("tolerance_in_dict", [False, True])
 def test_to_code_tbl_match_timedelta_tolerance_imports_datetime(tolerance_in_dict):
     import datetime

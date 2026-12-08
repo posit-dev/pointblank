@@ -230,6 +230,7 @@ def _encode(value: Any, depth: int = 0) -> Any:
     from pointblank.schema import Schema
     from pointblank.segments import Segment
     from pointblank.thresholds import Thresholds
+    from pointblank.validate import _as_python_scalar
 
     if value is None or isinstance(value, (bool, int, str)):
         return value
@@ -243,7 +244,7 @@ def _encode(value: Any, depth: int = 0) -> Any:
     # A NumPy scalar is kept as the Python value
     numpy = sys.modules.get("numpy")
     if numpy is not None and isinstance(value, numpy.generic):
-        return _encode(value.item(), depth)
+        return _encode(_as_python_scalar(value), depth)
 
     if depth > _MAX_DEPTH:
         return {_TYPE: "object", "class": _qualified_name(value), "text": _truncate(str(value))}
