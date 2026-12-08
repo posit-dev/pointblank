@@ -4532,6 +4532,446 @@ col_vals_decreasing(self, columns: 'str | list[str] | Column | ListColumn | Colu
         setting; only the `increasing_tol=` parameter can allow rises like that.
         
 
+col_vals_not_outlier(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', method: "Literal['mad', 'iqr', 'zscore']" = 'mad', k: 'float | None' = None, window: 'int | None' = None, order_by: 'str | list[str] | None' = None, na_pass: 'bool' = False, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+
+        Validate whether column values aren't outliers.
+
+        The `col_vals_not_outlier()` validation method checks that each value of a numeric column
+        is in the normal range of the column's values: a value far from the rest (a spike in the
+        gradient norm of a training run, a reading from a broken sensor, an amount typed with too
+        many zeros) fails. The normal range isn't given; it's found from the values themselves,
+        with the same methods as [`anomaly()`](`pointblank.anomaly`) (the median and the median
+        absolute deviation by default). With `window=`, each value is compared with the values
+        just before it instead, which suits a column that drifts or trends, like the loss of a
+        training run. Each row is a test unit.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+            multiple columns are supplied or resolved, there will be a separate validation step
+            generated for each column. The columns must be numeric.
+        method
+            How the normal range is found (see *The Normal Range* below): `"mad"` (the default) is
+            the median plus or minus `k=` scaled median absolute deviations, `"iqr"` is the
+            quartiles widened by `k=` interquartile ranges, and `"zscore"` is the mean plus or
+            minus `k=` standard deviations.
+        k
+            How wide the normal range is, in units of the method's spread. The default, `None`, is
+            `3` for `"mad"` and `"zscore"` and `1.5` for `"iqr"`. A larger `k=` flags fewer
+            values.
+        window
+            The number of values that each value is compared with. The default, `None`, compares
+            every value with the normal range of the whole column (in the segment, after `pre=`).
+            With a number (of at least 2), each value is compared with the normal range of the
+            `window=` non-missing values before it (see *Rolling Windows* below).
+        order_by
+            The column (or list of columns) that puts the rows in order for `window=`, in
+            ascending order. If `None` (the default), the table's own row order is used. Tables
+            without an inherent row order (e.g., Ibis tables or PySpark DataFrames) need
+            `order_by=` with `window=`. It isn't used without `window=`.
+        na_pass
+            Should any encountered None, NA, or Null values be considered as passing test units? By
+            default, this is `False`. Set to `True` to pass test units with missing values. A `NaN`
+            in a float column also counts as missing on every backend.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list). The normal range is found in each segment.
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"validity"`. This label appears in the validation report and feeds the
+            overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `method=` isn't one of `"mad"`, `"iqr"`, or `"zscore"`, if `k=` isn't a positive
+            number, if `window=` isn't a whole number of at least 2, or if `order_by=` isn't a
+            column name or a list of them.
+
+        The Normal Range
+        ----------------
+        The three methods are those of [`anomaly()`](`pointblank.anomaly`), so a flagged value is
+        explained in the same way:
+
+        - `"mad"`: the median of the values, plus or minus `k=` times their median absolute
+          deviation (MAD, the median of the distances from the median), scaled by 1.4826 so that
+          it estimates the standard deviation of normally distributed values. A few outliers
+          hardly move the median and the MAD, so this is the default.
+        - `"iqr"`: from the first quartile minus `k=` interquartile ranges (IQR, the third quartile
+          minus the first) to the third quartile plus `k=` IQRs (the fences of a box plot).
+        - `"zscore"`: the mean of the values, plus or minus `k=` sample standard deviations. The
+          outliers themselves move the mean and widen the standard deviation, so a large outlier
+          can hide a smaller one.
+
+        The missing values (null or NaN) aren't used to find the range. When more than half of the
+        values are the same, the spread is 0 with `"mad"` (and with `"iqr"` when more than half of
+        the values are between the quartiles and equal), and the range is that one value, so
+        every other value fails. For a column like that (e.g., a learning rate that's constant for
+        most of a run), use `method="zscore"`, whose spread is only 0 when all the values are the
+        same.
+
+        Without `window=`, the statistics are aggregates on the table's backend, so nothing is
+        collected (a backend that can't find one, like SQLite with the median, has the column
+        collected and the statistics found in Python). The report's note gives the center and the
+        bounds of the range.
+
+        Rolling Windows
+        ---------------
+        With `window=n`, each value is compared with the normal range of the `n` non-missing
+        values before it, in the order of `order_by=` (or the table's row order). The value itself
+        isn't in its window, so a single spike can't widen the range that should catch it. The
+        first `n` values have fewer than `n` values before them, so they pass, and the report's
+        note says how many rows did.
+
+        A small window gives a rough estimate of the spread, and a long series is checked once for
+        each row, so some values of plain noise fail with the default `k=`: with `window=20` and
+        `"mad"`, about 1 in 50 values of normally distributed noise (1 in 120 with `"zscore"`). With
+        `k=5`, it's about 1 in 800, but a series of hundreds of rows still often has one. A spike is
+        usually many times the spread, so to catch spikes in a long series without failing on its
+        noise, use a larger `k=` (like 10), or set `thresholds=` that allow a few failing rows.
+
+        The order columns and the column are collected and the ranges are found in Python, then
+        joined back to the table by the order columns. So the `order_by=` columns must have no
+        missing values and no ties (two rows with the same values of them), or the step has an
+        evaluation error.
+
+        Examples
+        --------
+        For the examples here, we'll use the metrics of a training run that went wrong, the fourth
+        run of the `"training_runs"` dataset, with a row for every 10 steps:
+
+        ```python
+        import pointblank as pb
+        import polars as pl
+
+        run_4 = pb.load_dataset(dataset="training_runs").filter(pl.col("run") == "run_4")
+
+        pb.preview(run_4)
+        ```
+
+        Let's check that no gradient norm is an outlier, by the median and the MAD of the column:
+
+        ```python
+        validation = (
+            pb.Validate(data=run_4)
+            .col_vals_not_outlier(columns="grad_norm")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        The note below the report gives the normal range: about 0.69 to 1.30. Two rows fail: the
+        spike to 25 at step 1200, and a gradient norm of 1.32 at step 670, which is just noise.
+        With the default `k=3`, a value of normally distributed noise is outside the range about
+        once in 370 values, so a column of hundreds of them often has one.
+
+        Comparing each value with the values before it gives a range that moves with the run,
+        which matters for metrics that trend. Here, each gradient norm is compared with the 20
+        values before it, with a larger `k=` so that only a value many times the usual spread
+        fails:
+
+        ```python
+        validation = (
+            pb.Validate(data=run_4)
+            .col_vals_not_outlier(columns="grad_norm", window=20, k=10, order_by="step")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Only the spike at step 1200 fails now. The first 20 rows have no 20 values before them, so
+        they pass, and the note says so.
+
+        See Also
+        --------
+        anomaly : Check a measure of the table against the normal range of earlier runs.
+        col_vals_within_runs : Check values against the spread of reference runs at each key.
+        
+
+col_vals_within_runs(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', runs: 'list[Any]', keys: 'str | list[str]', method: "Literal['zscore', 'mad', 'iqr', 'range']" = 'zscore', k: 'float | None' = None, spread: "Literal['pooled', 'key'] | None" = None, atol: 'float' = 0, rtol: 'float' = 0, min_runs: 'int' = 2, na_pass: 'bool' = False, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+
+        Validate whether column values are within the spread of reference runs.
+
+        The `col_vals_within_runs()` validation method checks each value of a numeric column
+        against the values of several reference runs at the same key. Two runs of the same
+        training code don't give the same loss at each step (the data order, the seeds, and the
+        kernels all add noise), and the noise isn't the same at every step: it's larger early in a
+        run, when the loss is larger. So instead of one fixed tolerance, each key gets a band
+        around the mean of the reference runs' values at that key (by default, plus or minus 5
+        standard deviations, with the standard deviation as a share of the mean, pooled from all
+        the keys), and a value passes if it's in the band of its key. Each row is a test unit.
+
+        Use it to check that a change to training code (a new kernel, a refactor of the data
+        loader, another precision) gives a run like the runs before it, step by step. For a
+        change that should give the same numbers as one reference run, use
+        [`tbl_match()`](`pointblank.Validate.tbl_match`) with a `tolerance=` instead.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+            multiple columns are supplied or resolved, there will be a separate validation step
+            generated for each column. The columns must be numeric, and be in every run.
+        runs
+            A list of at least two reference runs. Each can be a table (Polars, pandas, Ibis, or
+            PySpark), a path to a CSV or Parquet file, a database connection string, or a function
+            that returns one of these (called at interrogation). See *Reference Runs* below.
+        keys
+            The column (or list of columns) that aligns the rows of the table with the rows of the
+            runs (e.g., `"step"`). The runs need these columns too, with one row for each key.
+        method
+            How the band of each key is found from the runs' values (see *The Band* below):
+            `"zscore"` (the default) is the mean plus or minus `k=` standard deviations, `"mad"`
+            is the median plus or minus `k=` scaled median absolute deviations, `"iqr"` is the
+            quartiles widened by `k=` interquartile ranges, and `"range"` is the lowest to the
+            highest value, widened by `k=` times their difference.
+        k
+            How wide the band is, in units of the method's spread. The default, `None`, is `5` with
+            a pooled spread (see `spread=`), and otherwise `3` for `"zscore"` and `"mad"`, `1.5`
+            for `"iqr"`, and `0` for `"range"`.
+        spread
+            Where the standard deviation of `"zscore"` comes from. `"pooled"` pools a single one
+            from all the keys, as a share of each key's mean, so that it's a steady estimate even
+            with 3 runs. `"key"` uses the values at each key alone. The default, `None`, is
+            `"pooled"` for `"zscore"` and `"key"` for the other methods (whose spread is always
+            found at each key). See *The Band* below.
+        atol
+            An absolute amount that widens each band on both sides (the default is `0`). Runs that
+            give nearly the same values have a band that's nearly a single value, so a floor like
+            this keeps float noise from failing a value.
+        rtol
+            A relative amount that widens each band on both sides, as a fraction of the band's
+            center (the default is `0`). With `atol=`, the band is widened by
+            `atol + rtol * |center|`, as in `tbl_match()`.
+        min_runs
+            The number of reference values that a key needs to have a band (the default is `2`,
+            and it can't be more than the number of runs). A row whose key has fewer (e.g., a step
+            that only one run logged) has no band and fails, and the report's note says how many
+            rows did.
+        na_pass
+            Should any encountered None, NA, or Null values be considered as passing test units? By
+            default, this is `False`. Set to `True` to pass test units with missing values. A `NaN`
+            in a float column also counts as missing on every backend.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+            It's applied to each reference run too, so that a column it adds can be checked.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list). Only the rows of the table are split: the bands come from the
+            whole runs, so to compare groups (e.g., several eval sets), add their column to
+            `keys=` as well.
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"consistency"`. This label appears in the validation report and feeds
+            the overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `runs=` isn't a list of at least two runs, if `keys=` isn't a column name or a list
+            of them, if `method=` isn't one of `"zscore"`, `"mad"`, `"iqr"`, or `"range"`, if
+            `spread=` isn't `"pooled"`, `"key"`, or `None` (or is `"pooled"` with another method
+            than `"zscore"`), if `k=`, `atol=`, or `rtol=` is negative (or `k=` is 0 for a method
+            other than `"range"`), or if `min_runs=` isn't a whole number from 2 to the number of
+            runs.
+
+        The Band
+        --------
+        For each key, the band is found from the non-missing values of the runs at that key (one
+        for each run that has the key). By default (`method="zscore"` with `spread="pooled"`), it's
+        their mean plus or minus `k=5` standard deviations, with one standard deviation for all the
+        keys: that of each key's values as a share of their mean, pooled from all the keys that
+        have a band (and a mean other than 0). The noise of a metric like the loss is usually about
+        the same share of its value throughout a run, so this standard deviation is found from
+        hundreds of values rather than from 3, and it's steady even with a few runs. Each band is
+        also widened by a factor of `sqrt(1 + 1/n)`, for the `n` values at its key, since their
+        mean is only an estimate of the center. Then only about 1 in a million values of a run
+        just like the reference runs falls outside its band, so even a run of hundreds of rows
+        almost never has one, while a value that drifts by more than about 6 standard deviations
+        fails at every key.
+
+        With `spread="key"`, each band is found from the values at its key alone, with the methods
+        of [`anomaly()`](`pointblank.anomaly`):
+
+        - `"zscore"`: the mean of the values, plus or minus `k=` sample standard deviations (by
+          default, `k=3`).
+        - `"mad"`: the median, plus or minus `k=` times the median absolute deviation (scaled by
+          1.4826, so that it estimates the standard deviation of normally distributed values).
+          It suits a larger number of runs, some of which may be off.
+        - `"iqr"`: from the first quartile minus `k=` interquartile ranges to the third quartile
+          plus `k=` interquartile ranges.
+        - `"range"`: from the lowest to the highest value, widened by `k=` times their difference
+          (by default, `k=0`). A value passes if it's no further out than the runs went.
+
+        Each band is then widened on both sides by `atol + rtol * |center|` (the center is the mean
+        for `"zscore"` and `"range"`, and the median otherwise). The bands are aggregates on the
+        backend of the table: the runs are stacked, grouped by the keys, and joined to the table,
+        so nothing is collected (unless a run is on another backend; see below). A backend that
+        can't find a statistic of the method (like SQLite with the median) has the runs' keys and
+        values collected, and the bands found in Python.
+
+        The pooled spread needs the noise to be about the same share of the value at every key.
+        When the noise is the same amount instead (for a loss falling from 4 to 1.2, say), the
+        band is too narrow where the values are small, and about 1 in 50,000 values of a good run
+        falls outside it. For a metric that's near 0 at some keys (whose band is then nearly 0),
+        use `spread="key"` with an `atol=`.
+
+        With `spread="key"` and few runs, the spread of the runs at a key is itself uncertain, and
+        at some keys the runs are close by chance, so the band is too narrow. With 3 runs and
+        `"zscore"` (`k=3`), about 1 in 8 values of a run just like the reference runs falls outside
+        its band (1 in 20 with 5 runs; with `"range"` and no widening, half of them do with 3
+        runs). A floor of about twice the run-to-run noise, with `atol=` (or with `rtol=` when the
+        noise grows with the value), brings this under 1 in 200 (`"range"` needs about three times
+        the noise). A run of hundreds of rows still often has a value outside its band then, so for
+        a run that should have none, a floor of about four times the noise is safer. With any
+        settings, it's worth trying them on a few runs that should pass.
+
+        Reference Runs
+        --------------
+        A run given as a file path or a connection string is read at interrogation, as
+        [`tbl_match()`](`pointblank.Validate.tbl_match`) reads its comparison table, and a
+        function is called then. `pre=` is applied to each run as it is to the table. A run on
+        another backend than the table (e.g., Polars runs for a DuckDB table), or in another
+        database, has its keys and values collected and made again on the table's backend.
+
+        Each run needs the column and the `keys=` columns, and one row for each key (a key given
+        twice would count that run twice). A run that doesn't meet this, or can't be read, gives
+        the step an evaluation error. A row of the table with a missing key has no band, and
+        fails.
+
+        Examples
+        --------
+        For the examples here, we'll use the `"training_runs"` dataset: the metrics of four runs of
+        a training job, logged every 10 steps for 2,000 steps. The first three runs are the
+        reference runs, and the fourth is the run to check:
+
+        ```python
+        import pointblank as pb
+        import polars as pl
+
+        training_runs = pb.load_dataset(dataset="training_runs")
+
+        runs = [training_runs.filter(pl.col("run") == f"run_{i}") for i in (1, 2, 3)]
+        run_4 = training_runs.filter(pl.col("run") == "run_4")
+
+        pb.preview(run_4)
+        ```
+
+        Let's check that the loss of `run_4` is within the spread of the reference runs at each
+        step:
+
+        ```python
+        validation = (
+            pb.Validate(data=run_4)
+            .col_vals_within_runs(columns="loss", runs=runs, keys="step")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Of the 200 rows, 41 fail: the NaN loss at step 1210 (a missing value fails, unless
+        `na_pass=True`), and 40 rows from step 1590 on, where the loss drifts up. The note of the
+        step says how the bands were found: the standard deviation of the runs is 0.38% of their
+        mean, pooled from all 200 steps, so each band is the mean plus or minus about 2.2% of it.
+        From step 1620 on, where the loss is 2.5% or more above the mean of the runs, every row
+        fails.
+
+        With `spread="key"`, each band uses the standard deviation of the three losses at its step
+        alone (and the default `k=` is then 3):
+
+        ```python
+        validation = (
+            pb.Validate(data=run_4)
+            .col_vals_within_runs(columns="loss", runs=runs, keys="step", spread="key")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Now 68 rows fail, and 21 of them are before step 1500, where `run_4` is just like the
+        reference runs. Three values give a rough standard deviation, and at some steps they're
+        close together by chance, so those bands are too narrow. For a band from each key's values
+        alone, widen it with `atol=` or `rtol=` (here, `rtol=0.015` leaves just the NaN loss and
+        the drift failing).
+
+        See Also
+        --------
+        tbl_match : Check that a table matches a comparison table, row by row.
+        col_vals_not_outlier : Check that column values aren't outliers.
+        anomaly : Check a measure of the table against the normal range of earlier runs.
+        
+
 col_vals_null(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelector | ColumnSelectorNarwhals', pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Validate whether values in a column are Null.
@@ -22490,7 +22930,7 @@ assistant(model: 'str', data: 'Any' = None, tbl_name: 'str | None' = None, api_k
     library. The loading preference is Polars first, then Pandas as a fallback.
     
 
-load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'global_sales']" = 'small_table', tbl_type: "Literal['polars', 'pandas', 'duckdb']" = 'polars') -> 'Any'
+load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'global_sales', 'training_runs']" = 'small_table', tbl_type: "Literal['polars', 'pandas', 'duckdb']" = 'polars') -> 'Any'
 
     Load a dataset hosted in the library as specified table type.
 
@@ -22504,7 +22944,7 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
     ----------
     dataset
         The name of the dataset to load. Current options are `"small_table"`, `"game_revenue"`,
-        `"nycflights"`, and `"global_sales"`.
+        `"nycflights"`, `"global_sales"`, and `"training_runs"`.
     tbl_type
         The type of table to generate from the dataset. The named options are `"polars"`,
         `"pandas"`, and `"duckdb"`.
@@ -22517,7 +22957,7 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
 
     Included Datasets
     -----------------
-    There are three included datasets that can be loaded using the `load_dataset()` function:
+    These are the included datasets that can be loaded using the `load_dataset()` function:
 
     - `"small_table"`: A small dataset with 13 rows and 8 columns. This dataset is useful for
     testing and demonstration purposes.
@@ -22528,6 +22968,11 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
     about flights departing from New York City airports (JFK, LGA, or EWR) in 2013.
     - `"global_sales"`: A dataset with 50,000 rows and 20 columns. Provides information about
     global sales of products across different regions and countries.
+    - `"training_runs"`: A dataset with 800 rows and 6 columns. Provides the metrics of four runs
+    of a training job (`run_1` to `run_4`), logged every 10 steps for 2,000 steps: the loss, the
+    gradient norm, the throughput in tokens per second, and the memory in use in GB. The first
+    three runs are alike, and `run_4` went wrong in a few ways: its gradient norm spikes at step
+    1200, its loss is NaN at step 1210 and drifts up from step 1500 on, and it's about 8% slower.
 
     Supported DataFrame Types
     -------------------------
@@ -22571,8 +23016,8 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
     truly a real-world dataset and provides information about flights originating from New York City
     airports in 2013.
 
-    Finally, the `"global_sales"` dataset can be loaded as a Polars table by specifying the dataset
-    name. Since `tbl_type=` is set to `"polars"` by default, we don't need to specify it:
+    The `"global_sales"` dataset can be loaded as a Polars table by specifying the dataset name.
+    Since `tbl_type=` is set to `"polars"` by default, we don't need to specify it:
 
     ```python
     global_sales = pb.load_dataset(dataset="global_sales")
@@ -22583,9 +23028,23 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
     The `"global_sales"` dataset is a large dataset with 50,000 rows and 20 columns. Each record
     describes the sales of a particular product to a customer located in one of three global
     regions: North America, Europe, or Asia.
+
+    Finally, the `"training_runs"` dataset has the metrics of four runs of a training job, in one
+    table with a row for each run and logging step:
+
+    ```python
+    training_runs = pb.load_dataset(dataset="training_runs")
+
+    pb.preview(training_runs)
+    ```
+
+    The first three runs are alike and can serve as reference runs for the fourth, which has a few
+    faults to find. The examples of
+    [`col_vals_within_runs()`](`pointblank.Validate.col_vals_within_runs`) and
+    [`col_vals_not_outlier()`](`pointblank.Validate.col_vals_not_outlier`) use it.
     
 
-get_data_path(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'global_sales']" = 'small_table', file_type: "Literal['csv', 'parquet', 'duckdb']" = 'csv') -> 'str'
+get_data_path(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'global_sales', 'training_runs']" = 'small_table', file_type: "Literal['csv', 'parquet', 'duckdb']" = 'csv') -> 'str'
 
     Get the file path to a dataset included with the Pointblank package.
 
@@ -22603,7 +23062,7 @@ get_data_path(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'gl
     ----------
     dataset
         The name of the dataset to get the path for. Current options are `"small_table"`,
-        `"game_revenue"`, `"nycflights"`, and `"global_sales"`.
+        `"game_revenue"`, `"nycflights"`, `"global_sales"`, and `"training_runs"`.
     file_type
         The file format to get the path for. Options are `"csv"`, `"parquet"`, or `"duckdb"`.
 
@@ -22621,6 +23080,8 @@ get_data_path(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'gl
     - `"game_revenue"`: A dataset with 2000 rows and 11 columns. Revenue data for a game company.
     - `"nycflights"`: A dataset with 336,776 rows and 18 columns. Flight data from NYC airports.
     - `"global_sales"`: A dataset with 50,000 rows and 20 columns. Global sales data across regions.
+    - `"training_runs"`: A dataset with 800 rows and 6 columns. Metrics of four training runs, one
+    with faults.
 
     File Types
     ----------
