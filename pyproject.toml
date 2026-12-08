@@ -211,8 +211,10 @@ exclude_also = ["if TYPE_CHECKING:"]
 
 [tool.coverage.run]
 source = ["pointblank"]
-# sys.monitoring tracer: much faster on Python 3.12+; coverage falls back to ctrace (with a warning) elsewhere
+# sys.monitoring tracer: much faster on Python 3.12+; coverage falls back to ctrace elsewhere (and
+# would warn about it once in each xdist worker on Python 3.10 and 3.11)
 core = "sysmon"
+disable_warnings = ["no-sysmon"]
 omit = [
     "pointblank/_typing.py",
     "pointblank/data/validations/preprocessing_functions.py",
