@@ -10,6 +10,7 @@ import glob
 import html as html_module
 import math
 import unicodedata
+import warnings
 from dataclasses import dataclass, field
 from importlib.metadata import version
 from pathlib import Path
@@ -37,7 +38,7 @@ from pointblank._constants_translations import NOTES_TEXT
 from pointblank._report_text import _locale_marks
 from pointblank._results_file import _read_runs
 from pointblank._utils import _check_any_df_lib, _select_df_lib
-from pointblank._utils_html import _create_table_type_html, _fmt_raw_html
+from pointblank._utils_html import _create_table_type_html, _fmt_raw_html, _light_mode
 from pointblank.pipeline import PipelineResult
 from pointblank.validate import (
     Validate,
@@ -230,7 +231,7 @@ class MultiValidate:
 
         self.order: Literal["time", "given"] = order
         self._runs: list[Validate] = []
-        self.add(*validations)
+        self._add(validations, stacklevel=3)
 
     @classmethod
     def from_files(
@@ -383,7 +384,23 @@ class MultiValidate:
 
         With `order="time"` (the default), each added run is put in its place by the time its
         interrogation ended, so the order doesn't depend on when it was added.
+
+        A run that's already in the object (the same `Validate` object, or a run with the same run
+        ID, as when one results file is a copy of another) is skipped with a warning, so that it
+        doesn't count twice.
         """
+        return self._add(validations, stacklevel=3)
+
+    def _add(
+        self, validations: tuple[Validate | PipelineResult, ...], stacklevel: int
+    ) -> MultiValidate:
+        # Add the runs (for `__init__()` and `add()`; the warning points to the caller's line)
+
+        # The runs already added, by object and by the run ID of their results file
+        objects = {id(run) for run in self._runs}
+        run_ids = {run_id for run in self._runs if (run_id := _results_run_id(run)) is not None}
+        n_skipped = 0
+
         for item in validations:
             if isinstance(item, PipelineResult):
                 runs = [
@@ -405,8 +422,25 @@ class MultiValidate:
                         "Only interrogated validations can be added to a `MultiValidate` object; "
                         "call `interrogate()` on the validation first."
                     )
+                run_id = _results_run_id(validation)
+                if id(validation) in objects or run_id in run_ids:
+                    n_skipped += 1
+                    continue
+                objects.add(id(validation))
+                if run_id is not None:
+                    run_ids.add(run_id)
+
                 _update_step_keys(validation)
                 self._runs.append(validation)
+
+        if n_skipped:
+            warnings.warn(
+                f"{n_skipped} {'run was' if n_skipped == 1 else 'runs were'} skipped, since "
+                f"{'it was' if n_skipped == 1 else 'they were'} already in the `MultiValidate` "
+                "object (the same `Validate` object, or a run with the same run ID).",
+                UserWarning,
+                stacklevel=stacklevel,
+            )
 
         if self.order == "time":
             # Python's sort is stable, so runs that ended at the same time keep the given order
@@ -673,7 +707,10 @@ class MultiValidate:
         column count, the percentage of Null values, or the sum, mean, or standard deviation of
         the column, on the step's status color as before. The tooltip of a cell gives the measure
         in full and what it was checked against, for a step with a baseline or an anomaly check
-        (see `Validate(history=)`).
+        (see `Validate(history=)`). The steps are matched across the runs by what they measure,
+        so a step's measures stay in one row when what they're checked against changes (e.g.,
+        when `row_count_match(count=2000)` becomes `row_count_match(count=pb.anomaly())`), as
+        they do for `history=`.
 
         The trend is a chart of the measure, scaled to its values (rather than from 0 to 1). For a
         step with [`anomaly()`](`pointblank.anomaly`), the normal range of each run is a shaded
@@ -697,7 +734,7 @@ class MultiValidate:
         With `by="tbl_name"`, there's a row for each table (by `tbl_name=` of `Validate`) instead,
         with the values of the table's latest run (the last in the order of the `MultiValidate`
         object), the number of runs of the table, and a trend of the health scores of all of them.
-        This is a status board for a set of tables that are checked over and over: one look shows
+        The runs without a `tbl_name=` share a row. This is a status board for a set of tables that are checked over and over: one look shows
         which tables are failing now, and whether that's new.
 
         Parameters
@@ -1006,10 +1043,12 @@ class MultiValidate:
             + "</div>"
         )
 
+        # (The report is light on a dark page too, since its colors are those of a light report)
         html = (
             '<div class="pb-multi-validate" style="font-family: \'IBM Plex Sans\', '
             "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; "
-            'color: #333333; max-width: 1200px; margin: 0 auto;">'
+            "color: #333333; background-color: #FFFFFF; color-scheme: light; "
+            'max-width: 1200px; margin: 0 auto;">'
             f"<style>{_REPORT_CSS}</style>"
             f"{title_block}"
             f"{self._overview_html(lang=title_lang)}"
@@ -1102,7 +1141,11 @@ class MultiValidate:
         run_cols = [f"run_{k + 1}" for k in shown]
 
         by_measure = values == "measure"
-        rows = [row for row in _wide_rows(runs) if any(k in row.steps for k in shown)]
+        rows = [
+            row
+            for row in _wide_rows(runs, by_measure=by_measure)
+            if any(k in row.steps for k in shown)
+        ]
         if by_measure:
             rows = [row for row in rows if _is_measure_row(row, runs)]
 
@@ -1125,6 +1168,7 @@ class MultiValidate:
                     lang=lang,
                     locale=locale,
                     interrogation_performed=True,
+                    escape_text=getattr(runs[k], "_results_only", False),
                 )
                 step_text[k] = info
             return step_text[k]
@@ -1274,7 +1318,7 @@ class MultiValidate:
             column_order.reverse()
 
         gt_tbl = (
-            _fmt_raw_html(GT(df_lib.DataFrame(data), id="pb_wide_tbl"))
+            _fmt_raw_html(_light_mode(GT(df_lib.DataFrame(data), id="pb_wide_tbl")))
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .opt_align_table_header(align=before)
             .tab_style(style=style.css("height: 40px;"), locations=loc.body())
@@ -1482,7 +1526,7 @@ class MultiValidate:
             widths[col] = f"{max(int(widths[col][:-2]), _caption_width(labels[col]) + 14)}px"
 
         gt_tbl = (
-            _fmt_raw_html(GT(df_lib.DataFrame(data), id="pb_summary_tbl"))
+            _fmt_raw_html(_light_mode(GT(df_lib.DataFrame(data), id="pb_summary_tbl")))
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .opt_align_table_header(align=before)
             .tab_style(style=style.css("height: 40px;"), locations=loc.body())
@@ -1572,9 +1616,10 @@ class MultiValidate:
         - `time_end`: when the run's interrogation ended (in UTC)
         - `step_key`: a key that identifies the step across runs
 
-        The other columns are those of `get_dataframe_report()`, from `active` and `step_number`
-        to `segmented`. This table is the place to start for a dashboard, a log of results, or an
-        analysis of how the results change between runs.
+        The next columns are those of `get_dataframe_report()`, from `active` and `step_number`
+        to `segmented`, followed by `segment`: the step's segment, as `column / value` (`None` for
+        a step that isn't segmented), as in the wide table. This table is the place to start for a
+        dashboard, a log of results, or an analysis of how the results change between runs.
 
         The last four columns are for the steps that measure a value of the table, like the row
         count of [`row_count_match()`](`pointblank.Validate.row_count_match`), the fraction of
@@ -1637,7 +1682,7 @@ class MultiValidate:
         With `by="tbl_name"`, there's a row for each table instead (in the order the tables first
         appear), with the values of the table's latest run. The `run` column is replaced by
         `runs` (the number of runs of the table) and `latest_run` (the run number of its latest
-        run).
+        run). The runs without a `tbl_name=` share a row.
 
         ## The dimensions table
 
@@ -1810,6 +1855,14 @@ class MultiValidate:
         step_keys = [
             {step.i: step.sha1 for step in validation.validation_info} for validation in self._runs
         ]
+        # The segment of each step (as `column / value`), by step number
+        segments = [
+            {
+                step.i: None if step.segments is None else _segment_label(step.segments)
+                for step in validation.validation_info
+            }
+            for validation in self._runs
+        ]
         # The measure of each step and what it was checked against, by step number (only the
         # numbers that aren't `None`)
         measures: list[dict[str, dict[int, float]]] = []
@@ -1826,7 +1879,9 @@ class MultiValidate:
             import polars as pl
 
             frames = []
-            for info, keys, numbers, report in zip(run_info, step_keys, measures, reports):
+            for info, keys, segs, numbers, report in zip(
+                run_info, step_keys, segments, measures, reports
+            ):
                 frames.append(
                     report.select(
                         pl.lit(info["run"], dtype=pl.Int64).alias("run"),
@@ -1837,6 +1892,9 @@ class MultiValidate:
                         .replace_strict(keys, default=None, return_dtype=pl.String)
                         .alias("step_key"),
                         pl.all(),
+                        pl.col("step_number")
+                        .replace_strict(segs, default=None, return_dtype=pl.String)
+                        .alias("segment"),
                         *(
                             pl.col("step_number")
                             .replace_strict(numbers[name], default=None, return_dtype=pl.Float64)
@@ -1851,11 +1909,14 @@ class MultiValidate:
             import pandas as pd
 
             frames = []
-            for info, keys, numbers, report in zip(run_info, step_keys, measures, reports):
+            for info, keys, segs, numbers, report in zip(
+                run_info, step_keys, segments, measures, reports
+            ):
                 frame = report.copy()
                 for position, (name, value) in enumerate(info.items()):
                     frame.insert(position, name, value)
                 frame.insert(len(info), "step_key", frame["step_number"].map(keys))
+                frame["segment"] = frame["step_number"].map(segs).astype(object)
                 for name in _MEASURE_COLS:
                     frame[name] = frame["step_number"].map(numbers[name]).astype("float64")
                 frames.append(frame)
@@ -1864,7 +1925,9 @@ class MultiValidate:
         import ibis
 
         tables = []
-        for info, keys, numbers, report in zip(run_info, step_keys, measures, reports):
+        for info, keys, segs, numbers, report in zip(
+            run_info, step_keys, segments, measures, reports
+        ):
             # The measures are joined from a table (rather than written into the query as
             # literals, which DuckDB reads as decimals, losing some of their digits)
             step_numbers = [i for i in keys if i is not None]
@@ -1881,6 +1944,14 @@ class MultiValidate:
                 "_step"
             )
             cases = [(report.step_number == i, key) for i, key in keys.items() if key is not None]
+            segment_cases = [
+                (report.step_number == i, segment)
+                for i, segment in segs.items()
+                if segment is not None and i is not None
+            ]
+            columns = {name: report[name] for name in report.columns}
+            # The segment goes after the columns of `get_dataframe_report()` (before the measures)
+            n_report = len(columns) - len(_MEASURE_COLS)
             tables.append(
                 report.select(
                     run=ibis.literal(info["run"], type="int64"),
@@ -1892,7 +1963,13 @@ class MultiValidate:
                         if cases
                         else ibis.null("string")
                     ),
-                    **{name: report[name] for name in report.columns},
+                    **dict(list(columns.items())[:n_report]),
+                    segment=(
+                        ibis.cases(*segment_cases, else_=ibis.null("string"))
+                        if segment_cases
+                        else ibis.null("string")
+                    ),
+                    **dict(list(columns.items())[n_report:]),
                 )
             )
         # A union doesn't keep the order of the rows, so it's restored
@@ -3047,6 +3124,11 @@ def _run_summary_html(
     )
 
 
+def _results_run_id(validation: Validate) -> str | None:
+    # The run ID of a run read from a results file (`None` for other runs)
+    return (getattr(validation, "_results_file", None) or {}).get("run_id")
+
+
 @dataclass
 class _WideRow:
     # A row of the wide report: a step, and its position in each run that has it (by run index)
@@ -3055,10 +3137,13 @@ class _WideRow:
     steps: dict[int, int] = field(default_factory=dict)
 
 
-def _wide_rows(runs: list[Validate]) -> list[_WideRow]:
+def _wide_rows(runs: list[Validate], by_measure: bool = False) -> list[_WideRow]:
     # Match the steps of the runs by their keys (within each table), in the order they first
     # appear; a key that's in a run more than once (the same check made twice) is matched by its
-    # order in the run, and a step without a key gets a row of its own
+    # order in the run, and a step without a key gets a row of its own. With `by_measure=True`,
+    # the steps that measure a value are matched by their measure keys, so that the measures of a
+    # step stay in one row when what they're checked against changes (e.g., from a fixed count to
+    # an `anomaly()`)
     rows: list[_WideRow] = []
     found: dict[tuple[str | None, str, int], _WideRow] = {}
 
@@ -3066,12 +3151,15 @@ def _wide_rows(runs: list[Validate]) -> list[_WideRow]:
         seen: dict[str, int] = {}
         for j, step in enumerate(validation.validation_info):
             row = None
-            if step.sha1 is not None:
-                n = seen.get(step.sha1, 0)
-                seen[step.sha1] = n + 1
-                row = found.get((validation.tbl_name, step.sha1, n))
+            key = step.sha1
+            if by_measure and getattr(step, "measure_key", None) is not None:
+                key = f"measure:{step.measure_key}"
+            if key is not None:
+                n = seen.get(key, 0)
+                seen[key] = n + 1
+                row = found.get((validation.tbl_name, key, n))
                 if row is None:
-                    row = found[(validation.tbl_name, step.sha1, n)] = _WideRow(
+                    row = found[(validation.tbl_name, key, n)] = _WideRow(
                         tbl_name=validation.tbl_name, step_key=step.sha1
                     )
                     rows.append(row)
@@ -3608,11 +3696,13 @@ def _multi_scorecard(runs: list[Validate], title: str | None, lang: str) -> GT:
     if not data["dimension"]:
         # Without any steps that can be scored, the scorecard has a row that says so
         gt_tbl = (
-            GT(
-                df_lib.DataFrame(
-                    {"scorecard": [_get_report_text("no_validation_steps_text", lang)]}
-                ),
-                id="pb_scorecard",
+            _light_mode(
+                GT(
+                    df_lib.DataFrame(
+                        {"scorecard": [_get_report_text("no_validation_steps_text", lang)]}
+                    ),
+                    id="pb_scorecard",
+                )
             )
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .cols_label(cases={"scorecard": ""})
@@ -3653,7 +3743,7 @@ def _multi_scorecard(runs: list[Validate], title: str | None, lang: str) -> GT:
 
     gt_tbl = (
         _fmt_raw_html(
-            GT(df_lib.DataFrame(data), id="pb_scorecard"),
+            _light_mode(GT(df_lib.DataFrame(data), id="pb_scorecard")),
             columns=["dimension", "score", "trend", "change", "units"],
         )
         .opt_table_font(font=google_font(name="IBM Plex Sans"))

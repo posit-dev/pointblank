@@ -188,7 +188,13 @@ from pointblank._utils_check_args import (
     _check_set_types,
     _check_thresholds,
 )
-from pointblank._utils_html import _create_table_dims_html, _create_table_type_html, _fmt_raw_html
+from pointblank._utils_html import (
+    _create_table_dims_html,
+    _create_table_type_html,
+    _fmt_raw_html,
+    _light_mode,
+    _safe_html,
+)
 from pointblank.column import (
     Column,
     ColumnLiteral,
@@ -1674,7 +1680,7 @@ def write_results(
     Unlike [`write_file()`](`pointblank.write_file`), which saves the validation object itself as a
     pickle, a results file holds no table and no data extracts, can be read by any version of
     Pointblank that supports its format version, and is safe to read from any source (reading it
-    runs no code).
+    runs no code, and the reports of what's read can't run scripts that are in its text).
 
     Parameters
     ----------
@@ -1858,7 +1864,11 @@ def read_results(filepath: str | Path) -> Validate:
     description come back as objects that print as that description (e.g., the source code of a
     function), for the reports.
 
-    Reading a results file runs no code, so it's safe to read one from any source.
+    Reading a results file runs no code, so it's safe to read one from any source. Its text (the
+    table name, the label, the values of the steps, and so on) is shown as text in the reports, not
+    as HTML, and the briefs and notes keep only their Markdown and the HTML that formats text
+    (like `<strong>` or `<span style=...>`), so a file can't add scripts or links that run code to
+    a report.
 
     Parameters
     ----------
@@ -3322,7 +3332,7 @@ def _generate_display_table(
     )
 
     gt_tbl = (
-        GT(data=data, id="pb_preview_tbl")
+        _light_mode(GT(data=data, id="pb_preview_tbl"))
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
         .opt_align_table_header(align="left")
         .fmt_markdown(columns=col_names)
@@ -3356,7 +3366,9 @@ def _generate_display_table(
             column_labels_vlines_color="#F2F2F2",
         )
         .cols_label(cases=col_dtype_labels_dict)
-        .cols_width(cases=col_width_dict)
+        # (a new dict, whose type is taken from `cases=`: that's `dict[str, str]` up to Great Tables
+        # 1.2.0 and `dict[str, str | float]` from 1.3.0, and a dict of either type isn't the other)
+        .cols_width(cases={**col_width_dict})
     )
 
     if incl_header:
@@ -3566,7 +3578,7 @@ def _build_structured_missing_tbl(
         prop_columns = ["complete"] + reason_order + (["null"] if has_null_col else [])
 
         gt_tbl = (
-            GT(breakdown_df)
+            _light_mode(GT(breakdown_df))
             .tab_header(title=title, subtitle=html(combined_subtitle))
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .opt_align_table_header(align="left")
@@ -3588,7 +3600,7 @@ def _build_structured_missing_tbl(
         title = "Missing Values by Reason"
 
         gt_tbl = (
-            GT(breakdown_df)
+            _light_mode(GT(breakdown_df))
             .tab_header(title=title, subtitle=html(combined_subtitle))
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .opt_align_table_header(align="left")
@@ -4141,7 +4153,7 @@ def missing_vals_tbl(
     sector_list = [str(i) for i in range(1, n_cut_points + 2)]
 
     missing_vals_tbl = (
-        GT(missing_vals_df)
+        _light_mode(GT(missing_vals_df))
         .tab_header(title=html(combined_title), subtitle=html(combined_subtitle))
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
         .opt_align_table_header(align="left")
@@ -26697,15 +26709,18 @@ class Validate:
             dimension_scores = _compute_dimension_scores(self.validation_info)
         scorecard_title = _get_report_text("report_dimension_scores", lang)
 
+        # The table name of a run read from a results file is shown as text, not HTML
+        tbl_name = _results_file_text(self.tbl_name, getattr(self, "_results_only", False))
+
         # Resolve the title text
         if title == ":default:":
-            if self.tbl_name:
-                title_text = f"{scorecard_title} &mdash; <code>{self.tbl_name}</code>"
+            if tbl_name:
+                title_text = f"{scorecard_title} &mdash; <code>{tbl_name}</code>"
             else:
                 title_text = scorecard_title
         elif title == ":tbl_name:":
             title_text = (
-                f"<code>{self.tbl_name}</code>" if self.tbl_name else scorecard_title
+                f"<code>{tbl_name}</code>" if tbl_name else scorecard_title
             )  # pragma: no cover
         elif title in (":none:", None):
             title_text = None
@@ -26725,7 +26740,7 @@ class Validate:
             )
             df = df_lib.DataFrame({"scorecard": [no_steps_text]})
             gt_tbl = (
-                GT(df, id="pb_scorecard")
+                _light_mode(GT(df, id="pb_scorecard"))
                 .opt_table_font(font=google_font(name="IBM Plex Sans"))
                 .cols_label(cases={"scorecard": ""})
                 .tab_style(style=style.text(color="#666666", weight="bold"), locations=loc.body())
@@ -26808,7 +26823,7 @@ class Validate:
         )
 
         return (
-            _fmt_raw_html(GT(df, id="pb_scorecard"), columns=["dimension", "score"])
+            _fmt_raw_html(_light_mode(GT(df, id="pb_scorecard")), columns=["dimension", "score"])
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .cols_label(
                 cases={
@@ -27785,6 +27800,11 @@ class Validate:
         # Get the locale for the report
         locale = self._normalized_locale()
 
+        # The text of a run read from a results file is shown as text, not HTML
+        escape_text = getattr(self, "_results_only", False)
+        tbl_name = _results_file_text(self.tbl_name, escape_text)
+        label = _results_file_text(self.label, escape_text)
+
         # Define the order of columns
         column_order = [
             "status_color",
@@ -27820,14 +27840,14 @@ class Validate:
             # Create the title text
             title_text = _get_title_text(
                 title=title,
-                tbl_name=self.tbl_name,
+                tbl_name=tbl_name,
                 interrogation_performed=False,
                 lang=lang,
             )
 
             # Create the label, table type, and thresholds HTML fragments
-            label_html = _create_label_html(label=self.label, start_time="")
-            table_type_html = _create_table_type_html(tbl_type=tbl_info, tbl_name=self.tbl_name)
+            label_html = _create_label_html(label=label, start_time="")
+            table_type_html = _create_table_type_html(tbl_type=tbl_info, tbl_name=tbl_name)
             thresholds_html = _create_thresholds_html(
                 thresholds=thresholds, locale=locale, df_lib=df_lib
             )
@@ -27863,7 +27883,7 @@ class Validate:
             )
 
             gt_tbl = (
-                _fmt_raw_html(GT(df, id="pb_tbl"))
+                _fmt_raw_html(_light_mode(GT(df, id="pb_tbl")))
                 .fmt_markdown(columns=["pass", "fail", "extract_upd"])
                 .opt_table_font(font=google_font(name="IBM Plex Sans"))
                 .opt_align_table_header(align=before)
@@ -27976,6 +27996,7 @@ class Validate:
             lang=lang,
             locale=locale,
             interrogation_performed=interrogation_performed,
+            escape_text=escape_text,
         )
 
         active = validation_info_dict["active"]
@@ -28246,14 +28267,14 @@ class Validate:
         # Create the title text
         title_text = _get_title_text(
             title=title,
-            tbl_name=self.tbl_name,
+            tbl_name=tbl_name,
             interrogation_performed=interrogation_performed,
             lang=lang,
         )
 
         # Create the label, table type, and thresholds HTML fragments
-        label_html = _create_label_html(label=self.label, start_time=self.time_start)
-        table_type_html = _create_table_type_html(tbl_type=tbl_info, tbl_name=self.tbl_name)
+        label_html = _create_label_html(label=label, start_time=self.time_start)
+        table_type_html = _create_table_type_html(tbl_type=tbl_info, tbl_name=tbl_name)
         thresholds_html = _create_thresholds_html(
             thresholds=thresholds, locale=locale, df_lib=df_lib
         )
@@ -28275,7 +28296,7 @@ class Validate:
 
         # Return the DataFrame as a Great Tables table
         gt_tbl = (
-            _fmt_raw_html(GT(df, id="pb_tbl"))
+            _fmt_raw_html(_light_mode(GT(df, id="pb_tbl")))
             .fmt_markdown(columns=["pass", "fail", "extract_upd"])
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .opt_align_table_header(align=before)
@@ -28437,17 +28458,22 @@ class Validate:
                 gt_tbl = gt_tbl.tab_source_note(source_note=html(table_time))
 
             # Add governance metadata as source note if any metadata is present
+            consumers = cast(list[str] | None, self.consumers)
             governance_html = _create_governance_metadata_html(
-                owner=self.owner,
-                consumers=cast(list[str] | None, self.consumers),
-                version=self.version,
+                owner=_results_file_text(self.owner, escape_text),
+                consumers=(
+                    None
+                    if consumers is None
+                    else [_results_file_text(consumer, escape_text) for consumer in consumers]
+                ),
+                version=_results_file_text(self.version, escape_text),
             )
             if governance_html:
                 gt_tbl = gt_tbl.tab_source_note(source_note=html(governance_html))
 
             # Create notes markdown from validation steps and add as separate source note if enabled
             if incl_footer_notes:
-                notes_markdown = _create_notes_html(self.validation_info)
+                notes_markdown = _create_notes_html(self.validation_info, escape_text=escape_text)
                 if notes_markdown:
                     gt_tbl = gt_tbl.tab_source_note(source_note=md(notes_markdown))
 
@@ -32532,9 +32558,13 @@ def _tbl_reconcile_spec_badge(values: Any) -> str:
     agg = values.get("agg", "sum")
     if isinstance(agg, dict):
         aggs = sorted({a for v in agg.values() for a in ([v] if isinstance(v, str) else v)})
-        parts = ["/".join(aggs)]
+        parts = [html_module.escape("/".join(aggs))]
     else:
-        parts = ["row count" if agg == "count" and not values.get("measures") else agg]
+        parts = [
+            "row count"
+            if agg == "count" and not values.get("measures")
+            else html_module.escape(str(agg))
+        ]
     keys = values.get("keys")
     if keys:
         keys_list = [keys] if isinstance(keys, str) else list(keys)
@@ -32791,7 +32821,9 @@ def _segment_scorecard(
     )
 
     return (
-        _fmt_raw_html(GT(df, id="pb_scorecard"), columns=["segment", "health", "dimensions"])
+        _fmt_raw_html(
+            _light_mode(GT(df, id="pb_scorecard")), columns=["segment", "health", "dimensions"]
+        )
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
         .cols_label(
             cases={
@@ -33300,11 +33332,13 @@ def _add_report_step_text(
     lang: str,
     locale: str,
     interrogation_performed: bool,
+    escape_text: bool = False,
 ) -> None:
     # Add the text of the STEP, COLUMNS, and VALUES cells of the validation report to
     # `validation_info_dict` (as `type_upd`, `columns_upd`, and `values_upd`), and remove the
     # entries that were only needed for them (the report of a `MultiValidate` object shows the
-    # steps the same way)
+    # steps the same way); with `escape_text=True` (for a run read from a results file), the
+    # briefs are shown without the HTML in them. Column names and values are always text.
     # ------------------------------------------------
     # Process the `type_upd` entry
     # ------------------------------------------------
@@ -33335,6 +33369,7 @@ def _add_report_step_text(
         segmentation_str=validation_info_dict["segments"],
         lang=lang,
         assertion_arg_str=assertion_arg_str,
+        safe_briefs=escape_text,
     )
 
     # Remove the `brief` entry from the dictionary
@@ -33366,7 +33401,7 @@ def _add_report_step_text(
         if assertion_type[i] == "col_vals_expr":
             # Use the columns referenced in the expression (where these can be determined)
             expr_columns = _get_expr_root_names(validation_info_dict["values"][i])
-            column_text = ", ".join(expr_columns) if expr_columns else "&mdash;"
+            column_text = _html_text(", ".join(expr_columns)) if expr_columns else "&mdash;"
         elif assertion_type[i] == "col_vals_sql":
             sql_columns = _get_sql_condition_columns(validation_info_dict["values"][i])
             column_text = html_module.escape(", ".join(sql_columns)) if sql_columns else "&mdash;"
@@ -33389,7 +33424,7 @@ def _add_report_step_text(
                 column_text = "ALL COLUMNS"
             else:
                 # With a column subset list, format with commas between the column names
-                column_text = ", ".join(column)
+                column_text = _html_text(", ".join(str(c) for c in column))
         elif assertion_type[i] in ["conjointly", "specially"]:
             column_text = ""
         else:
@@ -33397,9 +33432,9 @@ def _add_report_step_text(
             # For single-element lists like ['a'], display as 'a'
             # For multi-element lists, display as comma-separated values
             if isinstance(column, list):
-                column_text = ", ".join(str(c) for c in column)
+                column_text = _html_text(", ".join(str(c) for c in column))
             else:
-                column_text = str(column)
+                column_text = _html_text(str(column))
 
         # Apply underline styling for synthetic columns; only apply styling if column_text is
         # not empty and not a special marker
@@ -33459,19 +33494,22 @@ def _add_report_step_text(
             "col_vals_ge",
             "col_vals_le",
         ]:
-            values_upd.append(str(value))
+            values_upd.append(_html_text(str(value)))
 
         # If the assertion type is a comparison of values within or outside of a range, add
         # the appropriate brackets (inclusive or exclusive) to the values
         elif assertion_type[i] in ["col_vals_between", "col_vals_outside"]:
             left_bracket = "[" if inclusive[i][0] else "("
             right_bracket = "]" if inclusive[i][1] else ")"
-            values_upd.append(f"{left_bracket}{value[0]}, {value[1]}{right_bracket}")
+            values_upd.append(
+                f"{left_bracket}{_html_text(str(value[0]))}, "
+                f"{_html_text(str(value[1]))}{right_bracket}"
+            )
 
         # If the assertion type is a comparison of a set of values; strip the leading and
         # trailing square brackets and single quotes
         elif assertion_type[i] in ["col_vals_in_set", "col_vals_not_in_set"]:
-            values_upd.append(str(value)[1:-1].replace("'", ""))
+            values_upd.append(_html_text(str(value)[1:-1].replace("'", "")))
 
         # A compact note when blank strings count as nulls (the cell is otherwise an em dash)
         elif assertion_type[i] == "rows_complete" and isinstance(value, dict):
@@ -33515,13 +33553,15 @@ def _add_report_step_text(
             tol_value = bound_finder.keywords.get("tol", 0) if bound_finder else 0
             if getattr(p_value, "is_range", False) or isinstance(p_value, Anomaly):
                 # The normal range of an `anomaly()`, which takes no tolerance
-                values_upd.append(f"p = {p_value}")
+                values_upd.append(f"p = {_html_text(str(p_value))}")
             else:
-                values_upd.append(f"p = {p_value}<br/>tol = {tol_value}")
+                values_upd.append(
+                    f"p = {_html_text(str(p_value))}<br/>tol = {_html_text(str(tol_value))}"
+                )
 
         elif assertion_type[i] in ["col_pct_missing"]:
             # Minimal cell: just the threshold (reason/category detail lives in the step note)
-            values_upd.append(f"&le; {value['max_pct']}")
+            values_upd.append(f"&le; {_html_text(str(value['max_pct']))}")
 
         elif assertion_type[i] in ["data_freshness"]:  # pragma: no cover
             # Format max_age nicely for display
@@ -33549,7 +33589,7 @@ def _add_report_step_text(
                     extra_lines.append(date_str)  # pragma: no cover
                     extra_lines.append(time_str)  # pragma: no cover
                 else:  # pragma: no cover
-                    extra_lines.append(f"@{ref_time}")  # pragma: no cover
+                    extra_lines.append(f"@{_html_text(str(ref_time))}")  # pragma: no cover
 
             # Timezone and allow_tz_mismatch on same line
             tz_line_parts = []  # pragma: no cover
@@ -33572,7 +33612,7 @@ def _add_report_step_text(
 
                 except Exception:  # pragma: no cover
                     tz_display = tz_name  # pragma: no cover
-                tz_line_parts.append(tz_display)  # pragma: no cover
+                tz_line_parts.append(_html_text(str(tz_display)))  # pragma: no cover
 
             if value.get("allow_tz_mismatch"):  # pragma: no cover
                 tz_line_parts.append("~tz")  # pragma: no cover
@@ -33611,13 +33651,13 @@ def _add_report_step_text(
             values_upd.append("")  # pragma: no cover
 
         elif assertion_type[i] in ["row_count_match", "col_count_match"]:
-            count = values[i]["count"]
+            count = _html_text(str(values[i]["count"]))
             inverse = values[i]["inverse"]
 
             if inverse:
                 count = f"&ne; {count}"
 
-            values_upd.append(str(count))
+            values_upd.append(count)
 
         elif assertion_type[i] in ["tbl_match"]:
             values_upd.append("EXTERNAL TABLE" + _tbl_match_spec_badge(values[i]))
@@ -33631,22 +33671,24 @@ def _add_report_step_text(
         elif assertion_type[i] in ["col_vals_regex"]:
             pattern = value["pattern"]
 
-            values_upd.append(str(pattern))
+            values_upd.append(_html_text(str(pattern)))
 
         elif assertion_type[i] in ["col_vals_within_spec"]:  # pragma: no cover
             spec = value["spec"]  # pragma: no cover
 
-            values_upd.append(str(spec))  # pragma: no cover
+            values_upd.append(_html_text(str(spec)))  # pragma: no cover
 
         elif assertion_type[i] in ["col_vals_str_len"]:  # pragma: no cover
             min_v = value.get("min_val")  # pragma: no cover
             max_v = value.get("max_val")  # pragma: no cover
             if min_v is not None and max_v is not None:  # pragma: no cover
-                values_upd.append(f"{min_v}–{max_v}")  # pragma: no cover
+                values_upd.append(
+                    f"{_html_text(str(min_v))}–{_html_text(str(max_v))}"
+                )  # pragma: no cover
             elif min_v is not None:  # pragma: no cover
-                values_upd.append(f"≥{min_v}")  # pragma: no cover
+                values_upd.append(f"≥{_html_text(str(min_v))}")  # pragma: no cover
             else:  # pragma: no cover
-                values_upd.append(f"≤{max_v}")  # pragma: no cover
+                values_upd.append(f"≤{_html_text(str(max_v))}")  # pragma: no cover
 
         elif assertion_type[i] in ["col_vals_scored"]:
             # The bounds, and a compact badge for the scorer (its full name is in the note)
@@ -33671,7 +33713,7 @@ def _add_report_step_text(
             if isinstance(value, dict) and "prompt" in value:  # pragma: no cover
                 values_upd.append(_prompt_values_text(value))  # pragma: no cover
             else:  # pragma: no cover
-                values_upd.append(str(value))  # pragma: no cover
+                values_upd.append(_html_text(str(value)))  # pragma: no cover
 
         # Handle aggregation methods (col_sum_gt, col_avg_eq, etc.)
         elif is_valid_agg(assertion_type[i]):  # pragma: no cover
@@ -33695,13 +33737,15 @@ def _add_report_step_text(
                 else:  # pragma: no cover
                     # Symmetric tolerance
                     tol_str = f"tol={tol_value}"  # pragma: no cover
-                values_upd.append(f"{value_str}<br/>{tol_str}")  # pragma: no cover
+                values_upd.append(
+                    f"{_html_text(value_str)}<br/>{_html_text(tol_str)}"
+                )  # pragma: no cover
             else:  # pragma: no cover
-                values_upd.append(value_str)  # pragma: no cover
+                values_upd.append(_html_text(value_str))  # pragma: no cover
 
         # If the assertion type is not recognized, add the value as a string
         else:  # pragma: no cover
-            values_upd.append(str(value))  # pragma: no cover
+            values_upd.append(_html_text(str(value)))  # pragma: no cover
 
     # Annotate `col_vals_*` steps that carry a `missing=` MissingSpec so the report shows that
     # structured-missing values (sentinels and, optionally, nulls) were excluded from the check.
@@ -33731,6 +33775,7 @@ def _transform_assertion_str(
     segmentation_str: list[Any],
     lang: str,
     assertion_arg_str: list[str | None] | None = None,
+    safe_briefs: bool = False,
 ) -> list[str]:
     # Get the SVG icons for the assertion types
     svg_icon = _get_assertion_icon(icon=assertion_str)
@@ -33750,7 +33795,7 @@ def _transform_assertion_str(
             f"vertical-align: bottom;'>{html_module.escape(arg)}</span>)"
         )
         if arg
-        else f"{x}()"
+        else f"{_html_text(x)}()"
         for x, arg in zip(assertion_str, assertion_arg_str)
     ]
 
@@ -33764,8 +33809,11 @@ def _transform_assertion_str(
         for brief, autobrief in zip(brief_str, autobrief_str)
     ]
 
-    # Use Markdown-to-HTML conversion to format the `brief_str` text
-    brief_str = [commonmark.commonmark(x) for x in brief_str]
+    # Use Markdown-to-HTML conversion to format the `brief_str` text (with `safe_briefs=True`, only
+    # the HTML that formats text is kept, so that a brief can't run a script or a `javascript:` link)
+    brief_str = [cast(str, commonmark.commonmark(x)) for x in brief_str]
+    if safe_briefs:
+        brief_str = [_safe_html(cast(str, x)) for x in brief_str]
 
     # Add inline styles to <p> tags for proper rendering in all environments
     # In some sandboxed HTML environments (e.g., Streamlit), <p> tags don't inherit
@@ -34092,7 +34140,7 @@ def _create_table_time_html(
     )
 
 
-def _create_notes_html(validation_info: list) -> str:
+def _create_notes_html(validation_info: list, escape_text: bool = False) -> str:
     """
     Create markdown text for validation notes/footnotes.
 
@@ -34104,6 +34152,9 @@ def _create_notes_html(validation_info: list) -> str:
     ----------
     validation_info
         List of _ValidationInfo objects from which to extract notes.
+    escape_text
+        Whether to keep only the Markdown of the notes and the HTML that formats text (as for a run
+        read from a results file, whose notes may come from any source).
 
     Returns
     -------
@@ -34120,7 +34171,11 @@ def _create_notes_html(validation_info: list) -> str:
                     {
                         "step": step.i,
                         "key": key,
-                        "markdown": content["markdown"],
+                        "markdown": (
+                            _safe_html(str(content["markdown"]))
+                            if escape_text
+                            else content["markdown"]
+                        ),
                         "text": content["text"],
                     }
                 )
@@ -34155,7 +34210,7 @@ def _create_notes_html(validation_info: list) -> str:
         )
 
         # Format note key in monospaced font with smaller size
-        note_key = f"<span style='font-family: \"IBM Plex Mono\", monospace; font-size: smaller;'>({note['key']})</span>"
+        note_key = f"<span style='font-family: \"IBM Plex Mono\", monospace; font-size: smaller;'>({html_module.escape(str(note['key']))})</span>"
 
         # Combine step label, note key, and markdown content
         note_text = f"{step_label} {note_key} {note['markdown']}"
@@ -34170,6 +34225,22 @@ def _create_notes_html(validation_info: list) -> str:
     notes_markdown = "\n".join(notes_parts)
 
     return notes_markdown
+
+
+def _html_text(text: str) -> str:
+    """Text for a cell of the validation report (which is HTML), with its `<`, `>` and `&` escaped."""
+    return html_module.escape(text, quote=False)
+
+
+def _results_file_text(text: Any, escape_text: bool) -> Any:
+    """
+    The text of a run, escaped if `escape_text=True` (for a run read from a results file, which
+    may come from any source, so that its text isn't run as HTML in the report). The text of other
+    runs is used as it is, and may have HTML in it.
+    """
+    if text is None or not escape_text:
+        return text
+    return html_module.escape(str(text))
 
 
 def _create_label_html(label: str | None, start_time: datetime.datetime | str | None) -> str:
@@ -34662,11 +34733,11 @@ def _scored_values_text(value: dict[str, Any]) -> str:
     min_v = value.get("min_val")
     max_v = value.get("max_val")
     if min_v is not None and max_v is not None:
-        bounds = f"{min_v}–{max_v}"
+        bounds = f"{_html_text(str(min_v))}–{_html_text(str(max_v))}"
     elif min_v is not None:
-        bounds = f"≥{min_v}"
+        bounds = f"≥{_html_text(str(min_v))}"
     else:
-        bounds = f"≤{max_v}"
+        bounds = f"≤{_html_text(str(max_v))}"
     label = scorer_label(value.get("scorer"))
     if len(label) > 24:
         label = label[:23] + "…"
@@ -34937,7 +35008,9 @@ def _near_distinct_values_text(value: dict[str, Any]) -> str:
     """Get the VALUES cell of a `rows_near_distinct()` step: the threshold and the method."""
     if value.get("method") == "exact":
         return "NORMALIZED" + _badge("EXACT")
-    return f"≥{value.get('threshold')}" + _badge(f"MINHASH {value.get('ngram')}-GRAM")
+    return f"≥{_html_text(str(value.get('threshold')))}" + _badge(
+        f"MINHASH {value.get('ngram')}-GRAM"
+    )
 
 
 def _contamination_ngram(value: dict[str, Any]) -> int:
@@ -35050,11 +35123,10 @@ def _sql_values_text(condition: Any) -> str:
 def _prompt_values_text(value: dict[str, Any]) -> str:
     """Get the VALUES cell of a `prompt()` step: the prompt (and a badge for several judges)."""
     judges = value.get("judges") or []
+    prompt = _html_text(str(value["prompt"]))
     if len(judges) < 2:
-        return value["prompt"]
-    return value["prompt"] + _badge(
-        f"{len(judges)} JUDGES · {value.get('aggregate', 'majority').upper()}"
-    )
+        return prompt
+    return prompt + _badge(f"{len(judges)} JUDGES · {value.get('aggregate', 'majority').upper()}")
 
 
 _AGGREGATE_RULES = {
@@ -36794,7 +36866,7 @@ def _step_report_summary(
 
     # Create GT table with styling matching preview() and other step reports
     step_report = (
-        GT(report_data, id="pb_step_tbl")
+        _light_mode(GT(report_data, id="pb_step_tbl"))
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
         .opt_align_table_header(align="left")
         .cols_label(**cast(Any, {key: label for key, label, _, _ in cells}), status="")
@@ -37389,7 +37461,7 @@ def _step_report_schema(
     supplied_column_schema_str = STEP_REPORT_TEXT["supplied_column_schema"][lang]
 
     step_report = (
-        GT(schema_combined, id="pb_step_tbl")
+        _light_mode(GT(schema_combined, id="pb_step_tbl"))
         .fmt_markdown(columns=None)
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
         .opt_align_table_header(align="left")

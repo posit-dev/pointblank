@@ -745,3 +745,110 @@ def test_files_without_measures_can_be_read(small_table, tmp_path):
     step = pb.MultiValidate.from_files(tmp_path / "run.json")[0].validation_info[0]
     assert step.measure is None and step.measure_key is None
     assert step.sha1 == validation.validation_info[0].sha1
+
+
+_HOSTILE = "<img src=x onerror=alert(1)>"
+
+
+def _hostile_file(tmp_path, name, run_id):
+    # A results file whose text has HTML that would run a script in a report
+    validation = (
+        Validate(data=pl.DataFrame({"a": [1, 0]}), tbl_name="t", label="L", thresholds=(1, 2, 3))
+        .col_vals_gt(columns="a", value=0, brief="B")
+        .col_vals_regex(columns="a", pattern="x")
+        .interrogate()
+    )
+    pb.write_results(validation, name, path=tmp_path)
+    path = tmp_path / f"{name}.json"
+    record = json.loads(path.read_text())
+    record["run_id"] = run_id
+    for field in ("tbl_name", "label", "owner", "version"):
+        record[field] = field + _HOSTILE
+    record["consumers"] = ["consumer" + _HOSTILE]
+    first, second = record["steps"]
+    first["brief"] = "**Bold** brief [link](javascript:alert(1)) <b>kept</b>" + _HOSTILE
+    first["column"] = "column" + _HOSTILE
+    first["values"] = "values" + _HOSTILE
+    first["notes"] = {
+        "key" + _HOSTILE: {
+            "markdown": "<strong>Note</strong> [link](javascript:alert(1)) <script>alert(1)</script>"
+            + _HOSTILE,
+            "text": "Note",
+        }
+    }
+    second["values"] = {"pattern": "pattern" + _HOSTILE, "inverse": False}
+    path.write_text(json.dumps(record))
+    return path
+
+
+def test_text_of_results_files_cant_run_scripts(tmp_path):
+    _hostile_file(tmp_path, "r1", "run-1")
+    _hostile_file(tmp_path, "r2", "run-2")
+    multi = pb.MultiValidate.from_files(tmp_path)
+    single = multi[0]
+
+    reports = {
+        "single": single.get_tabular_report().as_raw_html(),
+        "scorecard": single.get_scorecard().as_raw_html(),
+        "long": multi.get_tabular_report().as_raw_html(),
+        "wide": multi.get_tabular_report(mode="wide").as_raw_html(),
+        "summary": multi.get_tabular_report(mode="summary").as_raw_html(),
+        "by table": multi.get_tabular_report(mode="summary", by="tbl_name").as_raw_html(),
+    }
+    for name, html in reports.items():
+        assert "<img" not in html, name
+        assert "<script" not in html, name
+        assert "javascript:" not in html.replace("javascript:alert", ""), name
+        assert 'href="javascript' not in html, name
+
+    # The text is shown as text, and the Markdown and formatting of the briefs and notes are kept
+    html = reports["single"]
+    for field in ("tbl_name", "label", "owner", "version", "consumer", "column", "values"):
+        assert field + "&lt;img src=x onerror=alert(1)&gt;" in html, field
+    assert "pattern&lt;img src=x onerror=alert(1)&gt;" in html
+    assert "<strong>Bold</strong> brief" in html and "<b>kept</b>" in html
+    assert "<strong>Note</strong>" in html and "&lt;script&gt;" in html
+    assert "(key&lt;img src=x onerror=alert(1)&gt;)" in html
+
+
+def test_values_are_shown_as_text_in_reports():
+    # Values that look like HTML tags were taken as HTML (and weren't shown)
+    validation = (
+        Validate(data=pl.DataFrame({"a": ["<NA>", "x"]}))
+        .col_vals_in_set(columns="a", set=["<NA>", "x"])
+        .col_vals_regex(columns="a", pattern="^<x>|x")
+        .col_vals_eq(columns="a", value="a&b")
+        .interrogate()
+    )
+    html = validation.get_tabular_report().as_raw_html()
+    assert "&lt;NA&gt;" in html
+    assert "^&lt;x&gt;|x" in html
+    assert "a&amp;b" in html
+
+
+def test_safe_html():
+    from pointblank._utils_html import _safe_html
+
+    # The HTML that formats text is kept as it was written
+    kept = "<span style='color: red;'>a</span> <code>b</code> <strong>c</strong>&gt;"
+    assert _safe_html(kept) == kept
+
+    # Other tags are shown as text, and unsafe attributes are left out
+    assert _safe_html("<script>alert(1)</script>") == "&lt;script&gt;alert(1)&lt;/script&gt;"
+    assert _safe_html("<span onclick='x()'>a</span>") == "<span>a</span>"
+    assert _safe_html('<a href="javascript:x()">a</a>') == "<a>a</a>"
+    assert _safe_html('<a href="https://x.org">a</a>') == '<a href="https://x.org">a</a>'
+    assert _safe_html("<span style='background: url(x)'>a</span>") == "<span>a</span>"
+    assert _safe_html("a<!-- comment -->b") == "ab"
+
+    # CSS can't load URLs (other than the fonts of Great Tables), and a `<style>` is always closed
+    fonts = "@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');"
+    assert _safe_html(f"<style>{fonts} p {{ color: red; }}</style>") == (
+        f"<style>{fonts} p {{ color: red; }}</style>"
+    )
+    assert _safe_html("<style>p { background: url(x); }</style>") == "<style></style>"
+    assert _safe_html("<style>p { color: red; }").endswith("</style>")
+
+    # Markdown links (whose URLs aren't checked) aren't links anymore
+    assert "](" not in _safe_html("[a](javascript:x())")
+    assert "]:" not in _safe_html("[a]: javascript:x()")

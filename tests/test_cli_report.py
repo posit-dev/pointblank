@@ -255,6 +255,52 @@ def test_inputs(results, tmp_path):
     assert result.exit_code == 1 and "isn't a Pointblank results file" in result.output
 
 
+def test_files_that_are_skipped(results):
+    # In a directory (or a pattern), a file that isn't a results file, one that's still being
+    # written, and a copy of a file are skipped with a warning
+    (results / "config.json").write_text('{"steps": []}')
+    (results / "partial.json").write_text('{"format_version": 1, "va')
+    (results / "copy.json").write_bytes((results / "run_1.json").read_bytes())
+
+    for files in ([str(results)], [str(results / "*.json")]):
+        result = _run(*files)
+        assert result.exit_code == 0, result.output
+        assert "config.json (not a results file)" in result.output
+        assert "partial.json" in result.output
+        # (`copy.json` is read first, so `run_1.json` is the copy that's skipped)
+        assert "run_1.json (the same run as" in result.output
+        assert "1 ERROR" in result.output and "2 PASS" in result.output
+
+    # A file that's given by its path has to be a results file
+    result = _run(str(results / "config.json"))
+    assert result.exit_code == 1 and "isn't a Pointblank results file" in result.output
+
+    # And a directory needs a file that can be read
+    for path in results.glob("run_*.json"):
+        path.unlink()
+    (results / "copy.json").unlink()
+    result = _run(str(results))
+    assert result.exit_code == 1 and "None of the files are results files" in result.output
+
+
+def test_fail_on_by_table_counts_every_unnamed_run(tmp_path):
+    # Two runs without a table name (which may be of different tables): the first reached the
+    # error level, and a later one passed
+    pb.write_results(_validation([None, -1], None, "a", hour=1), filename="r1", path=tmp_path)
+    pb.write_results(_validation([1, 2], None, "b", hour=2), filename="r2", path=tmp_path)
+    pb.write_results(_validation([1, 2], "orders", "c", hour=3), filename="r3", path=tmp_path)
+
+    result = _run(str(tmp_path), "--by", "tbl_name", "--fail-on", "error")
+    assert result.exit_code == 1, result.output
+
+    # The unnamed runs share a row, marked with a dash
+    row = next(line for line in result.output.splitlines() if "—" in line)
+    assert "2" in row and "orders" not in row
+
+    (tmp_path / "r1.json").unlink()
+    assert _run(str(tmp_path), "--by", "tbl_name", "--fail-on", "error").exit_code == 0
+
+
 def test_no_files_shows_help():
     result = _run()
     assert result.exit_code == 1

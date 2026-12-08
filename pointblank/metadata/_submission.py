@@ -2547,6 +2547,8 @@ class ConformanceReport:
         import polars as pl
         from great_tables import GT, from_column, google_font, html, loc, style
 
+        from pointblank._utils_html import _light_mode
+
         if not self.is_rules:
             raise TypeError("get_findings_table() is only available for built-in engine results.")
 
@@ -2599,7 +2601,7 @@ class ConformanceReport:
         subtitle_text = f"{nr.standard.upper()}&thinsp;{nr.version}&ensp;·&ensp;{counts_str}"
 
         gt = (
-            GT(df)
+            _light_mode(GT(df))
             .tab_header(title=html(title_text), subtitle=html(subtitle_text))
             .tab_spanner(
                 label="Finding",
@@ -2719,6 +2721,8 @@ class ConformanceReport:
         import polars as pl
         from great_tables import GT, from_column, google_font, html, loc, style
 
+        from pointblank._utils_html import _light_mode
+
         if not self.is_rules:
             raise TypeError(
                 "get_tabular_report() is only available for built-in engine results. "
@@ -2813,7 +2817,7 @@ class ConformanceReport:
         title_text = f"CDISC Conformance&ensp;{status_html}"
 
         gt_tbl = (
-            GT(df, id="pb_conformance_tbl")
+            _light_mode(GT(df, id="pb_conformance_tbl"))
             .tab_header(
                 title=html(title_text),
                 subtitle=html(subtitle_text),

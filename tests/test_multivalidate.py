@@ -460,7 +460,11 @@ def test_get_dataframe_polars(three_runs):
 
     assert isinstance(df, pl.DataFrame)
     assert df.columns[:5] == ["run", "tbl_name", "label", "time_end", "step_key"]
-    assert df.columns[5:-4] == three_runs[0].get_dataframe_report().columns
+    # (the `segment` column, after `segmented`, has the segment of each step of a segmented run)
+    report_columns = three_runs[0].get_dataframe_report().columns
+    segmented = report_columns.index("segmented") + 1
+    assert df.columns[5:-4] == [*report_columns[:segmented], "segment", *report_columns[segmented:]]
+    assert df["segment"].to_list() == [None] * 6
     assert df.columns[-4:] == ["measure", "baseline", "baseline_lower", "baseline_upper"]
     assert df["step_key"].to_list() == [step.sha1 for step in three_runs[0].validation_info] * 3
     assert df["run"].to_list() == [1, 1, 2, 2, 3, 3]
@@ -1262,3 +1266,77 @@ def test_get_dataframe_measures():
     assert pb.MultiValidate(three).get_dataframe(tbl_type="duckdb").to_polars()[
         "measure"
     ].to_list() == [None, None]
+
+
+def test_wide_report_by_measure_follows_a_measure_whose_check_changed():
+    # The row count was checked against a fixed count, and then for anomalies: the measure is the
+    # same, so it's in one row (the fractions passed are of different checks, in two rows)
+    runs = []
+    for day, n in enumerate([98, 104, 101, 99, 103, 60], start=1):
+        count = 100 if day <= 3 else pb.anomaly(min_runs=3)
+        validation = (
+            pb.Validate(
+                data=pl.DataFrame({"a": [1] * n}), tbl_name="t", history=pb.MultiValidate(*runs)
+            )
+            .row_count_match(count=count)
+            .interrogate()
+        )
+        _set_time(validation, day)
+        runs.append(validation)
+    multi = pb.MultiValidate(*runs)
+
+    report = _wide(multi, values="measure")
+    assert len(report._tbl_data) == 1
+    counts = [_cell_text(_cells(report, f"run_{k}")[0]) for k in range(1, 7)]
+    assert counts == ["98", "104", "101", "99", "103", "60"]
+
+    assert len(_wide(multi)._tbl_data) == 2
+
+
+def test_a_run_is_added_once():
+    run = _set_time(_run([1, 2]), 10)
+    other = _set_time(_run([1, 2]), 20)
+
+    # The same `Validate` object
+    with pytest.warns(UserWarning, match="1 run was skipped") as record:
+        multi = pb.MultiValidate(run, run, other)
+    assert list(multi) == [run, other]
+    assert record[0].filename == __file__
+
+    with pytest.warns(UserWarning, match="1 run was skipped"):
+        assert len(multi.add(other)) == 2
+
+
+def test_a_run_read_twice_is_added_once(tmp_path):
+    # Runs with the same run ID (from the same results file, or a copy of it)
+    pb.write_results(_run([1, 2]), filename="run", path=tmp_path)
+    first = pb.read_results(tmp_path / "run.json")
+    again = pb.read_results(tmp_path / "run.json")
+
+    multi = pb.MultiValidate(first)
+    with pytest.warns(UserWarning, match="2 runs were skipped"):
+        multi.add(again, again)
+    assert list(multi) == [first]
+
+    # Runs that aren't from results files have no run ID, and are all kept
+    assert len(pb.MultiValidate(_run([1]), _run([1]))) == 2
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "duckdb"])
+def test_get_dataframe_has_the_segments(tbl_type):
+    data = pl.DataFrame({"a": [1, 2, 3, 0], "g": ["x", "x", "y", "y"]})
+    validation = (
+        pb.Validate(data=data)
+        .col_vals_gt(columns="a", value=0, segments="g")
+        .row_count_match(count=4)
+        .interrogate()
+    )
+    df = pb.MultiValidate(validation).get_dataframe(tbl_type=tbl_type)
+    if tbl_type == "duckdb":
+        df = df.to_polars()
+    columns = list(df.columns)
+    assert columns.index("segment") == columns.index("segmented") + 1
+
+    segments = list(df["segment"])
+    assert segments[:2] == ["g / x", "g / y"]
+    assert segments[2] is None or segments[2] != segments[2]
