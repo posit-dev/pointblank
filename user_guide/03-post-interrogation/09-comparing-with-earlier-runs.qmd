@@ -249,6 +249,12 @@ since a normal range has two ends rather than a single value to be greater or le
 width of the range comes from `k=`, so `tol=` can't be used with it, and neither can
 `inverse=True`.
 
+An `anomaly()` checks a measure of the whole table against the same measure in earlier runs. To
+check each value of a column against the values at the same key in earlier runs (the loss of a
+training run at each step, say), use `~~pointblank.Validate.col_vals_within_runs()`, and to check
+each value against the rest of its column, use `~~pointblank.Validate.col_vals_not_outlier()`. The
+[Checking Training Runs](../table-comparison/checking-training-runs.qmd) guide uses all three.
+
 ## Keeping the History in Results Files
 
 A `MultiValidate` object is handy for trying things out, but a validation that runs every day
