@@ -5301,7 +5301,8 @@ def run(
 def _write_run_results(validations: list[Any], directory: str) -> None:
     # Write a results file for each interrogated validation of `pb run`, named by the time the
     # interrogation ended and the table name (so that the files of a directory sort by time)
-    from pointblank.validate import Validate, write_results
+    from pointblank._results_file import _results_record, _results_text, _write_file
+    from pointblank.validate import Validate
 
     for i, validation in enumerate(validations, 1):
         name = f"validation {i}" if len(validations) > 1 else "the validation"
@@ -5318,14 +5319,15 @@ def _write_run_results(validations: list[Any], directory: str) -> None:
         tbl_name = re.sub(r"[^A-Za-z0-9._-]+", "_", validation.tbl_name or "").strip("._")
         stem = f"{time_end:%Y%m%dT%H%M%SZ}_{tbl_name or 'validation'}"
 
-        # A file that's already there (e.g., of a run that ended in the same second) is kept
-        filename, k = stem, 1
-        while (Path(directory) / f"{filename}.json").exists():
-            k += 1
-            filename = f"{stem}_{k}"
-
+        # A file that's already there (e.g., of a run that ended in the same second) is kept. The
+        # name is taken in the same step as the file is written, so that two jobs that end at the
+        # same time (and write to the same directory) can't both take it
         try:
-            write_results(validation, filename, path=directory)
+            text = _results_text(_results_record(validation, run_id=None, metadata=None))
+            filename, k = stem, 1
+            while not _write_file(text, Path(directory) / f"{filename}.json", exclusive=True):
+                k += 1
+                filename = f"{stem}_{k}"
         except Exception as e:
             console.print(f"[yellow]Warning: Could not write the results of {name}: {e}[/yellow]")
             continue
