@@ -4708,22 +4708,10 @@ def get_row_count(data: Any) -> int:
         data = _process_parquet_input(data)
 
     # Use Narwhals to handle all DataFrame types (including Ibis) uniformly
+    import narwhals as nw
+
     try:
-        import narwhals as nw
-
         df_nw = nw.from_native(data, allow_series=False)
-
-        # For LazyFrames, use lazy aggregation to avoid materializing entire frame
-        if is_narwhals_lazyframe(df_nw):
-            # Use lazy len() aggregation instead of collecting entire frame
-            return df_nw.select(nw.len()).collect().item()
-        # Try different ways to get row count for eager frames
-        elif hasattr(df_nw, "shape"):
-            return df_nw.shape[0]
-        elif hasattr(df_nw, "height"):  # pragma: no cover
-            return df_nw.height  # pragma: no cover
-        else:  # pragma: no cover
-            raise ValueError("Unable to determine row count from Narwhals DataFrame")
     except Exception:  # pragma: no cover
         # Fallback for types that don't work with Narwhals
         if "pandas" in str(type(data)):  # pragma: no cover
@@ -4732,6 +4720,19 @@ def get_row_count(data: Any) -> int:
             return data.count()
         else:
             raise ValueError("The input table type supplied in `data=` is not supported.")
+
+    # For LazyFrames, use lazy aggregation to avoid materializing entire frame (an error in
+    # evaluating the table, like a cast that fails on one of its values, is raised as it is)
+    if is_narwhals_lazyframe(df_nw):
+        # Use lazy len() aggregation instead of collecting entire frame
+        return df_nw.select(nw.len()).collect().item()
+    # Try different ways to get row count for eager frames
+    elif hasattr(df_nw, "shape"):
+        return df_nw.shape[0]
+    elif hasattr(df_nw, "height"):  # pragma: no cover
+        return df_nw.height  # pragma: no cover
+    else:  # pragma: no cover
+        raise ValueError("Unable to determine row count from Narwhals DataFrame")
 
 
 @dataclass
@@ -22212,6 +22213,13 @@ class Validate:
                     # note on why (a `pb.where()` filter's error says what was wrong with it)
                     if isinstance(e, StepEvaluationError):
                         note = str(e)
+                    elif isinstance(validation.pre, _SqlFilter):
+                        # (on a lazy table, the condition is evaluated when the filtered rows are
+                        # counted)
+                        note = (
+                            "The pre= filter couldn't be applied: the SQL condition couldn't be "
+                            f"evaluated ({_first_line(e)})."
+                        )
                     else:
                         note = f"The pre= function couldn't be applied ({_first_line(e)})."
                     validation._add_note(
@@ -23355,9 +23363,30 @@ class Validate:
                 # Count passing/failing test units and the total row count in a single pass.
                 # Doing this together avoids re-executing the (possibly lazy) results-table plan
                 # multiple times, which would otherwise scan the data once per count.
-                n_units, n_passed, n_failed, n_null = _count_validation_units(
-                    tbl=results_tbl, column="pb_is_good_"
-                )
+                try:
+                    n_units, n_passed, n_failed, n_null = _count_validation_units(
+                        tbl=results_tbl, column="pb_is_good_"
+                    )
+                except Exception as e:
+                    # A lazy table (a DuckDB table, or a Polars LazyFrame) evaluates a SQL
+                    # condition, an expression, or a `pre=` function only when the results are
+                    # counted, so an error that depends on the data (e.g., a cast of a string that
+                    # isn't a number) is raised here; it's an evaluation error, as it is for a
+                    # table in memory
+                    note_text = _lazy_evaluation_note(assertion_type, validation.pre, e)
+                    if note_text is None:
+                        raise
+                    validation.eval_error = True
+                    validation._add_note(
+                        key="eval_error", markdown=html_module.escape(note_text), text=note_text
+                    )
+
+                    end_time = datetime.datetime.now(datetime.timezone.utc)
+                    validation.proc_duration_s = (end_time - start_time).total_seconds()
+                    validation.time_processed = end_time.isoformat(timespec="milliseconds")
+                    validation.active = False
+
+                    continue
 
                 validation.n_passed = n_passed
                 validation.n_failed = n_failed
@@ -29515,7 +29544,7 @@ class Validate:
             # was given), keep the step as a single unsegmented step so that it still appears in
             # the report and the steps after it keep their numbers
             if not seg_tuples:
-                new_validation = copy.deepcopy(validation)
+                new_validation = _copy_segment_step(validation)
 
                 new_validation.segments = None
                 new_validation.segments_spec = segments_expr
@@ -29541,7 +29570,7 @@ class Validate:
             # For each segmentation resolved, create a new validation step and add it to the list of
             # expanded validation steps
             for seg in seg_tuples:
-                new_validation = copy.deepcopy(validation)
+                new_validation = _copy_segment_step(validation)
 
                 new_validation.segments = seg
                 new_validation.segments_spec = segments_expr
@@ -29778,6 +29807,32 @@ def _results_with_data_row_index(
             how="inner",
         )
     ).drop(position_name)
+
+
+# The steps with a condition of their own, with what an evaluation error names as the cause
+_LAZY_EVALUATION_SOURCES = {
+    "col_vals_sql": "The SQL condition",
+    "col_vals_expr": "The expr= expression",
+}
+
+
+def _lazy_evaluation_note(assertion_type: str, pre: Any, error: Exception) -> str | None:
+    """
+    Get the note of an error raised when the results of a step on a lazy table are counted, which
+    is when the step's SQL condition, expression, or `pre=` function is evaluated. A step without
+    any of them gives `None` (the error is raised).
+    """
+    source = _LAZY_EVALUATION_SOURCES.get(assertion_type)
+    if source is not None:
+        return f"{source} couldn't be evaluated ({_first_line(error)})."
+    if isinstance(pre, _SqlFilter):
+        return (
+            "The pre= filter couldn't be applied: the SQL condition couldn't be evaluated "
+            f"({_first_line(error)})."
+        )
+    if pre is not None:
+        return f"The step couldn't be evaluated with its pre= function ({_first_line(error)})."
+    return None
 
 
 # The ways of choosing which copy of a group of duplicate rows (in a `rows_distinct()` step) isn't
@@ -33782,7 +33837,12 @@ def _load_ref_table(ref_table: Any) -> Any:
     can't be loaded, or isn't a table, raises a `StepEvaluationError`.
     """
     if callable(ref_table) and not hasattr(ref_table, "columns"):
-        ref_table = ref_table()
+        try:
+            ref_table = ref_table()
+        except Exception as e:
+            raise StepEvaluationError(
+                f"The function for the reference table couldn't be called ({_first_line(e)})."
+            ) from e
 
     if isinstance(ref_table, (str, Path)):
         try:
@@ -33803,6 +33863,21 @@ def _load_ref_table(ref_table: Any) -> Any:
     return ref_table
 
 
+def _copy_segment_step(validation: _ValidationInfo) -> _ValidationInfo:
+    """
+    Copy a step for one of its segments.
+
+    The reference runs of a `col_vals_within_runs()` step are shared by the copies rather than
+    copied: a table can be large, and a PySpark DataFrame can't be copied at all.
+    """
+    memo: dict[int, Any] = {}
+    values = validation.values
+    if isinstance(values, dict) and isinstance(values.get("runs"), list):
+        for run in values["runs"]:
+            memo[id(run)] = run
+    return copy.deepcopy(validation, memo)
+
+
 def _load_run(run: Any, i: int, pre: Callable | None) -> Any:
     """
     Resolve a reference run of `col_vals_within_runs()` (the `i`-th, from 1) to a table at
@@ -33812,7 +33887,12 @@ def _load_run(run: Any, i: int, pre: Callable | None) -> Any:
     loaded the way `tbl_match()` loads its comparison table.
     """
     if callable(run) and not hasattr(run, "columns"):
-        run = run()
+        try:
+            run = run()
+        except Exception as e:
+            raise StepEvaluationError(
+                f"The function for reference run {i} couldn't be called ({_first_line(e)})."
+            ) from e
 
     if isinstance(run, (str, Path)):
         try:
