@@ -512,6 +512,14 @@ OpenTelemetry integration
   on the same dashboards as the rest of your systems. [Learn
   more](../integrations/otel-integration.qmd).
 
+Outlier
+: A value far from the rest of its column, such as a spike in the gradient norm of a training run
+  or an amount typed with too many zeros. `~~pointblank.Validate.col_vals_not_outlier()` fails the
+  values outside the column's normal range, found from the values themselves (by default, the
+  median plus or minus 3 scaled median absolute deviations, as in `pb.anomaly()`). With `window=`,
+  each value is compared with the values just before it, for a column that trends. [Learn
+  more](../validation-plan/validation-methods.qmd#checking-for-outliers).
+
 Partitions
 : A way to compare tables that are too large to fit in memory. With `partitions=N`,
   [`compare()`](`pointblank.compare`) (and `~~pointblank.Validate.tbl_match()` and
@@ -609,6 +617,14 @@ Reference data
   total revenue is within 50 of the reference table's total. To compare with a different column of
   the reference data, use `value=pb.ref("column_name")`. [Learn
   more](../validation-plan/validation-methods.qmd).
+
+Reference run
+: An earlier run of the same job (for example, a training run of the code before a change) that a
+  new run is compared with. Two runs don't give the same numbers, so
+  `~~pointblank.Validate.col_vals_within_runs()` takes several reference runs and checks each value
+  of the new run against the spread of their values at the same key, such as the same training
+  step. A key that too few runs have has no band, and fails. [Learn
+  more](../table-comparison/checking-training-runs.qmd).
 
 Referential check
 : A check that every value in a column also appears in a column of another table, for example that
@@ -840,9 +856,9 @@ Test data generation
 
 Test dataset
 : One of the sample tables that comes with Pointblank, loaded with `load_dataset()`. The choices
-  are `small_table`, `game_revenue`, `nycflights`, and `global_sales`, and `tbl_type=` sets which
-  **backend** you get (for example, `"polars"`, `"pandas"`, or `"duckdb"`). They're used in
-  examples throughout the documentation. [Learn more](../getting-started/quickstart.qmd).
+  are `small_table`, `game_revenue`, `nycflights`, `global_sales`, and `training_runs`, and
+  `tbl_type=` sets which **backend** you get (for example, `"polars"`, `"pandas"`, or `"duckdb"`).
+  They're used in examples throughout the documentation. [Learn more](../getting-started/quickstart.qmd).
 
 Test unit
 : A single thing that passes or fails in a **validation step**. When a step checks the values in a
