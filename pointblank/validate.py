@@ -192,6 +192,7 @@ from pointblank._utils_html import (
     _create_table_dims_html,
     _create_table_type_html,
     _fmt_raw_html,
+    _light_mode,
     _safe_html,
 )
 from pointblank.column import (
@@ -3331,7 +3332,7 @@ def _generate_display_table(
     )
 
     gt_tbl = (
-        GT(data=data, id="pb_preview_tbl")
+        _light_mode(GT(data=data, id="pb_preview_tbl"))
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
         .opt_align_table_header(align="left")
         .fmt_markdown(columns=col_names)
@@ -3365,7 +3366,9 @@ def _generate_display_table(
             column_labels_vlines_color="#F2F2F2",
         )
         .cols_label(cases=col_dtype_labels_dict)
-        .cols_width(cases=col_width_dict)
+        # (a new dict, whose type is taken from `cases=`: that's `dict[str, str]` up to Great Tables
+        # 1.2.0 and `dict[str, str | float]` from 1.3.0, and a dict of either type isn't the other)
+        .cols_width(cases={**col_width_dict})
     )
 
     if incl_header:
@@ -3575,7 +3578,7 @@ def _build_structured_missing_tbl(
         prop_columns = ["complete"] + reason_order + (["null"] if has_null_col else [])
 
         gt_tbl = (
-            GT(breakdown_df)
+            _light_mode(GT(breakdown_df))
             .tab_header(title=title, subtitle=html(combined_subtitle))
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .opt_align_table_header(align="left")
@@ -3597,7 +3600,7 @@ def _build_structured_missing_tbl(
         title = "Missing Values by Reason"
 
         gt_tbl = (
-            GT(breakdown_df)
+            _light_mode(GT(breakdown_df))
             .tab_header(title=title, subtitle=html(combined_subtitle))
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .opt_align_table_header(align="left")
@@ -4150,7 +4153,7 @@ def missing_vals_tbl(
     sector_list = [str(i) for i in range(1, n_cut_points + 2)]
 
     missing_vals_tbl = (
-        GT(missing_vals_df)
+        _light_mode(GT(missing_vals_df))
         .tab_header(title=html(combined_title), subtitle=html(combined_subtitle))
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
         .opt_align_table_header(align="left")
@@ -26708,7 +26711,7 @@ class Validate:
             )
             df = df_lib.DataFrame({"scorecard": [no_steps_text]})
             gt_tbl = (
-                GT(df, id="pb_scorecard")
+                _light_mode(GT(df, id="pb_scorecard"))
                 .opt_table_font(font=google_font(name="IBM Plex Sans"))
                 .cols_label(cases={"scorecard": ""})
                 .tab_style(style=style.text(color="#666666", weight="bold"), locations=loc.body())
@@ -26791,7 +26794,7 @@ class Validate:
         )
 
         return (
-            _fmt_raw_html(GT(df, id="pb_scorecard"), columns=["dimension", "score"])
+            _fmt_raw_html(_light_mode(GT(df, id="pb_scorecard")), columns=["dimension", "score"])
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .cols_label(
                 cases={
@@ -27851,7 +27854,7 @@ class Validate:
             )
 
             gt_tbl = (
-                _fmt_raw_html(GT(df, id="pb_tbl"))
+                _fmt_raw_html(_light_mode(GT(df, id="pb_tbl")))
                 .fmt_markdown(columns=["pass", "fail", "extract_upd"])
                 .opt_table_font(font=google_font(name="IBM Plex Sans"))
                 .opt_align_table_header(align=before)
@@ -28264,7 +28267,7 @@ class Validate:
 
         # Return the DataFrame as a Great Tables table
         gt_tbl = (
-            _fmt_raw_html(GT(df, id="pb_tbl"))
+            _fmt_raw_html(_light_mode(GT(df, id="pb_tbl")))
             .fmt_markdown(columns=["pass", "fail", "extract_upd"])
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .opt_align_table_header(align=before)
@@ -32763,7 +32766,9 @@ def _segment_scorecard(
     )
 
     return (
-        _fmt_raw_html(GT(df, id="pb_scorecard"), columns=["segment", "health", "dimensions"])
+        _fmt_raw_html(
+            _light_mode(GT(df, id="pb_scorecard")), columns=["segment", "health", "dimensions"]
+        )
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
         .cols_label(
             cases={
@@ -36781,7 +36786,7 @@ def _step_report_summary(
 
     # Create GT table with styling matching preview() and other step reports
     step_report = (
-        GT(report_data, id="pb_step_tbl")
+        _light_mode(GT(report_data, id="pb_step_tbl"))
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
         .opt_align_table_header(align="left")
         .cols_label(**cast(Any, {key: label for key, label, _, _ in cells}), status="")
@@ -37376,7 +37381,7 @@ def _step_report_schema(
     supplied_column_schema_str = STEP_REPORT_TEXT["supplied_column_schema"][lang]
 
     step_report = (
-        GT(schema_combined, id="pb_step_tbl")
+        _light_mode(GT(schema_combined, id="pb_step_tbl"))
         .fmt_markdown(columns=None)
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
         .opt_align_table_header(align="left")
