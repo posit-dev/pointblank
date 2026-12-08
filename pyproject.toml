@@ -185,6 +185,7 @@ testpaths = ["tests"]
 markers = [
     "otel: OpenTelemetry integration tests",
     "cdisc_core: Tests that require the CDISC CORE engine to be installed and discoverable (auto-skipped when CORE is absent).",
+    "gt_html_snapshot: HTML snapshot tests of Great Tables output (auto-skipped with Great Tables before 1.3.0, whose HTML differs).",
 ]
 
 [tool.ruff]
