@@ -110,6 +110,29 @@ def test_the_order_of_a_set_doesnt_matter():
     assert key(["x"]) != key(["x", "y"])
 
 
+def test_the_order_of_columns_keys_and_dictionaries_doesnt_matter():
+    def distinct(columns):
+        return _keys(pb.Validate(data=TBL).rows_distinct(columns_subset=columns))[0]
+
+    assert distinct(["a", "b"]) == distinct(["b", "a"])
+    assert distinct(["a"]) != distinct(["a", "b"])
+
+    ref = TBL.clone()
+
+    def match(**kwargs):
+        return _keys(pb.Validate(data=TBL).tbl_match(tbl_compare=ref, **kwargs))[0]
+
+    assert match(keys=["a", "g"]) == match(keys=["g", "a"])
+    assert match(tolerance={"a": 0.1, "b": 0.2}) == match(tolerance={"b": 0.2, "a": 0.1})
+    assert match(tolerance={"a": 0.1, "b": 0.2}) != match(tolerance={"a": 0.2, "b": 0.1})
+
+    # The order of `order_by=` does matter
+    def increasing(order_by):
+        return _keys(pb.Validate(data=TBL).col_vals_increasing(columns="a", order_by=order_by))[0]
+
+    assert increasing(["b", "g"]) != increasing(["g", "b"])
+
+
 def test_expanded_steps_have_their_own_keys():
     # A column selector and `segments=` make a step for each column and segment
     selected = _keys(pb.Validate(data=TBL).col_vals_gt(columns=pb.matches("^[ab]$"), value=0))

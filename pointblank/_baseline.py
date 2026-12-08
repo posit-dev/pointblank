@@ -549,15 +549,18 @@ def _history_runs(history: Any) -> list[Validate]:
     A directory that doesn't exist, or a pattern that matches nothing, gives no runs (so that the
     first run of a validation can write its results to the directory its history is read from),
     but a path to a file must exist. Only results files are read, never the pickles of
-    `write_file()`, since reading a pickle can run code that's in it.
+    `write_file()`, since reading a pickle can run code that's in it. The files of a directory or
+    a pattern that aren't results files (or can't be read) are skipped with a warning, and a run
+    that's in several files is read once (see `_read_runs()`).
     """
+    from pointblank._results_file import _read_runs
     from pointblank.multivalidate import MultiValidate
-    from pointblank.validate import read_results
 
     if isinstance(history, MultiValidate):
         return list(history)
 
     paths: list[Path] = []
+    named: set[Path] = set()
     for item in history if isinstance(history, (list, tuple)) else [history]:
         path = Path(item)
         if path.is_dir():
@@ -570,6 +573,7 @@ def _history_runs(history: Any) -> list[Validate]:
                     f"The results file {str(item)!r} of `history=` was not found."
                 )
             paths.append(path)
+            named.add(path)
         # A path without an extension is a directory that doesn't exist yet
 
     for path in paths:
@@ -586,7 +590,7 @@ def _history_runs(history: Any) -> list[Validate]:
                 "`write_results()`."
             )
 
-    return [read_results(path) for path in paths]
+    return _read_runs(paths, named=named)
 
 
 def _earlier_runs(

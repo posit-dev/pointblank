@@ -18,12 +18,14 @@ import functools
 import inspect
 import json
 import math
+import os
 import re
 import sys
 import uuid
+import warnings
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path, PurePath
-from typing import Any, cast
+from typing import Any, Callable, cast
 
 # The name of the format (in every results file, to recognize one) and its version, which is
 # increased whenever a change would keep an older version of Pointblank from reading the files
@@ -77,6 +79,15 @@ _STEP_FIELDS = (
     ("proc_duration_s", "proc_duration_s"),
     ("notes", "notes"),
 )
+
+
+class _UnreadableResultsFile(ValueError):
+    # Raised for a file that isn't a results file, or that can't be read as one (e.g., a file that's
+    # still being written). The files of a directory or a glob pattern that raise it are skipped,
+    # with a warning (see `_read_runs()`); `reason` is a short description for the warning
+    def __init__(self, message: str, reason: str) -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 class _StoredComparison:
@@ -184,6 +195,17 @@ def _is_expression(value: Any) -> bool:
     return module in ("polars", "narwhals", "ibis", "pyspark")
 
 
+def _is_missing_time(value: Any) -> bool:
+    # Whether a value is a missing datetime, date, or duration, such as pandas' `NaT` (which is
+    # the only one that isn't equal to itself)
+    if not isinstance(value, (datetime.date, datetime.timedelta)):
+        return False
+    try:
+        return value != value
+    except Exception:  # pragma: no cover
+        return False
+
+
 def _table_type(value: Any) -> str | None:
     from pointblank._utils import _get_tbl_type
 
@@ -251,6 +273,10 @@ def _encode(value: Any, depth: int = 0) -> Any:
 
     if isinstance(value, decimal.Decimal):
         return {_TYPE: "decimal", "value": str(value)}
+    if _is_missing_time(value):
+        # A missing datetime or duration (pandas' `NaT`, which is a `datetime` and a `timedelta`)
+        # is kept as `None`, since it has no ISO form to read back
+        return None
     if isinstance(value, datetime.datetime):
         return {_TYPE: "datetime", "value": value.isoformat()}
     if isinstance(value, datetime.date):
@@ -383,6 +409,9 @@ def _decode(value: Any) -> Any:
         return float(value["value"])
     if kind == "decimal":
         return decimal.Decimal(value["value"])
+    if kind in ("datetime", "date", "time") and value.get("value") == "NaT":
+        # A missing datetime written as "NaT" (by development versions of Pointblank)
+        return None
     if kind == "datetime":
         return datetime.datetime.fromisoformat(value["value"])
     if kind == "date":
@@ -529,11 +558,10 @@ def _validation_from_record(record: Any, source: str) -> Any:
     """
     Get a validation back from the record of a results file (it has the results only).
     """
-    from pointblank.validate import Validate, _ValidationInfo
-
     if not isinstance(record, dict) or record.get("format") != RESULTS_FORMAT:
-        raise ValueError(
-            f"{source} isn't a Pointblank results file (one written by `write_results()`)."
+        raise _UnreadableResultsFile(
+            f"{source} isn't a Pointblank results file (one written by `write_results()`).",
+            reason="not a results file",
         )
 
     format_version = record.get("format_version")
@@ -543,6 +571,17 @@ def _validation_from_record(record: Any, source: str) -> Any:
             f"version of Pointblank ({_pointblank_version()}) reads versions up to "
             f"{RESULTS_FORMAT_VERSION}; update Pointblank to read it."
         )
+
+    try:
+        return _validation_from_valid_record(record, format_version)
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
+        raise _UnreadableResultsFile(
+            f"{source} can't be read as a results file: {e}", reason=f"unreadable: {e}"
+        ) from e
+
+
+def _validation_from_valid_record(record: dict[str, Any], format_version: int) -> Any:
+    from pointblank.validate import Validate, _ValidationInfo
 
     def time(text: Any) -> datetime.datetime | None:
         return None if text is None else datetime.datetime.fromisoformat(text)
@@ -586,3 +625,105 @@ def _validation_from_record(record: Any, source: str) -> Any:
         "format_version": format_version,
     }
     return validation
+
+
+def _results_text(record: dict[str, Any]) -> str:
+    # Written with `allow_nan=False`, so that the file is strict JSON (non-finite numbers are
+    # tagged values)
+    return json.dumps(record, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+
+
+def _write_file(text: str, file_path: Path, exclusive: bool = False) -> bool:
+    """
+    Write a results file in one step, so that a job reading the directory meanwhile (e.g., through
+    `history=`) never sees a partly written file: the text goes to a temporary file in the same
+    directory, which then takes the file's place. With `exclusive=True`, an existing file is kept,
+    and `False` is returned (the check and the write are one step, so that two jobs can't both
+    take the same name).
+    """
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+
+    # The temporary file is created like any other file (`tempfile.mkstemp()` would make it
+    # readable by its owner only), and its name doesn't end in `.json`, so it's never read
+    tmp_path = file_path.parent / f".{file_path.name}.{uuid.uuid4().hex}.tmp"
+    fd = os.open(tmp_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        if not exclusive:
+            os.replace(tmp_path, file_path)
+            return True
+        try:
+            # A hard link to the temporary file can't replace an existing file
+            os.link(tmp_path, file_path)
+        except FileExistsError:
+            return False
+        except OSError:  # pragma: no cover
+            # Without hard links (on some file systems), the name is taken by creating an empty
+            # file, which the temporary file then replaces
+            try:
+                os.close(os.open(file_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666))
+            except FileExistsError:
+                return False
+            os.replace(tmp_path, file_path)
+        return True
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
+def _read_runs(
+    paths: list[Path],
+    named: set[Path] | frozenset[Path] = frozenset(),
+    read_other: Callable[[Path], Any] | None = None,
+) -> list[Any]:
+    """
+    Read the runs of results files (and, with `read_other=`, of the other files), keeping one run
+    for each run ID, so that a file that was copied (or a run that was read and written again)
+    isn't counted twice. A file that isn't a results file, or that can't be read (e.g., one that's
+    still being written), is skipped if it was found in a directory or by a glob pattern, and is
+    an error if it was given by name (in `named`). A warning names the files that were skipped. A
+    file written in a later version of the format is always an error, since its runs would be
+    missing.
+    """
+    from pointblank.validate import read_results
+
+    runs: list[Any] = []
+    unreadable: list[str] = []
+    duplicates: list[str] = []
+    first_files: dict[str, Path] = {}
+
+    for path in paths:
+        if read_other is not None and path.suffix.lower() != ".json":
+            run = read_other(path)
+        else:
+            try:
+                run = read_results(path)
+            except _UnreadableResultsFile as e:
+                if path in named:
+                    raise
+                unreadable.append(f"{path} ({e.reason})")
+                continue
+
+        run_id = (getattr(run, "_results_file", None) or {}).get("run_id")
+        if run_id is not None:
+            if run_id in first_files:
+                duplicates.append(f"{path} (the same run as {first_files[run_id]})")
+                continue
+            first_files[run_id] = path
+        runs.append(run)
+
+    if unreadable:
+        warnings.warn(
+            "Some files were skipped, since they aren't results files or can't be read:\n- "
+            + "\n- ".join(unreadable),
+            UserWarning,
+            stacklevel=3,
+        )
+    if duplicates:
+        warnings.warn(
+            "Some files were skipped, since their runs were already read from other files:\n- "
+            + "\n- ".join(duplicates),
+            UserWarning,
+            stacklevel=3,
+        )
+    return runs

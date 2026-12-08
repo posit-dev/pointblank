@@ -1196,6 +1196,13 @@ def test_write_run_results_names(tmp_path):
         "20261129T020014Z_validation_2.json",
     ]
 
+    # The files that are there are kept, and no temporary files are left behind
+    before = {path.name: path.read_text() for path in tmp_path.iterdir()}
+    _write_run_results(validations[:1], str(tmp_path))
+    after = {path.name: path.read_text() for path in tmp_path.iterdir()}
+    assert sorted(set(after) - set(before)) == ["20261129T020014Z_orders_3.json"]
+    assert all(after[name] == text for name, text in before.items())
+
 
 def test_run_command_write_results_skips_uninterrogated(runner, tmp_path):
     """Test that `--write-results` warns about a validation that wasn't interrogated."""

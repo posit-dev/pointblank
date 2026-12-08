@@ -227,8 +227,11 @@ collected = pb.MultiValidate.from_files(results_dir)
 collected.get_tabular_report(mode="summary", by="tbl_name", title="Daily checks")
 ```
 
-The collected runs report just like the original ones. From the terminal, the `pb report` command
-does the same with no Python code at all (see
+The collected runs report just like the original ones. A `.json` file of the directory that isn't a
+results file (or can't be read, like one that's still being written) is skipped with a warning, and
+so is a copy of a file that was already read: a run is collected once, however many files it's in.
+
+From the terminal, the `pb report` command does the same with no Python code at all (see
 [Reporting on Many Runs](../09-the-pointblank-cli/03-cli-reporting-on-many-runs.qmd)), which makes
 it a good last step for a scheduled job or a CI workflow.
 

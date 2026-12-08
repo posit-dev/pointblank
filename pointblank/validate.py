@@ -142,7 +142,14 @@ from pointblank._nested import (
     column_expr,
     combine_elements,
 )
-from pointblank._results_file import StoredValue, _results_record, _validation_from_record
+from pointblank._results_file import (
+    StoredValue,
+    _results_record,
+    _results_text,
+    _UnreadableResultsFile,
+    _validation_from_record,
+    _write_file,
+)
 from pointblank._step_keys import _measure_key, _step_key, _step_measure
 from pointblank._typing import SegmentSpec
 from pointblank._utils import (
@@ -1674,7 +1681,10 @@ def write_results(
     validation
         The interrogated `Validate` object to write.
     filename
-        The name of the file to write. The `.json` extension is added if it's not in the name.
+        The name of the file to write. The `.json` extension is added if it's not in the name. A
+        file that's already there is replaced. The file is written in one step (to a temporary
+        file that then takes its place), so that a job reading the directory at the same time
+        (e.g., through `history=`) never sees a partly written file.
     path
         An optional directory to write the file to (it's created if it doesn't exist). By default,
         the file is written to the current working directory.
@@ -1685,7 +1695,9 @@ def write_results(
     run_id
         An optional ID for the run. By default, a new random ID (a UUID) is used. A validation read
         from a results file keeps the run ID and metadata of its file when it's written again,
-        unless new ones are given.
+        unless new ones are given. Files with the same run ID (e.g., a file that was copied) are
+        one run to [`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`) and to
+        `history=`, which read it once.
 
     Returns
     -------
@@ -1737,7 +1749,7 @@ def write_results(
     - `{"$type": "datetime", "value": ...}` (and `"date"` and `"time"`) with an ISO 8601 value,
       `{"$type": "timedelta", "seconds": ...}`, `{"$type": "decimal", "value": ...}`,
       `{"$type": "path", "value": ...}`, and `{"$type": "float", "value": "nan"}` (or `"inf"` and
-      `"-inf"`)
+      `"-inf"`); a missing datetime or duration (pandas' `NaT`) is written as `null`
     - `{"$type": "thresholds", ...}`, `{"$type": "schema", "columns": [[name, dtype], ...]}`, and
       `{"$type": "seg_group", "segments": [...]}`
 
@@ -1822,12 +1834,10 @@ def write_results(
     if not filename.endswith(".json"):
         filename = f"{filename}.json"
     file_path = Path(path) / filename if path is not None else Path(filename)
-    file_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # Written with `allow_nan=False`, so that the file is strict JSON (non-finite numbers are
-    # tagged values)
-    text = json.dumps(record, indent=2, ensure_ascii=False, allow_nan=False)
-    file_path.write_text(text + "\n", encoding="utf-8")
+    # The file is written in one step, so that a job reading the directory meanwhile (e.g.,
+    # through `history=`) never sees a partly written file
+    _write_file(_results_text(record), file_path)
 
 
 def read_results(filepath: str | Path) -> Validate:
@@ -1921,8 +1931,10 @@ def read_results(filepath: str | Path) -> Validate:
 
     try:
         record = json.loads(file_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
-        raise ValueError(f"The file {file_path} isn't a JSON file: {e}") from e
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        raise _UnreadableResultsFile(
+            f"The file {file_path} isn't a JSON file: {e}", reason="not a JSON file"
+        ) from e
 
     return _validation_from_record(record, source=f"The file {file_path}")
 
@@ -6557,8 +6569,11 @@ class Validate:
         read from. The history is read at the start of
         [`interrogate()`](`pointblank.Validate.interrogate`), and only if a step uses a baseline
         or an anomaly check. The runs used are those with the same `tbl_name=` that ended
-        before the interrogation started. The history is only read, never written to; keep the
-        results of each run with `write_results()`. Only results files are read (never the
+        before the interrogation started. The `.json` files of a directory or a pattern that aren't
+        results files (or can't be read) are skipped with a warning, as are the files of runs that
+        were already read from other files (a run is used once); a file given by name must be a
+        results file. The history is only read, never written to; keep the results of each run
+        with `write_results()`. Only results files are read (never the
         pickles of `write_file()`, since reading a pickle can run code); for pickles you trust,
         give a `MultiValidate` object made with
         [`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`).

@@ -35,6 +35,7 @@ from pointblank._step_keys import (
 )
 from pointblank._constants_translations import NOTES_TEXT
 from pointblank._report_text import _locale_marks
+from pointblank._results_file import _read_runs
 from pointblank._utils import _check_any_df_lib, _select_df_lib
 from pointblank._utils_html import _create_table_type_html, _fmt_raw_html
 from pointblank.pipeline import PipelineResult
@@ -54,7 +55,6 @@ from pointblank.validate import (
     _validation_info_as_dict,
     global_config,
     read_file,
-    read_results,
 )
 
 if TYPE_CHECKING:
@@ -262,7 +262,11 @@ class MultiValidate:
             The files to read. This can be a path to a file, a directory (all of its `.json` and
             `.pkl` files are read), a glob pattern (e.g., `"results/*.json"`), or a list of paths
             to files. A `.json` file is read as a results file and any other file as a file of
-            `write_file()` (as in `read_file()`, a path without an extension gets `.pkl`).
+            `write_file()` (as in `read_file()`, a path without an extension gets `.pkl`). The
+            `.json` files of a directory or a pattern that aren't results files (or can't be read,
+            e.g., one that's still being written) are skipped with a warning, but a file given by
+            name must be a results file. A run that's in more than one results file (with the same
+            run ID, e.g., a file that was copied) is read once, from the first of its files.
         order
             The order of the runs: `"time"` (the default) orders them by the time their
             interrogation ended, and `"given"` keeps the order of the files (for a directory or a
@@ -277,6 +281,9 @@ class MultiValidate:
         ------
         FileNotFoundError
             If a directory or a pattern matches no files.
+        ValueError
+            If a file given by name isn't a results file, or if a results file was written in a
+            later version of the format than this version of Pointblank can read.
 
         Examples
         --------
@@ -318,8 +325,10 @@ class MultiValidate:
         Only `game_revenue` has 2,000 rows, so the set doesn't pass. Displaying `multi` (or its
         [`get_tabular_report()`](`pointblank.MultiValidate.get_tabular_report`)) would show why.
         """
+        named: set[Path] = set()
         if isinstance(files, (list, tuple)):
             paths = [Path(file) for file in files]
+            named.update(paths)
         else:
             path = Path(files)
             if path.is_dir():
@@ -328,17 +337,14 @@ class MultiValidate:
                 paths = [Path(file) for file in sorted(glob.glob(str(files)))]
             else:
                 paths = [path]
+                named.add(path)
 
             if not paths:
                 raise FileNotFoundError(f"No validation files were found with {str(files)!r}.")
 
-        return cls(
-            *[
-                read_results(path) if path.suffix.lower() == ".json" else read_file(path)
-                for path in paths
-            ],
-            order=order,
-        )
+        # The files of a directory or a pattern that aren't results files (or can't be read) are
+        # skipped with a warning, and a run that's in several files is read once
+        return cls(*_read_runs(paths, named=named, read_other=read_file), order=order)
 
     def add(self, *validations: Validate | PipelineResult) -> MultiValidate:
         """

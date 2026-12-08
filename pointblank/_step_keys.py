@@ -30,6 +30,10 @@ _IGNORED_ARGS = {
     "keep_scores",
 }
 
+# Arguments whose items can be given in any order without changing what a step checks, so that
+# their items are sorted for the key (the order of `order_by=`, by contrast, does matter)
+_UNORDERED_ARGS = {"set", "columns_subset", "keys", "columns", "measures", "runs"}
+
 # The version of the way measure keys are computed (see `_measure_key()`), which is part of every
 # measure key as it is of every step key
 MEASURE_KEY_VERSION = 1
@@ -97,7 +101,7 @@ def _step_key(step: Any) -> str | None:
 
         # The arguments are sorted by name, so that the order they're listed in doesn't matter
         rendered = ", ".join(
-            f"{name}={_key_text(value, sort_items=name == 'set')}"
+            f"{name}={_key_text(value, sort_items=name in _UNORDERED_ARGS)}"
             for name, value in sorted(args.items())
             if name not in _IGNORED_ARGS
         )
@@ -227,7 +231,10 @@ def _key_text(value: Any, sort_items: bool = False) -> str:
         text = ", ".join(items)
         return f"({text})" if isinstance(value, tuple) else f"[{text}]"
     if isinstance(value, dict):
-        return "{" + ", ".join(f"{_key_text(k)}: {_key_text(v)}" for k, v in value.items()) + "}"
+        # The items of a dictionary (e.g., the `tolerance=` of `tbl_match()`) have no order that
+        # matters, so they're sorted by key
+        items = sorted(f"{_key_text(k)}: {_key_text(v)}" for k, v in value.items())
+        return "{" + ", ".join(items) + "}"
     if value is None or isinstance(
         value,
         (
