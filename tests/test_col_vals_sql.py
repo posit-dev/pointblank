@@ -374,7 +374,9 @@ def test_error_that_depends_on_the_data_in_a_lazy_step(table):
     notes = [_note_text(step) for step in validation.validation_info]
     assert [step.eval_error for step in validation.validation_info] == [True, True, True, None]
     assert "The expr= expression couldn't be evaluated" in notes[0]
-    assert "The pre= filter couldn't be applied: the SQL condition couldn't be evaluated" in notes[1]
+    assert (
+        "The pre= filter couldn't be applied: the SQL condition couldn't be evaluated" in notes[1]
+    )
     assert "couldn't be" in notes[2] and "pre= function" in notes[2]
     assert validation.validation_info[3].all_passed is True
 
