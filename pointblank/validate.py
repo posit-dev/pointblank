@@ -5723,10 +5723,14 @@ def _coalesce_plan_steps(
 def _as_python_scalar(value: Any) -> Any:
     """Get the Python value held by a NumPy scalar (e.g., `1.5` from `np.float64(1.5)`)."""
     if type(value).__module__ == "numpy" and getattr(value, "ndim", None) == 0:
-        # `item()` gives an integer for a datetime64 or timedelta64 in nanoseconds (Python's
-        # `datetime` has no nanoseconds), so it's taken in microseconds
-        if value.dtype.str[1:] in ("M8[ns]", "m8[ns]"):
-            value = value.astype(f"{value.dtype.kind}8[us]")
+        # `item()` gives an integer for a datetime64 or timedelta64 in a unit finer than
+        # microseconds (Python's `datetime` has none), so it's taken in microseconds, dropping
+        # any nanoseconds
+        if value.dtype.kind in "mM":
+            import numpy as np
+
+            if np.datetime_data(value.dtype)[0] in ("ns", "ps", "fs", "as"):
+                value = value.astype(f"{value.dtype.kind}8[us]")
         return value.item()
     return value
 
