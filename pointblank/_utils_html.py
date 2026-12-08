@@ -59,6 +59,38 @@ def _fmt_raw_html(gt_tbl: Any, columns: Any = None) -> Any:
     return gt_tbl
 
 
+# The pages with a dark theme (those that Great Tables v1.3.0 knows of): their styles for inline
+# code (a dark chip, with light text or none) reach into a table
+_DARK_HOSTS = (
+    'body[data-jp-theme-light="false"]',
+    "body.vscode-dark",
+    "body.vscode-high-contrast:not(.vscode-high-contrast-light)",
+    "body.quarto-dark",
+    '[data-bs-theme="dark"]',
+    'body.dark-theme[data-theme="dark"]',
+)
+
+
+def _light_mode(gt_tbl: Any) -> Any:
+    """
+    Keep a table light when it's shown on a dark page.
+
+    From Great Tables v1.3.0, a table turns dark on a dark page (a dark Quarto site, notebook or
+    editor theme), but Pointblank's tables set colors for a light table: text, badges and cell
+    fills that would be unreadable (or out of place) on a dark one. Earlier versions of Great
+    Tables lack `opt_theme()` and their tables are always light. With any version, the inline code
+    of a table with an ID (as in briefs and notes) is given the colors it has on a light page, as
+    a dark page's would be dark text on a dark chip.
+    """
+    if hasattr(gt_tbl, "opt_theme"):
+        gt_tbl = gt_tbl.opt_theme(mode="light")
+    table_id = gt_tbl._options.table_id.value
+    if table_id:
+        selectors = ", ".join(f"{host} #{table_id} code" for host in _DARK_HOSTS)
+        gt_tbl = gt_tbl.opt_css(f"{selectors} {{ color: inherit; background-color: #F0F0F0; }}")
+    return gt_tbl
+
+
 # The tags and attributes that `_safe_html()` keeps: those of the formatting in briefs and notes,
 # and of the tables in some notes (like that of `col_schema_match()`)
 _SAFE_TAGS = frozenset(
@@ -239,7 +271,8 @@ def _create_steps_html(steps_obj: Steps) -> str:
 
     n = len(steps_obj)
     header = (
-        f"<div style='font-family: system-ui, -apple-system, sans-serif; max-width: 600px;'>"
+        f"<div style='font-family: system-ui, -apple-system, sans-serif; max-width: 600px; "
+        f"color: #333; background-color: #ffffff; color-scheme: light;'>"
         f"<div style='padding: 8px 12px; background-color: #f8f8f8; border: 1px solid #e0e0e0; "
         f"border-radius: 4px 4px 0 0; font-weight: 600; font-size: 13px; color: #333;'>"
         f"Steps &mdash; {n} step{'s' if n != 1 else ''}"
