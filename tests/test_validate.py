@@ -9879,6 +9879,7 @@ def test_validation_with_selector_helper_functions_no_match(request, tbl_fixture
 @pytest.mark.parametrize(
     "tbl_fixture", ["tbl_pd_variable_names", "tbl_pl_variable_names", "tbl_memtable_variable_names"]
 )
+@pytest.mark.gt_html_snapshot
 def test_validation_with_selector_helper_functions_no_match_snap(
     request, tbl_fixture, snapshot
 ) -> None:
@@ -11244,6 +11245,7 @@ def test_get_sundered_data_mix_of_step_types(request, tbl_fixture) -> None:
     assert failed_data_rows[1] == (4, 7, 8)
 
 
+@pytest.mark.gt_html_snapshot
 def test_comprehensive_validation_report_html_snap(snapshot, monkeypatch) -> None:
     # Expression source capture needs Python 3.11+; pin it so the snapshot is version-independent
     monkeypatch.setattr(
@@ -11306,6 +11308,7 @@ def test_comprehensive_validation_report_html_snap(snapshot, monkeypatch) -> Non
 
 
 @pytest.mark.parametrize("tbl_type", ["polars", "pandas", "duckdb"])
+@pytest.mark.gt_html_snapshot
 def test_validation_report_segments_html(snapshot, tbl_type) -> None:
     validation = (
         Validate(
@@ -11344,6 +11347,7 @@ def test_validation_report_segments_html(snapshot, tbl_type) -> None:
     snapshot.assert_match(edited_report_html_str, "validation_report_segments.html")
 
 
+@pytest.mark.gt_html_snapshot
 def test_validation_report_segments_with_pre_html(snapshot) -> None:
     validation = (
         Validate(
@@ -11420,6 +11424,7 @@ def test_validation_report_segments_not_evaluated() -> None:
     assert _report_segment_labels(validation) == ["z", "zz, zzz"]
 
 
+@pytest.mark.gt_html_snapshot
 def test_validation_report_briefs_html(snapshot) -> None:
     validation = (
         Validate(
@@ -11445,6 +11450,7 @@ def test_validation_report_briefs_html(snapshot) -> None:
     snapshot.assert_match(edited_report_html_str, "validation_report_with_briefs.html")
 
 
+@pytest.mark.gt_html_snapshot
 def test_validation_report_briefs_global_local_html(snapshot) -> None:
     validation = (
         Validate(
@@ -11534,6 +11540,7 @@ def test_validation_report_html_not_escaped(interrogate: bool) -> None:
         assert not re.search(r"&lt;/?(div|span)\b", scorecard_html)
 
 
+@pytest.mark.gt_html_snapshot
 def test_no_interrogation_validation_report_html_snap(snapshot) -> None:
     validation = (
         Validate(
@@ -11572,6 +11579,7 @@ def test_no_interrogation_validation_report_html_snap(snapshot) -> None:
     snapshot.assert_match(edited_report_html_str, "no_interrogation_validation_report.html")
 
 
+@pytest.mark.gt_html_snapshot
 def test_no_steps_validation_report_html_snap(snapshot) -> None:
     validation = Validate(
         data=load_dataset(),
@@ -24425,7 +24433,11 @@ def test_tbl_match_step_report_fixed_width(header) -> None:
 
         table_style = re.search(r"\.gt_table \{([^}]*)\}", html).group(1)
 
-        assert "width: 900px" in table_style
+        if "width: var(--gt-table-width, auto)" in table_style:
+            # (from Great Tables 1.3.0, the width is set with a CSS variable)
+            assert "--gt-table-width: 900px;" in html
+        else:
+            assert "width: 900px" in table_style
 
 
 def _step_report_text(validation, i: int = 1) -> str:
