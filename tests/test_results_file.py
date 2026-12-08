@@ -280,6 +280,12 @@ def test_encoding_of_nan_numpy_and_display_only_values():
     assert _decode(_encode(np.timedelta64(90, "s").astype("m8[ns]"))) == datetime.timedelta(
         seconds=90
     )
+    assert _decode(_encode(np.timedelta64(90, "s").astype("m8[ps]"))) == datetime.timedelta(
+        seconds=90
+    )
+    assert _decode(_encode(np.datetime64("1970-01-02T03:04", "ps"))) == datetime.datetime(
+        1970, 1, 2, 3, 4
+    )
 
     restored = _decode(_encode(b"abc"))
     assert isinstance(restored, StoredValue) and str(restored) == "<3 bytes>"
