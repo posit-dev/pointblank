@@ -86,6 +86,8 @@ skills/write-validation/
 | String length within bounds       | `col_vals_str_len`                   |
 | Values match a format (email etc) | `col_vals_within_spec`               |
 | Values are monotonically ordered  | `col_vals_increasing/decreasing`     |
+| No outliers (spikes)              | `col_vals_not_outlier` (`window=` for a trend) |
+| Like several reference runs       | `col_vals_within_runs` (`runs=`, `keys=`) |
 | Null percentage within budget     | `col_pct_null`                       |
 | Structured missingness            | `col_pct_missing`, `col_missing_coded`, `col_missing_only_coded`, `col_missing_consistent` with `MissingSpec` |
 | Aggregate comparison (sum, avg)   | `col_sum_eq`, `col_avg_gt`, etc.     |

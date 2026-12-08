@@ -84,7 +84,7 @@ df = pb.load_dataset("global_sales", tbl_type="polars")
 ```
 
 Available datasets: `small_table`, `game_revenue`, `nycflights`,
-`global_sales`.
+`global_sales`, `training_runs`.
 
 Available types: `"polars"` (default), `"pandas"`, `"duckdb"`.
 

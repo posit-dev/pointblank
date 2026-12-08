@@ -126,7 +126,9 @@ def config(
     dimension_thresholds: dict[str, float] | None = None,
 ) -> PointblankConfig: ...
 def load_dataset(
-    dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales"] = "small_table",
+    dataset: Literal[
+        "small_table", "game_revenue", "nycflights", "global_sales", "training_runs"
+    ] = "small_table",
     tbl_type: Literal["polars", "pandas", "duckdb"] = "polars",
 ) -> Any: ...
 def read_file(filepath: str | Path) -> Validate: ...
@@ -147,7 +149,9 @@ def write_results(
 ) -> None: ...
 def read_results(filepath: str | Path) -> Validate: ...
 def get_data_path(
-    dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales"] = "small_table",
+    dataset: Literal[
+        "small_table", "game_revenue", "nycflights", "global_sales", "training_runs"
+    ] = "small_table",
     file_type: Literal["csv", "parquet", "duckdb"] = "csv",
 ) -> str: ...
 def preview(
@@ -476,6 +480,42 @@ class Validate:
         na_pass: bool = False,
         order_by: str | list[str] | None = None,
         missing: MissingSpec | None = None,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate: ...
+    def col_vals_not_outlier(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        method: Literal["mad", "iqr", "zscore"] = "mad",
+        k: float | None = None,
+        window: int | None = None,
+        order_by: str | list[str] | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate: ...
+    def col_vals_within_runs(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        runs: list[Any],
+        keys: str | list[str],
+        method: Literal["zscore", "mad", "iqr", "range"] = "zscore",
+        k: float | None = None,
+        spread: Literal["pooled", "key"] | None = None,
+        atol: float = 0,
+        rtol: float = 0,
+        min_runs: int = 2,
+        na_pass: bool = False,
         pre: Callable | None = None,
         segments: SegmentSpec | None = None,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,

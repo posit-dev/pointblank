@@ -1,3 +1,36 @@
+# The datasets bundled with Pointblank (in `pointblank/data/`, as `<name>.zip` with a CSV file and
+# as `<name>-duckdb.zip` with a DuckDB database): their dimensions and a description (for
+# `pb datasets`), and their date and datetime columns, which pandas parses when it reads the CSV
+# (Polars finds them with `try_parse_dates=True`)
+DATASETS = {
+    "small_table": {
+        "dims": "13 rows × 8 columns",
+        "description": "Small demo dataset for testing",
+        "date_columns": ["date_time", "date"],
+    },
+    "game_revenue": {
+        "dims": "2,000 rows × 11 columns",
+        "description": "Game development company revenue data",
+        "date_columns": ["session_start", "time", "start_day"],
+    },
+    "nycflights": {
+        "dims": "336,776 rows × 18 columns",
+        "description": "NYC airport flights data from 2013",
+        "date_columns": [],
+    },
+    "global_sales": {
+        "dims": "50,000 rows × 20 columns",
+        "description": "Global sales data across regions",
+        "date_columns": ["timestamp"],
+    },
+    "training_runs": {
+        "dims": "800 rows × 6 columns",
+        "description": "Metrics of four training runs, one with faults",
+        "date_columns": [],
+    },
+}
+DATASET_NAMES = tuple(DATASETS)
+
 GENERAL_COLUMN_TYPES = [
     "numeric",  # Numeric data types (`int`, `float`)
     "str",  # String data type (`string`)
@@ -74,6 +107,8 @@ ASSERTION_TYPE_METHOD_MAP: dict[str, str] = {
     "rows_near_distinct": "rows_near_distinct",
     "rows_not_contaminated": "rows_not_contaminated",
     "col_vals_chat_format": "chat_format",
+    "col_vals_not_outlier": "not_outlier",
+    "col_vals_within_runs": "within_runs",
     "col_schema_match": "col_schema_match",
     "row_count_match": "row_count_match",
     "col_count_match": "col_count_match",
@@ -143,6 +178,8 @@ ASSERTION_TYPE_TO_DIMENSION: dict[str, str] = {
     "col_vals_scored": "validity",
     "rows_not_contaminated": "validity",
     "col_vals_chat_format": "validity",
+    "col_vals_not_outlier": "validity",
+    "col_vals_within_runs": "consistency",
     "specially": "validity",
     # Uniqueness: absence of duplicate rows
     "rows_distinct": "uniqueness",
@@ -227,6 +264,8 @@ ROW_BASED_VALIDATION_TYPES = [
     "rows_near_distinct",
     "rows_not_contaminated",
     "col_vals_chat_format",
+    "col_vals_not_outlier",
+    "col_vals_within_runs",
 ]
 
 # Validation steps that don't check values row by row; their step reports show a summary of the
@@ -1054,6 +1093,37 @@ SVG_ICONS_FOR_ASSERTION_TYPES: dict[str, str] = {
                 <circle id="ring" fill="#FFFFFF" cx="12.5" cy="12.5" r="10.5"></circle>
                 <path d="M5,5 L20,20" id="bar" stroke-linecap="round"></path>
             </g>
+        </g>
+    </g>
+</svg>""",
+    "col_vals_not_outlier": """<?xml version="1.0" encoding="UTF-8"?>
+<svg width="67px" height="67px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_not_outlier</title>
+    <g id="Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="col_vals_not_outlier" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M9,31 L58,31 M9,45 L58,45" id="band" stroke="#000000" stroke-width="2" stroke-dasharray="3,3"></path>
+            <g id="values" stroke="#000000" stroke-width="2" fill="#FFFFFF">
+                <circle id="value_1" cx="14" cy="38" r="2.5"></circle>
+                <circle id="value_2" cx="21" cy="36" r="2.5"></circle>
+                <circle id="value_3" cx="28" cy="40" r="2.5"></circle>
+                <circle id="value_4" cx="35" cy="37" r="2.5"></circle>
+                <circle id="value_5" cx="49" cy="39" r="2.5"></circle>
+                <circle id="value_6" cx="56" cy="36" r="2.5"></circle>
+            </g>
+            <circle id="outlier" fill="#000000" cx="42" cy="15" r="4.5"></circle>
+        </g>
+    </g>
+</svg>""",
+    "col_vals_within_runs": """<?xml version="1.0" encoding="UTF-8"?>
+<svg width="67px" height="67px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_within_runs</title>
+    <g id="Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="col_vals_within_runs" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M9,14 C21,32 34,39 58,42 M9,30 C21,44 34,50 58,54" id="band" stroke="#000000" stroke-width="2" stroke-dasharray="3,3"></path>
+            <path d="M9,19 C21,35 34,42 58,45 M9,25 C21,40 34,47 58,51" id="runs" stroke="#000000" stroke-width="1"></path>
+            <path d="M9,22 C21,38 34,44 58,48" id="target" stroke="#000000" stroke-width="3" stroke-linecap="round"></path>
         </g>
     </g>
 </svg>""",

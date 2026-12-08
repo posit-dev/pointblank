@@ -63,6 +63,43 @@ interval, `(False, False)` = open interval.
 .col_vals_decreasing(columns, allow_stationary=False, increasing_tol=None, order_by=None, ...)
 ```
 
+## Outliers and reference runs
+
+```python
+# Fails values outside the normal range of the column (the methods of pb.anomaly())
+.col_vals_not_outlier(columns, method="mad", k=None, window=None, order_by=None, na_pass=False, ...)
+
+# Fails values outside the band of several reference runs at the same key
+.col_vals_within_runs(columns, runs, keys, method="zscore", k=None, spread=None,
+                      atol=0, rtol=0, min_runs=2, na_pass=False, ...)
+```
+
+`col_vals_not_outlier()`: `method` is `"mad"` (median +/- k scaled MADs),
+`"iqr"` (quartiles widened by k IQRs), or `"zscore"` (mean +/- k SDs); `k`
+defaults to 3 (1.5 for `"iqr"`). With `window=n`, each value is compared
+with the `n` values before it (in `order_by=` order, required on database
+tables and PySpark; no ties); the first `n` rows pass. NaN counts as
+missing. A spread of 0 (more than half the values equal, with `"mad"`)
+makes the range a single value, so use `"zscore"` for such columns.
+With `window=`, `k=3` fails a few rows of noise in a long series (about
+1 in 50 with a window of 20); use a large `k=` (like 10) for spikes.
+
+`col_vals_within_runs()`: `runs` is a list of 2+ tables, file paths, or
+functions; each run needs the column and `keys`, with one row per key.
+By default each band is the mean of the runs' values at the key +/- 5
+SDs, with the SD as a share of the mean pooled from all the keys
+(`spread="pooled"`), which fails about 1 value in a million of a good
+run when the noise is proportional to the value. `spread="key"` uses
+the values at each key alone (`k` defaults to 3; with 3 runs about 1
+value in 8 of a good run fails, so set `atol=`/`rtol=` to about four
+times the run-to-run noise); use it for a metric near 0 at some keys.
+`method` adds `"range"` (min to max of the runs, `k` defaults to 0);
+`"mad"`, `"iqr"`, and `"range"` always use `spread="key"`. Each band is
+widened by `atol + rtol * |center|`. A key with fewer than `min_runs`
+reference values (or a missing key) has no band and fails. `pre=` is
+applied to the runs too. For "same numbers as one run", use
+`tbl_match(tolerance=)` instead.
+
 ## Null checks
 
 ```python

@@ -106,7 +106,7 @@ def mock_data_loading(monkeypatch):
 
     def mock_load_dataset(name, *args, **kwargs):
         # Only mock known valid datasets to prevent file creation
-        if name in ["small_table", "game_revenue", "nycflights", "global_sales"]:
+        if name in ["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"]:
             return mock_data
         else:
             # For invalid datasets, call original function to get proper error handling
@@ -119,6 +119,7 @@ def mock_data_loading(monkeypatch):
             "game_revenue",
             "nycflights",
             "global_sales",
+            "training_runs",
         ]:
             mock_gt = Mock()
             mock_gt._tbl_data = mock_data
@@ -135,6 +136,7 @@ def mock_data_loading(monkeypatch):
             "game_revenue",
             "nycflights",
             "global_sales",
+            "training_runs",
         ]:
             mock_gt = Mock()
             mock_gt._tbl_data = mock_data
@@ -151,6 +153,7 @@ def mock_data_loading(monkeypatch):
             "game_revenue",
             "nycflights",
             "global_sales",
+            "training_runs",
         ]:
             mock_gt = Mock()
             mock_gt._tbl_data = mock_data
@@ -467,6 +470,7 @@ def test_datasets_command():
     assert "game_revenue" in result.output
     assert "nycflights" in result.output
     assert "global_sales" in result.output
+    assert "training_runs" in result.output
 
 
 def test_requirements_command():
@@ -749,6 +753,7 @@ def test_datasets_command():
     assert "game_revenue" in result.output
     assert "nycflights" in result.output
     assert "global_sales" in result.output
+    assert "training_runs" in result.output
 
 
 def test_requirements_command():
@@ -960,7 +965,7 @@ def test_all_built_in_datasets():
     """Test that all built-in datasets work with basic commands."""
     runner = CliRunner()
 
-    datasets = ["small_table", "game_revenue", "nycflights", "global_sales"]
+    datasets = ["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"]
 
     for dataset in datasets:
         # Test preview
@@ -2308,7 +2313,7 @@ def test_load_data_source_edge_cases():
     """Test _load_data_source() function edge cases."""
 
     # Test with each of the built-in datasets to ensure they all work
-    datasets = ["small_table", "game_revenue", "nycflights", "global_sales"]
+    datasets = ["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"]
 
     for dataset in datasets:
         try:

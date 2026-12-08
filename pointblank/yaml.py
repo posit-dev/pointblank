@@ -19,6 +19,7 @@ import yaml
 
 from pointblank._agg import is_valid_agg
 from pointblank._baseline import _baseline_arg
+from pointblank._constants import DATASET_NAMES
 from pointblank._nested import ListColumn
 from pointblank._utils import _is_lib_present
 from pointblank.column import Column, ColumnSelector
@@ -65,9 +66,6 @@ _STEP_BUNDLES = {
     "rag.corpus_checks": ("pointblank.rag", "corpus_checks"),
     "rag.eval_checks": ("pointblank.rag", "eval_checks"),
 }
-
-# The datasets of `load_dataset()`, which the `corpus:` of a step bundle can name
-_DATASET_NAMES = ("small_table", "game_revenue", "nycflights", "global_sales")
 
 
 def _bundle_function(bundle: str) -> Any:
@@ -470,6 +468,8 @@ class YAMLValidator:
         "col_vals_sql": "col_vals_sql",
         "col_vals_increasing": "col_vals_increasing",
         "col_vals_decreasing": "col_vals_decreasing",
+        "col_vals_not_outlier": "col_vals_not_outlier",
+        "col_vals_within_runs": "col_vals_within_runs",
         "col_vals_within_spec": "col_vals_within_spec",
         "col_vals_str_len": "col_vals_str_len",
         "col_vals_scored": "col_vals_scored",
@@ -1031,7 +1031,7 @@ class YAMLValidator:
         validation is interrogated.
         """
         corpus = parameters.get("corpus")
-        if isinstance(corpus, str) and corpus in _DATASET_NAMES:
+        if isinstance(corpus, str) and corpus in DATASET_NAMES:
             parameters = {
                 **parameters,
                 "corpus": self._load_data_source(corpus, df_library, python_mode=python_mode),
@@ -2584,7 +2584,7 @@ def _bundle_code(bundle: str, parameters: dict, arguments: dict, df_library: str
     for key, value in parameters.items():
         if key == first:
             continue
-        if key == "corpus" and isinstance(value, str) and value in _DATASET_NAMES:
+        if key == "corpus" and isinstance(value, str) and value in DATASET_NAMES:
             code = f'pb.load_dataset("{value}", tbl_type="{df_library}")'
         elif key == "actions" and isinstance(arguments.get("actions"), dict):
             code = _actions_code(arguments["actions"])

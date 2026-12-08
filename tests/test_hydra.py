@@ -450,7 +450,9 @@ def test_unknown_group_without_a_close_match(config_dir):
         hydra_compose(config_dir / "orders.yaml", overrides=["pointblank/zzz=x"])
 
 
-@pytest.mark.parametrize("tbl", ["small_table", "game_revenue", "nycflights", "global_sales"])
+@pytest.mark.parametrize(
+    "tbl", ["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"]
+)
 def test_built_in_tables(tbl):
     config = hydra_compose(overrides=[f"pointblank/tbl={tbl}", "+steps=[rows_distinct]"])
 

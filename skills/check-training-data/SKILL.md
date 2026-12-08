@@ -7,9 +7,10 @@ description: >
   contamination, chat transcripts, RAG corpora and evaluation sets
   (pb.rag), LLM-judged rows with calibration, per-row flags and
   weights, data ablation (which checks help a model), train/test split
-  checks, synthetic data checks, and dataset cards. Use when cleaning
-  or auditing a corpus or a training table, or deciding which checks
-  are worth enforcing.
+  checks, synthetic data checks, dataset cards, and the metrics of
+  training runs (outliers, reference runs, earlier runs). Use when
+  cleaning or auditing a corpus or a training table, checking a
+  training run, or deciding which checks are worth enforcing.
 license: MIT
 compatibility: >
   Requires Python >=3.10, pointblank installed. Some scorers need extra
@@ -25,6 +26,7 @@ metadata:
     - rag
     - ablation
     - data-cards
+    - training-runs
 ---
 
 # Check Training Data
@@ -64,6 +66,7 @@ skills/check-training-data/
     +-- text-and-rag-reference.md    <- text checks, pb.rag, text row checks
     +-- scorers-reference.md         <- col_vals_scored and pb.scorers
     +-- ablation-reference.md        <- Ablation, strategies, results, YAML
+    +-- training-runs-reference.md   <- outliers, reference runs, run history, CI
 ```
 
 ## When to use what
@@ -91,6 +94,10 @@ skills/check-training-data/
 | Check splits for leaks, label coverage, drift      | `pb.check_splits(train=, valid=, test=)`    |
 | Check synthetic data against its seed              | `pb.check_synthetic(synthetic, seed)`       |
 | Write a Hugging Face card or a datasheet           | `validation.to_data_card()`                 |
+| Find spikes in a training metric                   | `col_vals_not_outlier(columns, window=20, k=10)` |
+| Check a run against reference runs, step by step   | `col_vals_within_runs(columns, runs, keys="step")` |
+| Check a run gives the same numbers as an earlier one | `tbl_match(run, keys="step", tolerance=...)` |
+| Check a run's throughput against earlier runs      | `col_avg_eq(columns, value=pb.anomaly())` with `history=` |
 
 ## Core concepts
 
@@ -403,6 +410,36 @@ The curator comes from `owner=`, uses from `consumers=`, and version
 from `version=` of the validation. Unknown parts say
 "[More Information Needed]".
 
+### Training runs
+
+A run's metrics (one row per logging step) are a table:
+
+```python
+validation = (
+    pb.Validate(data=metrics, tbl_name="training_run", history="results/")
+    .col_vals_not_null(columns="loss")                                # NaN fails
+    .col_vals_not_outlier(columns="grad_norm", window=20, k=10)        # spikes
+    .col_vals_within_runs(columns="loss", runs=reference_runs, keys="step")
+    .col_avg_eq(columns="tokens_per_sec", value=pb.anomaly(window=20))
+    .interrogate()
+)
+```
+
+- `col_vals_not_outlier()` finds the normal range from the column
+  (`"mad"`, `"iqr"`, `"zscore"`, as in `pb.anomaly()`); with `window=`,
+  from the values before each row (`order_by=` for Ibis/PySpark).
+- `col_vals_within_runs()` gives each key a band from the reference
+  runs' values there: by default the mean +/- 5 SD, with the SD as a
+  share of the mean pooled from all the keys (`spread="key"` uses the
+  values at each key alone, with `k=3`), widened by
+  `atol + rtol * |center|`. Keys without a band fail.
+- `k=3` with `window=` fails good rows on long runs, so use a large
+  `k=`; with `spread="key"` and few reference runs, set `atol=`/`rtol=`
+  (about four times the run-to-run noise). Try the checks on runs that
+  should pass.
+
+See `references/training-runs-reference.md`.
+
 ## Workflows
 
 ### Cleaning a text corpus
@@ -477,7 +514,7 @@ from `version=` of the validation. Unknown parts say
 | ---------------- | ---------------------------------------------------- |
 | pointblank       | The general API, reports, and post-interrogation     |
 | write-validation | Choosing and combining the steps                     |
-| validate-yaml    | Scored steps, RAG checks, and ablations in YAML      |
+| validate-yaml    | Scored steps, RAG checks, ablations, and training-run checks in YAML |
 | scan-and-profile | Profiling a table and comparing it with a baseline   |
 | generate-data    | Synthetic data and `check_synthetic()`               |
 | draft-validation | Drafting a plan with an LLM                          |

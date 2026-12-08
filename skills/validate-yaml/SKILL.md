@@ -297,6 +297,20 @@ written as one of the `pb.scorers` adapters with its settings:
       columns: messages
 ```
 
+Outlier checks and run comparisons take their reference runs as files:
+
+```yaml
+  - col_vals_not_outlier:
+      columns: grad_norm
+      window: 20                   # compare with the 20 values before each row
+      order_by: step               # needed for database tables
+  - col_vals_within_runs:
+      columns: loss
+      runs: [run_1.parquet, run_2.parquet, run_3.parquet]
+      keys: step
+      spread: pooled               # or key (also atol, rtol, method, k, min_runs)
+```
+
 ### Python code in YAML
 
 Code outside a small declarative subset isn't run unless you allow it,

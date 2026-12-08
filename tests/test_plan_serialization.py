@@ -460,6 +460,22 @@ def test_empty_plan_serializes(small_table):
 _MISSING = pb.MissingSpec(reasons={8: "refused", -99: "not_asked"}, categories={"x": ["refused"]})
 
 
+def _run_files(ref_path):
+    """Two reference runs of `small_table` for `col_vals_within_runs()` (one row for each `b`)."""
+    import polars as pl
+
+    from pointblank import load_dataset
+
+    paths = []
+    for i, shift in enumerate([0, 100]):
+        path = ref_path.parent / f"run_{i}.csv"
+        load_dataset("small_table").unique("b", keep="first", maintain_order=True).with_columns(
+            d=pl.col("d") + shift
+        ).select("b", "d").write_csv(path)
+        paths.append(str(path))
+    return paths
+
+
 def _serialization_cases(ref_path):
     import polars as pl
 
@@ -489,6 +505,12 @@ def _serialization_cases(ref_path):
             columns="date_time", allow_stationary=True
         ),
         "col_vals_decreasing": lambda v: v.col_vals_decreasing(columns="a"),
+        "col_vals_not_outlier": lambda v: v.col_vals_not_outlier(
+            columns="d", method="iqr", k=2, window=3
+        ),
+        "col_vals_within_runs": lambda v: v.col_vals_within_runs(
+            columns="d", runs=_run_files(ref_path), keys="b", method="range", atol=50, min_runs=2
+        ),
         "col_vals_in_table": lambda v: v.col_vals_in_table(
             columns="a", ref_table=str(ref_path), ref_column="a"
         ),
