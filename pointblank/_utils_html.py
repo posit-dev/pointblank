@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import html as htmlmod
+import re
+from html.parser import HTMLParser
 from typing import TYPE_CHECKING, Any
 
 from great_tables import html
@@ -54,6 +57,123 @@ def _fmt_raw_html(gt_tbl: Any, columns: Any = None) -> Any:
     if hasattr(gt_tbl, "fmt_passthrough"):
         return gt_tbl.fmt_passthrough(columns=columns, escape=False)
     return gt_tbl
+
+
+# The tags and attributes that `_safe_html()` keeps: those of the formatting in briefs and notes,
+# and of the tables in some notes (like that of `col_schema_match()`)
+_SAFE_TAGS = frozenset(
+    "a b blockquote br caption code col colgroup del details div em h1 h2 h3 h4 h5 h6 hr i li ol p "
+    "pre s small span strong style sub summary sup table tbody td tfoot th thead tr u ul".split()
+)
+_SAFE_ATTRS = frozenset(
+    "align class colspan headers href id rowspan scope style title "
+    "data-quarto-bootstrap data-quarto-disable-processing".split()
+)
+_SAFE_HREF = re.compile(r"^(https?://|mailto:|#)", re.IGNORECASE)
+# CSS that could load a URL (or run code, in old browsers); the only URLs allowed are those of the
+# fonts that the tables of Great Tables import
+_UNSAFE_CSS = re.compile(r"url|expression|import|\\|javascript|behavior|binding|<", re.IGNORECASE)
+_FONT_IMPORT = re.compile(r"@import url\('https://fonts\.googleapis\.com/css2\?[\w=+&:;,@.-]*'\);")
+# A start tag in a plain form (with quoted attribute values), that every HTML parser reads the same
+_PLAIN_TAG = re.compile(
+    r"""<[a-z0-9]+(\s+[a-z-]+=("[^"<>]*"|'[^'<>]*'))*\s*/?>""",
+    re.IGNORECASE,
+)
+
+
+def _safe_css(css: str) -> bool:
+    return _UNSAFE_CSS.search(_FONT_IMPORT.sub("", css)) is None
+
+
+class _SafeHtmlParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.parts: list[str] = []
+        self.in_style = False
+
+    def _safe_attr(self, tag: str, name: str, value: str | None) -> bool:
+        if name not in _SAFE_ATTRS or value is None:
+            return False
+        if name == "href":
+            return tag == "a" and _SAFE_HREF.match(value.strip()) is not None
+        if name == "style":
+            return _safe_css(value)
+        return True
+
+    def _start(self, tag: str, attrs: list[tuple[str, str | None]], end: str) -> None:
+        raw = self.get_starttag_text() or ""
+        if tag not in _SAFE_TAGS:
+            self.parts.append(htmlmod.escape(raw, quote=False))
+            return
+        self.in_style = tag == "style" and not end
+        safe = [(name, value) for name, value in attrs if self._safe_attr(tag, name, value)]
+        if len(safe) == len(attrs) and _PLAIN_TAG.fullmatch(raw):
+            # Keep the tag as it was written, so that the HTML of Pointblank's own text is unchanged
+            self.parts.append(raw)
+        else:
+            attr_text = "".join(f' {name}="{htmlmod.escape(value or "")}"' for name, value in safe)
+            self.parts.append(f"<{tag}{attr_text}{end}>")
+
+    def handle_starttag(self, tag, attrs):
+        self._start(tag, attrs, "")
+
+    def handle_startendtag(self, tag, attrs):
+        self._start(tag, attrs, " /")
+
+    def handle_endtag(self, tag):
+        if tag in _SAFE_TAGS:
+            self.in_style = self.in_style and tag != "style"
+            self.parts.append(f"</{tag}>")
+        else:
+            self.parts.append(htmlmod.escape(f"</{tag}>", quote=False))
+
+    def handle_data(self, data):
+        if self.in_style:
+            # The CSS of a `<style>` element is kept only if it can't load a URL (and has no `<`,
+            # so that it can't end the element where a browser would and this parser wouldn't)
+            if _safe_css(data):
+                self.parts.append(data)
+            return
+        # A `<` that isn't a tag is escaped, and so is the Markdown of a link (a note is read as
+        # Markdown after this), since its URL isn't checked
+        data = data.replace("<", "&lt;").replace("](", "]&#40;").replace("]:", "]&#58;")
+        self.parts.append(data)
+
+    def handle_entityref(self, name):
+        self.parts.append(f"&{name};")
+
+    def handle_charref(self, name):
+        self.parts.append(f"&#{name};")
+
+    # Comments, declarations and processing instructions are left out
+    def handle_comment(self, data):
+        pass
+
+    def handle_decl(self, decl):
+        pass
+
+    def unknown_decl(self, data):
+        pass
+
+    def handle_pi(self, data):
+        pass
+
+
+def _safe_html(text: str) -> str:
+    """
+    HTML (or Markdown with HTML in it) with only the tags and attributes of text formatting kept.
+
+    The text of a run that's read from a results file may come from any source, so the HTML in its
+    briefs and notes can't be put in a report as it is: a script, an event handler or a link to a
+    `javascript:` URL would run when the report is opened. Every other tag (and attribute) is
+    escaped (or left out), so that it's shown as text, while the HTML that formats text (as in the
+    notes that Pointblank writes) is kept as it was written.
+    """
+    parser = _SafeHtmlParser()
+    parser.feed(text)
+    parser.close()
+    # A `<style>` element that isn't closed would take in the rest of the report
+    return "".join(parser.parts) + ("</style>" if parser.in_style else "")
 
 
 def _make_sublabel(major: str, minor: str) -> Any:
