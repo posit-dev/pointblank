@@ -10,6 +10,7 @@ import glob
 import math
 import numbers
 import statistics
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
@@ -28,12 +29,48 @@ _STATS = ("last", "mean", "median", "min", "max")
 _METHODS = ("mad", "iqr", "zscore")
 _DEFAULT_K = {"mad": 3, "iqr": 1.5, "zscore": 3}
 
+# The default `k=` of `col_vals_within_runs()` with a pooled spread: a run is checked at each of
+# its keys, so a value of a good run should be rare outside its band
+_POOLED_K = 5
+
 # The scale that makes the median absolute deviation of normally distributed values an estimate of
 # their standard deviation
 _MAD_SCALE = 1.4826
 
 # The methods whose expected value can be a baseline, and the argument that takes it
 _BASELINE_ARGS = {"row_count_match": "count", "col_count_match": "count", "col_pct_null": "p"}
+
+
+def _runs_settings(
+    method: str, spread: str | None, k: int | float | None
+) -> tuple[str, int | float]:
+    """
+    Get the spread (`"pooled"` or `"key"`) and the `k=` of a `col_vals_within_runs()` step: by
+    default, the spread is pooled for `"zscore"` and found at each key for the other methods, and
+    `k=` is 5 for a pooled spread and that of `anomaly()` otherwise (0 for `"range"`).
+    """
+    if spread is None:
+        spread = "pooled" if method == "zscore" else "key"
+    if k is None:
+        k = _POOLED_K if spread == "pooled" else _DEFAULT_K.get(method, 0)
+    return spread, k
+
+
+def _pooled_relative_sd(groups: list[tuple[int, float, float]]) -> tuple[float, int]:
+    """
+    Get the pooled standard deviation of values relative to their means, from the number of
+    values, the mean, and the sample standard deviation of each group (a group with a mean of 0
+    has no relative spread and isn't used), and the number of groups it was pooled from.
+    """
+    ss = df = 0.0
+    n_groups = 0
+    for n, mean, sd in groups:
+        if n < 2 or mean == 0:
+            continue
+        ss += (n - 1) * (sd / mean) ** 2
+        df += n - 1
+        n_groups += 1
+    return (math.sqrt(ss / df) if df else 0.0), n_groups
 
 
 def _check_positive_int(name: str, value: Any, optional: bool = False) -> None:
@@ -658,6 +695,55 @@ def _baseline_stat(stat: str, values: list[int | float]) -> int | float:
     return max(values)
 
 
+def _method_stats(method: str, values: list[int | float]) -> dict[str, float]:
+    """
+    Get the statistics that a method of `anomaly()` finds its normal range from (see
+    `_range_from_stats()`), from a list of values.
+    """
+    if method == "mad":
+        center = statistics.median(values)
+        return {"center": center, "mad": statistics.median([abs(v - center) for v in values])}
+    if method == "iqr":
+        if len(values) > 1:
+            q1, _, q3 = statistics.quantiles(values, n=4, method="inclusive")
+        else:
+            q1 = q3 = values[0]
+        return {"center": statistics.median(values), "q1": q1, "q3": q3}
+    if method == "range":
+        return {"center": statistics.mean(values), "min": min(values), "max": max(values)}
+    return {
+        "center": statistics.mean(values),
+        "sd": statistics.stdev(values) if len(values) > 1 else 0,
+    }
+
+
+def _range_from_stats(
+    method: str, k: int | float, stats: dict[str, Any]
+) -> tuple[float, float, float]:
+    """
+    Get the center and the bounds of a normal range from the statistics of a method: the median
+    and the median absolute deviation (`"mad"`), the median and the quartiles (`"iqr"`), the mean
+    and the sample standard deviation (`"zscore"`), or the mean, the minimum, and the maximum
+    (`"range"`, of `col_vals_within_runs()`). The statistics can be found in Python or as
+    aggregates on the backend of a table, so that every check that uses them draws the same range.
+    A spread of 0 gives a range of just the center (or of the minimum to the maximum).
+    """
+    center = stats["center"]
+    if method == "mad":
+        spread = k * _MAD_SCALE * stats["mad"]
+        return center, center - spread, center + spread
+    if method == "iqr":
+        q1, q3 = stats["q1"], stats["q3"]
+        iqr = q3 - q1
+        return center, q1 - k * iqr, q3 + k * iqr
+    if method == "range":
+        low, high = stats["min"], stats["max"]
+        width = high - low
+        return center, low - k * width, high + k * width
+    sd = stats["sd"] or 0
+    return center, center - k * sd, center + k * sd
+
+
 def _anomaly_range(
     method: str, k: int | float, values: list[int | float]
 ) -> tuple[float, float, float]:
@@ -665,22 +751,30 @@ def _anomaly_range(
     Get the center and the bounds of the normal range of a measure from its earlier values, by one
     of the methods of `anomaly()`.
     """
-    if method == "mad":
-        center = statistics.median(values)
-        mad = statistics.median([abs(value - center) for value in values])
-        spread = k * _MAD_SCALE * mad
-        return center, center - spread, center + spread
-    if method == "iqr":
-        center = statistics.median(values)
-        if len(values) > 1:
-            q1, _, q3 = statistics.quantiles(values, n=4, method="inclusive")
+    return _range_from_stats(method, k, _method_stats(method, values))
+
+
+def _rolling_ranges(
+    method: str, k: int | float, values: list[float | None], window: int
+) -> list[tuple[float, float] | None]:
+    """
+    Get the bounds of the normal range of each value from the `window` non-missing values before
+    it (`None` for a missing value, or for one with fewer than `window` values before it). The
+    value itself isn't in its window, so a lone spike can't widen the range that should catch it.
+    """
+    recent: deque[float] = deque(maxlen=window)
+    out: list[tuple[float, float] | None] = []
+    for value in values:
+        if value is None:
+            out.append(None)
+            continue
+        if len(recent) == window:
+            _, lower, upper = _anomaly_range(method, k, list(recent))
+            out.append((lower, upper))
         else:
-            q1 = q3 = values[0]
-        iqr = q3 - q1
-        return center, q1 - k * iqr, q3 + k * iqr
-    center = statistics.mean(values)
-    sd = statistics.stdev(values) if len(values) > 1 else 0
-    return center, center - k * sd, center + k * sd
+            out.append(None)
+        recent.append(value)
+    return out
 
 
 def _measure_range(
