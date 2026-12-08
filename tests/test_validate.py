@@ -9879,6 +9879,7 @@ def test_validation_with_selector_helper_functions_no_match(request, tbl_fixture
 @pytest.mark.parametrize(
     "tbl_fixture", ["tbl_pd_variable_names", "tbl_pl_variable_names", "tbl_memtable_variable_names"]
 )
+@pytest.mark.gt_html_snapshot
 def test_validation_with_selector_helper_functions_no_match_snap(
     request, tbl_fixture, snapshot
 ) -> None:
@@ -11244,6 +11245,7 @@ def test_get_sundered_data_mix_of_step_types(request, tbl_fixture) -> None:
     assert failed_data_rows[1] == (4, 7, 8)
 
 
+@pytest.mark.gt_html_snapshot
 def test_comprehensive_validation_report_html_snap(snapshot, monkeypatch) -> None:
     # Expression source capture needs Python 3.11+; pin it so the snapshot is version-independent
     monkeypatch.setattr(
@@ -11306,6 +11308,7 @@ def test_comprehensive_validation_report_html_snap(snapshot, monkeypatch) -> Non
 
 
 @pytest.mark.parametrize("tbl_type", ["polars", "pandas", "duckdb"])
+@pytest.mark.gt_html_snapshot
 def test_validation_report_segments_html(snapshot, tbl_type) -> None:
     validation = (
         Validate(
@@ -11344,6 +11347,7 @@ def test_validation_report_segments_html(snapshot, tbl_type) -> None:
     snapshot.assert_match(edited_report_html_str, "validation_report_segments.html")
 
 
+@pytest.mark.gt_html_snapshot
 def test_validation_report_segments_with_pre_html(snapshot) -> None:
     validation = (
         Validate(
@@ -11420,6 +11424,7 @@ def test_validation_report_segments_not_evaluated() -> None:
     assert _report_segment_labels(validation) == ["z", "zz, zzz"]
 
 
+@pytest.mark.gt_html_snapshot
 def test_validation_report_briefs_html(snapshot) -> None:
     validation = (
         Validate(
@@ -11445,6 +11450,7 @@ def test_validation_report_briefs_html(snapshot) -> None:
     snapshot.assert_match(edited_report_html_str, "validation_report_with_briefs.html")
 
 
+@pytest.mark.gt_html_snapshot
 def test_validation_report_briefs_global_local_html(snapshot) -> None:
     validation = (
         Validate(
@@ -11534,6 +11540,7 @@ def test_validation_report_html_not_escaped(interrogate: bool) -> None:
         assert not re.search(r"&lt;/?(div|span)\b", scorecard_html)
 
 
+@pytest.mark.gt_html_snapshot
 def test_no_interrogation_validation_report_html_snap(snapshot) -> None:
     validation = (
         Validate(
@@ -11572,6 +11579,7 @@ def test_no_interrogation_validation_report_html_snap(snapshot) -> None:
     snapshot.assert_match(edited_report_html_str, "no_interrogation_validation_report.html")
 
 
+@pytest.mark.gt_html_snapshot
 def test_no_steps_validation_report_html_snap(snapshot) -> None:
     validation = Validate(
         data=load_dataset(),
@@ -13784,6 +13792,75 @@ def test_create_table_dims_html() -> None:
 
     result_large = _create_table_dims_html(columns=20, rows=1_000_000)
     assert "1,000,000" in result_large
+
+
+def test_light_mode() -> None:
+    from great_tables import GT
+
+    from pointblank._utils_html import _light_mode
+
+    # On a dark page, the inline code of a table with an ID has the colors of a light page
+    html = _light_mode(GT(pl.DataFrame({"a": [1]}), id="tbl")).as_raw_html()
+    assert "body.quarto-dark #tbl code" in html
+    assert 'body[data-jp-theme-light="false"] #tbl code' in html
+    assert "body.quarto-dark" not in _light_mode(GT(pl.DataFrame({"a": [1]}))).as_raw_html()
+
+    if hasattr(GT, "opt_theme"):
+        # (from Great Tables 1.3.0, which has a dark mode)
+        assert "color-scheme: light" in html and "color-scheme: dark" not in html
+
+
+def _dark_check_reports():
+    tbl = load_dataset("small_table")
+
+    def validation():
+        return (
+            Validate(tbl, tbl_name="small_table", thresholds=(0.1, 0.2, 0.3), brief=True)
+            .col_vals_gt(columns="d", value=1000)
+            .col_schema_match(schema=Schema(columns=[("a",)]))
+            .col_vals_lt(columns="a", value=8, segments="f")
+            .interrogate()
+        )
+
+    runs = pb.MultiValidate(validation(), validation())
+    return {
+        "validation report": lambda: validation().get_tabular_report(),
+        "validation report (not interrogated)": lambda: (
+            Validate(tbl).col_vals_gt(columns="d", value=1000).get_tabular_report()
+        ),
+        "step report": lambda: validation().get_step_report(i=1),
+        "schema step report": lambda: validation().get_step_report(i=2),
+        "scorecard": lambda: validation().get_scorecard(),
+        "segment scorecard": lambda: validation().get_scorecard(by="f"),
+        "preview": lambda: preview(tbl),
+        "missing values": lambda: missing_vals_tbl(tbl),
+        "column summary": lambda: pb.col_summary_tbl(tbl),
+        "multi-run summary": lambda: runs.get_tabular_report(mode="summary"),
+        "multi-run wide": lambda: runs.get_tabular_report(mode="wide"),
+        "multi-run scorecard": lambda: runs.get_scorecard(),
+        "comparison": lambda: pb.compare(tbl, tbl).get_tabular_report(),
+    }
+
+
+@pytest.mark.parametrize("report", list(_dark_check_reports()))
+def test_reports_stay_light_on_dark_pages(report) -> None:
+    # From Great Tables 1.3.0, a table turns dark on a dark page, but the colors of the reports
+    # are those of a light one
+    from great_tables import GT
+
+    if not hasattr(GT, "opt_theme"):
+        pytest.skip("Great Tables before 1.3.0 has no dark mode.")
+
+    html = _dark_check_reports()[report]().as_raw_html()
+    assert "color-scheme: light" in html
+    assert "color-scheme: dark" not in html
+
+
+def test_multi_run_long_report_stays_light_on_dark_pages() -> None:
+    # The long report is HTML of its own, around the reports of the runs
+    validation = Validate(load_dataset("small_table")).col_vals_gt(columns="d", value=1000)
+    html = pb.MultiValidate(validation.interrogate()).get_tabular_report().as_raw_html()
+    assert "background-color: #FFFFFF; color-scheme: light;" in html.split("<style>")[0]
 
 
 def test_pointblank_config_class() -> None:
@@ -24425,7 +24502,11 @@ def test_tbl_match_step_report_fixed_width(header) -> None:
 
         table_style = re.search(r"\.gt_table \{([^}]*)\}", html).group(1)
 
-        assert "width: 900px" in table_style
+        if "width: var(--gt-table-width, auto)" in table_style:
+            # (from Great Tables 1.3.0, the width is set with a CSS variable)
+            assert "--gt-table-width: 900px;" in html
+        else:
+            assert "width: 900px" in table_style
 
 
 def _step_report_text(validation, i: int = 1) -> str:
