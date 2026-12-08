@@ -38,7 +38,7 @@ from pointblank._constants_translations import NOTES_TEXT
 from pointblank._report_text import _locale_marks
 from pointblank._results_file import _read_runs
 from pointblank._utils import _check_any_df_lib, _select_df_lib
-from pointblank._utils_html import _create_table_type_html, _fmt_raw_html
+from pointblank._utils_html import _create_table_type_html, _fmt_raw_html, _light_mode
 from pointblank.pipeline import PipelineResult
 from pointblank.validate import (
     Validate,
@@ -1043,10 +1043,12 @@ class MultiValidate:
             + "</div>"
         )
 
+        # (The report is light on a dark page too, since its colors are those of a light report)
         html = (
             '<div class="pb-multi-validate" style="font-family: \'IBM Plex Sans\', '
             "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; "
-            'color: #333333; max-width: 1200px; margin: 0 auto;">'
+            "color: #333333; background-color: #FFFFFF; color-scheme: light; "
+            'max-width: 1200px; margin: 0 auto;">'
             f"<style>{_REPORT_CSS}</style>"
             f"{title_block}"
             f"{self._overview_html(lang=title_lang)}"
@@ -1316,7 +1318,7 @@ class MultiValidate:
             column_order.reverse()
 
         gt_tbl = (
-            _fmt_raw_html(GT(df_lib.DataFrame(data), id="pb_wide_tbl"))
+            _fmt_raw_html(_light_mode(GT(df_lib.DataFrame(data), id="pb_wide_tbl")))
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .opt_align_table_header(align=before)
             .tab_style(style=style.css("height: 40px;"), locations=loc.body())
@@ -1524,7 +1526,7 @@ class MultiValidate:
             widths[col] = f"{max(int(widths[col][:-2]), _caption_width(labels[col]) + 14)}px"
 
         gt_tbl = (
-            _fmt_raw_html(GT(df_lib.DataFrame(data), id="pb_summary_tbl"))
+            _fmt_raw_html(_light_mode(GT(df_lib.DataFrame(data), id="pb_summary_tbl")))
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .opt_align_table_header(align=before)
             .tab_style(style=style.css("height: 40px;"), locations=loc.body())
@@ -3694,11 +3696,13 @@ def _multi_scorecard(runs: list[Validate], title: str | None, lang: str) -> GT:
     if not data["dimension"]:
         # Without any steps that can be scored, the scorecard has a row that says so
         gt_tbl = (
-            GT(
-                df_lib.DataFrame(
-                    {"scorecard": [_get_report_text("no_validation_steps_text", lang)]}
-                ),
-                id="pb_scorecard",
+            _light_mode(
+                GT(
+                    df_lib.DataFrame(
+                        {"scorecard": [_get_report_text("no_validation_steps_text", lang)]}
+                    ),
+                    id="pb_scorecard",
+                )
             )
             .opt_table_font(font=google_font(name="IBM Plex Sans"))
             .cols_label(cases={"scorecard": ""})
@@ -3739,7 +3743,7 @@ def _multi_scorecard(runs: list[Validate], title: str | None, lang: str) -> GT:
 
     gt_tbl = (
         _fmt_raw_html(
-            GT(df_lib.DataFrame(data), id="pb_scorecard"),
+            _light_mode(GT(df_lib.DataFrame(data), id="pb_scorecard")),
             columns=["dimension", "score", "trend", "change", "units"],
         )
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
