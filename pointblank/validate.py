@@ -3365,7 +3365,9 @@ def _generate_display_table(
             column_labels_vlines_color="#F2F2F2",
         )
         .cols_label(cases=col_dtype_labels_dict)
-        .cols_width(cases=col_width_dict)
+        # (a new dict, whose type is taken from `cases=`: that's `dict[str, str]` up to Great Tables
+        # 1.2.0 and `dict[str, str | float]` from 1.3.0, and a dict of either type isn't the other)
+        .cols_width(cases={**col_width_dict})
     )
 
     if incl_header:
