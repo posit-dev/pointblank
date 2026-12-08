@@ -302,7 +302,7 @@ A dictionary of the score of each dimension, or, with <code>by=</code>, a dictio
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Here are three nightly runs of a validation of an <code>orders</code> table, with a check for missing emails (completeness) and a check that the amounts are positive (validity):</p>
-<div id="bf32c380" class="cell" data-execution_count="1">
+<div id="fbf39a86" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -330,7 +330,7 @@ A dictionary of the score of each dimension, or, with <code>by=</code>, a dictio
 </div>
 </div>
 <p>Completeness stays at 98% to 99% in every run, while validity drops to 94% in the third run, when six of the amounts are negative. Over all the runs together, the scores are the shares of the test units of all three:</p>
-<div id="bb0fab02" class="cell" data-execution_count="2">
+<div id="0cfd6635" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>multi.get_dimension_scores()</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="2">
 <pre><code>{'completeness': 98.67, 'validity': 97.67}</code></pre>
