@@ -524,12 +524,14 @@ def test_multiset_without_common_columns_notes_that_there_are_no_values():
 
 
 @pytest.mark.parametrize("lang", ["en", "fr", "ar"])
+@pytest.mark.gt_html_snapshot
 def test_report_html_snapshot(comparison, lang, snapshot):
     snapshot.assert_match(
         _html(comparison.get_tabular_report(lang=lang)), f"comparison_report_{lang}.html"
     )
 
 
+@pytest.mark.gt_html_snapshot
 def test_report_html_snapshot_positional_and_multiset(snapshot):
     s = pl.DataFrame({"a": [1, 2, 3, 3], "b": ["w", "x", "y", "y"]})
     t = pl.DataFrame({"a": [1, 2, 9], "b": ["w", "X", "y"]})
@@ -542,6 +544,7 @@ def test_report_html_snapshot_positional_and_multiset(snapshot):
     )
 
 
+@pytest.mark.gt_html_snapshot
 def test_report_html_snapshot_identical(snapshot):
     df = pl.DataFrame({"id": [1, 2], "v": ["a", "b"]})
     snapshot.assert_match(
@@ -550,6 +553,7 @@ def test_report_html_snapshot_identical(snapshot):
     )
 
 
+@pytest.mark.gt_html_snapshot
 def test_step_report_html_snapshot(snapshot):
     validation = (
         pb.Validate(data=TARGET, tbl_name="orders")

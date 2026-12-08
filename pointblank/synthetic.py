@@ -606,7 +606,7 @@ class SyntheticCheck:
         from great_tables import GT, google_font, html, loc, style
 
         from pointblank._report_text import msg, report_localizer
-        from pointblank._utils_html import _fmt_raw_html
+        from pointblank._utils_html import _fmt_raw_html, _light_mode
         from pointblank.ablation import _esc, _note_html, _rtl_styles, _small, _title_html
 
         ctx = report_localizer(lang, locale)
@@ -732,7 +732,9 @@ class SyntheticCheck:
         verdict = ctx.t("chk_n_issues", n=n_issues) if n_issues else ctx.t("chk_no_issues")
         gt_tbl = (
             _fmt_raw_html(
-                GT(_report_frame(rows), groupname_col="group", id="pb_synthetic_report"),
+                _light_mode(
+                    GT(_report_frame(rows), groupname_col="group", id="pb_synthetic_report")
+                ),
                 columns=["check", "result"],
             )
             .tab_header(

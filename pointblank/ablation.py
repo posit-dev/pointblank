@@ -3063,7 +3063,7 @@ class Ablation:
         """
         from great_tables import GT, google_font, html, loc, style
 
-        from pointblank._utils_html import _fmt_raw_html
+        from pointblank._utils_html import _fmt_raw_html, _light_mode
 
         ctx = report_localizer(lang, locale, default=self.validation)
         resolved = self._resolve()
@@ -3127,10 +3127,12 @@ class Ablation:
         notes = resolved.notes
         gt_tbl = (
             _fmt_raw_html(
-                GT(
-                    _frame(rows, ["group", "variant", "removed"]),
-                    groupname_col="group",
-                    id="pb_ablation_plan",
+                _light_mode(
+                    GT(
+                        _frame(rows, ["group", "variant", "removed"]),
+                        groupname_col="group",
+                        id="pb_ablation_plan",
+                    )
                 ),
                 columns=["variant", "removed"],
             )
@@ -5134,7 +5136,7 @@ class Ablation:
         """
         from great_tables import GT, google_font, html, loc, style
 
-        from pointblank._utils_html import _fmt_raw_html
+        from pointblank._utils_html import _fmt_raw_html, _light_mode
 
         self._check_run()
         if metric is None:
@@ -5299,10 +5301,12 @@ class Ablation:
         columns = ["variant", "removed", "metric", "effect"]
         gt_tbl = (
             _fmt_raw_html(
-                GT(
-                    _frame(rows, ["group", *columns] if has_groups else columns),
-                    groupname_col="group" if has_groups else None,
-                    id="pb_ablation_report",
+                _light_mode(
+                    GT(
+                        _frame(rows, ["group", *columns] if has_groups else columns),
+                        groupname_col="group" if has_groups else None,
+                        id="pb_ablation_report",
+                    )
                 ),
                 columns=columns,
             )
