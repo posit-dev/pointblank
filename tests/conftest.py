@@ -1,8 +1,10 @@
 import functools
+from importlib.metadata import version as _package_version
 
 import great_tables._formats as _gt_formats
 import great_tables._locale as _gt_locale
 import pytest
+from packaging.version import Version
 
 
 # great_tables re-parses its locale CSVs from disk on every formatter call, which dominated the
@@ -20,7 +22,18 @@ for _name in (
 
 
 def pytest_collection_modifyitems(config, items):
-    """Auto-skip tests marked @pytest.mark.cdisc_core when CORE is not discoverable."""
+    """
+    Auto-skip tests marked @pytest.mark.cdisc_core when CORE is not discoverable, and those marked
+    @pytest.mark.gt_html_snapshot with a Great Tables release before 1.3.0.
+    """
+    # The HTML snapshots are of Great Tables 1.3.0 or later, which changed the HTML of every table
+    # (for its dark mode), so they're skipped with earlier releases (as in CI's `minimum` job)
+    if Version(_package_version("great-tables")) < Version("1.3.0"):
+        skip_html = pytest.mark.skip(reason="The HTML snapshots are of Great Tables 1.3.0+.")
+        for item in items:
+            if "gt_html_snapshot" in item.keywords:
+                item.add_marker(skip_html)
+
     try:
         from pointblank.metadata._cdisc_core import CoreNotFoundError, _resolve_core_command
 
