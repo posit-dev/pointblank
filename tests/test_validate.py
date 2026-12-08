@@ -11669,7 +11669,7 @@ def test_get_data_path_csv_default() -> None:
 
 
 def test_get_data_path_all_datasets_csv() -> None:
-    datasets = ["small_table", "game_revenue", "nycflights", "global_sales"]
+    datasets = ["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"]
 
     for dataset in datasets:
         path = get_data_path(dataset=dataset, file_type="csv")
