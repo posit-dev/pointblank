@@ -88,7 +88,9 @@ def _as_polars(tbl) -> pl.DataFrame:
         return pl.from_pandas(tbl)
     if hasattr(tbl, "toPandas"):
         return pl.from_pandas(tbl.toPandas())
-    return tbl.to_polars()
+    if hasattr(tbl, "to_polars"):
+        return tbl.to_polars()
+    return pl.from_arrow(tbl)
 
 
 def _failing(validation: pb.Validate, i: int = 1) -> list[int]:
@@ -317,6 +319,42 @@ def test_not_outlier_all_missing():
 
     assert _units(validation, 1) == (2, 0, 2)
     assert _units(validation, 2) == (2, 2, 0)
+
+
+@pytest.mark.parametrize("tbl_type", _TBL_TYPES)
+def test_not_outlier_infinite_values(tbl_type):
+    # The outliers of `_SERIES` made infinite: they fail, and aren't in any normal range (which
+    # was infinite, not a number, or an error, depending on the backend)
+    x = _SERIES["x"].to_list()
+    x[8], x[11] = float("inf"), float("-inf")
+    tbl = _SERIES.with_columns(x=pl.Series(x))
+    validation = (
+        pb.Validate(data=_tbl(tbl_type, tbl))
+        .col_vals_not_outlier(columns="x", method="mad")
+        .col_vals_not_outlier(columns="x", method="iqr")
+        .col_vals_not_outlier(columns="x", method="zscore")
+        .col_vals_not_outlier(columns="x", window=3, order_by="step")
+        .col_vals_not_outlier(columns="x", method="zscore", window=3, order_by="step")
+        .interrogate()
+    )
+
+    for i in range(1, 6):
+        assert _failing(validation, i) == [9, 11, 12]
+    assert "the mean of the 9 values (1.001)" in _note(validation, "outliers", i=3)
+
+
+def test_not_outlier_only_infinite_values():
+    tbl = pl.DataFrame({"id": [1, 2, 3], "x": [float("inf"), float("-inf"), None]})
+    validation = (
+        pb.Validate(data=tbl)
+        .col_vals_not_outlier(columns="x")
+        .col_vals_not_outlier(columns="x", na_pass=True)
+        .interrogate()
+    )
+
+    # With no finite values there's no normal range, and an infinite value still fails
+    assert _failing(validation, 1) == [1, 2, 3]
+    assert _failing(validation, 2) == [1, 2]
 
 
 def test_not_outlier_k_segments_and_pre():
@@ -610,6 +648,93 @@ def test_within_runs_nan_values():
     )
 
     assert _failing(validation) == [2]
+
+
+@pytest.mark.parametrize("tbl_type", _TBL_TYPES)
+def test_within_runs_infinite_values_in_a_run(tbl_type):
+    # An infinite value in a run is left out of the band, as a missing value is (it made the band
+    # or the pooled spread infinite, or not a number, or was an error, depending on the backend)
+    def validate(runs):
+        return (
+            pb.Validate(data=_tbl(tbl_type, _CANDIDATE))
+            .col_vals_within_runs(columns="loss", runs=runs, keys="step")
+            .col_vals_within_runs(columns="loss", runs=runs, keys="step", spread="key")
+            .col_vals_within_runs(columns="loss", runs=runs, keys="step", method="iqr")
+            .interrogate()
+        )
+
+    loss = _RUNS[0]["loss"].to_list()
+    with_inf, with_null = list(loss), list(loss)
+    with_inf[1], with_inf[5] = float("inf"), float("-inf")
+    with_null[1] = with_null[5] = None
+    infinite = validate([_RUNS[0].with_columns(loss=pl.Series(with_inf)), *_RUNS[1:]])
+    missing = validate([_RUNS[0].with_columns(loss=pl.Series(with_null)), *_RUNS[1:]])
+
+    for i in (1, 2, 3):
+        assert _failing(infinite, i) == _failing(missing, i)
+    assert _failing(infinite, 1) == [5, 6]
+
+
+def test_within_runs_pyarrow_string_keys():
+    # Polars gives pyarrow tables with `large_string` columns, which a join can't match with the
+    # `string` keys of a band made by Narwhals (for a method found in Python, or for runs on
+    # another backend)
+    pa = pytest.importorskip("pyarrow")
+    candidate = _CANDIDATE.with_columns(split=pl.lit("train"))
+    runs = [run.with_columns(split=pl.lit("train")) for run in _RUNS]
+    keys = ["step", "split"]
+
+    def failing(data, runs, **kwargs):
+        validation = (
+            pb.Validate(data=data)
+            .col_vals_within_runs(columns="loss", runs=runs, keys=keys, **kwargs)
+            .interrogate()
+        )
+        return _failing(validation)
+
+    expected = failing(candidate, runs, method="iqr")
+    arrow_runs = [run.to_arrow() for run in runs]
+    string_runs = [pa.table(run.to_pandas()) for run in runs]
+    assert candidate.to_arrow().schema.field("split").type == pa.large_string()
+    assert string_runs[0].schema.field("split").type == pa.string()
+    assert failing(candidate.to_arrow(), arrow_runs, method="iqr") == expected
+    assert failing(candidate.to_arrow(), string_runs, method="iqr") == expected
+    assert failing(candidate.to_arrow(), runs) == failing(candidate, runs) == [5, 6]
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "pyspark"])
+def test_within_runs_segments(tbl_type):
+    candidate = _CANDIDATE.with_columns(half=pl.Series(["a", "a", "a", "b", "b", "b"]))
+    runs = [_tbl(tbl_type, run) for run in _RUNS]
+    validation = (
+        pb.Validate(data=_tbl(tbl_type, candidate))
+        .col_vals_within_runs(columns="loss", runs=runs, keys="step", segments="half")
+        .interrogate()
+    )
+
+    assert _failing(validation, 1) == []
+    assert _failing(validation, 2) == [5, 6]
+
+    # The segments' steps share the runs (a PySpark DataFrame can't be copied)
+    for step in validation.validation_info:
+        assert all(a is b for a, b in zip(step.values["runs"], runs))
+
+
+def test_within_runs_function_that_raises():
+    def broken():
+        raise RuntimeError("no such run")
+
+    validation = (
+        pb.Validate(data=_CANDIDATE)
+        .col_vals_within_runs(columns="loss", runs=[broken, *_RUNS[1:]], keys="step")
+        .col_vals_within_runs(columns="loss", runs=_RUNS, keys="step")
+        .interrogate()
+    )
+
+    assert "The function for reference run 1 couldn't be called (RuntimeError: no such run)" in (
+        _error_note(validation, 1)
+    )
+    assert _failing(validation, 2) == [5, 6]
 
 
 def test_within_runs_several_keys():

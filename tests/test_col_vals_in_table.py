@@ -721,10 +721,12 @@ def test_ref_table_path_or_connection_string(ref_files, make_ref):
     [
         ("does_not_exist.csv", "couldn't be loaded"),
         (42, "must be a table, a file path, or a database connection string"),
+        (lambda: 1 / 0, "The function for the reference table couldn't be called (ZeroDivision"),
     ],
+    ids=["missing_file", "not_a_table", "raising_function"],
 )
 def test_ref_table_that_cannot_be_loaded_is_eval_error(ref_table, note):
-    """Before, these crashed `interrogate()` with a TypeError."""
+    """Before, these crashed `interrogate()` (with a TypeError, or the function's error)."""
     v = (
         pb.Validate(data=pl.DataFrame({"a": [1, 2, 3]}))
         .col_vals_in_table(columns="a", ref_table=ref_table, ref_column="x")

@@ -133,6 +133,18 @@ def test_sqlite_integer_condition():
     assert _n_rows(pb.where("amount > 0")(_ibis_sqlite())) == 2
 
 
+def test_sqlite_null_condition_in_the_first_row():
+    # (SQLite takes the type of a query's column from its first row, which has no type if it's
+    # NULL, so the filter was an evaluation error)
+    ibis = pytest.importorskip("ibis")
+    tbl = ibis.sqlite.connect().create_table("orders", pl.DataFrame(ORDERS).reverse().to_arrow())
+
+    assert _n_rows(pb.where("status <> 'open'")(tbl)) == 3
+    _, step = _step(tbl, "status <> 'open'")
+    assert step.eval_error is None, _note_text(step)
+    assert (step.n, step.n_passed) == (3, 2)
+
+
 def test_empty_result():
     # As for any `pre=` that leaves no rows, the step can't be evaluated, and the note says why
     _, step = _step(_polars(), "status = 'shipped'")
