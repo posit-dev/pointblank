@@ -6,6 +6,7 @@ import math
 import numbers
 import operator
 import statistics
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
@@ -813,6 +814,21 @@ def _apply_sql_condition_ibis(data_tbl: Any, condition: str, name: str = "pb_is_
         finally:
             backend.drop_view(view_name)
 
+    # SQLite takes the type of an expression's column from its value in the first row, which has
+    # no type when it's NULL; the column is then cast to the type of its first value that isn't
+    if backend.name == "sqlite" and result.schema()[name].is_null():
+        type_query = (
+            f"SELECT COALESCE((SELECT typeof({name}) FROM ({query}) WHERE {name} IS NOT NULL "
+            "LIMIT 1), 'null') AS pb_type_"
+        )
+        sqlite_type = data_tbl.alias("pb_tbl_").sql(type_query).to_pyarrow()["pb_type_"][0]
+        cast_type = {"real": "REAL", "text": "TEXT", "blob": "BLOB"}.get(
+            sqlite_type.as_py(), "INTEGER"
+        )
+        result = data_tbl.alias("pb_tbl_").sql(
+            f"SELECT *, CAST(({sql_condition}) AS {cast_type}) AS {name} FROM pb_tbl_"
+        )
+
     # Backends without a boolean type give 0 and 1 (in any other, an integer is an error)
     if backend.name in _SQL_BACKENDS_WITHOUT_BOOLEANS and result.schema()[name].is_integer():
         result = result.mutate(**{name: result[name].cast("boolean")})
@@ -842,7 +858,8 @@ def _apply_sql_condition(data_tbl: Any, condition: str, name: str = "pb_is_good_
                 "A SQL condition on a pyarrow table is evaluated with Polars, which isn't installed."
             ) from e
 
-        result = pl.DataFrame(data_tbl).select(
+        # (`with_columns()` gives a condition without columns, like `TRUE`, a value for each row)
+        result = pl.DataFrame(data_tbl).with_columns(
             pl.sql_expr(_wrap_sql_condition(condition)).alias(name)
         )
         return data_tbl.append_column(name, result.to_arrow()[name])
@@ -3796,6 +3813,14 @@ _UPPER_COLUMN = "pb_upper_"
 _BOUND_SLACK = 1e-9
 
 
+def _is_infinite(expr: Any) -> Any:
+    """
+    Whether the values of a numeric expression are infinite: their size is above the largest
+    finite float (a comparison that every backend can make, unlike a check for infinity).
+    """
+    return expr.abs() > sys.float_info.max
+
+
 def _plain_number(value: Any) -> float | None:
     """A value of a numeric column as a float, or `None` if it's missing (null, NA, or NaN)."""
     if value is None:
@@ -3956,14 +3981,20 @@ def interrogate_outlier(
     }
 
     if window is None:
+        # An infinite value isn't in the statistics (it would make the range infinite, or not a
+        # number), and fails
         values_name = _unused_column_name("pb_value_", list(nw_tbl.collect_schema().names()))
-        values_tbl = nw_tbl.filter(~is_missing).select(value.alias(values_name))
+        values_tbl = nw_tbl.filter(~is_missing & ~_is_infinite(value)).select(
+            value.alias(values_name)
+        )
         n, stats = _column_stats(values_tbl, values_name, method)
         info["n"] = n
         if stats is None:
             # Every value is missing
             results = nw_tbl.with_columns(
-                pb_is_good_=nw.when(is_missing).then(nw.lit(bool(na_pass))).otherwise(nw.lit(True))
+                pb_is_good_=nw.when(is_missing)
+                .then(nw.lit(bool(na_pass)))
+                .otherwise(~_is_infinite(value))
             )
             return results.to_native(), info
         center, lower, upper = _range_from_stats(method, k, stats)
@@ -4037,9 +4068,10 @@ def interrogate_outlier(
         pb_is_good_=nw.when(is_missing)
         .then(nw.lit(bool(na_pass)))
         .otherwise(
-            # A value with fewer than `window` values before it has no range, and passes
+            # A value with fewer than `window` values before it has no range, and passes (unless
+            # it's infinite)
             nw.when(lower.is_null())
-            .then(nw.lit(True))
+            .then(~_is_infinite(value))
             .otherwise((value >= lower) & (value <= upper))
         )
     ).drop(lower_name, upper_name)
@@ -4068,6 +4100,23 @@ def _same_connection(run: Any, nw_tbl: Any) -> bool:
         )
     except Exception:  # pragma: no cover
         return False
+
+
+def _with_key_types(frame: Any, nw_tbl: Any, keys: list[str]) -> Any:
+    """
+    Cast the keys of a pyarrow table to the exact types of the keys of the table under validation
+    (a string key can be `string` or `large_string`, which Narwhals both reads as `String` but a
+    join can't match). A table of another backend is returned unchanged.
+    """
+    if nw_tbl.implementation != nw.Implementation.PYARROW:
+        return frame
+    target = nw_tbl.to_native().schema
+    native = frame.to_native()
+    schema = native.schema
+    for c in keys:
+        position = schema.get_field_index(c)
+        schema = schema.set(position, schema.field(c).with_type(target.field(c).type))
+    return nw.from_native(native.cast(schema), eager_only=True)
 
 
 def _run_values(
@@ -4115,8 +4164,11 @@ def _run_values(
             "each row of a run needs its own key (add a column to keys= that tells them apart)."
         )
 
+    # A missing key or value isn't used, and neither is an infinite value (which would make the
+    # band of its key, or a pooled spread, infinite or not a number)
     run_native = nw_run.to_native()
     is_missing = [_safe_is_nan_or_null_expr(run_native, nw.col(c), c) for c in [*keys, column]]
+    is_missing.append(_is_infinite(nw.col(column).cast(nw.Float64)))
     target_schema = nw_tbl.collect_schema()
     values = nw_run.filter(~nw.any_horizontal(*is_missing, ignore_nulls=False)).select(
         *[
@@ -4132,18 +4184,19 @@ def _run_values(
             return values.lazy()
         if isinstance(nw_tbl, nw.DataFrame) and isinstance(values, nw.LazyFrame):
             return values.collect()
-        return values
+        return _with_key_types(values, nw_tbl, keys)
 
     # A run on another backend is collected (its keys and values only) and made again on the
     # table's backend
     collected = values.collect() if isinstance(values, nw.LazyFrame) else values
     if isinstance(nw_tbl, nw.DataFrame):
         data = collected.to_dict(as_series=False)
-        return nw.from_dict(
+        frame = nw.from_dict(
             data,
             schema={**{c: target_schema[c] for c in keys}, value_name: nw.Float64()},
             backend=nw_tbl.implementation,
         )
+        return _with_key_types(frame, nw_tbl, keys)
     rows = collected.rows(named=True)
     return _value_lookup(
         nw_tbl,
@@ -4307,6 +4360,7 @@ def _python_band(
             },
             backend=nw_tbl.implementation,
         )
+        band = _with_key_types(band, nw_tbl, keys)
     else:
         band = _value_lookup(
             nw_tbl,
