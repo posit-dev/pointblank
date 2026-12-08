@@ -118,6 +118,12 @@ Are column data increasing by row?
 [Validate.col_vals_decreasing()](Validate.col_vals_decreasing.md#pointblank.Validate.col_vals_decreasing)  
 Are column data decreasing by row?
 
+[Validate.col_vals_not_outlier()](Validate.col_vals_not_outlier.md#pointblank.Validate.col_vals_not_outlier)  
+Validate whether column values aren't outliers.
+
+[Validate.col_vals_within_runs()](Validate.col_vals_within_runs.md#pointblank.Validate.col_vals_within_runs)  
+Validate whether column values are within the spread of reference runs.
+
 [Validate.col_vals_null()](Validate.col_vals_null.md#pointblank.Validate.col_vals_null)  
 Validate whether values in a column are Null.
 

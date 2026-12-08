@@ -28,7 +28,7 @@ DATA can be:
 - Parquet file path or pattern (e.g., data.parquet, data/\*.parquet)
 - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
 - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-- Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales)
+- Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
 
 Full `--help` output
 
@@ -70,7 +70,7 @@ Full `--help` output
       - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
       - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
       - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-      - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales)
+      - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
 
       Examples:
 

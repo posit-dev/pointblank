@@ -4,7 +4,7 @@ Add a `col_vals_str_len()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1091-L1136)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1201-L1246)
 
 ``` python
 Steps.col_vals_str_len(

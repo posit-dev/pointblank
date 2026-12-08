@@ -4,7 +4,7 @@ Add a `col_vals_not_blank()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L958-L997)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1068-L1107)
 
 ``` python
 Steps.col_vals_not_blank(

@@ -4,7 +4,7 @@ Add a `col_vals_not_null()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L878-L915)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L988-L1025)
 
 ``` python
 Steps.col_vals_not_null(

@@ -4,7 +4,7 @@ Check that a measure of the table is in the normal range of its values in earlie
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_baseline.py#L310-L438)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_baseline.py#L347-L475)
 
 ``` python
 anomaly(

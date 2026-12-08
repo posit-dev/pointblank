@@ -303,6 +303,8 @@ steps:
         amount: 0.01
 ```
 
+A table can also be compared with several tables at once, when no single one of them is right but together they show what's normal: the metrics of a training run, say, against those of reference runs. That's [col_vals_within_runs()](../../reference/Validate.col_vals_within_runs.md#pointblank.Validate.col_vals_within_runs), which checks each value against the spread of the reference runs' values at the same key. The [Checking Training Runs](05-checking-training-runs.md) guide uses it, with [tbl_match()](../../reference/Validate.tbl_match.md#pointblank.Validate.tbl_match) for a run that should give the same numbers as an earlier one.
+
 ## Reconciling Aggregates
 
 Sometimes two tables shouldn't have the same rows but should add up to the same numbers: a warehouse table loaded from a source system, a summary table built from detailed transactions, or two systems that record the same activity at different levels of detail. For these, the [tbl_reconcile()](../../reference/Validate.tbl_reconcile.md#pointblank.Validate.tbl_reconcile) validation method compares *aggregates* instead of rows. It groups both tables by the `keys=` columns, aggregates the `measures=` columns (with `agg="sum"` by default, or `"count"`, `"mean"`, `"min"`, or `"max"`), and compares the results group by group. Each group is a test unit.

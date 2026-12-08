@@ -230,6 +230,9 @@ A standard code from the HL7 and **CDISC** standards that says why a value is mi
 OpenTelemetry integration  
 OpenTelemetry is a widely used standard for sending measurements from programs to monitoring tools such as Grafana or Datadog. Adding [emit_otel()](../../reference/emit_otel.md#pointblank.emit_otel) as a **final action** sends numbers like pass rates and **threshold** breaches after each validation. This lets you track data quality on the same dashboards as the rest of your systems. [Learn more](../integrations/otel-integration.md).
 
+Outlier  
+A value far from the rest of its column, such as a spike in the gradient norm of a training run or an amount typed with too many zeros. [col_vals_not_outlier()](../../reference/Validate.col_vals_not_outlier.md#pointblank.Validate.col_vals_not_outlier) fails the values outside the column's normal range, found from the values themselves (by default, the median plus or minus 3 scaled median absolute deviations, as in `pb.anomaly()`). With `window=`, each value is compared with the values just before it, for a column that trends. [Learn more](../validation-plan/validation-methods.md#checking-for-outliers).
+
 Partitions  
 A way to compare tables that are too large to fit in memory. With `partitions=N`, [`compare()`](../../reference/compare.md#pointblank.compare) (and [tbl_match()](../../reference/Validate.tbl_match.md#pointblank.Validate.tbl_match) and [tbl_reconcile()](../../reference/Validate.tbl_reconcile.md#pointblank.Validate.tbl_reconcile)) works through the tables in N passes, each covering a share of the keys from both tables. The results are the same as in a single pass, but less memory is needed at once. More partitions use less memory but take longer. See also **table comparison**. [Learn more](../table-comparison/comparing-large-files.md).
 
@@ -268,6 +271,9 @@ Checking that two tables add up to the same numbers even though their rows diffe
 
 Reference data  
 A second table, such as last month's data, that **aggregate checks** can compare with. You set it with `Validate(reference=...)`. When an aggregate check is given no `value=`, it compares with the same column in the reference data, so `col_sum_eq(columns="revenue", tol=50)` checks that the total revenue is within 50 of the reference table's total. To compare with a different column of the reference data, use `value=pb.ref("column_name")`. [Learn more](../validation-plan/validation-methods.md).
+
+Reference run  
+An earlier run of the same job (for example, a training run of the code before a change) that a new run is compared with. Two runs don't give the same numbers, so [col_vals_within_runs()](../../reference/Validate.col_vals_within_runs.md#pointblank.Validate.col_vals_within_runs) takes several reference runs and checks each value of the new run against the spread of their values at the same key, such as the same training step. A key that too few runs have has no band, and fails. [Learn more](../table-comparison/checking-training-runs.md).
 
 Referential check  
 A check that every value in a column also appears in a column of another table, for example that every `customer_id` in an orders table exists in the customers table. Added with [col_vals_in_table()](../../reference/Validate.col_vals_in_table.md#pointblank.Validate.col_vals_in_table). [Learn more](../validation-plan/validation-methods.md).
@@ -363,7 +369,7 @@ Test data generation
 Making realistic fake tables for testing and demos. You describe each column in a [Schema](../../reference/Schema.md#pointblank.Schema) with **fields**, such as `int_field(min_val=1)` or `string_field(preset="email")`, and then create rows with [generate_dataset()](../../reference/generate_dataset.md#pointblank.generate_dataset). Use `country=` for data that fits one or more countries, and `seed=` to get the same rows every time. When Pointblank is installed, a [generate_dataset](../../reference/generate_dataset.md#pointblank.generate_dataset) fixture is also available in pytest. Not to be confused with **test datasets**. See also **preset**, **data coherence**, and **seed**. [Learn more](../test-data-generation/generating-test-data.md).
 
 Test dataset  
-One of the sample tables that comes with Pointblank, loaded with [load_dataset()](../../reference/load_dataset.md#pointblank.load_dataset). The choices are `small_table`, `game_revenue`, `nycflights`, and `global_sales`, and `tbl_type=` sets which **backend** you get (for example, `"polars"`, `"pandas"`, or `"duckdb"`). They're used in examples throughout the documentation. [Learn more](../getting-started/quickstart.md).
+One of the sample tables that comes with Pointblank, loaded with [load_dataset()](../../reference/load_dataset.md#pointblank.load_dataset). The choices are `small_table`, `game_revenue`, `nycflights`, `global_sales`, and `training_runs`, and `tbl_type=` sets which **backend** you get (for example, `"polars"`, `"pandas"`, or `"duckdb"`). They're used in examples throughout the documentation. [Learn more](../getting-started/quickstart.md).
 
 Test unit  
 A single thing that passes or fails in a **validation step**. When a step checks the values in a column, each value is one test unit, so checking a column in a 100-row table gives 100 test units. When a step checks the table or column as a whole (like [col_exists()](../../reference/Validate.col_exists.md#pointblank.Validate.col_exists) or [col_sum_gt()](../../reference/Validate.col_sum_gt.md#pointblank.Validate.col_sum_gt)), there is just one test unit. The pass and fail counts in the **validation report** are counts of test units. [Learn more](../getting-started/quickstart.md).

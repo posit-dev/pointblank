@@ -4,7 +4,7 @@ Add a `col_vals_ge()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L465-L508)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L467-L510)
 
 ``` python
 Steps.col_vals_ge(

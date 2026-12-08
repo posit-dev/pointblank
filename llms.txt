@@ -59,6 +59,8 @@
 - [Validate.col_vals_not_in_set](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_not_in_set.html): Validate whether column values are not in a set of values
 - [Validate.col_vals_increasing](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_increasing.html): Are column data increasing by row?
 - [Validate.col_vals_decreasing](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_decreasing.html): Are column data decreasing by row?
+- [Validate.col_vals_not_outlier](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_not_outlier.html): Validate whether column values aren't outliers
+- [Validate.col_vals_within_runs](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_within_runs.html): Validate whether column values are within the spread of reference runs
 - [Validate.col_vals_null](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_null.html): Validate whether values in a column are Null
 - [Validate.col_vals_not_null](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_not_null.html): Validate whether values in a column are not Null
 - [Validate.col_vals_blank](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_blank.html): Validate whether values in a column are blank strings

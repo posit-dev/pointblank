@@ -4,7 +4,7 @@ Add a `col_vals_in_language()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1308-L1359)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1418-L1469)
 
 ``` python
 Steps.col_vals_in_language(

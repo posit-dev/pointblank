@@ -4,7 +4,7 @@ Add a `col_vals_regex()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L999-L1044)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1109-L1154)
 
 ``` python
 Steps.col_vals_regex(

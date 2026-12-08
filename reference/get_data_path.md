@@ -4,7 +4,7 @@ Get the file path to a dataset included with the Pointblank package.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1915-L2081)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1930-L2097)
 
 ``` python
 get_data_path(
@@ -19,8 +19,8 @@ The first call for a dataset and file type writes the dataset to a temporary fil
 
 ## Parameters
 
-`dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales"] = "small_table"`  
-The name of the dataset to get the path for. Current options are `"small_table"`, `"game_revenue"`, `"nycflights"`, and `"global_sales"`.
+`dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"] = "small_table"`  
+The name of the dataset to get the path for. Current options are `"small_table"`, `"game_revenue"`, `"nycflights"`, `"global_sales"`, and `"training_runs"`.
 
 `file_type: Literal["csv", "parquet", "duckdb"] = "csv"`  
 The file format to get the path for. Options are `"csv"`, `"parquet"`, or `"duckdb"`.
@@ -38,6 +38,7 @@ The available datasets are the same as those in [`load_dataset()`](../reference/
 - `"game_revenue"`: A dataset with 2000 rows and 11 columns. Revenue data for a game company.
 - `"nycflights"`: A dataset with 336,776 rows and 18 columns. Flight data from NYC airports.
 - `"global_sales"`: A dataset with 50,000 rows and 20 columns. Global sales data across regions.
+- `"training_runs"`: A dataset with 800 rows and 6 columns. Metrics of four training runs, one with faults.
 
 ## File Types
 

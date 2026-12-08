@@ -180,6 +180,8 @@ The range is kept to the values that the measure can have. A row count or a colu
 
 [anomaly()](../../reference/anomaly.md#pointblank.anomaly) can be used in the same places as [baseline()](../../reference/baseline.md#pointblank.baseline), except that among the aggregate methods only the `_eq` ones take it (e.g., `col_sum_eq(columns="amount", value=pb.anomaly())`), since a normal range has two ends rather than a single value to be greater or less than. The width of the range comes from `k=`, so `tol=` can't be used with it, and neither can `inverse=True`.
 
+An [anomaly()](../../reference/anomaly.md#pointblank.anomaly) checks a measure of the whole table against the same measure in earlier runs. To check each value of a column against the values at the same key in earlier runs (the loss of a training run at each step, say), use [col_vals_within_runs()](../../reference/Validate.col_vals_within_runs.md#pointblank.Validate.col_vals_within_runs), and to check each value against the rest of its column, use [col_vals_not_outlier()](../../reference/Validate.col_vals_not_outlier.md#pointblank.Validate.col_vals_not_outlier). The [Checking Training Runs](../table-comparison/checking-training-runs.md) guide uses all three.
+
 ## Keeping the History in Results Files
 
 A [MultiValidate](../../reference/MultiValidate.md#pointblank.MultiValidate) object is handy for trying things out, but a validation that runs every day usually runs in a separate job each time. Each job keeps its results with [`write_results()`](../../reference/write_results.md#pointblank.write_results), and the next job gives the directory of those results files to `history=`:

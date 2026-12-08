@@ -633,6 +633,50 @@ Examples:
     brief: "Stock levels decrease (small restocks allowed)"
 ```
 
+#### Outlier and Run Comparison Methods
+
+[col_vals_not_outlier](../../reference/Validate.col_vals_not_outlier.md#pointblank.Validate.col_vals_not_outlier): are column data free of outliers?
+
+``` yaml
+- col_vals_not_outlier:
+    columns: [column_name]             # REQUIRED: Column(s) to validate (numeric)
+    method: mad                        # OPTIONAL: mad, iqr, or zscore (default: mad)
+    k: 3                               # OPTIONAL: Width of the normal range (default: 3, 1.5 for iqr)
+    window: 20                         # OPTIONAL: Compare with the values just before (default: null)
+    order_by: step                     # OPTIONAL: Column(s) that put the rows in order
+    na_pass: false                     # OPTIONAL: Pass missing values
+    brief: "No gradient spikes"        # OPTIONAL: Step description
+```
+
+The normal range is found from the column's own values, with the methods of `pb.anomaly()`: the median plus or minus `k` scaled median absolute deviations (`mad`), the quartiles widened by `k` interquartile ranges (`iqr`), or the mean plus or minus `k` standard deviations (`zscore`). Without `window`, each value is compared with the range of the whole column.
+
+Parameters:
+
+- `window`: Compare each value with the range of the `window` values before it (at least 2), for a column that trends. The first `window` rows have no range and pass.
+- `order_by`: Column (or list of columns) that puts the rows in order for `window`. Required for database tables, which have no inherent row order. It must have no ties and no missing values.
+
+[col_vals_within_runs](../../reference/Validate.col_vals_within_runs.md#pointblank.Validate.col_vals_within_runs): are column data within the spread of reference runs?
+
+``` yaml
+- col_vals_within_runs:
+    columns: loss                      # REQUIRED: Column(s) to validate (numeric)
+    runs:                              # REQUIRED: At least two reference runs (file paths)
+    - runs/run_1.parquet
+    - runs/run_2.parquet
+    - runs/run_3.parquet
+    keys: step                         # REQUIRED: Column(s) that align the rows with the runs
+    method: zscore                     # OPTIONAL: zscore, mad, iqr, or range (default: zscore)
+    k: 5                               # OPTIONAL: Width of the band (default: 5 pooled; else 3, 1.5 iqr, 0 range)
+    spread: pooled                     # OPTIONAL: pooled or key (default: pooled for zscore, key otherwise)
+    atol: 0.01                         # OPTIONAL: Widen each band by an absolute amount (default: 0)
+    rtol: 0                            # OPTIONAL: Widen each band by a fraction of its center (default: 0)
+    min_runs: 2                        # OPTIONAL: Runs a key needs to have a band (default: 2)
+    na_pass: false                     # OPTIONAL: Pass missing values
+    brief: "Loss is like that of the reference runs"  # OPTIONAL: Step description
+```
+
+For each key, the band is found from the runs' values at that key, and widened on both sides by `atol + rtol * |center|`. With `spread: pooled` (the default for `zscore`), the band is the mean plus or minus `k` standard deviations, with one standard deviation, as a share of the mean, pooled from all the keys; with `spread: key`, each band uses the values at its key alone. A value passes if it's in the band of its key. A key with fewer than `min_runs` reference values has no band, and its rows fail. Each run is read at interrogation, as the `tbl_compare` of `tbl_match` is, and needs one row for each key. `pre` is applied to each run as well as to the table.
+
 #### Chat Format Methods
 
 [col_vals_chat_format](../../reference/Validate.col_vals_chat_format.md#pointblank.Validate.col_vals_chat_format): is each value a well-formed chat conversation?
@@ -1465,7 +1509,7 @@ An option is a YAML file in a directory named after its group, with the header o
 
 ### Built-in Options
 
-`pointblank/tbl` has an option for each dataset that [load_dataset()](../../reference/load_dataset.md#pointblank.load_dataset) provides: `small_table`, `game_revenue`, `nycflights`, and `global_sales`.
+`pointblank/tbl` has an option for each dataset that [load_dataset()](../../reference/load_dataset.md#pointblank.load_dataset) provides: `small_table`, `game_revenue`, `nycflights`, `global_sales`, and `training_runs`.
 
 `pointblank/thresholds` has three options:
 

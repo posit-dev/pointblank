@@ -4,7 +4,7 @@ Get a data quality scorecard as a GT table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L25799-L25978)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26540-L26719)
 
 ``` python
 Validate.get_scorecard(

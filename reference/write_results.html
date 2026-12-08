@@ -271,7 +271,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1634-L1815" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1649-L1830" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write_results</span>(</span>
@@ -348,7 +348,7 @@ This function doesn’t return anything but writes the results file.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s interrogate a validation of the <code>small_table</code> dataset and write its results to a file, with some metadata about the run:</p>
-<div id="30d7e426" class="cell" data-execution_count="2">
+<div id="8398d463" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -369,7 +369,7 @@ This function doesn’t return anything but writes the results file.
 <span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>pb.write_results(validation, <span class="st">"nightly"</span>, path<span class="op">=</span>results_dir, metadata<span class="op">=</span>{<span class="st">"job"</span>: <span class="st">"nightly"</span>})</span></code></pre></div>
 </div>
 <p>The file is plain JSON, so it can be read with any JSON reader. Here are a few of the fields of the run:</p>
-<div id="03fa346f" class="cell" data-execution_count="3">
+<div id="b3c34e17" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -385,7 +385,7 @@ This function doesn’t return anything but writes the results file.
 </div>
 </div>
 <p>And here are a few of the fields of the second step:</p>
-<div id="210711ec" class="cell" data-execution_count="4">
+<div id="361fab76" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>step <span class="op">=</span> record[<span class="st">"steps"</span>][<span class="dv">1</span>]</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>{key: step[key] <span class="cf">for</span> key <span class="kw">in</span> (<span class="st">"assertion_type"</span>, <span class="st">"column"</span>, <span class="st">"values"</span>, <span class="st">"n_failed"</span>, <span class="st">"warning"</span>)}</span></code></pre></div>

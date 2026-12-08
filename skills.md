@@ -161,6 +161,8 @@ skills/pointblank/
 | Define validation in YAML            | `yaml_interrogate`                        |
 | Keep each run's results as JSON      | `write_results`, `read_results`           |
 | Compare with earlier runs            | `Validate(history=)`, `baseline`, `anomaly`, `trend` |
+| Find outliers in a column            | `col_vals_not_outlier` (`window=` for a trend) |
+| Compare a run with reference runs    | `col_vals_within_runs`                    |
 | Enforce contracts in a pipeline      | `Contract`, `Pipeline`                    |
 | Apply one plan to many tables        | `Standard`, `tbl_matches`, `in_schema`    |
 | Generate test data                   | `Schema.generate`, field classes          |
@@ -715,7 +717,7 @@ df = pb.load_dataset("global_sales", tbl_type="polars")
 ```
 
 Available datasets: `small_table`, `game_revenue`, `nycflights`,
-`global_sales`.
+`global_sales`, `training_runs`.
 
 Available types: `"polars"` (default), `"pandas"`, `"duckdb"`.
 
@@ -804,6 +806,43 @@ interval, `(False, False)` = open interval.
 .col_vals_increasing(columns, allow_stationary=False, decreasing_tol=None, order_by=None, ...)
 .col_vals_decreasing(columns, allow_stationary=False, increasing_tol=None, order_by=None, ...)
 ```
+
+## Outliers and reference runs
+
+```python
+# Fails values outside the normal range of the column (the methods of pb.anomaly())
+.col_vals_not_outlier(columns, method="mad", k=None, window=None, order_by=None, na_pass=False, ...)
+
+# Fails values outside the band of several reference runs at the same key
+.col_vals_within_runs(columns, runs, keys, method="zscore", k=None, spread=None,
+                      atol=0, rtol=0, min_runs=2, na_pass=False, ...)
+```
+
+`col_vals_not_outlier()`: `method` is `"mad"` (median +/- k scaled MADs),
+`"iqr"` (quartiles widened by k IQRs), or `"zscore"` (mean +/- k SDs); `k`
+defaults to 3 (1.5 for `"iqr"`). With `window=n`, each value is compared
+with the `n` values before it (in `order_by=` order, required on database
+tables and PySpark; no ties); the first `n` rows pass. NaN counts as
+missing. A spread of 0 (more than half the values equal, with `"mad"`)
+makes the range a single value, so use `"zscore"` for such columns.
+With `window=`, `k=3` fails a few rows of noise in a long series (about
+1 in 50 with a window of 20); use a large `k=` (like 10) for spikes.
+
+`col_vals_within_runs()`: `runs` is a list of 2+ tables, file paths, or
+functions; each run needs the column and `keys`, with one row per key.
+By default each band is the mean of the runs' values at the key +/- 5
+SDs, with the SD as a share of the mean pooled from all the keys
+(`spread="pooled"`), which fails about 1 value in a million of a good
+run when the noise is proportional to the value. `spread="key"` uses
+the values at each key alone (`k` defaults to 3; with 3 runs about 1
+value in 8 of a good run fails, so set `atol=`/`rtol=` to about four
+times the run-to-run noise); use it for a metric near 0 at some keys.
+`method` adds `"range"` (min to max of the runs, `k` defaults to 0);
+`"mad"`, `"iqr"`, and `"range"` always use `spread="key"`. Each band is
+widened by `atol + rtol * |center|`. A key with fewer than `min_runs`
+reference values (or a missing key) has no band and fails. `pre=` is
+applied to the runs too. For "same numbers as one run", use
+`tbl_match(tolerance=)` instead.
 
 ## Null checks
 
@@ -1184,6 +1223,8 @@ skills/write-validation/
 | String length within bounds       | `col_vals_str_len`                   |
 | Values match a format (email etc) | `col_vals_within_spec`               |
 | Values are monotonically ordered  | `col_vals_increasing/decreasing`     |
+| No outliers (spikes)              | `col_vals_not_outlier` (`window=` for a trend) |
+| Like several reference runs       | `col_vals_within_runs` (`runs=`, `keys=`) |
 | Null percentage within budget     | `col_pct_null`                       |
 | Structured missingness            | `col_pct_missing`, `col_missing_coded`, `col_missing_only_coded`, `col_missing_consistent` with `MissingSpec` |
 | Aggregate comparison (sum, avg)   | `col_sum_eq`, `col_avg_gt`, etc.     |
@@ -1582,6 +1623,9 @@ Decision tree for choosing the right validation method.
 | Average within tolerance    | `col_avg_eq(columns, value, tol=0.5)`   |
 | Standard deviation bounded  | `col_sd_lt(columns, value=max_sd)`      |
 | Monotonically increasing    | `col_vals_increasing(columns)`          |
+| No outliers in the column   | `col_vals_not_outlier(columns)`         |
+| No spikes in a trending series | `col_vals_not_outlier(columns, window=20, order_by="step")` |
+| Within the spread of reference runs | `col_vals_within_runs(columns, runs=[r1, r2, r3], keys="step")` |
 | Null share near a target    | `col_pct_null(columns, p=0.05, tol=0.05)`|
 
 ### String columns
@@ -2256,6 +2300,20 @@ written as one of the `pb.scorers` adapters with its settings:
       reference_columns: question
   - col_vals_chat_format:
       columns: messages
+```
+
+Outlier checks and run comparisons take their reference runs as files:
+
+```yaml
+  - col_vals_not_outlier:
+      columns: grad_norm
+      window: 20                   # compare with the 20 values before each row
+      order_by: step               # needed for database tables
+  - col_vals_within_runs:
+      columns: loss
+      runs: [run_1.parquet, run_2.parquet, run_3.parquet]
+      keys: step
+      spread: pooled               # or key (also atol, rtol, method, k, min_runs)
 ```
 
 ### Python code in YAML
@@ -5188,7 +5246,8 @@ check-training-data/
 └── references/
     ├── ablation-reference.md
     ├── scorers-reference.md
-    └── text-and-rag-reference.md
+    ├── text-and-rag-reference.md
+    └── training-runs-reference.md
 ```
 
 ### SKILL.md
@@ -5206,9 +5265,10 @@ description: >
   contamination, chat transcripts, RAG corpora and evaluation sets
   (pb.rag), LLM-judged rows with calibration, per-row flags and
   weights, data ablation (which checks help a model), train/test split
-  checks, synthetic data checks, and dataset cards. Use when cleaning
-  or auditing a corpus or a training table, or deciding which checks
-  are worth enforcing.
+  checks, synthetic data checks, dataset cards, and the metrics of
+  training runs (outliers, reference runs, earlier runs). Use when
+  cleaning or auditing a corpus or a training table, checking a
+  training run, or deciding which checks are worth enforcing.
 license: MIT
 compatibility: >
   Requires Python >=3.10, pointblank installed. Some scorers need extra
@@ -5224,6 +5284,7 @@ metadata:
     - rag
     - ablation
     - data-cards
+    - training-runs
 ---
 
 # Check Training Data
@@ -5263,6 +5324,7 @@ skills/check-training-data/
     +-- text-and-rag-reference.md    <- text checks, pb.rag, text row checks
     +-- scorers-reference.md         <- col_vals_scored and pb.scorers
     +-- ablation-reference.md        <- Ablation, strategies, results, YAML
+    +-- training-runs-reference.md   <- outliers, reference runs, run history, CI
 ```
 
 ## When to use what
@@ -5290,6 +5352,10 @@ skills/check-training-data/
 | Check splits for leaks, label coverage, drift      | `pb.check_splits(train=, valid=, test=)`    |
 | Check synthetic data against its seed              | `pb.check_synthetic(synthetic, seed)`       |
 | Write a Hugging Face card or a datasheet           | `validation.to_data_card()`                 |
+| Find spikes in a training metric                   | `col_vals_not_outlier(columns, window=20, k=10)` |
+| Check a run against reference runs, step by step   | `col_vals_within_runs(columns, runs, keys="step")` |
+| Check a run gives the same numbers as an earlier one | `tbl_match(run, keys="step", tolerance=...)` |
+| Check a run's throughput against earlier runs      | `col_avg_eq(columns, value=pb.anomaly())` with `history=` |
 
 ## Core concepts
 
@@ -5602,6 +5668,36 @@ The curator comes from `owner=`, uses from `consumers=`, and version
 from `version=` of the validation. Unknown parts say
 "[More Information Needed]".
 
+### Training runs
+
+A run's metrics (one row per logging step) are a table:
+
+```python
+validation = (
+    pb.Validate(data=metrics, tbl_name="training_run", history="results/")
+    .col_vals_not_null(columns="loss")                                # NaN fails
+    .col_vals_not_outlier(columns="grad_norm", window=20, k=10)        # spikes
+    .col_vals_within_runs(columns="loss", runs=reference_runs, keys="step")
+    .col_avg_eq(columns="tokens_per_sec", value=pb.anomaly(window=20))
+    .interrogate()
+)
+```
+
+- `col_vals_not_outlier()` finds the normal range from the column
+  (`"mad"`, `"iqr"`, `"zscore"`, as in `pb.anomaly()`); with `window=`,
+  from the values before each row (`order_by=` for Ibis/PySpark).
+- `col_vals_within_runs()` gives each key a band from the reference
+  runs' values there: by default the mean +/- 5 SD, with the SD as a
+  share of the mean pooled from all the keys (`spread="key"` uses the
+  values at each key alone, with `k=3`), widened by
+  `atol + rtol * |center|`. Keys without a band fail.
+- `k=3` with `window=` fails good rows on long runs, so use a large
+  `k=`; with `spread="key"` and few reference runs, set `atol=`/`rtol=`
+  (about four times the run-to-run noise). Try the checks on runs that
+  should pass.
+
+See `references/training-runs-reference.md`.
+
 ## Workflows
 
 ### Cleaning a text corpus
@@ -5676,7 +5772,7 @@ from `version=` of the validation. Unknown parts say
 | ---------------- | ---------------------------------------------------- |
 | pointblank       | The general API, reports, and post-interrogation     |
 | write-validation | Choosing and combining the steps                     |
-| validate-yaml    | Scored steps, RAG checks, and ablations in YAML      |
+| validate-yaml    | Scored steps, RAG checks, ablations, and training-run checks in YAML |
 | scan-and-profile | Profiling a table and comparing it with a baseline   |
 | generate-data    | Synthetic data and `check_synthetic()`               |
 | draft-validation | Drafting a plan with an LLM                          |
@@ -6280,4 +6376,212 @@ steps:
 - Bundles work in Hydra check collections and with `pb run`, and
   `hydra_steps()` expands them. They're an error in contracts and
   pipelines, which list their steps one by one.
+````
+
+### references/training-runs-reference.md
+
+``` gd-skills-raw
+```
+
+```` markdown
+# Training runs reference
+
+The metrics of a training run (one row per logging step: loss, gradient
+norm, throughput, memory) are a table, so they're checked with
+validation steps. Two steps are made for them,
+`col_vals_not_outlier()` and `col_vals_within_runs()`; the rest are
+ordinary steps, `tbl_match()`, and `history=` with `pb.anomaly()`.
+
+## col_vals_not_outlier()
+
+```python
+validation.col_vals_not_outlier(
+    columns,                 # numeric column(s); one step per column
+    method="mad",            # "mad", "iqr", or "zscore" (the methods of pb.anomaly())
+    k=None,                  # 3 for "mad" and "zscore", 1.5 for "iqr"
+    window=None,             # None: the whole column; n >= 2: the n values before each row
+    order_by=None,           # column(s) for the row order of window= (needed for Ibis/PySpark)
+    na_pass=False,           # NaN counts as missing on every backend
+    pre=None, segments=None, thresholds=None, actions=None,
+    brief=None, active=True, dimension=None,   # dimension defaults to "validity"
+)
+```
+
+- **Normal range.** `"mad"`: median +/- k x 1.4826 x MAD. `"iqr"`:
+  Q1 - k x IQR to Q3 + k x IQR. `"zscore"`: mean +/- k x SD (sample).
+  Missing values aren't used.
+- **Spread of 0.** With `"mad"`, if more than half the values are the
+  same, the range is that one value and every other value fails. Use
+  `method="zscore"` for a column that's constant most of the time (a
+  learning rate schedule).
+- **Whole column** (`window=None`): aggregates on the backend, nothing
+  collected (SQLite, which has no median, falls back to Python). The
+  note gives the center and the bounds.
+- **Rolling** (`window=n`): each value against the `n` non-missing
+  values before it (not itself, so a spike can't widen its own range).
+  The first `n` rows pass; the note says how many. The order columns
+  and the column are collected; `order_by=` columns need no ties and no
+  missing values, or the step has an evaluation error. Without
+  `window=`, `order_by=` isn't used.
+- **False failures.** With `window=20` and the default `k=3`, about 1
+  value in 50 of normal noise fails with `"mad"` (1 in 120 with
+  `"zscore"`); with `k=5`, about 1 in 800. A run has hundreds of rows,
+  so for a check that should pass a good run with no failing row, use
+  a large `k=` (10 catches a spike to many times the usual spread), or
+  `thresholds=` that allow a few rows.
+
+## col_vals_within_runs()
+
+```python
+validation.col_vals_within_runs(
+    columns,                 # numeric column(s), in every run
+    runs,                    # list of >= 2: tables, file paths, connection strings, or callables
+    keys,                    # column(s) aligning rows with the runs (e.g. "step")
+    method="zscore",         # "zscore", "mad", "iqr", or "range"
+    k=None,                  # 5 with the pooled spread; else 3 ("zscore"/"mad"), 1.5 ("iqr"), 0 ("range")
+    spread=None,             # "pooled" (the default for "zscore") or "key"
+    atol=0,                  # widen each band on both sides by atol + rtol * |center|
+    rtol=0,
+    min_runs=2,              # values a key needs to have a band (2 to len(runs))
+    na_pass=False,
+    pre=None,                # applied to each run as well
+    segments=None,           # splits the table's rows only; the bands come from the whole runs
+    thresholds=None, actions=None, brief=None, active=True,
+    dimension=None,          # defaults to "consistency"
+)
+```
+
+- **Band per key, pooled spread** (the default). The mean of the runs'
+  values at the key +/- k x s x |mean| x sqrt(1 + 1/n), where s is the
+  relative SD (SD / mean) pooled from all the keys with at least
+  `min_runs` values and a mean that isn't 0, and n is the number of
+  values at the key. The note gives s as a percentage and the number of
+  keys pooled. This assumes noise proportional to the value (as the
+  loss's is).
+- **Band per key, `spread="key"`.** From the runs' non-missing values at
+  the key alone: `"zscore"` mean +/- k x SD, `"mad"` median +/- k x
+  scaled MAD, `"iqr"` quartiles widened by k x IQR, `"range"` min to max
+  widened by k x (max - min). `"mad"`, `"iqr"`, and `"range"` always
+  use this (`spread="pooled"` with them is a `ValueError`). The center
+  for `rtol=` is the mean (`"zscore"`, `"range"`) or the median.
+- **No band, fails.** A key with fewer than `min_runs` values, or a
+  missing key, has no band and fails (as an unmatched row does in
+  `tbl_match()`). The note gives the count.
+- **Runs.** Files and connection strings are read at interrogation;
+  callables are called then. Each run needs the column, the keys, and
+  one row per key (a repeated key is an evaluation error, as is a run
+  that can't be read). A run on another backend (or another database
+  connection) has its keys and values collected and rebuilt on the
+  table's backend; otherwise the band is aggregates on the backend
+  (SQLite falls back to Python for the median and quantiles).
+- **False failures.** With the pooled default, about 1 value in a
+  million of a run just like the references fails when the noise is
+  proportional to the value (about 1 in 50,000 when it isn't), so a run
+  of hundreds of rows passes without widening. With `spread="key"` and 3
+  runs, about 1 value in 8 fails (1 in 20 with 5 runs; half of them with
+  `"range"` and no widening): set `atol=` or `rtol=` to about four times
+  the run-to-run noise for a run of hundreds of rows to pass. Use
+  `spread="key"` (with `atol=`) for a metric whose mean is near 0 at
+  some keys, since its relative SD doesn't pool.
+- **Report.** The step shows a compact "N RUNS" badge; the step report
+  says "within N runs"; the note gives the method, `k`, the widening,
+  and the counts of missing values and keys without a band.
+
+## Patterns
+
+`pb.load_dataset("training_runs")` has four runs of this kind (800 rows:
+`run`, `step`, `loss`, `grad_norm`, `tokens_per_sec`, `mem_gb`); `run_4`
+has a grad_norm spike at step 1200, a NaN loss at step 1210, a loss
+drift from step 1500, and a lower throughput.
+
+### Health of a single run
+
+```python
+health = (
+    pb.Validate(data=metrics, tbl_name="run_4")
+    .rows_distinct(columns_subset="step")
+    .col_vals_increasing(columns="step")                  # order_by="step" on DuckDB/PySpark
+    .col_vals_not_null(columns="loss")                    # catches NaN
+    .col_vals_not_outlier(columns="grad_norm", window=20, k=10)
+    .col_vals_between(columns="mem_gb", left=0, right=80)
+    .interrogate()
+)
+```
+
+### Like the reference runs, or the same numbers
+
+```python
+# Same code, different seeds: a band per step
+.col_vals_within_runs(columns="loss", runs=["runs/run_1.parquet", "runs/run_2.parquet",
+                      "runs/run_3.parquet"], keys="step")
+
+# A change that should give the same numbers (refactor, same seed): a tight tolerance
+.tbl_match(reference_run, keys="step", columns="loss", tolerance={"loss": {"rtol": 1e-4}})
+```
+
+`tbl_match()` also suits evals: `tbl_match(baseline_evals,
+keys="benchmark", tolerance={"score": {"atol": 0.01}})`.
+
+### Throughput against earlier runs
+
+```python
+validation = (
+    pb.Validate(data=metrics, tbl_name="training_run", history="results/")
+    .col_avg_eq(columns="tokens_per_sec", value=pb.anomaly(window=20))
+    .interrogate()
+)
+pb.write_results(validation, filename="run_4", path="results/")
+```
+
+The history is found by `tbl_name=` (needed, and the same in every
+run) and matched by the measure and column, not the comparison, so a
+step that was `col_avg_eq(value=50_000, tol=0.1)` keeps its history
+when it becomes `value=pb.anomaly()`.
+
+### YAML and CI
+
+```yaml
+tbl: runs/latest.parquet
+tbl_name: training_run
+history: results/
+steps:
+  - col_vals_not_null:
+      columns: loss
+  - col_vals_not_outlier:
+      columns: grad_norm
+      window: 20
+      k: 10
+  - col_vals_within_runs:
+      columns: loss
+      runs: [runs/run_1.parquet, runs/run_2.parquet, runs/run_3.parquet]
+      keys: step
+  - col_avg_eq:
+      columns: tokens_per_sec
+      value: pb.anomaly(window=20)
+```
+
+```bash
+pb run training_checks.yaml --data runs/run_4.parquet --write-results results/ --fail-on any
+```
+
+`--fail-on any` exits non-zero for any failing row or evaluation error;
+none of this needs `--allow-python`. `to_yaml()` and `to_code()` write
+`runs:` as the list of file paths; runs given as tables become
+placeholders (`your_reference_run_1`, ...) to replace with paths.
+
+## Gotchas
+
+1. **Check the checks on good runs.** Validate a few runs that should
+   pass and count their failing rows before enforcing a step in CI.
+2. **`k=3` is for one column, not a long rolling series.** Use a large
+   `k=` with `window=`.
+3. **Three runs give a rough SD at one key.** The pooled default needs
+   no widening; with `spread="key"`, set `atol=` or `rtol=` unless the
+   runs are many.
+4. **Missing values fail both steps** unless `na_pass=True`; a NaN loss
+   fails `col_vals_not_null()` as well.
+5. **Rows of Ibis and PySpark tables have no order:** give `order_by=`
+   with `window=` (and to `col_vals_increasing()`).
+6. **Segments don't split the runs.** To compare groups (several eval
+   sets), add the group column to `keys=`.
 ````

@@ -449,6 +449,12 @@ ul.task-list li input[type="checkbox"] {
  <span class="menu-text">Checking Synthetic Data</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../user-guide/table-comparison/checking-training-runs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Checking Training Runs</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1005,6 +1011,10 @@ A standard code from the HL7 and <strong>CDISC</strong> standards that says why 
 <dd>
 OpenTelemetry is a widely used standard for sending measurements from programs to monitoring tools such as Grafana or Datadog. Adding <a href="../../reference/emit_otel.html#pointblank.emit_otel" class="gdls-link gdls-code">emit_otel()</a> as a <strong>final action</strong> sends numbers like pass rates and <strong>threshold</strong> breaches after each validation. This lets you track data quality on the same dashboards as the rest of your systems. <a href="../../user-guide/integrations/otel-integration.html">Learn more</a>.
 </dd>
+<dt>Outlier</dt>
+<dd>
+A value far from the rest of its column, such as a spike in the gradient norm of a training run or an amount typed with too many zeros. <a href="../../reference/Validate.col_vals_not_outlier.html#pointblank.Validate.col_vals_not_outlier" class="gdls-link gdls-code">col_vals_not_outlier()</a> fails the values outside the column’s normal range, found from the values themselves (by default, the median plus or minus 3 scaled median absolute deviations, as in <code>pb.anomaly()</code>). With <code>window=</code>, each value is compared with the values just before it, for a column that trends. <a href="../../user-guide/validation-plan/validation-methods.html#checking-for-outliers">Learn more</a>.
+</dd>
 <dt>Partitions</dt>
 <dd>
 A way to compare tables that are too large to fit in memory. With <code>partitions=N</code>, <a href="../../reference/compare.html#pointblank.compare" class="gdls-link"><code>compare()</code></a> (and <a href="../../reference/Validate.tbl_match.html#pointblank.Validate.tbl_match" class="gdls-link gdls-code">tbl_match()</a> and <a href="../../reference/Validate.tbl_reconcile.html#pointblank.Validate.tbl_reconcile" class="gdls-link gdls-code">tbl_reconcile()</a>) works through the tables in N passes, each covering a share of the keys from both tables. The results are the same as in a single pass, but less memory is needed at once. More partitions use less memory but take longer. See also <strong>table comparison</strong>. <a href="../../user-guide/table-comparison/comparing-large-files.html">Learn more</a>.
@@ -1056,6 +1066,10 @@ Checking that two tables add up to the same numbers even though their rows diffe
 <dt>Reference data</dt>
 <dd>
 A second table, such as last month’s data, that <strong>aggregate checks</strong> can compare with. You set it with <code>Validate(reference=...)</code>. When an aggregate check is given no <code>value=</code>, it compares with the same column in the reference data, so <code>col_sum_eq(columns="revenue", tol=50)</code> checks that the total revenue is within 50 of the reference table’s total. To compare with a different column of the reference data, use <code>value=pb.ref("column_name")</code>. <a href="../../user-guide/validation-plan/validation-methods.html">Learn more</a>.
+</dd>
+<dt>Reference run</dt>
+<dd>
+An earlier run of the same job (for example, a training run of the code before a change) that a new run is compared with. Two runs don’t give the same numbers, so <a href="../../reference/Validate.col_vals_within_runs.html#pointblank.Validate.col_vals_within_runs" class="gdls-link gdls-code">col_vals_within_runs()</a> takes several reference runs and checks each value of the new run against the spread of their values at the same key, such as the same training step. A key that too few runs have has no band, and fails. <a href="../../user-guide/table-comparison/checking-training-runs.html">Learn more</a>.
 </dd>
 <dt>Referential check</dt>
 <dd>
@@ -1183,7 +1197,7 @@ Making realistic fake tables for testing and demos. You describe each column in 
 </dd>
 <dt>Test dataset</dt>
 <dd>
-One of the sample tables that comes with Pointblank, loaded with <a href="../../reference/load_dataset.html#pointblank.load_dataset" class="gdls-link gdls-code">load_dataset()</a>. The choices are <code>small_table</code>, <code>game_revenue</code>, <code>nycflights</code>, and <code>global_sales</code>, and <code>tbl_type=</code> sets which <strong>backend</strong> you get (for example, <code>"polars"</code>, <code>"pandas"</code>, or <code>"duckdb"</code>). They’re used in examples throughout the documentation. <a href="../../user-guide/getting-started/quickstart.html">Learn more</a>.
+One of the sample tables that comes with Pointblank, loaded with <a href="../../reference/load_dataset.html#pointblank.load_dataset" class="gdls-link gdls-code">load_dataset()</a>. The choices are <code>small_table</code>, <code>game_revenue</code>, <code>nycflights</code>, <code>global_sales</code>, and <code>training_runs</code>, and <code>tbl_type=</code> sets which <strong>backend</strong> you get (for example, <code>"polars"</code>, <code>"pandas"</code>, or <code>"duckdb"</code>). They’re used in examples throughout the documentation. <a href="../../user-guide/getting-started/quickstart.html">Learn more</a>.
 </dd>
 <dt>Test unit</dt>
 <dd>

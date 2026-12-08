@@ -4,7 +4,7 @@ Use a value from earlier runs of the validation as the expected value of a step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_baseline.py#L169-L307)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_baseline.py#L206-L344)
 
 ``` python
 baseline(

@@ -4,7 +4,7 @@ Load a dataset hosted in the library as specified table type.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L666-L851)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L663-L866)
 
 ``` python
 load_dataset(
@@ -17,8 +17,8 @@ The Pointblank library includes several datasets that can be loaded using the [l
 
 ## Parameters
 
-`dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales"] = "small_table"`  
-The name of the dataset to load. Current options are `"small_table"`, `"game_revenue"`, `"nycflights"`, and `"global_sales"`.
+`dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"] = "small_table"`  
+The name of the dataset to load. Current options are `"small_table"`, `"game_revenue"`, `"nycflights"`, `"global_sales"`, and `"training_runs"`.
 
 `tbl_type: Literal["polars", "pandas", "duckdb"] = "polars"`  
 The type of table to generate from the dataset. The named options are `"polars"`, `"pandas"`, and `"duckdb"`.
@@ -30,12 +30,13 @@ The dataset for the [Validate](../reference/Validate.md#pointblank.Validate) obj
 
 ## Included Datasets
 
-There are three included datasets that can be loaded using the [load_dataset()](../reference/load_dataset.md#pointblank.load_dataset) function:
+These are the included datasets that can be loaded using the [load_dataset()](../reference/load_dataset.md#pointblank.load_dataset) function:
 
 - `"small_table"`: A small dataset with 13 rows and 8 columns. This dataset is useful for testing and demonstration purposes.
 - `"game_revenue"`: A dataset with 2000 rows and 11 columns. Provides revenue data for a game development company. For the particular game, there are records of player sessions, the items they purchased, ads viewed, and the revenue generated.
 - `"nycflights"`: A dataset with 336,776 rows and 18 columns. This dataset provides information about flights departing from New York City airports (JFK, LGA, or EWR) in 2013.
 - `"global_sales"`: A dataset with 50,000 rows and 20 columns. Provides information about global sales of products across different regions and countries.
+- `"training_runs"`: A dataset with 800 rows and 6 columns. Provides the metrics of four runs of a training job (`run_1` to `run_4`), logged every 10 steps for 2,000 steps: the loss, the gradient norm, the throughput in tokens per second, and the memory in use in GB. The first three runs are alike, and `run_4` went wrong in a few ways: its gradient norm spikes at step 1200, its loss is NaN at step 1210 and drifts up from step 1500 on, and it's about 8% slower.
 
 ## Supported Dataframe Types
 
@@ -121,7 +122,7 @@ pb.preview(nycflights)
 
 The `"nycflights"` dataset is a large dataset with 336,776 rows and 18 columns. This dataset is truly a real-world dataset and provides information about flights originating from New York City airports in 2013.
 
-Finally, the `"global_sales"` dataset can be loaded as a Polars table by specifying the dataset name. Since `tbl_type=` is set to `"polars"` by default, we don't need to specify it:
+The `"global_sales"` dataset can be loaded as a Polars table by specifying the dataset name. Since `tbl_type=` is set to `"polars"` by default, we don't need to specify it:
 
 ``` python
 global_sales = pb.load_dataset(dataset="global_sales")
@@ -144,3 +145,27 @@ pb.preview(global_sales)
 | 50000 | 6260f67c | Technology | 482c1d84 | Consumer | Asia Pacific | Japan | Kyoto | 2021-12-05 09:49:00 | 2021-Q4 | 12 | 2021 | 400.31 | 8 | returned | user4238@example.com | 3202.48 | 339.84 | 3542.32 | Apple Pay | Distributor |
 
 The `"global_sales"` dataset is a large dataset with 50,000 rows and 20 columns. Each record describes the sales of a particular product to a customer located in one of three global regions: North America, Europe, or Asia.
+
+Finally, the `"training_runs"` dataset has the metrics of four runs of a training job, in one table with a row for each run and logging step:
+
+``` python
+training_runs = pb.load_dataset(dataset="training_runs")
+
+pb.preview(training_runs)
+```
+
+| PolarsRows800Columns6 |  |  |  |  |  |  |
+|----|----|----|----|----|----|----|
+|  | run *String* | step *Int64* | loss *Float64* | grad_norm *Float64* | tokens_per_sec *Float64* | mem_gb *Float64* |
+| 1 | run_1 | 10 | 4.1316331604624414 | 1.200625923591781 | 49174.90681497407 | 61.21154245813661 |
+| 2 | run_1 | 20 | 4.067010608836571 | 1.2238569871683898 | 49213.20369117477 | 61.568793030687374 |
+| 3 | run_1 | 30 | 3.988495287092186 | 0.898995631093474 | 50444.56814166501 | 61.115949848123265 |
+| 4 | run_1 | 40 | 3.8941073542993005 | 1.0379851851914892 | 48651.22119404161 | 61.09321376339785 |
+| 5 | run_1 | 50 | 3.8614241008907277 | 0.9348864108091871 | 49732.12835327368 | 61.558225739251604 |
+| 796 | run_4 | 1960 | 1.3311716452938698 | 1.0168101130776388 | 45505.32762424147 | 60.62236488738314 |
+| 797 | run_4 | 1970 | 1.3425511314013014 | 0.968899307319778 | 46064.6094131665 | 61.138495283455036 |
+| 798 | run_4 | 1980 | 1.34563789909497 | 1.0334446988001145 | 45590.43882017094 | 61.24202940614535 |
+| 799 | run_4 | 1990 | 1.3430525908182336 | 0.9975232894106213 | 47076.39962629502 | 60.69525143296838 |
+| 800 | run_4 | 2000 | 1.3419907416834185 | 0.9246171630085136 | 45752.366653063895 | 61.294403177923215 |
+
+The first three runs are alike and can serve as reference runs for the fourth, which has a few faults to find. The examples of [`col_vals_within_runs()`](../reference/Validate.col_vals_within_runs.md#pointblank.Validate.col_vals_within_runs) and [`col_vals_not_outlier()`](../reference/Validate.col_vals_not_outlier.md#pointblank.Validate.col_vals_not_outlier) use it.

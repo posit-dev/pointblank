@@ -168,6 +168,7 @@ The rest of the **User Guide** goes further. Here's where to look for some commo
 | generate realistic test data | [Generating Test Data](../test-data-generation/generating-test-data.md) |
 | check text and training data for models and LLMs | [Text Checks](../advanced-validation/text-checks.md), [Scored Validation](../advanced-validation/scored-validation.md), [RAG Checks](../advanced-validation/rag-checks.md) |
 | check dataset splits and synthetic data | [Checking Splits](../table-comparison/checking-splits.md), [Checking Synthetic Data](../table-comparison/checking-synthetic-data.md) |
+| check the metrics of a training run against reference runs and earlier runs | [Checking Training Runs](../table-comparison/checking-training-runs.md) |
 | measure what each validation step is worth to a model, and document the dataset | [Data Ablation](../post-interrogation/data-ablation.md), [Data Cards](../post-interrogation/data-cards.md) |
 | build validations from metadata, or check clinical (CDISC) data | [Metadata Import](../metadata-import/metadata-import.md), [CDISC Validation](../metadata-import/cdisc-validation.md) |
 | send results to a monitoring system, or use Pointblank from an AI assistant | [OpenTelemetry](../integrations/otel-integration.md), [MCP Server](../integrations/mcp-quick-start.md) |

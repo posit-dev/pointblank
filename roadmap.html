@@ -175,7 +175,6 @@ ul.task-list li input[type="checkbox"] {
   <ul class="collapse">
   <li><a href="#planned-near-term" id="toc-planned-near-term" class="nav-link active" data-scroll-target="#planned-near-term">Planned — Near Term</a>
   <ul class="collapse">
-  <li><a href="#outlier-checks" id="toc-outlier-checks" class="nav-link" data-scroll-target="#outlier-checks">Outlier Checks</a></li>
   <li><a href="#distribution-and-correlation-checks" id="toc-distribution-and-correlation-checks" class="nav-link" data-scroll-target="#distribution-and-correlation-checks">Distribution and Correlation Checks</a></li>
   <li><a href="#multi-table-relationship-checks" id="toc-multi-table-relationship-checks" class="nav-link" data-scroll-target="#multi-table-relationship-checks">Multi-Table Relationship Checks</a></li>
   <li><a href="#drift-detection-follow-ons" id="toc-drift-detection-follow-ons" class="nav-link" data-scroll-target="#drift-detection-follow-ons">Drift Detection Follow-Ons</a></li>
@@ -229,14 +228,6 @@ ul.task-list li input[type="checkbox"] {
 <section id="planned-near-term" class="level1">
 <h1>Planned — Near Term</h1>
 <p>High-priority features that build on existing infrastructure.</p>
-<section id="outlier-checks" class="level2">
-<h2 class="anchored" data-anchor-id="outlier-checks">Outlier Checks</h2>
-<p>Scan profiles report the quartiles and IQR of a column, but there’s no validation step that fails the rows with outlying values.</p>
-<ul>
-<li><code>col_vals_not_outlier()</code> (or similar), with IQR and standard-deviation methods and a multiplier</li>
-<li>Failing rows reported like those of other row-based steps</li>
-</ul>
-</section>
 <section id="distribution-and-correlation-checks" class="level2">
 <h2 class="anchored" data-anchor-id="distribution-and-correlation-checks">Distribution and Correlation Checks</h2>
 <p>Smaller checks on the shape of a column, and on how two columns relate.</p>
