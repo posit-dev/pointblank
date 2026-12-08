@@ -399,7 +399,7 @@ If <code>method=</code> isn’t one of <code>"mad"</code>, <code>"iqr"</code>, o
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>For the examples here, we’ll use the metrics of a training run that went wrong, the fourth run of the <code>"training_runs"</code> dataset, with a row for every 10 steps:</p>
-<div id="327bfc9d" class="cell" data-execution_count="2">
+<div id="bdefec22" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -626,7 +626,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 </div>
 </div>
 <p>Let’s check that no gradient norm is an outlier, by the median and the MAD of the column:</p>
-<div id="f94fd9b7" class="cell" data-execution_count="3">
+<div id="ac39d0cd" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>run_4)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_not_outlier(columns<span class="op">=</span><span class="st">"grad_norm"</span>)</span>
@@ -826,7 +826,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </div>
 <p>The note below the report gives the normal range: about 0.69 to 1.30. Two rows fail: the spike to 25 at step 1200, and a gradient norm of 1.32 at step 670, which is just noise. With the default <code>k=3</code>, a value of normally distributed noise is outside the range about once in 370 values, so a column of hundreds of them often has one.</p>
 <p>Comparing each value with the values before it gives a range that moves with the run, which matters for metrics that trend. Here, each gradient norm is compared with the 20 values before it, with a larger <code>k=</code> so that only a value many times the usual spread fails:</p>
-<div id="c156b802" class="cell" data-execution_count="4">
+<div id="b550ceb6" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>run_4)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_not_outlier(columns<span class="op">=</span><span class="st">"grad_norm"</span>, window<span class="op">=</span><span class="dv">20</span>, k<span class="op">=</span><span class="dv">10</span>, order_by<span class="op">=</span><span class="st">"step"</span>)</span>

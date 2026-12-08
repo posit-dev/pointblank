@@ -422,7 +422,7 @@ If <code>runs=</code> isn’t a list of at least two runs, if <code>keys=</code>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>For the examples here, we’ll use the <code>"training_runs"</code> dataset: the metrics of four runs of a training job, logged every 10 steps for 2,000 steps. The first three runs are the reference runs, and the fourth is the run to check:</p>
-<div id="1a1dd2a8" class="cell" data-execution_count="2">
+<div id="bd689633" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -652,7 +652,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 </div>
 </div>
 <p>Let’s check that the loss of <code>run_4</code> is within the spread of the reference runs at each step:</p>
-<div id="cde00fb6" class="cell" data-execution_count="3">
+<div id="55f71e79" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>run_4)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_within_runs(columns<span class="op">=</span><span class="st">"loss"</span>, runs<span class="op">=</span>runs, keys<span class="op">=</span><span class="st">"step"</span>)</span>
@@ -845,7 +845,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </div>
 <p>Of the 200 rows, 41 fail: the NaN loss at step 1210 (a missing value fails, unless <code>na_pass=True</code>), and 40 rows from step 1590 on, where the loss drifts up. The note of the step says how the bands were found: the standard deviation of the runs is 0.38% of their mean, pooled from all 200 steps, so each band is the mean plus or minus about 2.2% of it. From step 1620 on, where the loss is 2.5% or more above the mean of the runs, every row fails.</p>
 <p>With <code>spread="key"</code>, each band uses the standard deviation of the three losses at its step alone (and the default <code>k=</code> is then 3):</p>
-<div id="67c12d1a" class="cell" data-execution_count="4">
+<div id="4b372e4f" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>run_4)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_within_runs(columns<span class="op">=</span><span class="st">"loss"</span>, runs<span class="op">=</span>runs, keys<span class="op">=</span><span class="st">"step"</span>, spread<span class="op">=</span><span class="st">"key"</span>)</span>
