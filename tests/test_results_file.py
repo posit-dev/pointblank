@@ -307,6 +307,27 @@ def test_encoding_of_nan_numpy_and_display_only_values():
     assert restored == _decode(dict(record)) and hash(restored) == hash(_decode(dict(record)))
 
 
+def test_missing_times_are_kept_as_none(tmp_path):
+    import pandas as pd
+
+    assert _encode(pd.NaT) is None
+    assert _encode(pd.Timedelta("nat")) is None
+    assert _encode([pd.NaT, datetime.date(2024, 1, 2)]) == [
+        None,
+        {"$type": "date", "value": "2024-01-02"},
+    ]
+
+    # A missing datetime written as "NaT" (by development versions) is read as `None`
+    assert _decode({"$type": "datetime", "value": "NaT"}) is None
+
+    validation = (
+        Validate(data=pl.DataFrame({"a": [1]})).col_vals_gt(columns="a", value=pd.NaT).interrogate()
+    )
+    restored = _round_trip(validation, tmp_path, metadata={"cutoff": pd.NaT})
+    assert restored.validation_info[0].values is None
+    assert restored._results_file["metadata"] == {"cutoff": None}
+
+
 def test_stored_values_can_be_copied_and_pickled():
     import pickle
 
@@ -414,6 +435,59 @@ def test_metadata_and_run_id(small_table, tmp_path):
     assert ids[0] != ids[1]
 
 
+def test_files_are_written_in_one_step(small_table, tmp_path):
+    import os
+
+    from pointblank._results_file import _write_file
+
+    validation = Validate(data=small_table).col_vals_gt(columns="d", value=0).interrogate()
+
+    # An existing file is replaced, and no temporary file is left behind
+    (tmp_path / "run.json").write_text("an older file")
+    pb.write_results(validation, "run", path=tmp_path)
+    assert pb.read_results(tmp_path / "run.json").all_passed()
+    assert [path.name for path in tmp_path.iterdir()] == ["run.json"]
+
+    # The file can be read by others, as any file the user writes
+    umask = os.umask(0o022)
+    try:
+        pb.write_results(validation, "shared", path=tmp_path)
+    finally:
+        os.umask(umask)
+    assert (tmp_path / "shared.json").stat().st_mode & 0o777 == 0o644
+
+    # An exclusive write keeps an existing file
+    assert not _write_file("new", tmp_path / "run.json", exclusive=True)
+    assert pb.read_results(tmp_path / "run.json").all_passed()
+    assert _write_file("new", tmp_path / "new.json", exclusive=True)
+    assert (tmp_path / "new.json").read_text() == "new"
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "new.json",
+        "run.json",
+        "shared.json",
+    ]
+
+
+def test_exclusive_writes_dont_take_the_same_name(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from pointblank._results_file import _write_file
+
+    def write(i):
+        k = 1
+        while not _write_file(str(i), tmp_path / f"run_{k}.json", exclusive=True):
+            k += 1
+        return k
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        taken = list(pool.map(write, range(20)))
+
+    assert sorted(taken) == list(range(1, 21))
+    assert sorted(path.read_text() for path in tmp_path.iterdir()) == sorted(
+        str(i) for i in range(20)
+    )
+
+
 def test_rewriting_a_read_validation_gives_the_same_file(small_table, tmp_path):
     validation = _plan(small_table)
     restored = _round_trip(validation, tmp_path)
@@ -503,6 +577,13 @@ def test_read_results_errors(small_table, tmp_path):
     with pytest.raises(ValueError, match="version 2 of the results file format"):
         pb.read_results(tmp_path / "newer.json")
 
+    # A results file with fields of the wrong kind
+    record["format_version"] = RESULTS_FORMAT_VERSION
+    for broken in ({**record, "steps": [1]}, {**record, "time_end": "yesterday"}):
+        (tmp_path / "broken.json").write_text(json.dumps(broken))
+        with pytest.raises(ValueError, match="can't be read as a results file"):
+            pb.read_results(tmp_path / "broken.json")
+
 
 # ─── MultiValidate ──────────────────────────────────────────────────────────────
 
@@ -555,6 +636,64 @@ def test_from_files_reads_results_files_and_pickles_together(small_table, tmp_pa
         multi.get_tabular_report(mode="wide").as_raw_html()
         == expected.get_tabular_report(mode="wide").as_raw_html()
     )
+
+
+def test_from_files_skips_files_that_arent_results_files(small_table, tmp_path):
+    first, second = _runs(small_table)
+    pb.write_results(first, "first", path=tmp_path)
+    pb.write_results(second, "second", path=tmp_path)
+    (tmp_path / "config.json").write_text(json.dumps({"a": 1}))
+    # (a file that's still being written)
+    text = (tmp_path / "first.json").read_text()
+    (tmp_path / "partial.json").write_text(text[: len(text) // 2])
+
+    for files in (tmp_path, str(tmp_path / "*.json")):
+        with pytest.warns(UserWarning, match="Some files were skipped") as record:
+            multi = pb.MultiValidate.from_files(files)
+        assert len(multi) == 2
+        message = str(record[0].message)
+        assert f"{tmp_path / 'config.json'} (not a results file)" in message
+        assert f"{tmp_path / 'partial.json'} (not a JSON file)" in message
+
+    # A file given by name must be a results file
+    for files in (tmp_path / "config.json", [tmp_path / "first.json", tmp_path / "config.json"]):
+        with pytest.raises(ValueError, match="isn't a Pointblank results file"):
+            pb.MultiValidate.from_files(files)
+
+    # A file written in a later version of the format is never skipped
+    record = json.loads(text)
+    record["format_version"] = RESULTS_FORMAT_VERSION + 1
+    (tmp_path / "newer.json").write_text(json.dumps(record))
+    with pytest.raises(ValueError, match="version 2 of the results file format"):
+        pb.MultiValidate.from_files(tmp_path)
+
+
+def test_from_files_reads_a_run_once(small_table, tmp_path):
+    first, second = _runs(small_table)
+    pb.write_results(first, "first", path=tmp_path)
+    pb.write_results(second, "second", path=tmp_path)
+    # A copy of a file, and a run that was read and written again
+    (tmp_path / "first_copy.json").write_text((tmp_path / "first.json").read_text())
+    pb.write_results(pb.read_results(tmp_path / "second.json"), "second_again", path=tmp_path)
+
+    with pytest.warns(UserWarning, match="their runs were already read") as record:
+        multi = pb.MultiValidate.from_files(tmp_path)
+
+    assert len(multi) == 2
+    assert [run._results_file["run_id"] for run in multi._runs] == [
+        json.loads((tmp_path / f"{name}.json").read_text())["run_id"]
+        for name in ("first", "second")
+    ]
+    message = str(record[0].message)
+    assert f"{tmp_path / 'first_copy.json'} (the same run as {tmp_path / 'first.json'})" in message
+    assert f"{tmp_path / 'second_again.json'} (the same run as {tmp_path / 'second.json'})" in (
+        message
+    )
+
+    # Runs with their own run IDs are all kept
+    pb.write_results(first, "first_rerun", path=tmp_path)
+    with pytest.warns(UserWarning):
+        assert len(pb.MultiValidate.from_files(tmp_path)) == 3
 
 
 def test_from_files_keeps_the_step_keys_of_results_files(small_table, tmp_path):
