@@ -53,6 +53,8 @@ from pointblank._constants import (
     COMPARISON_OPERATORS_AR,
     COMPATIBLE_DTYPES,
     CROSS_MARK_SPAN,
+    DATASET_NAMES,
+    DATASETS,
     DIMENSION_ABBR,
     DIMENSION_COLORS,
     DIMENSION_NAMES,
@@ -655,16 +657,13 @@ def _infer_dimension_from_assertion_type(assertion_type: str | None) -> str | No
 
 # The date and datetime columns of each bundled dataset, parsed when pandas reads the CSV (Polars
 # finds them with `try_parse_dates=True`)
-_DATASET_DATE_COLUMNS = {
-    "small_table": ["date_time", "date"],
-    "game_revenue": ["session_start", "time", "start_day"],
-    "nycflights": [],
-    "global_sales": ["timestamp"],
-}
+_DATASET_DATE_COLUMNS = {name: info["date_columns"] for name, info in DATASETS.items()}
 
 
 def load_dataset(
-    dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales"] = "small_table",
+    dataset: Literal[
+        "small_table", "game_revenue", "nycflights", "global_sales", "training_runs"
+    ] = "small_table",
     tbl_type: Literal["polars", "pandas", "duckdb"] = "polars",
 ) -> Any:
     """
@@ -680,7 +679,7 @@ def load_dataset(
     ----------
     dataset
         The name of the dataset to load. Current options are `"small_table"`, `"game_revenue"`,
-        `"nycflights"`, and `"global_sales"`.
+        `"nycflights"`, `"global_sales"`, and `"training_runs"`.
     tbl_type
         The type of table to generate from the dataset. The named options are `"polars"`,
         `"pandas"`, and `"duckdb"`.
@@ -693,7 +692,7 @@ def load_dataset(
 
     Included Datasets
     -----------------
-    There are three included datasets that can be loaded using the `load_dataset()` function:
+    These are the included datasets that can be loaded using the `load_dataset()` function:
 
     - `"small_table"`: A small dataset with 13 rows and 8 columns. This dataset is useful for
     testing and demonstration purposes.
@@ -704,6 +703,11 @@ def load_dataset(
     about flights departing from New York City airports (JFK, LGA, or EWR) in 2013.
     - `"global_sales"`: A dataset with 50,000 rows and 20 columns. Provides information about
     global sales of products across different regions and countries.
+    - `"training_runs"`: A dataset with 800 rows and 6 columns. Provides the metrics of four runs
+    of a training job (`run_1` to `run_4`), logged every 10 steps for 2,000 steps: the loss, the
+    gradient norm, the throughput in tokens per second, and the memory in use in GB. The first
+    three runs are alike, and `run_4` went wrong in a few ways: its gradient norm spikes at step
+    1200, its loss is NaN at step 1210 and drifts up from step 1500 on, and it's about 8% slower.
 
     Supported DataFrame Types
     -------------------------
@@ -755,8 +759,8 @@ def load_dataset(
     truly a real-world dataset and provides information about flights originating from New York City
     airports in 2013.
 
-    Finally, the `"global_sales"` dataset can be loaded as a Polars table by specifying the dataset
-    name. Since `tbl_type=` is set to `"polars"` by default, we don't need to specify it:
+    The `"global_sales"` dataset can be loaded as a Polars table by specifying the dataset name.
+    Since `tbl_type=` is set to `"polars"` by default, we don't need to specify it:
 
     ```{python}
     global_sales = pb.load_dataset(dataset="global_sales")
@@ -767,16 +771,27 @@ def load_dataset(
     The `"global_sales"` dataset is a large dataset with 50,000 rows and 20 columns. Each record
     describes the sales of a particular product to a customer located in one of three global
     regions: North America, Europe, or Asia.
+
+    Finally, the `"training_runs"` dataset has the metrics of four runs of a training job, in one
+    table with a row for each run and logging step:
+
+    ```{python}
+    training_runs = pb.load_dataset(dataset="training_runs")
+
+    pb.preview(training_runs)
+    ```
+
+    The first three runs are alike and can serve as reference runs for the fourth, which has a few
+    faults to find. The examples of
+    [`col_vals_within_runs()`](`pointblank.Validate.col_vals_within_runs`) and
+    [`col_vals_not_outlier()`](`pointblank.Validate.col_vals_not_outlier`) use it.
     """
 
     # Raise an error if the dataset is from the list of provided datasets
-    if dataset not in ["small_table", "game_revenue", "nycflights", "global_sales"]:
+    if dataset not in DATASET_NAMES:
         raise ValueError(
             f"The dataset name `{dataset}` is not valid. Choose one of the following:\n"
-            "- `small_table`\n"
-            "- `game_revenue`\n"
-            "- `nycflights`\n"
-            "- `global_sales`"
+            + "\n".join(f"- `{name}`" for name in DATASET_NAMES)
         )
 
     # Raise an error if the `tbl_type=` value is not of the supported types
@@ -1913,7 +1928,9 @@ def read_results(filepath: str | Path) -> Validate:
 
 
 def get_data_path(
-    dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales"] = "small_table",
+    dataset: Literal[
+        "small_table", "game_revenue", "nycflights", "global_sales", "training_runs"
+    ] = "small_table",
     file_type: Literal["csv", "parquet", "duckdb"] = "csv",
 ) -> str:
     """
@@ -1933,7 +1950,7 @@ def get_data_path(
     ----------
     dataset
         The name of the dataset to get the path for. Current options are `"small_table"`,
-        `"game_revenue"`, `"nycflights"`, and `"global_sales"`.
+        `"game_revenue"`, `"nycflights"`, `"global_sales"`, and `"training_runs"`.
     file_type
         The file format to get the path for. Options are `"csv"`, `"parquet"`, or `"duckdb"`.
 
@@ -1951,6 +1968,8 @@ def get_data_path(
     - `"game_revenue"`: A dataset with 2000 rows and 11 columns. Revenue data for a game company.
     - `"nycflights"`: A dataset with 336,776 rows and 18 columns. Flight data from NYC airports.
     - `"global_sales"`: A dataset with 50,000 rows and 20 columns. Global sales data across regions.
+    - `"training_runs"`: A dataset with 800 rows and 6 columns. Metrics of four training runs, one
+    with faults.
 
     File Types
     ----------
@@ -2031,13 +2050,10 @@ def get_data_path(
     """
 
     # Validate inputs
-    if dataset not in ["small_table", "game_revenue", "nycflights", "global_sales"]:
+    if dataset not in DATASET_NAMES:
         raise ValueError(
             f"The dataset name `{dataset}` is not valid. Choose one of the following:\n"
-            "- `small_table`\n"
-            "- `game_revenue`\n"
-            "- `nycflights`\n"
-            "- `global_sales`"
+            + "\n".join(f"- `{name}`" for name in DATASET_NAMES)
         )
 
     if file_type not in ["csv", "parquet", "duckdb"]:
@@ -5166,6 +5182,7 @@ _SERIALIZE_COLUMN_METHODS = (
     | _SERIALIZE_COLUMN_ONLY_METHODS
     | _SERIALIZE_SEQUENCE_METHODS
     | {"col_vals_regex", "col_vals_within_spec", "col_vals_str_len"}
+    | {"col_vals_not_outlier", "col_vals_within_runs"}
     | {"col_pct_null", "col_pct_missing", "col_missing_coded", "col_missing_only_coded"}
 )
 
@@ -5596,6 +5613,47 @@ def _validation_info_to_step(
             params["reference_columns"] = _columns_literal(values["reference_columns"])
         defaults = {"method": "ngram", "ngram": None, "threshold": 0.8, "num_perm": 128}
         for key, default in defaults.items():
+            if values.get(key, default) != default:
+                params[key] = values[key]
+    elif at == "col_vals_not_outlier":
+        _columns_param()
+        values = cast(dict[str, Any], vi.values or {})
+        if values.get("method", "mad") != "mad":
+            params["method"] = values["method"]
+        for key in ("k", "window"):
+            if values.get(key) is not None:
+                params[key] = values[key]
+        if values.get("order_by"):
+            order_by = values["order_by"]
+            params["order_by"] = order_by[0] if len(order_by) == 1 else list(order_by)
+    elif at == "col_vals_within_runs":
+        _columns_param()
+        values = cast(dict[str, Any], vi.values or {})
+        runs: list[Any] = []
+        for i, run in enumerate(values.get("runs") or [], start=1):
+            if isinstance(run, (str, Path)):
+                # A file path or connection string round-trips as-is
+                runs.append(str(run))
+            else:
+                runs.append(
+                    _placeholder(
+                        run,
+                        code=f"your_reference_run_{i}",
+                        note=(
+                            f"Step 'col_vals_within_runs' has a reference run ({i}) that cannot "
+                            "be serialized; a placeholder was emitted and must be edited manually."
+                        ),
+                    )
+                )
+        params["runs"] = runs
+        keys = list(values.get("keys") or [])
+        params["keys"] = keys[0] if len(keys) == 1 else keys
+        if values.get("method", "zscore") != "zscore":
+            params["method"] = values["method"]
+        for key in ("k", "spread"):
+            if values.get(key) is not None:
+                params[key] = values[key]
+        for key, default in (("atol", 0), ("rtol", 0), ("min_runs", 2)):
             if values.get(key, default) != default:
                 params[key] = values[key]
     elif at == "col_vals_chat_format":
@@ -11497,6 +11555,648 @@ class Validate:
                     "increasing_tol": increasing_tol if increasing_tol else 0.0,
                     "order_by": order_by,
                 },
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
+    def col_vals_not_outlier(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        method: Literal["mad", "iqr", "zscore"] = "mad",
+        k: float | None = None,
+        window: int | None = None,
+        order_by: str | list[str] | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether column values aren't outliers.
+
+        The `col_vals_not_outlier()` validation method checks that each value of a numeric column
+        is in the normal range of the column's values: a value far from the rest (a spike in the
+        gradient norm of a training run, a reading from a broken sensor, an amount typed with too
+        many zeros) fails. The normal range isn't given; it's found from the values themselves,
+        with the same methods as [`anomaly()`](`pointblank.anomaly`) (the median and the median
+        absolute deviation by default). With `window=`, each value is compared with the values
+        just before it instead, which suits a column that drifts or trends, like the loss of a
+        training run. Each row is a test unit.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+            multiple columns are supplied or resolved, there will be a separate validation step
+            generated for each column. The columns must be numeric.
+        method
+            How the normal range is found (see *The Normal Range* below): `"mad"` (the default) is
+            the median plus or minus `k=` scaled median absolute deviations, `"iqr"` is the
+            quartiles widened by `k=` interquartile ranges, and `"zscore"` is the mean plus or
+            minus `k=` standard deviations.
+        k
+            How wide the normal range is, in units of the method's spread. The default, `None`, is
+            `3` for `"mad"` and `"zscore"` and `1.5` for `"iqr"`. A larger `k=` flags fewer
+            values.
+        window
+            The number of values that each value is compared with. The default, `None`, compares
+            every value with the normal range of the whole column (in the segment, after `pre=`).
+            With a number (of at least 2), each value is compared with the normal range of the
+            `window=` non-missing values before it (see *Rolling Windows* below).
+        order_by
+            The column (or list of columns) that puts the rows in order for `window=`, in
+            ascending order. If `None` (the default), the table's own row order is used. Tables
+            without an inherent row order (e.g., Ibis tables or PySpark DataFrames) need
+            `order_by=` with `window=`. It isn't used without `window=`.
+        na_pass
+            Should any encountered None, NA, or Null values be considered as passing test units? By
+            default, this is `False`. Set to `True` to pass test units with missing values. A `NaN`
+            in a float column also counts as missing on every backend.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list). The normal range is found in each segment.
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"validity"`. This label appears in the validation report and feeds the
+            overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `method=` isn't one of `"mad"`, `"iqr"`, or `"zscore"`, if `k=` isn't a positive
+            number, if `window=` isn't a whole number of at least 2, or if `order_by=` isn't a
+            column name or a list of them.
+
+        The Normal Range
+        ----------------
+        The three methods are those of [`anomaly()`](`pointblank.anomaly`), so a flagged value is
+        explained in the same way:
+
+        - `"mad"`: the median of the values, plus or minus `k=` times their median absolute
+          deviation (MAD, the median of the distances from the median), scaled by 1.4826 so that
+          it estimates the standard deviation of normally distributed values. A few outliers
+          hardly move the median and the MAD, so this is the default.
+        - `"iqr"`: from the first quartile minus `k=` interquartile ranges (IQR, the third quartile
+          minus the first) to the third quartile plus `k=` IQRs (the fences of a box plot).
+        - `"zscore"`: the mean of the values, plus or minus `k=` sample standard deviations. The
+          outliers themselves move the mean and widen the standard deviation, so a large outlier
+          can hide a smaller one.
+
+        The missing values (null or NaN) aren't used to find the range. When more than half of the
+        values are the same, the spread is 0 with `"mad"` (and with `"iqr"` when more than half of
+        the values are between the quartiles and equal), and the range is that one value, so
+        every other value fails. For a column like that (e.g., a learning rate that's constant for
+        most of a run), use `method="zscore"`, whose spread is only 0 when all the values are the
+        same.
+
+        Without `window=`, the statistics are aggregates on the table's backend, so nothing is
+        collected (a backend that can't find one, like SQLite with the median, has the column
+        collected and the statistics found in Python). The report's note gives the center and the
+        bounds of the range.
+
+        Rolling Windows
+        ---------------
+        With `window=n`, each value is compared with the normal range of the `n` non-missing
+        values before it, in the order of `order_by=` (or the table's row order). The value itself
+        isn't in its window, so a single spike can't widen the range that should catch it. The
+        first `n` values have fewer than `n` values before them, so they pass, and the report's
+        note says how many rows did.
+
+        A small window gives a rough estimate of the spread, and a long series is checked once for
+        each row, so some values of plain noise fail with the default `k=`: with `window=20` and
+        `"mad"`, about 1 in 50 values of normally distributed noise (1 in 120 with `"zscore"`). With
+        `k=5`, it's about 1 in 800, but a series of hundreds of rows still often has one. A spike is
+        usually many times the spread, so to catch spikes in a long series without failing on its
+        noise, use a larger `k=` (like 10), or set `thresholds=` that allow a few failing rows.
+
+        The order columns and the column are collected and the ranges are found in Python, then
+        joined back to the table by the order columns. So the `order_by=` columns must have no
+        missing values and no ties (two rows with the same values of them), or the step has an
+        evaluation error.
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        For the examples here, we'll use the metrics of a training run that went wrong, the fourth
+        run of the `"training_runs"` dataset, with a row for every 10 steps:
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        run_4 = pb.load_dataset(dataset="training_runs").filter(pl.col("run") == "run_4")
+
+        pb.preview(run_4)
+        ```
+
+        Let's check that no gradient norm is an outlier, by the median and the MAD of the column:
+
+        ```{python}
+        validation = (
+            pb.Validate(data=run_4)
+            .col_vals_not_outlier(columns="grad_norm")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        The note below the report gives the normal range: about 0.69 to 1.30. Two rows fail: the
+        spike to 25 at step 1200, and a gradient norm of 1.32 at step 670, which is just noise.
+        With the default `k=3`, a value of normally distributed noise is outside the range about
+        once in 370 values, so a column of hundreds of them often has one.
+
+        Comparing each value with the values before it gives a range that moves with the run,
+        which matters for metrics that trend. Here, each gradient norm is compared with the 20
+        values before it, with a larger `k=` so that only a value many times the usual spread
+        fails:
+
+        ```{python}
+        validation = (
+            pb.Validate(data=run_4)
+            .col_vals_not_outlier(columns="grad_norm", window=20, k=10, order_by="step")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Only the spike at step 1200 fails now. The first 20 rows have no 20 values before them, so
+        they pass, and the note says so.
+
+        See Also
+        --------
+        anomaly : Check a measure of the table against the normal range of earlier runs.
+        col_vals_within_runs : Check values against the spread of reference runs at each key.
+        """
+        assertion_type = _get_fn_name()
+
+        if method not in ("mad", "iqr", "zscore"):
+            raise ValueError(f"`method=` must be one of 'mad', 'iqr', or 'zscore', not {method!r}.")
+        if k is not None and (isinstance(k, bool) or not isinstance(k, numbers.Real) or not k > 0):
+            raise ValueError(f"`k=` must be a positive number, not {k!r}.")
+        if window is not None and (
+            isinstance(window, bool) or not isinstance(window, int) or window < 2
+        ):
+            raise ValueError(f"`window=` must be a whole number of at least 2, not {window!r}.")
+        if isinstance(order_by, str):
+            order_by = [order_by]
+        if order_by is not None and (
+            not isinstance(order_by, list) or not all(isinstance(c, str) for c in order_by)
+        ):
+            raise ValueError("`order_by=` must be a column name or a list of column names.")
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        _check_pre(pre=pre)
+        _check_thresholds(thresholds=thresholds)
+        _check_active_input(param=active, param_name="active")
+
+        # Determine threshold to use (global or local) and normalize a local `thresholds=` value
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+
+        # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
+        # resolve the columns
+        if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
+            columns = col(columns)
+
+        # If `columns` is Column value or a string, place it in a list for iteration
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+
+        # Determine brief to use (global or local) and transform any shorthands of `brief=`
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        values = {"method": method, "k": k, "window": window, "order_by": order_by}
+
+        # Iterate over the columns and create a validation step for each
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                values=dict(values),
+                na_pass=na_pass,
+                pre=pre,
+                segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
+    def col_vals_within_runs(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        runs: list[Any],
+        keys: str | list[str],
+        method: Literal["zscore", "mad", "iqr", "range"] = "zscore",
+        k: float | None = None,
+        spread: Literal["pooled", "key"] | None = None,
+        atol: float = 0,
+        rtol: float = 0,
+        min_runs: int = 2,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether column values are within the spread of reference runs.
+
+        The `col_vals_within_runs()` validation method checks each value of a numeric column
+        against the values of several reference runs at the same key. Two runs of the same
+        training code don't give the same loss at each step (the data order, the seeds, and the
+        kernels all add noise), and the noise isn't the same at every step: it's larger early in a
+        run, when the loss is larger. So instead of one fixed tolerance, each key gets a band
+        around the mean of the reference runs' values at that key (by default, plus or minus 5
+        standard deviations, with the standard deviation as a share of the mean, pooled from all
+        the keys), and a value passes if it's in the band of its key. Each row is a test unit.
+
+        Use it to check that a change to training code (a new kernel, a refactor of the data
+        loader, another precision) gives a run like the runs before it, step by step. For a
+        change that should give the same numbers as one reference run, use
+        [`tbl_match()`](`pointblank.Validate.tbl_match`) with a `tolerance=` instead.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+            multiple columns are supplied or resolved, there will be a separate validation step
+            generated for each column. The columns must be numeric, and be in every run.
+        runs
+            A list of at least two reference runs. Each can be a table (Polars, pandas, Ibis, or
+            PySpark), a path to a CSV or Parquet file, a database connection string, or a function
+            that returns one of these (called at interrogation). See *Reference Runs* below.
+        keys
+            The column (or list of columns) that aligns the rows of the table with the rows of the
+            runs (e.g., `"step"`). The runs need these columns too, with one row for each key.
+        method
+            How the band of each key is found from the runs' values (see *The Band* below):
+            `"zscore"` (the default) is the mean plus or minus `k=` standard deviations, `"mad"`
+            is the median plus or minus `k=` scaled median absolute deviations, `"iqr"` is the
+            quartiles widened by `k=` interquartile ranges, and `"range"` is the lowest to the
+            highest value, widened by `k=` times their difference.
+        k
+            How wide the band is, in units of the method's spread. The default, `None`, is `5` with
+            a pooled spread (see `spread=`), and otherwise `3` for `"zscore"` and `"mad"`, `1.5`
+            for `"iqr"`, and `0` for `"range"`.
+        spread
+            Where the standard deviation of `"zscore"` comes from. `"pooled"` pools a single one
+            from all the keys, as a share of each key's mean, so that it's a steady estimate even
+            with 3 runs. `"key"` uses the values at each key alone. The default, `None`, is
+            `"pooled"` for `"zscore"` and `"key"` for the other methods (whose spread is always
+            found at each key). See *The Band* below.
+        atol
+            An absolute amount that widens each band on both sides (the default is `0`). Runs that
+            give nearly the same values have a band that's nearly a single value, so a floor like
+            this keeps float noise from failing a value.
+        rtol
+            A relative amount that widens each band on both sides, as a fraction of the band's
+            center (the default is `0`). With `atol=`, the band is widened by
+            `atol + rtol * |center|`, as in `tbl_match()`.
+        min_runs
+            The number of reference values that a key needs to have a band (the default is `2`,
+            and it can't be more than the number of runs). A row whose key has fewer (e.g., a step
+            that only one run logged) has no band and fails, and the report's note says how many
+            rows did.
+        na_pass
+            Should any encountered None, NA, or Null values be considered as passing test units? By
+            default, this is `False`. Set to `True` to pass test units with missing values. A `NaN`
+            in a float column also counts as missing on every backend.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+            It's applied to each reference run too, so that a column it adds can be checked.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list). Only the rows of the table are split: the bands come from the
+            whole runs, so to compare groups (e.g., several eval sets), add their column to
+            `keys=` as well.
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"consistency"`. This label appears in the validation report and feeds
+            the overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `runs=` isn't a list of at least two runs, if `keys=` isn't a column name or a list
+            of them, if `method=` isn't one of `"zscore"`, `"mad"`, `"iqr"`, or `"range"`, if
+            `spread=` isn't `"pooled"`, `"key"`, or `None` (or is `"pooled"` with another method
+            than `"zscore"`), if `k=`, `atol=`, or `rtol=` is negative (or `k=` is 0 for a method
+            other than `"range"`), or if `min_runs=` isn't a whole number from 2 to the number of
+            runs.
+
+        The Band
+        --------
+        For each key, the band is found from the non-missing values of the runs at that key (one
+        for each run that has the key). By default (`method="zscore"` with `spread="pooled"`), it's
+        their mean plus or minus `k=5` standard deviations, with one standard deviation for all the
+        keys: that of each key's values as a share of their mean, pooled from all the keys that
+        have a band (and a mean other than 0). The noise of a metric like the loss is usually about
+        the same share of its value throughout a run, so this standard deviation is found from
+        hundreds of values rather than from 3, and it's steady even with a few runs. Each band is
+        also widened by a factor of `sqrt(1 + 1/n)`, for the `n` values at its key, since their
+        mean is only an estimate of the center. Then only about 1 in a million values of a run
+        just like the reference runs falls outside its band, so even a run of hundreds of rows
+        almost never has one, while a value that drifts by more than about 6 standard deviations
+        fails at every key.
+
+        With `spread="key"`, each band is found from the values at its key alone, with the methods
+        of [`anomaly()`](`pointblank.anomaly`):
+
+        - `"zscore"`: the mean of the values, plus or minus `k=` sample standard deviations (by
+          default, `k=3`).
+        - `"mad"`: the median, plus or minus `k=` times the median absolute deviation (scaled by
+          1.4826, so that it estimates the standard deviation of normally distributed values).
+          It suits a larger number of runs, some of which may be off.
+        - `"iqr"`: from the first quartile minus `k=` interquartile ranges to the third quartile
+          plus `k=` interquartile ranges.
+        - `"range"`: from the lowest to the highest value, widened by `k=` times their difference
+          (by default, `k=0`). A value passes if it's no further out than the runs went.
+
+        Each band is then widened on both sides by `atol + rtol * |center|` (the center is the mean
+        for `"zscore"` and `"range"`, and the median otherwise). The bands are aggregates on the
+        backend of the table: the runs are stacked, grouped by the keys, and joined to the table,
+        so nothing is collected (unless a run is on another backend; see below). A backend that
+        can't find a statistic of the method (like SQLite with the median) has the runs' keys and
+        values collected, and the bands found in Python.
+
+        The pooled spread needs the noise to be about the same share of the value at every key.
+        When the noise is the same amount instead (for a loss falling from 4 to 1.2, say), the
+        band is too narrow where the values are small, and about 1 in 50,000 values of a good run
+        falls outside it. For a metric that's near 0 at some keys (whose band is then nearly 0),
+        use `spread="key"` with an `atol=`.
+
+        With `spread="key"` and few runs, the spread of the runs at a key is itself uncertain, and
+        at some keys the runs are close by chance, so the band is too narrow. With 3 runs and
+        `"zscore"` (`k=3`), about 1 in 8 values of a run just like the reference runs falls outside
+        its band (1 in 20 with 5 runs; with `"range"` and no widening, half of them do with 3
+        runs). A floor of about twice the run-to-run noise, with `atol=` (or with `rtol=` when the
+        noise grows with the value), brings this under 1 in 200 (`"range"` needs about three times
+        the noise). A run of hundreds of rows still often has a value outside its band then, so for
+        a run that should have none, a floor of about four times the noise is safer. With any
+        settings, it's worth trying them on a few runs that should pass.
+
+        Reference Runs
+        --------------
+        A run given as a file path or a connection string is read at interrogation, as
+        [`tbl_match()`](`pointblank.Validate.tbl_match`) reads its comparison table, and a
+        function is called then. `pre=` is applied to each run as it is to the table. A run on
+        another backend than the table (e.g., Polars runs for a DuckDB table), or in another
+        database, has its keys and values collected and made again on the table's backend.
+
+        Each run needs the column and the `keys=` columns, and one row for each key (a key given
+        twice would count that run twice). A run that doesn't meet this, or can't be read, gives
+        the step an evaluation error. A row of the table with a missing key has no band, and
+        fails.
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        For the examples here, we'll use the `"training_runs"` dataset: the metrics of four runs of
+        a training job, logged every 10 steps for 2,000 steps. The first three runs are the
+        reference runs, and the fourth is the run to check:
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        training_runs = pb.load_dataset(dataset="training_runs")
+
+        runs = [training_runs.filter(pl.col("run") == f"run_{i}") for i in (1, 2, 3)]
+        run_4 = training_runs.filter(pl.col("run") == "run_4")
+
+        pb.preview(run_4)
+        ```
+
+        Let's check that the loss of `run_4` is within the spread of the reference runs at each
+        step:
+
+        ```{python}
+        validation = (
+            pb.Validate(data=run_4)
+            .col_vals_within_runs(columns="loss", runs=runs, keys="step")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Of the 200 rows, 41 fail: the NaN loss at step 1210 (a missing value fails, unless
+        `na_pass=True`), and 40 rows from step 1590 on, where the loss drifts up. The note of the
+        step says how the bands were found: the standard deviation of the runs is 0.38% of their
+        mean, pooled from all 200 steps, so each band is the mean plus or minus about 2.2% of it.
+        From step 1620 on, where the loss is 2.5% or more above the mean of the runs, every row
+        fails.
+
+        With `spread="key"`, each band uses the standard deviation of the three losses at its step
+        alone (and the default `k=` is then 3):
+
+        ```{python}
+        validation = (
+            pb.Validate(data=run_4)
+            .col_vals_within_runs(columns="loss", runs=runs, keys="step", spread="key")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Now 68 rows fail, and 21 of them are before step 1500, where `run_4` is just like the
+        reference runs. Three values give a rough standard deviation, and at some steps they're
+        close together by chance, so those bands are too narrow. For a band from each key's values
+        alone, widen it with `atol=` or `rtol=` (here, `rtol=0.015` leaves just the NaN loss and
+        the drift failing).
+
+        See Also
+        --------
+        tbl_match : Check that a table matches a comparison table, row by row.
+        col_vals_not_outlier : Check that column values aren't outliers.
+        anomaly : Check a measure of the table against the normal range of earlier runs.
+        """
+        assertion_type = _get_fn_name()
+
+        if isinstance(runs, (str, Path)) or not isinstance(runs, (list, tuple)) or len(runs) < 2:
+            raise ValueError("`runs=` must be a list of at least two reference runs.")
+        if isinstance(keys, str):
+            keys = [keys]
+        if (
+            not isinstance(keys, (list, tuple))
+            or not keys
+            or not all(isinstance(c, str) for c in keys)
+        ):
+            raise ValueError("`keys=` must be a column name or a list of column names.")
+        if method not in ("zscore", "mad", "iqr", "range"):
+            raise ValueError(
+                f"`method=` must be one of 'zscore', 'mad', 'iqr', or 'range', not {method!r}."
+            )
+        if spread not in (None, "pooled", "key"):
+            raise ValueError(f"`spread=` must be 'pooled', 'key', or None, not {spread!r}.")
+        if spread == "pooled" and method != "zscore":
+            raise ValueError(
+                f"`spread='pooled'` needs `method='zscore'` (the spread of method {method!r} "
+                "is found at each key)."
+            )
+
+        def is_real(x: Any) -> bool:
+            return isinstance(x, numbers.Real) and not isinstance(x, bool) and math.isfinite(x)
+
+        if k is not None and (not is_real(k) or k < 0 or (k == 0 and method != "range")):
+            raise ValueError(f"`k=` must be a positive number, not {k!r}.")
+        for name, tol in (("atol", atol), ("rtol", rtol)):
+            if not is_real(tol) or tol < 0:
+                raise ValueError(f"`{name}=` must be a number of at least 0, not {tol!r}.")
+        if (
+            isinstance(min_runs, bool)
+            or not isinstance(min_runs, int)
+            or not 2 <= min_runs <= len(runs)
+        ):
+            raise ValueError(
+                f"`min_runs=` must be a whole number from 2 to the number of runs ({len(runs)}), "
+                f"not {min_runs!r}."
+            )
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        _check_pre(pre=pre)
+        _check_thresholds(thresholds=thresholds)
+        _check_active_input(param=active, param_name="active")
+
+        # Determine threshold to use (global or local) and normalize a local `thresholds=` value
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+
+        # If `columns` is a ColumnSelector or Narwhals selector, call `col()` on it to later
+        # resolve the columns
+        if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
+            columns = col(columns)
+
+        # If `columns` is Column value or a string, place it in a list for iteration
+        resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
+
+        # Determine brief to use (global or local) and transform any shorthands of `brief=`
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        values = {
+            "runs": list(runs),
+            "keys": list(keys),
+            "method": method,
+            "k": k,
+            "spread": spread,
+            "atol": atol,
+            "rtol": rtol,
+            "min_runs": min_runs,
+        }
+
+        # Iterate over the columns and create a validation step for each
+        for column in cast("Collection[Column] | Collection[str]", resolved_columns):
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                values=dict(values),
+                na_pass=na_pass,
+                pre=pre,
+                segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
             )
 
             self._add_validation(validation_info=val_info)
@@ -21991,6 +22691,47 @@ class Validate:
                             text=contam_note_text,
                         )
 
+                    elif assertion_type == "col_vals_not_outlier":
+                        column = cast(str, column)
+                        na_pass = cast(bool, na_pass)
+                        from pointblank._interrogation import interrogate_outlier
+
+                        results_tbl, validation.val_info = interrogate_outlier(
+                            tbl=data_tbl_step,
+                            column=column,
+                            config=cast(dict[str, Any], value),
+                            na_pass=na_pass,
+                        )
+                        outlier_note_html, outlier_note_text = _create_outlier_note(
+                            validation.val_info, na_pass=na_pass
+                        )
+                        validation._add_note(
+                            key="outliers", markdown=outlier_note_html, text=outlier_note_text
+                        )
+
+                    elif assertion_type == "col_vals_within_runs":
+                        column = cast(str, column)
+                        na_pass = cast(bool, na_pass)
+                        from pointblank._interrogation import interrogate_within_runs
+
+                        runs_value = cast(dict[str, Any], value)
+                        results_tbl, validation.val_info = interrogate_within_runs(
+                            tbl=data_tbl_step,
+                            column=column,
+                            runs=[
+                                _load_run(run, i, validation.pre)
+                                for i, run in enumerate(runs_value["runs"], start=1)
+                            ],
+                            config=runs_value,
+                            na_pass=na_pass,
+                        )
+                        runs_note_html, runs_note_text = _create_within_runs_note(
+                            validation.val_info, na_pass=na_pass
+                        )
+                        validation._add_note(
+                            key="within_runs", markdown=runs_note_html, text=runs_note_text
+                        )
+
                     elif assertion_type == "col_vals_chat_format":
                         column = cast(str, column)
                         na_pass = cast(bool, na_pass)
@@ -26213,6 +26954,14 @@ class Validate:
             # comparison table itself
             if validation_info.assertion_type in ("tbl_match", "tbl_reconcile"):
                 report_entry["values"] = _tbl_match_values_json(validation_info)
+            # For `col_vals_within_runs()`, describe the reference runs rather than give them
+            if validation_info.assertion_type == "col_vals_within_runs" and isinstance(
+                report_entry["values"], dict
+            ):
+                report_entry["values"] = {
+                    **report_entry["values"],
+                    "runs": _runs_description(report_entry["values"].get("runs")),
+                }
 
             # Filter the report entry based on the fields to include
             report_entry = {field: report_entry[field] for field in fields}
@@ -30299,6 +31048,16 @@ def _create_autobrief_or_failure_text(
     if assertion_type == "col_vals_scored":
         return _create_text_scored(lang=lang, column=column, values=values, for_failure=for_failure)
 
+    if assertion_type == "col_vals_not_outlier":
+        return _create_text_outlier(
+            lang=lang, column=column, values=values, for_failure=for_failure
+        )
+
+    if assertion_type == "col_vals_within_runs":
+        return _create_text_within_runs(
+            lang=lang, column=column, values=values, for_failure=for_failure
+        )
+
     if assertion_type in ("rows_near_distinct", "rows_not_contaminated", "col_vals_chat_format"):
         return _create_text_text_check(
             lang=lang, assertion_type=assertion_type, column=column, for_failure=for_failure
@@ -31156,6 +31915,25 @@ def _create_text_text_check(
     columns = [column] if isinstance(column, str) else list(column)
     column_text = ", ".join(f"`{c}`" for c in columns)
     return EXPECT_FAIL_TEXT[f"{assertion_type}_{type_}_text"][lang].format(column_text=column_text)
+
+
+def _create_text_outlier(lang: str, column: str, values: dict, for_failure: bool = False) -> str:
+    type_ = _expect_failure_type(for_failure=for_failure)
+    return EXPECT_FAIL_TEXT[f"col_vals_not_outlier_{type_}_text"][lang].format(
+        column_text=f"`{column}`", method_text=_outlier_method_text(values)
+    )
+
+
+def _create_text_within_runs(
+    lang: str, column: str, values: dict, for_failure: bool = False
+) -> str:
+    type_ = _expect_failure_type(for_failure=for_failure)
+    return EXPECT_FAIL_TEXT[f"col_vals_within_runs_{type_}_text"][lang].format(
+        column_text=f"`{column}`",
+        n_runs=len(values.get("runs") or []),
+        keys_text=", ".join(f"`{c}`" for c in values.get("keys") or []),
+        method_text=_runs_method_text(values),
+    )
 
 
 def _create_text_scored(
@@ -32796,12 +33574,17 @@ def _add_report_step_text(
             # The bounds, and a compact badge for the scorer (its full name is in the note)
             values_upd.append(_scored_values_text(value))
 
+        elif assertion_type[i] in ["col_vals_not_outlier"]:
+            values_upd.append(_outlier_values_text(value))
+
         elif assertion_type[i] in ["rows_near_distinct"]:
             values_upd.append(_near_distinct_values_text(value))
 
         elif assertion_type[i] in ["rows_not_contaminated"]:
             values_upd.append(_contamination_values_text(value))
 
+        elif assertion_type[i] in ["col_vals_within_runs"]:
+            values_upd.append(_runs_values_text(value))
         elif assertion_type[i] in ["col_vals_chat_format"]:
             values_upd.append(_chat_format_values_text(value))
 
@@ -32995,6 +33778,36 @@ def _load_ref_table(ref_table: Any) -> Any:
         ) from e
 
     return ref_table
+
+
+def _load_run(run: Any, i: int, pre: Callable | None) -> Any:
+    """
+    Resolve a reference run of `col_vals_within_runs()` (the `i`-th, from 1) to a table at
+    interrogation time, with the step's `pre=` function applied to it.
+
+    A function is called to get the table, and a file path or a database connection string is
+    loaded the way `tbl_match()` loads its comparison table.
+    """
+    if callable(run) and not hasattr(run, "columns"):
+        run = run()
+
+    if isinstance(run, (str, Path)):
+        try:
+            run = _process_data(run)
+        except Exception as e:
+            raise StepEvaluationError(
+                f"Reference run {i} ({str(run)!r}) couldn't be loaded ({_first_line(e)})."
+            ) from e
+
+    if pre is not None:
+        try:
+            run = _apply_pre_to_target(pre, run)
+        except Exception as e:
+            raise StepEvaluationError(
+                f"The pre= function couldn't be applied to reference run {i} ({_first_line(e)})."
+            ) from e
+
+    return run
 
 
 def _apply_pre(pre: Callable, tbl: Any) -> Any:
@@ -33817,6 +34630,204 @@ def _badge(text: str) -> str:
         "<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; "
         f"color: #7B68A6;'>{html_module.escape(text)}</span>"
     )
+
+
+_OUTLIER_METHOD_LABELS = {"mad": "MAD", "iqr": "IQR", "zscore": "z-score", "range": "range"}
+
+
+def _outlier_k(values: dict[str, Any]) -> int | float:
+    """The `k=` of a `col_vals_not_outlier()` step (or its default)."""
+    from pointblank._baseline import _DEFAULT_K
+
+    if values.get("k") is not None:
+        return values["k"]
+    return _DEFAULT_K.get(values.get("method", "mad"), 0)
+
+
+def _outlier_method_text(values: dict[str, Any], window: bool = True) -> str:
+    """The method of a `col_vals_not_outlier()` step, e.g., `MAD, k = 3, window = 20`."""
+    text = f"{_OUTLIER_METHOD_LABELS.get(values.get('method', 'mad'))}, k = {_outlier_k(values)}"
+    if window and values.get("window") is not None:
+        text += f", window = {values['window']}"
+    return text
+
+
+def _outlier_values_text(value: dict[str, Any]) -> str:
+    """Get the VALUES cell of a `col_vals_not_outlier()` step: the method, and the window."""
+    text = html_module.escape(_outlier_method_text(value, window=False))
+    if value.get("window") is not None:
+        text += _badge(f"WINDOW {value['window']}")
+    return text
+
+
+def _create_outlier_note(info: dict[str, Any], na_pass: bool = False) -> tuple[str, str]:
+    """
+    Create the note of a `col_vals_not_outlier()` step (HTML and plain text): the normal range
+    (or the window it was found in), and the rows that were missing or had too few values before
+    them.
+    """
+
+    def num(value: float) -> str:
+        return f"{value:.4g}"
+
+    k = info.get("k")
+    sentences = []
+    if info.get("window") is None:
+        stats = info.get("stats")
+        if stats is None:
+            sentences.append("Every value is missing, so there's no normal range.")
+        else:
+            bounds = f"The normal range is {num(info['lower'])} to {num(info['upper'])}"
+            n = _plural(info.get("n", 0), "value")
+            method = info.get("method")
+            if method == "mad":
+                sentences.append(
+                    f"{bounds}: the median of the {n} ({num(stats['center'])}) plus or minus "
+                    f"{k} scaled median absolute deviations (MAD = {num(stats['mad'])})."
+                )
+            elif method == "iqr":
+                sentences.append(
+                    f"{bounds}: the quartiles of the {n} ({num(stats['q1'])} and "
+                    f"{num(stats['q3'])}) widened by {k} interquartile ranges."
+                )
+            else:
+                sentences.append(
+                    f"{bounds}: the mean of the {n} ({num(stats['center'])}) plus or minus "
+                    f"{k} standard deviations (SD = {num(stats['sd'])})."
+                )
+    else:
+        window = info["window"]
+        order_by = info.get("order_by") or []
+        order = (
+            f"in order of {', '.join(f'`{c}`' for c in order_by)}"
+            if order_by
+            else "in the table's row order"
+        )
+        sentences.append(
+            f"Each value was compared with the normal range "
+            f"({_outlier_method_text(info, window=False)}) of the {window} values before it, "
+            f"{order}."
+        )
+        n_short = info.get("n_short", 0)
+        if n_short:
+            verb = "it" if n_short == 1 else "them"
+            sentences.append(
+                f"{_plural(n_short, 'row')} had fewer than {window} values before {verb} and "
+                f"passed."
+            )
+    n_missing = info.get("n_missing", 0)
+    if n_missing:
+        outcome = "passed with `na_pass=True`" if na_pass else "failed"
+        sentences.append(
+            f"{_plural(n_missing, 'row')} had a missing value (null or NaN) and {outcome}."
+        )
+    text = " ".join(sentences)
+    return _note_html(text), text
+
+
+def _runs_method_text(values: dict[str, Any]) -> str:
+    """
+    The method of a `col_vals_within_runs()` step, e.g., `pooled z-score, k = 5` (with any
+    `atol=` and `rtol=`).
+    """
+    from pointblank._baseline import _runs_settings
+
+    method = values.get("method", "zscore")
+    spread, k = _runs_settings(method, values.get("spread"), values.get("k"))
+    # (the plain range has no k)
+    text = _OUTLIER_METHOD_LABELS.get(method, method)
+    if spread == "pooled":
+        text = f"pooled {text}"
+    if method != "range" or k:
+        text += f", k = {k}"
+    for name in ("atol", "rtol"):
+        if values.get(name):
+            text += f", {name} = {values[name]}"
+    return text
+
+
+def _runs_values_text(value: dict[str, Any]) -> str:
+    """Get the VALUES cell of a `col_vals_within_runs()` step: the method, and the runs."""
+    n_runs = len(value.get("runs") or [])
+    return html_module.escape(_runs_method_text(value)) + _badge(f"{n_runs} RUNS")
+
+
+def _create_within_runs_note(info: dict[str, Any], na_pass: bool = False) -> tuple[str, str]:
+    """
+    Create the note of a `col_vals_within_runs()` step (HTML and plain text): how the band of
+    each key was found, and the rows that had no band or a missing value.
+    """
+    k = info.get("k")
+    method = info.get("method", "zscore")
+    if method == "zscore" and info.get("spread") == "pooled":
+        if info.get("n_pooled"):
+            pooled = (
+                f"a standard deviation of {info['sd_rel'] * 100:.3g}% of the mean, pooled from "
+                f"{_plural(info['n_pooled'], 'key')}"
+            )
+        else:
+            pooled = "a standard deviation of 0, as no key had values to pool"
+        band = (
+            f"the mean of the runs' values plus or minus {k} standard deviations (times "
+            f"√(1 + 1/n) for the n values at the key), with {pooled}"
+        )
+    elif method == "zscore":
+        band = f"the mean of the runs' values plus or minus {k} standard deviations"
+    elif method == "mad":
+        band = f"the median of the runs' values plus or minus {k} scaled median absolute deviations"
+    elif method == "iqr":
+        band = f"the quartiles of the runs' values widened by {k} interquartile ranges"
+    elif k:
+        band = (
+            f"the lowest to the highest of the runs' values, widened by {k} times their difference"
+        )
+    else:
+        band = "the lowest to the highest of the runs' values"
+    widening = []
+    if info.get("atol"):
+        widening.append(f"`atol = {info['atol']}`")
+    if info.get("rtol"):
+        widening.append(f"`rtol = {info['rtol']}` times the absolute value of its center")
+    keys = ", ".join(f"`{c}`" for c in info.get("keys") or [])
+    sentences = [
+        f"Each value was compared with the band of the {info.get('n_runs')} reference runs at its "
+        f"{keys}: {band}."
+    ]
+    if widening:
+        sentences.append(f"Each band was widened on both sides by {' plus '.join(widening)}.")
+    n_no_band = info.get("n_no_band", 0)
+    if n_no_band:
+        sentences.append(
+            f"{_plural(n_no_band, 'row')} had a key with fewer than {info.get('min_runs')} "
+            f"reference values (or a missing key), so {'it' if n_no_band == 1 else 'they'} had "
+            "no band and failed."
+        )
+    n_missing = info.get("n_missing", 0)
+    if n_missing:
+        outcome = "passed with `na_pass=True`" if na_pass else "failed"
+        sentences.append(
+            f"{_plural(n_missing, 'row')} had a missing value (null or NaN) and {outcome}."
+        )
+    text = " ".join(sentences)
+    return _note_html(text), text
+
+
+def _runs_description(runs: Any) -> list[str]:
+    """Describe the reference runs of a `col_vals_within_runs()` step (for the JSON report)."""
+    described = []
+    for run in runs or []:
+        if isinstance(run, (str, Path)):
+            described.append(str(run))
+        elif isinstance(run, StoredValue):
+            described.append(run.text if run.kind == "table" else "<callable>")
+        elif callable(run) and not hasattr(run, "columns"):
+            described.append("<callable>")
+        else:
+            try:
+                described.append(f"<{_get_tbl_type(run)} table>")
+            except Exception:  # pragma: no cover
+                described.append(f"<{type(run).__name__}>")
+    return described
 
 
 def _near_distinct_values_text(value: dict[str, Any]) -> str:
@@ -34950,6 +35961,11 @@ def _step_report_row_based(
             text = f"max jaccard({cols}, {reference}) &lt; {values.get('threshold')}"
         else:
             text = f"{_contamination_ngram(values)}-grams({cols}) &cap; {reference} = &empty;"
+    elif assertion_type == "col_vals_not_outlier":
+        text = f"{column} not an outlier ({html_module.escape(_outlier_method_text(values))})"
+    elif assertion_type == "col_vals_within_runs":
+        n_runs = len(values.get("runs") or [])
+        text = f"{column} within {n_runs} runs ({html_module.escape(_runs_method_text(values))})"
     elif assertion_type == "col_vals_chat_format":
         roles = html_module.escape(", ".join(values.get("roles") or []))
         text = f"{column} is a chat of {{{roles}}}"
