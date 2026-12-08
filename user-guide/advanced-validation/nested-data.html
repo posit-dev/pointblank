@@ -765,7 +765,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="a-table-with-nested-columns" class="level1">
 <h1>A Table with Nested Columns</h1>
 <p>Let’s make a small table of orders. The <code>customer</code> and <code>address</code> columns are structs, <code>items</code> is a list of structs, and <code>tags</code> is a list of strings. A few of the values have problems: a customer without an <code>id</code>, an email address without a domain, an address in a country that isn’t served, an order with no items, an item with a negative price, and a tag that isn’t one of the known ones.</p>
-<div id="82d123e9" class="cell" data-execution_count="2">
+<div id="7d868f4b" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -970,7 +970,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 <section id="fields-of-struct-columns" class="level1">
 <h1>Fields of Struct Columns</h1>
 <p>A field of a struct column is given by its <em>path</em>: the name of the column, a dot, and the name of the field. A path can be used anywhere that a column name can, so <code>columns="address.country"</code> checks the <code>country</code> field of the <code>address</code> column:</p>
-<div id="dd395b1f" class="cell" data-execution_count="3">
+<div id="ef25c31f" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders, tbl_name<span class="op">=</span><span class="st">"orders"</span>)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_not_null(columns<span class="op">=</span><span class="st">"customer.id"</span>)</span>
@@ -1245,7 +1245,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </div>
 </div>
 <p>The report shows the paths, and each row of the table is a test unit, as for any column. The last step has two failing rows: order <code>104</code>, whose address is in France, and order <code>105</code>, whose address is null (a field of a null struct is null). The data extract of a step has the failing rows with all of their columns, and the field that the step checked is added to it under its path:</p>
-<div id="2df28ebc" class="cell" data-execution_count="4">
+<div id="73dd61a4" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders, tbl_name<span class="op">=</span><span class="st">"orders"</span>)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_in_set(columns<span class="op">=</span><span class="st">"address.country"</span>, <span class="bu">set</span><span class="op">=</span>[<span class="st">"CA"</span>, <span class="st">"US"</span>, <span class="st">"MX"</span>])</span>
@@ -1411,7 +1411,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 <section id="how-a-path-is-read" class="level2">
 <h2 class="anchored" data-anchor-id="how-a-path-is-read">How a Path Is Read</h2>
 <p>A column with exactly the name given is always used, so a column whose own name has a dot (e.g., a column named <code>"address.country"</code>) keeps its meaning. Otherwise the name is split on its dots: the first part must be a column of the table, and each part after it a field of the struct before it. When a field isn’t there, the step can’t be evaluated, and its note gives the fields that the struct has:</p>
-<div id="120e9a10" class="cell" data-execution_count="5">
+<div id="6fe0da4b" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders, tbl_name<span class="op">=</span><span class="st">"orders"</span>)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_not_null(columns<span class="op">=</span><span class="st">"address.street"</span>)</span>
@@ -1606,7 +1606,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 <section id="lengths-of-lists" class="level1">
 <h1>Lengths of Lists</h1>
 <p>A list column can’t be compared with a value, but the lengths of its lists can. <a href="../../reference/list_len.html#pointblank.list_len" class="gdls-link"><code>list_len()</code></a> is given to <code>columns=</code> in place of a column name, and the step checks the number of elements in each row’s list, as though it were a column of integers. Let’s check that each order has between 1 and 50 items:</p>
-<div id="0759c2ac" class="cell" data-execution_count="6">
+<div id="a4ed0f7e" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders, tbl_name<span class="op">=</span><span class="st">"orders"</span>)</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_between(columns<span class="op">=</span>pb.list_len(<span class="st">"items"</span>), left<span class="op">=</span><span class="dv">1</span>, right<span class="op">=</span><span class="dv">50</span>)</span>
@@ -1794,7 +1794,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </div>
 </div>
 <p>Two orders failed: order <code>103</code> has an empty list (a length of <code>0</code>), and the list of order <code>105</code> is null (so its length is null, which fails unless <code>na_pass=True</code>). The extract has the lengths in a <code>list_len(items)</code> column:</p>
-<div id="5cba6fac" class="cell" data-execution_count="7">
+<div id="ee932cf4" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>pb.preview(validation.get_data_extracts(i<span class="op">=</span><span class="dv">1</span>, frame<span class="op">=</span><span class="va">True</span>))</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="7">
 <div id="pb_preview_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -1948,7 +1948,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 <section id="elements-of-lists" class="level1">
 <h1>Elements of Lists</h1>
 <p><a href="../../reference/elements.html#pointblank.elements" class="gdls-link"><code>elements()</code></a> checks each element of each row’s list. Each row is still one test unit, and it passes when all of its elements pass. For a list of structs, the path can go on into the fields of the elements, so <code>pb.elements("items.price")</code> checks the <code>price</code> of every item:</p>
-<div id="98e79383" class="cell" data-execution_count="8">
+<div id="66772935" class="cell" data-execution_count="8">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders, tbl_name<span class="op">=</span><span class="st">"orders"</span>)</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_gt(columns<span class="op">=</span>pb.elements(<span class="st">"items.price"</span>), value<span class="op">=</span><span class="dv">0</span>)</span>
@@ -2224,7 +2224,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 <section id="failing-rows" class="level1">
 <h1>Failing Rows</h1>
 <p>Since the test units of these steps are the rows of the table, the failing rows can be flagged and split off as for any other step. Here’s the table from <a href="../../reference/Validate.get_row_flags.html#pointblank.Validate.get_row_flags" class="gdls-link"><code>Validate.get_row_flags()</code></a>, with a flag for each step:</p>
-<div id="05741bc6" class="cell" data-execution_count="9">
+<div id="705715f2" class="cell" data-execution_count="9">
 <div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders, tbl_name<span class="op">=</span><span class="st">"orders"</span>)</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_in_set(columns<span class="op">=</span><span class="st">"address.country"</span>, <span class="bu">set</span><span class="op">=</span>[<span class="st">"CA"</span>, <span class="st">"US"</span>, <span class="st">"MX"</span>])</span>
@@ -2437,7 +2437,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 </div>
 </div>
 <p>The rows that passed every step are the ones from <a href="../../reference/Validate.get_sundered_data.html#pointblank.Validate.get_sundered_data" class="gdls-link"><code>Validate.get_sundered_data()</code></a>:</p>
-<div id="e4dd032b" class="cell" data-execution_count="10">
+<div id="ebac6294" class="cell" data-execution_count="10">
 <div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>pb.preview(validation.get_sundered_data(<span class="bu">type</span><span class="op">=</span><span class="st">"pass"</span>))</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="10">
 <div id="pb_preview_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -2579,7 +2579,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 <section id="in-yaml" class="level1">
 <h1>In YAML</h1>
 <p>A path is a string, so it’s written as a column name. The helpers are written as they are in Python, and a YAML configuration can use them without <code>allow_python=True</code>:</p>
-<div id="e9c591ba" class="cell" data-execution_count="11">
+<div id="d6621db4" class="cell" data-execution_count="11">
 <div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>yaml_config <span class="op">=</span> <span class="st">"""</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="st">tbl: orders</span></span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="st">steps:</span></span>
@@ -2908,7 +2908,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 <section id="checks-written-in-sql" class="level1">
 <h1>Checks Written in SQL</h1>
 <p><a href="../../reference/Validate.col_vals_sql.html#pointblank.Validate.col_vals_sql" class="gdls-link"><code>Validate.col_vals_sql()</code></a> reads nested values too, in the SQL of the table’s backend. A field is written with a dot in Polars, DuckDB, and Spark SQL, and the length of a list with a function, whose name depends on the SQL (<code>array_length()</code> in Polars, <code>len()</code> in DuckDB):</p>
-<div id="49933e0c" class="cell" data-execution_count="12">
+<div id="c16c0383" class="cell" data-execution_count="12">
 <div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>orders, tbl_name<span class="op">=</span><span class="st">"orders"</span>)</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_sql(<span class="st">"address.country IN ('CA', 'US', 'MX')"</span>)</span>

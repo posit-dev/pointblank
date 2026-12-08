@@ -765,7 +765,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="the-runs" class="level1">
 <h1>The Runs</h1>
 <p>Let’s make the metrics of a few runs: one value of each metric every 10 steps, for 2,000 steps. The loss falls toward 1.2, with a little noise that’s proportional to the loss (as it is in practice, where the noise comes from the batches), and the throughput of each run is around 50,000 tokens a second. Three runs with different seeds are the reference runs:</p>
-<div id="0724b3b0" class="cell" data-execution_count="2">
+<div id="9d85c6e6" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -790,7 +790,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>reference_runs <span class="op">=</span> [training_run(seed) <span class="cf">for</span> seed <span class="kw">in</span> (<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>)]</span></code></pre></div>
 </div>
 <p>The run we’ll check went wrong in a few ways: its gradient norm spiked to 25 at step 1200, its loss was NaN at step 1210, its loss drifts up from step 1500 on (by 10% at step 2000), and it ran about 8% slower than the others, at about 46,000 tokens a second:</p>
-<div id="b26d86e2" class="cell" data-execution_count="3">
+<div id="dfcac26a" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>run <span class="op">=</span> training_run(<span class="dv">4</span>, tokens_per_sec<span class="op">=</span><span class="dv">47_000</span>)</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>drift <span class="op">=</span> np.where(steps <span class="op">&gt;</span> <span class="dv">1500</span>, <span class="dv">1</span> <span class="op">+</span> (steps <span class="op">-</span> <span class="dv">1500</span>) <span class="op">/</span> <span class="dv">5_000</span>, <span class="dv">1</span>)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>run <span class="op">=</span> run.with_columns(</span>
@@ -1015,7 +1015,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 <section id="is-the-run-healthy" class="level1">
 <h1>Is the Run Healthy?</h1>
 <p>Some checks need nothing but the run itself. Each step should be logged once and in order, the loss should never be missing, the gradient norm shouldn’t spike, and the memory should stay below what the device has (80 GB here):</p>
-<div id="7056cc8b" class="cell" data-execution_count="4">
+<div id="e88f9a8b" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>health <span class="op">=</span> (</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>run, tbl_name<span class="op">=</span><span class="st">"run_4"</span>, label<span class="op">=</span><span class="st">"Is the run healthy?"</span>)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    .rows_distinct(columns_subset<span class="op">=</span><span class="st">"step"</span>)</span>
@@ -1392,7 +1392,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 <p>Two steps have a failing row each. <a href="../../reference/Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> counts a NaN as missing, so the loss at step 1210 fails it. The <a href="../../reference/Validate.col_vals_not_outlier.html#pointblank.Validate.col_vals_not_outlier" class="gdls-link gdls-code">col_vals_not_outlier()</a> step compares each gradient norm with the 20 values before it (with <code>window=20</code>): their median, plus or minus 10 times their median absolute deviation (scaled to estimate the standard deviation), which is about 0.1 here, so the range is about 0 to 2. That range moves with the run, which matters for metrics that trend, and only the spike to 25 at step 1200 falls outside it. The report’s note says how the range was found, and that the first 20 rows, which have fewer than 20 values before them, pass.</p>
 <p>The default <code>k=3</code> suits a single column of values, where a value 3 standard deviations out is already rare. A run is checked once for each of its rows, though, and a window of 20 values gives a rough estimate of the spread, so with <code>k=3</code> a few rows of every run fail on noise alone (the section after next has the numbers). A spike is many times the usual spread, so a large <code>k=</code> still catches it. The rows of a Polars DataFrame are in order, so the window is taken in that order; for a database table or a PySpark DataFrame, give the step column as <code>order_by=</code> (as <a href="../../reference/Validate.col_vals_increasing.html#pointblank.Validate.col_vals_increasing" class="gdls-link gdls-code">col_vals_increasing()</a> also needs there).</p>
 <p>The failing rows are in the extract of the step:</p>
-<div id="34f00e17" class="cell" data-execution_count="5">
+<div id="54e4db13" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>health.get_data_extracts(i<span class="op">=</span><span class="dv">4</span>, frame<span class="op">=</span><span class="va">True</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="5">
 <div><style>
@@ -1409,7 +1409,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 <section id="does-it-match-the-reference-runs" class="level1">
 <h1>Does It Match the Reference Runs?</h1>
 <p>Two runs of the same training code don’t give the same losses, so a run can’t be compared with a single earlier run, and the noise isn’t the same throughout a run (here it’s larger early on, when the loss is larger), so a single tolerance is too tight in one part of the run or too loose in another. The <a href="../../reference/Validate.col_vals_within_runs.html#pointblank.Validate.col_vals_within_runs" class="gdls-link gdls-code">col_vals_within_runs()</a> method gives each step its own band, from the losses of the reference runs at that step: by default, their mean plus or minus 5 standard deviations. Three losses give a rough standard deviation at a single step, so it’s pooled from all the steps instead, as a share of the mean (the noise of these runs is 0.4% of the loss throughout), which makes it a steady estimate:</p>
-<div id="bea726c8" class="cell" data-execution_count="6">
+<div id="4334ac09" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>match <span class="op">=</span> (</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>run, tbl_name<span class="op">=</span><span class="st">"run_4"</span>, label<span class="op">=</span><span class="st">"Does it match the reference runs?"</span>)</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    .col_vals_within_runs(columns<span class="op">=</span><span class="st">"loss"</span>, runs<span class="op">=</span>reference_runs, keys<span class="op">=</span><span class="st">"step"</span>)</span>
@@ -1601,7 +1601,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </div>
 </div>
 <p>Of the 200 rows, 41 fail: the NaN at step 1210 (a missing value fails, unless <code>na_pass=True</code>), and 40 rows from step 1590 on. The note of the step says how the bands were found: the pooled standard deviation is 0.38% of the mean, so each band is the mean plus or minus about 2.2% of it. The loss starts drifting at step 1500, but the first rows of the drift are within their bands, and from step 1620 on (where the loss is 2.5% higher), every row fails. The step report has the failing rows:</p>
-<div id="135befe9" class="cell" data-execution_count="7">
+<div id="319165d6" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>match.get_step_report(i<span class="op">=</span><span class="dv">1</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="7">
 <div id="pb_preview_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -1817,7 +1817,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 <section id="when-the-numbers-should-be-the-same" class="level2">
 <h2 class="anchored" data-anchor-id="when-the-numbers-should-be-the-same">When the Numbers Should Be the Same</h2>
 <p>Sometimes a run should give the same numbers as an earlier run: after a refactor of the data loader, say, with the same seed and the same data. Then the band of the reference runs is far too wide, and <a href="../../reference/Validate.tbl_match.html#pointblank.Validate.tbl_match" class="gdls-link gdls-code">tbl_match()</a> with a tight tolerance is the check. This run has the same losses as the first reference run, to about six digits, until step 800, and then drifts away by a little, up to 0.12% at step 2000:</p>
-<div id="eafa6e10" class="cell" data-execution_count="8">
+<div id="9cfd57d1" class="cell" data-execution_count="8">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">5</span>)</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>refactor <span class="op">=</span> reference_runs[<span class="dv">0</span>].with_columns(</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    loss<span class="op">=</span>pl.col(<span class="st">"loss"</span>)</span>
@@ -2070,7 +2070,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 <section id="how-often-does-a-good-run-fail" class="level1">
 <h1>How Often Does a Good Run Fail?</h1>
 <p>A check that fails good runs gets ignored, so it’s worth trying it on runs that should pass. Let’s make 20 more runs like the reference runs (with none of the faults) and count their failing rows with the settings above and with a few others:</p>
-<div id="d473da01" class="cell" data-execution_count="9">
+<div id="e8677a0b" class="cell" data-execution_count="9">
 <div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>counts <span class="op">=</span> []</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> seed <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">5</span>, <span class="dv">25</span>):</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    good_run <span class="op">=</span> training_run(seed)</span>
@@ -2116,7 +2116,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 <section id="is-it-as-fast-as-before" class="level1">
 <h1>Is It as Fast as Before?</h1>
 <p>The throughput of a run isn’t compared step by step but as a whole, with the earlier runs. Each run’s validation is kept in a results file with <a href="../../reference/write_results.html#pointblank.write_results" class="gdls-link"><code>write_results()</code></a>, and the directory of those files is given to <code>history=</code> (see <a href="../../user-guide/post-interrogation/comparing-with-earlier-runs.html">Comparing with Earlier Runs</a>). Here, the 20 runs before this one were checked against a fixed average throughput, 50,000 tokens a second give or take 10%:</p>
-<div id="f85af88c" class="cell" data-execution_count="10">
+<div id="f84ef0b4" class="cell" data-execution_count="10">
 <div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2131,7 +2131,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 <span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    pb.write_results(earlier, filename<span class="op">=</span><span class="ss">f"run_</span><span class="sc">{</span>seed<span class="sc">}</span><span class="ss">"</span>, path<span class="op">=</span>results_dir)</span></code></pre></div>
 </div>
 <p>The average of this run passes the fixed check, but compared with the averages of the last 20 runs by <a href="../../reference/anomaly.html#pointblank.anomaly" class="gdls-link"><code>anomaly()</code></a>, it’s far outside their normal range (by default, their median plus or minus 3 scaled median absolute deviations):</p>
-<div id="5547ff58" class="cell" data-execution_count="11">
+<div id="d696ebad" class="cell" data-execution_count="11">
 <div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>(</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>run, tbl_name<span class="op">=</span><span class="st">"training_run"</span>, label<span class="op">=</span><span class="st">"Is it as fast?"</span>, history<span class="op">=</span>results_dir)</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    .col_avg_eq(columns<span class="op">=</span><span class="st">"tokens_per_sec"</span>, value<span class="op">=</span><span class="dv">50_000</span>, tol<span class="op">=</span><span class="fl">0.1</span>)</span>
@@ -2364,7 +2364,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </tbody>
 <tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style="border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;">
 <strong>Notes</strong>
-<p><span style="font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;">Step 2</span> <span style="font-family: &quot;IBM Plex Mono&quot;, monospace; font-size: smaller;">(anomaly)</span> Normal range: the median ± 3 × the scaled MAD of the runs from 2026-12-08 23:02:37 UTC to 2026-12-08 23:02:37 UTC (n = 20).</p></span></td></tr></tfoot>
+<p><span style="font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;">Step 2</span> <span style="font-family: &quot;IBM Plex Mono&quot;, monospace; font-size: smaller;">(anomaly)</span> Normal range: the median ± 3 × the scaled MAD of the runs from 2026-12-08 23:05:14 UTC to 2026-12-08 23:05:14 UTC (n = 20).</p></span></td></tr></tfoot>
 </table>
 
 </div>
@@ -2375,7 +2375,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 <section id="the-evals" class="level1">
 <h1>The Evals</h1>
 <p>The evals of the model are a small table of scores by benchmark, and they’re compared with those of the model it should replace with <a href="../../reference/Validate.tbl_match.html#pointblank.Validate.tbl_match" class="gdls-link gdls-code">tbl_match()</a>, with an absolute tolerance on the score (a point of accuracy here):</p>
-<div id="ef64036f" class="cell" data-execution_count="12">
+<div id="1fcd50d4" class="cell" data-execution_count="12">
 <div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>baseline_evals <span class="op">=</span> pl.DataFrame(</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"benchmark"</span>: [<span class="st">"mmlu"</span>, <span class="st">"gsm8k"</span>, <span class="st">"humaneval"</span>, <span class="st">"arc"</span>], <span class="st">"score"</span>: [<span class="fl">0.712</span>, <span class="fl">0.584</span>, <span class="fl">0.433</span>, <span class="fl">0.801</span>]}</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>)</span>
