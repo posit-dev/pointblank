@@ -15,6 +15,9 @@ Decision tree for choosing the right validation method.
 | Average within tolerance    | `col_avg_eq(columns, value, tol=0.5)`   |
 | Standard deviation bounded  | `col_sd_lt(columns, value=max_sd)`      |
 | Monotonically increasing    | `col_vals_increasing(columns)`          |
+| No outliers in the column   | `col_vals_not_outlier(columns)`         |
+| No spikes in a trending series | `col_vals_not_outlier(columns, window=20, order_by="step")` |
+| Within the spread of reference runs | `col_vals_within_runs(columns, runs=[r1, r2, r3], keys="step")` |
 | Null share near a target    | `col_pct_null(columns, p=0.05, tol=0.05)`|
 
 ### String columns

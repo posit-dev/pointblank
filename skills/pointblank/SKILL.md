@@ -93,6 +93,8 @@ skills/pointblank/
 | Define validation in YAML            | `yaml_interrogate`                        |
 | Keep each run's results as JSON      | `write_results`, `read_results`           |
 | Compare with earlier runs            | `Validate(history=)`, `baseline`, `anomaly`, `trend` |
+| Find outliers in a column            | `col_vals_not_outlier` (`window=` for a trend) |
+| Compare a run with reference runs    | `col_vals_within_runs`                    |
 | Enforce contracts in a pipeline      | `Contract`, `Pipeline`                    |
 | Apply one plan to many tables        | `Standard`, `tbl_matches`, `in_schema`    |
 | Generate test data                   | `Schema.generate`, field classes          |
