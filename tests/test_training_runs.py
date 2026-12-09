@@ -694,7 +694,9 @@ def test_within_runs_pyarrow_string_keys():
 
     expected = failing(candidate, runs, method="iqr")
     arrow_runs = [run.to_arrow() for run in runs]
-    string_runs = [pa.table(run.to_pandas()) for run in runs]
+    string_runs = [
+        table.set_column(2, "split", table["split"].cast(pa.string())) for table in arrow_runs
+    ]
     assert candidate.to_arrow().schema.field("split").type == pa.large_string()
     assert string_runs[0].schema.field("split").type == pa.string()
     assert failing(candidate.to_arrow(), arrow_runs, method="iqr") == expected
