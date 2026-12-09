@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from great_tables import html
 
-from pointblank._constants import TABLE_TYPE_STYLES
+from pointblank._constants import RTL_LANGUAGES, TABLE_TYPE_STYLES
 from pointblank._utils import _format_to_integer_value
 
 if TYPE_CHECKING:
@@ -89,6 +89,18 @@ def _light_mode(gt_tbl: Any) -> Any:
         selectors = ", ".join(f"{host} #{table_id} code" for host in _DARK_HOSTS)
         gt_tbl = gt_tbl.opt_css(f"{selectors} {{ color: inherit; background-color: #F0F0F0; }}")
     return gt_tbl
+
+
+def _page_in_language(page: str, lang: str) -> str:
+    """
+    Give an HTML page made by Great Tables the language of the report on it.
+
+    Great Tables marks every page it makes as English (`<html lang="en">`), but screen readers
+    and translation tools go by that, so it's set to the report's language (with the direction,
+    for a right-to-left language).
+    """
+    direction = ' dir="rtl"' if lang in RTL_LANGUAGES else ""
+    return page.replace('<html lang="en"', f'<html lang="{lang}"{direction}', 1)
 
 
 # The tags and attributes that `_safe_html()` keeps: those of the formatting in briefs and notes,
