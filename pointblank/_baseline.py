@@ -764,7 +764,8 @@ def _rolling_ranges(
     """
     Get the bounds of the normal range of each value from the `window` non-missing values before
     it (`None` for a missing value, or for one with fewer than `window` values before it). The
-    value itself isn't in its window, so a lone spike can't widen the range that should catch it.
+    value itself isn't in its window, so a lone spike can't widen the range that should catch it;
+    nor is an infinite value in the window of any value after it.
     """
     recent: deque[float] = deque(maxlen=window)
     out: list[tuple[float, float] | None] = []
@@ -777,7 +778,8 @@ def _rolling_ranges(
             out.append((lower, upper))
         else:
             out.append(None)
-        recent.append(value)
+        if math.isfinite(value):
+            recent.append(value)
     return out
 
 

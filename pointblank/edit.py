@@ -661,6 +661,8 @@ class EditValidation:
         """
         from great_tables import GT, loc, style
 
+        from pointblank._utils_html import _light_mode
+
         changes = self.changed_steps()
 
         symbols = {"add": "+ added", "remove": "− removed", "modify": "~ modified"}
@@ -679,7 +681,7 @@ class EditValidation:
         data = _rows_to_dataframe(rows)
 
         gt = (
-            GT(data)
+            _light_mode(GT(data))
             .tab_header(title="Proposed plan changes", subtitle=self.instruction)
             .cols_label(action="Change", method="Method", before="Before", after="After")
         )

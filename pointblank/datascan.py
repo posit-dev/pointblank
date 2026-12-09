@@ -14,7 +14,12 @@ from great_tables import GT, google_font, html, loc, style
 from great_tables.vals import fmt_number
 from narwhals.dataframe import LazyFrame
 
-from pointblank._utils_html import _create_table_dims_html, _create_table_type_html, _fmt_frac
+from pointblank._utils_html import (
+    _create_table_dims_html,
+    _create_table_type_html,
+    _fmt_frac,
+    _light_mode,
+)
 from pointblank.scan_profile import (
     ColumnProfile,
     _as_physical,
@@ -605,7 +610,7 @@ class DataScan:
 
         ## GT Table:
         gt_tbl = (
-            GT(formatted_data.to_native())
+            _light_mode(GT(formatted_data.to_native()))
             .tab_header(title=html(combined_title))
             .cols_align(align="right", columns=list(present_stat_cols))
             .opt_table_font(font=google_font("IBM Plex Sans"))
@@ -2014,7 +2019,7 @@ class DataScanDiff:
         cur_name = self._current.tbl_name or "current"
 
         gt_tbl = (
-            GT(df)
+            _light_mode(GT(df))
             .tab_header(
                 title=html(f"Profile Comparison: {base_name} vs {cur_name}"),
                 subtitle=html(rc_note),

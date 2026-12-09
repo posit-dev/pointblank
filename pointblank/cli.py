@@ -5348,11 +5348,15 @@ _REPORT_STATUS_STYLES = {
 _SPARK_CHARS = "▁▂▃▄▅▆▇█"
 
 
-def _report_paths(files: tuple[str, ...]) -> list[Path]:
-    """Expand the FILES of `pb report` (files, directories, and glob patterns) into paths."""
+def _report_paths(files: tuple[str, ...]) -> tuple[list[Path], set[Path]]:
+    """
+    Expand the FILES of `pb report` (files, directories, and glob patterns) into paths, with the
+    paths of the files given by name.
+    """
     import glob
 
     paths: list[Path] = []
+    named: set[Path] = set()
     for item in files:
         path = Path(item)
         if path.is_dir():
@@ -5367,6 +5371,7 @@ def _report_paths(files: tuple[str, ...]) -> list[Path]:
             raise FileNotFoundError(f"Results file not found: {item}")
         else:
             found = [path]
+            named.add(path)
         paths.extend(found)
 
     # Only results files are read, since a pickle of `write_file()` can run code when it's read
@@ -5384,7 +5389,7 @@ def _report_paths(files: tuple[str, ...]) -> list[Path]:
                 "pb.write_results()."
             )
 
-    return paths
+    return paths, named
 
 
 def _report_count_text(n: int, emphasize: bool = False) -> str:
@@ -5553,7 +5558,11 @@ def _rich_print_report_summary(
             cells = [f"[{style}]●[/{style}]"]
             if by is None:
                 cells.append(f"[bright_black]{row['run']}[/bright_black]")
-            cells.append(f"[bold]{escape(row['tbl_name'])}[/bold]" if row["tbl_name"] else "")
+            if row["tbl_name"]:
+                cells.append(f"[bold]{escape(row['tbl_name'])}[/bold]")
+            else:
+                # By table, the row of the runs without a table name is marked
+                cells.append("[bright_black]—[/bright_black]" if by is not None else "")
             if label:
                 cells.append(escape(row["label"]) if row["label"] else "")
             if by is not None and trend:
@@ -5877,7 +5886,9 @@ def report(
 
     FILES are results files written by pb.write_results() (.json files), directories
     (all of their .json files are read), or glob patterns. The runs are ordered by the
-    time their interrogation ended.
+    time their interrogation ended. A file of a directory or a pattern that isn't a
+    results file (or can't be read) is skipped with a warning, and a run that's in
+    several files (e.g., a copy) is reported once.
 
     Without --output-html, the report is printed as a table in the terminal. The summary
     report (the default) has a row for each run, with the runs that most need attention
@@ -5894,7 +5905,8 @@ def report(
 
     With --fail-on, the exit code is 1 when the runs in the report reached the threshold
     level (every run, or with --by tbl_name in the summary report, the latest run of each
-    table).
+    table). Runs without a table name are shown in one row with --by tbl_name, but each of
+    them counts for --fail-on, since they may be runs of different tables.
 
     Examples:
 
@@ -5925,8 +5937,15 @@ def report(
             elif mode != "wide":
                 raise ValueError("--values measure is only for the wide report (--mode wide).")
 
-        paths = _report_paths(files)
-        multi = pb.MultiValidate(*[pb.read_results(path) for path in paths])
+        from pointblank._results_file import _read_runs
+
+        # The files of a directory or a pattern that aren't results files (or can't be read) are
+        # skipped with a warning, and a run that's in several files is read once
+        paths, named = _report_paths(files)
+        runs = _with_warnings(lambda: _read_runs(paths, named=named))
+        if not runs:
+            raise ValueError("None of the files are results files that can be read.")
+        multi = pb.MultiValidate(*runs)
         runs = list(multi)
 
         report_lang = (
@@ -5979,10 +5998,16 @@ def report(
                 _rich_print_report_failing_steps(multi, lang=report_lang)
 
         if fail_on:
-            # The runs in the report: by table, the latest run of each
+            # The runs in the report: by table, the latest run of each (the runs without a table
+            # name may be of different tables, so each of them counts)
             checked = runs
             if mode == "summary" and by_arg is not None:
-                checked = [runs[row["latest_run"] - 1] for row in _summary_rows(runs, by=by_arg)]
+                checked = [
+                    runs[row["latest_run"] - 1]
+                    for row in _summary_rows(runs, by=by_arg)
+                    if row["tbl_name"] is not None
+                ]
+                checked += [validation for validation in runs if validation.tbl_name is None]
             reason = _report_failure(checked, fail_on)
             if reason:
                 console.print(f"[red]Exiting with error due to {reason}[/red]")

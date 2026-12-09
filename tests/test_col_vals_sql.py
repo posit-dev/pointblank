@@ -154,6 +154,42 @@ def test_sqlite_integer_result_is_boolean():
     assert results.to_pyarrow().column("pb_is_good_").to_pylist() == [False, True, False, True]
 
 
+@pytest.mark.parametrize("table", ["ibis-duckdb", "ibis-sqlite"])
+def test_null_result_in_the_first_row(table):
+    # SQLite takes the type of a query's column from its first row, which has no type if it's NULL
+    ibis = pytest.importorskip("ibis")
+    con = ibis.duckdb.connect() if table == "ibis-duckdb" else ibis.sqlite.connect()
+    tbl = con.create_table("ages", pl.DataFrame({"age": [None, 20, 10, 30]}).to_arrow())
+
+    _, step = _step(tbl, "age > 15")
+    assert step.eval_error is None, _note_text(step)
+    assert (step.n, step.n_passed, step.n_failed) == (4, 2, 2)
+
+    _, step = _step(tbl, "age > 15", na_pass=True)
+    assert (step.n_passed, step.n_failed) == (3, 1)
+
+    # (and a result that isn't boolean is named by its type)
+    _, step = _step(tbl, "age + 0.5")
+    assert step.eval_error is True
+    assert "must evaluate to boolean values" in _note_text(step)
+    if table == "ibis-sqlite":
+        assert "Float64" in _note_text(step)
+
+    # (a result that's NULL in every row fails in every row)
+    _, step = _step(tbl, "age > NULL")
+    assert (step.n_passed, step.n_failed) == (0, 4)
+
+
+@pytest.mark.parametrize("table", ["polars", "pyarrow"])
+@pytest.mark.parametrize("condition", ["TRUE", "1 = 1", "COUNT(*) > 0"])
+def test_condition_without_columns(table, condition):
+    # A constant (or an aggregate) is the result of every row, on pyarrow as on Polars
+    _, step = _step(TABLES[table](), condition)
+
+    assert step.eval_error is None, _note_text(step)
+    assert (step.n, step.n_passed) == (4, 4)
+
+
 def test_pre_and_segments():
     validation = (
         pb.Validate(data=_polars())
@@ -296,6 +332,53 @@ def test_other_steps_still_run_after_an_evaluation_error():
 
     assert validation.validation_info[0].eval_error is True
     assert validation.validation_info[1].all_passed is True
+
+
+@pytest.mark.parametrize("table", ["polars", "polars-lazy", "ibis-duckdb"])
+def test_error_that_depends_on_the_data(table):
+    # A lazy table evaluates the condition only when the results are counted, which is where its
+    # error used to be raised (out of `interrogate()`, so that no other step ran)
+    validation = (
+        pb.Validate(data=TABLES[table]())
+        .col_vals_sql("CAST(name AS INTEGER) > 1")
+        .col_vals_sql("age > 1", na_pass=True)
+        .interrogate()
+    )
+
+    step = validation.validation_info[0]
+    assert step.eval_error is True
+    assert step.active is False
+    assert "The SQL condition couldn't be evaluated" in _note_text(step)
+    assert validation.validation_info[1].all_passed is True
+
+
+@pytest.mark.parametrize("table", ["polars-lazy", "ibis-duckdb"])
+def test_error_that_depends_on_the_data_in_a_lazy_step(table):
+    # The same for a step's expression, a `pb.where()` filter, and a `pre=` function
+    tbl = TABLES[table]()
+    if table == "polars-lazy":
+        expr = pl.col("name").cast(pl.Int64) > 1
+        pre = lambda df: df.with_columns(age=pl.col("name").cast(pl.Int64))  # noqa: E731
+    else:
+        expr = tbl.name.cast("int64") > 1
+        pre = lambda t: t.mutate(age=t.name.cast("int64"))  # noqa: E731
+    validation = (
+        pb.Validate(data=tbl)
+        .col_vals_expr(expr=expr)
+        .col_vals_gt(columns="age", value=0, pre=pb.where("CAST(name AS INTEGER) > 1"))
+        .col_vals_gt(columns="age", value=0, pre=pre)
+        .col_vals_not_null(columns="name")
+        .interrogate()
+    )
+
+    notes = [_note_text(step) for step in validation.validation_info]
+    assert [step.eval_error for step in validation.validation_info] == [True, True, True, None]
+    assert "The expr= expression couldn't be evaluated" in notes[0]
+    assert (
+        "The pre= filter couldn't be applied: the SQL condition couldn't be evaluated" in notes[1]
+    )
+    assert "couldn't be" in notes[2] and "pre= function" in notes[2]
+    assert validation.validation_info[3].all_passed is True
 
 
 @pytest.mark.parametrize(
