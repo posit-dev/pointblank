@@ -13543,6 +13543,20 @@ def test_process_data_parquet_file_processing() -> None:
         Path(parquet_path).unlink()
 
 
+@pytest.mark.parametrize("lazy", [False, True])
+def test_process_data_file_names_with_glob_characters(tmp_path, lazy) -> None:
+    # A file named like `orders[1].csv` is read itself, not taken as a pattern that matches
+    # `orders1.csv`
+    pl = pytest.importorskip("polars")
+
+    for suffix, write in [(".csv", "write_csv"), (".parquet", "write_parquet")]:
+        getattr(pl.DataFrame({"other": [1]}), write)(tmp_path / f"orders1{suffix}")
+        getattr(pl.DataFrame({"wanted": [1]}), write)(tmp_path / f"orders[1]{suffix}")
+
+        result = _process_data(str(tmp_path / f"orders[1]{suffix}"), lazy=lazy)
+        assert result.collect_schema().names() == ["wanted"]
+
+
 def test_process_data_nonexistent_file() -> None:
     # Test CSV
     with pytest.raises(FileNotFoundError):
