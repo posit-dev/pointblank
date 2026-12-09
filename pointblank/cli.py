@@ -18,6 +18,7 @@ from rich.table import Table
 import pointblank as pb
 from pointblank._constants import DATASET_NAMES, DATASETS
 from pointblank._utils import _get_tbl_type, _is_lib_present
+from pointblank._utils_html import _page_in_language
 
 console = Console()
 
@@ -5968,8 +5969,9 @@ def report(
             if mode == "long":
                 gt_or_report.write_html(output_html)
             else:
+                page = gt_or_report.as_raw_html(make_page=True)
                 Path(output_html).write_text(
-                    gt_or_report.as_raw_html(make_page=True), encoding="utf-8"
+                    _page_in_language(page, lang=report_lang), encoding="utf-8"
                 )
             n = len(runs)
             console.print(
