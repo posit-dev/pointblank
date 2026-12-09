@@ -1545,7 +1545,14 @@ def test_compose_command_without_a_file(runner, config_dir):
     ]
 
 
-def test_compose_warns_about_targets(runner, ablation_file):
+def test_compose_warns_about_targets(ablation_file):
+    # Before click 8.2, stderr is only captured on its own with `mix_stderr=False` (which was
+    # removed in 8.2, where it always is)
+    try:
+        runner = CliRunner(mix_stderr=False)
+    except TypeError:
+        runner = CliRunner()
+
     result = runner.invoke(compose, [str(ablation_file)])
 
     assert result.exit_code == 0, result.output
