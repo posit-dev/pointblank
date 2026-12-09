@@ -1,3 +1,4 @@
+import re
 import warnings
 
 import polars as pl
@@ -933,9 +934,9 @@ def test_report_has_an_estate_header(tables):
     assert ">FAIL<" in html
     for caption in ["TABLES", "Not applicable", "Couldn&#x27;t be read"]:
         assert caption in html
-    assert 'id="pb-mv-unreadable"' in html
+    key = re.search(r'id="pb-mv-unreadable-([0-9a-f]{8})"', html).group(1)
     assert "FileNotFoundError" in html
-    assert 'href="#pb-mv-unreadable"' in html
+    assert f'href="#pb-mv-unreadable-{key}"' in html
 
     # A standard that every table passes
     clean = _email_standard().apply({"customers": tables["customers"]})
