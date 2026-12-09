@@ -2403,7 +2403,7 @@ def _process_csv_input(data: Any, lazy: bool = False) -> Any:
         try:
             import polars as pl
 
-            return pl.read_csv(csv_path, try_parse_dates=True)
+            return pl.read_csv(csv_path, try_parse_dates=True, glob=False)
         except Exception as e:
             # If Polars fails, try Pandas if available
             if _is_lib_present(lib_name="pandas"):
@@ -2439,7 +2439,8 @@ def _scan_csv_lazy(csv_path: Any) -> Any:
     if _is_lib_present(lib_name="polars"):
         import polars as pl
 
-        return pl.scan_csv(csv_path, try_parse_dates=True)
+        # (`glob=False`, so that a file named like `orders[1].csv` is read rather than matched)
+        return pl.scan_csv(csv_path, try_parse_dates=True, glob=False)
     if _is_lib_present(lib_name="duckdb"):  # pragma: no cover
         import duckdb
 
@@ -2455,7 +2456,7 @@ def _scan_parquet_lazy(parquet_paths: list[Any]) -> Any:
     if _is_lib_present(lib_name="polars"):
         import polars as pl
 
-        scans = [pl.scan_parquet(path) for path in parquet_paths]
+        scans = [pl.scan_parquet(path, glob=False) for path in parquet_paths]
         if len(scans) == 1:
             return scans[0]
         return pl.concat(scans, how="vertical_relaxed")
@@ -2489,10 +2490,12 @@ def _process_parquet_input(data: Any, lazy: bool = False) -> Any:
         data_str = str(data)
         path_obj = Path(data)
 
-        # Check if it's a glob pattern containing .parquet first; look for glob
-        # characters: `*`, `?`, `[`, `]`
-        if ".parquet" in data_str.lower() and any(
-            char in data_str for char in ["*", "?", "[", "]"]
+        # Check if it's a glob pattern containing .parquet first (unless it's the name of a file,
+        # which can have `[` and `]`); look for glob characters: `*`, `?`, `[`, `]`
+        if (
+            not path_obj.is_file()
+            and ".parquet" in data_str.lower()
+            and any(char in data_str for char in ["*", "?", "[", "]"])
         ):
             parquet_files = glob.glob(data_str)
             if parquet_files:
@@ -2580,10 +2583,10 @@ def _process_parquet_input(data: Any, lazy: bool = False) -> Any:
 
             if len(parquet_paths) == 1:
                 # Single file
-                return pl.read_parquet(parquet_paths[0])
+                return pl.read_parquet(parquet_paths[0], glob=False)
             else:
                 # Multiple files: concatenate them
-                dfs = [pl.read_parquet(path) for path in parquet_paths]
+                dfs = [pl.read_parquet(path, glob=False) for path in parquet_paths]
                 return pl.concat(dfs, how="vertical_relaxed")
         except Exception as e:
             # If Polars fails, try Pandas if available
