@@ -7,6 +7,7 @@ from __future__ import annotations
 import copy
 import datetime
 import glob
+import hashlib
 import html as html_module
 import math
 import unicodedata
@@ -111,6 +112,12 @@ _REPORT_CSS = (
     ".pb-multi-validate details[open] > summary .pb-mv-chevron { transform: rotate(90deg); }"
     ".pb-multi-validate .pb-mv-strip a:hover { opacity: 0.7; }"
 )
+
+# The ids of the long report (the run sections that the strip links to, and the runs' tables)
+# end in this, which is replaced with a key from the report's content when the report is done.
+# Two reports on one page (or in one notebook) so have ids of their own, and the links of each
+# go to its own sections, while a report has the same ids each time it's made
+_ID_KEY = "PBMVKEY"
 
 _CHEVRON = (
     '<svg class="pb-mv-chevron" width="10" height="10" viewBox="0 0 10 10" '
@@ -991,7 +998,7 @@ class MultiValidate:
             )
 
             # Each report needs its own ID, so that the reports' styles and SVG IDs don't clash
-            report_html = report.with_id(f"pb_tbl_{k}").as_raw_html()
+            report_html = report.with_id(f"pb_tbl_{k}_{_ID_KEY}").as_raw_html()
 
             status = _run_status(validation)
             if expand == "failing":
@@ -1009,7 +1016,7 @@ class MultiValidate:
                 lang=run._normalized_lang(),
             )
             sections.append(
-                f'<details{" open" if is_open else ""} id="pb-mv-run-{k}"'
+                f'<details{" open" if is_open else ""} id="pb-mv-run-{k}-{_ID_KEY}"'
                 f"{_dir_attr(run._normalized_lang())} "
                 f'style="border-inline-start: 4px solid {_STATUS_COLORS[status]}; '
                 'border-bottom: 1px solid #E6E6E6;">'
@@ -1054,8 +1061,9 @@ class MultiValidate:
             f"{self._overview_html(lang=title_lang)}"
             f"{header_html}{''.join(sections)}</div>"
         )
+        html = html.replace(_ID_KEY, hashlib.sha1(html.encode("utf-8")).hexdigest()[:8])
 
-        return MultiValidateReport(html=html, title=page_title)
+        return MultiValidateReport(html=html, title=page_title, lang=title_lang)
 
     def _default_title(self, lang: str) -> str:
         # The title of the reports with `title=":default:"` (and of the page of the long report)
@@ -1087,7 +1095,7 @@ class MultiValidate:
             name = _run_name(validation)
             tooltip = f"{k}{f'. {name}' if name else ''} ({_status_label(status, lang)})"
             blocks.append(
-                f'<a href="#pb-mv-run-{k}" title="{html_module.escape(tooltip)}" '
+                f'<a href="#pb-mv-run-{k}-{_ID_KEY}" title="{html_module.escape(tooltip)}" '
                 'style="flex: 1 1 0; min-width: 3px; max-width: 40px; height: 20px; '
                 f'border-radius: 3px; background-color: {_STATUS_COLORS[status]};"></a>'
             )
@@ -2626,9 +2634,11 @@ class MultiValidateReport:
     page as HTML text or write it to a file.
     """
 
-    def __init__(self, html: str, title: str):
+    def __init__(self, html: str, title: str, lang: str = "en"):
         self._html = html
         self._title = title
+        # The language of the page (that of the title and the column labels)
+        self._lang = lang
 
     def __repr__(self) -> str:
         return f"MultiValidateReport({self._title!r})"
@@ -2656,7 +2666,7 @@ class MultiValidateReport:
 
         return (
             "<!DOCTYPE html>\n"
-            '<html>\n<head>\n<meta charset="utf-8">\n'
+            f'<html lang="{self._lang}"{_dir_attr(self._lang)}>\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f"<title>{html_module.escape(self._title)}</title>\n"
             '</head>\n<body style="margin: 24px 16px;">\n'
@@ -2924,14 +2934,14 @@ def _estate_overview_html(
             label, color = _status_label(status, lang), _STATUS_COLORS[status]
         tooltip = f"{k}. {validation.tbl_name or ''} ({label})"
         blocks.append(
-            f'<a href="#pb-mv-run-{k}" title="{html_module.escape(tooltip)}" '
+            f'<a href="#pb-mv-run-{k}-{_ID_KEY}" title="{html_module.escape(tooltip)}" '
             f'style="{block_style}background-color: {color};"></a>'
         )
     critical = SEVERITY_LEVEL_COLORS["critical"]
     for name in errors:
         tooltip = f"{name} ({_get_report_text('report_tables_unreadable', lang)})"
         blocks.append(
-            f'<a href="#pb-mv-unreadable" title="{html_module.escape(tooltip)}" '
+            f'<a href="#pb-mv-unreadable-{_ID_KEY}" title="{html_module.escape(tooltip)}" '
             f'style="{block_style}background: repeating-linear-gradient(45deg, {critical}, '
             f"{critical} 3px, #FFFFFF 3px, #FFFFFF 5px); border: 1px solid {critical}; "
             'box-sizing: border-box;"></a>'
@@ -2976,7 +2986,7 @@ def _estate_overview_html(
             "</div>"
         )
     unreadable = (
-        f'<div id="pb-mv-unreadable"{_dir_attr(lang)} '
+        f'<div id="pb-mv-unreadable-{_ID_KEY}"{_dir_attr(lang)} '
         f'style="margin: 0 0 12px 0; padding: 8px 16px; border-inline-start: 4px solid {critical}; '
         'background-color: #FFF6F4;">'
         f'<div style="{_CAPTION_STYLE} margin-bottom: 4px;">{text("report_tables_unreadable")}</div>'
@@ -3270,14 +3280,22 @@ def _number_text(value: float, short: bool, max_decimals: int | None = None) -> 
     value = float(value)
     if not math.isfinite(value):
         return str(value)
-    if short and abs(value) >= 1e5:
+    # A number too small for the decimals (or, short, too large for the units) is written in
+    # scientific notation (e.g., `1.5e-9` rather than `0`)
+    if value != 0 and (abs(value) < 1e-6 or (short and abs(value) >= 1e15)):
+        return _scientific_text(value)
+    # (the value as rounded, so that 99999.5 is `100K` rather than `100,000`)
+    if short and round(abs(value)) >= 1e5:
         exp = min(4, int(math.log10(abs(value)) // 3))
         for _ in range(2):
             scaled = value / 10 ** (3 * exp)
             text = f"{scaled:.{max(0, 2 - math.floor(math.log10(abs(scaled))))}f}"
-            # A number that rounds up to 1,000 of its unit gets the next unit
-            if abs(float(text)) < 1000 or exp == 4:
+            if abs(float(text)) < 1000:
                 break
+            # A number that rounds up to 1,000 of its unit gets the next unit (and one that
+            # rounds up to 1,000T is too large for the units)
+            if exp == 4:
+                return _scientific_text(value)
             exp += 1
         return _drop_zeros(text) + "KMBT"[exp - 1]
     if value.is_integer() and abs(value) < 1e15:
@@ -3291,6 +3309,12 @@ def _number_text(value: float, short: bool, max_decimals: int | None = None) -> 
 
 def _drop_zeros(text: str) -> str:
     return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def _scientific_text(value: float) -> str:
+    # A number in scientific notation with about four significant digits (e.g., `1.5e-9`)
+    mantissa, exponent = f"{value:.3e}".split("e")
+    return f"{_drop_zeros(mantissa)}e{int(exponent)}"
 
 
 def _measure_text(
