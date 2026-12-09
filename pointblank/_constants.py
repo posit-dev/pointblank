@@ -37,6 +37,7 @@ GENERAL_COLUMN_TYPES = [
     "bool",  # Boolean data type (`boolean`)
     "datetime",  # Date or Datetime data type (`datetime`)
     "duration",  # Duration data type (`duration`)
+    "nested",  # List, fixed-size list, and struct data types
 ]
 
 # A blank string: the empty string, or one of only Unicode whitespace (the `White_Space` property:
@@ -65,8 +66,8 @@ COMPATIBLE_DTYPES = {
     "str_len": ["str"],
     "not_blank": ["str"],
     "blank": ["str"],
-    "null": ["str", "numeric", "bool", "datetime", "duration"],
-    "not_null": ["str", "numeric", "bool", "datetime", "duration"],
+    "null": ["str", "numeric", "bool", "datetime", "duration", "nested"],
+    "not_null": ["str", "numeric", "bool", "datetime", "duration", "nested"],
     "missing_coded": ["str", "numeric", "bool", "datetime", "duration"],
     "missing_only_coded": ["str", "numeric", "bool", "datetime", "duration"],
 }
