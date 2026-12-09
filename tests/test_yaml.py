@@ -3303,6 +3303,43 @@ def test_yaml_validator_load_csv_file_not_found():
         validator._load_csv_file("/nonexistent/file.csv", "polars")
 
 
+@pytest.mark.parametrize("df_library", ["polars", "pandas"])
+def test_yaml_csv_file_with_brackets_in_its_name(tmp_path, df_library):
+    """A CSV file named like a glob pattern is read, not the files the pattern matches."""
+    (tmp_path / "orders[1].csv").write_text("a\n1\n2\n3\n")
+    (tmp_path / "orders1.csv").write_text("a\n1\n")
+
+    result = YAMLValidator()._load_csv_file(str(tmp_path / "orders[1].csv"), df_library)
+
+    assert len(result) == 3
+
+
+@pytest.mark.parametrize("tbl", ["5", "true", "[small_table]"])
+def test_yaml_tbl_that_cannot_name_a_table(tbl):
+    with pytest.raises(YAMLValidationError, match="'tbl' must be a dataset name"):
+        yaml_interrogate(f"tbl: {tbl}\nsteps:\n  - rows_distinct\n")
+
+
+def test_yaml_step_with_an_argument_the_method_does_not_take():
+    yaml_str = """
+tbl: small_table
+steps:
+  - rows_distinct
+  - col_vals_gt:
+      columns: d
+      valu: 0
+"""
+    with pytest.raises(
+        YAMLValidationError, match=r"Step 2 of `steps:` \(col_vals_gt\) couldn't be added.*valu"
+    ):
+        yaml_interrogate(yaml_str)
+
+
+def test_yaml_validation_that_cannot_be_set_up():
+    with pytest.raises(YAMLValidationError, match="couldn't be set up.*'xx'"):
+        yaml_interrogate("tbl: small_table\nlang: xx\nsteps:\n  - rows_distinct\n")
+
+
 def test_yaml_validator_load_csv_file_polars_not_available():
     """Test `_load_csv_file()` when Polars not available."""
     validator = YAMLValidator()
