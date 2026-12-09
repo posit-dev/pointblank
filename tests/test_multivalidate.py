@@ -504,6 +504,10 @@ def test_page_in_language():
         '<!DOCTYPE html>\n<html lang="he" dir="rtl" style'
     )
     assert _page_in_language(page, lang="en") == page
+    # A page that Great Tables gave the language of the table's locale
+    assert _page_in_language(page.replace('lang="en"', 'lang="de-CH"', 1), lang="ar").startswith(
+        '<!DOCTYPE html>\n<html lang="ar" dir="rtl" style'
+    )
 
 
 def test_get_dataframe_polars(three_runs):
