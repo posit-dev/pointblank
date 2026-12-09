@@ -394,6 +394,25 @@ def test_display_validation_summary(mock_console):
 
 
 @patch("pointblank.cli.console")
+def test_display_validation_summary_shows_a_sql_condition_on_one_line(mock_console):
+    # (the real `Validate` class, as the autouse fixture mocks `pb.Validate`)
+    from pointblank.validate import Validate
+
+    validation = (
+        Validate(pd.DataFrame({"a": [1, 2]}))
+        .col_vals_sql("a > 0 -- positive\nAND a < 5")
+        .interrogate()
+    )
+
+    _display_validation_summary(validation)
+
+    output = Console(record=True, width=300)
+    for call in mock_console.print.call_args_list:
+        output.print(*call.args)
+    assert "a > 0 /* positive */ AND a < 5" in output.export_text()
+
+
+@patch("pointblank.cli.console")
 def test_display_validation_summary_no_info(mock_console):
     """Test validation summary display with no validation info."""
     mock_validation = Mock()
