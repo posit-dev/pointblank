@@ -506,6 +506,101 @@ def test_empty_directory_and_bad_sources(tmp_path):
         _email_standard().apply(pl.DataFrame({"email": ["a@b.c"]}))
 
 
+def test_glob_that_matches_nothing_warns(tmp_path):
+    with pytest.warns(UserWarning, match="matches no table files"):
+        assert _email_standard().find_tables(str(tmp_path / "nothing*.csv")) == []
+
+
+def test_file_with_glob_characters_in_its_name(tables, tmp_path):
+    # The file `orders[1].csv` is read itself, not taken as a pattern that matches `orders1.csv`
+    tables["orders"].write_csv(tmp_path / "orders[1].csv")
+    tables["customers"].write_csv(tmp_path / "orders1.csv")
+    assert _email_standard().find_tables(str(tmp_path / "orders[1].csv")) == ["orders[1]"]
+    assert _email_standard().apply(str(tmp_path / "orders[1].csv")).failing_tables() == [
+        "orders[1]"
+    ]
+
+
+def test_same_file_twice_is_one_table(tables, tmp_path):
+    tables["orders"].write_csv(tmp_path / "orders.csv")
+    paths = [tmp_path / "orders.csv", str(tmp_path / "." / "orders.csv")]
+    assert _email_standard().find_tables(paths) == ["orders"]
+    result = _email_standard().apply(paths)
+    assert len(result) == 1
+    assert list(result.tables) == ["orders"]
+
+
+def test_shared_table_names_are_made_unique(tables, tmp_path):
+    # The stem of `orders.csv.csv` is the file name of `orders.csv` (which shares its stem with
+    # `orders.parquet`), so both are named by their paths
+    tables["orders"].write_csv(tmp_path / "orders.csv")
+    tables["orders"].write_parquet(tmp_path / "orders.parquet")
+    tables["orders"].write_csv(tmp_path / "orders.csv.csv")
+    names = _email_standard().find_tables(tmp_path)
+    assert len(set(names)) == 3
+    assert names == [
+        str(tmp_path / "orders.csv"),
+        str(tmp_path / "orders.csv.csv"),
+        "orders.parquet",
+    ]
+
+
+def test_file_that_isnt_a_table_is_an_error(tables, tmp_path):
+    duckdb = pytest.importorskip("duckdb")
+    con = duckdb.connect(str(tmp_path / "warehouse.ddb"))
+    con.execute("CREATE TABLE orders AS SELECT 1 AS order_id")
+    con.close()
+    (tmp_path / "notes.json").write_text("{}")
+    tables["orders"].write_csv(tmp_path / "orders.csv")
+
+    # An unsupported file is recorded in `errors` (as an unreadable file is), rather than
+    # raising, and a database file gets a hint to use a connection string
+    result = _email_standard().apply(str(tmp_path / "warehouse.ddb"))
+    assert list(result.errors) == ["warehouse"]
+    assert "connection string" in str(result.errors["warehouse"])
+    assert f"duckdb://{(tmp_path / 'warehouse.ddb').resolve()}" in str(result.errors["warehouse"])
+
+    result = _email_standard().apply([tmp_path / "notes.json", tmp_path / "orders.csv"])
+    assert list(result.errors) == ["notes"]
+    assert "only .csv and .parquet files" in str(result.errors["notes"])
+    assert result.failing_tables() == ["orders", "notes"]
+
+
+def test_step_segments_survive_yaml(tmp_path):
+    # YAML has no tuples, so a `(column, value)` segment is written as a pair inside a list,
+    # which is read back as a segment rather than as two columns to segment by
+    data = pl.DataFrame({"region": ["EU", "US", "APAC"], "amount": [1, -2, -3]})
+    steps = [
+        pb.Step("col_vals_gt", columns="amount", value=0, segments=("region", ["EU", "US"])),
+        pb.Step("col_vals_gt", columns="amount", value=0, segments=[("region", "EU"), "region"]),
+        pb.Step("col_vals_gt", columns="amount", value=0, segments="region"),
+    ]
+    standard = pb.Standard(name="segments", steps=steps)
+    standard.to_yaml(tmp_path / "segments.yaml")
+    back = pb.Standard.from_yaml(tmp_path / "segments.yaml")
+    assert back.steps[0].kwargs["segments"] == [("region", ["EU", "US"])]
+    assert back.steps[1].kwargs["segments"] == [("region", "EU"), "region"]
+    assert back.steps[2].kwargs["segments"] == "region"
+
+    def segment_results(validation):
+        return [(info.segments, info.n_passed) for info in validation.validation_info]
+
+    assert segment_results(back.validate(data)) == segment_results(standard.validate(data))
+    assert not any(info.eval_error for info in back.validate(data).validation_info)
+
+    # Thresholds given as a tuple are normalized without changing the segments
+    step = pb.Step(
+        "col_vals_gt", columns="amount", value=0, segments=("region", "EU"), thresholds=(1, 2)
+    )
+    standard = pb.Standard(name="s", steps=[step])
+    assert segment_results(standard.validate(data)) == [(("region", "EU"), 1)]
+
+
+def test_database_tables_named_like_memtables_are_kept(con):
+    con.create_table("customer_memtable_backup", pl.DataFrame({"customer_id": [1]}))
+    assert "customer_memtable_backup" in pb.Standard(name="s").find_tables(con)
+
+
 # ─── Applying to a database ─────────────────────────────────────────────────────
 
 
