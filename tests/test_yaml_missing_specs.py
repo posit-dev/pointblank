@@ -95,6 +95,22 @@ steps:
         yaml_interrogate(yaml_str)
 
 
+def test_inline_missing_spec_with_an_unknown_key(survey_csv):
+    # (`reason:` for `reasons:` would otherwise leave the spec without its codes)
+    yaml_str = f"""
+tbl: {survey_csv}
+steps:
+  - col_pct_missing:
+      columns: age
+      missing:
+        reason:
+          -99: not_asked
+      max_pct: 0.5
+"""
+    with pytest.raises(YAMLValidationError, match=r"Unknown key\(s\) \['reason'\].*'reasons'"):
+        yaml_interrogate(yaml_str)
+
+
 def test_missing_specs_must_be_dict(survey_csv):
     yaml_str = f"""
 tbl: {survey_csv}

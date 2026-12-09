@@ -685,6 +685,17 @@ class TestPipelineYAML:
         assert pipeline.source.direction == "source"
         assert pipeline.target.direction == "target"
 
+    def test_from_dict_leaves_its_input_unchanged(self):
+        """Pipeline.from_dict should not add the direction to the dictionary passed in."""
+        d = {
+            "pipeline": {},
+            "source": {"name": "src", "steps": []},
+            "target": {"name": "tgt", "steps": []},
+        }
+        Pipeline.from_dict(d)
+        assert d["source"] == {"name": "src", "steps": []}
+        assert d["target"] == {"name": "tgt", "steps": []}
+
 
 # ─── Pipeline repr Tests ─────────────────────────────────────────────────────────
 

@@ -1013,11 +1013,14 @@ steps:
     value: {value}
 """
     if value.startswith("pb.ref"):
-        from pointblank.yaml import YAMLValidator
+        from pointblank.yaml import YAMLValidationError, YAMLValidator
 
         # The value is parsed as a reference column, which a row-wise comparison rejects
         validator = YAMLValidator()
-        with pytest.raises(TypeError, match=r"can't be a reference column \(`ref\('a'\)`\)"):
+        with pytest.raises(
+            YAMLValidationError,
+            match=r"Step 1 of `steps:` \(col_vals_gt\).*can't be a reference column \(`ref\('a'\)`\)",
+        ):
             validator.build_validation(validator.load_config(yaml_str))
         return
 

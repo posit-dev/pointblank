@@ -32,11 +32,31 @@ if TYPE_CHECKING:
     from pointblank.ablation import Ablation
 
 
+# The keys of a missing spec written as a mapping (the arguments of `MissingSpec()`)
+_MISSING_SPEC_KEYS = frozenset(
+    {
+        "reasons",
+        "categories",
+        "null_is_missing",
+        "null_reason",
+        "blank_is_missing",
+        "blank_reason",
+        "description",
+    }
+)
+
+
 def _missing_spec_from_dict(spec_def: dict) -> MissingSpec:
     """Build a `MissingSpec` from a YAML mapping."""
     if not isinstance(spec_def, dict):
         raise YAMLValidationError(
             f"A missing spec must be a mapping, got {type(spec_def).__name__}."
+        )
+    unknown = sorted(str(key) for key in set(spec_def) - _MISSING_SPEC_KEYS)
+    if unknown:
+        raise YAMLValidationError(
+            f"Unknown key(s) {unknown} in a missing spec. Valid keys are: "
+            f"{sorted(_MISSING_SPEC_KEYS)}."
         )
     return MissingSpec(
         reasons=spec_def.get("reasons", {}),
@@ -613,6 +633,13 @@ class YAMLValidator:
         if "tbl" not in config:
             raise YAMLValidationError("YAML must contain 'tbl' field")
 
+        # (a number or a list can't name a table, and would otherwise fail only at interrogation)
+        if isinstance(config["tbl"], (bool, int, float, list)):
+            raise YAMLValidationError(
+                "'tbl' must be a dataset name, a file path or a `python:` block, not "
+                f"{config['tbl']!r}"
+            )
+
         if "steps" not in config:
             raise YAMLValidationError("YAML must contain 'steps' field")
 
@@ -763,7 +790,9 @@ class YAMLValidator:
                     raise YAMLValidationError("Polars library is not available")
                 import polars as pl
 
-                return pl.read_csv(file_path)
+                # (`glob=False`, so that a file named like `orders[1].csv` is read rather than
+                # matched)
+                return pl.read_csv(file_path, glob=False)
 
             elif df_library == "pandas":
                 if not _is_lib_present("pandas"):
@@ -1354,7 +1383,10 @@ class YAMLValidator:
             ref_data = self._load_data_source(ref_spec, df_library, python_mode=python_mode)
             validate_kwargs["reference"] = ref_data
 
-        validation = Validate(data, **validate_kwargs)
+        try:
+            validation = Validate(data, **validate_kwargs)
+        except (TypeError, ValueError) as e:
+            raise YAMLValidationError(f"The validation couldn't be set up: {e}") from e
 
         # Parse any named missing specs declared at the top level
         missing_specs = self._parse_missing_specs(config)
@@ -1379,13 +1411,20 @@ class YAMLValidator:
             # Get the method from the validation object
             method = getattr(validation, method_name)
 
-            # Special handling for conjointly: pass expressions as positional arguments
-            if method_name == "conjointly" and "_conjointly_expressions" in parameters:
-                expressions = parameters.pop("_conjointly_expressions")
-                validation = method(*expressions, **parameters)
-            else:
-                # Call the method with parameters
-                validation = method(**parameters)
+            # An argument that the method doesn't take, or a value it refuses, is an error in
+            # the config, so it's reported with the step it's in
+            try:
+                # Special handling for conjointly: pass expressions as positional arguments
+                if method_name == "conjointly" and "_conjointly_expressions" in parameters:
+                    expressions = parameters.pop("_conjointly_expressions")
+                    validation = method(*expressions, **parameters)
+                else:
+                    # Call the method with parameters
+                    validation = method(**parameters)
+            except (TypeError, ValueError) as e:
+                raise YAMLValidationError(
+                    f"Step {entry} of `steps:` ({method_name}) couldn't be added: {e}"
+                ) from e
 
         return validation
 

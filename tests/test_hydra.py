@@ -450,6 +450,35 @@ def test_unknown_group_without_a_close_match(config_dir):
         hydra_compose(config_dir / "orders.yaml", overrides=["pointblank/zzz=x"])
 
 
+# Without a file or a `config_dir=`, only the built-in options are on the search path, and
+# these groups have none
+@pytest.mark.parametrize(
+    "override, option",
+    [
+        ("pointblank/actions=notify", "notify"),
+        ("pointblank/checks=[ids]", "ids"),
+        ("+pointblank/checks=[ids,dates]", "ids,dates"),
+        ("pointblank/missing_specs=[survey]", "survey"),
+    ],
+)
+def test_option_of_a_group_without_options(override, option):
+    with pytest.raises(
+        YAMLValidationError,
+        match=rf"No option of `pointblank/\w+` named {option} was found.*`config_dir=`",
+    ):
+        hydra_compose(overrides=["pointblank/tbl=small_table", override])
+
+
+def test_steps_of_a_collection_that_is_not_found():
+    with pytest.raises(YAMLValidationError, match="No option of `pointblank/checks` named ids"):
+        pb.hydra_steps("ids")
+
+
+def test_config_dir_must_exist(config_dir, tmp_path):
+    with pytest.raises(YAMLValidationError, match=r"config directory '.*absent' doesn't exist"):
+        hydra_compose(config_dir / "orders.yaml", config_dir=tmp_path / "absent")
+
+
 @pytest.mark.parametrize(
     "tbl", ["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"]
 )
@@ -600,6 +629,30 @@ def test_checks_from_an_installed_package(tmp_path, backend):
 def test_collection_without_a_steps_list(config_dir):
     with pytest.raises(YAMLValidationError, match="broken"):
         hydra_compose(config_dir / "orders.yaml", overrides=["pointblank/checks=[broken]"])
+
+
+def test_steps_that_are_not_a_list(config_dir):
+    # (rather than being joined as a list of the method names, without their arguments)
+    steps = "steps:\n  col_vals_gt:\n    columns: a\n    value: 0\n"
+    validation = config_dir / "mapping.yaml"
+    validation.write_text(
+        "defaults:\n  - override /pointblank/checks: [ids]\n  - _self_\n"
+        f"vars:\n  id_column: a\ntbl: small_table\n{steps}"
+    )
+    contract = config_dir / "mapping_contract.yaml"
+    contract.write_text(f"defaults:\n  - _self_\nname: orders\n{steps}")
+    pipeline = config_dir / "mapping_pipeline.yaml"
+    pipeline.write_text(
+        "defaults:\n  - _self_\nsource:\n  name: raw\n"
+        f"{textwrap.indent(steps, '  ')}target:\n  name: clean\n"
+    )
+
+    with pytest.raises(YAMLValidationError, match="'steps' must be a list"):
+        hydra_compose(validation)
+    with pytest.raises(TypeError, match="'steps' must be a list"):
+        pb.Contract.from_yaml(contract)
+    with pytest.raises(TypeError, match="'steps' must be a list"):
+        pb.Pipeline.from_yaml(pipeline)
 
 
 def test_python_code_needs_allow_python(config_dir):
@@ -1252,6 +1305,21 @@ def test_ablation_evaluate_from_a_target(ablation_file):
     assert ablation.evaluate(ablation.validation.data, seed=1) == 26.0
 
 
+def test_ablation_evaluate_given_leaves_the_target_alone(ablation_file):
+    overrides = ["pointblank/ablation=partial"]
+
+    assert pb.hydra_ablation(ablation_file, overrides=overrides, evaluate=len).evaluate is len
+
+    ablation = pb.hydra_ablation(
+        ablation_file,
+        overrides=[*overrides, "ablation.evaluate._target_=no_such_module.evaluate"],
+        evaluate=len,
+        allow_python=True,
+    )
+
+    assert ablation.evaluate is len
+
+
 def test_plain_yaml_ablation_does_not_take_targets(ablation_file):
     plain = yaml.safe_dump(hydra_compose(ablation_file, overrides=["pointblank/ablation=partial"]))
 
@@ -1475,6 +1543,37 @@ def test_compose_command_without_a_file(runner, config_dir):
         {"col_vals_not_null": {"columns": "a"}},
         "rows_distinct",
     ]
+
+
+def test_compose_warns_about_targets(ablation_file):
+    # Before click 8.2, stderr is only captured on its own with `mix_stderr=False` (which was
+    # removed in 8.2, where it always is)
+    try:
+        runner = CliRunner(mix_stderr=False)
+    except TypeError:
+        runner = CliRunner()
+
+    result = runner.invoke(compose, [str(ablation_file)])
+
+    assert result.exit_code == 0, result.output
+    assert "Warning" not in result.stderr
+
+    result = runner.invoke(compose, [str(ablation_file), "pointblank/ablation=partial"])
+
+    assert result.exit_code == 0, result.output
+    assert yaml.safe_load(result.stdout)["ablation"]["evaluate"]["_target_"] == (
+        "tests.test_hydra._evaluate_scaled"
+    )
+    assert "Warning: the composed config has a '_target_'" in result.stderr
+
+
+def test_compose_without_arguments_shows_the_usage(runner):
+    result = runner.invoke(compose, [])
+
+    # (the exit code of the usage that every command shows when it's given nothing to work on)
+    assert result.exit_code == 1, result.output
+    assert "pb compose composed_config.yaml" in result.output
+    assert "pointblank/checks=[ids]" in result.output
 
 
 def test_compose_reports_errors(runner, config_dir):
