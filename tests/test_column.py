@@ -1104,6 +1104,20 @@ def test_selector_classes(request, tbl_fixture):
     assert Column(exprs=LastN(3)).exprs == LastN(n=3)
 
 
+def test_selector_classes_fold_case():
+    # Matching ignores case as `str.casefold()` does, so that "ß" matches "SS" (`str.lower()`
+    # keeps "ß" and makes "SS" "ss")
+    columns = ["Straße", "STRASSE", "Kunde"]
+    both = ["Straße", "STRASSE"]
+
+    assert Column(exprs=StartsWith("strasse")).resolve(columns=columns) == both
+    assert Column(exprs=StartsWith("STRASSE", case_sensitive=True)).resolve(columns=columns) == [
+        "STRASSE"
+    ]
+    assert Column(exprs=EndsWith("aße")).resolve(columns=columns) == both
+    assert Column(exprs=Contains("rass")).resolve(columns=columns) == both
+
+
 @pytest.mark.parametrize(
     "tbl_fixture", ["tbl_pd_variable_names", "tbl_pl_variable_names", "tbl_memtable_variable_names"]
 )
