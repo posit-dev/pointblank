@@ -630,7 +630,7 @@ def _is_numeric_dtype(dtype: str) -> bool:
         `True` if the data type is numeric, `False` otherwise.
     """
     # Define the regular expression pattern for numeric data types
-    numeric_pattern = re.compile(r"^(int|float)\d*$")
+    numeric_pattern = re.compile(r"^(u?int|float)\d*$|^decimal\b")
     return bool(numeric_pattern.match(dtype))
 
 
@@ -782,11 +782,12 @@ def _check_column_type(
         The column to check for data type.
     dtype
         The data type to check for. These are shorthand types and the following are supported:
-        - `"numeric"`: Numeric data types (`int`, `float`)
+        - `"numeric"`: Numeric data types (`int`, `uint`, `float`, `decimal`)
         - `"str"`: String data type
         - `"bool"`: Boolean data type
         - `"datetime"`: Date or Datetime data type
         - `"duration"`: Duration data type
+        - `"nested"`: List, fixed-size list (array), and struct data types
 
     Raises
     ------
@@ -819,6 +820,12 @@ def _check_column_type(
 
     if _is_duration_dtype(dtype=column_dtype) and "duration" not in allowed_types:
         raise TypeError(f"Column '{column}' is a duration.")
+
+    if column_dtype.startswith(("list(", "array(")) and "nested" not in allowed_types:
+        raise TypeError(f"Column '{column}' is a list.")
+
+    if column_dtype.startswith("struct(") and "nested" not in allowed_types:
+        raise TypeError(f"Column '{column}' is a struct.")
 
 
 def _column_test_prep(
