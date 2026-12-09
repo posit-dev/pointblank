@@ -144,6 +144,20 @@ def test_output_html(results, tmp_path, mode):
     assert "orders" in html
 
 
+@pytest.mark.parametrize("mode", ["summary", "wide", "long"])
+@pytest.mark.parametrize(
+    ("lang", "html_tag"), [("fr", '<html lang="fr"'), ("ar", '<html lang="ar" dir="rtl"')]
+)
+def test_output_html_page_is_in_the_report_language(results, tmp_path, mode, lang, html_tag):
+    path = tmp_path / f"{mode}.html"
+    result = _run(str(results), "-o", str(path), "--mode", mode, "--lang", lang)
+    assert result.exit_code == 0, result.output
+
+    html = path.read_text(encoding="utf-8")
+    assert html_tag in html
+    assert 'lang="en"' not in html
+
+
 @pytest.mark.parametrize(
     ("args", "exit_code"),
     [
