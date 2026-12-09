@@ -139,6 +139,34 @@ def _unknown_group_in(message: str) -> str | None:
     return match.group(1)
 
 
+def _group_without_options_in(message: str) -> str | None:
+    """The known group that a composition error is about, when it has no options to select.
+
+    An override that selects an option of a group with none on the search path (such as
+    `pointblank/checks`, without a `config_dir=`) is reported by Hydra as a key that can't be
+    overridden (with the suggestion to add a `+`, which wouldn't help).
+    """
+    match = re.search(r"Could not override '(pointblank/[^'/@]+)'", message)
+    if match is None or match.group(1) not in _groups():
+        return None
+    return match.group(1)
+
+
+def _no_option_error(group: str, overrides: Iterable[str]) -> YAMLValidationError:
+    """An error for an override that selects an option of a group that has no options."""
+    selected = [
+        override.split("=", 1)[1].replace("'", "").strip("[]")
+        for override in overrides
+        if override.lstrip("+~").split("=", 1)[0] == group and "=" in override
+    ]
+    option = f" named {selected[0]}" if selected else ""
+    return YAMLValidationError(
+        f"No option of `{group}`{option} was found. The options of a group are the YAML files "
+        f"in a `{group}/` directory, which is looked up in the directory of the config file and "
+        "in `config_dir=`."
+    )
+
+
 def _non_string_key(value: Any) -> tuple[bool, Any]:
     """Find a mapping key that isn't a string, anywhere in a value read from YAML."""
     if isinstance(value, dict):
@@ -222,7 +250,11 @@ def _flatten(config: dict) -> dict:
     selected, followed by the config's own `steps`. The `checks` key is removed.
     """
     steps = [step for collection in _collections(config).values() for step in collection]
-    steps.extend(config.get("steps") or [])
+    own_steps = config.get("steps") or []
+    if not isinstance(own_steps, list):
+        # (left as it is, for the error that a `steps` that isn't a list gets)
+        return config
+    steps.extend(own_steps)
 
     if steps:
         config["steps"] = steps
@@ -258,6 +290,8 @@ def _compose(
             search_path.append(path.parent)
 
         if config_dir is not None:
+            if not Path(config_dir).is_dir():
+                raise YAMLValidationError(f"The config directory '{config_dir}' doesn't exist.")
             search_path.append(Path(config_dir).resolve())
 
         if search_path:
@@ -301,12 +335,19 @@ def _compose(
         group = _unknown_group_in(str(e))
         if group is not None:
             raise _unknown_group_error(group) from e
+        group = _group_without_options_in(str(e))
+        if group is not None:
+            raise _no_option_error(group, overrides) from e
         raise YAMLValidationError(f"Error composing configuration: {e}") from e
 
-    # With a `+`, a group that doesn't exist is added as a key with its name
+    # With a `+`, a group that doesn't exist (or one of Pointblank's that has no options on the
+    # search path) is added as a key with its name
     for key in resolved:
         if isinstance(key, str) and key.startswith("pointblank/"):
-            raise _unknown_group_error("/".join(key.split("/")[:2]))
+            group = "/".join(key.split("/")[:2])
+            if group in _groups():
+                raise _no_option_error(group, overrides)
+            raise _unknown_group_error(group)
 
     resolved.pop("vars", None)
     return resolved
@@ -358,6 +399,9 @@ def _instantiate_targets(value: Any, allow_python: bool) -> Any:
 
 def _step_mappings(steps: list[Any]) -> list[Any]:
     """Write steps that are only a method name (e.g., `rows_distinct`) as mappings."""
+    if not isinstance(steps, list):
+        # (left as it is, for the error that a `steps` that isn't a list gets)
+        return steps
     return [{step: None} if isinstance(step, str) else step for step in steps]
 
 
@@ -419,7 +463,11 @@ def _compose_pipeline(
                 )
             steps.extend(collections[name])
             used.add(name)
-        steps.extend(contract.get("steps") or [])
+        own_steps = contract.get("steps") or []
+        if not isinstance(own_steps, list):
+            # (left as it is, for the error that a `steps` that isn't a list gets)
+            continue
+        steps.extend(own_steps)
         if steps:
             contract["steps"] = _step_mappings(steps)
 
@@ -530,7 +578,9 @@ def hydra_compose(
 
     The thresholds are now those of the `lenient` preset, and the step of the collection checks
     column `b`. A composed configuration can be saved as a plain YAML file, or run with
-    [`hydra_interrogate()`](`pointblank.hydra_interrogate`).
+    [`hydra_interrogate()`](`pointblank.hydra_interrogate`). A configuration with a `_target_` is
+    the exception, since its targets are only made into objects when the file it was composed
+    from is run.
     """
     flattened = _flatten(_compose(config, overrides, config_dir))
     YAMLValidator()._validate_schema(flattened)
@@ -791,12 +841,14 @@ def hydra_ablation(
             "select an option of the `pointblank/ablation` group."
         )
 
-    # The table and the holdout set that are given here replace those of the config, so the
-    # targets that would load them are left alone
+    # The table, the holdout set and the `evaluate()` function that are given here replace those
+    # of the config, so the targets that would make them are left alone
     if set_tbl is not None:
         composed["tbl"] = None
     if holdout is not None:
         composed["ablation"] = {**composed["ablation"], "holdout": None}
+    if evaluate is not None:
+        composed["ablation"] = {**composed["ablation"], "evaluate": None}
     composed = _instantiate_targets(composed, allow_python)
 
     return _ablation_from_config(
