@@ -1154,7 +1154,9 @@ def _display_validation_summary(validation: Any) -> None:
                         # The condition on one line (escaped, as `[` starts Rich markup)
                         from rich.markup import escape as escape_markup
 
-                        values_str = escape_markup(" ".join(str(step.values).split()))
+                        from pointblank._interrogation import _sql_on_one_line
+
+                        values_str = escape_markup(_sql_on_one_line(str(step.values)))
                     elif step.assertion_type == "specially":
                         values_str = "EXPR"  # pragma: no cover
                     elif hasattr(step, "values") and step.values is not None:

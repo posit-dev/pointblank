@@ -11320,6 +11320,42 @@ def test_get_data_extracts_lazy_row_numbers() -> None:
     assert_frame_equal(extracts["lazy"], extracts["eager"])
 
 
+def _table_with_a_bad_number(backend: str):
+    tbl = pl.DataFrame({"a": [1, -2, 3], "s": ["1", "x", "3"]})
+    if backend == "duckdb":
+        return ibis.duckdb.connect().create_table("tbl", tbl.to_arrow())
+    return tbl.lazy()
+
+
+@pytest.mark.parametrize("backend", ["polars_lazy", "duckdb"])
+def test_extract_that_cannot_be_collected_is_left_out(backend) -> None:
+    # On a lazy table, a cast in `pre=` of a column that the step doesn't check is only done when
+    # the extract (which has every column) is collected; before, the error escaped `interrogate()`
+    def pre(tbl):
+        if backend == "duckdb":
+            return tbl.mutate(n=tbl.s.cast("int64"))
+        return tbl.with_columns(n=pl.col("s").cast(pl.Int64))
+
+    validation = (
+        Validate(_table_with_a_bad_number(backend))
+        .col_vals_gt(columns="a", value=0, pre=pre)
+        .col_vals_not_null(columns="a")
+        .interrogate()
+    )
+
+    step = validation.validation_info[0]
+    assert (step.eval_error, step.n_passed, step.n_failed) == (None, 2, 1)
+    assert step.extract is None
+    assert (
+        "The extract of the failing rows couldn't be collected"
+        in (step.notes["extract_error"]["text"])
+    )
+    assert validation.n_passed(i=2, scalar=True) == 3
+    assert validation.get_tabular_report() is not None
+    with pytest.raises(ValueError, match="needs the rows that failed. The extract of the failing"):
+        validation.get_step_report(i=1)
+
+
 @pytest.mark.parametrize("tbl_fixture", ["tbl_pd", "tbl_pl"])
 def test_get_sundered_data_empty_frame(request, tbl_fixture) -> None:
     tbl = request.getfixturevalue(tbl_fixture)

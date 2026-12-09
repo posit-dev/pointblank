@@ -527,6 +527,45 @@ def test_tbl_match_with_lambda_comparison_table():
     assert validation.all_passed()
 
 
+@pytest.mark.parametrize("method", ["tbl_match", "tbl_reconcile"])
+@pytest.mark.parametrize(
+    "tbl_compare, note",
+    [
+        (lambda: 1 / 0, "The function for the comparison table couldn't be called (ZeroDivision"),
+        (lambda: None, "`tbl_compare=` must be a table, a file path, or a database connection"),
+        ("does_not_exist.csv", "The comparison table 'does_not_exist.csv' couldn't be loaded"),
+        (42, "`tbl_compare=` must be a table, a file path, or a database connection"),
+    ],
+    ids=["raising_function", "function_returning_none", "missing_file", "not_a_table"],
+)
+def test_comparison_table_that_cannot_be_loaded_is_eval_error(method, tbl_compare, note):
+    """Before, these crashed `interrogate()` (with the function's error, or a TypeError)."""
+    kwargs = {"keys": "a", "measures": "c"} if method == "tbl_reconcile" else {}
+    tbl = pl.DataFrame({"a": [1, 2, 3, 4], "c": [4.0, 5.0, 6.0, 7.0]})
+    validation = (
+        getattr(Validate(data=tbl), method)(tbl_compare=tbl_compare, **kwargs)
+        .col_vals_not_null(columns="a")
+        .interrogate()
+    )
+
+    step = validation.validation_info[0]
+    assert (step.eval_error, step.active) == (True, False)
+    assert note in step.notes["eval_error"]["text"]
+    assert validation.n_passed(i=2, scalar=True) == 4
+    assert validation.get_tabular_report() is not None
+
+
+def test_tbl_match_with_comparison_table_from_a_function_returning_a_path(tmp_path):
+    tbl = pl.DataFrame({"a": [1, 2, 3, 4], "b": ["w", "x", "y", "z"]})
+    tbl.write_csv(tmp_path / "expected.csv")
+
+    validation = (
+        Validate(data=tbl).tbl_match(tbl_compare=lambda: tmp_path / "expected.csv").interrogate()
+    )
+
+    assert validation.all_passed()
+
+
 def test_tbl_match_with_boolean_columns():
     """Test tbl_match() with boolean columns."""
 

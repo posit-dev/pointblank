@@ -10,7 +10,12 @@ import pytest
 
 import pointblank as pb
 from pointblank._constants_translations import EXPECT_FAIL_TEXT
-from pointblank._interrogation import StepEvaluationError, _check_sql_delimiters, col_vals_sql
+from pointblank._interrogation import (
+    StepEvaluationError,
+    _check_sql_delimiters,
+    _sql_on_one_line,
+    col_vals_sql,
+)
 from pointblank._utils import _get_sql_condition_columns
 
 pl = pytest.importorskip("polars")
@@ -485,6 +490,52 @@ def test_autobrief_with_backticks_and_newlines():
     autobrief = validation.validation_info[0].autobrief
 
     assert "`` `age` >= 18 ``" in autobrief
+
+
+@pytest.mark.parametrize(
+    "condition, expected",
+    [
+        (
+            "age >= 18 -- adults\nAND name IS NOT NULL",
+            "age >= 18 /* adults */ AND name IS NOT NULL",
+        ),
+        ("age >= 18 --\nOR age IS NULL", "age >= 18 OR age IS NULL"),
+        ("age -- one\n-- two\n>= 18", "age /* one */ /* two */ >= 18"),
+        ("age >= 18 -- at the end", "age >= 18 /* at the end */"),
+        ("age >= 18 -- a */ in it\nOR 1 = 1", "age >= 18 /* a * / in it */ OR 1 = 1"),
+        ("name = 'a -- b'\nOR name = 'it''s -- c'", "name = 'a -- b' OR name = 'it''s -- c'"),
+        ('"x--y" > 1 OR `a--b` > 1', '"x--y" > 1 OR `a--b` > 1'),
+        ("age >= 18 /* -- kept */\nAND age < 65", "age >= 18 /* -- kept */ AND age < 65"),
+        ("age\n  >=\t18", "age >= 18"),
+    ],
+)
+def test_sql_on_one_line(condition, expected):
+    assert _sql_on_one_line(condition) == expected
+
+
+def test_reports_show_a_condition_with_comments_on_one_line():
+    """Before, the rest of a condition after a `--` comment looked like part of the comment."""
+    condition = "age >= 18 -- adults\nOR age IS NULL"
+    validation = (
+        pb.Validate(data=_polars(), brief=True)
+        .col_vals_sql(condition)
+        .col_vals_not_null(columns="name", pre=pb.where("age > 0 -- known ages\nOR name = 'x'"))
+        .interrogate()
+    )
+
+    shown = "age &gt;= 18 /* adults */ OR age IS NULL"
+    assert validation.validation_info[0].autobrief.endswith(
+        "`age >= 18 /* adults */ OR age IS NULL`."
+    )
+    # The tooltip has the condition as it was written
+    assert f'<span title="age &gt;= 18 -- adults\nOR age IS NULL">{shown}</span>' in (
+        validation.get_tabular_report().as_raw_html()
+    )
+    assert shown in validation.get_step_report(i=1).as_raw_html()
+
+    note = validation.validation_info[1].notes["pre_applied"]
+    assert "(rows where age > 0 /* known ages */ OR name = 'x')" in note["text"]
+    assert "<code>age &gt; 0 /* known ages */ OR name = &#x27;x&#x27;</code>" in note["markdown"]
 
 
 def test_autobrief_in_another_language():

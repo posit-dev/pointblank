@@ -813,6 +813,49 @@ def _wrap_sql_condition(condition: str, backslash_escapes: bool = False) -> str:
     return f"({condition}\n)"
 
 
+def _sql_on_one_line(condition: str) -> str:
+    """
+    Put a SQL condition on one line, as reports show it.
+
+    A `--` comment runs to the end of its line, so on one line it would seem to take in the rest
+    of the condition; it's shown as a `/* ... */` comment. Text in quotes (strings and quoted
+    names) is kept as it is.
+    """
+    parts = []
+    i = 0
+    n = len(condition)
+    while i < n:
+        char = condition[i]
+        if char in "'\"`":
+            # Up to the closing quote (a doubled quote is part of the text)
+            end = i + 1
+            while end < n:
+                if condition[end] == char:
+                    if end + 1 < n and condition[end + 1] == char:
+                        end += 2
+                        continue
+                    break
+                end += 1
+            parts.append(condition[i : end + 1])
+            i = end + 1
+        elif condition.startswith("/*", i):
+            end = condition.find("*/", i + 2)
+            end = n if end == -1 else end + 2
+            parts.append(condition[i:end])
+            i = end
+        elif condition.startswith("--", i):
+            end = condition.find("\n", i)
+            end = n if end == -1 else end
+            comment = condition[i + 2 : end].strip().replace("*/", "* /")
+            parts.append(f" /* {comment} */ " if comment else " ")
+            i = end
+        else:
+            parts.append(char)
+            i += 1
+
+    return " ".join("".join(parts).split())
+
+
 def _parse_sql_condition(condition: str, dialect: Any) -> Any:
     """
     Parse a `col_vals_sql()` condition with sqlglot, checking that it's a single expression.

@@ -86,6 +86,7 @@ from pointblank._interrogation import (
     _spec_blank_expr,
     _ibis_backend_supports_is_nan,
     _safe_is_nan_or_null_expr,
+    _sql_on_one_line,
     apply_missing_exclusion,
     col_count_match_details,
     col_exists_details,
@@ -23055,21 +23056,21 @@ class Validate:
                     elif assertion_type in ("tbl_match", "tbl_reconcile"):
                         from pointblank._compare import _compare, _reconcile
 
-                        # Get the comparison table (could be callable or actual table)
-                        tbl_compare = value["tbl_compare"]
-
-                        # If tbl_compare is callable, execute it to get the table
-                        if callable(tbl_compare) and not hasattr(tbl_compare, "columns"):
-                            tbl_compare = tbl_compare()
-
                         # The comparison table is the source (expected data) and the table under
                         # validation is the target; each aligned row (`tbl_match()`) or key group
                         # (`tbl_reconcile()`) is one test unit. As in `compare()`, a file path
                         # names the source in the report.
+                        tbl_compare = value["tbl_compare"]
                         source_name = (
                             str(tbl_compare)
                             if isinstance(tbl_compare, (str, os.PathLike))
                             else "source"
+                        )
+
+                        # A function is called to get the table, and a file path or a connection
+                        # string is loaded; one that can't be is an evaluation error
+                        tbl_compare = _load_table(
+                            tbl_compare, what="comparison table", arg="tbl_compare", lazy=True
                         )
                         try:
                             if assertion_type == "tbl_reconcile":
@@ -23160,7 +23161,7 @@ class Validate:
                         ref_column = value["ref_column"]
                         in_table_columns = value["columns"]
 
-                        ref_table = _load_ref_table(ref_table)
+                        ref_table = _load_table(ref_table)
 
                         results_tbl = interrogate_in_table(
                             tbl=data_tbl_step,
@@ -23694,163 +23695,187 @@ class Validate:
                 + ["rows_distinct", "rows_complete", "col_missing_consistent"]
                 and results_tbl is not None
             ):
-                # Add row numbers to the results table; tables without an inherent row order (e.g.,
-                # database tables) are numbered in the order of their first column
-                validation_extract_nw = _with_row_index(results_tbl, name="_row_num_")
+                try:
+                    # Add row numbers to the results table; tables without an inherent row order (e.g.,
+                    # database tables) are numbered in the order of their first column
+                    validation_extract_nw = _with_row_index(results_tbl, name="_row_num_")
 
-                validation_extract_nw = validation_extract_nw.filter(~nw.col("pb_is_good_")).drop(
-                    "pb_is_good_"
-                )  # noqa
+                    validation_extract_nw = validation_extract_nw.filter(
+                        ~nw.col("pb_is_good_")
+                    ).drop("pb_is_good_")  # noqa
 
-                # Add 1 to the row numbers to make them 1-indexed
-                validation_extract_nw = validation_extract_nw.with_columns(nw.col("_row_num_") + 1)
+                    # Add 1 to the row numbers to make them 1-indexed
+                    validation_extract_nw = validation_extract_nw.with_columns(
+                        nw.col("_row_num_") + 1
+                    )
 
-                # Filtering a table without a row order doesn't keep the rows in order, so sort
-                # them (this also makes `head()` below take the first failing rows)
-                if is_narwhals_lazyframe(validation_extract_nw) and not is_polars_lazyframe(
-                    validation_extract_nw.to_native()
-                ):
-                    validation_extract_nw = validation_extract_nw.sort("_row_num_")
+                    # Filtering a table without a row order doesn't keep the rows in order, so sort
+                    # them (this also makes `head()` below take the first failing rows)
+                    if is_narwhals_lazyframe(validation_extract_nw) and not is_polars_lazyframe(
+                        validation_extract_nw.to_native()
+                    ):
+                        validation_extract_nw = validation_extract_nw.sort("_row_num_")
 
-                validation_extract_nw = cast(Any, validation_extract_nw)
-                # Apply any sampling or limiting to the number of rows to extract
-                if get_first_n is not None:
-                    validation_extract_nw = validation_extract_nw.head(get_first_n)
-                elif sample_n is not None:
-                    # Narwhals LazyFrame doesn't have sample method, use head after shuffling
-                    try:
-                        validation_extract_nw = validation_extract_nw.sample(n=sample_n)
-                    except AttributeError:
-                        # For LazyFrames without sample method, collect first then sample
-                        validation_extract_native = validation_extract_nw.collect().to_native()
-                        if hasattr(validation_extract_native, "sample"):  # pragma: no cover
-                            # PySpark DataFrame has sample method
-                            validation_extract_native = (
-                                validation_extract_native.sample(  # pragma: no cover
-                                    fraction=min(
-                                        1.0, sample_n / validation_extract_native.count()
-                                    )  # pragma: no cover
-                                ).limit(sample_n)
-                            )  # pragma: no cover
-                            validation_extract_nw = nw.from_native(
-                                validation_extract_native
-                            )  # pragma: no cover
-                        else:
-                            # Fallback: just take first n rows after collecting
-                            validation_extract_nw = validation_extract_nw.collect().head(
-                                sample_n
-                            )  # pragma: no cover
-                elif sample_frac is not None:
-                    try:
-                        validation_extract_nw = validation_extract_nw.sample(fraction=sample_frac)
-                    except AttributeError:  # pragma: no cover
-                        # For LazyFrames without sample method, collect first then sample
-                        validation_extract_native = (
-                            validation_extract_nw.collect().to_native()
-                        )  # pragma: no cover
-                        if hasattr(validation_extract_native, "sample"):  # pragma: no cover
-                            # PySpark DataFrame has sample method
-                            validation_extract_native = validation_extract_native.sample(
+                    validation_extract_nw = cast(Any, validation_extract_nw)
+                    # Apply any sampling or limiting to the number of rows to extract
+                    if get_first_n is not None:
+                        validation_extract_nw = validation_extract_nw.head(get_first_n)
+                    elif sample_n is not None:
+                        # Narwhals LazyFrame doesn't have sample method, use head after shuffling
+                        try:
+                            validation_extract_nw = validation_extract_nw.sample(n=sample_n)
+                        except AttributeError:
+                            # For LazyFrames without sample method, collect first then sample
+                            validation_extract_native = validation_extract_nw.collect().to_native()
+                            if hasattr(validation_extract_native, "sample"):  # pragma: no cover
+                                # PySpark DataFrame has sample method
+                                validation_extract_native = (
+                                    validation_extract_native.sample(  # pragma: no cover
+                                        fraction=min(
+                                            1.0, sample_n / validation_extract_native.count()
+                                        )  # pragma: no cover
+                                    ).limit(sample_n)
+                                )  # pragma: no cover
+                                validation_extract_nw = nw.from_native(
+                                    validation_extract_native
+                                )  # pragma: no cover
+                            else:
+                                # Fallback: just take first n rows after collecting
+                                validation_extract_nw = validation_extract_nw.collect().head(
+                                    sample_n
+                                )  # pragma: no cover
+                    elif sample_frac is not None:
+                        try:
+                            validation_extract_nw = validation_extract_nw.sample(
                                 fraction=sample_frac
-                            )  # pragma: no cover
-                            validation_extract_nw = nw.from_native(
-                                validation_extract_native
-                            )  # pragma: no cover
-                        else:
-                            # Fallback: use fraction to calculate head size
-                            collected = validation_extract_nw.collect()  # pragma: no cover
-                            sample_size = max(
-                                1, int(len(collected) * sample_frac)
-                            )  # pragma: no cover
-                            validation_extract_nw = collected.head(sample_size)  # pragma: no cover
-
-                # Limit the number of rows to extract (lazily, so that only those rows are
-                # collected from a database table)
-                validation_extract_nw = validation_extract_nw.head(extract_limit)
-
-                # If a 'rows_distinct' validation step, then the extract should have the
-                # duplicate rows arranged together
-                if assertion_type == "rows_distinct":
-                    # Get the list of column names in the extract, excluding the `_row_num_` column
-                    column_names = validation_extract_nw.columns
-                    column_names.remove("_row_num_")
-
-                    # Only include the columns that were defined in `rows_distinct(columns_subset=)`
-                    # (stored here in `column`), if supplied
-                    # (a field is in the column with its internal name)
-                    if column is not None:
-                        fields = validation.field_columns or {}
-                        column_names = [fields.get(c, c) for c in cast(list[str], column)]
-                        column_names_subset = ["_row_num_"] + column_names
-                        validation_extract_nw = validation_extract_nw.select(column_names_subset)
-
-                    # Use cast-to-string + fill_null before grouping to avoid issues with
-                    # null values in over() on pandas backends (nulls don't group properly
-                    # in window functions on pandas). We add temporary filled columns for
-                    # grouping only. Casting to string first avoids type mismatch errors
-                    # on backends like PySpark where fill_null requires matching types.
-                    # Struct and list values can't be cast to strings, so their JSON text is used
-                    # (the extract is collected for that, as it only has a few rows)
-                    extract_schema = validation_extract_nw.collect_schema()
-                    nested_names = [c for c in column_names if extract_schema[c].is_nested()]
-                    text_names = {c: f"__pb_text_{c}__" for c in nested_names}
-                    if nested_names:
-                        if is_narwhals_lazyframe(validation_extract_nw):
-                            validation_extract_nw = validation_extract_nw.collect(
-                                backend=cast(
-                                    Literal["polars", "pandas"] | None, _extract_collect_backend()
-                                )
                             )
-                        nested_text = _nested_columns_as_text(
-                            validation_extract_nw.select(nested_names)
+                        except AttributeError:  # pragma: no cover
+                            # For LazyFrames without sample method, collect first then sample
+                            validation_extract_native = (
+                                validation_extract_nw.collect().to_native()
+                            )  # pragma: no cover
+                            if hasattr(validation_extract_native, "sample"):  # pragma: no cover
+                                # PySpark DataFrame has sample method
+                                validation_extract_native = validation_extract_native.sample(
+                                    fraction=sample_frac
+                                )  # pragma: no cover
+                                validation_extract_nw = nw.from_native(
+                                    validation_extract_native
+                                )  # pragma: no cover
+                            else:
+                                # Fallback: use fraction to calculate head size
+                                collected = validation_extract_nw.collect()  # pragma: no cover
+                                sample_size = max(
+                                    1, int(len(collected) * sample_frac)
+                                )  # pragma: no cover
+                                validation_extract_nw = collected.head(
+                                    sample_size
+                                )  # pragma: no cover
+
+                    # Limit the number of rows to extract (lazily, so that only those rows are
+                    # collected from a database table)
+                    validation_extract_nw = validation_extract_nw.head(extract_limit)
+
+                    # If a 'rows_distinct' validation step, then the extract should have the
+                    # duplicate rows arranged together
+                    if assertion_type == "rows_distinct":
+                        # Get the list of column names in the extract, excluding the `_row_num_` column
+                        column_names = validation_extract_nw.columns
+                        column_names.remove("_row_num_")
+
+                        # Only include the columns that were defined in `rows_distinct(columns_subset=)`
+                        # (stored here in `column`), if supplied
+                        # (a field is in the column with its internal name)
+                        if column is not None:
+                            fields = validation.field_columns or {}
+                            column_names = [fields.get(c, c) for c in cast(list[str], column)]
+                            column_names_subset = ["_row_num_"] + column_names
+                            validation_extract_nw = validation_extract_nw.select(
+                                column_names_subset
+                            )
+
+                        # Use cast-to-string + fill_null before grouping to avoid issues with
+                        # null values in over() on pandas backends (nulls don't group properly
+                        # in window functions on pandas). We add temporary filled columns for
+                        # grouping only. Casting to string first avoids type mismatch errors
+                        # on backends like PySpark where fill_null requires matching types.
+                        # Struct and list values can't be cast to strings, so their JSON text is used
+                        # (the extract is collected for that, as it only has a few rows)
+                        extract_schema = validation_extract_nw.collect_schema()
+                        nested_names = [c for c in column_names if extract_schema[c].is_nested()]
+                        text_names = {c: f"__pb_text_{c}__" for c in nested_names}
+                        if nested_names:
+                            if is_narwhals_lazyframe(validation_extract_nw):
+                                validation_extract_nw = validation_extract_nw.collect(
+                                    backend=cast(
+                                        Literal["polars", "pandas"] | None,
+                                        _extract_collect_backend(),
+                                    )
+                                )
+                            nested_text = _nested_columns_as_text(
+                                validation_extract_nw.select(nested_names)
+                            )
+                            validation_extract_nw = validation_extract_nw.with_columns(
+                                *[nested_text[c].alias(text_names[c]) for c in nested_names]
+                            )
+                        fill_cols = [
+                            nw.col(text_names.get(c, c))
+                            .cast(nw.String)
+                            .fill_null(value="__pb_null__")
+                            .alias(f"__pb_filled_{c}__")
+                            for c in column_names
+                        ]
+                        filled_names = [f"__pb_filled_{c}__" for c in column_names]
+
+                        validation_extract_nw = (
+                            validation_extract_nw.with_columns(*fill_cols)
+                            .with_columns(group_min_row=nw.min("_row_num_").over(*filled_names))
+                            # First sort by the columns to group duplicates and by row numbers
+                            # within groups; this type of sorting will preserve the original order in a
+                            # single operation
+                            .sort(by=["group_min_row"] + filled_names + ["_row_num_"])
+                            .drop("group_min_row", *filled_names, *text_names.values())
                         )
-                        validation_extract_nw = validation_extract_nw.with_columns(
-                            *[nested_text[c].alias(text_names[c]) for c in nested_names]
+
+                    # The rows of each group of near duplicates are put together, in the order of
+                    # the groups (which are numbered by their first row)
+                    if assertion_type == "rows_near_distinct":
+                        validation_extract_nw = validation_extract_nw.sort(
+                            [CLUSTER_COLUMN, "_row_num_"]
                         )
-                    fill_cols = [
-                        nw.col(text_names.get(c, c))
-                        .cast(nw.String)
-                        .fill_null(value="__pb_null__")
-                        .alias(f"__pb_filled_{c}__")
-                        for c in column_names
-                    ]
-                    filled_names = [f"__pb_filled_{c}__" for c in column_names]
 
-                    validation_extract_nw = (
-                        validation_extract_nw.with_columns(*fill_cols)
-                        .with_columns(group_min_row=nw.min("_row_num_").over(*filled_names))
-                        # First sort by the columns to group duplicates and by row numbers
-                        # within groups; this type of sorting will preserve the original order in a
-                        # single operation
-                        .sort(by=["group_min_row"] + filled_names + ["_row_num_"])
-                        .drop("group_min_row", *filled_names, *text_names.values())
+                    # Ensure that the extract is collected and set to its native format
+                    # For LazyFrames (like PySpark), we need to collect before converting to native;
+                    # database tables and PySpark are collected to a DataFrame (Narwhals would give a
+                    # PyArrow table by default)
+                    if is_narwhals_lazyframe(validation_extract_nw):
+                        validation_extract_nw = validation_extract_nw.collect(
+                            backend=cast(
+                                Literal["polars", "pandas"] | None, _extract_collect_backend()
+                            )
+                        )
+                    # The columns of the fields that were checked are named by their paths
+                    if validation.field_columns:
+                        validation_extract_nw = validation_extract_nw.rename(
+                            {
+                                internal: path
+                                for path, internal in validation.field_columns.items()
+                                if internal in validation_extract_nw.columns
+                            }
+                        )
+                    validation.extract = nw.to_native(validation_extract_nw)
+                except Exception as e:
+                    # The extract is collected from the table as `pre=` left it, which can fail
+                    # where the counting didn't (on a lazy table, a cast in `pre=` of a column that
+                    # the step doesn't check is only done here): the step's results stand, without
+                    # the extract
+                    validation.extract = None
+                    note = (
+                        f"The extract of the failing rows couldn't be collected ({_first_line(e)})."
                     )
-
-                # The rows of each group of near duplicates are put together, in the order of
-                # the groups (which are numbered by their first row)
-                if assertion_type == "rows_near_distinct":
-                    validation_extract_nw = validation_extract_nw.sort(
-                        [CLUSTER_COLUMN, "_row_num_"]
+                    validation._add_note(
+                        key="extract_error", markdown=html_module.escape(note), text=note
                     )
-
-                # Ensure that the extract is collected and set to its native format
-                # For LazyFrames (like PySpark), we need to collect before converting to native;
-                # database tables and PySpark are collected to a DataFrame (Narwhals would give a
-                # PyArrow table by default)
-                if is_narwhals_lazyframe(validation_extract_nw):
-                    validation_extract_nw = validation_extract_nw.collect(
-                        backend=cast(Literal["polars", "pandas"] | None, _extract_collect_backend())
-                    )
-                # The columns of the fields that were checked are named by their paths
-                if validation.field_columns:
-                    validation_extract_nw = validation_extract_nw.rename(
-                        {
-                            internal: path
-                            for path, internal in validation.field_columns.items()
-                            if internal in validation_extract_nw.columns
-                        }
-                    )
-                validation.extract = nw.to_native(validation_extract_nw)
 
             # Get the end time for this step
             end_time = datetime.datetime.now(datetime.timezone.utc)
@@ -28855,7 +28880,12 @@ class Validate:
         ]:
             # Get the extracted data for the step
             extract = self.get_data_extracts(i=i, frame=True)
-            _check_step_report_extract(extract=extract, i=i, all_passed=all_passed)
+            _check_step_report_extract(
+                extract=extract,
+                i=i,
+                all_passed=all_passed,
+                notes=self.validation_info[i - 1].notes,
+            )
 
             step_report = _step_report_row_based(
                 assertion_type=assertion_type,
@@ -28877,7 +28907,12 @@ class Validate:
 
         elif assertion_type == "rows_distinct":
             extract = self.get_data_extracts(i=i, frame=True)
-            _check_step_report_extract(extract=extract, i=i, all_passed=all_passed)
+            _check_step_report_extract(
+                extract=extract,
+                i=i,
+                all_passed=all_passed,
+                notes=self.validation_info[i - 1].notes,
+            )
 
             step_report = _step_report_rows_distinct(
                 i=i,
@@ -31752,7 +31787,7 @@ def _create_text_expr(lang: str, for_failure: bool) -> str:
 
 def _sql_condition_code_span(condition: str) -> str:
     """Put a SQL condition in a Markdown code span (on one line, as it's shown in a brief)."""
-    condition = " ".join(str(condition).split())
+    condition = _sql_on_one_line(str(condition))
 
     # A code span is delimited by more backticks than any run of them in the condition (Spark SQL
     # quotes names with backticks)
@@ -33927,39 +33962,43 @@ def _transform_assertion_str(
     return type_upd
 
 
-def _load_ref_table(ref_table: Any) -> Any:
+def _load_table(
+    tbl: Any, what: str = "reference table", arg: str = "ref_table", lazy: bool = False
+) -> Any:
     """
-    Resolve the `ref_table=` of `col_vals_in_table()` to a table at interrogation time.
+    Resolve a table given to a step (the `ref_table=` of `col_vals_in_table()`, or the
+    `tbl_compare=` of `tbl_match()` and `tbl_reconcile()`) to a table at interrogation time.
 
     A function is called to get the table, and a file path (CSV, Parquet, ...) or a database
-    connection string is loaded the way `tbl_match()` loads its comparison table. A reference that
-    can't be loaded, or isn't a table, raises a `StepEvaluationError`.
+    connection string is loaded (as a lazy table with `lazy=True`). A table that can't be loaded,
+    or isn't a table, raises a `StepEvaluationError` (with `what` naming the table in it, and `arg`
+    its argument).
     """
-    if callable(ref_table) and not hasattr(ref_table, "columns"):
+    if callable(tbl) and not hasattr(tbl, "columns"):
         try:
-            ref_table = ref_table()
+            tbl = tbl()
         except Exception as e:
             raise StepEvaluationError(
-                f"The function for the reference table couldn't be called ({_first_line(e)})."
+                f"The function for the {what} couldn't be called ({_first_line(e)})."
             ) from e
 
-    if isinstance(ref_table, (str, Path)):
+    if isinstance(tbl, (str, Path)):
         try:
-            ref_table = _process_data(ref_table)
+            tbl = _process_data(tbl, lazy=lazy)
         except Exception as e:
             raise StepEvaluationError(
-                f"The reference table {str(ref_table)!r} couldn't be loaded ({_first_line(e)})."
+                f"The {what} {str(tbl)!r} couldn't be loaded ({_first_line(e)})."
             ) from e
 
     try:
-        _get_tbl_type(ref_table)
+        _get_tbl_type(tbl)
     except TypeError as e:
         raise StepEvaluationError(
-            "`ref_table=` must be a table, a file path, or a database connection string (or a "
-            f"function that returns one), not a {type(ref_table).__name__}."
+            f"`{arg}=` must be a table, a file path, or a database connection string (or a "
+            f"function that returns one), not a {type(tbl).__name__}."
         ) from e
 
-    return ref_table
+    return tbl
 
 
 def _copy_segment_step(validation: _ValidationInfo) -> _ValidationInfo:
@@ -35167,7 +35206,7 @@ def _sql_values_text(condition: Any) -> str:
     long one), with the whole condition in a tooltip.
     """
     condition = str(condition)
-    one_line = html_module.escape(" ".join(condition.split()))
+    one_line = html_module.escape(_sql_on_one_line(condition))
     return f'<span title="{html_module.escape(condition)}">{one_line}</span>'
 
 
@@ -35688,7 +35727,7 @@ def _create_preprocessing_note_html(
             locale,
             NOTES_TEXT.get("precondition_rows_where", {}).get("en", "rows where {condition}"),
         )
-        condition_html = f"<code>{html_module.escape(sql_condition)}</code>"
+        condition_html = f"<code>{html_module.escape(_sql_on_one_line(sql_condition))}</code>"
         precondition_text += f" ({rows_where_text.format(condition=condition_html)})"
 
     # Build the HTML note
@@ -35733,7 +35772,7 @@ def _create_preprocessing_note_text(
 
     applied = "Precondition applied"
     if sql_condition is not None:
-        applied += f" (rows where {sql_condition})"
+        applied += f" (rows where {_sql_on_one_line(sql_condition)})"
 
     return (
         f"{applied}: table dimensions "
@@ -36052,10 +36091,18 @@ def _create_col_schema_match_note_text(schema_info: dict) -> str:
         return f"Schema validation failed. Expected {len(expect_schema)} column(s), found {len(target_schema)}."
 
 
-def _check_step_report_extract(extract: Any, i: int, all_passed: bool) -> None:
+def _check_step_report_extract(
+    extract: Any, i: int, all_passed: bool, notes: dict[str, Any] | None = None
+) -> None:
     # The report of a failing row-based step shows the extracted failing rows; these are not
-    # collected with `interrogate(collect_extracts=False)` or for Ibis tables
+    # collected with `interrogate(collect_extracts=False)` or for Ibis tables, and the step's notes
+    # say why if they couldn't be
     if extract is None and not all_passed:
+        extract_error = (notes or {}).get("extract_error")
+        if extract_error:
+            raise ValueError(
+                f"The step report for step {i} needs the rows that failed. {extract_error['text']}"
+            )
         raise ValueError(
             f"The step report for step {i} needs the rows that failed, but they were not "
             "collected. Use `interrogate(collect_extracts=True)` (the default) with a table that "
@@ -36135,7 +36182,7 @@ def _step_report_row_based(
     elif assertion_type == "col_vals_expr":
         text = STEP_REPORT_TEXT["column_expr"][lang].format(values=values)
     elif assertion_type == "col_vals_sql":
-        condition = html_module.escape(" ".join(str(values).split()))
+        condition = html_module.escape(_sql_on_one_line(str(values)))
         text = STEP_REPORT_TEXT["column_expr"][lang].format(values=condition)
     elif assertion_type == "rows_complete":
         if column is None:
