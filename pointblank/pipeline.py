@@ -1323,17 +1323,14 @@ class Pipeline:
         source = None
         source_data = data.get("source")
         if source_data is not None:
-            if "direction" not in source_data:
-                source_data["direction"] = "source"
-            source = Contract.from_dict(source_data)
+            # (a copy is given the direction, so that the dictionary passed in isn't changed)
+            source = Contract.from_dict({"direction": "source", **source_data})
 
         # Parse target contract
         target = None
         target_data = data.get("target")
         if target_data is not None:
-            if "direction" not in target_data:
-                target_data["direction"] = "target"
-            target = Contract.from_dict(target_data)
+            target = Contract.from_dict({"direction": "target", **target_data})
 
         return cls(
             source=source,
