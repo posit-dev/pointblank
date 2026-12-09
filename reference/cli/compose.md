@@ -8,7 +8,7 @@ pb compose [OPTIONS] [VALIDATION_FILE] [OVERRIDES]...
 
 VALIDATION_FILE is a YAML config whose `defaults:` list selects options from config groups. OVERRIDES select other options or set values. Without a VALIDATION_FILE, the config is made up of the groups selected in OVERRIDES.
 
-The output is a plain YAML config with nothing left to compose, so `pb run` gives the same result for it as for the composed config. This needs the `hydra` extra.
+The output is a plain YAML config with nothing left to compose, so `pb run` gives the same result for it as for the composed config. The exception is a config with `_target_` objects, which are only made when the composed config itself is run (a warning says when the output has one). This needs the `hydra` extra.
 
 Full `--help` output
 
@@ -21,7 +21,9 @@ Full `--help` output
       VALIDATION_FILE, the config is made up of the groups selected in OVERRIDES.
 
       The output is a plain YAML config with nothing left to compose, so 'pb run'
-      gives the same result for it as for the composed config. This needs the
+      gives the same result for it as for the composed config. The exception is a
+      config with '_target_' objects, which are only made when the composed config
+      itself is run (a warning says when the output has one). This needs the
       'hydra' extra.
 
       Examples:

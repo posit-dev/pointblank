@@ -134,7 +134,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-11-12">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
 <link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/cli/compose.html">
 <meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/cli/compose.html">
@@ -182,15 +181,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <a class="nav-link" href="../../blog/index.html"> 
 <span class="menu-text">Blog</span></a>
   </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../../changelog.html"> 
-<span class="menu-text">Changelog</span></a>
-  </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -269,7 +264,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-text">
 <p>VALIDATION_FILE is a YAML config whose <code>defaults:</code> list selects options from config groups. OVERRIDES select other options or set values. Without a VALIDATION_FILE, the config is made up of the groups selected in OVERRIDES.</p>
-<p>The output is a plain YAML config with nothing left to compose, so <code>pb run</code> gives the same result for it as for the composed config. This needs the <code>hydra</code> extra.</p>
+<p>The output is a plain YAML config with nothing left to compose, so <code>pb run</code> gives the same result for it as for the composed config. The exception is a config with <code>_target_</code> objects, which are only made when the composed config itself is run (a warning says when the output has one). This needs the <code>hydra</code> extra.</p>
 </div>
 <details class="gd-details">
 <summary class="gd-details-summary"><span class="gd-details-chevron" aria-hidden="true"></span><span class="gd-details-title">Full <code>--help</code> output</span></summary>
@@ -284,7 +279,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   VALIDATION_FILE, the config is made up of the groups selected in OVERRIDES.
 
   The output is a plain YAML config with nothing left to compose, so 'pb run'
-  gives the same result for it as for the composed config. This needs the
+  gives the same result for it as for the composed config. The exception is a
+  config with '_target_' objects, which are only made when the composed config
+  itself is run (a warning says when the output has one). This needs the
   'hydra' extra.
 
   Examples:

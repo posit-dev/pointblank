@@ -44889,7 +44889,9 @@ pb.hydra_compose(
 
 The thresholds are now those of the `lenient` preset, and the step of the collection checks
 column `b`. A composed configuration can be saved as a plain YAML file, or run with
-[`hydra_interrogate()`](`pointblank.hydra_interrogate`).
+[`hydra_interrogate()`](`pointblank.hydra_interrogate`). A configuration with a `_target_` is
+the exception, since its targets are only made into objects when the file it was composed
+from is run.
 
 hydra_interrogate(config: str | Path | None = None, overrides: Iterable[str] | None = None, config_dir: str | Path | None = None, set_tbl: Any = None, namespaces: Iterable[str] | Mapping[str, str] | None = None, allow_python: bool = False) -> Validate
 
@@ -55234,7 +55236,9 @@ Usage: pb compose [OPTIONS] [VALIDATION_FILE] [OVERRIDES]...
   VALIDATION_FILE, the config is made up of the groups selected in OVERRIDES.
 
   The output is a plain YAML config with nothing left to compose, so 'pb run'
-  gives the same result for it as for the composed config. This needs the
+  gives the same result for it as for the composed config. The exception is a
+  config with '_target_' objects, which are only made when the composed config
+  itself is run (a warning says when the output has one). This needs the
   'hydra' extra.
 
   Examples:

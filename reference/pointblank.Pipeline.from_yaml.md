@@ -4,7 +4,7 @@ Read a pipeline from a YAML file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1346-L1507)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1343-L1504)
 
 ``` python
 Pipeline.from_yaml(

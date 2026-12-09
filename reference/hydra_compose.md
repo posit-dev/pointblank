@@ -4,7 +4,7 @@ Compose a validation configuration with Hydra.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L440-L537)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L488-L587)
 
 ``` python
 hydra_compose(
@@ -94,4 +94,4 @@ pb.hydra_compose(
      'thresholds': {'warning': 0.1, 'error': 0.25, 'critical': 0.35},
      'steps': [{'col_vals_not_null': {'columns': 'b'}}, 'rows_distinct']}
 
-The thresholds are now those of the `lenient` preset, and the step of the collection checks column `b`. A composed configuration can be saved as a plain YAML file, or run with [`hydra_interrogate()`](../reference/hydra_interrogate.md#pointblank.hydra_interrogate).
+The thresholds are now those of the `lenient` preset, and the step of the collection checks column `b`. A composed configuration can be saved as a plain YAML file, or run with [`hydra_interrogate()`](../reference/hydra_interrogate.md#pointblank.hydra_interrogate). A configuration with a `_target_` is the exception, since its targets are only made into objects when the file it was composed from is run.
