@@ -4,7 +4,7 @@ A single validation step, stored as data.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L19-L343)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L19-L349)
 
 ``` python
 Step(
@@ -143,7 +143,7 @@ Convert the step to a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L200-L258)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L200-L262)
 
 ``` python
 to_dict()
@@ -151,7 +151,7 @@ to_dict()
 
 The dictionary has a single key, the method name, whose value is a dictionary of the step's arguments. A step with no arguments maps to an empty dictionary. This is the form each step takes in [`Contract.to_dict()`](../reference/pointblank.Contract.to_dict.md) and in contract YAML files, and [`from_dict()`](../reference/Step.md#pointblank.Step.from_dict) reverses it.
 
-Step-level thresholds given as a [`Thresholds`](../reference/Thresholds.md#pointblank.Thresholds) object or a tuple are converted to a dictionary of levels (e.g., `{"warning": 1, "error": 0.1}`), which the validation methods accept as well. The other arguments are copied as they are, so the result is ready for JSON or YAML only if they are plain data (see the *Writing Steps That Can Be Saved* section of [`Step`](../reference/Step.md#pointblank.Step)).
+Step-level thresholds given as a [`Thresholds`](../reference/Thresholds.md#pointblank.Thresholds) object or a tuple are converted to a dictionary of levels (e.g., `{"warning": 1, "error": 0.1}`), which the validation methods accept as well. A `(column, value)` segment in `segments=` becomes a two-item list inside a list (e.g., `[["region", "North"]]`), which `from_dict()` reads back as a segment rather than as two columns. The other arguments are copied as they are, so the result is ready for JSON or YAML only if they are plain data (see the *Writing Steps That Can Be Saved* section of [`Step`](../reference/Step.md#pointblank.Step)).
 
 #### Returns
 
@@ -199,7 +199,7 @@ Create a step from a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L260-L343)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L264-L349)
 
 ``` python
 from_dict(data)

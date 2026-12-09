@@ -4,7 +4,7 @@ Read a standard from a YAML file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1608-L1735)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1653-L1780)
 
 ``` python
 Standard.from_yaml(

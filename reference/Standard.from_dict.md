@@ -4,7 +4,7 @@ Create a standard from a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1475-L1606)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1520-L1651)
 
 ``` python
 Standard.from_dict(

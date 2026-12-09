@@ -4,7 +4,7 @@ Convert the standard to a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1400-L1473)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1445-L1518)
 
 ``` python
 Standard.to_dict()

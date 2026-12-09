@@ -4097,9 +4097,11 @@ YAML files, and [`from_dict()`](`pointblank.Step.from_dict`) reverses it.
 
 Step-level thresholds given as a [`Thresholds`](`pointblank.Thresholds`) object or a
 tuple are converted to a dictionary of levels (e.g., `{"warning": 1, "error": 0.1}`), which
-the validation methods accept as well. The other arguments are copied as they are, so the
-result is ready for JSON or YAML only if they are plain data (see the *Writing Steps That
-Can Be Saved* section of [`Step`](`pointblank.Step`)).
+the validation methods accept as well. A `(column, value)` segment in `segments=` becomes
+a two-item list inside a list (e.g., `[["region", "North"]]`), which `from_dict()` reads
+back as a segment rather than as two columns. The other arguments are copied as they are,
+so the result is ready for JSON or YAML only if they are plain data (see the *Writing Steps
+That Can Be Saved* section of [`Step`](`pointblank.Step`)).
 :::
 
 ## Returns {.doc-returns}
@@ -34463,10 +34465,12 @@ Parquet files)
 - an Ibis connection to a database (e.g., `ibis.duckdb.connect("warehouse.ddb")`), or a
 connection string without a `::table` part (e.g., `"duckdb:///warehouse.ddb"`)
 - a directory, whose `.csv` and `.parquet` files are the tables
-- a glob pattern (e.g., `"data/marts/*.parquet"`) or a list of paths to files
+- a glob pattern (e.g., `"data/marts/*.parquet"`), a list of paths to CSV and Parquet files,
+or the path of one such file
 
 A table of a directory or a list of files is named by the file name without its extension
-(e.g., `orders` for `orders.parquet`), and files are read lazily (as Polars `LazyFrame`s), so
+(e.g., `orders` for `orders.parquet`), or by its file name or path when that name is shared
+(as with `orders.csv` and `orders.parquet`). Files are read lazily (as Polars `LazyFrame`s), so
 the tables of a large source aren't all held in memory at once. The tables of a database are
 those of its default schema, plus the tables of every schema named with `in_schema()` in the
 selector. A table outside the default schema is named with its schema (e.g.,

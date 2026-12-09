@@ -341,7 +341,7 @@ The rises, for the <code>trend=</code> argument of <a href="../reference/Thresho
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s say that an <code>orders</code> table is validated every day, and that about 1% of its rows have no email address. Here are a week of runs with the check of the <code>email</code> column:</p>
-<div id="bebe9c57" class="cell" data-execution_count="2">
+<div id="9f934cd1" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -360,7 +360,7 @@ The rises, for the <code>trend=</code> argument of <a href="../reference/Thresho
 <span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>history <span class="op">=</span> pb.MultiValidate(<span class="op">*</span>runs)</span></code></pre></div>
 </div>
 <p>Today, 20 of the 500 rows (4%) have no email address. That’s below a fixed warning threshold of 5%, but it’s a rise of 3 percentage points from the usual rate:</p>
-<div id="001ee86e" class="cell" data-execution_count="4">
+<div id="a2dc2409" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        data<span class="op">=</span>orders_with(<span class="dv">20</span>),</span>

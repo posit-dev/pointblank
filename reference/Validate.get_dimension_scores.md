@@ -4,7 +4,7 @@ Get per-dimension health scores from the validation results.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26244-L26353)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26247-L26356)
 
 ``` python
 Validate.get_dimension_scores(by=None)

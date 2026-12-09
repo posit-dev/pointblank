@@ -4,7 +4,7 @@ List the tables of a source that the standard applies to.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1196-L1256)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1241-L1301)
 
 ``` python
 Standard.find_tables(

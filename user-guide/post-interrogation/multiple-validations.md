@@ -80,7 +80,7 @@ Health Score
 
 88.1%
 
-2026-12-09 03:11:10 UTC
+2026-12-09 04:25:19 UTC
 
 [](#pb-mv-run-1 "1. orders, Monday (PASS)")[](#pb-mv-run-2 "2. payments, Monday (PASS)")[](#pb-mv-run-3 "3. orders, Tuesday (PASS)")[](#pb-mv-run-4 "4. payments, Tuesday (WARNING)")[](#pb-mv-run-5 "5. orders, Wednesday (CRITICAL)")[](#pb-mv-run-6 "6. payments, Wednesday (PASS)")
 
@@ -94,7 +94,7 @@ Health Score
 
 1PolarsordersMonday
 
-2026-12-09 03:11:10 UTC
+2026-12-09 04:25:19 UTC
 
 2
 
@@ -108,7 +108,7 @@ Health Score
 
 2PolarspaymentsMonday
 
-2026-12-09 03:11:10 UTC
+2026-12-09 04:25:19 UTC
 
 2
 
@@ -122,7 +122,7 @@ Health Score
 
 3PolarsordersTuesday
 
-2026-12-09 03:11:10 UTC
+2026-12-09 04:25:19 UTC
 
 2
 
@@ -136,7 +136,7 @@ Health Score
 
 4PolarspaymentsTuesday
 
-2026-12-09 03:11:10 UTC
+2026-12-09 04:25:19 UTC
 
 2
 
@@ -152,7 +152,7 @@ WARNING
 
 5PolarsordersWednesday
 
-2026-12-09 03:11:10 UTC
+2026-12-09 04:25:19 UTC
 
 2
 
@@ -168,7 +168,7 @@ CRITICAL
 
 6PolarspaymentsWednesday
 
-2026-12-09 03:11:10 UTC
+2026-12-09 04:25:19 UTC
 
 2
 
@@ -206,14 +206,14 @@ multi.get_tabular_report(mode="summary")
 
 | Pointblank Validations |  |  |  |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|----|----|----|
-| 1CRITICAL1WARNING4PASS2026-12-09 03:11:10 UTC |  |  |  |  |  |  |  |  |  |
+| 1CRITICAL1WARNING4PASS2026-12-09 04:25:19 UTC |  |  |  |  |  |  |  |  |  |
 |  |  | TABLE | LABEL | TIME | STEPS | PASS | FAIL | HEALTH SCORE | LEVEL |
-| \#FF3300 | 5 | Polarsorders | Wednesday | 2026-12-09 03:11:10 UTC | 2 | 0 | 2 | 50% | CRITICAL |
-| \#AAAAAA | 4 | Polarspayments | Tuesday | 2026-12-09 03:11:10 UTC | 2 | 1 | 1 | 83.33% | WARNING |
-| \#4CA64C | 1 | Polarsorders | Monday | 2026-12-09 03:11:10 UTC | 2 | 2 | 0 | 100% |  |
-| \#4CA64C | 2 | Polarspayments | Monday | 2026-12-09 03:11:10 UTC | 2 | 2 | 0 | 100% |  |
-| \#4CA64C | 3 | Polarsorders | Tuesday | 2026-12-09 03:11:10 UTC | 2 | 2 | 0 | 100% |  |
-| \#4CA64C | 6 | Polarspayments | Wednesday | 2026-12-09 03:11:10 UTC | 2 | 2 | 0 | 100% |  |
+| \#FF3300 | 5 | Polarsorders | Wednesday | 2026-12-09 04:25:19 UTC | 2 | 0 | 2 | 50% | CRITICAL |
+| \#AAAAAA | 4 | Polarspayments | Tuesday | 2026-12-09 04:25:19 UTC | 2 | 1 | 1 | 83.33% | WARNING |
+| \#4CA64C | 1 | Polarsorders | Monday | 2026-12-09 04:25:19 UTC | 2 | 2 | 0 | 100% |  |
+| \#4CA64C | 2 | Polarspayments | Monday | 2026-12-09 04:25:19 UTC | 2 | 2 | 0 | 100% |  |
+| \#4CA64C | 3 | Polarsorders | Tuesday | 2026-12-09 04:25:19 UTC | 2 | 2 | 0 | 100% |  |
+| \#4CA64C | 6 | Polarspayments | Wednesday | 2026-12-09 04:25:19 UTC | 2 | 2 | 0 | 100% |  |
 
 Wednesday's run of `orders` is at the top, since it reached the error level. Below the title, a tally gives the number of runs with each status.
 
@@ -225,10 +225,10 @@ multi.get_tabular_report(mode="summary", by="tbl_name")
 
 | Pointblank Validations |  |  |  |  |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|----|----|----|----|
-| 1CRITICAL1PASS2026-12-09 03:11:10 UTC |  |  |  |  |  |  |  |  |  |  |
+| 1CRITICAL1PASS2026-12-09 04:25:19 UTC |  |  |  |  |  |  |  |  |  |  |
 |  | TABLE | LABEL | RUNS | TIME | STEPS | PASS | FAIL | HEALTH SCORE | TREND | LEVEL |
-| \#FF3300 | Polarsorders | Wednesday | 3 | 2026-12-09 03:11:10 UTC | 2 | 0 | 2 | 50% |  | CRITICAL |
-| \#4CA64C | Polarspayments | Wednesday | 3 | 2026-12-09 03:11:10 UTC | 2 | 2 | 0 | 100% |  |  |
+| \#FF3300 | Polarsorders | Wednesday | 3 | 2026-12-09 04:25:19 UTC | 2 | 0 | 2 | 50% |  | CRITICAL |
+| \#4CA64C | Polarspayments | Wednesday | 3 | 2026-12-09 04:25:19 UTC | 2 | 2 | 0 | 100% |  |  |
 
 This is the view for a status board. One look shows that `orders` is failing now, and its trend shows that this is new. The `payments` table passed its latest run, even though it had a bad day on Tuesday.
 
@@ -296,8 +296,8 @@ shape: (2, 10)
 | tbl_name | runs | latest_run | label | time_end | status | steps | steps_passed | steps_failed | health_score |
 |----|----|----|----|----|----|----|----|----|----|
 | str | i64 | i64 | str | datetime\[μs, UTC\] | str | i64 | i64 | i64 | f64 |
-| "orders" | 3 | 5 | "Wednesday" | 2026-12-09 03:11:10.283692 UTC | "critical" | 2 | 0 | 2 | 50.0 |
-| "payments" | 3 | 6 | "Wednesday" | 2026-12-09 03:11:10.291527 UTC | "passed" | 2 | 2 | 0 | 100.0 |
+| "orders" | 3 | 5 | "Wednesday" | 2026-12-09 04:25:19.192024 UTC | "critical" | 2 | 0 | 2 | 50.0 |
+| "payments" | 3 | 6 | "Wednesday" | 2026-12-09 04:25:19.199691 UTC | "passed" | 2 | 2 | 0 | 100.0 |
 
 All four shapes can be Polars, Pandas, or DuckDB tables (through `tbl_type=`).
 
@@ -325,10 +325,10 @@ collected.get_tabular_report(mode="summary", by="tbl_name", title="Daily checks"
 
 | Daily checks |  |  |  |  |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|----|----|----|----|
-| 1CRITICAL1PASS2026-12-09 03:11:10 UTC |  |  |  |  |  |  |  |  |  |  |
+| 1CRITICAL1PASS2026-12-09 04:25:19 UTC |  |  |  |  |  |  |  |  |  |  |
 |  | TABLE | LABEL | RUNS | TIME | STEPS | PASS | FAIL | HEALTH SCORE | TREND | LEVEL |
-| \#FF3300 | Polarsorders | Wednesday | 3 | 2026-12-09 03:11:10 UTC | 2 | 0 | 2 | 50% |  | CRITICAL |
-| \#4CA64C | Polarspayments | Wednesday | 3 | 2026-12-09 03:11:10 UTC | 2 | 2 | 0 | 100% |  |  |
+| \#FF3300 | Polarsorders | Wednesday | 3 | 2026-12-09 04:25:19 UTC | 2 | 0 | 2 | 50% |  | CRITICAL |
+| \#4CA64C | Polarspayments | Wednesday | 3 | 2026-12-09 04:25:19 UTC | 2 | 2 | 0 | 100% |  |  |
 
 The collected runs report just like the original ones. A `.json` file of the directory that isn't a results file (or can't be read, like one that's still being written) is skipped with a warning, and so is a copy of a file that was already read: a run is collected once, however many files it's in.
 

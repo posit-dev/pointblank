@@ -4,7 +4,7 @@ A validation plan that's written once and applied to many tables.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L808-L1834)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L851-L1879)
 
 ``` python
 Standard(
@@ -71,9 +71,9 @@ The `source=` of [`apply()`](../reference/Standard.apply.md#pointblank.Standard.
 - a dictionary of names to tables (any table that [Validate](../reference/Validate.md#pointblank.Validate) takes, or paths to CSV and Parquet files)
 - an Ibis connection to a database (e.g., `ibis.duckdb.connect("warehouse.ddb")`), or a connection string without a `::table` part (e.g., `"duckdb:///warehouse.ddb"`)
 - a directory, whose `.csv` and `.parquet` files are the tables
-- a glob pattern (e.g., `"data/marts/*.parquet"`) or a list of paths to files
+- a glob pattern (e.g., `"data/marts/*.parquet"`), a list of paths to CSV and Parquet files, or the path of one such file
 
-A table of a directory or a list of files is named by the file name without its extension (e.g., `orders` for `orders.parquet`), and files are read lazily (as Polars `LazyFrame`s), so the tables of a large source aren't all held in memory at once. The tables of a database are those of its default schema, plus the tables of every schema named with [in_schema()](../reference/in_schema.md#pointblank.in_schema) in the selector. A table outside the default schema is named with its schema (e.g., `"analytics.customers"`).
+A table of a directory or a list of files is named by the file name without its extension (e.g., `orders` for `orders.parquet`), or by its file name or path when that name is shared (as with `orders.csv` and `orders.parquet`). Files are read lazily (as Polars `LazyFrame`s), so the tables of a large source aren't all held in memory at once. The tables of a database are those of its default schema, plus the tables of every schema named with [in_schema()](../reference/in_schema.md#pointblank.in_schema) in the selector. A table outside the default schema is named with its schema (e.g., `"analytics.customers"`).
 
 ## Steps That Don'T Apply
 
@@ -157,7 +157,7 @@ Health Score
 
 78.57%
 
-2026-12-09 03:06:59 UTC
+2026-12-09 04:20:37 UTC
 
 [](#pb-mv-run-1 "1. customers (PASS)")[](#pb-mv-run-2 "2. orders (ERROR)")[](#pb-mv-run-3 "3. products (N/A)")
 
@@ -171,7 +171,7 @@ Health Score
 
 1PolarscustomersStandard: email-fields v1.0.0
 
-2026-12-09 03:06:59 UTC
+2026-12-09 04:20:37 UTC
 
 2
 
@@ -185,7 +185,7 @@ Health Score
 
 2PolarsordersStandard: email-fields v1.0.0
 
-2026-12-09 03:06:59 UTC
+2026-12-09 04:20:37 UTC
 
 2
 
@@ -201,7 +201,7 @@ ERROR
 
 3PolarsproductsStandard: email-fields v1.0.0
 
-2026-12-09 03:06:59 UTC
+2026-12-09 04:20:37 UTC
 
 2
 

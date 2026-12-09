@@ -4,7 +4,7 @@ Serialize this validation plan to a [yaml_interrogate()](../reference/yaml_inter
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L25577-L25738)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L25580-L25741)
 
 ``` python
 Validate.to_yaml(path=None)

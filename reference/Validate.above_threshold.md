@@ -4,7 +4,7 @@ Check if any validation steps exceed a specified threshold level.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L24133-L24269)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L24136-L24272)
 
 ``` python
 Validate.above_threshold(

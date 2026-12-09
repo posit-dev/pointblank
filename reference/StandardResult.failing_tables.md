@@ -4,7 +4,7 @@ Get the names of the tables that didn't pass.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2132-L2178)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2177-L2223)
 
 ``` python
 StandardResult.failing_tables()

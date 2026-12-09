@@ -4,7 +4,7 @@ Write the standard as YAML.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1737-L1824)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1782-L1869)
 
 ``` python
 Standard.to_yaml(path=None)
