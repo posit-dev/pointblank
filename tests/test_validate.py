@@ -20,6 +20,7 @@ import contextlib
 import datetime
 from decimal import Decimal
 from enum import Enum, IntEnum
+from zoneinfo import ZoneInfo
 
 
 # Module-level function for testing (can be pickled)
@@ -9153,6 +9154,173 @@ def test_date_validation_fixed_date_ddtm_col(request, tbl_fixture) -> None:
         .n_passed(i=1, scalar=True)
         == 0
     )
+
+
+# Times in New York: 22:00 on 2024-02-29 there is before midnight on 2024-03-01 there
+_NEW_YORK = ZoneInfo("America/New_York")
+_NEW_YORK_TIMES = [
+    datetime.datetime(2024, 1, 15, 9, 0, tzinfo=_NEW_YORK),
+    datetime.datetime(2024, 2, 29, 22, 0, tzinfo=_NEW_YORK),
+    datetime.datetime(2024, 3, 1, 0, 0, tzinfo=_NEW_YORK),
+    datetime.datetime(2024, 6, 10, 12, 30, tzinfo=_NEW_YORK),
+]
+
+
+def _datetime_table(backend: str, times: list) -> Any:
+    if backend == "polars":
+        return pl.DataFrame({"ts": times})
+    if backend == "lazy":
+        return pl.DataFrame({"ts": times}).lazy()
+    if backend == "pandas":
+        return pd.DataFrame({"ts": pd.Series(times)})
+    return pa.table({"ts": pd.Series(times)})
+
+
+_FIVE_THIRTY = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+
+
+@pytest.mark.parametrize("backend", ["polars", "lazy", "pandas", "pyarrow"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "2024-03-01",
+        datetime.date(2024, 3, 1),
+        "2024-03-01 00:00:00",
+        datetime.datetime(2024, 3, 1),
+        datetime.datetime(2024, 3, 1, tzinfo=_NEW_YORK),
+        datetime.datetime(2024, 3, 1, 5, tzinfo=datetime.timezone.utc),
+    ],
+)
+def test_dates_and_datetimes_compared_with_a_column_with_a_time_zone(backend, value) -> None:
+    # A value without a time zone (a date is midnight) is taken to be in the column's time zone,
+    # and a value with one is the same time in New York
+    validation = (
+        Validate(data=_datetime_table(backend, _NEW_YORK_TIMES))
+        .col_vals_ge(columns="ts", value=value)
+        .col_vals_lt(columns="ts", value=value)
+        .col_vals_eq(columns="ts", value=value)
+        .col_vals_between(columns="ts", left=value, right=datetime.date(2024, 12, 31))
+        .col_vals_outside(columns="ts", left=value, right=datetime.date(2024, 12, 31))
+        .interrogate()
+    )
+
+    assert [info.eval_error for info in validation.validation_info] == [None] * 5
+    assert [validation.n_passed(i=i, scalar=True) for i in range(1, 6)] == [2, 2, 1, 2, 2]
+
+
+@pytest.mark.parametrize(
+    "tbl",
+    [
+        pl.DataFrame({"ts": [datetime.datetime(2024, 3, 1, 0, 30)]}).with_columns(
+            pl.col("ts").dt.replace_time_zone("UTC")
+        ),
+        pl.DataFrame({"ts": [datetime.datetime(2024, 3, 1, 0, 30)]}).with_columns(
+            pl.col("ts").dt.replace_time_zone("Etc/GMT+5")
+        ),
+        pa.table(
+            {
+                "ts": pa.array(
+                    [datetime.datetime(2024, 3, 1, 0, 30, tzinfo=_FIVE_THIRTY)],
+                    pa.timestamp("us", "+05:30"),
+                )
+            }
+        ),
+        *(
+            pd.DataFrame(
+                {"ts": pd.Series([datetime.datetime(2024, 3, 1, 0, 30)]).dt.tz_localize(tz)}
+            )
+            for tz in [
+                _FIVE_THIRTY,
+                datetime.timezone(-datetime.timedelta(hours=3)),
+                pytz.timezone("America/New_York"),
+                "dateutil/Europe/Paris",
+            ]
+        ),
+    ],
+    ids=["polars-utc", "polars-etc", "pyarrow-offset", "pd-offset", "pd-neg", "pd-pytz", "pd-du"],
+)
+def test_dates_compared_with_columns_in_any_time_zone(tbl) -> None:
+    # Half past midnight on 2024-03-01, in the column's time zone
+    validation = (
+        Validate(data=tbl)
+        .col_vals_ge(columns="ts", value=datetime.date(2024, 3, 1))
+        .col_vals_lt(columns="ts", value="2024-03-01 01:00:00")
+        .col_vals_gt(columns="ts", value="2024-03-01 00:31:00")
+        .interrogate()
+    )
+
+    assert [validation.n_passed(i=i, scalar=True) for i in range(1, 4)] == [1, 1, 0]
+
+
+@pytest.mark.parametrize("backend", ["polars", "lazy", "pandas", "pyarrow"])
+def test_value_with_a_time_zone_on_a_column_without_one_is_an_eval_error(backend) -> None:
+    naive_times = [time.replace(tzinfo=None) for time in _NEW_YORK_TIMES]
+    validation = (
+        Validate(data=_datetime_table(backend, naive_times))
+        .col_vals_ge(columns="ts", value=datetime.datetime(2024, 3, 1, tzinfo=_NEW_YORK))
+        .col_vals_ge(columns="ts", value=datetime.date(2024, 3, 1))
+        .interrogate()
+    )
+
+    step = validation.validation_info[0]
+    assert step.eval_error is True
+    assert "has no time zone, so it can't be compared with" in step.notes["eval_error"]["text"]
+    # (the later steps are still run)
+    assert validation.n_passed(i=2, scalar=True) == 2
+
+
+def test_time_zones_in_comparisons_on_duckdb() -> None:
+    con = ibis.duckdb.connect()
+
+    # DuckDB's TIMESTAMPTZ has no time zone of its own, and Ibis reports it as UTC, so a date is
+    # midnight in UTC (05:00 in New York, before 22:00 on 2024-02-29 there)
+    aware = con.create_table("aware", pl.DataFrame({"ts": _NEW_YORK_TIMES}))
+    assert (
+        Validate(data=aware)
+        .col_vals_ge(columns="ts", value=datetime.date(2024, 3, 1))
+        .interrogate()
+        .n_passed(i=1, scalar=True)
+        == 3
+    )
+
+    # A column without a time zone is compared with a value that has one in the session's time zone
+    # (UTC), as before
+    naive_times = [time.replace(tzinfo=None) for time in _NEW_YORK_TIMES]
+    naive = con.create_table("naive", pl.DataFrame({"ts": naive_times}))
+    validation = (
+        Validate(data=naive)
+        .col_vals_ge(columns="ts", value=datetime.datetime(2024, 3, 1, 0, 30, tzinfo=_NEW_YORK))
+        .interrogate()
+    )
+    assert validation.validation_info[0].eval_error is None
+    assert validation.n_passed(i=1, scalar=True) == 1
+
+
+@pytest.mark.skipif(not PYSPARK_AVAILABLE, reason="PySpark not available")
+def test_time_zones_in_comparisons_on_pyspark() -> None:
+    from pyspark.sql.types import StructField, StructType, TimestampNTZType, TimestampType
+
+    spark = get_spark_session()
+    session_time_zone = spark.conf.get("spark.sql.session.timeZone")
+    spark.conf.set("spark.sql.session.timeZone", "UTC")
+    try:
+        times = [datetime.datetime(2024, 2, 29, 22, 0), datetime.datetime(2024, 3, 1, 6, 0)]
+        # (PySpark reads a datetime without a time zone in the local time zone, for TimestampType)
+        utc_times = [time.replace(tzinfo=datetime.timezone.utc) for time in times]
+        for spark_type, values in [(TimestampType(), utc_times), (TimestampNTZType(), times)]:
+            rows = [(value,) for value in values]
+            tbl = spark.createDataFrame(rows, StructType([StructField("ts", spark_type)]))
+            # A value with a time zone is compared in the session's time zone (05:00 in UTC)
+            validation = (
+                Validate(data=tbl)
+                .col_vals_ge(columns="ts", value=datetime.date(2024, 3, 1))
+                .col_vals_ge(columns="ts", value=datetime.datetime(2024, 3, 1, tzinfo=_NEW_YORK))
+                .interrogate()
+            )
+            assert [info.eval_error for info in validation.validation_info] == [None, None]
+            assert [validation.n_passed(i=i, scalar=True) for i in (1, 2)] == [1, 1]
+    finally:
+        spark.conf.set("spark.sql.session.timeZone", session_time_zone)
 
 
 @pytest.mark.parametrize("tbl_fixture", TBL_TRUE_DATES_TIMES_LIST)
