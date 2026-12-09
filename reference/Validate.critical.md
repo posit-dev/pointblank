@@ -4,7 +4,7 @@ Get the 'critical' level status for each validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L24941-L25045)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L25014-L25118)
 
 ``` python
 Validate.critical(

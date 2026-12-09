@@ -4,7 +4,7 @@ Are column data less than or equal to a fixed value or data in another column?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L9358-L9682)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L9389-L9719)
 
 ``` python
 Validate.col_vals_le(
@@ -76,6 +76,8 @@ When supplying a number as the basis of comparison, keep in mind that all resolv
 
 - a string-based date or datetime (e.g., `"2023-10-01"`, `"2023-10-01 13:45:30"`, etc.), optionally with a UTC offset for a timezone-aware datetime (e.g., `"2023-10-01T13:45:30+05:00"` or `"2023-10-01T13:45:30Z"`)
 - a date or datetime object using the `datetime` module (e.g., `datetime.date(2023, 10, 1)`, `datetime.datetime(2023, 10, 1, 13, 45, 30)`, etc.)
+
+With a datetime column, a date is midnight. With a column that has a time zone, a value without one is taken to be in the column's time zone (so `"2023-10-01"` is midnight there), and a value with one is compared as the same moment. A value with a time zone can't be compared with a column without one (the step has an evaluation error), except on backends that read it in the time zone of their session, like DuckDB and PySpark.
 
 Finally, when supplying a column name in the `value=` argument, it must be specified within [`col()`](../reference/col.md#pointblank.col). This is a column-to-column comparison and, crucially, the columns being compared must be of the same type (e.g., both numeric, both date, etc.).
 

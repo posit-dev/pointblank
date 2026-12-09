@@ -87,9 +87,9 @@ Health Score
 
 86.36%
 
-2026-12-09 18:44:32 UTC
+2026-12-09 22:15:46 UTC
 
-[](#pb-mv-run-1-0c33ad02 "1. customers (PASS)")[](#pb-mv-run-2-0c33ad02 "2. orders (ERROR)")[](#pb-mv-run-3-0c33ad02 "3. products (N/A)")
+[](#pb-mv-run-1-e692c8dd "1. customers (PASS)")[](#pb-mv-run-2-e692c8dd "2. orders (ERROR)")[](#pb-mv-run-3-e692c8dd "3. products (N/A)")
 
 STEPS
 
@@ -101,7 +101,7 @@ Health Score
 
 1PolarscustomersStandard: email-fields v1.0.0
 
-2026-12-09 18:44:32 UTC
+2026-12-09 22:15:46 UTC
 
 2
 
@@ -115,7 +115,7 @@ Health Score
 
 2PolarsordersStandard: email-fields v1.0.0
 
-2026-12-09 18:44:32 UTC
+2026-12-09 22:15:46 UTC
 
 4
 
@@ -131,7 +131,7 @@ ERROR
 
 3PolarsproductsStandard: email-fields v1.0.0
 
-2026-12-09 18:44:32 UTC
+2026-12-09 22:15:46 UTC
 
 2
 
@@ -343,9 +343,9 @@ shape: (3, 9)
 | run | tbl_name | label | time_end | status | steps | steps_passed | steps_failed | health_score |
 |----|----|----|----|----|----|----|----|----|
 | i64 | str | str | datetime\[μs, UTC\] | str | i64 | i64 | i64 | f64 |
-| 1 | "customers" | "Standard: email-fields v1.0.0" | 2026-12-09 18:44:32.924401 UTC | "passed" | 2 | 2 | 0 | 100.0 |
-| 2 | "orders" | "Standard: email-fields v1.0.0" | 2026-12-09 18:44:32.934281 UTC | "error" | 4 | 2 | 2 | 81.25 |
-| 3 | "products" | "Standard: email-fields v1.0.0" | 2026-12-09 18:44:32.935 UTC | "passed" | 2 | 0 | 0 | null |
+| 1 | "customers" | "Standard: email-fields v1.0.0" | 2026-12-09 22:15:46.520101 UTC | "passed" | 2 | 2 | 0 | 100.0 |
+| 2 | "orders" | "Standard: email-fields v1.0.0" | 2026-12-09 22:15:46.530071 UTC | "error" | 4 | 2 | 2 | 81.25 |
+| 3 | "products" | "Standard: email-fields v1.0.0" | 2026-12-09 22:15:46.530610 UTC | "passed" | 2 | 0 | 0 | null |
 
 Each table's own validation is available by name, with all the methods of a [`Validate`](../../reference/Validate.md#pointblank.Validate) object. For instance, the rows of the `orders` table that failed the third step (the address check of `customer_email`) are:
 
@@ -452,7 +452,7 @@ registry = pb.StandardsRegistry(standards_dir)
 registry
 ```
 
-    StandardsRegistry: /tmp/tmptnoyxo_m (2 standards)
+    StandardsRegistry: /tmp/tmpi54ckusf (2 standards)
       email-fields  v1.0.0, 2 steps, applies to every table  [email-fields.yaml]
       id-columns    v1.2.0, 2 steps, applies to every table  [id-columns.yaml]
 
@@ -496,9 +496,9 @@ Health Score
 
 100%
 
-2026-12-09 18:44:34 UTC
+2026-12-09 22:15:47 UTC
 
-[](#pb-mv-run-1-a5aa8e13 "1. customers (PASS)")[](#pb-mv-run-2-a5aa8e13 "2. orders (PASS)")[](#pb-mv-run-3-a5aa8e13 "3. products (N/A)")
+[](#pb-mv-run-1-20360f9e "1. customers (PASS)")[](#pb-mv-run-2-20360f9e "2. orders (PASS)")[](#pb-mv-run-3-20360f9e "3. products (N/A)")
 
 STEPS
 
@@ -510,7 +510,7 @@ Health Score
 
 1Polars (LazyFrame)customersStandard: id-columns v1.2.0
 
-2026-12-09 18:44:34 UTC
+2026-12-09 22:15:47 UTC
 
 2
 
@@ -524,7 +524,7 @@ Health Score
 
 2Polars (LazyFrame)ordersStandard: id-columns v1.2.0
 
-2026-12-09 18:44:34 UTC
+2026-12-09 22:15:47 UTC
 
 2
 
@@ -538,7 +538,7 @@ Health Score
 
 3Polars (LazyFrame)productsStandard: id-columns v1.2.0
 
-2026-12-09 18:44:34 UTC
+2026-12-09 22:15:47 UTC
 
 2
 
