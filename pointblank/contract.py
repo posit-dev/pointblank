@@ -207,9 +207,11 @@ class Step:
 
         Step-level thresholds given as a [`Thresholds`](`pointblank.Thresholds`) object or a
         tuple are converted to a dictionary of levels (e.g., `{"warning": 1, "error": 0.1}`), which
-        the validation methods accept as well. The other arguments are copied as they are, so the
-        result is ready for JSON or YAML only if they are plain data (see the *Writing Steps That
-        Can Be Saved* section of [`Step`](`pointblank.Step`)).
+        the validation methods accept as well. A `(column, value)` segment in `segments=` becomes
+        a two-item list inside a list (e.g., `[["region", "North"]]`), which `from_dict()` reads
+        back as a segment rather than as two columns. The other arguments are copied as they are,
+        so the result is ready for JSON or YAML only if they are plain data (see the *Writing Steps
+        That Can Be Saved* section of [`Step`](`pointblank.Step`)).
 
         Returns
         -------
@@ -255,6 +257,8 @@ class Step:
             kwargs["thresholds"] = _thresholds_to_dict(
                 _normalize_thresholds_creation(kwargs["thresholds"])
             )
+        if "segments" in kwargs:
+            kwargs["segments"] = _segments_to_data(kwargs["segments"])
         return {self.method: kwargs}
 
     @classmethod
@@ -340,6 +344,8 @@ class Step:
                 f"Step kwargs must be a dictionary, got {type(kwargs).__name__} for method "
                 f"'{method}'."
             )
+        if "segments" in kwargs:
+            kwargs = {**kwargs, "segments": _segments_from_data(kwargs["segments"])}
         return cls(method, **kwargs)
 
 
@@ -1491,6 +1497,29 @@ def _dict_to_thresholds(data: dict[str, Any]) -> Thresholds:
         critical=data.get("critical"),
         trend=data.get("trend"),
     )
+
+
+def _segments_to_data(segments: Any) -> Any:
+    # A `(column, value)` segment is written as a two-item list inside an outer list (e.g.,
+    # `[["region", "North"]]`), since JSON and YAML have no tuples and a bare `["region", "North"]`
+    # would be read as two columns to segment by (this is how `Validate.to_yaml()` writes them)
+    if isinstance(segments, tuple):
+        return [list(segments)]
+    if isinstance(segments, list):
+        return [list(item) if isinstance(item, tuple) else item for item in segments]
+    return segments
+
+
+def _segments_from_data(segments: Any) -> Any:
+    # Each two-item `[column, value]` list in a list of segments is a `(column, value)` segment
+    if not isinstance(segments, list):
+        return segments
+    return [
+        tuple(item)
+        if isinstance(item, list) and len(item) == 2 and isinstance(item[0], str)
+        else item
+        for item in segments
+    ]
 
 
 def _to_yaml_data(value: Any, *, what: str, path: str = "") -> Any:
