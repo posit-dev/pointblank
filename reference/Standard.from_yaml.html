@@ -346,7 +346,7 @@ If a block has Python code that isn’t allowed to run, or running it fails.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s write a standard for the key columns of the staging tables to a file and read it.</p>
-<div id="ec4b8edb" class="cell" data-execution_count="2">
+<div id="35a606c8" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
@@ -374,7 +374,7 @@ If a block has Python code that isn’t allowed to run, or running it fails.
 </div>
 </div>
 <p>The standard works just like one written in Python:</p>
-<div id="d459bee9" class="cell" data-execution_count="3">
+<div id="2dc9d333" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>keys_standard.<span class="bu">apply</span>(</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    {</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">"stg_orders"</span>: pl.DataFrame({<span class="st">"order_id"</span>: [<span class="dv">1</span>, <span class="dv">2</span>], <span class="st">"customer_id"</span>: [<span class="dv">7</span>, <span class="va">None</span>]}),</span>
