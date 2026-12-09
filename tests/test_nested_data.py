@@ -917,6 +917,25 @@ def test_list_column_errors():
     assert _note_text(length_of_field) == "`items.price` isn't a list column."
 
 
+def test_elements_that_are_lists_are_an_evaluation_error():
+    # The elements of a list of lists are lists, which a comparison can't check
+    tbl = pl.DataFrame({"id": [1, 2], "matrix": [[[1, 2], [3]], [[]]]})
+    validation = (
+        pb.Validate(data=tbl)
+        .col_vals_gt(columns=pb.elements("matrix"), value=0)
+        .col_vals_gt(columns=pb.list_len("matrix"), value=0)
+        .interrogate()
+    )
+
+    elements_step, length_step = validation.validation_info
+    assert elements_step.eval_error
+    assert _note_text(elements_step) == (
+        "Column 'elements(matrix)' is a list, which col_vals_gt() can't check."
+    )
+    assert not length_step.eval_error
+    assert length_step.n_passed == 2
+
+
 def test_list_column_errors_in_another_language():
     validation = (
         pb.Validate(data=_carts(), locale="fr")
