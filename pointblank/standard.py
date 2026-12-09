@@ -598,6 +598,18 @@ def in_schema(schema: str) -> TableSelector:
 # The files of a directory or a glob pattern that are read as tables
 _FILE_SUFFIXES = (".csv", ".parquet")
 
+# Database files, which are connected to with a connection string rather than read as tables
+_DATABASE_FILE_SUFFIXES = {
+    ".ddb": "duckdb",
+    ".duckdb": "duckdb",
+    ".db": "sqlite",
+    ".sqlite": "sqlite",
+    ".sqlite3": "sqlite",
+}
+
+# The names Ibis gives the in-memory tables it registers (e.g., `ibis_pandas_memtable_<id>`)
+_IBIS_MEMTABLE_NAME = re.compile(r"^ibis_\w*memtable_[a-z0-9]+$")
+
 
 @dataclass
 class _TableRef:
@@ -655,12 +667,18 @@ def _discover_tables(source: Any, schemas: set[str]) -> list[_TableRef]:
                     stacklevel=3,
                 )
             return _file_tables(files)
-        if any(char in text for char in "*?["):
-            return _file_tables(
-                [Path(p) for p in sorted(glob.glob(text)) if _is_table_file(Path(p))]
-            )
+        # (a file is checked for before a glob pattern, since a file's name can have `[`)
         if path.is_file():
             return _file_tables([path])
+        if any(char in text for char in "*?["):
+            files = [Path(p) for p in sorted(glob.glob(text)) if _is_table_file(Path(p))]
+            if not files:
+                warnings.warn(
+                    f"The glob pattern {text!r} matches no table files "
+                    f"({', '.join(_FILE_SUFFIXES)}).",
+                    stacklevel=3,
+                )
+            return _file_tables(files)
         raise FileNotFoundError(f"No file, directory, or files matching {text!r} were found.")
 
     raise TypeError(
@@ -718,7 +736,7 @@ def _database_tables(con: Any, schemas: set[str]) -> list[_TableRef]:
             name=name, schema=default_schema, qualified=name, load=lambda name=name: con.table(name)
         )
         for name in con.list_tables()
-        if "memtable" not in name
+        if not _IBIS_MEMTABLE_NAME.match(name)
     ]
 
     for schema in sorted(schemas - {default_schema}):
@@ -739,7 +757,7 @@ def _database_tables(con: Any, schemas: set[str]) -> list[_TableRef]:
                 load=lambda name=name, schema=schema: con.table(name, database=schema),
             )
             for name in names
-            if "memtable" not in name
+            if not _IBIS_MEMTABLE_NAME.match(name)
         )
 
     return refs
@@ -754,6 +772,14 @@ def _list_schemas(con: Any) -> list[str] | None:
 
 
 def _file_tables(paths: list[Path]) -> list[_TableRef]:
+    # The same file given twice (e.g., as `orders.csv` and `./orders.csv`) is one table
+    unique_paths, seen = [], set()
+    for path in paths:
+        if path.resolve() not in seen:
+            seen.add(path.resolve())
+            unique_paths.append(path)
+    paths = unique_paths
+
     # A table is named by the file's stem, or by the file name when files share a stem (e.g.,
     # `orders.csv` and `orders.parquet`), or else by the path
     stems = [path.stem for path in paths]
@@ -766,6 +792,9 @@ def _file_tables(paths: list[Path]) -> list[_TableRef]:
             names.append(file_name)
         else:
             names.append(str(path))
+    # (a name can still be shared, as the stem of `x.csv.csv` is the file name of `x.csv`, and
+    # those tables are named by their paths)
+    names = [str(path) if names.count(name) > 1 else name for name, path in zip(names, paths)]
 
     return [
         _TableRef(
@@ -780,6 +809,20 @@ def _file_tables(paths: list[Path]) -> list[_TableRef]:
 
 def _load_file(path: Path) -> Any:
     from pointblank.validate import _process_data
+
+    suffix = path.suffix.lower()
+    if suffix not in _FILE_SUFFIXES:
+        hint = ""
+        if suffix in _DATABASE_FILE_SUFFIXES:
+            hint = (
+                " It looks like a database file: to validate its tables, use a connection string "
+                f"(e.g., '{_DATABASE_FILE_SUFFIXES[suffix]}://{path.resolve()}') or an Ibis "
+                "connection as the source."
+            )
+        raise ValueError(
+            f"The file {str(path)!r} can't be read as a table, since only "
+            f"{' and '.join(_FILE_SUFFIXES)} files can.{hint}"
+        )
 
     # The schema is read now (from the header of a CSV file or the metadata of a Parquet file), so
     # that a file that can't be read is recorded as such, rather than failing its steps
@@ -890,10 +933,12 @@ class Standard:
     - an Ibis connection to a database (e.g., `ibis.duckdb.connect("warehouse.ddb")`), or a
     connection string without a `::table` part (e.g., `"duckdb:///warehouse.ddb"`)
     - a directory, whose `.csv` and `.parquet` files are the tables
-    - a glob pattern (e.g., `"data/marts/*.parquet"`) or a list of paths to files
+    - a glob pattern (e.g., `"data/marts/*.parquet"`), a list of paths to CSV and Parquet files,
+    or the path of one such file
 
     A table of a directory or a list of files is named by the file name without its extension
-    (e.g., `orders` for `orders.parquet`), and files are read lazily (as Polars `LazyFrame`s), so
+    (e.g., `orders` for `orders.parquet`), or by its file name or path when that name is shared
+    (as with `orders.csv` and `orders.parquet`). Files are read lazily (as Polars `LazyFrame`s), so
     the tables of a large source aren't all held in memory at once. The tables of a database are
     those of its default schema, plus the tables of every schema named with `in_schema()` in the
     selector. A table outside the default schema is named with its schema (e.g.,
@@ -1839,7 +1884,7 @@ def _normalize_step_thresholds(step: Step) -> Step:
 
     if not isinstance(step.kwargs.get("thresholds"), (Thresholds, tuple)):
         return step
-    return Step(step.method, **step.to_dict()[step.method])
+    return Step.from_dict(step.to_dict())
 
 
 def _check_applies_to(applies_to: Any) -> TableSelector:
