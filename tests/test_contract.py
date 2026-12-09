@@ -156,6 +156,26 @@ class TestStep:
         with pytest.raises(ValueError, match="exactly one key"):
             Step.from_dict(d)
 
+    def test_segments_to_and_from_dict(self):
+        # A `(column, value)` segment becomes a pair inside a list (JSON and YAML have no
+        # tuples), which `from_dict()` reads back as a segment
+        step = Step("col_vals_gt", columns="a", value=0, segments=("g", ["x", "y"]))
+        assert step.to_dict() == {
+            "col_vals_gt": {"columns": "a", "value": 0, "segments": [["g", ["x", "y"]]]}
+        }
+        assert Step.from_dict(step.to_dict()).kwargs["segments"] == [("g", ["x", "y"])]
+
+        step = Step("col_vals_gt", columns="a", value=0, segments=[("g", "x"), "h"])
+        assert step.to_dict()["col_vals_gt"]["segments"] == [["g", "x"], "h"]
+        assert Step.from_dict(step.to_dict()) == step
+
+        step = Step("col_vals_gt", columns="a", value=0, segments=["g", "h"])
+        assert Step.from_dict(step.to_dict()) == step
+
+        # The data of a YAML file is read the same way
+        data = yaml.safe_load("col_vals_gt:\n  columns: a\n  segments: [[g, x], h]\n")
+        assert Step.from_dict(data).kwargs["segments"] == [("g", "x"), "h"]
+
     def test_from_dict_non_dict_kwargs_raises(self):
         d = {"col_vals_gt": "not_a_dict"}
         with pytest.raises(TypeError, match="Step kwargs must be a dictionary"):
