@@ -5,6 +5,7 @@ import functools
 import math
 import numbers
 import operator
+import re
 import statistics
 import sys
 from collections.abc import Callable
@@ -129,15 +130,29 @@ def _safe_modify_datetime_compare_val(data_frame: Any, column: str, compare_val:
         elif is_narwhals_dataframe(data_frame):
             schema = data_frame.schema
             column_dtype = schema.get(column)
+            # Narwhals before v2.31 doesn't read pandas time zones with an `_` in their names
+            # (e.g., `datetime64[ns, America/New_York]` is `Unknown`), so the pandas dtype is used
+            if column_dtype == nw.Unknown and data_frame.implementation.is_pandas_like():
+                column_dtype = data_frame.to_native()[column].dtype
 
         # If we got a dtype from schema, use it
         if column_dtype is not None:
             # Create a mock column object for _modify_datetime_compare_val
             class MockColumn:
-                def __init__(self, dtype) -> None:
+                def __init__(self, dtype, name, session_time_zone) -> None:
                     self.dtype = dtype
+                    self.name = name
+                    self.session_time_zone = session_time_zone
 
-            mock_column = MockColumn(column_dtype)
+            # Ibis backends, DuckDB and PySpark put a value with a time zone in that of their
+            # session to compare it with a column without one
+            implementation = data_frame.implementation
+            session_time_zone = (
+                implementation.is_ibis()
+                or implementation.is_duckdb()
+                or implementation.is_spark_like()
+            )
+            mock_column = MockColumn(column_dtype, column, session_time_zone)
             return _modify_datetime_compare_val(tgt_column=mock_column, compare_val=compare_val)
 
         # Fallback: try collecting a small sample if possible
@@ -173,6 +188,8 @@ def _safe_modify_datetime_compare_val(data_frame: Any, column: str, compare_val:
         except Exception:
             pass
 
+    except StepEvaluationError:
+        raise
     except Exception:  # pragma: no cover
         pass
 
@@ -595,16 +612,76 @@ def _modify_datetime_compare_val(tgt_column: Any, compare_val: Any) -> Any:
         compare_expr = compare_val.date()
 
     elif compare_type == "date" and tgt_col_dtype == "datetime":
-        import datetime
-
         # Assume that `compare_expr` is a `datetime.date` object so add in the time part
         # to get a `datetime.datetime` object
         compare_expr = datetime.datetime.combine(compare_val, datetime.datetime.min.time())
+        compare_expr = _in_column_time_zone(compare_expr, tgt_column)
+
+    elif compare_type == "datetime" and tgt_col_dtype == "datetime":
+        compare_expr = _in_column_time_zone(compare_val, tgt_column)
 
     else:
         return compare_val
 
     return compare_expr
+
+
+def _in_column_time_zone(value: datetime.datetime, tgt_column: Any) -> datetime.datetime:
+    """
+    A datetime value in the time zone of the datetime column that it's compared with.
+
+    Most backends can't compare a column that has a time zone with a value that has none (or has
+    another one), so a value without one (e.g., a date, as midnight) is taken to be in the
+    column's time zone, and a value with one is converted to it. A column without a time zone
+    can't be compared with a value that has one, since the time zone of the column isn't known
+    (except by a backend that takes it to be that of its session).
+    """
+    # The time zone of a Narwhals dtype is a name, and that of a pandas dtype is a `tzinfo`
+    dtype = tgt_column.dtype
+    column_tz = getattr(dtype, "time_zone", None) or getattr(dtype, "tz", None)
+
+    if column_tz is None:
+        if getattr(tgt_column, "session_time_zone", False):
+            return value
+        if value.tzinfo is not None and value.utcoffset() is not None:
+            column = getattr(tgt_column, "name", None)
+            raise StepEvaluationError(
+                f"Column '{column}' ({dtype}) has no time zone, so it can't be compared with "
+                f"{value!r}, which has one. Give the value without a time zone."
+            )
+        return value
+
+    tz = _as_tzinfo(column_tz)
+    if tz is None:
+        return value
+    if value.tzinfo is None:
+        return value.replace(tzinfo=tz)
+    return value.astimezone(tz)
+
+
+def _as_tzinfo(time_zone: Any) -> datetime.tzinfo | None:
+    """
+    A `tzinfo` for a column's time zone: an IANA name (`"America/New_York"`), a fixed offset (as
+    written by pandas, `"UTC+05:30"`, or pyarrow, `"+05:30"`), or the `tzinfo` of a pandas column
+    (`None` if it isn't one of these).
+    """
+    if isinstance(time_zone, datetime.tzinfo):
+        # A pytz time zone gives a wrong offset (that of local mean time) with `replace()`, so a
+        # zone with a name is looked up by it (others, like those of dateutil, are used as they are)
+        name = getattr(time_zone, "key", None) or getattr(time_zone, "zone", None)
+        if name is None:
+            return time_zone
+        time_zone = name
+
+    offset = re.fullmatch(r"(?:UTC)?([+-])(\d{2}):?(\d{2})", time_zone)
+    if offset:
+        sign, hours, minutes = offset.groups()
+        delta = datetime.timedelta(hours=int(hours), minutes=int(minutes))
+        return datetime.timezone(-delta if sign == "-" else delta)
+    try:
+        return ZoneInfo(time_zone)
+    except (ValueError, KeyError):
+        return None
 
 
 def _fill_null_as_failing(tbl: Any, source: str, na_pass: bool = False) -> Any:
