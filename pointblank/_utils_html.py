@@ -95,12 +95,13 @@ def _page_in_language(page: str, lang: str) -> str:
     """
     Give an HTML page made by Great Tables the language of the report on it.
 
-    Great Tables marks every page it makes as English (`<html lang="en">`), but screen readers
-    and translation tools go by that, so it's set to the report's language (with the direction,
-    for a right-to-left language).
+    Great Tables marks a page as English (`<html lang="en">`), or (in later versions) gives it the
+    language of the table's locale, but screen readers and translation tools go by that, so it's
+    set to the report's language (with the direction, for a right-to-left language, which Great
+    Tables doesn't set).
     """
     direction = ' dir="rtl"' if lang in RTL_LANGUAGES else ""
-    return page.replace('<html lang="en"', f'<html lang="{lang}"{direction}', 1)
+    return re.sub(r'<html lang="[^"]*"', f'<html lang="{lang}"{direction}', page, count=1)
 
 
 # The tags and attributes that `_safe_html()` keeps: those of the formatting in briefs and notes,
