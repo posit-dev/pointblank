@@ -308,6 +308,66 @@ def test_check_column_type_raises(request, tbl_fixture):
         _check_column_type(dfn=dfn, column="str", allowed_types=["bool"])
 
 
+def test_check_column_type_nested_unsigned_and_decimal():
+    dfn = _convert_to_narwhals(
+        pl.DataFrame(
+            {
+                "list": [[1], None],
+                "array": pl.Series([[1, 2], [3, 4]], dtype=pl.Array(pl.Int64, 2)),
+                "struct": [{"a": 1}, None],
+                "uint": pl.Series([1, 2], dtype=pl.UInt8),
+                "decimal": pl.Series(["1.5", "2.0"]).cast(pl.Decimal(5, 2)),
+            }
+        )
+    )
+
+    with pytest.raises(TypeError, match="'list' is a list"):
+        _check_column_type(dfn=dfn, column="list", allowed_types=["numeric", "str"])
+    with pytest.raises(TypeError, match="'array' is a list"):
+        _check_column_type(dfn=dfn, column="array", allowed_types=["numeric"])
+    with pytest.raises(TypeError, match="'struct' is a struct"):
+        _check_column_type(dfn=dfn, column="struct", allowed_types=["numeric", "str"])
+    for column in ["list", "array", "struct"]:
+        _check_column_type(dfn=dfn, column=column, allowed_types=["str", "nested"])
+
+    # Unsigned integers and decimals are numeric
+    for column in ["uint", "decimal"]:
+        _check_column_type(dfn=dfn, column=column, allowed_types=["numeric"])
+        with pytest.raises(TypeError, match="is numeric"):
+            _check_column_type(dfn=dfn, column=column, allowed_types=["str"])
+
+
+def test_checking_nested_columns_is_an_evaluation_error():
+    import pointblank as pb
+
+    tbl = pl.DataFrame(
+        {
+            "tags": [["a"], None],
+            "address": [{"zip": 1}, None],
+            "uint": pl.Series([1, 2], dtype=pl.UInt8),
+        }
+    )
+    validation = (
+        pb.Validate(data=tbl)
+        .col_vals_gt(columns="tags", value=0)
+        .col_vals_in_set(columns="address", set=[1])
+        .col_vals_regex(columns="uint", pattern="1")
+        .col_vals_not_blank(columns="tags")
+        .col_vals_not_null(columns=["tags", "address"])
+        .interrogate()
+    )
+
+    gt, in_set, regex, not_blank, *not_null = validation.validation_info
+    assert all(step.eval_error for step in [gt, in_set, regex, not_blank])
+    assert gt.notes["eval_error"]["text"] == (
+        "Column 'tags' is a list, which col_vals_gt() can't check."
+    )
+    assert "'address' is a struct" in in_set.notes["eval_error"]["text"]
+    assert "'uint' is numeric" in regex.notes["eval_error"]["text"]
+    # A null check works on any column
+    assert [(step.n_passed, step.eval_error) for step in not_null] == [(1, None), (1, None)]
+
+
 @pytest.mark.parametrize(
     "tbl_fixture",
     ["tbl_multiple_types_pd", "tbl_multiple_types_pl"],
