@@ -4,7 +4,7 @@ Get a report on all runs: each run's report on one page, a table of steps by run
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L613-L1058)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L620-L1066)
 
 ``` python
 MultiValidate.get_tabular_report(
@@ -173,9 +173,9 @@ Health Score
 
 83.33%
 
-2026-12-09 17:06:59 UTC
+2026-12-09 18:53:15 UTC
 
-[](#pb-mv-run-1 "1. readings, Monday (PASS)")[](#pb-mv-run-2 "2. readings, Tuesday (PASS)")[](#pb-mv-run-3 "3. readings, Wednesday (ERROR)")
+[](#pb-mv-run-1-bbd1cb85 "1. readings, Monday (PASS)")[](#pb-mv-run-2-bbd1cb85 "2. readings, Tuesday (PASS)")[](#pb-mv-run-3-bbd1cb85 "3. readings, Wednesday (ERROR)")
 
 STEPS
 
@@ -187,7 +187,7 @@ Health Score
 
 1PolarsreadingsMonday
 
-2026-12-09 17:06:59 UTC
+2026-12-09 18:53:15 UTC
 
 2
 
@@ -201,7 +201,7 @@ Health Score
 
 2PolarsreadingsTuesday
 
-2026-12-09 17:06:59 UTC
+2026-12-09 18:53:15 UTC
 
 2
 
@@ -215,7 +215,7 @@ Health Score
 
 3PolarsreadingsWednesday
 
-2026-12-09 17:06:59 UTC
+2026-12-09 18:53:15 UTC
 
 2
 
@@ -251,9 +251,9 @@ Puntuación de salud
 
 83.33%
 
-2026-12-09 17:06:59 UTC
+2026-12-09 18:53:15 UTC
 
-[](#pb-mv-run-1 "1. readings, Monday (PASA)")[](#pb-mv-run-2 "2. readings, Tuesday (PASA)")[](#pb-mv-run-3 "3. readings, Wednesday (ERROR)")
+[](#pb-mv-run-1-710dc2a8 "1. readings, Monday (PASA)")[](#pb-mv-run-2-710dc2a8 "2. readings, Tuesday (PASA)")[](#pb-mv-run-3-710dc2a8 "3. readings, Wednesday (ERROR)")
 
 PASOS
 
@@ -265,7 +265,7 @@ Puntuación de salud
 
 1PolarsreadingsMonday
 
-2026-12-09 17:06:59 UTC
+2026-12-09 18:53:15 UTC
 
 2
 
@@ -279,7 +279,7 @@ Puntuación de salud
 
 2PolarsreadingsTuesday
 
-2026-12-09 17:06:59 UTC
+2026-12-09 18:53:15 UTC
 
 2
 
@@ -293,7 +293,7 @@ Puntuación de salud
 
 3PolarsreadingsWednesday
 
-2026-12-09 17:06:59 UTC
+2026-12-09 18:53:15 UTC
 
 2
 
@@ -327,11 +327,11 @@ multi.get_tabular_report(mode="summary")
 
 | Pointblank Validations |  |  |  |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|----|----|----|
-| 1ERROR2PASS2026-12-09 17:06:59 UTC |  |  |  |  |  |  |  |  |  |
+| 1ERROR2PASS2026-12-09 18:53:15 UTC |  |  |  |  |  |  |  |  |  |
 |  |  | TABLE | LABEL | TIME | STEPS | PASS | FAIL | HEALTH SCORE | LEVEL |
-| \#EBBC14 | 3 | Polarsreadings | Wednesday | 2026-12-09 17:06:59 UTC | 2 | 0 | 2 | 50% | ERROR |
-| \#4CA64C | 1 | Polarsreadings | Monday | 2026-12-09 17:06:59 UTC | 2 | 2 | 0 | 100% |  |
-| \#4CA64C | 2 | Polarsreadings | Tuesday | 2026-12-09 17:06:59 UTC | 2 | 2 | 0 | 100% |  |
+| \#EBBC14 | 3 | Polarsreadings | Wednesday | 2026-12-09 18:53:15 UTC | 2 | 0 | 2 | 50% | ERROR |
+| \#4CA64C | 1 | Polarsreadings | Monday | 2026-12-09 18:53:15 UTC | 2 | 2 | 0 | 100% |  |
+| \#4CA64C | 2 | Polarsreadings | Tuesday | 2026-12-09 18:53:15 UTC | 2 | 2 | 0 | 100% |  |
 
 Wednesday's run is at the top, since it's the only one that reached a threshold level. With runs of several tables, `by="tbl_name"` gives a row for each table instead. Here, a run of a second table is added:
 
@@ -347,9 +347,9 @@ multi.add(sensors).get_tabular_report(mode="summary", by="tbl_name")
 
 | Pointblank Validations |  |  |  |  |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|----|----|----|----|
-| 1ERROR1PASS2026-12-09 17:06:59 UTC - 2026-12-09 17:07:00 UTC |  |  |  |  |  |  |  |  |  |  |
+| 1ERROR1PASS2026-12-09 18:53:15 UTC |  |  |  |  |  |  |  |  |  |  |
 |  | TABLE | LABEL | RUNS | TIME | STEPS | PASS | FAIL | HEALTH SCORE | TREND | LEVEL |
-| \#EBBC14 | Polarsreadings | Wednesday | 3 | 2026-12-09 17:06:59 UTC | 2 | 0 | 2 | 50% |  | ERROR |
-| \#4CA64C | Polarssensors | Wednesday | 1 | 2026-12-09 17:07:00 UTC | 1 | 1 | 0 | 100% |  |  |
+| \#EBBC14 | Polarsreadings | Wednesday | 3 | 2026-12-09 18:53:15 UTC | 2 | 0 | 2 | 50% |  | ERROR |
+| \#4CA64C | Polarssensors | Wednesday | 1 | 2026-12-09 18:53:15 UTC | 1 | 1 | 0 | 100% |  |  |
 
 The `readings` row has the values of Wednesday's run, with the number of runs (`3`) and a trend of their health scores, and the `sensors` row has those of its only run.

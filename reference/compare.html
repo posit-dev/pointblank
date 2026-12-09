@@ -137,6 +137,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
+<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-11-12">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
 <link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/compare.html">
 <meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/compare.html">
@@ -184,11 +185,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <a class="nav-link" href="../blog/index.html"> 
 <span class="menu-text">Blog</span></a>
   </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../changelog.html"> 
+<span class="menu-text">Changelog</span></a>
+  </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank"></span></span></a>
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -397,7 +402,7 @@ The result of the comparison.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s compare two versions of a product catalog. In the newer version, one product was discontinued, one was added, one had its price lowered, and one went out of stock.</p>
-<div id="47e2dfcc" class="cell" data-execution_count="2">
+<div id="62ff336f" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -420,7 +425,7 @@ The result of the comparison.
 <span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <p>Every product has a unique <code>sku</code>, so we’ll use it as the key that lines up the rows. Naming the two tables makes the report easier to read.</p>
-<div id="d9df1a83" class="cell" data-execution_count="3">
+<div id="abbe0d60" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>comparison <span class="op">=</span> pb.compare(</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    catalog_v1, catalog_v2, keys<span class="op">=</span><span class="st">"sku"</span>, source_name<span class="op">=</span><span class="st">"catalog_v1"</span>, target_name<span class="op">=</span><span class="st">"catalog_v2"</span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>)</span>
@@ -588,14 +593,14 @@ body[data-jp-theme-light="false"] #pb_comparison_tbl code, body.vscode-dark #pb_
 </div>
 <p>The report’s header gives the verdict and a breakdown of the six aligned rows. Below it are the columns with mismatched values, then samples of the changed, missing, and extra rows. For changed rows, only the differing values are shown.</p>
 <p>The same information is available programmatically. The status counts add up to the number of test units (aligned rows):</p>
-<div id="3646a1b5" class="cell" data-execution_count="4">
+<div id="50e55738" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>comparison.status_counts</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="4">
 <pre><code>{'match': 2, 'changed': 2, 'missing': 1, 'extra': 1, 'dup_key': 0}</code></pre>
 </div>
 </div>
 <p>To work with the differing rows, get them by status with <a href="../reference/Comparison.rows.html#pointblank.Comparison.rows" class="gdls-link"><code>rows()</code></a>. Changed rows have a <code>&lt;column&gt;_source</code> and a <code>&lt;column&gt;_target</code> column for each compared column.</p>
-<div id="cc6ea15b" class="cell" data-execution_count="5">
+<div id="f40288f9" class="cell" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>comparison.rows(<span class="st">"changed"</span>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="5">
 <div><style>
@@ -609,21 +614,21 @@ body[data-jp-theme-light="false"] #pb_comparison_tbl code, body.vscode-dark #pb_
 </div>
 </div>
 <p><code>A-102</code> changed price and <code>A-105</code> changed its stock status. If only prices matter, list the columns to compare with <code>columns=</code>. The stock change is then ignored and <code>A-105</code> matches:</p>
-<div id="9dccf991" class="cell" data-execution_count="6">
+<div id="7a90b49e" class="cell" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>pb.compare(catalog_v1, catalog_v2, keys<span class="op">=</span><span class="st">"sku"</span>, columns<span class="op">=</span><span class="st">"price"</span>).status_counts</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="6">
 <pre><code>{'match': 3, 'changed': 1, 'missing': 1, 'extra': 1, 'dup_key': 0}</code></pre>
 </div>
 </div>
 <p>Without <code>keys=</code>, rows are compared by position. Since a product was removed from the middle of the catalog, most rows no longer line up, and four of the five rows count as changed. This is why a key gives a much more useful answer when the data has one.</p>
-<div id="d1ff95c4" class="cell" data-execution_count="7">
+<div id="91ed1bfa" class="cell" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>pb.compare(catalog_v1, catalog_v2).status_counts</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="7">
 <pre><code>{'match': 1, 'changed': 4, 'missing': 0, 'extra': 0, 'dup_key': 0}</code></pre>
 </div>
 </div>
 <p>Schema changes are found too. Suppose the next version renames <code>price</code> to <code>unit_price</code>. With the default <code>schema="strict"</code>, the comparison fails every row until the schemas agree. <code>column_map=</code> pairs up the renamed column, after which the values are compared as before:</p>
-<div id="1a1844d1" class="cell" data-execution_count="8">
+<div id="4e2d00d2" class="cell" data-execution_count="8">
 <div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>catalog_v3 <span class="op">=</span> catalog_v2.rename({<span class="st">"price"</span>: <span class="st">"unit_price"</span>})</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>pb.compare(catalog_v1, catalog_v3, keys<span class="op">=</span><span class="st">"sku"</span>, column_map<span class="op">=</span>{<span class="st">"price"</span>: <span class="st">"unit_price"</span>})</span></code></pre></div>

@@ -34289,7 +34289,7 @@ it does from night to night. The same scores are in
 
 :   Get a scorecard of the dimensions of a single run.
 
-MultiValidateReport(html: str, title: str)
+MultiValidateReport(html: str, title: str, lang: str = 'en')
 
 The validation reports of the runs of a `MultiValidate` object, on one page.
 

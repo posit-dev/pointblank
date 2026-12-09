@@ -4,7 +4,7 @@ Raise an `AssertionError` if any step of any run failed.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2490-L2543)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2498-L2551)
 
 ``` python
 MultiValidate.assert_passing()
