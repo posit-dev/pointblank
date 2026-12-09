@@ -6462,7 +6462,9 @@ def compose(
     config is made up of the groups selected in OVERRIDES.
 
     The output is a plain YAML config with nothing left to compose, so 'pb run' gives the
-    same result for it as for the composed config. This needs the 'hydra' extra.
+    same result for it as for the composed config. The exception is a config with
+    '_target_' objects, which are only made when the composed config itself is run (a
+    warning says when the output has one). This needs the 'hydra' extra.
 
     Examples:
 
@@ -6478,6 +6480,10 @@ def compose(
 
     validation_file, override_list = _split_file_and_overrides(validation_file, overrides)
 
+    if validation_file is None and not override_list:
+        _show_concise_help("compose", None)
+        return
+
     try:
         config = hydra_compose(validation_file, overrides=override_list, config_dir=config_dir)
     except (YAMLValidationError, ImportError) as e:
@@ -6485,6 +6491,23 @@ def compose(
         sys.exit(1)
 
     click.echo(yaml.safe_dump(config, sort_keys=False), nl=False)
+
+    if _has_target(config):
+        click.echo(
+            "Warning: the composed config has a '_target_', which is only made into its object "
+            "when the config it was composed from is run, so run that config rather than this "
+            "output (with --allow-python).",
+            err=True,
+        )
+
+
+def _has_target(value: Any) -> bool:
+    """Whether a config has a mapping with a `_target_` key, anywhere in it."""
+    if isinstance(value, dict):
+        return "_target_" in value or any(_has_target(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_has_target(item) for item in value)
+    return False
 
 
 def _print_unified_diff(diff: str) -> None:
@@ -7348,6 +7371,23 @@ def _show_concise_help(command_name: str, ctx: click.Context | None) -> None:
         console.print("  --fail-on LEVEL   Exit with error on critical/error/warning/any")
         console.print()
         console.print("[dim]Use [bold]pb run --help[/bold] for complete options and examples[/dim]")
+
+    elif command_name == "compose":
+        console.print(
+            "[bold cyan]pb compose[/bold cyan] - Compose a YAML configuration with Hydra and "
+            "print the result"
+        )
+        console.print()
+        console.print("[bold yellow]Usage:[/bold yellow]")
+        console.print("  pb compose composed_config.yaml")
+        console.print("  pb compose composed_config.yaml pointblank/thresholds=strict")
+        console.print(
+            "  pb compose pointblank/tbl=small_table pointblank/checks=\\[ids] --config-dir config"
+        )
+        console.print()
+        console.print(
+            "[dim]Use [bold]pb compose --help[/bold] for complete options and examples[/dim]"
+        )
 
     elif command_name == "report":
         console.print(
