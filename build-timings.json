@@ -1,2780 +1,2635 @@
 {
-  "build_time": "2026-12-09T01:21:05Z",
-  "total_seconds": 3648.727,
+  "build_time": "2026-12-09T03:20:58Z",
+  "total_seconds": 3217.076,
   "pages": [
     {
       "page": "user-guide/post-interrogation/data-ablation.qmd",
-      "seconds": 119.627,
+      "seconds": 112.684,
       "frozen": true
     },
     {
       "page": "index.qmd",
-      "seconds": 27.727,
-      "frozen": true
-    },
-    {
-      "page": "reference/EditValidation.qmd",
-      "seconds": 26.752,
+      "seconds": 23.706,
       "frozen": true
     },
     {
       "page": "reference/Thresholds.qmd",
-      "seconds": 26.002,
+      "seconds": 22.258,
+      "frozen": true
+    },
+    {
+      "page": "reference/EditValidation.qmd",
+      "seconds": 21.939,
       "frozen": true
     },
     {
       "page": "reference/FinalActions.qmd",
-      "seconds": 25.423,
+      "seconds": 20.923,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/yaml/yaml-validation-workflows.qmd",
+      "seconds": 18.068,
       "frozen": true
     },
     {
       "page": "package-info.qmd",
-      "seconds": 20.851,
+      "seconds": 16.818,
       "frozen": false
-    },
-    {
-      "page": "user-guide/yaml/yaml-validation-workflows.qmd",
-      "seconds": 19.888,
-      "frozen": true
     },
     {
       "page": "user-guide/validation-plan/validation-methods.qmd",
-      "seconds": 15.874,
-      "frozen": true
-    },
-    {
-      "page": "reference/VariableMetadata.qmd",
-      "seconds": 15.102,
-      "frozen": true
-    },
-    {
-      "page": "license.qmd",
-      "seconds": 14.766,
-      "frozen": false
-    },
-    {
-      "page": "user-guide/validation-plan/actions.qmd",
-      "seconds": 14.435,
-      "frozen": true
-    },
-    {
-      "page": "reference/ablation.sklearn_evaluator.qmd",
-      "seconds": 13.99,
+      "seconds": 14.7,
       "frozen": true
     },
     {
       "page": "user-guide/advanced-validation/ai-validation-editor.qmd",
-      "seconds": 13.558,
+      "seconds": 13.98,
       "frozen": true
     },
     {
-      "page": "reference/profile_fields.qmd",
-      "seconds": 12.565,
+      "page": "reference/VariableMetadata.qmd",
+      "seconds": 13.588,
       "frozen": true
     },
     {
-      "page": "roadmap.qmd",
-      "seconds": 12.397,
+      "page": "user-guide/validation-plan/actions.qmd",
+      "seconds": 13.436,
+      "frozen": true
+    },
+    {
+      "page": "license.qmd",
+      "seconds": 12.277,
       "frozen": false
     },
     {
-      "page": "reference/SyntheticCheck.to_dict.qmd",
-      "seconds": 11.719,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.qmd",
-      "seconds": 11.695,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/post-interrogation/validation-reports.qmd",
-      "seconds": 11.424,
-      "frozen": true
-    },
-    {
-      "page": "reference/preview.qmd",
-      "seconds": 11.412,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.above_threshold.qmd",
-      "seconds": 11.373,
-      "frozen": true
-    },
-    {
-      "page": "reference/PipelineResult.qmd",
-      "seconds": 11.237,
+      "page": "reference/SDTMDomainTemplate.qmd",
+      "seconds": 12.167,
       "frozen": true
     },
     {
       "page": "reference/pointblank.ConformanceReport.all_passed.qmd",
-      "seconds": 11.111,
+      "seconds": 11.548,
       "frozen": true
     },
     {
-      "page": "user-guide/data-inspection/preview.qmd",
-      "seconds": 11.11,
+      "page": "reference/profile_fields.qmd",
+      "seconds": 11.308,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.qmd",
+      "seconds": 11.031,
+      "frozen": true
+    },
+    {
+      "page": "roadmap.qmd",
+      "seconds": 10.905,
+      "frozen": false
+    },
+    {
+      "page": "reference/ablation.sklearn_evaluator.qmd",
+      "seconds": 10.889,
+      "frozen": true
+    },
+    {
+      "page": "reference/preview.qmd",
+      "seconds": 10.707,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/post-interrogation/validation-reports.qmd",
+      "seconds": 10.391,
+      "frozen": true
+    },
+    {
+      "page": "reference/SyntheticCheck.to_dict.qmd",
+      "seconds": 10.369,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.above_threshold.qmd",
+      "seconds": 10.333,
       "frozen": true
     },
     {
       "page": "user-guide/post-interrogation/step-reports.qmd",
-      "seconds": 11.086,
-      "frozen": true
-    },
-    {
-      "page": "reference/SDTMDomainTemplate.qmd",
-      "seconds": 11.076,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/validation-plan/column-selection-patterns.qmd",
-      "seconds": 11.001,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/data-inspection/missing-vals-tbl.qmd",
-      "seconds": 10.624,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/contracts-and-pipelines/data-standards.qmd",
-      "seconds": 10.468,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/advanced-validation/schema-validation.qmd",
-      "seconds": 10.416,
-      "frozen": true
-    },
-    {
-      "page": "reference/load_dataset.qmd",
-      "seconds": 10.393,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/table-comparison/checking-training-runs.qmd",
-      "seconds": 10.353,
-      "frozen": true
-    },
-    {
-      "page": "reference/validate_sdtmig.qmd",
-      "seconds": 10.231,
-      "frozen": true
-    },
-    {
-      "page": "reference/Actions.qmd",
-      "seconds": 10.122,
-      "frozen": true
-    },
-    {
-      "page": "examples/actions-and-thresholds/failure-thresholds.qmd",
-      "seconds": 10.076,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/yaml/composition-walkthrough.qmd",
-      "seconds": 10.064,
-      "frozen": true
-    },
-    {
-      "page": "reference/validate_adam.qmd",
-      "seconds": 9.79,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/post-interrogation/extracts.qmd",
-      "seconds": 9.774,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/advanced-validation/expressions.qmd",
-      "seconds": 9.736,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/post-interrogation/comparing-with-earlier-runs.qmd",
-      "seconds": 9.728,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/data-inspection/col-summary-tbl.qmd",
-      "seconds": 9.473,
-      "frozen": true
-    },
-    {
-      "page": "examples/column-value-checks/numeric-comparisons.qmd",
-      "seconds": 9.387,
-      "frozen": true
-    },
-    {
-      "page": "reference/ContractImport.qmd",
-      "seconds": 9.375,
-      "frozen": true
-    },
-    {
-      "page": "examples/results-and-reporting/sundered-data.qmd",
-      "seconds": 9.302,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/contracts-and-pipelines/importing-contracts.qmd",
-      "seconds": 9.29,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/post-interrogation/multiple-validations.qmd",
-      "seconds": 9.29,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/yaml/hydra-composition.qmd",
-      "seconds": 9.224,
-      "frozen": true
-    },
-    {
-      "page": "reference/MultiValidate.get_tabular_report.qmd",
-      "seconds": 9.206,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/advanced-validation/composable-steps.qmd",
-      "seconds": 9.172,
-      "frozen": true
-    },
-    {
-      "page": "reference/import_contract.qmd",
-      "seconds": 9.118,
-      "frozen": true
-    },
-    {
-      "page": "reference/check_splits.qmd",
-      "seconds": 9.001,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/advanced-validation/nested-data.qmd",
-      "seconds": 8.969,
-      "frozen": true
-    },
-    {
-      "page": "reference/DataScan.compare.qmd",
-      "seconds": 8.939,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/validation-plan/segmentation.qmd",
-      "seconds": 8.845,
-      "frozen": true
-    },
-    {
-      "page": "reference/col_summary_tbl.qmd",
-      "seconds": 8.8,
-      "frozen": true
-    },
-    {
-      "page": "reference/ADaMDatasetTemplate.qmd",
-      "seconds": 8.8,
+      "seconds": 10.184,
       "frozen": true
     },
     {
       "page": "reference/string_field.qmd",
-      "seconds": 8.769,
+      "seconds": 10.171,
       "frozen": true
     },
     {
-      "page": "user-guide/table-comparison/checking-splits.qmd",
-      "seconds": 8.73,
+      "page": "user-guide/data-inspection/missing-vals-tbl.qmd",
+      "seconds": 9.986,
       "frozen": true
     },
     {
-      "page": "user-guide/post-interrogation/sundering.qmd",
-      "seconds": 8.726,
+      "page": "user-guide/data-inspection/preview.qmd",
+      "seconds": 9.802,
       "frozen": true
     },
     {
-      "page": "user-guide/advanced-validation/text-checks.qmd",
-      "seconds": 8.689,
+      "page": "reference/Actions.qmd",
+      "seconds": 9.721,
       "frozen": true
     },
     {
-      "page": "reference/Pipeline.qmd",
-      "seconds": 8.679,
+      "page": "user-guide/table-comparison/checking-training-runs.qmd",
+      "seconds": 9.558,
       "frozen": true
     },
     {
-      "page": "user-guide/table-comparison/checking-synthetic-data.qmd",
-      "seconds": 8.659,
+      "page": "user-guide/contracts-and-pipelines/data-standards.qmd",
+      "seconds": 9.395,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.ConformanceReport.get_tabular_report.qmd",
-      "seconds": 8.656,
-      "frozen": true
-    },
-    {
-      "page": "reference/matches.qmd",
-      "seconds": 8.643,
-      "frozen": true
-    },
-    {
-      "page": "reference/list_sdtm_domains.qmd",
-      "seconds": 8.606,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/validation-plan/validation-overview.qmd",
-      "seconds": 8.605,
-      "frozen": true
-    },
-    {
-      "page": "reference/yaml_interrogate.qmd",
-      "seconds": 8.594,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_not_in_set.qmd",
-      "seconds": 8.584,
-      "frozen": true
-    },
-    {
-      "page": "reference/last_n.qmd",
-      "seconds": 8.553,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_lt.qmd",
-      "seconds": 8.543,
-      "frozen": true
-    },
-    {
-      "page": "reference/rag.corpus_checks.qmd",
-      "seconds": 8.535,
-      "frozen": true
-    },
-    {
-      "page": "reference/Contract.qmd",
-      "seconds": 8.534,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/validation-plan/preprocessing.qmd",
-      "seconds": 8.527,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.get_step_report.qmd",
-      "seconds": 8.491,
-      "frozen": true
-    },
-    {
-      "page": "reference/elements.qmd",
-      "seconds": 8.491,
-      "frozen": true
-    },
-    {
-      "page": "reference/Standard.apply.qmd",
-      "seconds": 8.462,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/table-comparison/comparing-tables.qmd",
-      "seconds": 8.46,
-      "frozen": true
-    },
-    {
-      "page": "reference/where.qmd",
-      "seconds": 8.457,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/contracts-and-pipelines/yaml-contracts.qmd",
-      "seconds": 8.443,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/post-interrogation/quality-dimensions-and-scoring.qmd",
-      "seconds": 8.441,
-      "frozen": true
-    },
-    {
-      "page": "examples/results-and-reporting/step-report-schema-check.qmd",
-      "seconds": 8.402,
-      "frozen": true
-    },
-    {
-      "page": "reference/missing_vals_tbl.qmd",
-      "seconds": 8.356,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_le.qmd",
-      "seconds": 8.342,
-      "frozen": true
-    },
-    {
-      "page": "reference/baseline.qmd",
-      "seconds": 8.34,
-      "frozen": true
-    },
-    {
-      "page": "reference/Codelist.qmd",
-      "seconds": 8.32,
-      "frozen": true
-    },
-    {
-      "page": "reference/DataScanDiff.qmd",
-      "seconds": 8.31,
-      "frozen": true
-    },
-    {
-      "page": "reference/integrations.otel.OTelExporter.qmd",
-      "seconds": 8.273,
-      "frozen": true
-    },
-    {
-      "page": "reference/yaml_ablation.qmd",
-      "seconds": 8.251,
-      "frozen": true
-    },
-    {
-      "page": "reference/first_n.qmd",
-      "seconds": 8.241,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/advanced-validation/rag-checks.qmd",
-      "seconds": 8.234,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/getting-started/quickstart.qmd",
-      "seconds": 8.229,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_ne.qmd",
-      "seconds": 8.226,
-      "frozen": true
-    },
-    {
-      "page": "reference/Steps.qmd",
-      "seconds": 8.216,
-      "frozen": true
-    },
-    {
-      "page": "examples/actions-and-thresholds/validation-with-actions.qmd",
-      "seconds": 8.201,
-      "frozen": true
-    },
-    {
-      "page": "examples/advanced-topics/using-parquet-data.qmd",
-      "seconds": 8.197,
-      "frozen": true
-    },
-    {
-      "page": "reference/get_row_count.qmd",
-      "seconds": 8.193,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/yaml/yaml-reference.qmd",
-      "seconds": 8.177,
-      "frozen": true
-    },
-    {
-      "page": "reference/generate_dataset.qmd",
-      "seconds": 8.169,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_not_blank.qmd",
-      "seconds": 8.156,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_avg_le.qmd",
-      "seconds": 8.134,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_in_set.qmd",
-      "seconds": 8.132,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_pct_null.qmd",
-      "seconds": 8.116,
-      "frozen": true
-    },
-    {
-      "page": "reference/contains.qmd",
-      "seconds": 8.111,
-      "frozen": true
-    },
-    {
-      "page": "reference/date_field.qmd",
-      "seconds": 8.104,
-      "frozen": true
-    },
-    {
-      "page": "reference/ablation.Stratified.qmd",
-      "seconds": 8.097,
-      "frozen": true
-    },
-    {
-      "page": "reference/schema_from_tbl.qmd",
-      "seconds": 8.084,
-      "frozen": true
-    },
-    {
-      "page": "reference/validate_sdtm.qmd",
-      "seconds": 8.081,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/integrations/ccflow-integration.qmd",
-      "seconds": 8.072,
-      "frozen": true
-    },
-    {
-      "page": "reference/hydra_steps.qmd",
-      "seconds": 8.056,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_ge.qmd",
-      "seconds": 8.051,
-      "frozen": true
-    },
-    {
-      "page": "reference/Schema.qmd",
-      "seconds": 8.044,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_sd_eq.qmd",
-      "seconds": 8.03,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.MetadataImport.to_validate.qmd",
-      "seconds": 8.003,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_avg_gt.qmd",
-      "seconds": 8.002,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_sum_gt.qmd",
-      "seconds": 8.001,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_sum_ge.qmd",
-      "seconds": 8.0,
-      "frozen": true
-    },
-    {
-      "page": "reference/get_action_metadata.qmd",
-      "seconds": 7.999,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/table-comparison/comparing-large-files.qmd",
-      "seconds": 7.988,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_gt.qmd",
-      "seconds": 7.977,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_sum_lt.qmd",
-      "seconds": 7.955,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/validation-plan/thresholds.qmd",
-      "seconds": 7.928,
-      "frozen": true
-    },
-    {
-      "page": "examples/advanced-topics/check-row-column-counts.qmd",
-      "seconds": 7.896,
-      "frozen": true
-    },
-    {
-      "page": "reference/hydra_interrogate.qmd",
-      "seconds": 7.891,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_sd_lt.qmd",
-      "seconds": 7.879,
-      "frozen": true
-    },
-    {
-      "page": "reference/duration_field.qmd",
-      "seconds": 7.873,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_expr.qmd",
-      "seconds": 7.868,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.data_freshness.qmd",
-      "seconds": 7.859,
-      "frozen": true
-    },
-    {
-      "page": "reference/col.qmd",
-      "seconds": 7.858,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_avg_ge.qmd",
-      "seconds": 7.837,
-      "frozen": true
-    },
-    {
-      "page": "reference/get_column_count.qmd",
-      "seconds": 7.836,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.Pipeline.validate_source.qmd",
-      "seconds": 7.82,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/advanced-validation/scored-validation.qmd",
-      "seconds": 7.813,
-      "frozen": true
-    },
-    {
-      "page": "reference/integrations.ccflow.ValidationModel.qmd",
-      "seconds": 7.782,
-      "frozen": true
-    },
-    {
-      "page": "reference/has_columns.qmd",
-      "seconds": 7.766,
-      "frozen": true
-    },
-    {
-      "page": "reference/MetadataImport.qmd",
-      "seconds": 7.759,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_increasing.qmd",
-      "seconds": 7.754,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/validation-plan/briefs.qmd",
-      "seconds": 7.749,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_no_pii.qmd",
-      "seconds": 7.742,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.tbl_match.qmd",
-      "seconds": 7.739,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_sd_gt.qmd",
-      "seconds": 7.717,
-      "frozen": true
-    },
-    {
-      "page": "reference/trend.qmd",
-      "seconds": 7.712,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.annotate.qmd",
-      "seconds": 7.702,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_sd_ge.qmd",
-      "seconds": 7.7,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_sd_le.qmd",
-      "seconds": 7.693,
-      "frozen": true
-    },
-    {
-      "page": "reference/check_synthetic.qmd",
-      "seconds": 7.685,
-      "frozen": true
-    },
-    {
-      "page": "examples/results-and-reporting/step-report-column-check.qmd",
-      "seconds": 7.677,
-      "frozen": true
-    },
-    {
-      "page": "examples/getting-started/advanced-validation.qmd",
-      "seconds": 7.675,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_sum_le.qmd",
-      "seconds": 7.664,
-      "frozen": true
-    },
-    {
-      "page": "reference/bool_field.qmd",
-      "seconds": 7.662,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_sum_eq.qmd",
-      "seconds": 7.657,
-      "frozen": true
-    },
-    {
-      "page": "reference/float_field.qmd",
-      "seconds": 7.652,
-      "frozen": true
-    },
-    {
-      "page": "examples/results-and-reporting/data-extracts.qmd",
-      "seconds": 7.641,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_avg_eq.qmd",
-      "seconds": 7.636,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_eq.qmd",
-      "seconds": 7.623,
-      "frozen": true
-    },
-    {
-      "page": "reference/Step.qmd",
-      "seconds": 7.608,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.Pipeline.run.qmd",
-      "seconds": 7.604,
-      "frozen": true
-    },
-    {
-      "page": "reference/get_data_path.qmd",
-      "seconds": 7.595,
-      "frozen": true
-    },
-    {
-      "page": "reference/SplitCheck.get_tabular_report.qmd",
-      "seconds": 7.589,
-      "frozen": true
-    },
-    {
-      "page": "reference/tbl_contains.qmd",
-      "seconds": 7.584,
-      "frozen": true
-    },
-    {
-      "page": "reference/MetadataPackage.qmd",
-      "seconds": 7.581,
-      "frozen": true
-    },
-    {
-      "page": "reference/connect_to_table.qmd",
-      "seconds": 7.574,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/integrations/otel-integration.qmd",
-      "seconds": 7.565,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_avg_lt.qmd",
-      "seconds": 7.56,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.row_count_match.qmd",
-      "seconds": 7.546,
-      "frozen": true
-    },
-    {
-      "page": "reference/ContractViolationError.qmd",
-      "seconds": 7.539,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_within_runs.qmd",
-      "seconds": 7.536,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.specially.qmd",
-      "seconds": 7.524,
-      "frozen": true
-    },
-    {
-      "page": "reference/validate_yaml.qmd",
-      "seconds": 7.519,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_in_table.qmd",
-      "seconds": 7.515,
-      "frozen": true
-    },
-    {
-      "page": "skills.qmd",
-      "seconds": 7.503,
-      "frozen": false
-    },
-    {
-      "page": "examples/actions-and-thresholds/validation-with-final-actions.qmd",
-      "seconds": 7.501,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_not_outlier.qmd",
-      "seconds": 7.499,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.Pipeline.from_dict.qmd",
-      "seconds": 7.481,
-      "frozen": true
-    },
-    {
-      "page": "reference/yaml_to_python.qmd",
-      "seconds": 7.48,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/advanced-validation/assertions.qmd",
-      "seconds": 7.446,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_in_language.qmd",
-      "seconds": 7.439,
-      "frozen": true
-    },
-    {
-      "page": "reference/anomaly.qmd",
-      "seconds": 7.403,
-      "frozen": true
-    },
-    {
-      "page": "reference/SyntheticCheck.get_tabular_report.qmd",
-      "seconds": 7.388,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.drop_each.qmd",
-      "seconds": 7.384,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_count_match.qmd",
-      "seconds": 7.344,
-      "frozen": true
-    },
-    {
-      "page": "reference/int_field.qmd",
-      "seconds": 7.336,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.get_tabular_report.qmd",
-      "seconds": 7.313,
+      "page": "user-guide/yaml/composition-walkthrough.qmd",
+      "seconds": 9.294,
       "frozen": true
     },
     {
       "page": "reference/SyntheticCheck.qmd",
-      "seconds": 7.305,
+      "seconds": 9.206,
       "frozen": true
     },
     {
-      "page": "reference/DataScan.get_tabular_report.qmd",
-      "seconds": 7.276,
+      "page": "reference/load_dataset.qmd",
+      "seconds": 9.132,
       "frozen": true
     },
     {
-      "page": "reference/Validate.col_vals_null.qmd",
-      "seconds": 7.251,
+      "page": "user-guide/validation-plan/column-selection-patterns.qmd",
+      "seconds": 9.119,
       "frozen": true
     },
     {
-      "page": "reference/row_preserving.qmd",
-      "seconds": 7.232,
+      "page": "examples/actions-and-thresholds/failure-thresholds.qmd",
+      "seconds": 9.04,
       "frozen": true
     },
     {
-      "page": "reference/import_metadata.qmd",
-      "seconds": 7.227,
+      "page": "examples/results-and-reporting/sundered-data.qmd",
+      "seconds": 8.946,
       "frozen": true
     },
     {
-      "page": "reference/datetime_field.qmd",
-      "seconds": 7.218,
+      "page": "user-guide/post-interrogation/comparing-with-earlier-runs.qmd",
+      "seconds": 8.893,
       "frozen": true
     },
     {
-      "page": "reference/Standard.qmd",
-      "seconds": 7.218,
-      "frozen": true
-    },
-    {
-      "page": "reference/get_validation_summary.qmd",
-      "seconds": 7.218,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.drop_steps.qmd",
-      "seconds": 7.211,
-      "frozen": true
-    },
-    {
-      "page": "reference/write_results.qmd",
-      "seconds": 7.209,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.rows_complete.qmd",
-      "seconds": 7.208,
-      "frozen": true
-    },
-    {
-      "page": "examples/advanced-topics/column-selector-functions.qmd",
-      "seconds": 7.204,
-      "frozen": true
-    },
-    {
-      "page": "reference/in_schema.qmd",
-      "seconds": 7.203,
-      "frozen": true
-    },
-    {
-      "page": "reference/SyntheticCheck.get_copies.qmd",
-      "seconds": 7.198,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.conjointly.qmd",
-      "seconds": 7.181,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.Pipeline.to_yaml.qmd",
-      "seconds": 7.179,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.add_steps.qmd",
-      "seconds": 7.178,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_between.qmd",
-      "seconds": 7.171,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/advanced-validation/plan-serialization.qmd",
-      "seconds": 7.171,
-      "frozen": true
-    },
-    {
-      "page": "reference/expr_col.qmd",
-      "seconds": 7.152,
-      "frozen": true
-    },
-    {
-      "page": "reference/compare.qmd",
-      "seconds": 7.141,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.rows_distinct.qmd",
-      "seconds": 7.128,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.get_shapley.qmd",
-      "seconds": 7.109,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.check_determinism.qmd",
-      "seconds": 7.087,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_outside.qmd",
-      "seconds": 7.084,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.drop_groups.qmd",
-      "seconds": 7.067,
-      "frozen": true
-    },
-    {
-      "page": "reference/MultiValidate.qmd",
-      "seconds": 7.065,
-      "frozen": true
-    },
-    {
-      "page": "reference/list_len.qmd",
-      "seconds": 7.06,
-      "frozen": true
-    },
-    {
-      "page": "reference/MissingSpec.qmd",
-      "seconds": 7.049,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_regex.qmd",
-      "seconds": 7.043,
-      "frozen": true
-    },
-    {
-      "page": "examples/advanced-topics/check-for-freshness.qmd",
-      "seconds": 7.028,
-      "frozen": true
-    },
-    {
-      "page": "reference/hydra_ablation.qmd",
-      "seconds": 7.027,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.rows_near_distinct.qmd",
-      "seconds": 7.016,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/post-interrogation/data-cards.qmd",
-      "seconds": 7.014,
-      "frozen": true
-    },
-    {
-      "page": "reference/MultiValidate.get_dataframe.qmd",
-      "seconds": 7.009,
-      "frozen": true
-    },
-    {
-      "page": "examples/getting-started/starter-validation.qmd",
-      "seconds": 7.006,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_chat_format.qmd",
-      "seconds": 6.998,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_decreasing.qmd",
-      "seconds": 6.995,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_within_spec.qmd",
-      "seconds": 6.994,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.inject.qmd",
-      "seconds": 6.979,
-      "frozen": true
-    },
-    {
-      "page": "reference/DataScan.qmd",
-      "seconds": 6.979,
-      "frozen": true
-    },
-    {
-      "page": "reference/read_file.qmd",
-      "seconds": 6.97,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.drop_all_but_each.qmd",
-      "seconds": 6.952,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.qmd",
-      "seconds": 6.947,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.tbl_reconcile.qmd",
-      "seconds": 6.938,
-      "frozen": true
-    },
-    {
-      "page": "examples/column-value-checks/apply-checks-to-several-columns.qmd",
-      "seconds": 6.938,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_text_quality.qmd",
-      "seconds": 6.927,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_str_len.qmd",
-      "seconds": 6.92,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_schema_match.qmd",
-      "seconds": 6.917,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_sql.qmd",
-      "seconds": 6.915,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.drop_all.qmd",
-      "seconds": 6.912,
-      "frozen": true
-    },
-    {
-      "page": "examples/column-value-checks/expect-no-duplicate-values.qmd",
-      "seconds": 6.91,
-      "frozen": true
-    },
-    {
-      "page": "reference/ref.qmd",
-      "seconds": 6.91,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.rows_not_contaminated.qmd",
-      "seconds": 6.896,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.interrogate.qmd",
-      "seconds": 6.888,
-      "frozen": true
-    },
-    {
-      "page": "reference/time_field.qmd",
-      "seconds": 6.886,
-      "frozen": true
-    },
-    {
-      "page": "examples/column-value-checks/checks-for-missing.qmd",
-      "seconds": 6.883,
-      "frozen": true
-    },
-    {
-      "page": "reference/StandardsRegistry.apply_all.qmd",
-      "seconds": 6.88,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.get_tabular_report.qmd",
-      "seconds": 6.866,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.assert_below_threshold.qmd",
-      "seconds": 6.857,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.get_effects.qmd",
-      "seconds": 6.846,
-      "frozen": true
-    },
-    {
-      "page": "reference/starts_with.qmd",
-      "seconds": 6.845,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.prompt.qmd",
-      "seconds": 6.842,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.set_tbl.qmd",
-      "seconds": 6.83,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.Pipeline.from_yaml.qmd",
-      "seconds": 6.828,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.get_sundered_data.qmd",
-      "seconds": 6.82,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_scored.qmd",
-      "seconds": 6.814,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.export.qmd",
-      "seconds": 6.812,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_blank.qmd",
-      "seconds": 6.806,
-      "frozen": true
-    },
-    {
-      "page": "reference/emit_otel.qmd",
-      "seconds": 6.803,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.critical.qmd",
-      "seconds": 6.79,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.ConformanceReport.get_validation.qmd",
-      "seconds": 6.775,
-      "frozen": true
-    },
-    {
-      "page": "examples/column-value-checks/expect-text-pattern.qmd",
-      "seconds": 6.764,
-      "frozen": true
-    },
-    {
-      "page": "reference/load_metadata_example.qmd",
-      "seconds": 6.759,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.MissingSpec.values_for_category.qmd",
-      "seconds": 6.747,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.Contract.to_validate.qmd",
-      "seconds": 6.737,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.SubmissionPackage.validate_conformance.qmd",
-      "seconds": 6.729,
-      "frozen": true
-    },
-    {
-      "page": "reference/rag.eval_checks.qmd",
-      "seconds": 6.729,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_vals_not_null.qmd",
-      "seconds": 6.727,
-      "frozen": true
-    },
-    {
-      "page": "reference/MultiValidate.get_scorecard.qmd",
-      "seconds": 6.724,
-      "frozen": true
-    },
-    {
-      "page": "examples/column-value-checks/expect-no-duplicate-rows.qmd",
-      "seconds": 6.713,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.Pipeline.validate_target.qmd",
-      "seconds": 6.711,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.load_results.qmd",
-      "seconds": 6.707,
-      "frozen": true
-    },
-    {
-      "page": "examples/column-value-checks/comparisons-across-columns.qmd",
-      "seconds": 6.702,
-      "frozen": true
-    },
-    {
-      "page": "reference/scorers.langid.qmd",
-      "seconds": 6.694,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_missing_consistent.qmd",
-      "seconds": 6.688,
-      "frozen": true
-    },
-    {
-      "page": "reference/Standard.validate.qmd",
-      "seconds": 6.667,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.to_yaml.qmd",
-      "seconds": 6.662,
-      "frozen": true
-    },
-    {
-      "page": "examples/column-value-checks/set-membership.qmd",
-      "seconds": 6.661,
-      "frozen": true
-    },
-    {
-      "page": "reference/StandardResult.qmd",
-      "seconds": 6.656,
-      "frozen": true
-    },
-    {
-      "page": "examples/advanced-topics/mutate-table-in-step.qmd",
-      "seconds": 6.651,
-      "frozen": true
-    },
-    {
-      "page": "reference/everything.qmd",
-      "seconds": 6.642,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.MissingSpec.from_spss.qmd",
-      "seconds": 6.64,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.shapley.qmd",
-      "seconds": 6.635,
-      "frozen": true
-    },
-    {
-      "page": "reference/hydra_compose.qmd",
-      "seconds": 6.633,
-      "frozen": true
-    },
-    {
-      "page": "reference/scorers.token_count.qmd",
-      "seconds": 6.629,
-      "frozen": true
-    },
-    {
-      "page": "reference/has_rows.qmd",
-      "seconds": 6.625,
-      "frozen": true
-    },
-    {
-      "page": "reference/seg_group.qmd",
-      "seconds": 6.609,
+      "page": "user-guide/post-interrogation/extracts.qmd",
+      "seconds": 8.487,
       "frozen": true
     },
     {
       "page": "reference/pointblank.Contract.validate.qmd",
-      "seconds": 6.609,
+      "seconds": 8.409,
       "frozen": true
     },
     {
-      "page": "reference/Validate.col_vals_token_len.qmd",
-      "seconds": 6.607,
+      "page": "user-guide/advanced-validation/schema-validation.qmd",
+      "seconds": 8.403,
       "frozen": true
     },
     {
-      "page": "reference/Comparison.rows.qmd",
-      "seconds": 6.607,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_exists.qmd",
-      "seconds": 6.605,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.n.qmd",
-      "seconds": 6.604,
-      "frozen": true
-    },
-    {
-      "page": "reference/ends_with.qmd",
-      "seconds": 6.588,
-      "frozen": true
-    },
-    {
-      "page": "reference/Standard.find_tables.qmd",
-      "seconds": 6.588,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_pct_missing.qmd",
-      "seconds": 6.585,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.MissingSpec.is_missing.qmd",
-      "seconds": 6.584,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.get_data_extracts.qmd",
-      "seconds": 6.571,
-      "frozen": true
-    },
-    {
-      "page": "examples/column-value-checks/custom-validation-specially.qmd",
-      "seconds": 6.569,
-      "frozen": true
-    },
-    {
-      "page": "reference/ADaMVariableSpec.qmd",
-      "seconds": 6.565,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.EditValidation.accept.qmd",
-      "seconds": 6.565,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/advanced-validation/draft-validation.qmd",
-      "seconds": 6.562,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.sweep_step.qmd",
-      "seconds": 6.561,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.MissingSpec.from_sas.qmd",
-      "seconds": 6.547,
-      "frozen": true
-    },
-    {
-      "page": "reference/SubmissionPackage.qmd",
-      "seconds": 6.542,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.error.qmd",
-      "seconds": 6.54,
-      "frozen": true
-    },
-    {
-      "page": "reference/read_results.qmd",
-      "seconds": 6.536,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.Contract.from_yaml.qmd",
-      "seconds": 6.529,
-      "frozen": true
-    },
-    {
-      "page": "reference/MultiValidate.get_health_score.qmd",
-      "seconds": 6.509,
-      "frozen": true
-    },
-    {
-      "page": "examples/column-value-checks/col-vals-custom-expr.qmd",
-      "seconds": 6.508,
-      "frozen": true
-    },
-    {
-      "page": "reference/ConformanceReport.qmd",
-      "seconds": 6.505,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_missing_only_coded.qmd",
-      "seconds": 6.494,
-      "frozen": true
-    },
-    {
-      "page": "examples/advanced-topics/datetime-validations.qmd",
-      "seconds": 6.494,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.get_scorecard.qmd",
-      "seconds": 6.487,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.MissingSpec.reason_for.qmd",
-      "seconds": 6.481,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.col_missing_coded.qmd",
-      "seconds": 6.475,
-      "frozen": true
-    },
-    {
-      "page": "examples/advanced-topics/schema-check.qmd",
-      "seconds": 6.475,
-      "frozen": true
-    },
-    {
-      "page": "reference/MultiValidate.from_files.qmd",
-      "seconds": 6.472,
+      "page": "user-guide/advanced-validation/composable-steps.qmd",
+      "seconds": 8.322,
       "frozen": true
     },
     {
       "page": "reference/validate_sdtm_structure.qmd",
-      "seconds": 6.468,
+      "seconds": 8.266,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.ConformanceReport.to_excel.qmd",
-      "seconds": 6.458,
+      "page": "user-guide/advanced-validation/expressions.qmd",
+      "seconds": 8.251,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.MissingSpec.sentinel_values.qmd",
-      "seconds": 6.458,
+      "page": "reference/check_splits.qmd",
+      "seconds": 8.24,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.Contract.from_dict.qmd",
-      "seconds": 6.456,
+      "page": "user-guide/post-interrogation/multiple-validations.qmd",
+      "seconds": 8.229,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.Pipeline.to_dict.qmd",
-      "seconds": 6.453,
+      "page": "user-guide/yaml/hydra-composition.qmd",
+      "seconds": 8.132,
       "frozen": true
     },
     {
-      "page": "reference/Comparison.get_tabular_report.qmd",
-      "seconds": 6.453,
+      "page": "user-guide/contracts-and-pipelines/importing-contracts.qmd",
+      "seconds": 8.119,
       "frozen": true
     },
     {
-      "page": "reference/send_slack_notification.qmd",
-      "seconds": 6.451,
+      "page": "reference/ContractImport.qmd",
+      "seconds": 8.063,
       "frozen": true
     },
     {
-      "page": "reference/validate_adam_structure.qmd",
-      "seconds": 6.436,
+      "page": "reference/MultiValidate.get_tabular_report.qmd",
+      "seconds": 8.043,
       "frozen": true
     },
     {
-      "page": "reference/Ablation.run.qmd",
-      "seconds": 6.43,
+      "page": "reference/Pipeline.qmd",
+      "seconds": 8.024,
       "frozen": true
     },
     {
-      "page": "reference/Validate.to_code.qmd",
-      "seconds": 6.423,
+      "page": "reference/DataScan.compare.qmd",
+      "seconds": 8.023,
       "frozen": true
     },
     {
-      "page": "reference/DataScan.to_json.qmd",
-      "seconds": 6.415,
+      "page": "reference/ADaMDatasetTemplate.qmd",
+      "seconds": 7.926,
       "frozen": true
     },
     {
-      "page": "reference/AblationVariant.qmd",
-      "seconds": 6.413,
+      "page": "reference/Contract.qmd",
+      "seconds": 7.903,
       "frozen": true
     },
     {
-      "page": "reference/scorers.embedding_similarity.qmd",
-      "seconds": 6.411,
+      "page": "user-guide/post-interrogation/sundering.qmd",
+      "seconds": 7.894,
       "frozen": true
     },
     {
-      "page": "reference/ContractAdapter.qmd",
-      "seconds": 6.408,
+      "page": "user-guide/advanced-validation/nested-data.qmd",
+      "seconds": 7.876,
       "frozen": true
     },
     {
-      "page": "reference/scorers.perplexity.qmd",
-      "seconds": 6.407,
+      "page": "reference/Validate.col_vals_in_set.qmd",
+      "seconds": 7.791,
       "frozen": true
     },
     {
-      "page": "reference/Ablation.plan.qmd",
-      "seconds": 6.403,
+      "page": "user-guide/validation-plan/segmentation.qmd",
+      "seconds": 7.774,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.MissingSpec.values_for_reason.qmd",
-      "seconds": 6.389,
+      "page": "reference/validate_adam.qmd",
+      "seconds": 7.771,
       "frozen": true
     },
     {
-      "page": "reference/Validate.f_failed.qmd",
-      "seconds": 6.388,
+      "page": "reference/yaml_interrogate.qmd",
+      "seconds": 7.769,
       "frozen": true
     },
     {
-      "page": "reference/Validate.to_data_card.qmd",
+      "page": "user-guide/validation-plan/preprocessing.qmd",
+      "seconds": 7.707,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/table-comparison/checking-synthetic-data.qmd",
+      "seconds": 7.689,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/validation-plan/validation-overview.qmd",
+      "seconds": 7.66,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/post-interrogation/quality-dimensions-and-scoring.qmd",
+      "seconds": 7.585,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/table-comparison/checking-splits.qmd",
+      "seconds": 7.582,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/table-comparison/comparing-large-files.qmd",
+      "seconds": 7.554,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.get_tabular_report.qmd",
+      "seconds": 7.546,
+      "frozen": true
+    },
+    {
+      "page": "reference/col_summary_tbl.qmd",
+      "seconds": 7.545,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/advanced-validation/text-checks.qmd",
+      "seconds": 7.475,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_le.qmd",
+      "seconds": 7.45,
+      "frozen": true
+    },
+    {
+      "page": "reference/import_contract.qmd",
+      "seconds": 7.41,
+      "frozen": true
+    },
+    {
+      "page": "reference/elements.qmd",
+      "seconds": 7.406,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/yaml/yaml-reference.qmd",
+      "seconds": 7.399,
+      "frozen": true
+    },
+    {
+      "page": "reference/date_field.qmd",
+      "seconds": 7.397,
+      "frozen": true
+    },
+    {
+      "page": "reference/Standard.apply.qmd",
+      "seconds": 7.391,
+      "frozen": true
+    },
+    {
+      "page": "reference/has_columns.qmd",
+      "seconds": 7.376,
+      "frozen": true
+    },
+    {
+      "page": "reference/DataScanDiff.qmd",
+      "seconds": 7.355,
+      "frozen": true
+    },
+    {
+      "page": "examples/results-and-reporting/step-report-schema-check.qmd",
+      "seconds": 7.298,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/contracts-and-pipelines/yaml-contracts.qmd",
+      "seconds": 7.276,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.get_step_report.qmd",
+      "seconds": 7.262,
+      "frozen": true
+    },
+    {
+      "page": "reference/first_n.qmd",
+      "seconds": 7.241,
+      "frozen": true
+    },
+    {
+      "page": "reference/baseline.qmd",
+      "seconds": 7.231,
+      "frozen": true
+    },
+    {
+      "page": "reference/rag.corpus_checks.qmd",
+      "seconds": 7.216,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/integrations/ccflow-integration.qmd",
+      "seconds": 7.215,
+      "frozen": true
+    },
+    {
+      "page": "reference/where.qmd",
+      "seconds": 7.213,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_sd_le.qmd",
+      "seconds": 7.199,
+      "frozen": true
+    },
+    {
+      "page": "reference/get_column_count.qmd",
+      "seconds": 7.191,
+      "frozen": true
+    },
+    {
+      "page": "examples/advanced-topics/using-parquet-data.qmd",
+      "seconds": 7.187,
+      "frozen": true
+    },
+    {
+      "page": "reference/generate_dataset.qmd",
+      "seconds": 7.172,
+      "frozen": true
+    },
+    {
+      "page": "reference/float_field.qmd",
+      "seconds": 7.146,
+      "frozen": true
+    },
+    {
+      "page": "examples/actions-and-thresholds/validation-with-actions.qmd",
+      "seconds": 7.138,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_sum_eq.qmd",
+      "seconds": 7.133,
+      "frozen": true
+    },
+    {
+      "page": "reference/missing_vals_tbl.qmd",
+      "seconds": 7.121,
+      "frozen": true
+    },
+    {
+      "page": "reference/last_n.qmd",
+      "seconds": 7.099,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_sd_ge.qmd",
+      "seconds": 7.088,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_sd_lt.qmd",
+      "seconds": 7.085,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/advanced-validation/rag-checks.qmd",
+      "seconds": 7.08,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_pct_null.qmd",
+      "seconds": 7.066,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_not_blank.qmd",
+      "seconds": 7.063,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/validation-plan/briefs.qmd",
+      "seconds": 7.063,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.data_freshness.qmd",
+      "seconds": 7.05,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/data-inspection/col-summary-tbl.qmd",
+      "seconds": 7.05,
+      "frozen": true
+    },
+    {
+      "page": "reference/Codelist.qmd",
+      "seconds": 7.048,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_lt.qmd",
+      "seconds": 7.045,
+      "frozen": true
+    },
+    {
+      "page": "reference/schema_from_tbl.qmd",
+      "seconds": 7.027,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_not_in_set.qmd",
+      "seconds": 7.018,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/validation-plan/thresholds.qmd",
+      "seconds": 7.009,
+      "frozen": true
+    },
+    {
+      "page": "reference/contains.qmd",
+      "seconds": 7.007,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/getting-started/quickstart.qmd",
+      "seconds": 6.997,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_increasing.qmd",
+      "seconds": 6.989,
+      "frozen": true
+    },
+    {
+      "page": "examples/getting-started/advanced-validation.qmd",
+      "seconds": 6.986,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_ne.qmd",
+      "seconds": 6.98,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/advanced-validation/scored-validation.qmd",
+      "seconds": 6.973,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_sum_gt.qmd",
+      "seconds": 6.966,
+      "frozen": true
+    },
+    {
+      "page": "reference/get_action_metadata.qmd",
+      "seconds": 6.962,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_avg_lt.qmd",
+      "seconds": 6.959,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_avg_ge.qmd",
+      "seconds": 6.956,
+      "frozen": true
+    },
+    {
+      "page": "reference/get_row_count.qmd",
+      "seconds": 6.956,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/table-comparison/comparing-tables.qmd",
+      "seconds": 6.936,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_sd_eq.qmd",
+      "seconds": 6.929,
+      "frozen": true
+    },
+    {
+      "page": "reference/get_data_path.qmd",
+      "seconds": 6.921,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_avg_eq.qmd",
+      "seconds": 6.918,
+      "frozen": true
+    },
+    {
+      "page": "reference/check_synthetic.qmd",
+      "seconds": 6.909,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_avg_gt.qmd",
+      "seconds": 6.907,
+      "frozen": true
+    },
+    {
+      "page": "reference/Steps.qmd",
+      "seconds": 6.899,
+      "frozen": true
+    },
+    {
+      "page": "reference/validate_yaml.qmd",
+      "seconds": 6.885,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_avg_le.qmd",
+      "seconds": 6.884,
+      "frozen": true
+    },
+    {
+      "page": "reference/ContractViolationError.qmd",
+      "seconds": 6.883,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_sum_lt.qmd",
+      "seconds": 6.859,
+      "frozen": true
+    },
+    {
+      "page": "reference/col.qmd",
+      "seconds": 6.845,
+      "frozen": true
+    },
+    {
+      "page": "reference/duration_field.qmd",
+      "seconds": 6.842,
+      "frozen": true
+    },
+    {
+      "page": "reference/MetadataImport.qmd",
+      "seconds": 6.833,
+      "frozen": true
+    },
+    {
+      "page": "examples/advanced-topics/check-row-column-counts.qmd",
+      "seconds": 6.825,
+      "frozen": true
+    },
+    {
+      "page": "reference/matches.qmd",
+      "seconds": 6.825,
+      "frozen": true
+    },
+    {
+      "page": "reference/hydra_steps.qmd",
+      "seconds": 6.783,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_sum_le.qmd",
+      "seconds": 6.777,
+      "frozen": true
+    },
+    {
+      "page": "reference/validate_sdtm.qmd",
+      "seconds": 6.766,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/advanced-validation/assertions.qmd",
+      "seconds": 6.76,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.row_count_match.qmd",
+      "seconds": 6.758,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_eq.qmd",
+      "seconds": 6.754,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_not_outlier.qmd",
+      "seconds": 6.746,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_sum_ge.qmd",
+      "seconds": 6.734,
+      "frozen": true
+    },
+    {
+      "page": "reference/Schema.qmd",
+      "seconds": 6.723,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.specially.qmd",
+      "seconds": 6.718,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_ge.qmd",
+      "seconds": 6.696,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.tbl_match.qmd",
+      "seconds": 6.688,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_gt.qmd",
+      "seconds": 6.686,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_no_pii.qmd",
+      "seconds": 6.685,
+      "frozen": true
+    },
+    {
+      "page": "examples/results-and-reporting/step-report-column-check.qmd",
+      "seconds": 6.676,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_expr.qmd",
+      "seconds": 6.662,
+      "frozen": true
+    },
+    {
+      "page": "reference/MetadataPackage.qmd",
+      "seconds": 6.649,
+      "frozen": true
+    },
+    {
+      "page": "examples/results-and-reporting/data-extracts.qmd",
+      "seconds": 6.644,
+      "frozen": true
+    },
+    {
+      "page": "reference/DataScan.get_tabular_report.qmd",
+      "seconds": 6.634,
+      "frozen": true
+    },
+    {
+      "page": "reference/integrations.otel.OTelExporter.qmd",
+      "seconds": 6.62,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_sd_gt.qmd",
+      "seconds": 6.609,
+      "frozen": true
+    },
+    {
+      "page": "reference/trend.qmd",
+      "seconds": 6.606,
+      "frozen": true
+    },
+    {
+      "page": "reference/PipelineResult.qmd",
+      "seconds": 6.562,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MetadataImport.to_validate.qmd",
+      "seconds": 6.559,
+      "frozen": true
+    },
+    {
+      "page": "reference/hydra_interrogate.qmd",
+      "seconds": 6.558,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_within_runs.qmd",
+      "seconds": 6.554,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.conjointly.qmd",
+      "seconds": 6.552,
+      "frozen": true
+    },
+    {
+      "page": "reference/bool_field.qmd",
+      "seconds": 6.551,
+      "frozen": true
+    },
+    {
+      "page": "reference/import_metadata.qmd",
+      "seconds": 6.529,
+      "frozen": true
+    },
+    {
+      "page": "reference/SyntheticCheck.get_tabular_report.qmd",
+      "seconds": 6.527,
+      "frozen": true
+    },
+    {
+      "page": "reference/row_preserving.qmd",
+      "seconds": 6.521,
+      "frozen": true
+    },
+    {
+      "page": "reference/tbl_contains.qmd",
+      "seconds": 6.503,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_not_null.qmd",
+      "seconds": 6.48,
+      "frozen": true
+    },
+    {
+      "page": "reference/Ablation.annotate.qmd",
+      "seconds": 6.448,
+      "frozen": true
+    },
+    {
+      "page": "reference/Ablation.get_tabular_report.qmd",
+      "seconds": 6.444,
+      "frozen": true
+    },
+    {
+      "page": "reference/SyntheticCheck.get_copies.qmd",
+      "seconds": 6.434,
+      "frozen": true
+    },
+    {
+      "page": "reference/write_results.qmd",
+      "seconds": 6.425,
+      "frozen": true
+    },
+    {
+      "page": "reference/Ablation.load_results.qmd",
+      "seconds": 6.414,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_in_table.qmd",
+      "seconds": 6.406,
+      "frozen": true
+    },
+    {
+      "page": "reference/expr_col.qmd",
+      "seconds": 6.4,
+      "frozen": true
+    },
+    {
+      "page": "reference/anomaly.qmd",
+      "seconds": 6.4,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.rows_complete.qmd",
+      "seconds": 6.395,
+      "frozen": true
+    },
+    {
+      "page": "reference/connect_to_table.qmd",
+      "seconds": 6.395,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.Pipeline.run.qmd",
+      "seconds": 6.393,
+      "frozen": true
+    },
+    {
+      "page": "examples/actions-and-thresholds/validation-with-final-actions.qmd",
+      "seconds": 6.391,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.rows_near_distinct.qmd",
       "seconds": 6.385,
       "frozen": true
     },
     {
-      "page": "reference/DataScan.summary_data.qmd",
-      "seconds": 6.38,
+      "page": "reference/yaml_to_python.qmd",
+      "seconds": 6.377,
       "frozen": true
     },
     {
-      "page": "reference/write_file.qmd",
-      "seconds": 6.372,
+      "page": "reference/Validate.col_vals_regex.qmd",
+      "seconds": 6.374,
       "frozen": true
     },
     {
-      "page": "reference/DataScan.save_to_json.qmd",
-      "seconds": 6.371,
+      "page": "reference/Validate.tbl_reconcile.qmd",
+      "seconds": 6.374,
       "frozen": true
     },
     {
-      "page": "reference/scorers.text_stat.qmd",
-      "seconds": 6.368,
+      "page": "reference/Ablation.drop_steps.qmd",
+      "seconds": 6.365,
       "frozen": true
     },
     {
-      "page": "reference/tbl_everything.qmd",
-      "seconds": 6.368,
+      "page": "reference/pointblank.SubmissionPackage.validate_conformance.qmd",
+      "seconds": 6.361,
       "frozen": true
     },
     {
-      "page": "reference/Standard.from_yaml.qmd",
-      "seconds": 6.363,
+      "page": "reference/Validate.col_vals_scored.qmd",
+      "seconds": 6.359,
       "frozen": true
     },
     {
-      "page": "reference/scorers.Scorer.qmd",
-      "seconds": 6.36,
+      "page": "reference/Validate.col_vals_outside.qmd",
+      "seconds": 6.346,
       "frozen": true
     },
     {
-      "page": "reference/MultiValidate.get_dimension_scores.qmd",
-      "seconds": 6.355,
+      "page": "reference/ablation.Stratified.qmd",
+      "seconds": 6.346,
       "frozen": true
     },
     {
-      "page": "reference/Validate.get_row_flags.qmd",
-      "seconds": 6.352,
+      "page": "reference/Step.qmd",
+      "seconds": 6.336,
       "frozen": true
     },
     {
-      "page": "reference/MultiValidate.assert_passing.qmd",
-      "seconds": 6.349,
+      "page": "examples/column-value-checks/numeric-comparisons.qmd",
+      "seconds": 6.328,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.MissingSpec.from_variable_metadata.qmd",
-      "seconds": 6.348,
+      "page": "reference/Validate.rows_distinct.qmd",
+      "seconds": 6.317,
       "frozen": true
     },
     {
-      "page": "reference/Ablation.suggest_thresholds.qmd",
-      "seconds": 6.335,
+      "page": "examples/column-value-checks/checks-for-missing.qmd",
+      "seconds": 6.308,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.MissingSpec.from_cdisc_null_flavors.qmd",
-      "seconds": 6.331,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.EditValidation.changed_steps.qmd",
-      "seconds": 6.327,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.SubmissionPackage.from_folder.qmd",
-      "seconds": 6.314,
-      "frozen": true
-    },
-    {
-      "page": "reference/DataScan.to_dict.qmd",
-      "seconds": 6.311,
-      "frozen": true
-    },
-    {
-      "page": "reference/Ablation.sweep_score.qmd",
+      "page": "reference/Validate.interrogate.qmd",
       "seconds": 6.303,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.ConformanceReport.findings.qmd",
-      "seconds": 6.291,
+      "page": "reference/SplitCheck.get_tabular_report.qmd",
+      "seconds": 6.294,
       "frozen": true
     },
     {
-      "page": "reference/Comparison.n_passed.qmd",
-      "seconds": 6.284,
+      "page": "reference/Validate.col_vals_in_language.qmd",
+      "seconds": 6.293,
       "frozen": true
     },
     {
-      "page": "reference/Validate.all_passed.qmd",
-      "seconds": 6.28,
+      "page": "reference/pointblank.Pipeline.from_dict.qmd",
+      "seconds": 6.279,
       "frozen": true
     },
     {
-      "page": "reference/Validate.warning.qmd",
-      "seconds": 6.269,
+      "page": "reference/Validate.add_steps.qmd",
+      "seconds": 6.267,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.ConformanceReport.rules.qmd",
-      "seconds": 6.254,
+      "page": "reference/int_field.qmd",
+      "seconds": 6.255,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.SubmissionPackage.domains.qmd",
-      "seconds": 6.237,
+      "page": "reference/yaml_ablation.qmd",
+      "seconds": 6.253,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.MissingSpec.reasons_list.qmd",
-      "seconds": 6.236,
+      "page": "reference/pointblank.Pipeline.from_yaml.qmd",
+      "seconds": 6.247,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.ConformanceReport.is_rules.qmd",
-      "seconds": 6.232,
+      "page": "reference/Validate.col_vals_text_quality.qmd",
+      "seconds": 6.242,
       "frozen": true
     },
     {
-      "page": "reference/SchemaDiff.qmd",
-      "seconds": 6.23,
+      "page": "reference/Ablation.get_effects.qmd",
+      "seconds": 6.234,
       "frozen": true
     },
     {
-      "page": "reference/Validate.f_passed.qmd",
-      "seconds": 6.229,
+      "page": "reference/integrations.ccflow.ValidationModel.qmd",
+      "seconds": 6.224,
       "frozen": true
     },
     {
-      "page": "reference/Validate.to_json_schema.qmd",
-      "seconds": 6.221,
+      "page": "reference/get_validation_summary.qmd",
+      "seconds": 6.218,
       "frozen": true
     },
     {
-      "page": "reference/Validate.get_health_score.qmd",
-      "seconds": 6.216,
+      "page": "reference/Validate.assert_below_threshold.qmd",
+      "seconds": 6.212,
       "frozen": true
     },
     {
-      "page": "reference/DataScan.load_from_json.qmd",
-      "seconds": 6.21,
+      "page": "reference/in_schema.qmd",
+      "seconds": 6.211,
       "frozen": true
     },
     {
-      "page": "reference/Ablation.to_json.qmd",
-      "seconds": 6.203,
+      "page": "reference/Validate.prompt.qmd",
+      "seconds": 6.208,
       "frozen": true
     },
     {
-      "page": "reference/scorers.from_function.qmd",
-      "seconds": 6.201,
+      "page": "reference/scorers.langid.qmd",
+      "seconds": 6.196,
       "frozen": true
     },
     {
-      "page": "reference/Ablation.to_dict.qmd",
-      "seconds": 6.194,
+      "page": "reference/Ablation.get_shapley.qmd",
+      "seconds": 6.189,
       "frozen": true
     },
     {
-      "page": "reference/Validate.n_failed.qmd",
-      "seconds": 6.193,
+      "page": "reference/Ablation.drop_all.qmd",
+      "seconds": 6.175,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.SubmissionPackage.subject_ids.qmd",
-      "seconds": 6.192,
+      "page": "reference/Standard.qmd",
+      "seconds": 6.174,
       "frozen": true
     },
     {
-      "page": "reference/export_contract.qmd",
-      "seconds": 6.191,
+      "page": "reference/Ablation.inject.qmd",
+      "seconds": 6.174,
       "frozen": true
     },
     {
-      "page": "reference/Validate.n_passed.qmd",
-      "seconds": 6.185,
+      "page": "reference/MissingSpec.qmd",
+      "seconds": 6.173,
       "frozen": true
     },
     {
-      "page": "reference/DataScan.from_dict.qmd",
-      "seconds": 6.18,
+      "page": "reference/pointblank.Pipeline.to_yaml.qmd",
+      "seconds": 6.168,
       "frozen": true
     },
     {
-      "page": "reference/Comparison.status_counts.qmd",
-      "seconds": 6.179,
+      "page": "reference/Ablation.drop_groups.qmd",
+      "seconds": 6.165,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.ConformanceReport.get_findings_table.qmd",
-      "seconds": 6.172,
+      "page": "user-guide/advanced-validation/plan-serialization.qmd",
+      "seconds": 6.165,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.ConformanceReport.is_core.qmd",
+      "page": "reference/Validate.get_tabular_report.qmd",
       "seconds": 6.164,
       "frozen": true
     },
     {
-      "page": "reference/StandardResult.not_applicable_tables.qmd",
-      "seconds": 6.161,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.assert_passing.qmd",
+      "page": "reference/Validate.col_vals_within_spec.qmd",
       "seconds": 6.159,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.MetadataImport.missing_specs.qmd",
-      "seconds": 6.158,
+      "page": "reference/Validate.col_vals_sql.qmd",
+      "seconds": 6.154,
       "frozen": true
     },
     {
-      "page": "reference/tbl_starts_with.qmd",
-      "seconds": 6.149,
+      "page": "examples/advanced-topics/mutate-table-in-step.qmd",
+      "seconds": 6.152,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.SubmissionPackage.summary.qmd",
-      "seconds": 6.143,
+      "page": "examples/advanced-topics/column-selector-functions.qmd",
+      "seconds": 6.144,
       "frozen": true
     },
     {
-      "page": "reference/Standard.to_validate.qmd",
+      "page": "reference/Validate.col_vals_str_len.qmd",
       "seconds": 6.14,
       "frozen": true
     },
     {
-      "page": "reference/tbl_matches.qmd",
-      "seconds": 6.137,
+      "page": "reference/Ablation.check_determinism.qmd",
+      "seconds": 6.135,
       "frozen": true
     },
     {
-      "page": "reference/DataScan.from_json.qmd",
-      "seconds": 6.129,
+      "page": "reference/pointblank.Pipeline.validate_source.qmd",
+      "seconds": 6.133,
       "frozen": true
     },
     {
-      "page": "reference/Comparison.identical.qmd",
-      "seconds": 6.12,
+      "page": "examples/column-value-checks/expect-text-pattern.qmd",
+      "seconds": 6.13,
       "frozen": true
     },
     {
-      "page": "reference/MultiValidate.add.qmd",
-      "seconds": 6.12,
+      "page": "reference/hydra_ablation.qmd",
+      "seconds": 6.122,
       "frozen": true
     },
     {
-      "page": "reference/SplitCheck.to_dict.qmd",
-      "seconds": 6.119,
+      "page": "reference/Validate.critical.qmd",
+      "seconds": 6.118,
       "frozen": true
     },
     {
-      "page": "reference/Comparison.qmd",
-      "seconds": 6.117,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.ConformanceReport.from_core_report.qmd",
-      "seconds": 6.113,
-      "frozen": true
-    },
-    {
-      "page": "reference/StandardsRegistry.qmd",
+      "page": "reference/Validate.col_count_match.qmd",
       "seconds": 6.106,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.SubmissionPackage.get_dataset.qmd",
+      "page": "reference/Validate.col_vals_null.qmd",
       "seconds": 6.101,
       "frozen": true
     },
     {
-      "page": "reference/Comparison.n_failed.qmd",
-      "seconds": 6.097,
+      "page": "reference/Validate.col_vals_decreasing.qmd",
+      "seconds": 6.095,
       "frozen": true
     },
     {
-      "page": "reference/Validate.get_dimension_scores.qmd",
-      "seconds": 6.088,
+      "page": "reference/compare.qmd",
+      "seconds": 6.094,
       "frozen": true
     },
     {
-      "page": "reference/StandardResult.failing_tables.qmd",
-      "seconds": 6.078,
+      "page": "reference/pointblank.Pipeline.validate_target.qmd",
+      "seconds": 6.08,
       "frozen": true
     },
     {
-      "page": "reference/export_metadata.qmd",
-      "seconds": 6.072,
-      "frozen": true
-    },
-    {
-      "page": "reference/SplitCheck.qmd",
+      "page": "reference/Validate.col_schema_match.qmd",
       "seconds": 6.066,
       "frozen": true
     },
     {
-      "page": "reference/MultiValidate.filter.qmd",
-      "seconds": 6.065,
-      "frozen": true
-    },
-    {
-      "page": "reference/Standard.from_dict.qmd",
-      "seconds": 6.063,
-      "frozen": true
-    },
-    {
-      "page": "reference/SplitCheck.get_overlap.qmd",
-      "seconds": 6.059,
-      "frozen": true
-    },
-    {
-      "page": "reference/pointblank.ConformanceReport.summary.qmd",
-      "seconds": 6.058,
-      "frozen": true
-    },
-    {
-      "page": "reference/list_adapters.qmd",
-      "seconds": 6.057,
-      "frozen": true
-    },
-    {
-      "page": "reference/Comparison.schema_ok.qmd",
+      "page": "user-guide/post-interrogation/data-cards.qmd",
       "seconds": 6.054,
       "frozen": true
     },
     {
-      "page": "reference/MultiValidate.assert_below_threshold.qmd",
-      "seconds": 6.054,
+      "page": "reference/datetime_field.qmd",
+      "seconds": 6.04,
       "frozen": true
     },
     {
-      "page": "reference/Validate.get_json_report.qmd",
-      "seconds": 6.046,
+      "page": "examples/advanced-topics/datetime-validations.qmd",
+      "seconds": 6.034,
       "frozen": true
     },
     {
-      "page": "reference/Comparison.to_json.qmd",
-      "seconds": 6.025,
+      "page": "reference/Ablation.export.qmd",
+      "seconds": 6.032,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.EditValidation.diff.qmd",
-      "seconds": 6.024,
+      "page": "reference/pointblank.Pipeline.to_dict.qmd",
+      "seconds": 6.032,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.ConformanceReport.to_json.qmd",
-      "seconds": 6.02,
+      "page": "reference/Validate.get_sundered_data.qmd",
+      "seconds": 6.019,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.ConformanceReport.issues.qmd",
-      "seconds": 6.005,
+      "page": "reference/Ablation.drop_each.qmd",
+      "seconds": 6.016,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.ConformanceReport.findings_df.qmd",
-      "seconds": 5.99,
+      "page": "examples/getting-started/starter-validation.qmd",
+      "seconds": 6.014,
       "frozen": true
     },
     {
-      "page": "reference/MultiValidate.above_threshold.qmd",
-      "seconds": 5.988,
+      "page": "examples/column-value-checks/custom-validation-specially.qmd",
+      "seconds": 6.009,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.SubmissionPackage.orphan_ids.qmd",
-      "seconds": 5.982,
+      "page": "reference/Validate.col_vals_chat_format.qmd",
+      "seconds": 6.0,
       "frozen": true
     },
     {
-      "page": "reference/Comparison.to_dict.qmd",
+      "page": "reference/Validate.set_tbl.qmd",
+      "seconds": 5.991,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.all_passed.qmd",
+      "seconds": 5.986,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.rows_not_contaminated.qmd",
       "seconds": 5.981,
       "frozen": true
     },
     {
-      "page": "reference/list_adam_datasets.qmd",
-      "seconds": 5.979,
+      "page": "reference/has_rows.qmd",
+      "seconds": 5.98,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.EditValidation.from_plans.qmd",
-      "seconds": 5.975,
+      "page": "reference/validate_sdtmig.qmd",
+      "seconds": 5.974,
       "frozen": true
     },
     {
-      "page": "reference/tbl_ends_with.qmd",
-      "seconds": 5.97,
-      "frozen": true
-    },
-    {
-      "page": "reference/Validate.get_dataframe_report.qmd",
+      "page": "reference/emit_otel.qmd",
       "seconds": 5.963,
       "frozen": true
     },
     {
-      "page": "reference/Comparison.n.qmd",
+      "page": "reference/MultiValidate.filter.qmd",
+      "seconds": 5.956,
+      "frozen": true
+    },
+    {
+      "page": "reference/Ablation.qmd",
+      "seconds": 5.952,
+      "frozen": true
+    },
+    {
+      "page": "examples/column-value-checks/col-vals-custom-expr.qmd",
+      "seconds": 5.951,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.to_data_card.qmd",
+      "seconds": 5.947,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MissingSpec.from_cdisc_null_flavors.qmd",
       "seconds": 5.946,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.EditValidation.review.qmd",
-      "seconds": 5.945,
+      "page": "reference/read_file.qmd",
+      "seconds": 5.938,
       "frozen": true
     },
     {
-      "page": "reference/adapters.MappedConstraint.qmd",
-      "seconds": 5.923,
+      "page": "reference/Ablation.plan.qmd",
+      "seconds": 5.936,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.ConformanceReport.n_datasets.qmd",
+      "page": "examples/advanced-topics/schema-check.qmd",
+      "seconds": 5.932,
+      "frozen": true
+    },
+    {
+      "page": "examples/column-value-checks/expect-no-duplicate-values.qmd",
+      "seconds": 5.931,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_vals_between.qmd",
+      "seconds": 5.93,
+      "frozen": true
+    },
+    {
+      "page": "reference/ADaMVariableSpec.qmd",
+      "seconds": 5.929,
+      "frozen": true
+    },
+    {
+      "page": "reference/DataScan.qmd",
+      "seconds": 5.926,
+      "frozen": true
+    },
+    {
+      "page": "examples/column-value-checks/apply-checks-to-several-columns.qmd",
+      "seconds": 5.921,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.error.qmd",
+      "seconds": 5.92,
+      "frozen": true
+    },
+    {
+      "page": "reference/Ablation.shapley.qmd",
+      "seconds": 5.918,
+      "frozen": true
+    },
+    {
+      "page": "reference/Comparison.get_tabular_report.qmd",
       "seconds": 5.917,
       "frozen": true
     },
     {
-      "page": "reference/MissingValueCode.qmd",
-      "seconds": 5.903,
+      "page": "reference/MultiValidate.qmd",
+      "seconds": 5.913,
       "frozen": true
     },
     {
-      "page": "user-guide/getting-started/installation.qmd",
-      "seconds": 5.886,
+      "page": "reference/Validate.col_vals_blank.qmd",
+      "seconds": 5.909,
       "frozen": true
     },
     {
-      "page": "reference/get_sdtm_domain.qmd",
-      "seconds": 5.87,
+      "page": "reference/Ablation.drop_all_but_each.qmd",
+      "seconds": 5.905,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.EditValidation.validate_syntax.qmd",
-      "seconds": 5.863,
+      "page": "reference/time_field.qmd",
+      "seconds": 5.895,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.Contract.to_yaml.qmd",
-      "seconds": 5.854,
+      "page": "reference/pointblank.Contract.from_yaml.qmd",
+      "seconds": 5.885,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.EditValidation.to_code.qmd",
-      "seconds": 5.814,
+      "page": "reference/pointblank.MissingSpec.from_spss.qmd",
+      "seconds": 5.88,
       "frozen": true
     },
     {
-      "page": "reference/Comparison.column_summary.qmd",
-      "seconds": 5.812,
+      "page": "reference/load_metadata_example.qmd",
+      "seconds": 5.872,
       "frozen": true
     },
     {
-      "page": "reference/register_adapter.qmd",
-      "seconds": 5.804,
+      "page": "reference/everything.qmd",
+      "seconds": 5.872,
       "frozen": true
     },
     {
-      "page": "user-guide/integrations/mcp-quick-start.qmd",
+      "page": "examples/column-value-checks/set-membership.qmd",
+      "seconds": 5.868,
+      "frozen": true
+    },
+    {
+      "page": "examples/column-value-checks/expect-no-duplicate-rows.qmd",
+      "seconds": 5.864,
+      "frozen": true
+    },
+    {
+      "page": "reference/SubmissionPackage.qmd",
+      "seconds": 5.855,
+      "frozen": true
+    },
+    {
+      "page": "reference/ConformanceReport.qmd",
+      "seconds": 5.853,
+      "frozen": true
+    },
+    {
+      "page": "examples/column-value-checks/comparisons-across-columns.qmd",
+      "seconds": 5.851,
+      "frozen": true
+    },
+    {
+      "page": "reference/ContractAdapter.qmd",
+      "seconds": 5.847,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_exists.qmd",
+      "seconds": 5.844,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.Contract.from_dict.qmd",
+      "seconds": 5.844,
+      "frozen": true
+    },
+    {
+      "page": "reference/starts_with.qmd",
+      "seconds": 5.834,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MissingSpec.from_variable_metadata.qmd",
+      "seconds": 5.834,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/integrations/otel-integration.qmd",
+      "seconds": 5.823,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_missing_only_coded.qmd",
+      "seconds": 5.816,
+      "frozen": true
+    },
+    {
+      "page": "reference/Ablation.sweep_step.qmd",
+      "seconds": 5.815,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.to_code.qmd",
+      "seconds": 5.81,
+      "frozen": true
+    },
+    {
+      "page": "reference/seg_group.qmd",
       "seconds": 5.791,
       "frozen": true
     },
     {
-      "page": "reference/StandardsRegistry.find_tables.qmd",
+      "page": "reference/hydra_compose.qmd",
+      "seconds": 5.789,
+      "frozen": true
+    },
+    {
+      "page": "reference/MultiValidate.get_dataframe.qmd",
+      "seconds": 5.785,
+      "frozen": true
+    },
+    {
+      "page": "reference/StandardResult.qmd",
       "seconds": 5.784,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.MissingSpec.from_cdisc.qmd",
+      "page": "reference/ends_with.qmd",
       "seconds": 5.779,
       "frozen": true
     },
     {
-      "page": "reference/Validate.assert_dimension_scores.qmd",
-      "seconds": 5.777,
+      "page": "reference/Comparison.rows.qmd",
+      "seconds": 5.764,
       "frozen": true
     },
     {
-      "page": "reference/Standard.to_yaml.qmd",
-      "seconds": 5.734,
+      "page": "reference/scorers.from_function.qmd",
+      "seconds": 5.76,
       "frozen": true
     },
     {
-      "page": "reference/Standard.to_dict.qmd",
-      "seconds": 5.721,
+      "page": "reference/Validate.col_missing_coded.qmd",
+      "seconds": 5.759,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.MetadataImport.get_codelist.qmd",
-      "seconds": 5.715,
+      "page": "reference/scorers.token_count.qmd",
+      "seconds": 5.758,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.Contract.to_dict.qmd",
+      "page": "reference/Validate.f_failed.qmd",
+      "seconds": 5.748,
+      "frozen": true
+    },
+    {
+      "page": "reference/Ablation.run.qmd",
+      "seconds": 5.745,
+      "frozen": true
+    },
+    {
+      "page": "reference/SchemaDiff.qmd",
+      "seconds": 5.74,
+      "frozen": true
+    },
+    {
+      "page": "reference/list_len.qmd",
+      "seconds": 5.735,
+      "frozen": true
+    },
+    {
+      "page": "reference/DataScan.from_dict.qmd",
+      "seconds": 5.728,
+      "frozen": true
+    },
+    {
+      "page": "reference/MultiValidate.from_files.qmd",
+      "seconds": 5.726,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.get_scorecard.qmd",
+      "seconds": 5.722,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.col_pct_missing.qmd",
+      "seconds": 5.714,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.to_excel.qmd",
+      "seconds": 5.712,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.warning.qmd",
+      "seconds": 5.709,
+      "frozen": true
+    },
+    {
+      "page": "reference/send_slack_notification.qmd",
+      "seconds": 5.707,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.SubmissionPackage.summary.qmd",
       "seconds": 5.705,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.MetadataImport.to_schema.qmd",
-      "seconds": 5.687,
+      "page": "reference/Validate.col_vals_token_len.qmd",
+      "seconds": 5.701,
       "frozen": true
     },
     {
-      "page": "reference/sdtm_to_metadata.qmd",
-      "seconds": 5.685,
+      "page": "reference/write_file.qmd",
+      "seconds": 5.696,
       "frozen": true
     },
     {
-      "page": "reference/scorers.clear_cache.qmd",
+      "page": "reference/Standard.validate.qmd",
+      "seconds": 5.693,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MissingSpec.values_for_reason.qmd",
+      "seconds": 5.689,
+      "frozen": true
+    },
+    {
+      "page": "reference/Ablation.sweep_score.qmd",
+      "seconds": 5.682,
+      "frozen": true
+    },
+    {
+      "page": "reference/read_results.qmd",
+      "seconds": 5.679,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MissingSpec.is_missing.qmd",
+      "seconds": 5.679,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.to_yaml.qmd",
       "seconds": 5.673,
       "frozen": true
     },
     {
-      "page": "reference/SDTMVariableSpec.qmd",
-      "seconds": 5.662,
+      "page": "reference/pointblank.Contract.to_validate.qmd",
+      "seconds": 5.673,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.MetadataImport.variable_names.qmd",
-      "seconds": 5.662,
+      "page": "reference/pointblank.MissingSpec.reason_for.qmd",
+      "seconds": 5.667,
       "frozen": true
     },
     {
-      "page": "reference/MultiValidate.all_passed.qmd",
-      "seconds": 5.661,
+      "page": "reference/pointblank.EditValidation.accept.qmd",
+      "seconds": 5.66,
       "frozen": true
     },
     {
-      "page": "reference/get_adam_dataset.qmd",
-      "seconds": 5.645,
+      "page": "examples/advanced-topics/check-for-freshness.qmd",
+      "seconds": 5.658,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.MetadataImport.summary.qmd",
-      "seconds": 5.634,
+      "page": "reference/MultiValidate.get_scorecard.qmd",
+      "seconds": 5.655,
       "frozen": true
     },
     {
-      "page": "reference/CodelistEntry.qmd",
-      "seconds": 5.616,
+      "page": "reference/AblationVariant.qmd",
+      "seconds": 5.638,
       "frozen": true
     },
     {
-      "page": "user-guide/the-pointblank-cli/cli-data-validation.qmd",
-      "seconds": 5.607,
+      "page": "reference/Validate.get_row_flags.qmd",
+      "seconds": 5.628,
       "frozen": true
     },
     {
-      "page": "reference/StandardsRegistry.list_standards.qmd",
+      "page": "reference/Validate.col_missing_consistent.qmd",
+      "seconds": 5.625,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MissingSpec.values_for_category.qmd",
+      "seconds": 5.619,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.to_json_schema.qmd",
+      "seconds": 5.618,
+      "frozen": true
+    },
+    {
+      "page": "reference/scorers.Scorer.qmd",
+      "seconds": 5.613,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.issues.qmd",
+      "seconds": 5.605,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.get_validation.qmd",
+      "seconds": 5.598,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/advanced-validation/draft-validation.qmd",
       "seconds": 5.593,
       "frozen": true
     },
     {
-      "page": "user-guide/the-pointblank-cli/cli-data-inspection.qmd",
-      "seconds": 5.585,
+      "page": "reference/Standard.find_tables.qmd",
+      "seconds": 5.588,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.SubmissionPackage.metadata.qmd",
-      "seconds": 5.568,
+      "page": "reference/DataScan.from_json.qmd",
+      "seconds": 5.587,
       "frozen": true
     },
     {
-      "page": "reference/pointblank.MetadataImport.get_variable.qmd",
-      "seconds": 5.554,
+      "page": "reference/Validate.get_dataframe_report.qmd",
+      "seconds": 5.575,
       "frozen": true
     },
     {
-      "page": "user-guide/the-pointblank-cli/cli-reporting-on-many-runs.qmd",
-      "seconds": 5.529,
+      "page": "reference/Comparison.schema_ok.qmd",
+      "seconds": 5.571,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.SubmissionPackage.orphan_ids.qmd",
+      "seconds": 5.569,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.n.qmd",
+      "seconds": 5.565,
+      "frozen": true
+    },
+    {
+      "page": "reference/DataScan.save_to_json.qmd",
+      "seconds": 5.553,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.assert_passing.qmd",
+      "seconds": 5.546,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MissingSpec.sentinel_values.qmd",
+      "seconds": 5.545,
+      "frozen": true
+    },
+    {
+      "page": "reference/Ablation.to_dict.qmd",
+      "seconds": 5.531,
+      "frozen": true
+    },
+    {
+      "page": "reference/Comparison.to_dict.qmd",
+      "seconds": 5.512,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MissingSpec.reasons_list.qmd",
+      "seconds": 5.506,
+      "frozen": true
+    },
+    {
+      "page": "reference/scorers.text_stat.qmd",
+      "seconds": 5.505,
+      "frozen": true
+    },
+    {
+      "page": "reference/Comparison.n_failed.qmd",
+      "seconds": 5.501,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.SubmissionPackage.subject_ids.qmd",
+      "seconds": 5.491,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.is_rules.qmd",
+      "seconds": 5.49,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.rules.qmd",
+      "seconds": 5.49,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MissingSpec.from_sas.qmd",
+      "seconds": 5.489,
+      "frozen": true
+    },
+    {
+      "page": "reference/rag.eval_checks.qmd",
+      "seconds": 5.482,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.get_findings_table.qmd",
+      "seconds": 5.48,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.SubmissionPackage.get_dataset.qmd",
+      "seconds": 5.48,
+      "frozen": true
+    },
+    {
+      "page": "reference/Comparison.to_json.qmd",
+      "seconds": 5.48,
+      "frozen": true
+    },
+    {
+      "page": "reference/scorers.embedding_similarity.qmd",
+      "seconds": 5.471,
+      "frozen": true
+    },
+    {
+      "page": "reference/DataScan.summary_data.qmd",
+      "seconds": 5.469,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.get_data_extracts.qmd",
+      "seconds": 5.466,
       "frozen": true
     },
     {
       "page": "reference/adam_to_metadata.qmd",
-      "seconds": 5.447,
+      "seconds": 5.466,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.is_core.qmd",
+      "seconds": 5.464,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.findings_df.qmd",
+      "seconds": 5.463,
+      "frozen": true
+    },
+    {
+      "page": "reference/StandardsRegistry.apply_all.qmd",
+      "seconds": 5.459,
+      "frozen": true
+    },
+    {
+      "page": "reference/ref.qmd",
+      "seconds": 5.452,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.findings.qmd",
+      "seconds": 5.45,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.get_health_score.qmd",
+      "seconds": 5.449,
+      "frozen": true
+    },
+    {
+      "page": "reference/DataScan.to_json.qmd",
+      "seconds": 5.449,
+      "frozen": true
+    },
+    {
+      "page": "reference/Ablation.suggest_thresholds.qmd",
+      "seconds": 5.446,
+      "frozen": true
+    },
+    {
+      "page": "reference/Ablation.to_json.qmd",
+      "seconds": 5.445,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.get_dimension_scores.qmd",
+      "seconds": 5.442,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.SubmissionPackage.from_folder.qmd",
+      "seconds": 5.441,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.f_passed.qmd",
+      "seconds": 5.431,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.to_json.qmd",
+      "seconds": 5.43,
+      "frozen": true
+    },
+    {
+      "page": "reference/export_contract.qmd",
+      "seconds": 5.43,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.SubmissionPackage.domains.qmd",
+      "seconds": 5.427,
+      "frozen": true
+    },
+    {
+      "page": "reference/MultiValidate.get_dimension_scores.qmd",
+      "seconds": 5.425,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MissingSpec.from_cdisc.qmd",
+      "seconds": 5.422,
+      "frozen": true
+    },
+    {
+      "page": "skills.qmd",
+      "seconds": 5.407,
+      "frozen": false
+    },
+    {
+      "page": "reference/StandardResult.not_applicable_tables.qmd",
+      "seconds": 5.404,
+      "frozen": true
+    },
+    {
+      "page": "reference/Comparison.identical.qmd",
+      "seconds": 5.399,
+      "frozen": true
+    },
+    {
+      "page": "reference/Standard.to_validate.qmd",
+      "seconds": 5.383,
+      "frozen": true
+    },
+    {
+      "page": "reference/scorers.perplexity.qmd",
+      "seconds": 5.377,
+      "frozen": true
+    },
+    {
+      "page": "reference/Comparison.qmd",
+      "seconds": 5.366,
+      "frozen": true
+    },
+    {
+      "page": "reference/Comparison.n_passed.qmd",
+      "seconds": 5.364,
+      "frozen": true
+    },
+    {
+      "page": "reference/MultiValidate.add.qmd",
+      "seconds": 5.352,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.EditValidation.review.qmd",
+      "seconds": 5.35,
+      "frozen": true
+    },
+    {
+      "page": "reference/StandardsRegistry.qmd",
+      "seconds": 5.341,
+      "frozen": true
+    },
+    {
+      "page": "reference/SplitCheck.qmd",
+      "seconds": 5.338,
+      "frozen": true
+    },
+    {
+      "page": "reference/MultiValidate.get_health_score.qmd",
+      "seconds": 5.338,
+      "frozen": true
+    },
+    {
+      "page": "reference/MultiValidate.assert_passing.qmd",
+      "seconds": 5.337,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.from_core_report.qmd",
+      "seconds": 5.33,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.EditValidation.from_plans.qmd",
+      "seconds": 5.33,
+      "frozen": true
+    },
+    {
+      "page": "reference/StandardResult.failing_tables.qmd",
+      "seconds": 5.326,
+      "frozen": true
+    },
+    {
+      "page": "reference/tbl_everything.qmd",
+      "seconds": 5.326,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.get_json_report.qmd",
+      "seconds": 5.325,
+      "frozen": true
+    },
+    {
+      "page": "reference/StandardsRegistry.list_standards.qmd",
+      "seconds": 5.323,
+      "frozen": true
+    },
+    {
+      "page": "reference/tbl_ends_with.qmd",
+      "seconds": 5.313,
+      "frozen": true
+    },
+    {
+      "page": "reference/DataScan.load_from_json.qmd",
+      "seconds": 5.308,
+      "frozen": true
+    },
+    {
+      "page": "reference/StandardsRegistry.find_tables.qmd",
+      "seconds": 5.303,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/integrations/mcp-quick-start.qmd",
+      "seconds": 5.295,
+      "frozen": true
+    },
+    {
+      "page": "reference/MultiValidate.above_threshold.qmd",
+      "seconds": 5.291,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MetadataImport.missing_specs.qmd",
+      "seconds": 5.286,
+      "frozen": true
+    },
+    {
+      "page": "reference/DataScan.to_dict.qmd",
+      "seconds": 5.283,
+      "frozen": true
+    },
+    {
+      "page": "reference/tbl_starts_with.qmd",
+      "seconds": 5.278,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.n_failed.qmd",
+      "seconds": 5.265,
+      "frozen": true
+    },
+    {
+      "page": "reference/validate_adam_structure.qmd",
+      "seconds": 5.261,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.assert_dimension_scores.qmd",
+      "seconds": 5.26,
+      "frozen": true
+    },
+    {
+      "page": "reference/MultiValidate.assert_below_threshold.qmd",
+      "seconds": 5.259,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.EditValidation.changed_steps.qmd",
+      "seconds": 5.246,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.n_datasets.qmd",
+      "seconds": 5.237,
+      "frozen": true
+    },
+    {
+      "page": "reference/MissingValueCode.qmd",
+      "seconds": 5.231,
+      "frozen": true
+    },
+    {
+      "page": "reference/Standard.from_yaml.qmd",
+      "seconds": 5.222,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/the-pointblank-cli/cli-data-validation.qmd",
+      "seconds": 5.214,
+      "frozen": true
+    },
+    {
+      "page": "reference/Standard.to_yaml.qmd",
+      "seconds": 5.212,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.Contract.to_dict.qmd",
+      "seconds": 5.204,
+      "frozen": true
+    },
+    {
+      "page": "reference/SDTMVariableSpec.qmd",
+      "seconds": 5.202,
+      "frozen": true
+    },
+    {
+      "page": "reference/register_adapter.qmd",
+      "seconds": 5.197,
+      "frozen": true
+    },
+    {
+      "page": "reference/SplitCheck.to_dict.qmd",
+      "seconds": 5.195,
+      "frozen": true
+    },
+    {
+      "page": "reference/Standard.from_dict.qmd",
+      "seconds": 5.194,
+      "frozen": true
+    },
+    {
+      "page": "reference/Validate.n_passed.qmd",
+      "seconds": 5.186,
+      "frozen": true
+    },
+    {
+      "page": "reference/sdtm_to_metadata.qmd",
+      "seconds": 5.184,
+      "frozen": true
+    },
+    {
+      "page": "reference/adapters.MappedConstraint.qmd",
+      "seconds": 5.177,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MetadataImport.to_schema.qmd",
+      "seconds": 5.173,
+      "frozen": true
+    },
+    {
+      "page": "reference/list_sdtm_domains.qmd",
+      "seconds": 5.166,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MetadataImport.get_codelist.qmd",
+      "seconds": 5.165,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.Contract.to_yaml.qmd",
+      "seconds": 5.158,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.ConformanceReport.summary.qmd",
+      "seconds": 5.152,
+      "frozen": true
+    },
+    {
+      "page": "reference/Comparison.column_summary.qmd",
+      "seconds": 5.152,
+      "frozen": true
+    },
+    {
+      "page": "reference/MultiValidate.all_passed.qmd",
+      "seconds": 5.152,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MetadataImport.get_variable.qmd",
+      "seconds": 5.151,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.EditValidation.to_code.qmd",
+      "seconds": 5.14,
+      "frozen": true
+    },
+    {
+      "page": "reference/Comparison.n.qmd",
+      "seconds": 5.139,
+      "frozen": true
+    },
+    {
+      "page": "reference/CodelistEntry.qmd",
+      "seconds": 5.137,
+      "frozen": true
+    },
+    {
+      "page": "reference/tbl_matches.qmd",
+      "seconds": 5.137,
+      "frozen": true
+    },
+    {
+      "page": "reference/SplitCheck.get_overlap.qmd",
+      "seconds": 5.113,
+      "frozen": true
+    },
+    {
+      "page": "reference/list_adapters.qmd",
+      "seconds": 5.098,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.EditValidation.validate_syntax.qmd",
+      "seconds": 5.094,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.EditValidation.diff.qmd",
+      "seconds": 5.093,
+      "frozen": true
+    },
+    {
+      "page": "reference/get_sdtm_domain.qmd",
+      "seconds": 5.091,
+      "frozen": true
+    },
+    {
+      "page": "reference/export_metadata.qmd",
+      "seconds": 5.073,
+      "frozen": true
+    },
+    {
+      "page": "reference/get_adam_dataset.qmd",
+      "seconds": 5.072,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MetadataImport.variable_names.qmd",
+      "seconds": 5.068,
+      "frozen": true
+    },
+    {
+      "page": "reference/Comparison.status_counts.qmd",
+      "seconds": 5.054,
+      "frozen": true
+    },
+    {
+      "page": "reference/list_adam_datasets.qmd",
+      "seconds": 5.02,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/the-pointblank-cli/cli-reporting-on-many-runs.qmd",
+      "seconds": 4.991,
+      "frozen": true
+    },
+    {
+      "page": "reference/Standard.to_dict.qmd",
+      "seconds": 4.971,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/getting-started/installation.qmd",
+      "seconds": 4.961,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.SubmissionPackage.metadata.qmd",
+      "seconds": 4.91,
+      "frozen": true
+    },
+    {
+      "page": "reference/mcp/add_validation_step.qmd",
+      "seconds": 4.863,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/the-pointblank-cli/cli-data-inspection.qmd",
+      "seconds": 4.85,
+      "frozen": true
+    },
+    {
+      "page": "reference/scorers.clear_cache.qmd",
+      "seconds": 4.8,
+      "frozen": true
+    },
+    {
+      "page": "reference/pointblank.MetadataImport.summary.qmd",
+      "seconds": 4.336,
       "frozen": true
     },
     {
       "page": "changelog.qmd",
-      "seconds": 5.077,
-      "frozen": false
-    },
-    {
-      "page": "reference/mcp/add_validation_step.qmd",
-      "seconds": 5.055,
+      "seconds": 4.273,
       "frozen": false
     },
     {
       "page": "user-guide/metadata-import/cdisc-validation.qmd",
-      "seconds": 4.265,
+      "seconds": 3.596,
       "frozen": true
     },
     {
       "page": "user-guide/metadata-import/cdisc-submission-conformance.qmd",
-      "seconds": 3.824,
+      "seconds": 3.357,
       "frozen": true
     },
     {
       "page": "user-guide/reference/glossary.qmd",
-      "seconds": 3.164,
+      "seconds": 3.011,
       "frozen": false
     },
     {
       "page": "reference/gd-sidebar-reference.qmd",
-      "seconds": 3.142,
+      "seconds": 2.762,
       "frozen": false
     },
     {
       "page": "reference/DraftValidation.qmd",
-      "seconds": 2.965,
+      "seconds": 2.654,
       "frozen": false
     },
     {
       "page": "reference/index.qmd",
-      "seconds": 2.857,
+      "seconds": 2.406,
       "frozen": false
     },
     {
-      "page": "user-guide/test-data-generation/country-specific-data.qmd",
-      "seconds": 2.608,
+      "page": "user-guide/contracts-and-pipelines/contracts.qmd",
+      "seconds": 2.384,
       "frozen": true
     },
     {
-      "page": "user-guide/contracts-and-pipelines/pipelines.qmd",
-      "seconds": 2.573,
+      "page": "user-guide/test-data-generation/country-specific-data.qmd",
+      "seconds": 2.373,
       "frozen": true
     },
     {
       "page": "user-guide/test-data-generation/generating-test-data.qmd",
-      "seconds": 2.518,
+      "seconds": 2.306,
       "frozen": true
     },
     {
-      "page": "user-guide/contracts-and-pipelines/contracts.qmd",
-      "seconds": 2.403,
+      "page": "user-guide/contracts-and-pipelines/pipelines.qmd",
+      "seconds": 2.245,
       "frozen": true
     },
     {
       "page": "user-guide/test-data-generation/profile-fields.qmd",
-      "seconds": 2.395,
+      "seconds": 2.104,
       "frozen": true
-    },
-    {
-      "page": "reference/MultiValidateReport.write_html.qmd",
-      "seconds": 2.26,
-      "frozen": false
     },
     {
       "page": "security.qmd",
-      "seconds": 2.093,
+      "seconds": 1.858,
       "frozen": false
-    },
-    {
-      "page": "contributing.qmd",
-      "seconds": 1.89,
-      "frozen": false
-    },
-    {
-      "page": "user-guide/metadata-import/statistical-packages.qmd",
-      "seconds": 1.756,
-      "frozen": true
     },
     {
       "page": "user-guide/contracts-and-pipelines/custom-adapters.qmd",
-      "seconds": 1.683,
+      "seconds": 1.766,
       "frozen": true
     },
     {
-      "page": "user-guide/metadata-import/metadata-import.qmd",
-      "seconds": 1.546,
-      "frozen": true
-    },
-    {
-      "page": "citation.qmd",
-      "seconds": 1.466,
+      "page": "contributing.qmd",
+      "seconds": 1.746,
       "frozen": false
     },
     {
-      "page": "reference/mcp/prompt_prompt_add_validation_step_example.qmd",
-      "seconds": 1.387,
+      "page": "reference/MultiValidateReport.write_html.qmd",
+      "seconds": 1.564,
       "frozen": false
     },
     {
       "page": "reference/mcp/prompt_prompt_create_validator.qmd",
-      "seconds": 1.366,
+      "seconds": 1.447,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/metadata-import/statistical-packages.qmd",
+      "seconds": 1.374,
+      "frozen": true
+    },
+    {
+      "page": "citation.qmd",
+      "seconds": 1.362,
       "frozen": false
     },
     {
       "page": "reference/mcp/prompt_prompt_get_validation_step_output.qmd",
-      "seconds": 1.341,
-      "frozen": false
-    },
-    {
-      "page": "user-guide/yaml/sharing-checks-in-a-package.qmd",
-      "seconds": 1.331,
+      "seconds": 1.322,
       "frozen": false
     },
     {
       "page": "reference/mcp/prompt_prompt_load_dataframe.qmd",
-      "seconds": 1.289,
+      "seconds": 1.302,
       "frozen": false
     },
     {
-      "page": "reference/mcp/prompt_prompt_interrogate_validator.qmd",
-      "seconds": 1.278,
-      "frozen": false
+      "page": "user-guide/metadata-import/metadata-import.qmd",
+      "seconds": 1.302,
+      "frozen": true
     },
     {
-      "page": "reference/validate_cdisc_submission.qmd",
+      "page": "reference/mcp/prompt_prompt_add_validation_step_example.qmd",
       "seconds": 1.269,
       "frozen": false
     },
     {
-      "page": "user-guide/test-data-generation/pytest-fixture.qmd",
-      "seconds": 1.224,
-      "frozen": false
-    },
-    {
-      "page": "examples/advanced-topics/cli-interactive.qmd",
-      "seconds": 1.203,
-      "frozen": false
-    },
-    {
-      "page": "examples/index.qmd",
-      "seconds": 1.108,
-      "frozen": false
-    },
-    {
-      "page": "reference/Validate.calibrate_prompt.qmd",
-      "seconds": 1.088,
+      "page": "reference/mcp/prompt_prompt_interrogate_validator.qmd",
+      "seconds": 1.257,
       "frozen": false
     },
     {
       "page": "user-guide/yaml/choosing-an-approach.qmd",
-      "seconds": 1.069,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/compose.qmd",
-      "seconds": 0.996,
-      "frozen": false
-    },
-    {
-      "page": "reference/Validate.from_prompt.qmd",
-      "seconds": 0.989,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/run.qmd",
-      "seconds": 0.974,
-      "frozen": false
-    },
-    {
-      "page": "reference/Validate.suggest_improvements.qmd",
-      "seconds": 0.971,
-      "frozen": false
-    },
-    {
-      "page": "reference/scorers.reranker.qmd",
-      "seconds": 0.946,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/compare.qmd",
-      "seconds": 0.942,
-      "frozen": false
-    },
-    {
-      "page": "reference/mcp/gd-sidebar-mcp-reference.qmd",
-      "seconds": 0.926,
-      "frozen": false
-    },
-    {
-      "page": "code-of-conduct.qmd",
-      "seconds": 0.924,
-      "frozen": false
-    },
-    {
-      "page": "reference/mcp/column_summary_table.qmd",
-      "seconds": 0.921,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/report.qmd",
-      "seconds": 0.92,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/preview.qmd",
-      "seconds": 0.917,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.rows_not_contaminated.qmd",
-      "seconds": 0.895,
-      "frozen": false
-    },
-    {
-      "page": "reference/mcp/draft_validation_plan.qmd",
-      "seconds": 0.879,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.conjointly.qmd",
-      "seconds": 0.878,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/index.qmd",
-      "seconds": 0.877,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/standard/tables.qmd",
-      "seconds": 0.877,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/standard/apply.qmd",
-      "seconds": 0.875,
-      "frozen": false
-    },
-    {
-      "page": "reference/mcp/get_pointblank_api_reference.qmd",
-      "seconds": 0.871,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/pl.qmd",
-      "seconds": 0.869,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_not_outlier.qmd",
-      "seconds": 0.869,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/edit.qmd",
-      "seconds": 0.866,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_not_null.qmd",
-      "seconds": 0.855,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/datasets.qmd",
-      "seconds": 0.853,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/validate.qmd",
-      "seconds": 0.853,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.rows_distinct.qmd",
-      "seconds": 0.851,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_str_len.qmd",
-      "seconds": 0.848,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_expr.qmd",
-      "seconds": 0.845,
-      "frozen": false
-    },
-    {
-      "page": "reference/mcp/load_dataframe.qmd",
-      "seconds": 0.844,
-      "frozen": false
-    },
-    {
-      "page": "user-guide/getting-started/index.qmd",
-      "seconds": 0.843,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_regex.qmd",
-      "seconds": 0.843,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/pb.qmd",
-      "seconds": 0.838,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.row_count_match.qmd",
-      "seconds": 0.838,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_token_len.qmd",
-      "seconds": 0.837,
-      "frozen": false
-    },
-    {
-      "page": "reference/integrations.ccflow.ValidationResult.qmd",
-      "seconds": 0.834,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/missing.qmd",
-      "seconds": 0.833,
-      "frozen": false
-    },
-    {
-      "page": "reference/mcp/list_loaded_dataframes.qmd",
-      "seconds": 0.83,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/gd-sidebar-cli-reference.qmd",
-      "seconds": 0.826,
-      "frozen": false
-    },
-    {
-      "page": "user-guide/metadata-import/index.qmd",
-      "seconds": 0.825,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_pct_null.qmd",
-      "seconds": 0.825,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_not_blank.qmd",
-      "seconds": 0.821,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/scan.qmd",
-      "seconds": 0.82,
-      "frozen": false
-    },
-    {
-      "page": "reference/mcp/delete_validator.qmd",
-      "seconds": 0.818,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/requirements.qmd",
-      "seconds": 0.814,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_in_set.qmd",
-      "seconds": 0.809,
-      "frozen": false
-    },
-    {
-      "page": "reference/MultiValidateReport.as_raw_html.qmd",
-      "seconds": 0.809,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/standard.qmd",
-      "seconds": 0.807,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_null.qmd",
-      "seconds": 0.806,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_no_pii.qmd",
-      "seconds": 0.804,
-      "frozen": false
-    },
-    {
-      "page": "reference/cli/info.qmd",
-      "seconds": 0.803,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_missing_consistent.qmd",
-      "seconds": 0.798,
-      "frozen": false
-    },
-    {
-      "page": "reference/mcp/index.qmd",
-      "seconds": 0.797,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_pct_missing.qmd",
-      "seconds": 0.797,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_ge.qmd",
-      "seconds": 0.797,
-      "frozen": false
-    },
-    {
-      "page": "reference/scorers.classifier.qmd",
-      "seconds": 0.796,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_text_quality.qmd",
-      "seconds": 0.794,
-      "frozen": false
-    },
-    {
-      "page": "reference/MultiValidateReport.qmd",
-      "seconds": 0.792,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_schema_match.qmd",
-      "seconds": 0.791,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_missing_coded.qmd",
-      "seconds": 0.79,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_missing_only_coded.qmd",
-      "seconds": 0.79,
+      "seconds": 1.189,
       "frozen": false
     },
     {
       "page": "reference/mcp/delete_dataframe.qmd",
-      "seconds": 0.789,
+      "seconds": 1.151,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.col_vals_between.qmd",
-      "seconds": 0.789,
+      "page": "user-guide/test-data-generation/pytest-fixture.qmd",
+      "seconds": 1.128,
       "frozen": false
     },
     {
-      "page": "reference/cli/standard/list.qmd",
-      "seconds": 0.787,
+      "page": "user-guide/yaml/sharing-checks-in-a-package.qmd",
+      "seconds": 1.115,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.col_vals_in_language.qmd",
-      "seconds": 0.784,
+      "page": "examples/index.qmd",
+      "seconds": 1.055,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.col_vals_increasing.qmd",
-      "seconds": 0.783,
+      "page": "reference/validate_cdisc_submission.qmd",
+      "seconds": 0.996,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.col_vals_ne.qmd",
-      "seconds": 0.78,
+      "page": "reference/Validate.calibrate_prompt.qmd",
+      "seconds": 0.989,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.col_vals_eq.qmd",
-      "seconds": 0.779,
+      "page": "examples/advanced-topics/cli-interactive.qmd",
+      "seconds": 0.979,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.col_vals_not_in_set.qmd",
-      "seconds": 0.779,
+      "page": "reference/Validate.suggest_improvements.qmd",
+      "seconds": 0.952,
       "frozen": false
     },
     {
-      "page": "reference/cli/make_template.qmd",
-      "seconds": 0.778,
+      "page": "reference/Validate.from_prompt.qmd",
+      "seconds": 0.909,
       "frozen": false
     },
     {
-      "page": "user-guide/contracts-and-pipelines/index.qmd",
-      "seconds": 0.777,
+      "page": "reference/scorers.classifier.qmd",
+      "seconds": 0.907,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.col_vals_scored.qmd",
-      "seconds": 0.776,
+      "page": "reference/cli/compose.qmd",
+      "seconds": 0.891,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.rows_complete.qmd",
-      "seconds": 0.776,
+      "page": "reference/cli/validate.qmd",
+      "seconds": 0.891,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.col_vals_outside.qmd",
-      "seconds": 0.774,
+      "page": "reference/cli/preview.qmd",
+      "seconds": 0.885,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.tbl_match.qmd",
-      "seconds": 0.773,
+      "page": "reference/pointblank.Steps.col_pct_null.qmd",
+      "seconds": 0.877,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.col_count_match.qmd",
-      "seconds": 0.766,
+      "page": "reference/cli/datasets.qmd",
+      "seconds": 0.872,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.data_freshness.qmd",
-      "seconds": 0.766,
+      "page": "reference/cli/gd-sidebar-cli-reference.qmd",
+      "seconds": 0.871,
       "frozen": false
     },
     {
-      "page": "user-guide/table-comparison/index.qmd",
-      "seconds": 0.765,
+      "page": "code-of-conduct.qmd",
+      "seconds": 0.868,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/gd-sidebar-mcp-reference.qmd",
+      "seconds": 0.854,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/pl.qmd",
+      "seconds": 0.851,
+      "frozen": false
+    },
+    {
+      "page": "reference/scorers.reranker.qmd",
+      "seconds": 0.849,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_schema_match.qmd",
+      "seconds": 0.839,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/create_validator.qmd",
+      "seconds": 0.835,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/pb.qmd",
+      "seconds": 0.833,
       "frozen": false
     },
     {
       "page": "user-guide/validation-plan/index.qmd",
-      "seconds": 0.764,
+      "seconds": 0.831,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_not_outlier.qmd",
+      "seconds": 0.831,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/report.qmd",
+      "seconds": 0.823,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_token_len.qmd",
+      "seconds": 0.82,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/edit.qmd",
+      "seconds": 0.818,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/index.qmd",
+      "seconds": 0.816,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_regex.qmd",
+      "seconds": 0.816,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/compare.qmd",
+      "seconds": 0.815,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/standard/tables.qmd",
+      "seconds": 0.815,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.row_count_match.qmd",
+      "seconds": 0.807,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_sql.qmd",
+      "seconds": 0.797,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.tbl_match.qmd",
+      "seconds": 0.794,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_pct_missing.qmd",
+      "seconds": 0.793,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_no_pii.qmd",
+      "seconds": 0.793,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.rows_complete.qmd",
+      "seconds": 0.793,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_lt.qmd",
+      "seconds": 0.792,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/missing.qmd",
+      "seconds": 0.785,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/index.qmd",
+      "seconds": 0.783,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_str_len.qmd",
+      "seconds": 0.78,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_increasing.qmd",
+      "seconds": 0.779,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_exists.qmd",
+      "seconds": 0.775,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_missing_consistent.qmd",
+      "seconds": 0.775,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_missing_only_coded.qmd",
+      "seconds": 0.775,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_chat_format.qmd",
+      "seconds": 0.773,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/advanced-validation/index.qmd",
+      "seconds": 0.769,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_eq.qmd",
+      "seconds": 0.769,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.conjointly.qmd",
+      "seconds": 0.768,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_between.qmd",
+      "seconds": 0.765,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_null.qmd",
+      "seconds": 0.765,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_expr.qmd",
+      "seconds": 0.763,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_ge.qmd",
+      "seconds": 0.76,
       "frozen": false
     },
     {
       "page": "reference/pointblank.Steps.col_vals_within_runs.qmd",
-      "seconds": 0.761,
+      "seconds": 0.76,
       "frozen": false
     },
     {
@@ -2783,164 +2638,309 @@
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.col_vals_sql.qmd",
-      "seconds": 0.759,
-      "frozen": false
-    },
-    {
-      "page": "user-guide/data-inspection/index.qmd",
+      "page": "reference/pointblank.Steps.col_vals_in_language.qmd",
       "seconds": 0.758,
-      "frozen": false
-    },
-    {
-      "page": "user-guide/post-interrogation/index.qmd",
-      "seconds": 0.758,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_within_spec.qmd",
-      "seconds": 0.758,
-      "frozen": false
-    },
-    {
-      "page": "reference/mcp/create_validator.qmd",
-      "seconds": 0.753,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_exists.qmd",
-      "seconds": 0.75,
-      "frozen": false
-    },
-    {
-      "page": "user-guide/test-data-generation/index.qmd",
-      "seconds": 0.749,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_decreasing.qmd",
-      "seconds": 0.748,
-      "frozen": false
-    },
-    {
-      "page": "reference/mcp/preview_table.qmd",
-      "seconds": 0.744,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_lt.qmd",
-      "seconds": 0.742,
-      "frozen": false
-    },
-    {
-      "page": "user-guide/advanced-validation/index.qmd",
-      "seconds": 0.741,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.rows_near_distinct.qmd",
-      "seconds": 0.74,
-      "frozen": false
-    },
-    {
-      "page": "reference/mcp/missing_values_table.qmd",
-      "seconds": 0.738,
-      "frozen": false
-    },
-    {
-      "page": "user-guide/integrations/index.qmd",
-      "seconds": 0.736,
       "frozen": false
     },
     {
       "page": "reference/pointblank.Steps.col_vals_le.qmd",
-      "seconds": 0.736,
+      "seconds": 0.756,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.col_vals_in_table.qmd",
-      "seconds": 0.722,
+      "page": "reference/integrations.ccflow.ValidationResult.qmd",
+      "seconds": 0.754,
       "frozen": false
     },
     {
-      "page": "reference/pointblank.Steps.col_vals_chat_format.qmd",
-      "seconds": 0.718,
+      "page": "reference/pointblank.Steps.col_vals_not_in_set.qmd",
+      "seconds": 0.754,
       "frozen": false
     },
     {
-      "page": "user-guide/reference/index.qmd",
-      "seconds": 0.716,
-      "frozen": false
-    },
-    {
-      "page": "reference/pointblank.Steps.col_vals_blank.qmd",
-      "seconds": 0.712,
-      "frozen": false
-    },
-    {
-      "page": "reference/mcp/profile_dataframe.qmd",
-      "seconds": 0.702,
+      "page": "reference/pointblank.Steps.col_vals_not_blank.qmd",
+      "seconds": 0.752,
       "frozen": false
     },
     {
       "page": "reference/print_database_tables.qmd",
-      "seconds": 0.701,
+      "seconds": 0.751,
       "frozen": false
     },
     {
-      "page": "reference/mcp/apply_validation_template.qmd",
-      "seconds": 0.7,
+      "page": "reference/pointblank.Steps.rows_distinct.qmd",
+      "seconds": 0.75,
       "frozen": false
     },
     {
-      "page": "user-guide/the-pointblank-cli/index.qmd",
-      "seconds": 0.698,
+      "page": "reference/cli/make_template.qmd",
+      "seconds": 0.749,
       "frozen": false
     },
     {
-      "page": "reference/mcp/validation_assistant.qmd",
-      "seconds": 0.691,
+      "page": "reference/pointblank.Steps.col_vals_in_set.qmd",
+      "seconds": 0.749,
       "frozen": false
     },
     {
-      "page": "reference/mcp/server_health_check.qmd",
-      "seconds": 0.686,
+      "page": "user-guide/metadata-import/index.qmd",
+      "seconds": 0.748,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_decreasing.qmd",
+      "seconds": 0.747,
       "frozen": false
     },
     {
       "page": "reference/pointblank.Steps.col_vals_gt.qmd",
-      "seconds": 0.686,
+      "seconds": 0.746,
       "frozen": false
     },
     {
-      "page": "reference/mcp/interrogate_validator.qmd",
-      "seconds": 0.649,
+      "page": "reference/pointblank.Steps.col_vals_ne.qmd",
+      "seconds": 0.746,
       "frozen": false
     },
     {
-      "page": "reference/mcp/list_available_backends.qmd",
-      "seconds": 0.642,
+      "page": "reference/pointblank.Steps.col_vals_blank.qmd",
+      "seconds": 0.745,
       "frozen": false
     },
     {
-      "page": "user-guide/yaml/index.qmd",
-      "seconds": 0.633,
+      "page": "reference/cli/standard/apply.qmd",
+      "seconds": 0.744,
       "frozen": false
     },
     {
-      "page": "reference/mcp/list_active_validators.qmd",
-      "seconds": 0.586,
+      "page": "reference/mcp/apply_validation_template.qmd",
+      "seconds": 0.744,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_scored.qmd",
+      "seconds": 0.743,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_within_spec.qmd",
+      "seconds": 0.743,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/requirements.qmd",
+      "seconds": 0.736,
       "frozen": false
     },
     {
       "page": "reference/mcp/get_validation_step_output.qmd",
-      "seconds": 0.552,
+      "seconds": 0.735,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/test-data-generation/index.qmd",
+      "seconds": 0.735,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_text_quality.qmd",
+      "seconds": 0.735,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/info.qmd",
+      "seconds": 0.734,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.rows_not_contaminated.qmd",
+      "seconds": 0.734,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/list_active_validators.qmd",
+      "seconds": 0.733,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.data_freshness.qmd",
+      "seconds": 0.733,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_not_null.qmd",
+      "seconds": 0.732,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_missing_coded.qmd",
+      "seconds": 0.729,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.rows_near_distinct.qmd",
+      "seconds": 0.729,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/post-interrogation/index.qmd",
+      "seconds": 0.723,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_outside.qmd",
+      "seconds": 0.721,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/list_available_backends.qmd",
+      "seconds": 0.719,
+      "frozen": false
+    },
+    {
+      "page": "reference/MultiValidateReport.as_raw_html.qmd",
+      "seconds": 0.719,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/table-comparison/index.qmd",
+      "seconds": 0.715,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/load_dataframe.qmd",
+      "seconds": 0.714,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/preview_table.qmd",
+      "seconds": 0.709,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/interrogate_validator.qmd",
+      "seconds": 0.704,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_count_match.qmd",
+      "seconds": 0.701,
+      "frozen": false
+    },
+    {
+      "page": "reference/pointblank.Steps.col_vals_in_table.qmd",
+      "seconds": 0.701,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/yaml/index.qmd",
+      "seconds": 0.699,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/data-inspection/index.qmd",
+      "seconds": 0.698,
+      "frozen": false
+    },
+    {
+      "page": "reference/MultiValidateReport.qmd",
+      "seconds": 0.698,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/reference/index.qmd",
+      "seconds": 0.689,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/run.qmd",
+      "seconds": 0.688,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/validation_assistant.qmd",
+      "seconds": 0.683,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/the-pointblank-cli/index.qmd",
+      "seconds": 0.681,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/getting-started/index.qmd",
+      "seconds": 0.678,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/column_summary_table.qmd",
+      "seconds": 0.676,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/integrations/index.qmd",
+      "seconds": 0.675,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/server_health_check.qmd",
+      "seconds": 0.673,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/delete_validator.qmd",
+      "seconds": 0.67,
+      "frozen": false
+    },
+    {
+      "page": "user-guide/contracts-and-pipelines/index.qmd",
+      "seconds": 0.664,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/standard/list.qmd",
+      "seconds": 0.66,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/missing_values_table.qmd",
+      "seconds": 0.643,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/list_loaded_dataframes.qmd",
+      "seconds": 0.638,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/profile_dataframe.qmd",
+      "seconds": 0.626,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/standard.qmd",
+      "seconds": 0.597,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/draft_validation_plan.qmd",
+      "seconds": 0.583,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcp/get_pointblank_api_reference.qmd",
+      "seconds": 0.582,
+      "frozen": false
+    },
+    {
+      "page": "reference/cli/scan.qmd",
+      "seconds": 0.545,
       "frozen": false
     }
   ],
   "render": {
     "processes": 4,
     "groups": 36,
-    "startup_seconds": 18.89
+    "startup_seconds": 15.89
   }
 }

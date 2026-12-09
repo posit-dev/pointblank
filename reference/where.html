@@ -309,7 +309,7 @@ A function that filters a table with the condition, for the <code>pre=</code> ar
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s validate the order amounts in a table, checking only the orders that were paid. The <code>pre=</code> argument of the step gets a <a href="../reference/where.html#pointblank.where" class="gdls-link gdls-code">where()</a> filter for those rows.</p>
-<div id="5c65e3d0" class="cell" data-execution_count="2">
+<div id="037116e0" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -512,7 +512,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </div>
 </div>
 <p>The step checked the three paid orders (the note in the report gives the condition and the rows that were kept), and order <code>2</code> failed it. Order <code>3</code> also has a negative amount, but it isn’t a paid order, so it wasn’t checked. The rows that the step checked can be matched to the rows of the table, so it has a flag column in the table from <a href="../reference/Validate.get_row_flags.html#pointblank.Validate.get_row_flags" class="gdls-link gdls-code">get_row_flags()</a>:</p>
-<div id="e7e4a25b" class="cell" data-execution_count="3">
+<div id="bf5ffa96" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>pb.preview(validation.get_row_flags())</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="3">
 <div id="pb_preview_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
@@ -680,7 +680,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 </div>
 </div>
 <p>Only order <code>2</code> is flagged. The filter is also written out as it is in the code for the validation plan, so the step can be shared or kept in a YAML file with its filter:</p>
-<div id="37c68ca2" class="cell" data-execution_count="4">
+<div id="b140c05e" class="cell" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(validation.to_yaml())</span></code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>tbl: your_data
