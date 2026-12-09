@@ -238,8 +238,10 @@ def test_report_sections_and_summary_lines(three_runs):
     # The default title is in the language of the first run
     assert "Pointblank Validations" in html
 
-    # Each report has its own ID
-    assert 'id="pb_tbl_1"' in html and 'id="pb_tbl_2"' in html and 'id="pb_tbl_3"' in html
+    # Each report has its own ID (ending in the key of this report)
+    key = re.search(r'id="pb_tbl_1_([0-9a-f]{8})"', html).group(1)
+    for k in range(1, 4):
+        assert f'id="pb_tbl_{k}_{key}"' in html
     assert 'id="pb_tbl"' not in html
 
     top, *sections = html.split("<details")
@@ -296,9 +298,10 @@ def test_report_overview(three_runs):
     assert ">77.78%</span>" in overview
 
     # A block for each run, in its status color, linking to its section
+    key = re.search(r'id="pb-mv-run-1-([0-9a-f]{8})"', html).group(1)
     for k in range(1, 4):
-        assert f'href="#pb-mv-run-{k}"' in overview
-        assert f'id="pb-mv-run-{k}"' in html
+        assert f'href="#pb-mv-run-{k}-{key}"' in overview
+        assert f'id="pb-mv-run-{k}-{key}"' in html
     assert 'title="1. readings, Monday (PASS)"' in overview
     assert 'title="2. readings, Tuesday (FAIL)"' in overview
     assert 'title="3. readings, Wednesday (ERROR)"' in overview
@@ -452,6 +455,55 @@ def test_write_html(tmp_path, three_runs):
     assert '<meta charset="utf-8">' in text
     assert report.as_raw_html() in text
     assert repr(report) == "MultiValidateReport('Pointblank Validations')"
+
+
+@pytest.mark.parametrize(
+    ("lang", "html_tag"),
+    [(None, '<html lang="en">'), ("fr", '<html lang="fr">'), ("ar", '<html lang="ar" dir="rtl">')],
+)
+def test_page_is_in_the_report_language(three_runs, lang, html_tag):
+    page = pb.MultiValidate(*three_runs).get_tabular_report(lang=lang).as_raw_html(make_page=True)
+
+    assert html_tag in page
+
+
+def test_page_is_in_the_language_of_the_first_run():
+    runs = [_run([1], lang="de"), _run([2], lang="fr")]
+    page = pb.MultiValidate(*runs, order="given").get_tabular_report().as_raw_html(make_page=True)
+
+    assert '<html lang="de">' in page
+
+
+def test_two_reports_on_one_page_have_their_own_ids(three_runs):
+    def ids(html):
+        return set(re.findall(r'\bid="([^"]+)"', html))
+
+    first = pb.MultiValidate(*three_runs).get_tabular_report().as_raw_html()
+    second = pb.MultiValidate(*three_runs[:2]).get_tabular_report().as_raw_html()
+
+    assert not ids(first) & ids(second)
+    # ... so the strip of each report links to its own sections
+    for html in (first, second):
+        links = set(re.findall(r'href="#([^"]+)"', html))
+        assert links and links <= ids(html)
+        assert "PBMVKEY" not in html
+
+    # A report has the same IDs each time it's made
+    assert pb.MultiValidate(*three_runs).get_tabular_report().as_raw_html() == first
+
+
+def test_page_in_language():
+    from pointblank._utils_html import _page_in_language
+
+    page = '<!DOCTYPE html>\n<html lang="en" style="color-scheme: light">\n<body lang="en">'
+
+    assert _page_in_language(page, lang="fr") == (
+        '<!DOCTYPE html>\n<html lang="fr" style="color-scheme: light">\n<body lang="en">'
+    )
+    assert _page_in_language(page, lang="he").startswith(
+        '<!DOCTYPE html>\n<html lang="he" dir="rtl" style'
+    )
+    assert _page_in_language(page, lang="en") == page
 
 
 def test_get_dataframe_polars(three_runs):
@@ -1214,6 +1266,41 @@ def test_measure_text():
     assert _measure_text(1234.5, "sum", (".", ","), short=True) == "1.234"
     assert _measure_text(1234.5, "sum", (".", ",")) == "1.234,5"
     assert _measure_text(1234.5, "sum", (" ", ",")) == "1 234,5"
+
+
+@pytest.mark.parametrize(
+    "value, short, expected",
+    [
+        # A number that rounds up to 100,000 is made compact, as 100,000 is
+        (99_999.5, True, "100K"),
+        (99_999.99, True, "100K"),
+        (99_999.4, True, "99,999"),
+        (99_999.5, False, "99,999.5"),
+        # A number too small for the decimals is in scientific notation, rather than `0`
+        (1e-12, True, "1e-12"),
+        (-1e-12, False, "-1e-12"),
+        (1.5e-9, False, "1.5e-9"),
+        (9.99996e-8, True, "1e-7"),
+        (1e-6, True, "0.000001"),
+        (0.0, True, "0"),
+        # ... and so is a short number too large for the units
+        (999.99999e12, True, "1e15"),
+        (1e20, True, "1e20"),
+        (999e12, True, "999T"),
+        (1e20, False, "100,000,000,000,000,000,000"),
+    ],
+)
+def test_number_text_at_the_edges(value, short, expected):
+    from pointblank.multivalidate import _number_text
+
+    assert _number_text(value, short=short) == expected
+
+
+def test_measure_text_in_scientific_notation():
+    from pointblank.multivalidate import _measure_text
+
+    assert _measure_text(1.5e-9, "sum", (".", ","), short=True) == "1,5e-9"
+    assert _measure_text(2.5e-11, "pct_null", (",", "."), short=True) == "2.5e-9%"
 
 
 def test_get_dataframe_measures():
