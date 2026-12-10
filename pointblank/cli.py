@@ -4691,16 +4691,23 @@ def _validation_file_or_override(
     ctx: click.Context, param: click.Parameter, value: str | None
 ) -> str | None:
     """Check that the first argument is a file that exists, unless it's a Hydra override."""
-    if value is None or ("=" in value and not Path(value).exists()):
+    if value is None or _is_override(value):
         return value
     return str(click.Path(exists=True).convert(value, param, ctx))
+
+
+def _is_override(value: str) -> bool:
+    """Whether an argument is a Hydra override rather than a file (`x=1.yaml` is a file)."""
+    if Path(value).exists() or Path(value).suffix.lower() in (".yaml", ".yml", ".py"):
+        return False
+    return "=" in value
 
 
 def _split_file_and_overrides(
     validation_file: str | None, overrides: tuple[str, ...]
 ) -> tuple[str | None, list[str]]:
     """Move the first argument into the overrides when no file was given."""
-    if validation_file is not None and not Path(validation_file).exists():
+    if validation_file is not None and _is_override(validation_file):
         return None, [validation_file, *overrides]
     return validation_file, list(overrides)
 

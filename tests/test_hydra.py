@@ -1507,6 +1507,16 @@ def test_run_file_that_does_not_exist(runner):
     assert "does not exist" in result.output
 
 
+@pytest.mark.parametrize("command", [run, compose])
+@pytest.mark.parametrize("name", ["x=1.yaml", "split=a.YML", "check=b.py"])
+def test_missing_file_with_an_equals_sign_in_its_name(runner, command, name):
+    # It's taken as a file, not as a Hydra override
+    result = runner.invoke(command, [name])
+
+    assert result.exit_code == 2, result.output
+    assert "does not exist" in result.output
+
+
 def test_compose_prints_a_plain_config(runner, config_dir):
     result = runner.invoke(compose, [str(config_dir / "orders.yaml"), "thresholds.warning=0.02"])
 

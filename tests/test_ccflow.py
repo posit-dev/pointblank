@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import subprocess
 import sys
 import textwrap
@@ -82,6 +83,18 @@ def test_model_runs_a_composed_validation(config_dir):
     assert step_types(result.validation) == ["col_vals_not_null", "rows_distinct", "col_exists"]
     # `rows_distinct` fails for 2 of the 13 rows of `small_table`
     assert result.all_passed is False
+
+
+def test_result_as_json(config_dir):
+    # The validation is written as its JSON report, without the table
+    result = ValidationModel(config=config_dir / "orders.yaml")(ccflow.NullContext())
+
+    data = json.loads(result.model_dump_json())
+
+    assert data["all_passed"] is False
+    assert data["validation"] == json.loads(result.validation.get_json_report())
+    assert [step["assertion_type"] for step in data["validation"]] == step_types(result.validation)
+    assert result.model_dump(mode="json")["validation"] == data["validation"]
 
 
 def test_model_overrides(config_dir):
