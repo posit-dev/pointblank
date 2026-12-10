@@ -115,9 +115,9 @@ Health Score
 
 93.33%
 
-2026-12-10 13:13:21 UTC
+2026-12-10 15:14:01 UTC - 2026-12-10 15:14:02 UTC
 
-[](#pb-mv-run-1-cd955611 "1. marts.dim_customers (FAIL)")[](#pb-mv-run-2-cd955611 "2. marts.dim_products (PASS)")
+[](#pb-mv-run-1-a4fb3a2b "1. marts.dim_customers (FAIL)")[](#pb-mv-run-2-a4fb3a2b "2. marts.dim_products (PASS)")
 
 STEPS
 
@@ -129,7 +129,7 @@ Health Score
 
 1DuckDBmarts.dim_customersStandard: dimension-tables v2.1.0
 
-2026-12-10 13:13:21 UTC
+2026-12-10 15:14:01 UTC
 
 3
 
@@ -143,7 +143,7 @@ Health Score
 
 2DuckDBmarts.dim_productsStandard: dimension-tables v2.1.0
 
-2026-12-10 13:13:21 UTC
+2026-12-10 15:14:02 UTC
 
 3
 
