@@ -44865,6 +44865,9 @@ Compose a validation configuration with Hydra.
 
 :   A configuration with the same keys as a plain YAML configuration. A mapping with a
     `_target_` key is left as it is, so nothing in the configuration is imported or run.
+    Interpolations are resolved, including `${oc.env:NAME}`, which reads an environment
+    variable, so a configuration from a source you don't trust can put the value of any
+    variable (a secret among them) into a label or brief.
 :::
 
 ## Raises {.doc-raises}
@@ -44984,7 +44987,8 @@ configuration.
 :   Whether to run the Python code in the configuration: the code of `python:` blocks (see
     `yaml_interrogate()`), and the mappings with a `_target_` key, which are made into the
     Python objects they describe. Without this, a configuration with such code raises an
-    error. Only set it for configurations that you trust.
+    error. Only set it for configurations that you trust. Environment variables in
+    `${oc.env:NAME}` interpolations are read either way (see `hydra_compose()`).
 :::
 
 ## Returns {.doc-returns}
@@ -54615,7 +54619,9 @@ The result of a [`ValidationModel`](`pointblank.integrations.ccflow.ValidationMo
 ::: {.doc-definition-items}
 <code>[validation]{.doc-parameter-name}</code>
 
-:   The interrogated validation.
+:   The interrogated validation. In JSON (with `model_dump_json()`), it's the validation's
+    JSON report (see [`get_json_report()`](`pointblank.Validate.get_json_report`)), without
+    the table.
 
 <code>[all_passed]{.doc-parameter-name}</code>
 
@@ -73820,6 +73826,12 @@ thresholds:
 
 Since the variables are read during composition, `pb compose` and `hydra_compose()` show the
 values they had.
+
+Environment variables are read whether or not Python code is allowed (see
+[Allow Python Code](#allow-python-code)). A config can put the value of any variable, a secret
+among them, into a label or a brief, which then shows up in the report. So check a config from a
+source you don't trust for `oc.env` before you compose it, or run it where its environment holds
+no secrets.
 
 ## Run a Composed Config from the Command Line
 

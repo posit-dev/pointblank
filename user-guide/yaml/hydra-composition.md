@@ -210,6 +210,8 @@ thresholds:
 
 Since the variables are read during composition, `pb compose` and [hydra_compose()](../../reference/hydra_compose.md#pointblank.hydra_compose) show the values they had.
 
+Environment variables are read whether or not Python code is allowed (see [Allow Python Code](#allow-python-code)). A config can put the value of any variable, a secret among them, into a label or a brief, which then shows up in the report. So check a config from a source you don't trust for `oc.env` before you compose it, or run it where its environment holds no secrets.
+
 ## Run a Composed Config from the Command Line
 
 `pb run` composes any YAML config that has a `defaults:` list. Overrides follow the file name.

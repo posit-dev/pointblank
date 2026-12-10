@@ -4,7 +4,7 @@ Run a composed validation as a ccflow model.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/ccflow.py#L34-L131)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/ccflow.py#L42-L139)
 
 ``` python
 integrations.ccflow.ValidationModel()

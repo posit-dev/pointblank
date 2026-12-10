@@ -4,7 +4,7 @@ Compose a configuration with Hydra and set up the ablation in it.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L710-L863)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L714-L867)
 
 ``` python
 hydra_ablation(

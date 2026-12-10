@@ -4,7 +4,7 @@ Compose a validation configuration with Hydra.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L488-L587)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L488-L590)
 
 ``` python
 hydra_compose(
@@ -28,7 +28,7 @@ A directory to add to the search path.
 ## Returns
 
 `dict`  
-A configuration with the same keys as a plain YAML configuration. A mapping with a `_target_` key is left as it is, so nothing in the configuration is imported or run.
+A configuration with the same keys as a plain YAML configuration. A mapping with a `_target_` key is left as it is, so nothing in the configuration is imported or run. Interpolations are resolved, including `${oc.env:NAME}`, which reads an environment variable, so a configuration from a source you don't trust can put the value of any variable (a secret among them) into a label or brief.
 
 ## Raises
 

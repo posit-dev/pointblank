@@ -270,7 +270,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L488-L587" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L488-L590" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">hydra_compose</span>(</span>
@@ -304,7 +304,7 @@ A directory to add to the search path.
 <dl>
 <dt><code> <span class="doc-parameter-annotation">dict</span></code></dt>
 <dd>
-A configuration with the same keys as a plain YAML configuration. A mapping with a <code>_target_</code> key is left as it is, so nothing in the configuration is imported or run.
+A configuration with the same keys as a plain YAML configuration. A mapping with a <code>_target_</code> key is left as it is, so nothing in the configuration is imported or run. Interpolations are resolved, including <code>${oc.env:NAME}</code>, which reads an environment variable, so a configuration from a source you don’t trust can put the value of any variable (a secret among them) into a label or brief.
 </dd>
 </dl>
 </div>
@@ -327,7 +327,7 @@ If the configuration can’t be composed, or the result isn’t a valid configur
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s write a check collection and a configuration that selects it to a temporary directory. The configuration also selects the <code>small_table</code> dataset and the <code>strict</code> thresholds, which are options that come with Pointblank.</p>
-<div id="5711ccdb" class="cell" data-execution_count="2">
+<div id="9e2086e9" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
@@ -366,7 +366,7 @@ If the configuration can’t be composed, or the result isn’t a valid configur
 </div>
 <p>The result has the keys of a plain YAML configuration. The step of the collection comes before the step of the configuration, and <code>${vars.id_column}</code> has been replaced.</p>
 <p>An override selects a different option of a group, or sets a value:</p>
-<div id="711d28cd" class="cell" data-execution_count="3">
+<div id="6541a5fe" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>pb.hydra_compose(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    config_dir <span class="op">/</span> <span class="st">"small_table.yaml"</span>,</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    overrides<span class="op">=</span>[<span class="st">"pointblank/thresholds=lenient"</span>, <span class="st">"vars.id_column=b"</span>],</span>
