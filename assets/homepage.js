@@ -41,13 +41,36 @@
   }
 
   // The lines of a code cell's code, as elements, each with the line break after it (so that a line
-  // can be folded away; the code's text, which the copy button copies, is as it was)
+  // can be folded away; the code's text, which the copy button copies, is as it was). Quarto 2
+  // highlights code as a run of token spans, with no span for each line, so the code's nodes are
+  // gathered into lines at its line breaks
   function codeLines(cell) {
-    const lines = Array.from(cell.querySelectorAll("pre code > span"));
-    for (const line of lines) {
-      const after = line.nextSibling;
-      if (after && after.nodeType === Node.TEXT_NODE && after.data === "\n") line.appendChild(after);
+    const code = cell.querySelector("pre code");
+    if (!code) return [];
+    const lines = [];
+    let line = null;
+    const current = () => {
+      if (!line) {
+        line = document.createElement("span");
+        line.className = "pbh-line";
+        lines.push(line);
+      }
+      return line;
+    };
+    for (const node of Array.from(code.childNodes)) {
+      if (node.nodeType !== Node.TEXT_NODE || !node.data.includes("\n")) {
+        current().appendChild(node);
+        continue;
+      }
+      const parts = node.data.split("\n");
+      parts.forEach((part, k) => {
+        const last = k === parts.length - 1;
+        if (last && part === "") return;
+        current().append(last ? part : `${part}\n`);
+        if (!last) line = null;
+      });
     }
+    code.replaceChildren(...lines);
     return lines;
   }
 

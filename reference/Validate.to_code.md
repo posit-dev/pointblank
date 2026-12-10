@@ -128,7 +128,7 @@ validation
 ```
 
 ```
-/tmp/ipykernel_15179/1768409048.py:5: UserWarning: Some parts of the validation plan could not be fully serialized to code:
+/tmp/ipykernel_7080/1768409048.py:5: UserWarning: Some parts of the validation plan could not be fully serialized to code:
 - Step 'col_vals_gt' has a `pre=` preprocessing callable that cannot be serialized; it was dropped from the generated plan.
   print(validation_pre.to_code())
 ```
