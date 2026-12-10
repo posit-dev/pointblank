@@ -4,7 +4,7 @@ A directory of standards, kept as YAML files.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2338-L2667)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2338-L2676)
 
 ``` python
 StandardsRegistry(
@@ -15,7 +15,7 @@ StandardsRegistry(
 
 A [StandardsRegistry](../reference/StandardsRegistry.md#pointblank.StandardsRegistry) reads every standard in a directory (the `.yaml` and `.yml` files written by [`Standard.to_yaml()`](../reference/Standard.to_yaml.md#pointblank.Standard.to_yaml), or written by hand) and applies them all to a source at once. Keeping an organization's standards in one directory under version control makes them the shared, reviewed definition of what its tables should look like, and a scheduled job can apply the whole registry with [`apply_all()`](../reference/StandardsRegistry.apply_all.md#pointblank.StandardsRegistry.apply_all) (or with `pb standard apply <directory> --source <source>` on the command line).
 
-The files of subdirectories are read too, so standards can be grouped by domain or team. Files and directories whose names start with a dot are skipped. Each file holds one standard, and the names of the standards must be unique within the registry.
+The files of subdirectories are read too, so standards can be grouped by domain or team. Files and directories whose names start with a dot are skipped. Each file holds one standard, and the names of the standards must be unique within the registry. A file that holds another kind of YAML (such as a contract, a validation or a Hydra config), with neither a top-level `standard` key nor a standard's `name`, is skipped with a warning.
 
 ## Parameters
 
@@ -44,7 +44,7 @@ If a file can't be read as a standard (the message names the file), or two files
 ## Warns
 
 `UserWarning`  
-If the directory has no standards.
+If a file holds another kind of YAML, or the directory has no standards.
 
 ## Examples
 
@@ -74,7 +74,7 @@ registry = pb.StandardsRegistry(standards_dir)
 registry
 ```
 
-    StandardsRegistry: /tmp/tmp9mxxm14n (2 standards)
+    StandardsRegistry: /tmp/tmp7uq0_50t (2 standards)
       email-fields    1 step, applies to every table  [email-fields.yaml]
       dimension-keys  1 step, applies to tbl_starts_with('dim_')  [dimensions/dimension-keys.yaml]
 

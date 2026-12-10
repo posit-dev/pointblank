@@ -271,7 +271,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2338-L2667" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2338-L2676" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">StandardsRegistry</span>(</span>
@@ -281,7 +281,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-text">
 <p>A <a href="../reference/StandardsRegistry.html#pointblank.StandardsRegistry" class="gdls-link gdls-code">StandardsRegistry</a> reads every standard in a directory (the <code>.yaml</code> and <code>.yml</code> files written by <a href="../reference/Standard.to_yaml.html#pointblank.Standard.to_yaml" class="gdls-link"><code>Standard.to_yaml()</code></a>, or written by hand) and applies them all to a source at once. Keeping an organization’s standards in one directory under version control makes them the shared, reviewed definition of what its tables should look like, and a scheduled job can apply the whole registry with <a href="../reference/StandardsRegistry.apply_all.html#pointblank.StandardsRegistry.apply_all" class="gdls-link"><code>apply_all()</code></a> (or with <code>pb standard apply &lt;directory&gt; --source &lt;source&gt;</code> on the command line).</p>
-<p>The files of subdirectories are read too, so standards can be grouped by domain or team. Files and directories whose names start with a dot are skipped. Each file holds one standard, and the names of the standards must be unique within the registry.</p>
+<p>The files of subdirectories are read too, so standards can be grouped by domain or team. Files and directories whose names start with a dot are skipped. Each file holds one standard, and the names of the standards must be unique within the registry. A file that holds another kind of YAML (such as a contract, a validation or a Hydra config), with neither a top-level <code>standard</code> key nor a standard’s <code>name</code>, is skipped with a warning.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -334,7 +334,7 @@ If a file can’t be read as a standard (the message names the file), or two fil
 <dl>
 <dt><code> <span class="doc-parameter-annotation">UserWarning</span></code></dt>
 <dd>
-If the directory has no standards.
+If a file holds another kind of YAML, or the directory has no standards.
 </dd>
 </dl>
 </div>
@@ -342,7 +342,7 @@ If the directory has no standards.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s write two standards to a directory: one for email columns and one for the uniqueness of the dimension tables.</p>
-<div id="d3ea940e" class="cell" data-execution_count="2">
+<div id="1d648412" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
@@ -365,13 +365,13 @@ If the directory has no standards.
 <span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>registry</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="2">
-<pre><code>StandardsRegistry: /tmp/tmp9mxxm14n (2 standards)
+<pre><code>StandardsRegistry: /tmp/tmp7uq0_50t (2 standards)
   email-fields    1 step, applies to every table  [email-fields.yaml]
   dimension-keys  1 step, applies to tbl_starts_with('dim_')  [dimensions/dimension-keys.yaml]</code></pre>
 </div>
 </div>
 <p>The standard in the subdirectory was read too. Applying the registry to a source applies each standard to the tables it selects:</p>
-<div id="1cbda55b" class="cell" data-execution_count="3">
+<div id="7249d535" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>tables <span class="op">=</span> {</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"dim_customers"</span>: pl.DataFrame({<span class="st">"id"</span>: [<span class="dv">1</span>, <span class="dv">1</span>], <span class="st">"email"</span>: [<span class="st">"a@x.com"</span>, <span class="st">"a@x.com"</span>]}),</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"orders"</span>: pl.DataFrame({<span class="st">"id"</span>: [<span class="dv">7</span>], <span class="st">"contact_email"</span>: [<span class="st">"not-an-address"</span>]}),</span>

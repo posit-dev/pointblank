@@ -4,7 +4,7 @@ Apply every standard of the registry to the tables of a source.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2560-L2634)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2569-L2643)
 
 ``` python
 StandardsRegistry.apply_all(source)
@@ -78,9 +78,9 @@ Health Score
 
 75%
 
-2026-12-09 22:16:08 UTC
+2026-12-10 01:32:03 UTC
 
-[](#pb-mv-run-1-f489a6e5 "1. orders (FAIL)")[](#pb-mv-run-2-f489a6e5 "2. refunds (PASS)")[](#pb-mv-run-3-f489a6e5 "3. regions (N/A)")
+[](#pb-mv-run-1-f8f7a6b4 "1. orders (FAIL)")[](#pb-mv-run-2-f8f7a6b4 "2. refunds (PASS)")[](#pb-mv-run-3-f8f7a6b4 "3. regions (N/A)")
 
 STEPS
 
@@ -92,7 +92,7 @@ Health Score
 
 1PolarsordersStandard: amounts
 
-2026-12-09 22:16:08 UTC
+2026-12-10 01:32:03 UTC
 
 1
 
@@ -106,7 +106,7 @@ Health Score
 
 2PolarsrefundsStandard: amounts
 
-2026-12-09 22:16:08 UTC
+2026-12-10 01:32:03 UTC
 
 1
 
@@ -120,7 +120,7 @@ Health Score
 
 3PolarsregionsStandard: amounts
 
-2026-12-09 22:16:08 UTC
+2026-12-10 01:32:03 UTC
 
 1
 

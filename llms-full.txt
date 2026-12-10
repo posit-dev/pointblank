@@ -35560,7 +35560,9 @@ look like, and a scheduled job can apply the whole registry with
 
 The files of subdirectories are read too, so standards can be grouped by domain or team.
 Files and directories whose names start with a dot are skipped. Each file holds one
-standard, and the names of the standards must be unique within the registry.
+standard, and the names of the standards must be unique within the registry. A file that
+holds another kind of YAML (such as a contract, a validation or a Hydra config), with neither
+a top-level `standard` key nor a standard's `name`, is skipped with a warning.
 :::
 
 ## Parameters {.doc-parameters}
@@ -35607,7 +35609,7 @@ standard, and the names of the standards must be unique within the registry.
 ::: {.doc-definition-items}
 <code> [UserWarning]{.doc-parameter-annotation}</code>
 
-:   If the directory has no standards.
+:   If a file holds another kind of YAML, or the directory has no standards.
 :::
 
 ## Examples {.doc-examples}
