@@ -123,9 +123,9 @@ many rows passed and failed, which thresholds were reached, and a CSV of the fai
 
 :::::
 
-[Validation reports](/user-guide/post-interrogation/validation-reports.qmd){.pbh-more}
-[Thresholds](/user-guide/validation-plan/thresholds.qmd){.pbh-more}
-[Validation methods](/user-guide/validation-plan/validation-methods.qmd){.pbh-more}
+[Validation reports →](/user-guide/post-interrogation/validation-reports.qmd){.pbh-more}
+[Thresholds →](/user-guide/validation-plan/thresholds.qmd){.pbh-more}
+[Validation methods →](/user-guide/validation-plan/validation-methods.qmd){.pbh-more}
 
 ```{python}
 #| include: false
@@ -185,9 +185,9 @@ pb.preview(validation.get_sundered_data(type="fail"))
 
 :::::
 
-[Step reports](/user-guide/post-interrogation/step-reports.qmd){.pbh-more}
-[Data extracts](/user-guide/post-interrogation/extracts.qmd){.pbh-more}
-[Sundering data](/user-guide/post-interrogation/sundering.qmd){.pbh-more}
+[Step reports →](/user-guide/post-interrogation/step-reports.qmd){.pbh-more}
+[Data extracts →](/user-guide/post-interrogation/extracts.qmd){.pbh-more}
+[Sundering data →](/user-guide/post-interrogation/sundering.qmd){.pbh-more}
 
 ## Runs where your data lives {.pbh-heading}
 
@@ -211,7 +211,7 @@ and the checks happen where the data is.
 [CSV and Parquet]{.pbh-backend}
 :::
 
-[Installation](/user-guide/getting-started/installation.qmd){.pbh-more}
+[Installation →](/user-guide/getting-started/installation.qmd){.pbh-more}
 
 ## And when you need more {.pbh-heading}
 
