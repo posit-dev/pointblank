@@ -1670,6 +1670,7 @@ def interrogate_isin(tbl: IntoFrame | Frame, column: str, set_values: Any) -> An
 
     nw_tbl = nw.from_native(tbl)
     assert isinstance(nw_tbl, (nw.DataFrame, nw.LazyFrame))
+    _check_set_comparable(nw_tbl, column, set_values)
 
     can_be_null: bool = None in set_values
     # `is_in()` gives null for a missing value on Polars and nullable pandas dtypes, which is
@@ -1727,6 +1728,53 @@ def _check_comparable(nw_tbl: Any, column: str, compare: Any) -> None:
         raise StepEvaluationError(
             f"Column '{column}' ({schema[column]}) can't be compared with {other}."
         )
+
+
+def _check_set_comparable(nw_tbl: Any, column: str, set_values: Any) -> None:
+    """
+    Raise a `StepEvaluationError` if a column's values can't be checked against those of a set.
+
+    As with `_check_comparable()`, a set of numbers checked against a string column (or a set of
+    strings against a numeric one) crashes on Polars and PyArrow, and on DuckDB, SQLite and pandas
+    gives results that depend on how each casts or compares the values. A categorical column has
+    the kind of its categories (which can be numbers in pandas and PyArrow).
+    """
+    schema = nw_tbl.collect_schema()
+    if column not in schema:
+        return
+    kind = _dtype_kind(schema[column])
+    if schema[column] == nw.Categorical:
+        kind = _categories_kind(nw_tbl, column)
+
+    for value in set_values:
+        value_kind = _value_kind(value) if value is not None else None
+        if kind is not None and value_kind is not None and value_kind != kind:
+            raise StepEvaluationError(
+                f"Column '{column}' ({schema[column]}) can't be compared with the value "
+                f"{value!r} in the set."
+            )
+
+
+def _categories_kind(nw_tbl: Any, column: str) -> str | None:
+    """Classify the categories of a categorical column as numeric or string (`None` if other)."""
+    native = nw_tbl.to_native()
+    if nw_tbl.implementation.is_pandas_like():
+        # (pandas string categories have an object or a string dtype, both of kind "O")
+        dtype_kind = getattr(native[column].dtype.categories.dtype, "kind", None)
+        if dtype_kind in ("i", "u", "f"):
+            return "numeric"
+        return "string" if dtype_kind in ("O", "U") else None
+    if nw_tbl.implementation.is_pyarrow():
+        import pyarrow as pa
+
+        value_type = native.schema.field(column).type.value_type
+        if pa.types.is_integer(value_type) or pa.types.is_floating(value_type):
+            return "numeric"
+        if pa.types.is_string(value_type) or pa.types.is_large_string(value_type):
+            return "string"
+        return None
+    # (Polars categories are strings)
+    return "string"
 
 
 def _dtype_kind(dtype: Any) -> str | None:
@@ -1887,6 +1935,7 @@ def interrogate_notin(
 
     nw_tbl = nw.from_native(tbl)
     assert isinstance(nw_tbl, (nw.DataFrame, nw.LazyFrame))
+    _check_set_comparable(nw_tbl, column, set_values)
     # Missing values fail unless `na_pass=True`; `is_in()` gives null for them on most backends
     # (and False for NaN in pandas), so make the result a plain boolean
     in_set = _is_in(column, set_values, nw_tbl.collect_schema()[column]).fill_null(False)

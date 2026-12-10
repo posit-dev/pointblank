@@ -2895,6 +2895,9 @@ TYPE_MISMATCH_TBL_TYPES = ["polars", "polars_lazy", "pandas", "duckdb", "memtabl
         # A column compared with a value of another type
         ("col_vals_gt", {"columns": "d", "value": 5}, "can't be compared with the value 5"),
         ("col_vals_eq", {"columns": "s", "value": 5}, "can't be compared with the value 5"),
+        # A column checked against a set with a value of another type
+        ("col_vals_in_set", {"columns": "a", "set": [1, "2"]}, "the value '2' in the set"),
+        ("col_vals_not_in_set", {"columns": "s", "set": ["x", 1]}, "the value 1 in the set"),
         # A column of a type the method can't check
         ("col_vals_lt", {"columns": "s", "value": 5}, "which col_vals_lt() can't check"),
     ],
@@ -2925,6 +2928,8 @@ def test_comparison_type_mismatch_is_eval_error(tbl_type, method, kwargs, note) 
         ("col_vals_gt", {"columns": "a", "value": 1.5}, 2),
         ("col_vals_lt", {"columns": "a", "value": col("f")}, 3),
         ("col_vals_between", {"columns": "a", "left": 0, "right": col("f")}, 3),
+        ("col_vals_in_set", {"columns": "a", "set": [1.0, 2.5, None]}, 1),
+        ("col_vals_not_in_set", {"columns": "s", "set": ["x"]}, 2),
     ],
 )
 def test_comparison_compatible_types(tbl_type, method, kwargs, n_passed) -> None:
@@ -2932,6 +2937,64 @@ def test_comparison_compatible_types(tbl_type, method, kwargs, n_passed) -> None
 
     assert validation.validation_info[0].eval_error is not True
     assert validation.n_passed(i=1, scalar=True) == n_passed
+
+
+def _categorical_column(categories: str, tbl_type: str):
+    values = ["1", "2", "x"] if categories == "strings" else [1, 2, 3]
+    if tbl_type == "polars":
+        return pl.DataFrame({"c": pl.Series(values, dtype=pl.Categorical)})
+    if tbl_type == "polars_enum":
+        return pl.DataFrame({"c": pl.Series(values, dtype=pl.Enum(values))})
+    if tbl_type == "pandas":
+        return pd.DataFrame({"c": pd.Categorical(values)})
+    return pa.table({"c": pa.array(values).dictionary_encode()})
+
+
+@pytest.mark.parametrize(
+    "categories, tbl_type",
+    [
+        ("strings", "polars"),
+        ("strings", "polars_enum"),
+        ("strings", "pandas"),
+        ("strings", "pyarrow"),
+        ("numbers", "pandas"),
+        ("numbers", "pyarrow"),
+    ],
+)
+@pytest.mark.parametrize("method", ["col_vals_in_set", "col_vals_not_in_set"])
+def test_set_of_another_type_on_a_categorical_column_is_eval_error(
+    categories, tbl_type, method
+) -> None:
+    # A categorical column has the type of its categories; before, a set of another type crashed
+    # `interrogate()` on Polars and PyArrow (and on pandas, no value matched)
+    tbl = _categorical_column(categories, tbl_type)
+    good_set, bad_set = (["1", "2"], [1, 2]) if categories == "strings" else ([1, 2], ["1", "2"])
+
+    validation = (
+        getattr(Validate(tbl), method)(columns="c", set=bad_set)
+        .col_vals_not_null(columns="c")
+        .interrogate()
+    )
+    step = validation.validation_info[0]
+    assert step.eval_error is True
+    message = step.notes["eval_error"]["text"]
+    assert f"can't be compared with the value {bad_set[0]!r} in the set" in message
+    assert validation.n_passed(i=2, scalar=True) == 3
+
+    validation = getattr(Validate(tbl), method)(columns="c", set=good_set).interrogate()
+    assert validation.validation_info[0].eval_error is not True
+    assert validation.n_passed(i=1, scalar=True) == (2 if method == "col_vals_in_set" else 1)
+
+
+@pytest.mark.skipif(not PYSPARK_AVAILABLE, reason="PySpark not available")
+def test_set_of_another_type_on_pyspark_is_eval_error() -> None:
+    tbl = get_spark_session().createDataFrame([("1",), ("2",), ("x",)], ["c"])
+
+    validation = Validate(tbl).col_vals_in_set(columns="c", set=[1, 2]).interrogate()
+
+    step = validation.validation_info[0]
+    assert step.eval_error is True
+    assert "can't be compared with the value 1 in the set" in step.notes["eval_error"]["text"]
 
 
 def _decimal_time_table(tbl_type: str):

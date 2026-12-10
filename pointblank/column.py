@@ -48,7 +48,7 @@ class StartsWith(ColumnSelector):
     def resolve(self, columns: list[str]) -> list[str]:
         if self.case_sensitive:
             return [col for col in columns if col.startswith(self.text)]
-        return [col for col in columns if col.lower().startswith(self.text.lower())]
+        return [col for col in columns if col.casefold().startswith(self.text.casefold())]
 
 
 @dataclass
@@ -59,7 +59,7 @@ class EndsWith(ColumnSelector):
     def resolve(self, columns: list[str]) -> list[str]:
         if self.case_sensitive:
             return [col for col in columns if col.endswith(self.text)]
-        return [col for col in columns if col.lower().endswith(self.text.lower())]
+        return [col for col in columns if col.casefold().endswith(self.text.casefold())]
 
 
 @dataclass
@@ -70,7 +70,7 @@ class Contains(ColumnSelector):
     def resolve(self, columns: list[str]) -> list[str]:
         if self.case_sensitive:
             return [col for col in columns if self.text in col]
-        return [col for col in columns if self.text.lower() in col.lower()]
+        return [col for col in columns if self.text.casefold() in col.casefold()]
 
 
 @dataclass

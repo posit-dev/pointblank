@@ -114,7 +114,7 @@ class _TblStartsWith(TableSelector):
     def _matches(self, name: str, schema: str | None) -> bool:
         if self.case_sensitive:
             return name.startswith(self.text)
-        return name.lower().startswith(self.text.lower())
+        return name.casefold().startswith(self.text.casefold())
 
     def _code(self, prefix: str = "pb.") -> str:
         return _call_code(prefix, "tbl_starts_with", self.text, self.case_sensitive)
@@ -128,7 +128,7 @@ class _TblEndsWith(TableSelector):
     def _matches(self, name: str, schema: str | None) -> bool:
         if self.case_sensitive:
             return name.endswith(self.text)
-        return name.lower().endswith(self.text.lower())
+        return name.casefold().endswith(self.text.casefold())
 
     def _code(self, prefix: str = "pb.") -> str:
         return _call_code(prefix, "tbl_ends_with", self.text, self.case_sensitive)
@@ -142,7 +142,7 @@ class _TblContains(TableSelector):
     def _matches(self, name: str, schema: str | None) -> bool:
         if self.case_sensitive:
             return self.text in name
-        return self.text.lower() in name.lower()
+        return self.text.casefold() in name.casefold()
 
     def _code(self, prefix: str = "pb.") -> str:
         return _call_code(prefix, "tbl_contains", self.text, self.case_sensitive)
@@ -2349,7 +2349,9 @@ class StandardsRegistry:
 
     The files of subdirectories are read too, so standards can be grouped by domain or team.
     Files and directories whose names start with a dot are skipped. Each file holds one
-    standard, and the names of the standards must be unique within the registry.
+    standard, and the names of the standards must be unique within the registry. A file that
+    holds another kind of YAML (such as a contract, a validation or a Hydra config), with neither
+    a top-level `standard` key nor a standard's `name`, is skipped with a warning.
 
     Parameters
     ----------
@@ -2378,7 +2380,7 @@ class StandardsRegistry:
     Warns
     -----
     UserWarning
-        If the directory has no standards.
+        If a file holds another kind of YAML, or the directory has no standards.
 
     Examples
     --------
@@ -2447,6 +2449,13 @@ class StandardsRegistry:
         self._standards: dict[str, Standard] = {}
         self._files: dict[str, Path] = {}
         for file in _standard_files(self.path):
+            if _holds_other_yaml(file):
+                warnings.warn(
+                    f"The file {str(file)!r} was skipped: it doesn't hold a standard (it has "
+                    "neither a top-level 'standard' key nor a standard's 'name').",
+                    stacklevel=2,
+                )
+                continue
             try:
                 standard = Standard.from_yaml(file, allow_python=allow_python)
             except Exception as e:
@@ -2678,6 +2687,20 @@ def _standard_files(directory: Path) -> list[Path]:
         if path.is_file() and path.suffix.lower() in _STANDARD_FILE_SUFFIXES:
             files.append(path)
     return sorted(files, key=lambda path: (len(path.relative_to(directory).parts), path))
+
+
+def _holds_other_yaml(file: Path) -> bool:
+    # Whether a file holds another kind of YAML (such as a contract, a validation or a Hydra
+    # config): a mapping with neither a top-level `standard` key nor a standard's `name` (a file
+    # that can't be parsed is left for `Standard.from_yaml()` to report)
+    import yaml
+
+    try:
+        with open(file, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+    except Exception:
+        return False
+    return isinstance(data, dict) and "standard" not in data and "name" not in data
 
 
 def _connect_once(source: Any) -> Any:

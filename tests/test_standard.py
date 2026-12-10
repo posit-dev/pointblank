@@ -107,6 +107,18 @@ def test_name_selectors():
     assert len(_names(pb.tbl_everything(), REFS)) == 5
 
 
+def test_name_selectors_fold_case():
+    # Matching ignores case as `str.casefold()` does, so that "ß" matches "SS" (`str.lower()`
+    # keeps "ß" and makes "SS" "ss")
+    refs = [("Straße_Daten", None), ("STRASSE_DATEN", None), ("Kunden", None)]
+    both = ["Straße_Daten", "STRASSE_DATEN"]
+
+    assert _names(pb.tbl_starts_with("strasse"), refs) == both
+    assert _names(pb.tbl_starts_with("STRASSE", case_sensitive=True), refs) == ["STRASSE_DATEN"]
+    assert _names(pb.tbl_ends_with("ße_daten"), refs) == both
+    assert _names(pb.tbl_contains("straße"), refs) == both
+
+
 def test_in_schema_and_composition():
     assert _names(pb.in_schema("marts"), REFS) == ["orders_fact", "customers_dim"]
     assert _names(pb.in_schema("marts") & pb.tbl_contains("customers"), REFS) == ["customers_dim"]
@@ -919,6 +931,29 @@ def test_registry_errors(tmp_path):
     (broken / "bad.yaml").write_text("name: bad\nsteps: [not_a_method]\n")
     with pytest.raises(ValueError, match="bad.yaml"):
         pb.StandardsRegistry(broken)
+
+    # A standard with a misspelled field is still an error (it has a name)
+    (broken / "bad.yaml").write_text("name: bad\nstpes: [rows_distinct]\n")
+    with pytest.raises(ValueError, match="unknown fields: 'stpes'"):
+        pb.StandardsRegistry(broken)
+
+
+def test_registry_skips_other_kinds_of_yaml(registry_dir):
+    # A contract, a validation and a Hydra config kept with the standards are skipped
+    pb.Contract(name="orders", steps=[pb.Step("rows_distinct")]).to_yaml(
+        registry_dir / "orders-contract.yaml"
+    )
+    (registry_dir / "validation.yaml").write_text("tbl: small_table\nsteps:\n- rows_distinct\n")
+    (registry_dir / "config.yml").write_text("defaults:\n- _self_\nthreshold: 3\n")
+
+    with pytest.warns(UserWarning, match="doesn't hold a standard") as record:
+        registry = pb.StandardsRegistry(registry_dir)
+
+    skipped = [str(w.message) for w in record if "doesn't hold a standard" in str(w.message)]
+    assert len(skipped) == 3
+    for name in ["orders-contract.yaml", "validation.yaml", "config.yml"]:
+        assert any(name in message for message in skipped)
+    assert registry.list_standards() == ["email-fields", "dimension-keys"]
 
 
 # ─── The report ─────────────────────────────────────────────────────────────────
