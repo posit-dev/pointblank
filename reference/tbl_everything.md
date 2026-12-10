@@ -1,4 +1,4 @@
-# tbl_everything()
+# tbl\_everything()
 
 Select every table.
 
@@ -6,22 +6,32 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L492-L535)
 
-``` python
+```python
 tbl_everything()
 ```
 
-[tbl_everything()](../reference/tbl_everything.md#pointblank.tbl_everything) selects all the tables of a source. It's what a [`Standard`](../reference/Standard.md#pointblank.Standard) uses when neither it nor [`Standard.apply()`](../reference/Standard.apply.md#pointblank.Standard.apply) has an `applies_to=` selector, so it's mostly useful for clarity, or as the start of a selection that leaves some tables out (e.g., `pb.tbl_everything() - pb.tbl_starts_with("tmp_")`).
+[tbl\_everything()](tbl_everything.md#pointblank.tbl_everything) selects all the tables of a source. It's what a
+[`Standard`](Standard.md#pointblank.Standard) uses when neither it nor
+[`Standard.apply()`](Standard.apply.md#pointblank.Standard.apply) has an `applies_to=` selector, so it's
+mostly useful for clarity, or as the start of a selection that leaves some tables out (e.g.,
+`pb.tbl_everything() - pb.tbl_starts_with("tmp_")`).
 
 ## Returns
 
-`TableSelector`  
-A table selector, which can be combined with other table selectors with `&` (and), `|` (or), `-` (difference), and `~` (not).
+::: {.definition-list}
+
+* `TableSelector`
+  - A table selector, which can be combined with other table selectors with `&` (and), `|`
+    (or), `-` (difference), and `~` (not).
+
+:::
 
 ## Examples
 
-A baseline standard often applies to every table but a few. Here, the scratch tables are left out:
+A baseline standard often applies to every table but a few. Here, the scratch tables are left
+out:
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
@@ -40,6 +50,9 @@ baseline_standard = pb.Standard(
 baseline_standard.find_tables(tables)
 ```
 
-    ['orders', 'customers']
+```
+['orders', 'customers']
+```
 
-New tables are picked up the next time the standard is applied, unless their names start with `"tmp_"`.
+New tables are picked up the next time the standard is applied, unless their names start
+with `"tmp_"`.

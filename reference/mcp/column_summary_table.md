@@ -1,8 +1,8 @@
-# column_summary_table
+# column\_summary\_table
 
 Generate a comprehensive column-level summary of the DataFrame.
 
-``` json
+```json
 {
   "tool": "column_summary_table",
   "arguments": {
@@ -12,10 +12,13 @@ Generate a comprehensive column-level summary of the DataFrame.
 }
 ```
 
-### Parameters
+## Parameters
 
-`dataframe_id: string`  
-required
+::: {.definition-list}
 
-`table_name: any`  
-No description.
+* `dataframe_id: string`
+  - required
+* `table_name: any`
+  - No description.
+
+:::

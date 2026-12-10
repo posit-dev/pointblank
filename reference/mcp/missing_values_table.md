@@ -1,8 +1,8 @@
-# missing_values_table
+# missing\_values\_table
 
 Generate a table showing missing values analysis for the DataFrame.
 
-``` json
+```json
 {
   "tool": "missing_values_table",
   "arguments": {
@@ -11,7 +11,11 @@ Generate a table showing missing values analysis for the DataFrame.
 }
 ```
 
-### Parameters
+## Parameters
 
-`dataframe_id: string`  
-required
+::: {.definition-list}
+
+* `dataframe_id: string`
+  - required
+
+:::

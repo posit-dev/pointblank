@@ -1,4 +1,4 @@
-# StandardsRegistry.list_standards()
+# StandardsRegistry.list\_standards()
 
 Get the names of the standards in the registry.
 
@@ -6,20 +6,26 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L2484-L2518)
 
-``` python
+```python
 StandardsRegistry.list_standards()
 ```
 
 ## Returns
 
-`list[str]`  
-The names of the standards, in the order of their files (sorted by path, with the files of a directory before those of its subdirectories).
+::: {.definition-list}
+
+* `list[str]`
+  - The names of the standards, in the order of their files (sorted by path, with the
+    files of a directory before those of its subdirectories).
+
+:::
 
 ## Examples
 
-Here's a registry of two standards, written with [`Standard.to_yaml()`](../reference/Standard.to_yaml.md#pointblank.Standard.to_yaml):
+Here's a registry of two standards, written with
+[`Standard.to_yaml()`](Standard.to_yaml.md#pointblank.Standard.to_yaml):
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import tempfile
 from pathlib import Path
@@ -36,6 +42,8 @@ pb.Standard(
 pb.StandardsRegistry(standards_dir).list_standards()
 ```
 
-    ['baseline', 'id-columns']
+```
+['baseline', 'id-columns']
+```
 
 A standard is then available by name, as with `registry["baseline"]`.

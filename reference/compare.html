@@ -1,130 +1,32 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
-
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
-<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
-<meta name="generator" content="quarto-1.11.9">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.51">
 <meta name="description" content="Compare two tables row by row and report how they differ.">
-
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/compare.html">
 <title>compare() | Pointblank</title>
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "compare - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/compare.html"}]</script>
-<meta property="og:type" content="website">
-<style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-ul.task-list{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-  width: 0.8em;
-  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
-  vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
-</style>
-
-
-<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../site_libs/quarto-nav/headroom.min.js"></script>
-<script src="../site_libs/clipboard/clipboard.min.js"></script>
-<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
-<script src="../site_libs/quarto-search/fuse.min.js"></script>
-<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
 <meta name="quarto:offset" content="../">
-<link href="../favicon.ico" rel="icon">
-<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
-<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
-<script src="../site_libs/quarto-html/popper.min.js"></script>
-<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../site_libs/quarto-html/anchor.min.js"></script>
-<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
-<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
-<script id="quarto-search-options" type="application/json">{
-  "location": "navbar",
-  "copy-button": false,
-  "collapse-after": 3,
-  "panel-placement": "end",
-  "type": "overlay",
-  "limit": 50,
-  "keyboard-shortcut": [
-    "f",
-    "/",
-    "s"
-  ],
-  "show-item-context": false,
-  "language": {
-    "search-no-results-text": "No results",
-    "search-matching-documents-text": "matching documents",
-    "search-copy-link-title": "Copy link to search",
-    "search-hide-matches-text": "Hide additional matches",
-    "search-more-match-text": "more match in this document",
-    "search-more-matches-text": "more matches in this document",
-    "search-clear-button-title": "Clear",
-    "search-text-placeholder": "",
-    "search-detached-cancel-button-title": "Cancel",
-    "search-submit-button-title": "Submit",
-    "search-label": "Search"
-  }
-}</script>
-<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>
-
-<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../site_libs/anchor/anchor.min.js"></script>
+<script src="../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../site_libs/quarto/code-annotations.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../site_libs/quarto/tabsets.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="../gd-lightbox.css">
-<script defer="" src="../gd-lightbox.js"></script>
+<script defer src="../gd-lightbox.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-compare.css">
-<script defer="" src="../gd-lightbox-compare.js"></script>
+<script defer src="../gd-lightbox-compare.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-annotate.css">
-<script defer="" src="../gd-lightbox-annotate.js"></script>
+<script defer src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="pointblank_logo_small.dark.svg">
 <link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/pointblank/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/pointblank/favicon.svg">
@@ -137,138 +39,125 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-11-12">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-11-12">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
-<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/compare.html">
-<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/compare.html">
-<link rel="alternate" type="text/markdown" href="compare.md">
-
-
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
 <meta property="og:title" content="compare() | Pointblank">
 <meta property="og:description" content="Compare two tables row by row and report how they differ.">
 <meta property="og:site_name" content="Pointblank">
 <meta name="twitter:title" content="compare() | Pointblank">
 <meta name="twitter:description" content="Compare two tables row by row and report how they differ.">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "compare - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/compare.html"}]</script>
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/compare.html">
+<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/compare.html">
+<link rel="alternate" type="text/markdown" href="compare.md">
 </head>
-
-<body class="nav-sidebar floating nav-fixed doc-api-page doc-py-api-page quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
-
+<body class="nav-sidebar floating doc-api-page doc-py-api-page nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
-      <div class="navbar-container container-fluid">
-      <div class="navbar-brand-container mx-auto">
-    <a href="../index.html" class="navbar-brand navbar-brand-logo">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo dark-content">
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../" class="navbar-brand navbar-brand-logo"><img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content"><img src="../pointblank_logo_small.dark.svg" alt="Pointblank" class="navbar-logo dark-content"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="../user-guide/getting-started/quickstart.html" class="nav-link"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="index.html" class="nav-link active" aria-current="page"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../examples/index.html" class="nav-link"><span class="menu-text">Demos</span></a></li>
+    <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<nav class="quarto-secondary-nav" aria-label="Toolbar">
+  <div class="container-fluid d-flex">
+    <button type="button" class="quarto-btn-toggle btn" role="button" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation">
+      <i class="bi bi-layout-text-sidebar-reverse"></i>
+    </button>
+    <a class="flex-grow-1 no-decor" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <h1 class="quarto-secondary-nav-title"><span class="doc-object-name doc-function doc-label doc-label-function">compare()</span></h1>
     </a>
   </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-  <span class="navbar-toggler-icon"></span>
-</button>
-          <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll me-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="../user-guide/getting-started/quickstart.html"> 
-<span class="menu-text">User Guide</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link active" href="../reference/index.html" aria-current="page"> 
-<span class="menu-text">Reference</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../examples/index.html"> 
-<span class="menu-text">Demos</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../blog/index.html"> 
-<span class="menu-text">Blog</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../changelog.html"> 
-<span class="menu-text">Changelog</span></a>
-  </li>  
-</ul>
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
-  </li>  
-</ul>
-          </div> <!-- /navcollapse -->
-            <div class="quarto-navbar-tools">
-</div>
-            <div id="quarto-search" class="" title="Search"></div>
-      </div> <!-- /container-fluid -->
-    </nav>
-  <nav class="quarto-secondary-nav" aria-label="Toolbar">
-    <div class="container-fluid d-flex">
-      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-        <i class="bi bi-layout-text-sidebar-reverse"></i>
-      </button>
-        <h1 class="quarto-secondary-nav-title no-breadcrumbs"><span class="doc-object-name doc-function doc-label doc-label-function">compare()</span></h1>
-        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
-        </a>
-    </div>
-  </nav>
+</nav>
 </header>
-<!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
-<!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
-    <div class="sidebar-menu-container"> 
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation sidebar-floating overflow-auto" aria-label="Section">
+  <div class="sidebar-menu-container">
     <ul class="list-unstyled mt-1">
-        <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">API Index</span></a>
-  </div>
-</li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="index.html" class="sidebar-item-text sidebar-link"><span class="menu-text">API Index</span></a>
+        </div>
+      </li>
     </ul>
-    </div>
+  </div>
 <script src="gd-sidebar-reference.js" data-page="reference/compare.html"></script>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
-<!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul>
-  <li><a href="#parameters" id="toc-parameters" class="nav-link active" data-scroll-target="#parameters">Parameters</a></li>
-  <li><a href="#returns" id="toc-returns" class="nav-link" data-scroll-target="#returns">Returns</a></li>
-  <li><a href="#test-units-and-row-statuses" id="toc-test-units-and-row-statuses" class="nav-link" data-scroll-target="#test-units-and-row-statuses">Test Units And Row Statuses</a></li>
-  <li><a href="#large-tables" id="toc-large-tables" class="nav-link" data-scroll-target="#large-tables">Large Tables</a></li>
-  <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a></li>
-  <li><a href="#see-also" id="toc-see-also" class="nav-link" data-scroll-target="#see-also">See Also</a></li>
-  </ul>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li>
+<a href="#parameters" class="nav-link active" data-scroll-target="#parameters">
+Parameters
+</a>
+</li>
+<li>
+<a href="#returns" class="nav-link" data-scroll-target="#returns">
+Returns
+</a>
+</li>
+<li>
+<a href="#test-units-and-row-statuses" class="nav-link" data-scroll-target="#test-units-and-row-statuses">
+Test Units And Row Statuses
+</a>
+</li>
+<li>
+<a href="#large-tables" class="nav-link" data-scroll-target="#large-tables">
+Large Tables
+</a>
+</li>
+<li>
+<a href="#examples" class="nav-link" data-scroll-target="#examples">
+Examples
+</a>
+</li>
+<li>
+<a href="#see-also" class="nav-link" data-scroll-target="#see-also">
+See Also
+</a>
+</li>
+</ul>
 </nav>
-    </div>
-<!-- main -->
+</div>
+
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title d-none d-lg-block"><span class="doc-object-name doc-function doc-label doc-label-function">compare()</span></h1>
 </div>
-
-
-
 <div class="quarto-title-meta">
-
-    
-  
-    
-  </div>
-  
-
+</div>
 
 </header>
 
 
 <div id="pointblank.compare">
-
 </div>
 <div class="doc-subject">
 <p>Compare two tables row by row and report how they differ.</p>
@@ -278,90 +167,142 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L321-L593" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">compare</span>(</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">source</span>,</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">target</span>,</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">keys</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">columns</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">column_map</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">tolerance</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">normalize</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">null_equal</span><span class="op">=</span><span class="bn">True</span>,</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="va">schema</span><span class="op">=</span><span class="st">"strict"</span>,</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="va">dup_keys</span><span class="op">=</span><span class="st">"flag"</span>,</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="va">order_by</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="va">partitions</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="va">source_name</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="va">target_name</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">compare</span>(</span>
+<span class="hl-signature-line">    <span class="hl-variable">source</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">target</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">keys</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">column_map</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">tolerance</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">normalize</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">null_equal</span><span class="hl-operator">=</span><span class="hl-boolean">True</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">schema</span><span class="hl-operator">=</span><span class="hl-string">&quot;strict&quot;</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">dup_keys</span><span class="hl-operator">=</span><span class="hl-string">&quot;flag&quot;</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">order_by</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">partitions</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">source_name</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">target_name</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>A common data question is <em>how do these two tables differ?</em> You may have refactored a pipeline and want to know whether its output changed, migrated a table from one database to another, or received a new extract of a data feed. Spot checks and row counts can tell you <em>that</em> something changed. The <a href="../reference/compare.html#pointblank.compare" class="gdls-link gdls-code">compare()</a> function tells you <em>which</em> rows changed, how, and in which columns.</p>
-<p>It aligns the rows of a <em>source</em> table (the reference, or expected data) with those of a <em>target</em> table (the data being checked) and classifies every aligned row: rows that match, rows whose values changed, rows missing from the target, and extra rows in the target. It also reports schema differences (columns added, removed, retyped, or reordered). The result is a <a href="../reference/Comparison.html#pointblank.Comparison" class="gdls-link"><code>Comparison</code></a> object. It holds the counts, gives samples of the differing rows on request, and displays as a tabular report in a notebook.</p>
+<p>A common data question is <em>how do these two tables differ?</em> You may have refactored a
+pipeline and want to know whether its output changed, migrated a table from one database to
+another, or received a new extract of a data feed. Spot checks and row counts can tell you
+<em>that</em> something changed. The <a href="compare.html#pointblank.compare" class="gdls-link gdls-code">compare()</a> function tells you <em>which</em> rows changed,
+how, and in which columns.</p>
+<p>It aligns the rows of a <em>source</em> table (the reference, or expected data) with those of a
+<em>target</em> table (the data being checked) and classifies every aligned row: rows that match,
+rows whose values changed, rows missing from the target, and extra rows in the target. It also
+reports schema differences (columns added, removed, retyped, or reordered). The result is a
+<a href="Comparison.html#pointblank.Comparison" class="gdls-link"><code>Comparison</code></a> object. It holds the counts, gives samples of the
+differing rows on request, and displays as a tabular report in a notebook.</p>
 <p>Rows are aligned in one of three ways:</p>
 <ul>
-<li><strong>by key</strong> (<code>keys=</code> gives one or more columns): rows are matched on the key values, so row order doesn’t matter. This is the most informative mode, and the one to use whenever the data has an identifier.</li>
-<li><strong>by position</strong> (<code>keys=None</code>, the default): the first row of the source is compared with the first row of the target, and so on. This suits outputs that are supposed to be identical row for row.</li>
-<li><strong>as multisets</strong> (<code>keys="*"</code>): whole rows are compared regardless of their order, with duplicates counted. This is for tables that have no key at all.</li>
+<li><strong>by key</strong> (<code>keys=</code> gives one or more columns): rows are matched on the key values, so row
+order doesn’t matter. This is the most informative mode, and the one to use whenever the
+data has an identifier.</li>
+<li><strong>by position</strong> (<code>keys=None</code>, the default): the first row of the source is compared with the
+first row of the target, and so on. This suits outputs that are supposed to be identical row
+for row.</li>
+<li><strong>as multisets</strong> (<code>keys=&quot;*&quot;</code>): whole rows are compared regardless of their order, with
+duplicates counted. This is for tables that have no key at all.</li>
 </ul>
-<p>The comparison is backend-agnostic and runs inside the table’s own engine: tables can be Polars or Pandas DataFrames, Polars LazyFrames, Ibis tables (e.g., DuckDB, PostgreSQL), or paths to CSV/Parquet files. File paths are scanned lazily, and only counts and small samples of differing rows are ever collected, so tables that don’t fit in memory can still be compared.</p>
-<p>The same comparison is available as a validation step with <a href="../reference/Validate.tbl_match.html#pointblank.Validate.tbl_match" class="gdls-link"><code>Validate.tbl_match()</code></a>, where every aligned row is a test unit that thresholds and actions can respond to. On the command line, it’s available as <code>pb compare</code>. To compare totals per group rather than individual rows, use <a href="../reference/Validate.tbl_reconcile.html#pointblank.Validate.tbl_reconcile" class="gdls-link"><code>Validate.tbl_reconcile()</code></a>.</p>
+<p>The comparison is backend-agnostic and runs inside the table’s own engine: tables can be
+Polars or Pandas DataFrames, Polars LazyFrames, Ibis tables (e.g., DuckDB, PostgreSQL), or
+paths to CSV/Parquet files. File paths are scanned lazily, and only counts and small samples of
+differing rows are ever collected, so tables that don’t fit in memory can still be compared.</p>
+<p>The same comparison is available as a validation step with
+<a href="Validate.tbl_match.html#pointblank.Validate.tbl_match" class="gdls-link"><code>Validate.tbl_match()</code></a>, where every aligned row is a test
+unit that thresholds and actions can respond to. On the command line, it’s available as
+<code>pb compare</code>. To compare totals per group rather than individual rows, use
+<a href="Validate.tbl_reconcile.html#pointblank.Validate.tbl_reconcile" class="gdls-link"><code>Validate.tbl_reconcile()</code></a>.</p>
 </div>
-<section id="parameters" class="level2 doc-parameters">
+<section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
 <dt><code><span class="doc-parameter-name">source</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span></code></dt>
 <dd>
-<p>The reference table. Can be any table type supported by Pointblank, a path to a CSV or Parquet file, or a callable that returns a table.</p>
+The reference table. Can be any table type supported by Pointblank, a path to a CSV or
+Parquet file, or a callable that returns a table.
 </dd>
 <dt><code><span class="doc-parameter-name">target</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span></code></dt>
 <dd>
-<p>The table to check against the source. Same input types as <code>source=</code>.</p>
+The table to check against the source. Same input types as <code>source=</code>.
 </dd>
 <dt><code><span class="doc-parameter-name">keys</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | list[str] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>One or more columns that uniquely identify a row, used to align rows between the tables. Key names refer to the source table (use <code>column_map=</code> if the target names them differently). If <code>None</code>, rows are aligned by position, which requires the tables to have a defined row order (eager DataFrames, Polars LazyFrames, or any table with <code>order_by=</code>). Use <code>"*"</code> to compare the tables as multisets of whole rows (see the <em>Test Units and Row Statuses</em> section). <code>tolerance=</code> can’t be used in that mode.</p>
+One or more columns that uniquely identify a row, used to align rows between the tables.
+Key names refer to the source table (use <code>column_map=</code> if the target names them
+differently). If <code>None</code>, rows are aligned by position, which requires the tables to have
+a defined row order (eager DataFrames, Polars LazyFrames, or any table with <code>order_by=</code>).
+Use <code>&quot;*&quot;</code> to compare the tables as multisets of whole rows (see the <em>Test Units and Row
+Statuses</em> section). <code>tolerance=</code> can’t be used in that mode.
 </dd>
 <dt><code><span class="doc-parameter-name">columns</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | list[str] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>The source columns whose values should be compared. By default, all columns present in both tables (other than the keys) are compared. Giving <code>columns=</code> also limits the schema check to the keys and these columns.</p>
+The source columns whose values should be compared. By default, all columns present in
+both tables (other than the keys) are compared. Giving <code>columns=</code> also limits the schema
+check to the keys and these columns.
 </dd>
 <dt><code><span class="doc-parameter-name">column_map</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">dict[str, str] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>A mapping of source column names to target column names, for columns that were renamed.</p>
+A mapping of source column names to target column names, for columns that were renamed.
 </dd>
 <dt><code><span class="doc-parameter-name">tolerance</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>Tolerance for numeric and datetime comparisons. A number is an absolute tolerance applied to all numeric columns. A dict with <code>"atol"</code> and/or <code>"rtol"</code> keys applies to all numeric columns, where values are equal if <code>|source - target| &lt;= atol + rtol * |source|</code>. A dict mapping column names to either of the above sets per-column tolerances. Datetime tolerances are given as a <code>datetime.timedelta</code> or a string like <code>"1s"</code>, <code>"500ms"</code>, <code>"2m"</code>, or <code>"1d"</code>, e.g., <code>tolerance={"updated_at": "1s"}</code>.</p>
+Tolerance for numeric and datetime comparisons. A number is an absolute tolerance applied
+to all numeric columns. A dict with <code>&quot;atol&quot;</code> and/or <code>&quot;rtol&quot;</code> keys applies to all numeric
+columns, where values are equal if <code>|source - target| &lt;= atol + rtol * |source|</code>. A dict
+mapping column names to either of the above sets per-column tolerances. Datetime
+tolerances are given as a <code>datetime.timedelta</code> or a string like <code>&quot;1s&quot;</code>, <code>&quot;500ms&quot;</code>, <code>&quot;2m&quot;</code>,
+or <code>&quot;1d&quot;</code>, e.g., <code>tolerance={&quot;updated_at&quot;: &quot;1s&quot;}</code>.
 </dd>
 <dt><code><span class="doc-parameter-name">normalize</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">dict[str, Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>Per-column transformations applied to both sides before comparing, as a dict mapping a column name to a list of operations: <code>"strip"</code>, <code>"lower"</code>, <code>"upper"</code>, <code>"collapse_whitespace"</code>, or <code>{"round": n}</code>. The string operations only apply to string columns and <code>round</code> only to numeric ones (other columns are left as they are). Reported values are always the original ones.</p>
+Per-column transformations applied to both sides before comparing, as a dict mapping a
+column name to a list of operations: <code>&quot;strip&quot;</code>, <code>&quot;lower&quot;</code>, <code>&quot;upper&quot;</code>,
+<code>&quot;collapse_whitespace&quot;</code>, or <code>{&quot;round&quot;: n}</code>. The string operations only apply to string
+columns and <code>round</code> only to numeric ones (other columns are left as they are). Reported
+values are always the original ones.
 </dd>
 <dt><code><span class="doc-parameter-name">null_equal</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
 <dd>
-<p>Should a null in the source and a null in the target count as equal? By default, they do. NaN values in floating-point columns are treated as null.</p>
+Should a null in the source and a null in the target count as equal? By default, they do.
+NaN values in floating-point columns are treated as null.
 </dd>
-<dt><code><span class="doc-parameter-name">schema</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"strict"</span>, <span class="st">"common"</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"strict"</span></span></code></dt>
+<dt><code><span class="doc-parameter-name">schema</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">&quot;strict&quot;</span>, <span class="st">&quot;common&quot;</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;strict&quot;</span></span></code></dt>
 <dd>
-<p>How schema differences affect the result. With <code>"strict"</code> (the default), any schema difference (other than renames given in <code>column_map=</code>) means the tables don’t match, and every row counts as failing. With <code>"common"</code>, only the shared columns are compared and schema differences are reported without failing rows. Without <code>keys=</code>, there must be at least one shared column for any row to pass.</p>
+How schema differences affect the result. With <code>&quot;strict&quot;</code> (the default), any schema
+difference (other than renames given in <code>column_map=</code>) means the tables don’t match, and
+every row counts as failing. With <code>&quot;common&quot;</code>, only the shared columns are compared and
+schema differences are reported without failing rows. Without <code>keys=</code>, there must be at
+least one shared column for any row to pass.
 </dd>
-<dt><code><span class="doc-parameter-name">dup_keys</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"flag"</span>, <span class="st">"compare"</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"flag"</span></span></code></dt>
+<dt><code><span class="doc-parameter-name">dup_keys</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">&quot;flag&quot;</span>, <span class="st">&quot;compare&quot;</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;flag&quot;</span></span></code></dt>
 <dd>
-<p>Rows whose key appears more than once in either table can’t be aligned unambiguously, so they always get the <code>"dup_key"</code> status. With <code>"flag"</code> (the default), they are only flagged and counted. With <code>"compare"</code>, the report also compares the duplicated rows pairwise (every source row against every target row with the same key) to show which columns differ.</p>
+Rows whose key appears more than once in either table can’t be aligned unambiguously, so
+they always get the <code>&quot;dup_key&quot;</code> status. With <code>&quot;flag&quot;</code> (the default), they are only flagged
+and counted. With <code>&quot;compare&quot;</code>, the report also compares the duplicated rows pairwise
+(every source row against every target row with the same key) to show which columns
+differ.
 </dd>
 <dt><code><span class="doc-parameter-name">order_by</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | list[str] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>Column(s) defining row order for positional alignment on backends without an inherent row order (e.g., database tables). Ignored when <code>keys=</code> is given.</p>
+Column(s) defining row order for positional alignment on backends without an inherent
+row order (e.g., database tables). Ignored when <code>keys=</code> is given.
 </dd>
 <dt><code><span class="doc-parameter-name">partitions</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>Compare the tables in this many passes, each covering a disjoint subset of the key values (by key hash). This bounds peak memory for tables too large to compare in one pass (each pass joins only about <code>1/partitions</code> of the rows), at the cost of reading the tables once per pass. Requires <code>keys=</code>, and Polars, DuckDB, or Ibis tables (including CSV/Parquet paths). The results are identical to a single-pass comparison.</p>
+Compare the tables in this many passes, each covering a disjoint subset of the key values
+(by key hash). This bounds peak memory for tables too large to compare in one pass (each
+pass joins only about <code>1/partitions</code> of the rows), at the cost of reading the tables once
+per pass. Requires <code>keys=</code>, and Polars, DuckDB, or Ibis tables (including CSV/Parquet
+paths). The results are identical to a single-pass comparison.
 </dd>
 <dt><code><span class="doc-parameter-name">source_name</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>Optional labels for the two tables, used in the report.</p>
+Optional labels for the two tables, used in the report.
 </dd>
 <dt><code><span class="doc-parameter-name">target_name</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
@@ -370,7 +311,7 @@ Optional labels for the two tables, used in the report.
 </dl>
 </div>
 </section>
-<section id="returns" class="level2 doc-returns">
+<section id="returns" class="section level2 doc-returns">
 <h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>
 <div class="doc-definition-items">
 <dl>
@@ -381,57 +322,75 @@ The result of the comparison.
 </dl>
 </div>
 </section>
-<section id="test-units-and-row-statuses" class="level2 doc-test-units-and-row-statuses">
+<section id="test-units-and-row-statuses" class="section level2 doc-test-units-and-row-statuses">
 <h2 class="doc-test-units-and-row-statuses anchored" data-anchor-id="test-units-and-row-statuses">Test Units And Row Statuses</h2>
 <p>Every aligned row is one <em>test unit</em> and gets exactly one status:</p>
 <ul>
-<li><code>"match"</code>: the row is in both tables and all compared values are equal (within tolerance)</li>
-<li><code>"changed"</code>: the row is in both tables but at least one compared value differs</li>
-<li><code>"missing"</code>: the row is in the source but not in the target</li>
-<li><code>"extra"</code>: the row is in the target but not in the source</li>
-<li><code>"dup_key"</code>: the row’s key appears more than once in either table. A duplicated key counts as many units as the larger of its two occurrence counts.</li>
+<li><code>&quot;match&quot;</code>: the row is in both tables and all compared values are equal (within tolerance)</li>
+<li><code>&quot;changed&quot;</code>: the row is in both tables but at least one compared value differs</li>
+<li><code>&quot;missing&quot;</code>: the row is in the source but not in the target</li>
+<li><code>&quot;extra&quot;</code>: the row is in the target but not in the source</li>
+<li><code>&quot;dup_key&quot;</code>: the row’s key appears more than once in either table. A duplicated key counts
+as many units as the larger of its two occurrence counts.</li>
 </ul>
-<p>Rows with a null in a key column can’t be matched: they count as <code>"missing"</code> (source) or <code>"extra"</code> (target).</p>
-<p>In multiset mode (<code>keys="*"</code>), a row is either present in the other table or not, so there are no <code>"changed"</code> or <code>"dup_key"</code> rows. Each distinct row matches as many times as it occurs in both tables, and any surplus copies count as <code>"missing"</code> or <code>"extra"</code>.</p>
-<p>Without keys (positional or multiset mode), rows are aligned through their values alone, so the comparison needs at least one column in common. If there’s none (e.g., two unrelated tables compared with <code>schema="common"</code>), the rows keep their statuses but none of them pass, the same as with a failed strict schema check. With <code>keys=</code>, a comparison of the keys alone is still meaningful (it checks which keys are present in both tables), so it passes as usual.</p>
+<p>Rows with a null in a key column can’t be matched: they count as <code>&quot;missing&quot;</code> (source) or
+<code>&quot;extra&quot;</code> (target).</p>
+<p>In multiset mode (<code>keys=&quot;*&quot;</code>), a row is either present in the other table or not, so there are
+no <code>&quot;changed&quot;</code> or <code>&quot;dup_key&quot;</code> rows. Each distinct row matches as many times as it occurs in
+both tables, and any surplus copies count as <code>&quot;missing&quot;</code> or <code>&quot;extra&quot;</code>.</p>
+<p>Without keys (positional or multiset mode), rows are aligned through their values alone, so the
+comparison needs at least one column in common. If there’s none (e.g., two unrelated tables
+compared with <code>schema=&quot;common&quot;</code>), the rows keep their statuses but none of them pass, the same
+as with a failed strict schema check. With <code>keys=</code>, a comparison of the keys alone is still
+meaningful (it checks which keys are present in both tables), so it passes as usual.</p>
 </section>
-<section id="large-tables" class="level2 doc-large-tables">
+<section id="large-tables" class="section level2 doc-large-tables">
 <h2 class="doc-large-tables anchored" data-anchor-id="large-tables">Large Tables</h2>
-<p>The comparison runs inside the tables’ own engine and only counts and small samples of rows are collected, so file paths (scanned lazily) and database tables never have to be loaded into Python. The engine’s join still needs memory for the rows it compares. If that’s too much, use <code>partitions=</code> to compare the tables in several smaller passes. For the lowest memory use with very large files, read them as DuckDB relations (e.g., <code>duckdb.connect().read_csv(path)</code>) and use <code>partitions=</code>: in a benchmark with two 10-million-row CSV files (730 MB each), peak memory was about 0.8 GB with DuckDB and <code>partitions=8</code>, versus about 5.7 GB to read both files with Polars and join them. With 100-million-row files (7.4 GB each), DuckDB with <code>partitions=8</code> peaked at about 2 GB.</p>
+<p>The comparison runs inside the tables’ own engine and only counts and small samples of rows
+are collected, so file paths (scanned lazily) and database tables never have to be loaded into
+Python. The engine’s join still needs memory for the rows it compares. If that’s too much, use
+<code>partitions=</code> to compare the tables in several smaller passes. For the lowest memory use with
+very large files, read them as DuckDB relations (e.g., <code>duckdb.connect().read_csv(path)</code>) and
+use <code>partitions=</code>: in a benchmark with two 10-million-row CSV files (730 MB each), peak memory
+was about 0.8 GB with DuckDB and <code>partitions=8</code>, versus about 5.7 GB to read both files with
+Polars and join them. With 100-million-row files (7.4 GB each), DuckDB with <code>partitions=8</code>
+peaked at about 2 GB.</p>
 </section>
-<section id="examples" class="level2 doc-examples">
+<section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<p>Let’s compare two versions of a product catalog. In the newer version, one product was discontinued, one was added, one had its price lowered, and one went out of stock.</p>
-<div id="49bbd045" class="cell" data-execution_count="2">
-<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>catalog_v1 <span class="op">=</span> pl.DataFrame(</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    {</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"sku"</span>: [<span class="st">"A-101"</span>, <span class="st">"A-102"</span>, <span class="st">"A-103"</span>, <span class="st">"A-104"</span>, <span class="st">"A-105"</span>],</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">"name"</span>: [<span class="st">"Desk lamp"</span>, <span class="st">"Office chair"</span>, <span class="st">"Monitor arm"</span>, <span class="st">"Keyboard"</span>, <span class="st">"Mouse pad"</span>],</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"price"</span>: [<span class="fl">24.99</span>, <span class="fl">149.00</span>, <span class="fl">59.50</span>, <span class="fl">45.00</span>, <span class="fl">9.99</span>],</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"in_stock"</span>: [<span class="va">True</span>, <span class="va">True</span>, <span class="va">False</span>, <span class="va">True</span>, <span class="va">True</span>],</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>catalog_v2 <span class="op">=</span> pl.DataFrame(</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    {</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        <span class="st">"sku"</span>: [<span class="st">"A-101"</span>, <span class="st">"A-102"</span>, <span class="st">"A-104"</span>, <span class="st">"A-105"</span>, <span class="st">"A-106"</span>],</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>        <span class="st">"name"</span>: [<span class="st">"Desk lamp"</span>, <span class="st">"Office chair"</span>, <span class="st">"Keyboard"</span>, <span class="st">"Mouse pad"</span>, <span class="st">"USB hub"</span>],</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        <span class="st">"price"</span>: [<span class="fl">24.99</span>, <span class="fl">139.00</span>, <span class="fl">45.00</span>, <span class="fl">9.99</span>, <span class="fl">19.99</span>],</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        <span class="st">"in_stock"</span>: [<span class="va">True</span>, <span class="va">True</span>, <span class="va">True</span>, <span class="va">False</span>, <span class="va">True</span>],</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p>Let’s compare two versions of a product catalog. In the newer version, one product was
+discontinued, one was added, one had its price lowered, and one went out of stock.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+<span class="hl-keyword">import</span> <span class="hl-variable">polars</span> <span class="hl-keyword">as</span> <span class="hl-variable">pl</span>
+
+<span class="hl-variable">catalog_v1</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>(
+    {
+        <span class="hl-string">&quot;sku&quot;</span>: [<span class="hl-string">&quot;A-101&quot;</span>, <span class="hl-string">&quot;A-102&quot;</span>, <span class="hl-string">&quot;A-103&quot;</span>, <span class="hl-string">&quot;A-104&quot;</span>, <span class="hl-string">&quot;A-105&quot;</span>],
+        <span class="hl-string">&quot;name&quot;</span>: [<span class="hl-string">&quot;Desk lamp&quot;</span>, <span class="hl-string">&quot;Office chair&quot;</span>, <span class="hl-string">&quot;Monitor arm&quot;</span>, <span class="hl-string">&quot;Keyboard&quot;</span>, <span class="hl-string">&quot;Mouse pad&quot;</span>],
+        <span class="hl-string">&quot;price&quot;</span>: [<span class="hl-number">24.99</span>, <span class="hl-number">149.00</span>, <span class="hl-number">59.50</span>, <span class="hl-number">45.00</span>, <span class="hl-number">9.99</span>],
+        <span class="hl-string">&quot;in_stock&quot;</span>: [<span class="hl-constant-builtin">True</span>, <span class="hl-constant-builtin">True</span>, <span class="hl-constant-builtin">False</span>, <span class="hl-constant-builtin">True</span>, <span class="hl-constant-builtin">True</span>],
+    }
+)
+
+<span class="hl-variable">catalog_v2</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>(
+    {
+        <span class="hl-string">&quot;sku&quot;</span>: [<span class="hl-string">&quot;A-101&quot;</span>, <span class="hl-string">&quot;A-102&quot;</span>, <span class="hl-string">&quot;A-104&quot;</span>, <span class="hl-string">&quot;A-105&quot;</span>, <span class="hl-string">&quot;A-106&quot;</span>],
+        <span class="hl-string">&quot;name&quot;</span>: [<span class="hl-string">&quot;Desk lamp&quot;</span>, <span class="hl-string">&quot;Office chair&quot;</span>, <span class="hl-string">&quot;Keyboard&quot;</span>, <span class="hl-string">&quot;Mouse pad&quot;</span>, <span class="hl-string">&quot;USB hub&quot;</span>],
+        <span class="hl-string">&quot;price&quot;</span>: [<span class="hl-number">24.99</span>, <span class="hl-number">139.00</span>, <span class="hl-number">45.00</span>, <span class="hl-number">9.99</span>, <span class="hl-number">19.99</span>],
+        <span class="hl-string">&quot;in_stock&quot;</span>: [<span class="hl-constant-builtin">True</span>, <span class="hl-constant-builtin">True</span>, <span class="hl-constant-builtin">True</span>, <span class="hl-constant-builtin">False</span>, <span class="hl-constant-builtin">True</span>],
+    }
+)</code></pre></div>
 </div>
-<p>Every product has a unique <code>sku</code>, so we’ll use it as the key that lines up the rows. Naming the two tables makes the report easier to read.</p>
-<div id="053f0e3b" class="cell" data-execution_count="3">
-<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>comparison <span class="op">=</span> pb.compare(</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    catalog_v1, catalog_v2, keys<span class="op">=</span><span class="st">"sku"</span>, source_name<span class="op">=</span><span class="st">"catalog_v1"</span>, target_name<span class="op">=</span><span class="st">"catalog_v2"</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>comparison</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="3">
+<p>Every product has a unique <code>sku</code>, so we’ll use it as the key that lines up the rows. Naming
+the two tables makes the report easier to read.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">comparison</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">compare</span>(
+    <span class="hl-variable">catalog_v1</span>, <span class="hl-variable">catalog_v2</span>, <span class="hl-variable">keys</span><span class="hl-operator">=</span><span class="hl-string">&quot;sku&quot;</span>, <span class="hl-variable">source_name</span><span class="hl-operator">=</span><span class="hl-string">&quot;catalog_v1&quot;</span>, <span class="hl-variable">target_name</span><span class="hl-operator">=</span><span class="hl-string">&quot;catalog_v2&quot;</span>
+)
+
+<span class="hl-variable">comparison</span></code></pre></div>
+<div class="cell-output cell-output-display">
 <div id="pb_comparison_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
@@ -531,7 +490,7 @@ body[data-jp-theme-light="false"] #pb_comparison_tbl code, body.vscode-dark #pb_
     <td colspan="2" class="gt_heading gt_title gt_font_normal" id="pb_comparison_tbl-title">Table Comparison</td>
   </tr>
   <tr class="gt_heading">
-    <td colspan="2" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_comparison_tbl-subtitle"><div style="font-size:13px; line-height:1.9;"><div><strong>catalog_v1</strong> (5 rows) → <strong>catalog_v2</strong> (5 rows), aligned by key <code>sku</code></div><div><span style="background:#CF142B; color:white; padding:1px 6px; border-radius:3px; font-size:11px; font-weight:bold; letter-spacing:0.3px;">DIFFERENT</span> 4 of 6 rows fail (66.7%)</div><div><span style="color:#444;">2 of the 12 compared values differ.</span></div><div><div style="display:flex; width:100%; max-width:600px; height:8px; border-radius:2px; overflow:hidden; background:#EEE; margin:6px 0;"><div title="match: 2" style="width:33.333%; background:#4CA64C; height:100%;"></div><div title="changed: 2" style="width:33.333%; background:#E8A33D; height:100%;"></div><div title="missing: 1" style="width:16.667%; background:#CF142B; height:100%;"></div><div title="extra: 1" style="width:16.667%; background:#3D7CC9; height:100%;"></div></div></div><div><span style="white-space:nowrap; margin-right:12px;"><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#4CA64C; margin-right:4px; margin-left:4px;"></span>match <strong>2</strong></span><span style="white-space:nowrap; margin-right:12px;"><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#E8A33D; margin-right:4px; margin-left:4px;"></span>changed <strong>2</strong></span><span style="white-space:nowrap; margin-right:12px;"><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#CF142B; margin-right:4px; margin-left:4px;"></span>missing <strong>1</strong></span><span style="white-space:nowrap; margin-right:12px;"><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#3D7CC9; margin-right:4px; margin-left:4px;"></span>extra <strong>1</strong></span></div></div></td>
+    <td colspan="2" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_comparison_tbl-subtitle"><div style='font-size:13px; line-height:1.9;'><div><strong>catalog_v1</strong> (5 rows) &rarr; <strong>catalog_v2</strong> (5 rows), aligned by key <code>sku</code></div><div><span style='background:#CF142B; color:white; padding:1px 6px; border-radius:3px; font-size:11px; font-weight:bold; letter-spacing:0.3px;'>DIFFERENT</span> 4 of 6 rows fail (66.7%)</div><div><span style='color:#444;'>2 of the 12 compared values differ.</span></div><div><div style='display:flex; width:100%; max-width:600px; height:8px; border-radius:2px; overflow:hidden; background:#EEE; margin:6px 0;'><div title='match: 2' style='width:33.333%; background:#4CA64C; height:100%;'></div><div title='changed: 2' style='width:33.333%; background:#E8A33D; height:100%;'></div><div title='missing: 1' style='width:16.667%; background:#CF142B; height:100%;'></div><div title='extra: 1' style='width:16.667%; background:#3D7CC9; height:100%;'></div></div></div><div><span style='white-space:nowrap; margin-right:12px;'><span style='display:inline-block; width:9px; height:9px; border-radius:2px; background:#4CA64C; margin-right:4px; margin-left:4px;'></span>match <strong>2</strong></span><span style='white-space:nowrap; margin-right:12px;'><span style='display:inline-block; width:9px; height:9px; border-radius:2px; background:#E8A33D; margin-right:4px; margin-left:4px;'></span>changed <strong>2</strong></span><span style='white-space:nowrap; margin-right:12px;'><span style='display:inline-block; width:9px; height:9px; border-radius:2px; background:#CF142B; margin-right:4px; margin-left:4px;'></span>missing <strong>1</strong></span><span style='white-space:nowrap; margin-right:12px;'><span style='display:inline-block; width:9px; height:9px; border-radius:2px; background:#3D7CC9; margin-right:4px; margin-left:4px;'></span>extra <strong>1</strong></span></div></div></td>
   </tr>
 
 </thead>
@@ -541,68 +500,74 @@ body[data-jp-theme-light="false"] #pb_comparison_tbl code, body.vscode-dark #pb_
   </tr>
   <tr>
     <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Column-mismatches-2-of-3-columns" class="gt_row gt_left">price</td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Column-mismatches-2-of-3-columns" class="gt_row gt_left"><div style="display:inline-block; vertical-align:middle; width:120px; height:7px; background:#EEE; border-radius:2px; margin-right:8px; margin-left:8px; overflow:hidden;"><div style="width:25.00%; height:100%; background:#E8A33D;"></div></div>1 of 4 matched rows differ (25.0%)</td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Column-mismatches-2-of-3-columns" class="gt_row gt_left"><div style='display:inline-block; vertical-align:middle; width:120px; height:7px; background:#EEE; border-radius:2px; margin-right:8px; margin-left:8px; overflow:hidden;'><div style='width:25.00%; height:100%; background:#E8A33D;'></div></div>1 of 4 matched rows differ (25.0%)</td>
   </tr>
   <tr>
     <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Column-mismatches-2-of-3-columns" class="gt_row gt_left">in_stock</td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Column-mismatches-2-of-3-columns" class="gt_row gt_left"><div style="display:inline-block; vertical-align:middle; width:120px; height:7px; background:#EEE; border-radius:2px; margin-right:8px; margin-left:8px; overflow:hidden;"><div style="width:25.00%; height:100%; background:#E8A33D;"></div></div>1 of 4 matched rows differ (25.0%)</td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Column-mismatches-2-of-3-columns" class="gt_row gt_left"><div style='display:inline-block; vertical-align:middle; width:120px; height:7px; background:#EEE; border-radius:2px; margin-right:8px; margin-left:8px; overflow:hidden;'><div style='width:25.00%; height:100%; background:#E8A33D;'></div></div>1 of 4 matched rows differ (25.0%)</td>
   </tr>
   <tr class="gt_group_heading_row">
     <th class="gt_group_heading" colspan="2" scope="colgroup" id="pb_comparison_tbl-Changed-rows-2-rows" style="color: var(--_gt-text-dark); font-size: 12px;font-weight: bold; background-color: #F6F7F8; border-inline-start: 4px solid #E8A33D;">Changed rows (2 rows)</th>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">sku</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:8ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"></span><span style="display:inline-block; width:10ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">catalog_v1</bdi></span><span style="display:inline-block; width:1ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">catalog_v2</bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>sku</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:8ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'></span><span style='display:inline-block; width:10ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>catalog_v1</bdi></span><span style='display:inline-block; width:1ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>catalog_v2</bdi></span></div></td>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">A-102</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:8ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;color:#666;"><bdi dir="ltr">price</bdi></span><span style="display:inline-block; width:10ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"><bdi dir="ltr"><span style="color:#555; text-decoration:line-through; text-decoration-color:#AAA;">149</span></bdi></span><span style="display:inline-block; width:1ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"><bdi dir="ltr">→</bdi></span><span style="display:inline-block; width:10ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"><bdi dir="ltr"><span style="background:#FDF1DC; padding:0 3px; border-radius:2px;">139</span></bdi></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr"><span style="color:#888; font-size:11px;">(-10)</span></bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>A-102</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:8ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;color:#666;'><bdi dir='ltr'>price</bdi></span><span style='display:inline-block; width:10ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'><bdi dir='ltr'><span style='color:#555; text-decoration:line-through; text-decoration-color:#AAA;'>149</span></bdi></span><span style='display:inline-block; width:1ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'><bdi dir='ltr'>&rarr;</bdi></span><span style='display:inline-block; width:10ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'><bdi dir='ltr'><span style='background:#FDF1DC; padding:0 3px; border-radius:2px;'>139</span></bdi></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'><span style='color:#888; font-size:11px;'>(-10)</span></bdi></span></div></td>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">A-105</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:8ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;color:#666;"><bdi dir="ltr">in_stock</bdi></span><span style="display:inline-block; width:10ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"><bdi dir="ltr"><span style="color:#555; text-decoration:line-through; text-decoration-color:#AAA;">True</span></bdi></span><span style="display:inline-block; width:1ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"><bdi dir="ltr">→</bdi></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"><bdi dir="ltr"><span style="background:#FDF1DC; padding:0 3px; border-radius:2px;">False</span></bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>A-105</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:8ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;color:#666;'><bdi dir='ltr'>in_stock</bdi></span><span style='display:inline-block; width:10ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'><bdi dir='ltr'><span style='color:#555; text-decoration:line-through; text-decoration-color:#AAA;'>True</span></bdi></span><span style='display:inline-block; width:1ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'><bdi dir='ltr'>&rarr;</bdi></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'><bdi dir='ltr'><span style='background:#FDF1DC; padding:0 3px; border-radius:2px;'>False</span></bdi></span></div></td>
   </tr>
   <tr class="gt_group_heading_row">
     <th class="gt_group_heading" colspan="2" scope="colgroup" id="pb_comparison_tbl-Missing-from-target-1-row" style="color: var(--_gt-text-dark); font-size: 12px;font-weight: bold; background-color: #F6F7F8; border-inline-start: 4px solid #CF142B;">Missing from target (1 row)</th>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">sku</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:11ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">name</bdi></span><span style="display:inline-block; width:5ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">price</bdi></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">in_stock</bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>sku</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:11ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>name</bdi></span><span style='display:inline-block; width:5ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>price</bdi></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>in_stock</bdi></span></div></td>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">A-103</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:11ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">Monitor arm</bdi></span><span style="display:inline-block; width:5ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">59.5</bdi></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">False</bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>A-103</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:11ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>Monitor arm</bdi></span><span style='display:inline-block; width:5ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>59.5</bdi></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>False</bdi></span></div></td>
   </tr>
   <tr class="gt_group_heading_row">
     <th class="gt_group_heading" colspan="2" scope="colgroup" id="pb_comparison_tbl-Extra-in-target-1-row" style="color: var(--_gt-text-dark); font-size: 12px;font-weight: bold; background-color: #F6F7F8; border-inline-start: 4px solid #3D7CC9;">Extra in target (1 row)</th>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">sku</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:7ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">name</bdi></span><span style="display:inline-block; width:5ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">price</bdi></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">in_stock</bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>sku</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:7ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>name</bdi></span><span style='display:inline-block; width:5ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>price</bdi></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>in_stock</bdi></span></div></td>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">A-106</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:7ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">USB hub</bdi></span><span style="display:inline-block; width:5ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">19.99</bdi></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">True</bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>A-106</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:7ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>USB hub</bdi></span><span style='display:inline-block; width:5ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>19.99</bdi></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>True</bdi></span></div></td>
   </tr>
 </tbody>
 
 </table>
 
 </div>
+
 </div>
 </div>
-<p>The report’s header gives the verdict and a breakdown of the six aligned rows. Below it are the columns with mismatched values, then samples of the changed, missing, and extra rows. For changed rows, only the differing values are shown.</p>
-<p>The same information is available programmatically. The status counts add up to the number of test units (aligned rows):</p>
-<div id="5e70a171" class="cell" data-execution_count="4">
-<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>comparison.status_counts</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="4">
-<pre><code>{'match': 2, 'changed': 2, 'missing': 1, 'extra': 1, 'dup_key': 0}</code></pre>
+<p>The report’s header gives the verdict and a breakdown of the six aligned rows. Below it are
+the columns with mismatched values, then samples of the changed, missing, and extra rows. For
+changed rows, only the differing values are shown.</p>
+<p>The same information is available programmatically. The status counts add up to the number
+of test units (aligned rows):</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">comparison</span>.<span class="hl-property">status_counts</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>{&#39;match&#39;: 2, &#39;changed&#39;: 2, &#39;missing&#39;: 1, &#39;extra&#39;: 1, &#39;dup_key&#39;: 0}</code></pre>
 </div>
 </div>
-<p>To work with the differing rows, get them by status with <a href="../reference/Comparison.rows.html#pointblank.Comparison.rows" class="gdls-link"><code>rows()</code></a>. Changed rows have a <code>&lt;column&gt;_source</code> and a <code>&lt;column&gt;_target</code> column for each compared column.</p>
-<div id="f8de4b7c" class="cell" data-execution_count="5">
-<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>comparison.rows(<span class="st">"changed"</span>)</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="5">
+<p>To work with the differing rows, get them by status with
+<a href="Comparison.rows.html#pointblank.Comparison.rows" class="gdls-link"><code>rows()</code></a>. Changed rows have a <code>&lt;column&gt;_source</code> and a
+<code>&lt;column&gt;_target</code> column for each compared column.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">comparison</span>.<span class="hl-property">rows</span>(<span class="hl-string">&quot;changed&quot;</span>)</code></pre></div>
+<div class="cell-output cell-output-display">
 <div><style>
 .dataframe > thead > tr,
 .dataframe > tbody > tr {
@@ -610,29 +575,34 @@ body[data-jp-theme-light="false"] #pb_comparison_tbl code, body.vscode-dark #pb_
   white-space: pre-wrap;
 }
 </style>
-<small>shape: (2, 7)</small><table class="dataframe table table-sm table-striped small"><thead><tr><th>sku</th><th>name_source</th><th>name_target</th><th>price_source</th><th>price_target</th><th>in_stock_source</th><th>in_stock_target</th></tr><tr><td>str</td><td>str</td><td>str</td><td>f64</td><td>f64</td><td>bool</td><td>bool</td></tr></thead><tbody><tr><td>"A-102"</td><td>"Office chair"</td><td>"Office chair"</td><td>149.0</td><td>139.0</td><td>true</td><td>true</td></tr><tr><td>"A-105"</td><td>"Mouse pad"</td><td>"Mouse pad"</td><td>9.99</td><td>9.99</td><td>true</td><td>false</td></tr></tbody></table></div>
+<small>shape: (2, 7)</small><table class="dataframe table table-sm table-striped small"><thead><tr><th>sku</th><th>name_source</th><th>name_target</th><th>price_source</th><th>price_target</th><th>in_stock_source</th><th>in_stock_target</th></tr><tr><td>str</td><td>str</td><td>str</td><td>f64</td><td>f64</td><td>bool</td><td>bool</td></tr></thead><tbody><tr><td>&quot;A-102&quot;</td><td>&quot;Office chair&quot;</td><td>&quot;Office chair&quot;</td><td>149.0</td><td>139.0</td><td>true</td><td>true</td></tr><tr><td>&quot;A-105&quot;</td><td>&quot;Mouse pad&quot;</td><td>&quot;Mouse pad&quot;</td><td>9.99</td><td>9.99</td><td>true</td><td>false</td></tr></tbody></table></div>
 </div>
 </div>
-<p><code>A-102</code> changed price and <code>A-105</code> changed its stock status. If only prices matter, list the columns to compare with <code>columns=</code>. The stock change is then ignored and <code>A-105</code> matches:</p>
-<div id="9e16bf64" class="cell" data-execution_count="6">
-<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>pb.compare(catalog_v1, catalog_v2, keys<span class="op">=</span><span class="st">"sku"</span>, columns<span class="op">=</span><span class="st">"price"</span>).status_counts</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="6">
-<pre><code>{'match': 3, 'changed': 1, 'missing': 1, 'extra': 1, 'dup_key': 0}</code></pre>
+<p><code>A-102</code> changed price and <code>A-105</code> changed its stock status. If only prices matter, list the
+columns to compare with <code>columns=</code>. The stock change is then ignored and <code>A-105</code> matches:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">pb</span>.<span class="hl-property">compare</span>(<span class="hl-variable">catalog_v1</span>, <span class="hl-variable">catalog_v2</span>, <span class="hl-variable">keys</span><span class="hl-operator">=</span><span class="hl-string">&quot;sku&quot;</span>, <span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;price&quot;</span>).<span class="hl-property">status_counts</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>{&#39;match&#39;: 3, &#39;changed&#39;: 1, &#39;missing&#39;: 1, &#39;extra&#39;: 1, &#39;dup_key&#39;: 0}</code></pre>
 </div>
 </div>
-<p>Without <code>keys=</code>, rows are compared by position. Since a product was removed from the middle of the catalog, most rows no longer line up, and four of the five rows count as changed. This is why a key gives a much more useful answer when the data has one.</p>
-<div id="1815e64b" class="cell" data-execution_count="7">
-<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>pb.compare(catalog_v1, catalog_v2).status_counts</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="7">
-<pre><code>{'match': 1, 'changed': 4, 'missing': 0, 'extra': 0, 'dup_key': 0}</code></pre>
+<p>Without <code>keys=</code>, rows are compared by position. Since a product was removed from the middle
+of the catalog, most rows no longer line up, and four of the five rows count as changed. This
+is why a key gives a much more useful answer when the data has one.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">pb</span>.<span class="hl-property">compare</span>(<span class="hl-variable">catalog_v1</span>, <span class="hl-variable">catalog_v2</span>).<span class="hl-property">status_counts</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>{&#39;match&#39;: 1, &#39;changed&#39;: 4, &#39;missing&#39;: 0, &#39;extra&#39;: 0, &#39;dup_key&#39;: 0}</code></pre>
 </div>
 </div>
-<p>Schema changes are found too. Suppose the next version renames <code>price</code> to <code>unit_price</code>. With the default <code>schema="strict"</code>, the comparison fails every row until the schemas agree. <code>column_map=</code> pairs up the renamed column, after which the values are compared as before:</p>
-<div id="209e2c8d" class="cell" data-execution_count="8">
-<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>catalog_v3 <span class="op">=</span> catalog_v2.rename({<span class="st">"price"</span>: <span class="st">"unit_price"</span>})</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>pb.compare(catalog_v1, catalog_v3, keys<span class="op">=</span><span class="st">"sku"</span>, column_map<span class="op">=</span>{<span class="st">"price"</span>: <span class="st">"unit_price"</span>})</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="8">
+<p>Schema changes are found too. Suppose the next version renames <code>price</code> to <code>unit_price</code>. With
+the default <code>schema=&quot;strict&quot;</code>, the comparison fails every row until the schemas agree.
+<code>column_map=</code> pairs up the renamed column, after which the values are compared as before:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">catalog_v3</span> <span class="hl-operator">=</span> <span class="hl-variable">catalog_v2</span>.<span class="hl-property">rename</span>({<span class="hl-string">&quot;price&quot;</span>: <span class="hl-string">&quot;unit_price&quot;</span>})
+
+<span class="hl-variable">pb</span>.<span class="hl-property">compare</span>(<span class="hl-variable">catalog_v1</span>, <span class="hl-variable">catalog_v3</span>, <span class="hl-variable">keys</span><span class="hl-operator">=</span><span class="hl-string">&quot;sku&quot;</span>, <span class="hl-variable">column_map</span><span class="hl-operator">=</span>{<span class="hl-string">&quot;price&quot;</span>: <span class="hl-string">&quot;unit_price&quot;</span>})</code></pre></div>
+<div class="cell-output cell-output-display">
 <div id="pb_comparison_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
@@ -732,7 +702,7 @@ body[data-jp-theme-light="false"] #pb_comparison_tbl code, body.vscode-dark #pb_
     <td colspan="2" class="gt_heading gt_title gt_font_normal" id="pb_comparison_tbl-title">Table Comparison</td>
   </tr>
   <tr class="gt_heading">
-    <td colspan="2" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_comparison_tbl-subtitle"><div style="font-size:13px; line-height:1.9;"><div><strong>source</strong> (5 rows) → <strong>target</strong> (5 rows), aligned by key <code>sku</code></div><div><span style="background:#CF142B; color:white; padding:1px 6px; border-radius:3px; font-size:11px; font-weight:bold; letter-spacing:0.3px;">DIFFERENT</span> 4 of 6 rows fail (66.7%)</div><div><span style="color:#444;">2 of the 12 compared values differ.</span></div><div><div style="display:flex; width:100%; max-width:600px; height:8px; border-radius:2px; overflow:hidden; background:#EEE; margin:6px 0;"><div title="match: 2" style="width:33.333%; background:#4CA64C; height:100%;"></div><div title="changed: 2" style="width:33.333%; background:#E8A33D; height:100%;"></div><div title="missing: 1" style="width:16.667%; background:#CF142B; height:100%;"></div><div title="extra: 1" style="width:16.667%; background:#3D7CC9; height:100%;"></div></div></div><div><span style="white-space:nowrap; margin-right:12px;"><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#4CA64C; margin-right:4px; margin-left:4px;"></span>match <strong>2</strong></span><span style="white-space:nowrap; margin-right:12px;"><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#E8A33D; margin-right:4px; margin-left:4px;"></span>changed <strong>2</strong></span><span style="white-space:nowrap; margin-right:12px;"><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#CF142B; margin-right:4px; margin-left:4px;"></span>missing <strong>1</strong></span><span style="white-space:nowrap; margin-right:12px;"><span style="display:inline-block; width:9px; height:9px; border-radius:2px; background:#3D7CC9; margin-right:4px; margin-left:4px;"></span>extra <strong>1</strong></span></div></div></td>
+    <td colspan="2" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_comparison_tbl-subtitle"><div style='font-size:13px; line-height:1.9;'><div><strong>source</strong> (5 rows) &rarr; <strong>target</strong> (5 rows), aligned by key <code>sku</code></div><div><span style='background:#CF142B; color:white; padding:1px 6px; border-radius:3px; font-size:11px; font-weight:bold; letter-spacing:0.3px;'>DIFFERENT</span> 4 of 6 rows fail (66.7%)</div><div><span style='color:#444;'>2 of the 12 compared values differ.</span></div><div><div style='display:flex; width:100%; max-width:600px; height:8px; border-radius:2px; overflow:hidden; background:#EEE; margin:6px 0;'><div title='match: 2' style='width:33.333%; background:#4CA64C; height:100%;'></div><div title='changed: 2' style='width:33.333%; background:#E8A33D; height:100%;'></div><div title='missing: 1' style='width:16.667%; background:#CF142B; height:100%;'></div><div title='extra: 1' style='width:16.667%; background:#3D7CC9; height:100%;'></div></div></div><div><span style='white-space:nowrap; margin-right:12px;'><span style='display:inline-block; width:9px; height:9px; border-radius:2px; background:#4CA64C; margin-right:4px; margin-left:4px;'></span>match <strong>2</strong></span><span style='white-space:nowrap; margin-right:12px;'><span style='display:inline-block; width:9px; height:9px; border-radius:2px; background:#E8A33D; margin-right:4px; margin-left:4px;'></span>changed <strong>2</strong></span><span style='white-space:nowrap; margin-right:12px;'><span style='display:inline-block; width:9px; height:9px; border-radius:2px; background:#CF142B; margin-right:4px; margin-left:4px;'></span>missing <strong>1</strong></span><span style='white-space:nowrap; margin-right:12px;'><span style='display:inline-block; width:9px; height:9px; border-radius:2px; background:#3D7CC9; margin-right:4px; margin-left:4px;'></span>extra <strong>1</strong></span></div></div></td>
   </tr>
 
 </thead>
@@ -748,512 +718,87 @@ body[data-jp-theme-light="false"] #pb_comparison_tbl code, body.vscode-dark #pb_
     <th class="gt_group_heading" colspan="2" scope="colgroup" id="pb_comparison_tbl-Column-mismatches-2-of-3-columns" style="color: var(--_gt-text-dark); font-size: 12px;font-weight: bold; background-color: #F6F7F8; border-inline-start: 4px solid #E8A33D;">Column mismatches (2 of 3 columns)</th>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Column-mismatches-2-of-3-columns" class="gt_row gt_left">price → unit_price</td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Column-mismatches-2-of-3-columns" class="gt_row gt_left"><div style="display:inline-block; vertical-align:middle; width:120px; height:7px; background:#EEE; border-radius:2px; margin-right:8px; margin-left:8px; overflow:hidden;"><div style="width:25.00%; height:100%; background:#E8A33D;"></div></div>1 of 4 matched rows differ (25.0%)</td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Column-mismatches-2-of-3-columns" class="gt_row gt_left">price &rarr; unit_price</td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Column-mismatches-2-of-3-columns" class="gt_row gt_left"><div style='display:inline-block; vertical-align:middle; width:120px; height:7px; background:#EEE; border-radius:2px; margin-right:8px; margin-left:8px; overflow:hidden;'><div style='width:25.00%; height:100%; background:#E8A33D;'></div></div>1 of 4 matched rows differ (25.0%)</td>
   </tr>
   <tr>
     <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Column-mismatches-2-of-3-columns" class="gt_row gt_left">in_stock</td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Column-mismatches-2-of-3-columns" class="gt_row gt_left"><div style="display:inline-block; vertical-align:middle; width:120px; height:7px; background:#EEE; border-radius:2px; margin-right:8px; margin-left:8px; overflow:hidden;"><div style="width:25.00%; height:100%; background:#E8A33D;"></div></div>1 of 4 matched rows differ (25.0%)</td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Column-mismatches-2-of-3-columns" class="gt_row gt_left"><div style='display:inline-block; vertical-align:middle; width:120px; height:7px; background:#EEE; border-radius:2px; margin-right:8px; margin-left:8px; overflow:hidden;'><div style='width:25.00%; height:100%; background:#E8A33D;'></div></div>1 of 4 matched rows differ (25.0%)</td>
   </tr>
   <tr class="gt_group_heading_row">
     <th class="gt_group_heading" colspan="2" scope="colgroup" id="pb_comparison_tbl-Changed-rows-2-rows" style="color: var(--_gt-text-dark); font-size: 12px;font-weight: bold; background-color: #F6F7F8; border-inline-start: 4px solid #E8A33D;">Changed rows (2 rows)</th>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">sku</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:8ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"></span><span style="display:inline-block; width:6ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">source</bdi></span><span style="display:inline-block; width:1ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">target</bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>sku</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:8ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'></span><span style='display:inline-block; width:6ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>source</bdi></span><span style='display:inline-block; width:1ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>target</bdi></span></div></td>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">A-102</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:8ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;color:#666;"><bdi dir="ltr">price</bdi></span><span style="display:inline-block; width:6ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"><bdi dir="ltr"><span style="color:#555; text-decoration:line-through; text-decoration-color:#AAA;">149</span></bdi></span><span style="display:inline-block; width:1ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"><bdi dir="ltr">→</bdi></span><span style="display:inline-block; width:6ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"><bdi dir="ltr"><span style="background:#FDF1DC; padding:0 3px; border-radius:2px;">139</span></bdi></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr"><span style="color:#888; font-size:11px;">(-10)</span></bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>A-102</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:8ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;color:#666;'><bdi dir='ltr'>price</bdi></span><span style='display:inline-block; width:6ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'><bdi dir='ltr'><span style='color:#555; text-decoration:line-through; text-decoration-color:#AAA;'>149</span></bdi></span><span style='display:inline-block; width:1ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'><bdi dir='ltr'>&rarr;</bdi></span><span style='display:inline-block; width:6ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'><bdi dir='ltr'><span style='background:#FDF1DC; padding:0 3px; border-radius:2px;'>139</span></bdi></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'><span style='color:#888; font-size:11px;'>(-10)</span></bdi></span></div></td>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">A-105</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:8ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;color:#666;"><bdi dir="ltr">in_stock</bdi></span><span style="display:inline-block; width:6ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"><bdi dir="ltr"><span style="color:#555; text-decoration:line-through; text-decoration-color:#AAA;">True</span></bdi></span><span style="display:inline-block; width:1ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"><bdi dir="ltr">→</bdi></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;"><bdi dir="ltr"><span style="background:#FDF1DC; padding:0 3px; border-radius:2px;">False</span></bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>A-105</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Changed-rows-2-rows" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:8ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;color:#666;'><bdi dir='ltr'>in_stock</bdi></span><span style='display:inline-block; width:6ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'><bdi dir='ltr'><span style='color:#555; text-decoration:line-through; text-decoration-color:#AAA;'>True</span></bdi></span><span style='display:inline-block; width:1ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'><bdi dir='ltr'>&rarr;</bdi></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:6px;'><bdi dir='ltr'><span style='background:#FDF1DC; padding:0 3px; border-radius:2px;'>False</span></bdi></span></div></td>
   </tr>
   <tr class="gt_group_heading_row">
     <th class="gt_group_heading" colspan="2" scope="colgroup" id="pb_comparison_tbl-Missing-from-target-1-row" style="color: var(--_gt-text-dark); font-size: 12px;font-weight: bold; background-color: #F6F7F8; border-inline-start: 4px solid #CF142B;">Missing from target (1 row)</th>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">sku</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:11ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">name</bdi></span><span style="display:inline-block; width:5ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">price</bdi></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">in_stock</bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>sku</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:11ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>name</bdi></span><span style='display:inline-block; width:5ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>price</bdi></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>in_stock</bdi></span></div></td>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">A-103</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:11ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">Monitor arm</bdi></span><span style="display:inline-block; width:5ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">59.5</bdi></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">False</bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>A-103</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Missing-from-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:11ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>Monitor arm</bdi></span><span style='display:inline-block; width:5ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>59.5</bdi></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>False</bdi></span></div></td>
   </tr>
   <tr class="gt_group_heading_row">
     <th class="gt_group_heading" colspan="2" scope="colgroup" id="pb_comparison_tbl-Extra-in-target-1-row" style="color: var(--_gt-text-dark); font-size: 12px;font-weight: bold; background-color: #F6F7F8; border-inline-start: 4px solid #3D7CC9;">Extra in target (1 row)</th>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">sku</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:7ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">name</bdi></span><span style="display:inline-block; width:10ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">unit_price</bdi></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">in_stock</bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>sku</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top; color: #8A8A8A; color: light-dark(#8A8A8A, color-mix(in srgb, #8A8A8A 35%, currentcolor)); padding-top: 4px; padding-bottom: 2px; border-bottom-style: none;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:7ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>name</bdi></span><span style='display:inline-block; width:10ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>unit_price</bdi></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>in_stock</bdi></span></div></td>
   </tr>
   <tr>
-    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">A-106</bdi></span></div></td>
-    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style="white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;"><span style="display:inline-block; width:7ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">USB hub</bdi></span><span style="display:inline-block; width:10ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">19.99</bdi></span><span style="display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;"><bdi dir="ltr">True</bdi></span></div></td>
+    <td style="font-family: IBM Plex Mono;font-size: 12px; white-space: nowrap; padding-inline-end: 16px; vertical-align: top;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>A-106</bdi></span></div></td>
+    <td style="font-size: 12px; width: 100%; vertical-align: top;" headers="pb_comparison_tbl-Extra-in-target-1-row" class="gt_row gt_left"><div style='white-space:nowrap; line-height:1.7; font-family:IBM Plex Mono, ui-monospace, monospace;'><span style='display:inline-block; width:7ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>USB hub</bdi></span><span style='display:inline-block; width:10ch; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>19.99</bdi></span><span style='display:inline-block; overflow:hidden; text-overflow:ellipsis; vertical-align:top; margin-inline-end:14px;'><bdi dir='ltr'>True</bdi></span></div></td>
   </tr>
 </tbody>
 
 </table>
 
 </div>
+
 </div>
 </div>
-<p>The rename is listed as a schema difference, but it no longer causes a failure, and the result is the same as the comparison of <code>catalog_v1</code> with <code>catalog_v2</code>. To make a comparison like this part of a validation, with thresholds, actions, and a step in the validation report, use <a href="../reference/Validate.tbl_match.html#pointblank.Validate.tbl_match" class="gdls-link"><code>Validate.tbl_match()</code></a> with the same arguments.</p>
+<p>The rename is listed as a schema difference, but it no longer causes a failure, and the
+result is the same as the comparison of <code>catalog_v1</code> with <code>catalog_v2</code>. To make a comparison
+like this part of a validation, with thresholds, actions, and a step in the validation report,
+use <a href="Validate.tbl_match.html#pointblank.Validate.tbl_match" class="gdls-link"><code>Validate.tbl_match()</code></a> with the same arguments.</p>
 </section>
-<section id="see-also" class="level2 doc-see-also">
+<section id="see-also" class="section level2 doc-see-also">
 <h2 class="doc-see-also anchored" data-anchor-id="see-also">See Also</h2>
 <dl>
-<dt><a href="../reference/Comparison.html#pointblank.Comparison" class="gdls-link gdls-code">Comparison</a></dt>
+<dt><a href="Comparison.html#pointblank.Comparison" class="gdls-link gdls-code">Comparison</a></dt>
 <dd>
-<p>The object returned by this function.</p>
+The object returned by this function.
 </dd>
-<dt><a href="../reference/SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a></dt>
+<dt><a href="SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a></dt>
 <dd>
-<p>The schema differences found by a comparison.</p>
+The schema differences found by a comparison.
 </dd>
-<dt><a href="../reference/Validate.tbl_match.html#pointblank.Validate.tbl_match" class="gdls-link gdls-code">tbl_match()</a></dt>
+<dt><a href="Validate.tbl_match.html#pointblank.Validate.tbl_match" class="gdls-link gdls-code">tbl_match()</a></dt>
 <dd>
-<p>Use a table comparison as a validation step.</p>
+Use a table comparison as a validation step.
 </dd>
-<dt><a href="../reference/Validate.tbl_reconcile.html#pointblank.Validate.tbl_reconcile" class="gdls-link gdls-code">tbl_reconcile()</a></dt>
+<dt><a href="Validate.tbl_reconcile.html#pointblank.Validate.tbl_reconcile" class="gdls-link gdls-code">tbl_reconcile()</a></dt>
 <dd>
-<p>Compare aggregates per group instead of rows.</p>
+Compare aggregates per group instead of rows.
 </dd>
 </dl>
-
-
 </section>
 
-</main> <!-- /main -->
-<script id="quarto-html-after-body" type="application/javascript">
-  window.document.addEventListener("DOMContentLoaded", function (event) {
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
-      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-      var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/pointblank");
-      var isInternal = (href) => {
-          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
-      }
-      // Inspect non-navigation links and adorn them if external
-      window.quartoDecorateExternalLinks = function (root) {
-     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-      for (var i=0; i<links.length; i++) {
-        const link = links[i];
-        if (!isInternal(link.href)) {
-          // undo the damage that might have been done by quarto-nav.js in the case of
-          // links that we want to consider external
-          if (link.dataset.originalHref !== undefined) {
-            link.href = link.dataset.originalHref;
-          }
-          if (!link.classList.contains('no-external-icon')) {
-          }
-        }
-      }
-      };
-      window.quartoDecorateExternalLinks(window.document);
-    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-    const hideOnEscAndFocusOut = {
-      name: 'hideOnEscAndFocusOut',
-      defaultValue: true,
-      fn(instance) {
-        const dismiss = () => {
-          // A show scheduled by the trigger delay would otherwise reopen it
-          instance.clearDelayTimeouts();
-          instance.hide();
-        };
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') {
-            return;
-          }
-          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-          // except an open reveal.js slide menu, which Esc should close too.
-          // The menu handles keys only when its keyboard option is on.
-          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-            window.Reveal.getConfig().menu?.keyboard !== false;
-          if (!menuHandlesEsc) {
-            event.stopPropagation();
-          }
-          if (instance.popper.contains(window.document.activeElement)) {
-            // Disabled while refocusing so the focus trigger does not reopen it
-            instance.disable();
-            instance.reference.focus();
-            instance.enable();
-          }
-          dismiss();
-        };
-        const onFocusOut = (event) => {
-          const target = event.relatedTarget;
-          if (target && !instance.reference.contains(target) &&
-              !instance.popper.contains(target)) {
-            dismiss();
-          }
-        };
-        // On the trigger too: a click trigger (code-annotations: select) has no
-        // blur handling. Attached for the instance's lifetime so leaving the
-        // trigger also cancels a show still pending on the trigger delay.
-        instance.reference.addEventListener('focusout', onFocusOut);
-        return {
-          onShow() {
-            window.document.addEventListener('keydown', onKeyDown, true);
-            instance.popper.addEventListener('focusout', onFocusOut);
-          },
-          onHide() {
-            window.document.removeEventListener('keydown', onKeyDown, true);
-            instance.popper.removeEventListener('focusout', onFocusOut);
-          },
-          onDestroy() {
-            instance.reference.removeEventListener('focusout', onFocusOut);
-          },
-        };
-      },
-    };
-    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-      const config = {
-        allowHTML: true,
-        maxWidth: 500,
-        delay: 100,
-        arrow: false,
-        appendTo: function(el) {
-            return el.parentElement;
-        },
-        interactive: true,
-        interactiveBorder: 10,
-        theme: 'quarto',
-        placement: 'bottom-start',
-        plugins: [hideOnEscAndFocusOut],
-      };
-      if (contentFn) {
-        config.content = contentFn;
-      }
-      if (onTriggerFn) {
-        config.onTrigger = onTriggerFn;
-      }
-      if (onUntriggerFn) {
-        config.onUntrigger = onUntriggerFn;
-      }
-      window.tippy(el, config); 
-    }
-    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-    for (var i=0; i<noterefs.length; i++) {
-      const ref = noterefs[i];
-      tippyHover(ref, function() {
-        // use id or data attribute instead here
-        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-        try { href = new URL(href).hash; } catch {}
-        const id = href.replace(/^#\/?/, "");
-        const note = window.document.getElementById(id);
-        if (note) {
-          return note.innerHTML;
-        } else {
-          return "";
-        }
-      });
-    }
-    const xrefs = window.document.querySelectorAll('a.quarto-xref');
-    const processXRef = (id, note) => {
-      // Strip column container classes
-      const stripColumnClz = (el) => {
-        el.classList.remove("page-full", "page-columns");
-        if (el.children) {
-          for (const child of el.children) {
-            stripColumnClz(child);
-          }
-        }
-      }
-      stripColumnClz(note)
-      if (id === null || id.startsWith('sec-')) {
-        // Special case sections, only their first couple elements
-        const container = document.createElement("div");
-        if (note.children && note.children.length > 2) {
-          container.appendChild(note.children[0].cloneNode(true));
-          for (let i = 1; i < note.children.length; i++) {
-            const child = note.children[i];
-            if (child.tagName === "P" && child.innerText === "") {
-              continue;
-            } else {
-              container.appendChild(child.cloneNode(true));
-              break;
-            }
-          }
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(container);
-          }
-          return container.innerHTML
-        } else {
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(note);
-          }
-          return note.innerHTML;
-        }
-      } else {
-        // Remove any anchor links if they are present
-        const anchorLink = note.querySelector('a.anchorjs-link');
-        if (anchorLink) {
-          anchorLink.remove();
-        }
-        if (window.Quarto?.typesetMath) {
-          window.Quarto.typesetMath(note);
-        }
-        if (note.classList.contains("callout")) {
-          return note.outerHTML;
-        } else {
-          return note.innerHTML;
-        }
-      }
-    }
-    for (var i=0; i<xrefs.length; i++) {
-      const xref = xrefs[i];
-      tippyHover(xref, undefined, function(instance) {
-        instance.disable();
-        let url = xref.getAttribute('href');
-        let hash = undefined; 
-        if (url.startsWith('#')) {
-          hash = url;
-        } else {
-          try { hash = new URL(url).hash; } catch {}
-        }
-        if (hash) {
-          const id = hash.replace(/^#\/?/, "");
-          const note = window.document.getElementById(id);
-          if (note !== null) {
-            try {
-              const html = processXRef(id, note.cloneNode(true));
-              instance.setContent(html);
-            } finally {
-              instance.enable();
-              instance.show();
-            }
-          } else {
-            // See if we can fetch this
-            fetch(url.split('#')[0])
-            .then(res => res.text())
-            .then(html => {
-              const parser = new DOMParser();
-              const htmlDoc = parser.parseFromString(html, "text/html");
-              const note = htmlDoc.getElementById(id);
-              if (note !== null) {
-                const html = processXRef(id, note);
-                instance.setContent(html);
-              } 
-            }).finally(() => {
-              instance.enable();
-              instance.show();
-            });
-          }
-        } else {
-          // See if we can fetch a full url (with no hash to target)
-          // This is a special case and we should probably do some content thinning / targeting
-          fetch(url)
-          .then(res => res.text())
-          .then(html => {
-            const parser = new DOMParser();
-            const htmlDoc = parser.parseFromString(html, "text/html");
-            const note = htmlDoc.querySelector('main.content');
-            if (note !== null) {
-              // This should only happen for chapter cross references
-              // (since there is no id in the URL)
-              // remove the first header
-              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
-                note.children[0].remove();
-              }
-              const html = processXRef(null, note);
-              instance.setContent(html);
-            } 
-          }).finally(() => {
-            instance.enable();
-            instance.show();
-          });
-        }
-      }, function(instance) {
-      });
-    }
-        let selectedAnnoteEl;
-        const selectorForAnnotation = ( cell, annotation) => {
-          let cellAttr = 'data-code-cell="' + cell + '"';
-          let lineAttr = 'data-code-annotation="' +  annotation + '"';
-          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
-          return selector;
-        }
-        const selectCodeLines = (annoteEl) => {
-          const doc = window.document;
-          const targetCell = annoteEl.getAttribute("data-target-cell");
-          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
-          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
-          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
-          const lineIds = lines.map((line) => {
-            return targetCell + "-" + line;
-          })
-          // Each band is positioned against its own containing block, which is
-          // not the offsetParent of the lines, so place it from client rects.
-          const placeBand = (band, firstEl, lastEl, codeBlock) => {
-            const container = band.offsetParent;
-            if (container === null) {
-              return;
-            }
-            const containerRect = container.getBoundingClientRect();
-            // Reveal.js scales slides with a transform, so convert client
-            // pixels back to the CSS pixels of the container.
-            const scale = containerRect.height / container.offsetHeight || 1;
-            const firstRect = firstEl.getBoundingClientRect();
-            const lastRect = lastEl.getBoundingClientRect();
-            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
-            const height = (lastRect.bottom - firstRect.top) / scale;
-            band.style.top = top - 2 + "px";
-            band.style.height = height + 4 + "px";
-            if (codeBlock) {
-              // Without the copy button wrapper, the containing block is wider
-              // than the code block, so span the code block explicitly.
-              const blockRect = codeBlock.getBoundingClientRect();
-              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
-              band.style.width = blockRect.width / scale + "px";
-            }
-          };
-          if (lineIds.length > 0) {
-            const el = window.document.getElementById(lineIds[0]);
-            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const parent = el.parentElement.parentElement;
-            // cook up a div (if necessary) and position it
-            let div = window.document.getElementById("code-annotation-line-highlight");
-            if (div === null) {
-              div = window.document.createElement("div");
-              div.setAttribute("id", "code-annotation-line-highlight");
-              div.style.position = 'absolute';
-              parent.appendChild(div);
-            }
-            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
-            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-            if (gutterDiv === null) {
-              gutterDiv = window.document.createElement("div");
-              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-              gutterDiv.style.position = 'absolute';
-              const codeCell = window.document.getElementById(targetCell);
-              const gutter = codeCell.querySelector('.code-annotation-gutter');
-              gutter.appendChild(gutterDiv);
-            }
-            placeBand(gutterDiv, el, lastEl);
-            selectedAnnoteEl = annoteEl;
-          }
-        };
-        const unselectCodeLines = () => {
-          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
-          elementsIds.forEach((elId) => {
-            const div = window.document.getElementById(elId);
-            if (div) {
-              div.remove();
-            }
-          });
-          selectedAnnoteEl = undefined;
-        };
-          // Handle positioning of the toggle
-      window.addEventListener(
-        "resize",
-        throttle(() => {
-          elRect = undefined;
-          if (selectedAnnoteEl) {
-            selectCodeLines(selectedAnnoteEl);
-          }
-        }, 10)
-      );
-      function throttle(fn, ms) {
-      let throttle = false;
-      let timer;
-        return (...args) => {
-          if(!throttle) { // first call gets through
-              fn.apply(this, args);
-              throttle = true;
-          } else { // all the others get throttled
-              if(timer) clearTimeout(timer); // cancel #2
-              timer = setTimeout(() => {
-                fn.apply(this, args);
-                timer = throttle = false;
-              }, ms);
-          }
-        };
-      }
-        // Attach click handler to the DT
-        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
-        for (const annoteDlNode of annoteDls) {
-          annoteDlNode.addEventListener('click', (event) => {
-            const clickedEl = event.target;
-            if (clickedEl !== selectedAnnoteEl) {
-              unselectCodeLines();
-              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
-              if (activeEl) {
-                activeEl.classList.remove('code-annotation-active');
-              }
-              selectCodeLines(clickedEl);
-              clickedEl.classList.add('code-annotation-active');
-            } else {
-              // Unselect the line
-              unselectCodeLines();
-              clickedEl.classList.remove('code-annotation-active');
-            }
-          });
-        }
-    const findCites = (el) => {
-      const parentEl = el.parentElement;
-      if (parentEl) {
-        const cites = parentEl.dataset.cites;
-        if (cites) {
-          return {
-            el,
-            cites: cites.split(' ')
-          };
-        } else {
-          return findCites(el.parentElement)
-        }
-      } else {
-        return undefined;
-      }
-    };
-    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-    for (var i=0; i<bibliorefs.length; i++) {
-      const ref = bibliorefs[i];
-      const citeInfo = findCites(ref);
-      if (citeInfo) {
-        tippyHover(citeInfo.el, function() {
-          var popup = window.document.createElement('div');
-          citeInfo.cites.forEach(function(cite) {
-            var citeDiv = window.document.createElement('div');
-            citeDiv.classList.add('hanging-indent');
-            citeDiv.classList.add('csl-entry');
-            var biblioDiv = window.document.getElementById('ref-' + cite);
-            if (biblioDiv) {
-              citeDiv.innerHTML = biblioDiv.innerHTML;
-            }
-            popup.appendChild(citeDiv);
-          });
-          return popup.innerHTML;
-        });
-      }
-    }
-  });
-  </script>
-  <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
-  </script>
-</div> <!-- /content -->
-<footer class="footer">
-  <div class="nav-footer">
-    <div class="nav-footer-left">
-      &nbsp;
-    </div>   
-    <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+</main>
 </div>
-    <div class="nav-footer-right">
-      &nbsp;
-    </div>
-  </div>
-</footer>
 <script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
@@ -1275,8 +820,25 @@ body[data-jp-theme-light="false"] #pb_comparison_tbl code, body.vscode-dark #pb_
 <script src="../responsive-tables.js"></script>
 <script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
-
-
-
-
-</body></html>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

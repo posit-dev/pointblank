@@ -1,130 +1,32 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
-
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
-<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
-<meta name="generator" content="quarto-1.11.9">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.51">
 <meta name="description" content="Make validation steps that check the corpus of a RAG system.">
-
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/rag.corpus_checks.html">
 <title>rag.corpus_checks() | Pointblank</title>
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "rag.corpus_checks - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/rag.corpus_checks.html"}]</script>
-<meta property="og:type" content="website">
-<style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-ul.task-list{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-  width: 0.8em;
-  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
-  vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
-</style>
-
-
-<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../site_libs/quarto-nav/headroom.min.js"></script>
-<script src="../site_libs/clipboard/clipboard.min.js"></script>
-<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
-<script src="../site_libs/quarto-search/fuse.min.js"></script>
-<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
 <meta name="quarto:offset" content="../">
-<link href="../favicon.ico" rel="icon">
-<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
-<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
-<script src="../site_libs/quarto-html/popper.min.js"></script>
-<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../site_libs/quarto-html/anchor.min.js"></script>
-<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
-<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
-<script id="quarto-search-options" type="application/json">{
-  "location": "navbar",
-  "copy-button": false,
-  "collapse-after": 3,
-  "panel-placement": "end",
-  "type": "overlay",
-  "limit": 50,
-  "keyboard-shortcut": [
-    "f",
-    "/",
-    "s"
-  ],
-  "show-item-context": false,
-  "language": {
-    "search-no-results-text": "No results",
-    "search-matching-documents-text": "matching documents",
-    "search-copy-link-title": "Copy link to search",
-    "search-hide-matches-text": "Hide additional matches",
-    "search-more-match-text": "more match in this document",
-    "search-more-matches-text": "more matches in this document",
-    "search-clear-button-title": "Clear",
-    "search-text-placeholder": "",
-    "search-detached-cancel-button-title": "Cancel",
-    "search-submit-button-title": "Submit",
-    "search-label": "Search"
-  }
-}</script>
-<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>
-
-<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../site_libs/anchor/anchor.min.js"></script>
+<script src="../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../site_libs/quarto/code-annotations.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../site_libs/quarto/tabsets.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="../gd-lightbox.css">
-<script defer="" src="../gd-lightbox.js"></script>
+<script defer src="../gd-lightbox.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-compare.css">
-<script defer="" src="../gd-lightbox-compare.js"></script>
+<script defer src="../gd-lightbox-compare.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-annotate.css">
-<script defer="" src="../gd-lightbox-annotate.js"></script>
+<script defer src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="pointblank_logo_small.dark.svg">
 <link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/pointblank/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/pointblank/favicon.svg">
@@ -137,135 +39,110 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-11-12">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-11-12">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
-<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/rag.corpus_checks.html">
-<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/rag.corpus_checks.html">
-<link rel="alternate" type="text/markdown" href="rag.corpus_checks.md">
-
-
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
 <meta property="og:title" content="rag.corpus_checks() | Pointblank">
 <meta property="og:description" content="Make validation steps that check the corpus of a RAG system.">
 <meta property="og:site_name" content="Pointblank">
 <meta name="twitter:title" content="rag.corpus_checks() | Pointblank">
 <meta name="twitter:description" content="Make validation steps that check the corpus of a RAG system.">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "rag.corpus_checks - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/rag.corpus_checks.html"}]</script>
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/rag.corpus_checks.html">
+<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/rag.corpus_checks.html">
+<link rel="alternate" type="text/markdown" href="rag.corpus_checks.md">
 </head>
-
-<body class="nav-sidebar floating nav-fixed doc-api-page doc-py-api-page quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
-
+<body class="nav-sidebar floating doc-api-page doc-py-api-page nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
-      <div class="navbar-container container-fluid">
-      <div class="navbar-brand-container mx-auto">
-    <a href="../index.html" class="navbar-brand navbar-brand-logo">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo dark-content">
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../" class="navbar-brand navbar-brand-logo"><img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content"><img src="../pointblank_logo_small.dark.svg" alt="Pointblank" class="navbar-logo dark-content"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="../user-guide/getting-started/quickstart.html" class="nav-link"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="index.html" class="nav-link active" aria-current="page"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../examples/index.html" class="nav-link"><span class="menu-text">Demos</span></a></li>
+    <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<nav class="quarto-secondary-nav" aria-label="Toolbar">
+  <div class="container-fluid d-flex">
+    <button type="button" class="quarto-btn-toggle btn" role="button" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation">
+      <i class="bi bi-layout-text-sidebar-reverse"></i>
+    </button>
+    <a class="flex-grow-1 no-decor" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <h1 class="quarto-secondary-nav-title"><span class="doc-object-name doc-function doc-label doc-label-function">rag.corpus_checks()</span></h1>
     </a>
   </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-  <span class="navbar-toggler-icon"></span>
-</button>
-          <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll me-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="../user-guide/getting-started/quickstart.html"> 
-<span class="menu-text">User Guide</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link active" href="../reference/index.html" aria-current="page"> 
-<span class="menu-text">Reference</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../examples/index.html"> 
-<span class="menu-text">Demos</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../blog/index.html"> 
-<span class="menu-text">Blog</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../changelog.html"> 
-<span class="menu-text">Changelog</span></a>
-  </li>  
-</ul>
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
-  </li>  
-</ul>
-          </div> <!-- /navcollapse -->
-            <div class="quarto-navbar-tools">
-</div>
-            <div id="quarto-search" class="" title="Search"></div>
-      </div> <!-- /container-fluid -->
-    </nav>
-  <nav class="quarto-secondary-nav" aria-label="Toolbar">
-    <div class="container-fluid d-flex">
-      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-        <i class="bi bi-layout-text-sidebar-reverse"></i>
-      </button>
-        <h1 class="quarto-secondary-nav-title no-breadcrumbs"><span class="doc-object-name doc-function doc-label doc-label-function">rag.corpus_checks()</span></h1>
-        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
-        </a>
-    </div>
-  </nav>
+</nav>
 </header>
-<!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
-<!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
-    <div class="sidebar-menu-container"> 
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation sidebar-floating overflow-auto" aria-label="Section">
+  <div class="sidebar-menu-container">
     <ul class="list-unstyled mt-1">
-        <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">API Index</span></a>
-  </div>
-</li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="index.html" class="sidebar-item-text sidebar-link"><span class="menu-text">API Index</span></a>
+        </div>
+      </li>
     </ul>
-    </div>
+  </div>
 <script src="gd-sidebar-reference.js" data-page="reference/rag.corpus_checks.html"></script>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
-<!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul>
-  <li><a href="#parameters" id="toc-parameters" class="nav-link active" data-scroll-target="#parameters">Parameters</a></li>
-  <li><a href="#returns" id="toc-returns" class="nav-link" data-scroll-target="#returns">Returns</a></li>
-  <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a></li>
-  </ul>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li>
+<a href="#parameters" class="nav-link active" data-scroll-target="#parameters">
+Parameters
+</a>
+</li>
+<li>
+<a href="#returns" class="nav-link" data-scroll-target="#returns">
+Returns
+</a>
+</li>
+<li>
+<a href="#examples" class="nav-link" data-scroll-target="#examples">
+Examples
+</a>
+</li>
+</ul>
 </nav>
-    </div>
-<!-- main -->
+</div>
+
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title d-none d-lg-block"><span class="doc-object-name doc-function doc-label doc-label-function">rag.corpus_checks()</span></h1>
 </div>
-
-
-
 <div class="quarto-title-meta">
-
-    
-  
-    
-  </div>
-  
-
+</div>
 
 </header>
 
 
 <div id="pointblank.rag.corpus_checks">
-
 </div>
 <div class="doc-subject">
 <p>Make validation steps that check the corpus of a RAG system.</p>
@@ -275,96 +152,126 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/rag.py#L83-L308" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">rag</span><span class="op">.</span><span class="fu">corpus_checks</span>(</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">text</span>,</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">chunk_id</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">metadata</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">min_tokens</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">max_tokens</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">tokenizer</span><span class="op">=</span><span class="st">"whitespace"</span>,</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">near_duplicates</span><span class="op">=</span><span class="bn">True</span>,</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">updated_at</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="va">max_age</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="va">reference_time</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="va">pre</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="va">segments</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="va">thresholds</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="va">actions</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="va">active</span><span class="op">=</span><span class="bn">True</span>,</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">rag</span><span class="hl-operator">.</span><span class="hl-function">corpus_checks</span>(</span>
+<span class="hl-signature-line">    <span class="hl-variable">text</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">chunk_id</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">metadata</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">min_tokens</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">max_tokens</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">tokenizer</span><span class="hl-operator">=</span><span class="hl-string">&quot;whitespace&quot;</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">near_duplicates</span><span class="hl-operator">=</span><span class="hl-boolean">True</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">updated_at</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">max_age</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">reference_time</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">pre</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">segments</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">thresholds</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">actions</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">active</span><span class="hl-operator">=</span><span class="hl-boolean">True</span>,</span>
+<span class="hl-signature-line">)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The answers of a retrieval-augmented generation (RAG) system are only as good as the chunks of text it retrieves. Common problems of a corpus are chunks with no text (from a failed extraction of a PDF, say), chunks too short to be useful or too long for the model, the same text in many chunks (which crowds out the others in the results of a search), chunks without the metadata that the system needs (such as the source to cite, or the access control list that says who can see it), and documents that haven’t been updated in a long time. This function makes a validation step for each of them:</p>
+<p>The answers of a retrieval-augmented generation (RAG) system are only as good as the chunks
+of text it retrieves. Common problems of a corpus are chunks with no text (from a failed
+extraction of a PDF, say), chunks too short to be useful or too long for the model, the same
+text in many chunks (which crowds out the others in the results of a search), chunks without
+the metadata that the system needs (such as the source to cite, or the access control list
+that says who can see it), and documents that haven’t been updated in a long time. This
+function makes a validation step for each of them:</p>
 <ul>
-<li>every chunk has text (not missing, and not only whitespace): a <a href="../reference/Validate.col_vals_not_blank.html#pointblank.Validate.col_vals_not_blank" class="gdls-link gdls-code">col_vals_not_blank()</a> step</li>
-<li>the chunk ids are unique, with <code>chunk_id=</code>: a <a href="../reference/Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> step</li>
-<li>every chunk has a value of each column of <code>metadata=</code>: a <a href="../reference/Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> step for each</li>
-<li>the chunks have between <code>min_tokens=</code> and <code>max_tokens=</code> tokens, with either: a <a href="../reference/Validate.col_vals_token_len.html#pointblank.Validate.col_vals_token_len" class="gdls-link gdls-code">col_vals_token_len()</a> step</li>
-<li>no chunk is a near duplicate of another, unless <code>near_duplicates=False</code>: a <a href="../reference/Validate.rows_near_distinct.html#pointblank.Validate.rows_near_distinct" class="gdls-link gdls-code">rows_near_distinct()</a> step</li>
-<li>every chunk was updated in the <code>max_age=</code> before the reference time, with <code>updated_at=</code>: a <a href="../reference/Validate.col_vals_ge.html#pointblank.Validate.col_vals_ge" class="gdls-link gdls-code">col_vals_ge()</a> step</li>
+<li>every chunk has text (not missing, and not only whitespace): a
+<a href="Validate.col_vals_not_blank.html#pointblank.Validate.col_vals_not_blank" class="gdls-link gdls-code">col_vals_not_blank()</a> step</li>
+<li>the chunk ids are unique, with <code>chunk_id=</code>: a <a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> step</li>
+<li>every chunk has a value of each column of <code>metadata=</code>: a
+<a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> step for each</li>
+<li>the chunks have between <code>min_tokens=</code> and <code>max_tokens=</code> tokens, with either: a
+<a href="Validate.col_vals_token_len.html#pointblank.Validate.col_vals_token_len" class="gdls-link gdls-code">col_vals_token_len()</a> step</li>
+<li>no chunk is a near duplicate of another, unless <code>near_duplicates=False</code>: a
+<a href="Validate.rows_near_distinct.html#pointblank.Validate.rows_near_distinct" class="gdls-link gdls-code">rows_near_distinct()</a> step</li>
+<li>every chunk was updated in the <code>max_age=</code> before the reference time, with <code>updated_at=</code>: a
+<a href="Validate.col_vals_ge.html#pointblank.Validate.col_vals_ge" class="gdls-link gdls-code">col_vals_ge()</a> step</li>
 </ul>
-<p>Checks of the metadata of access control (like a column of the groups that can see a chunk) matter for security as much as for quality: a chunk without one may be shown to anyone, or to no one, depending on how the system treats a missing value.</p>
-<p>In a YAML validation config (run with <a href="../reference/yaml_interrogate.html#pointblank.yaml_interrogate" class="gdls-link"><code>yaml_interrogate()</code></a>), a <code>rag.corpus_checks:</code> step entry with these arguments makes the same steps. The config is built again on each run, so there the default reference time is the time of the run.</p>
+<p>Checks of the metadata of access control (like a column of the groups that can see a chunk)
+matter for security as much as for quality: a chunk without one may be shown to anyone, or
+to no one, depending on how the system treats a missing value.</p>
+<p>In a YAML validation config (run with <a href="yaml_interrogate.html#pointblank.yaml_interrogate" class="gdls-link"><code>yaml_interrogate()</code></a>), a
+<code>rag.corpus_checks:</code> step entry with these arguments makes the same steps. The config is built
+again on each run, so there the default reference time is the time of the run.</p>
 </div>
-<section id="parameters" class="level2 doc-parameters">
+<section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
 <dt><code><span class="doc-parameter-name">text</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span></code></dt>
 <dd>
-<p>The column with the text of the chunks.</p>
+The column with the text of the chunks.
 </dd>
 <dt><code><span class="doc-parameter-name">chunk_id</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>The column with the id of each chunk, which must be unique.</p>
+The column with the id of each chunk, which must be unique.
 </dd>
 <dt><code><span class="doc-parameter-name">metadata</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | list[str] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>The column (or a list of them) that every chunk needs a value of, such as the source document, its URL, or the access control list.</p>
+The column (or a list of them) that every chunk needs a value of, such as the source
+document, its URL, or the access control list.
 </dd>
 <dt><code><span class="doc-parameter-name">min_tokens</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>The fewest and the most tokens that a chunk can have. The check is left out if both are <code>None</code> (the default).</p>
+The fewest and the most tokens that a chunk can have. The check is left out if both are
+<code>None</code> (the default).
 </dd>
 <dt><code><span class="doc-parameter-name">max_tokens</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>The fewest and the most tokens that a chunk can have. The check is left out if both are <code>None</code> (the default).</p>
+The fewest and the most tokens that a chunk can have. The check is left out if both are
+<code>None</code> (the default).
 </dd>
-<dt><code><span class="doc-parameter-name">tokenizer</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | Any</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"whitespace"</span></span></code></dt>
+<dt><code><span class="doc-parameter-name">tokenizer</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | Any</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;whitespace&quot;</span></span></code></dt>
 <dd>
-<p>The tokenizer of the check of the number of tokens, as in <a href="../reference/Validate.col_vals_token_len.html#pointblank.Validate.col_vals_token_len" class="gdls-link gdls-code">col_vals_token_len()</a> (by default, <code>"whitespace"</code>, which counts words). Use the tokenizer of the embedding model or the language model of the system for an accurate count.</p>
+The tokenizer of the check of the number of tokens, as in
+<a href="Validate.col_vals_token_len.html#pointblank.Validate.col_vals_token_len" class="gdls-link gdls-code">col_vals_token_len()</a> (by default, <code>&quot;whitespace&quot;</code>, which counts
+words). Use the tokenizer of the embedding model or the language model of the
+system for an accurate count.
 </dd>
 <dt><code><span class="doc-parameter-name">near_duplicates</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool | float</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
 <dd>
-<p>Whether to check for near duplicates (<code>True</code> by default), or the threshold of the similarity of two chunks for them to be near duplicates (the <code>threshold=</code> of <a href="../reference/Validate.rows_near_distinct.html#pointblank.Validate.rows_near_distinct" class="gdls-link gdls-code">rows_near_distinct()</a>, <code>0.85</code> with <code>True</code>).</p>
+Whether to check for near duplicates (<code>True</code> by default), or the threshold of the
+similarity of two chunks for them to be near duplicates (the <code>threshold=</code> of
+<a href="Validate.rows_near_distinct.html#pointblank.Validate.rows_near_distinct" class="gdls-link gdls-code">rows_near_distinct()</a>, <code>0.85</code> with <code>True</code>).
 </dd>
 <dt><code><span class="doc-parameter-name">updated_at</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>The column with the time each chunk (or its document) was last updated, for the check of freshness. It needs <code>max_age=</code>.</p>
+The column with the time each chunk (or its document) was last updated, for the check of
+freshness. It needs <code>max_age=</code>.
 </dd>
 <dt><code><span class="doc-parameter-name">max_age</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | datetime.timedelta | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>How long ago a chunk can have been updated, as a string like <code>"90 days"</code> or <code>"2 weeks"</code>, or a <code>datetime.timedelta</code>.</p>
+How long ago a chunk can have been updated, as a string like <code>&quot;90 days&quot;</code> or
+<code>&quot;2 weeks&quot;</code>, or a <code>datetime.timedelta</code>.
 </dd>
 <dt><code><span class="doc-parameter-name">reference_time</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">datetime.datetime | datetime.date | str | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>The time that the age of a chunk is measured from. By default, it’s the time that the steps are made (in UTC, without a time zone). The cutoff (the reference time less <code>max_age=</code>) is fixed when the steps are made, so a collection of steps kept for later has the same cutoff each time it’s used. For a column with a time zone, give a reference time with one (e.g., <code>datetime.now(timezone.utc)</code>). For a column of dates, a date can be given, and the cutoff is then a date too.</p>
+The time that the age of a chunk is measured from. By default, it’s the time that the
+steps are made (in UTC, without a time zone). The cutoff (the reference time less
+<code>max_age=</code>) is fixed when the steps are made, so a collection of steps kept for later has
+the same cutoff each time it’s used. For a column with a time zone, give a reference time
+with one (e.g., <code>datetime.now(timezone.utc)</code>). For a column of dates, a date can be
+given, and the cutoff is then a date too.
 </dd>
 <dt><code><span class="doc-parameter-name">pre</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>A function that transforms the table before each step, as in the validation methods.</p>
+A function that transforms the table before each step, as in the validation methods.
 </dd>
 <dt><code><span class="doc-parameter-name">segments</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">SegmentSpec | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>The segments of the steps, as in the validation methods.</p>
+The segments of the steps, as in the validation methods.
 </dd>
 <dt><code><span class="doc-parameter-name">thresholds</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int | float | bool | tuple | dict | Thresholds | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>The thresholds of the steps (by default, those of the validation).</p>
+The thresholds of the steps (by default, those of the validation).
 </dd>
 <dt><code><span class="doc-parameter-name">actions</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Actions | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>The actions of the steps.</p>
+The actions of the steps.
 </dd>
 <dt><code><span class="doc-parameter-name">active</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool | Callable</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
 <dd>
@@ -373,57 +280,59 @@ Whether the steps are active.
 </dl>
 </div>
 </section>
-<section id="returns" class="level2 doc-returns">
+<section id="returns" class="section level2 doc-returns">
 <h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>
 <div class="doc-definition-items">
 <dl>
 <dt><code> <span class="doc-parameter-annotation">Steps</span></code></dt>
 <dd>
-The steps, to be added to a validation with <a href="../reference/Validate.add_steps.html#pointblank.Validate.add_steps" class="gdls-link"><code>Validate.add_steps()</code></a>.
+The steps, to be added to a validation with
+<a href="Validate.add_steps.html#pointblank.Validate.add_steps" class="gdls-link"><code>Validate.add_steps()</code></a>.
 </dd>
 </dl>
 </div>
 </section>
-<section id="examples" class="level2 doc-examples">
+<section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<p>Let’s check a small corpus of chunks of help articles, each with an id, a source, and the groups that can see it.</p>
-<div id="c5822987" class="cell" data-execution_count="2">
-<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> datetime</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>chunks <span class="op">=</span> pl.DataFrame(</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    {</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"chunk_id"</span>: [<span class="st">"a-1"</span>, <span class="st">"a-2"</span>, <span class="st">"b-1"</span>, <span class="st">"b-1"</span>, <span class="st">"c-1"</span>],</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"text"</span>: [</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>            <span class="st">"To reset your password, open Settings and choose Security."</span>,</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>            <span class="st">"   "</span>,</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Invoices can be downloaded as PDF files from the Billing page."</span>,</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Invoices can be downloaded as PDF files from the Billing page!"</span>,</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>            <span class="st">"Our offices are closed on public holidays."</span>,</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        ],</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>        <span class="st">"source"</span>: [<span class="st">"help/account"</span>, <span class="st">"help/account"</span>, <span class="st">"help/billing"</span>, <span class="st">"help/billing"</span>, <span class="va">None</span>],</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        <span class="st">"acl"</span>: [<span class="st">"all"</span>, <span class="st">"all"</span>, <span class="st">"finance"</span>, <span class="st">"finance"</span>, <span class="va">None</span>],</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        <span class="st">"updated_at"</span>: [datetime.date(<span class="dv">2026</span>, <span class="dv">10</span>, <span class="dv">1</span>)] <span class="op">*</span> <span class="dv">4</span> <span class="op">+</span> [datetime.date(<span class="dv">2023</span>, <span class="dv">5</span>, <span class="dv">1</span>)],</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>(</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>chunks, tbl_name<span class="op">=</span><span class="st">"chunks"</span>)</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    .add_steps(</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>        pb.rag.corpus_checks(</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>            <span class="st">"text"</span>,</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>            chunk_id<span class="op">=</span><span class="st">"chunk_id"</span>,</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>            metadata<span class="op">=</span>[<span class="st">"source"</span>, <span class="st">"acl"</span>],</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>            updated_at<span class="op">=</span><span class="st">"updated_at"</span>,</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>            max_age<span class="op">=</span><span class="st">"365 days"</span>,</span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>            reference_time<span class="op">=</span>datetime.date(<span class="dv">2026</span>, <span class="dv">11</span>, <span class="dv">1</span>),</span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>        )</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="2">
+<p>Let’s check a small corpus of chunks of help articles, each with an id, a source, and the
+groups that can see it.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">datetime</span>
+
+<span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+<span class="hl-keyword">import</span> <span class="hl-variable">polars</span> <span class="hl-keyword">as</span> <span class="hl-variable">pl</span>
+
+<span class="hl-variable">chunks</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>(
+    {
+        <span class="hl-string">&quot;chunk_id&quot;</span>: [<span class="hl-string">&quot;a-1&quot;</span>, <span class="hl-string">&quot;a-2&quot;</span>, <span class="hl-string">&quot;b-1&quot;</span>, <span class="hl-string">&quot;b-1&quot;</span>, <span class="hl-string">&quot;c-1&quot;</span>],
+        <span class="hl-string">&quot;text&quot;</span>: [
+            <span class="hl-string">&quot;To reset your password, open Settings and choose Security.&quot;</span>,
+            <span class="hl-string">&quot;   &quot;</span>,
+            <span class="hl-string">&quot;Invoices can be downloaded as PDF files from the Billing page.&quot;</span>,
+            <span class="hl-string">&quot;Invoices can be downloaded as PDF files from the Billing page!&quot;</span>,
+            <span class="hl-string">&quot;Our offices are closed on public holidays.&quot;</span>,
+        ],
+        <span class="hl-string">&quot;source&quot;</span>: [<span class="hl-string">&quot;help/account&quot;</span>, <span class="hl-string">&quot;help/account&quot;</span>, <span class="hl-string">&quot;help/billing&quot;</span>, <span class="hl-string">&quot;help/billing&quot;</span>, <span class="hl-constant-builtin">None</span>],
+        <span class="hl-string">&quot;acl&quot;</span>: [<span class="hl-string">&quot;all&quot;</span>, <span class="hl-string">&quot;all&quot;</span>, <span class="hl-string">&quot;finance&quot;</span>, <span class="hl-string">&quot;finance&quot;</span>, <span class="hl-constant-builtin">None</span>],
+        <span class="hl-string">&quot;updated_at&quot;</span>: [<span class="hl-variable">datetime</span>.<span class="hl-property">date</span>(<span class="hl-number">2026</span>, <span class="hl-number">10</span>, <span class="hl-number">1</span>)] <span class="hl-operator">*</span> <span class="hl-number">4</span> <span class="hl-operator">+</span> [<span class="hl-variable">datetime</span>.<span class="hl-property">date</span>(<span class="hl-number">2023</span>, <span class="hl-number">5</span>, <span class="hl-number">1</span>)],
+    }
+)
+
+(
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">chunks</span>, <span class="hl-variable">tbl_name</span><span class="hl-operator">=</span><span class="hl-string">&quot;chunks&quot;</span>)
+    .<span class="hl-property">add_steps</span>(
+        <span class="hl-variable">pb</span>.<span class="hl-property">rag</span>.<span class="hl-property">corpus_checks</span>(
+            <span class="hl-string">&quot;text&quot;</span>,
+            <span class="hl-variable">chunk_id</span><span class="hl-operator">=</span><span class="hl-string">&quot;chunk_id&quot;</span>,
+            <span class="hl-variable">metadata</span><span class="hl-operator">=</span>[<span class="hl-string">&quot;source&quot;</span>, <span class="hl-string">&quot;acl&quot;</span>],
+            <span class="hl-variable">updated_at</span><span class="hl-operator">=</span><span class="hl-string">&quot;updated_at&quot;</span>,
+            <span class="hl-variable">max_age</span><span class="hl-operator">=</span><span class="hl-string">&quot;365 days&quot;</span>,
+            <span class="hl-variable">reference_time</span><span class="hl-operator">=</span><span class="hl-variable">datetime</span>.<span class="hl-property">date</span>(<span class="hl-number">2026</span>, <span class="hl-number">11</span>, <span class="hl-number">1</span>),
+        )
+    )
+    .<span class="hl-property">interrogate</span>()
+)</code></pre></div>
+<div class="cell-output cell-output-display">
 <div id="pb_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
@@ -518,20 +427,20 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
 <colgroup>
-  <col style="width:4px;">
-  <col style="width:35px;">
-  <col style="width:190px;">
-  <col style="width:120px;">
-  <col style="width:120px;">
-  <col style="width:50px;">
-  <col style="width:50px;">
-  <col style="width:60px;">
-  <col style="width:60px;">
-  <col style="width:60px;">
-  <col style="width:30px;">
-  <col style="width:30px;">
-  <col style="width:30px;">
-  <col style="width:65px;">
+  <col style="width:4px;"/>
+  <col style="width:35px;"/>
+  <col style="width:190px;"/>
+  <col style="width:120px;"/>
+  <col style="width:120px;"/>
+  <col style="width:50px;"/>
+  <col style="width:50px;"/>
+  <col style="width:60px;"/>
+  <col style="width:60px;"/>
+  <col style="width:60px;"/>
+  <col style="width:30px;"/>
+  <col style="width:30px;"/>
+  <col style="width:30px;"/>
+  <col style="width:65px;"/>
 </colgroup>
 
 <thead>
@@ -559,8 +468,8 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
     <td style="height: 40px; color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">1</td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
         <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
-            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
-<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+            <!--?xml version="1.0" encoding="UTF-8"?--><?xml version="1.0" encoding="UTF-8"?>
+<svg width="30px" height="30px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
     <title>col_vals_not_blank</title>
     <g id="pb_tbl-type_upd-0-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-type_upd-0-col_vals_not_blank" transform="translate(0.000000, 0.551724)">
@@ -579,8 +488,8 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </div>
         </td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">text</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
     <g id="pb_tbl-tbl-0-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-tbl-0-unchanged" transform="translate(0.500000, 0.570147)">
             <rect id="pb_tbl-tbl-0-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
@@ -589,13 +498,13 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
         </g>
     </g>
 </svg></td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">5</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">4<br>0.80</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">1<br>0.20</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">4<br />0.80</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">1<br />0.20</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
     <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLGNodW5rX2lkLHRleHQsc291cmNlLGFjbCx1cGRhdGVkX2F0CjIsYS0yLCAgICxoZWxwL2FjY291bnQsYWxsLDIwMjYtMTAtMDEK" download="extract_0001.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
   </tr>
   <tr>
@@ -603,8 +512,8 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
     <td style="height: 40px; color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">2</td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
         <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
-            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
-<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+            <!--?xml version="1.0" encoding="UTF-8"?--><?xml version="1.0" encoding="UTF-8"?>
+<svg width="30px" height="30px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
     <title>rows_distinct</title>
     <g id="pb_tbl-type_upd-1-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-type_upd-1-rows_distinct" transform="translate(0.000000, 0.482759)">
@@ -625,8 +534,8 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </div>
         </td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">chunk_id</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
     <g id="pb_tbl-tbl-1-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-tbl-1-unchanged" transform="translate(0.500000, 0.570147)">
             <rect id="pb_tbl-tbl-1-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
@@ -635,13 +544,13 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
         </g>
     </g>
 </svg></td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">5</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">3<br>0.60</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">2<br>0.40</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">3<br />0.60</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">2<br />0.40</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
     <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLGNodW5rX2lkCjMsYi0xCjQsYi0xCg==" download="extract_0002.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
   </tr>
   <tr>
@@ -649,8 +558,8 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
     <td style="height: 40px; color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">3</td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
         <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
-            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
-<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+            <!--?xml version="1.0" encoding="UTF-8"?--><?xml version="1.0" encoding="UTF-8"?>
+<svg width="30px" height="30px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
     <title>col_vals_not_null</title>
     <g id="pb_tbl-type_upd-2-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-type_upd-2-col_vals_not_null" transform="translate(0.000000, 0.551724)">
@@ -669,8 +578,8 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </div>
         </td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">source</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
     <g id="pb_tbl-tbl-2-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-tbl-2-unchanged" transform="translate(0.500000, 0.570147)">
             <rect id="pb_tbl-tbl-2-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
@@ -679,13 +588,13 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
         </g>
     </g>
 </svg></td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">5</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">4<br>0.80</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">1<br>0.20</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">4<br />0.80</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">1<br />0.20</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
     <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLGNodW5rX2lkLHRleHQsc291cmNlLGFjbCx1cGRhdGVkX2F0CjUsYy0xLE91ciBvZmZpY2VzIGFyZSBjbG9zZWQgb24gcHVibGljIGhvbGlkYXlzLiwsLDIwMjMtMDUtMDEK" download="extract_0003.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
   </tr>
   <tr>
@@ -693,8 +602,8 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
     <td style="height: 40px; color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">4</td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
         <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
-            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
-<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+            <!--?xml version="1.0" encoding="UTF-8"?--><?xml version="1.0" encoding="UTF-8"?>
+<svg width="30px" height="30px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
     <title>col_vals_not_null</title>
     <g id="pb_tbl-type_upd-3-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-type_upd-3-col_vals_not_null" transform="translate(0.000000, 0.551724)">
@@ -713,8 +622,8 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </div>
         </td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">acl</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
     <g id="pb_tbl-tbl-3-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-tbl-3-unchanged" transform="translate(0.500000, 0.570147)">
             <rect id="pb_tbl-tbl-3-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
@@ -723,13 +632,13 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
         </g>
     </g>
 </svg></td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">5</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">4<br>0.80</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">1<br>0.20</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">4<br />0.80</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">1<br />0.20</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
     <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLGNodW5rX2lkLHRleHQsc291cmNlLGFjbCx1cGRhdGVkX2F0CjUsYy0xLE91ciBvZmZpY2VzIGFyZSBjbG9zZWQgb24gcHVibGljIGhvbGlkYXlzLiwsLDIwMjMtMDUtMDEK" download="extract_0004.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
   </tr>
   <tr>
@@ -737,8 +646,8 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
     <td style="height: 40px; color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">5</td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
         <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
-            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
-<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink">
+            <!--?xml version="1.0" encoding="UTF-8"?--><?xml version="1.0" encoding="UTF-8"?>
+<svg width="30px" height="30px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
     <title>rows_near_distinct</title>
     <g id="pb_tbl-type_upd-4-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-type_upd-4-rows_near_distinct" transform="translate(0.000000, 0.965517)">
@@ -764,8 +673,8 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </div>
         </td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">text</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">≥0.85<br><span style="font-size: 8px; font-weight: 600; letter-spacing: 0.5px; color: #7B68A6;">MINHASH 5-GRAM</span></td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">≥0.85<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; color: #7B68A6;'>MINHASH 5-GRAM</span></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
     <g id="pb_tbl-tbl-4-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-tbl-4-unchanged" transform="translate(0.500000, 0.570147)">
             <rect id="pb_tbl-tbl-4-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
@@ -774,13 +683,13 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
         </g>
     </g>
 </svg></td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">5</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">3<br>0.60</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">2<br>0.40</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">3<br />0.60</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">2<br />0.40</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
     <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLGNodW5rX2lkLHRleHQsc291cmNlLGFjbCx1cGRhdGVkX2F0LHBiX2NsdXN0ZXJfCjMsYi0xLEludm9pY2VzIGNhbiBiZSBkb3dubG9hZGVkIGFzIFBERiBmaWxlcyBmcm9tIHRoZSBCaWxsaW5nIHBhZ2UuLGhlbHAvYmlsbGluZyxmaW5hbmNlLDIwMjYtMTAtMDEsMQo0LGItMSxJbnZvaWNlcyBjYW4gYmUgZG93bmxvYWRlZCBhcyBQREYgZmlsZXMgZnJvbSB0aGUgQmlsbGluZyBwYWdlISxoZWxwL2JpbGxpbmcsZmluYW5jZSwyMDI2LTEwLTAxLDEK" download="extract_0005.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
   </tr>
   <tr>
@@ -788,8 +697,8 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
     <td style="height: 40px; color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">6</td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
         <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
-            <!--?xml version="1.0" encoding="UTF-8"?--><!--?xml version="1.0" encoding="UTF-8"?-->
-<svg width="30px" height="30px" viewbox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="background: #FFFFFF;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><?xml version="1.0" encoding="UTF-8"?>
+<svg width="30px" height="30px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="background: #FFFFFF;">
     <title>col_vals_ge</title>
     <g id="pb_tbl-type_upd-5-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-type_upd-5-col_vals_ge" transform="translate(1.500000, 1.500000)" fill-rule="nonzero">
@@ -807,7 +716,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
         </td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">updated_at</td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">2025-11-01</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewbox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
     <g id="pb_tbl-tbl-5-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-tbl-5-unchanged" transform="translate(0.500000, 0.570147)">
             <rect id="pb_tbl-tbl-5-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
@@ -816,458 +725,32 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
         </g>
     </g>
 </svg></td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">✓</span></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">5</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">4<br>0.80</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">1<br>0.20</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">—</td>
-    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">—</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">4<br />0.80</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">1<br />0.20</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
     <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLGNodW5rX2lkLHRleHQsc291cmNlLGFjbCx1cGRhdGVkX2F0CjUsYy0xLE91ciBvZmZpY2VzIGFyZSBjbG9zZWQgb24gcHVibGljIGhvbGlkYXlzLiwsLDIwMjMtMDUtMDEK" download="extract_0006.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
   </tr>
 </tbody>
-<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style="border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;">
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style='border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;'>
 <strong>Notes</strong>
-<p><span style="font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;">Step 5</span> <span style="font-family: &quot;IBM Plex Mono&quot;, monospace; font-size: smaller;">(near_duplicates)</span> 1 group of near duplicates, with 2 rows; MinHash of 5-word n-grams, with a Jaccard similarity of at least 0.85. The group of each row is in the <code>pb_cluster_</code> column.</p></span></td></tr></tfoot>
+<p><span style='font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;'>Step 5</span> <span style='font-family: "IBM Plex Mono", monospace; font-size: smaller;'>(near_duplicates)</span> 1 group of near duplicates, with 2 rows; MinHash of 5-word n-grams, with a Jaccard similarity of at least 0.85. The group of each row is in the <code>pb_cluster_</code> column.</span></td></tr></tfoot>
 </table>
 
 </div>
+
 </div>
 </div>
-<p>The second chunk is only whitespace, the id <code>b-1</code> is used twice (for two chunks that are near duplicates, as well), and the last chunk has no source or access control list and hasn’t been updated in over three years.</p>
-
-
+<p>The second chunk is only whitespace, the id <code>b-1</code> is used twice (for two chunks that are near
+duplicates, as well), and the last chunk has no source or access control list and hasn’t been
+updated in over three years.</p>
 </section>
 
-</main> <!-- /main -->
-<script id="quarto-html-after-body" type="application/javascript">
-  window.document.addEventListener("DOMContentLoaded", function (event) {
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
-      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-      var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/pointblank");
-      var isInternal = (href) => {
-          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
-      }
-      // Inspect non-navigation links and adorn them if external
-      window.quartoDecorateExternalLinks = function (root) {
-     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-      for (var i=0; i<links.length; i++) {
-        const link = links[i];
-        if (!isInternal(link.href)) {
-          // undo the damage that might have been done by quarto-nav.js in the case of
-          // links that we want to consider external
-          if (link.dataset.originalHref !== undefined) {
-            link.href = link.dataset.originalHref;
-          }
-          if (!link.classList.contains('no-external-icon')) {
-          }
-        }
-      }
-      };
-      window.quartoDecorateExternalLinks(window.document);
-    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-    const hideOnEscAndFocusOut = {
-      name: 'hideOnEscAndFocusOut',
-      defaultValue: true,
-      fn(instance) {
-        const dismiss = () => {
-          // A show scheduled by the trigger delay would otherwise reopen it
-          instance.clearDelayTimeouts();
-          instance.hide();
-        };
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') {
-            return;
-          }
-          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-          // except an open reveal.js slide menu, which Esc should close too.
-          // The menu handles keys only when its keyboard option is on.
-          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-            window.Reveal.getConfig().menu?.keyboard !== false;
-          if (!menuHandlesEsc) {
-            event.stopPropagation();
-          }
-          if (instance.popper.contains(window.document.activeElement)) {
-            // Disabled while refocusing so the focus trigger does not reopen it
-            instance.disable();
-            instance.reference.focus();
-            instance.enable();
-          }
-          dismiss();
-        };
-        const onFocusOut = (event) => {
-          const target = event.relatedTarget;
-          if (target && !instance.reference.contains(target) &&
-              !instance.popper.contains(target)) {
-            dismiss();
-          }
-        };
-        // On the trigger too: a click trigger (code-annotations: select) has no
-        // blur handling. Attached for the instance's lifetime so leaving the
-        // trigger also cancels a show still pending on the trigger delay.
-        instance.reference.addEventListener('focusout', onFocusOut);
-        return {
-          onShow() {
-            window.document.addEventListener('keydown', onKeyDown, true);
-            instance.popper.addEventListener('focusout', onFocusOut);
-          },
-          onHide() {
-            window.document.removeEventListener('keydown', onKeyDown, true);
-            instance.popper.removeEventListener('focusout', onFocusOut);
-          },
-          onDestroy() {
-            instance.reference.removeEventListener('focusout', onFocusOut);
-          },
-        };
-      },
-    };
-    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-      const config = {
-        allowHTML: true,
-        maxWidth: 500,
-        delay: 100,
-        arrow: false,
-        appendTo: function(el) {
-            return el.parentElement;
-        },
-        interactive: true,
-        interactiveBorder: 10,
-        theme: 'quarto',
-        placement: 'bottom-start',
-        plugins: [hideOnEscAndFocusOut],
-      };
-      if (contentFn) {
-        config.content = contentFn;
-      }
-      if (onTriggerFn) {
-        config.onTrigger = onTriggerFn;
-      }
-      if (onUntriggerFn) {
-        config.onUntrigger = onUntriggerFn;
-      }
-      window.tippy(el, config); 
-    }
-    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-    for (var i=0; i<noterefs.length; i++) {
-      const ref = noterefs[i];
-      tippyHover(ref, function() {
-        // use id or data attribute instead here
-        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-        try { href = new URL(href).hash; } catch {}
-        const id = href.replace(/^#\/?/, "");
-        const note = window.document.getElementById(id);
-        if (note) {
-          return note.innerHTML;
-        } else {
-          return "";
-        }
-      });
-    }
-    const xrefs = window.document.querySelectorAll('a.quarto-xref');
-    const processXRef = (id, note) => {
-      // Strip column container classes
-      const stripColumnClz = (el) => {
-        el.classList.remove("page-full", "page-columns");
-        if (el.children) {
-          for (const child of el.children) {
-            stripColumnClz(child);
-          }
-        }
-      }
-      stripColumnClz(note)
-      if (id === null || id.startsWith('sec-')) {
-        // Special case sections, only their first couple elements
-        const container = document.createElement("div");
-        if (note.children && note.children.length > 2) {
-          container.appendChild(note.children[0].cloneNode(true));
-          for (let i = 1; i < note.children.length; i++) {
-            const child = note.children[i];
-            if (child.tagName === "P" && child.innerText === "") {
-              continue;
-            } else {
-              container.appendChild(child.cloneNode(true));
-              break;
-            }
-          }
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(container);
-          }
-          return container.innerHTML
-        } else {
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(note);
-          }
-          return note.innerHTML;
-        }
-      } else {
-        // Remove any anchor links if they are present
-        const anchorLink = note.querySelector('a.anchorjs-link');
-        if (anchorLink) {
-          anchorLink.remove();
-        }
-        if (window.Quarto?.typesetMath) {
-          window.Quarto.typesetMath(note);
-        }
-        if (note.classList.contains("callout")) {
-          return note.outerHTML;
-        } else {
-          return note.innerHTML;
-        }
-      }
-    }
-    for (var i=0; i<xrefs.length; i++) {
-      const xref = xrefs[i];
-      tippyHover(xref, undefined, function(instance) {
-        instance.disable();
-        let url = xref.getAttribute('href');
-        let hash = undefined; 
-        if (url.startsWith('#')) {
-          hash = url;
-        } else {
-          try { hash = new URL(url).hash; } catch {}
-        }
-        if (hash) {
-          const id = hash.replace(/^#\/?/, "");
-          const note = window.document.getElementById(id);
-          if (note !== null) {
-            try {
-              const html = processXRef(id, note.cloneNode(true));
-              instance.setContent(html);
-            } finally {
-              instance.enable();
-              instance.show();
-            }
-          } else {
-            // See if we can fetch this
-            fetch(url.split('#')[0])
-            .then(res => res.text())
-            .then(html => {
-              const parser = new DOMParser();
-              const htmlDoc = parser.parseFromString(html, "text/html");
-              const note = htmlDoc.getElementById(id);
-              if (note !== null) {
-                const html = processXRef(id, note);
-                instance.setContent(html);
-              } 
-            }).finally(() => {
-              instance.enable();
-              instance.show();
-            });
-          }
-        } else {
-          // See if we can fetch a full url (with no hash to target)
-          // This is a special case and we should probably do some content thinning / targeting
-          fetch(url)
-          .then(res => res.text())
-          .then(html => {
-            const parser = new DOMParser();
-            const htmlDoc = parser.parseFromString(html, "text/html");
-            const note = htmlDoc.querySelector('main.content');
-            if (note !== null) {
-              // This should only happen for chapter cross references
-              // (since there is no id in the URL)
-              // remove the first header
-              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
-                note.children[0].remove();
-              }
-              const html = processXRef(null, note);
-              instance.setContent(html);
-            } 
-          }).finally(() => {
-            instance.enable();
-            instance.show();
-          });
-        }
-      }, function(instance) {
-      });
-    }
-        let selectedAnnoteEl;
-        const selectorForAnnotation = ( cell, annotation) => {
-          let cellAttr = 'data-code-cell="' + cell + '"';
-          let lineAttr = 'data-code-annotation="' +  annotation + '"';
-          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
-          return selector;
-        }
-        const selectCodeLines = (annoteEl) => {
-          const doc = window.document;
-          const targetCell = annoteEl.getAttribute("data-target-cell");
-          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
-          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
-          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
-          const lineIds = lines.map((line) => {
-            return targetCell + "-" + line;
-          })
-          // Each band is positioned against its own containing block, which is
-          // not the offsetParent of the lines, so place it from client rects.
-          const placeBand = (band, firstEl, lastEl, codeBlock) => {
-            const container = band.offsetParent;
-            if (container === null) {
-              return;
-            }
-            const containerRect = container.getBoundingClientRect();
-            // Reveal.js scales slides with a transform, so convert client
-            // pixels back to the CSS pixels of the container.
-            const scale = containerRect.height / container.offsetHeight || 1;
-            const firstRect = firstEl.getBoundingClientRect();
-            const lastRect = lastEl.getBoundingClientRect();
-            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
-            const height = (lastRect.bottom - firstRect.top) / scale;
-            band.style.top = top - 2 + "px";
-            band.style.height = height + 4 + "px";
-            if (codeBlock) {
-              // Without the copy button wrapper, the containing block is wider
-              // than the code block, so span the code block explicitly.
-              const blockRect = codeBlock.getBoundingClientRect();
-              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
-              band.style.width = blockRect.width / scale + "px";
-            }
-          };
-          if (lineIds.length > 0) {
-            const el = window.document.getElementById(lineIds[0]);
-            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const parent = el.parentElement.parentElement;
-            // cook up a div (if necessary) and position it
-            let div = window.document.getElementById("code-annotation-line-highlight");
-            if (div === null) {
-              div = window.document.createElement("div");
-              div.setAttribute("id", "code-annotation-line-highlight");
-              div.style.position = 'absolute';
-              parent.appendChild(div);
-            }
-            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
-            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-            if (gutterDiv === null) {
-              gutterDiv = window.document.createElement("div");
-              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-              gutterDiv.style.position = 'absolute';
-              const codeCell = window.document.getElementById(targetCell);
-              const gutter = codeCell.querySelector('.code-annotation-gutter');
-              gutter.appendChild(gutterDiv);
-            }
-            placeBand(gutterDiv, el, lastEl);
-            selectedAnnoteEl = annoteEl;
-          }
-        };
-        const unselectCodeLines = () => {
-          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
-          elementsIds.forEach((elId) => {
-            const div = window.document.getElementById(elId);
-            if (div) {
-              div.remove();
-            }
-          });
-          selectedAnnoteEl = undefined;
-        };
-          // Handle positioning of the toggle
-      window.addEventListener(
-        "resize",
-        throttle(() => {
-          elRect = undefined;
-          if (selectedAnnoteEl) {
-            selectCodeLines(selectedAnnoteEl);
-          }
-        }, 10)
-      );
-      function throttle(fn, ms) {
-      let throttle = false;
-      let timer;
-        return (...args) => {
-          if(!throttle) { // first call gets through
-              fn.apply(this, args);
-              throttle = true;
-          } else { // all the others get throttled
-              if(timer) clearTimeout(timer); // cancel #2
-              timer = setTimeout(() => {
-                fn.apply(this, args);
-                timer = throttle = false;
-              }, ms);
-          }
-        };
-      }
-        // Attach click handler to the DT
-        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
-        for (const annoteDlNode of annoteDls) {
-          annoteDlNode.addEventListener('click', (event) => {
-            const clickedEl = event.target;
-            if (clickedEl !== selectedAnnoteEl) {
-              unselectCodeLines();
-              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
-              if (activeEl) {
-                activeEl.classList.remove('code-annotation-active');
-              }
-              selectCodeLines(clickedEl);
-              clickedEl.classList.add('code-annotation-active');
-            } else {
-              // Unselect the line
-              unselectCodeLines();
-              clickedEl.classList.remove('code-annotation-active');
-            }
-          });
-        }
-    const findCites = (el) => {
-      const parentEl = el.parentElement;
-      if (parentEl) {
-        const cites = parentEl.dataset.cites;
-        if (cites) {
-          return {
-            el,
-            cites: cites.split(' ')
-          };
-        } else {
-          return findCites(el.parentElement)
-        }
-      } else {
-        return undefined;
-      }
-    };
-    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-    for (var i=0; i<bibliorefs.length; i++) {
-      const ref = bibliorefs[i];
-      const citeInfo = findCites(ref);
-      if (citeInfo) {
-        tippyHover(citeInfo.el, function() {
-          var popup = window.document.createElement('div');
-          citeInfo.cites.forEach(function(cite) {
-            var citeDiv = window.document.createElement('div');
-            citeDiv.classList.add('hanging-indent');
-            citeDiv.classList.add('csl-entry');
-            var biblioDiv = window.document.getElementById('ref-' + cite);
-            if (biblioDiv) {
-              citeDiv.innerHTML = biblioDiv.innerHTML;
-            }
-            popup.appendChild(citeDiv);
-          });
-          return popup.innerHTML;
-        });
-      }
-    }
-  });
-  </script>
-  <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
-  </script>
-</div> <!-- /content -->
-<footer class="footer">
-  <div class="nav-footer">
-    <div class="nav-footer-left">
-      &nbsp;
-    </div>   
-    <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+</main>
 </div>
-    <div class="nav-footer-right">
-      &nbsp;
-    </div>
-  </div>
-</footer>
 <script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
@@ -1289,8 +772,25 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 <script src="../responsive-tables.js"></script>
 <script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
-
-
-
-
-</body></html>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

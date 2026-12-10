@@ -1,4 +1,4 @@
-# Ablation.load_results()
+# Ablation.load\_results()
 
 Read the results of evaluations made elsewhere, and compute the effects.
 
@@ -6,37 +6,57 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L3584-L3770)
 
-``` python
+```python
 Ablation.load_results(
     results,
     manifest=None,
 )
 ```
 
-This is the second half of an ablation split with [`export()`](../reference/Ablation.export.md#pointblank.Ablation.export): once each version of the table has been trained and scored, this method reads the metrics and computes the results, as [`run()`](../reference/Ablation.run.md#pointblank.Ablation.run) would. The ablation must have the same variants and settings as the one that was exported (e.g., it's made by the same code).
+This is the second half of an ablation split with
+[`export()`](Ablation.export.md#pointblank.Ablation.export): once each version of the table has been
+trained and scored, this method reads the metrics and computes the results, as
+[`run()`](Ablation.run.md#pointblank.Ablation.run) would. The ablation must have the same variants and
+settings as the one that was exported (e.g., it's made by the same code).
 
 ## Parameters
 
-`results: Any`  
-The metrics of the evaluations: the path of a CSV file, the path of a directory with a `results.csv` file (e.g., the directory written by [export()](../reference/Ablation.export.md#pointblank.Ablation.export)), or a table (e.g., a Polars or pandas DataFrame). It needs a `variant` column (the id of the version of the table), a `seed` column, and a column for each metric. A `repeat` column is checked if it's there, and any other column is a metric.
+::: {.definition-list}
 
-`manifest: str | os.PathLike[str] | None = None`  
-The path of the `manifest.json` file written by [export()](../reference/Ablation.export.md#pointblank.Ablation.export) (or of its directory). By default, a manifest in the same directory as the results file is used if there is one. Its fingerprints are checked against the ablation, which makes sure that the results are for the same data and the same versions of the table.
+* `results: Any`
+  - The metrics of the evaluations: the path of a CSV file, the path of a directory with a
+    `results.csv` file (e.g., the directory written by [export()](Ablation.export.md#pointblank.Ablation.export)), or
+    a table (e.g., a Polars or pandas DataFrame). It needs a `variant` column (the id of the
+    version of the table), a `seed` column, and a column for each metric. A `repeat` column
+    is checked if it's there, and any other column is a metric.
+* `manifest: str | os.PathLike[str] | None = None`
+  - The path of the `manifest.json` file written by [export()](Ablation.export.md#pointblank.Ablation.export) (or of
+    its directory). By default, a manifest in the same directory as the results file is used
+    if there is one. Its fingerprints are checked against the ablation, which makes sure
+    that the results are for the same data and the same versions of the table.
+
+:::
 
 ## Returns
 
-`Ablation`  
-The [Ablation](../reference/Ablation.md#pointblank.Ablation) object, with the results.
+::: {.definition-list}
+
+* `Ablation`
+  - The [Ablation](Ablation.md#pointblank.Ablation) object, with the results.
+
+:::
 
 ## Details
 
-There must be exactly one row for each evaluation in the plan, with a value for every metric. The results are checked in the same way as those from `evaluate=`: when there's more than one metric, `metric=` must name the one that verdicts are based on.
+There must be exactly one row for each evaluation in the plan, with a value for every
+metric. The results are checked in the same way as those from `evaluate=`: when there's
+more than one metric, `metric=` must name the one that verdicts are based on.
 
 ## Examples
 
 Here's an ablation of a table of temperature readings, exported for training elsewhere.
 
-``` python
+```{.python .cell-code}
 import tempfile
 import pointblank as pb
 import polars as pl
@@ -56,9 +76,10 @@ ablation = pb.Ablation(validation, metric="error", higher_is_better=False).drop_
 directory = ablation.export(tempfile.mkdtemp())
 ```
 
-Here, the 'training' happens in the same session, reading each table from the manifest and filling in the template, but it could be done anywhere.
+Here, the 'training' happens in the same session, reading each table from the manifest
+and filling in the template, but it could be done anywhere.
 
-``` python
+```{.python .cell-code}
 import json
 
 manifest = json.loads((directory / "manifest.json").read_text())
@@ -82,17 +103,16 @@ results.write_csv(directory / "results.csv")
 ablation.load_results(directory)
 ```
 
-| Ablation report |  |  |  |
-|----|----|----|----|
-| error on the full table (300 rows): **7.392 ± 2.207** (lower is better). Each version was evaluated 5 times; Δ is the mean paired difference from removing the same number of random rows. |  |  |  |
-| Variant | Removed | error | Δ vs random |
-| **Step 1** Expect that values in `temp` should be between `-10` and `45`. | 12 4.0% | 0.109 ± 0.080 Δ vs full −7.283 | −6.901 \[−8.634, −5.168\] helps |
-| Intervals are 95% paired t-intervals, not adjusted for multiple comparisons; verdicts use Holm-adjusted p-values. |  |  |  |
-| The results were read with `load_results()`, from evaluations made elsewhere. |  |  |  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-The results were found in the directory, next to the manifest, and the report is the same as a run with the same evaluations would give.
+The results were found in the directory, next to the manifest, and the report is the same
+as a run with the same evaluations would give.
 
 ## See Also
 
-[export()](../reference/Ablation.export.md#pointblank.Ablation.export)  
-Write out the versions of the table, for training them elsewhere.
+::: {.definition-list}
+
+* [export()](Ablation.export.md#pointblank.Ablation.export)
+  - Write out the versions of the table, for training them elsewhere.
+
+:::

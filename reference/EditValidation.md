@@ -6,7 +6,7 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/edit.py#L102-L806)
 
-``` python
+```python
 EditValidation(
     validation,
     instruction,
@@ -18,51 +18,86 @@ EditValidation(
 )
 ```
 
-While [`DraftValidation`](../reference/DraftValidation.md#pointblank.DraftValidation) generates a validation plan from scratch by profiling a table, [EditValidation](../reference/EditValidation.md#pointblank.EditValidation) takes an *existing* plan plus a natural-language instruction (e.g., "add a freshness check on `updated_at`, tighten the email regex, and drop the `price > 0` check") and produces a revised plan. You review the change as a diff and explicitly [`accept()`](../reference/pointblank.EditValidation.accept.md) it before anything runs, keeping a human in control.
+While [`DraftValidation`](DraftValidation.md#pointblank.DraftValidation) generates a validation plan from
+scratch by profiling a table, [EditValidation](EditValidation.md#pointblank.EditValidation) takes an *existing* plan plus a natural-language
+instruction (e.g., "add a freshness check on `updated_at`, tighten the email regex, and drop
+the `price > 0` check") and produces a revised plan. You review the change as a diff and
+explicitly [`accept()`](pointblank.EditValidation.accept.md) it before anything runs, keeping a
+human in control.
 
-[EditValidation](../reference/EditValidation.md#pointblank.EditValidation) reuses the same provider abstraction as [DraftValidation](../reference/DraftValidation.md#pointblank.DraftValidation) (via the `chatlas` package), supporting the `"anthropic"`, `"openai"`, `"ollama"`, `"bedrock"`, `"azure-openai"`, `"cohere"`, and `"databricks"` providers. Install the optional requirements with `pip install pointblank[generate]` (the `"databricks"` provider also needs the `databricks-sdk` package). See [`DraftValidation`](../reference/DraftValidation.md#pointblank.DraftValidation) for how each provider is set up.
+[EditValidation](EditValidation.md#pointblank.EditValidation) reuses the same provider abstraction as [DraftValidation](DraftValidation.md#pointblank.DraftValidation) (via the `chatlas`
+package), supporting the `"anthropic"`, `"openai"`, `"ollama"`, `"bedrock"`, `"azure-openai"`,
+`"cohere"`, and `"databricks"` providers. Install the optional requirements with
+`pip install pointblank[generate]` (the `"databricks"` provider also needs the `databricks-sdk`
+package). See [`DraftValidation`](DraftValidation.md#pointblank.DraftValidation) for how each provider is set
+up.
 
-> **Warning**
->
-> The [EditValidation](../reference/EditValidation.md#pointblank.EditValidation) class is experimental. Please report any issues you encounter in the [Pointblank issue tracker](https://github.com/posit-dev/pointblank/issues).
+`<i class="callout-icon"></i>`{=html}
+
+Warning
+
+The [EditValidation](EditValidation.md#pointblank.EditValidation) class is experimental. Please report any issues you encounter in the
+[Pointblank issue tracker](https://github.com/posit-dev/pointblank/issues).
 
 ## Parameters
 
-`validation: Any`  
-The existing validation plan to edit. This can be a [`Validate`](../reference/Validate.md#pointblank.Validate) object, a Python code string (such as the output of [`Validate.to_code()`](../reference/Validate.to_code.md#pointblank.Validate.to_code)), a YAML configuration string, or a path to a `.py` or `.yaml`/`.yml` file. All inputs are normalized to Pointblank code before being sent to the model.
+::: {.definition-list}
 
-`instruction: str`  
-A plain-English description of the changes to make to the plan.
+* `validation: Any`
+  - The existing validation plan to edit. This can be a [`Validate`](Validate.md#pointblank.Validate)
+    object, a Python code string (such as the output of
+    [`Validate.to_code()`](Validate.to_code.md#pointblank.Validate.to_code)), a YAML configuration string, or a
+    path to a `.py` or `.yaml`/`.yml` file. All inputs are normalized to Pointblank code before
+    being sent to the model.
+* `instruction: str`
+  - A plain-English description of the changes to make to the plan.
+* `model: str`
+  - The model to be used. This should be in the form of `provider:model` (e.g.,
+    `"anthropic:claude-opus-4-8"`). Supported providers are `"anthropic"`, `"openai"`,
+    `"ollama"`, `"bedrock"`, `"azure-openai"`, `"cohere"`, and `"databricks"`.
+* `data: Any = None`
+  - Optional data table. When provided, a [`DataScan`](DataScan.md#pointblank.DataScan) summary of the
+    table is included in the prompt so the model can make *informed* edits (e.g., tightening a
+    range using observed min/max values). It is also used as the default data source when
+    building a [`Validate`](Validate.md#pointblank.Validate) via
+    [`accept()`](pointblank.EditValidation.accept.md).
+* `api_key: str | None = None`
+  - The API key to be used for the model.
+* `verify_ssl: bool = True`
+  - Whether to verify SSL certificates when making requests to the LLM provider. Defaults to
+    `True`. Use with caution as disabling SSL verification can pose security risks. This isn't
+    supported for the `"databricks"` provider.
+* `max_reprompts: int = 1`
+  - The maximum number of times to automatically re-prompt the model when the returned code
+    fails the syntax/lint check, before surfacing the result to the user. Defaults to `1`.
 
-`model: str`  
-The model to be used. This should be in the form of `provider:model` (e.g., `"anthropic:claude-opus-4-8"`). Supported providers are `"anthropic"`, `"openai"`, `"ollama"`, `"bedrock"`, `"azure-openai"`, `"cohere"`, and `"databricks"`.
-
-`data: Any = None`  
-Optional data table. When provided, a [`DataScan`](../reference/DataScan.md#pointblank.DataScan) summary of the table is included in the prompt so the model can make *informed* edits (e.g., tightening a range using observed min/max values). It is also used as the default data source when building a [`Validate`](../reference/Validate.md#pointblank.Validate) via [`accept()`](../reference/pointblank.EditValidation.accept.md).
-
-`api_key: str | None = None`  
-The API key to be used for the model.
-
-`verify_ssl: bool = True`  
-Whether to verify SSL certificates when making requests to the LLM provider. Defaults to `True`. Use with caution as disabling SSL verification can pose security risks. This isn't supported for the `"databricks"` provider.
-
-`max_reprompts: int = 1`  
-The maximum number of times to automatically re-prompt the model when the returned code fails the syntax/lint check, before surfacing the result to the user. Defaults to `1`.
+:::
 
 ## Returns
 
-`EditValidation`  
-An [EditValidation](../reference/EditValidation.md#pointblank.EditValidation) object exposing the revised plan through [`to_code()`](../reference/pointblank.EditValidation.to_code.md), [`diff()`](../reference/pointblank.EditValidation.diff.md), [`changed_steps()`](../reference/pointblank.EditValidation.changed_steps.md), and [`accept()`](../reference/pointblank.EditValidation.accept.md).
+::: {.definition-list}
+
+* `EditValidation`
+  - An [EditValidation](EditValidation.md#pointblank.EditValidation) object exposing the revised plan through
+    [`to_code()`](pointblank.EditValidation.to_code.md),
+    [`diff()`](pointblank.EditValidation.diff.md),
+    [`changed_steps()`](pointblank.EditValidation.changed_steps.md), and
+    [`accept()`](pointblank.EditValidation.accept.md).
+
+:::
 
 ## Notes On Data Sent To The Model Provider
 
-As with [DraftValidation](../reference/DraftValidation.md#pointblank.DraftValidation), only a JSON summary of the table (generated by [DataScan](../reference/DataScan.md#pointblank.DataScan)) is ever sent to the model, never the underlying rows. If `data=` is omitted, no table information is sent at all; the model edits the plan using only the plan code and your instruction.
+As with [DraftValidation](DraftValidation.md#pointblank.DraftValidation), only a JSON summary of the table (generated by [DataScan](DataScan.md#pointblank.DataScan)) is ever
+sent to the model, never the underlying rows. If `data=` is omitted, no table information is
+sent at all; the model edits the plan using only the plan code and your instruction.
 
 ## Examples
 
-Editing a plan with a model needs the `chatlas` package and an API key, so this first example isn't run here. We start with a plan for the `small_table` dataset and ask for two changes:
+Editing a plan with a model needs the `chatlas` package and an API key, so this first example
+isn't run here. We start with a plan for the `small_table` dataset and ask for two changes:
 
-``` python
+```python
 import pointblank as pb
 
 # An existing plan
@@ -84,11 +119,18 @@ print(edited.diff())        # review the change
 plan = edited.accept()      # a Validate you can .interrogate()
 ```
 
-Nothing runs when the [EditValidation](../reference/EditValidation.md#pointblank.EditValidation) object is created, apart from the call to the model. The diff shows the revised plan line by line against the original, and only [accept()](../reference/pointblank.EditValidation.accept.md) turns the revised code into a [Validate](../reference/Validate.md#pointblank.Validate) object, using the `data=` given here because none is passed to [accept()](../reference/pointblank.EditValidation.accept.md). Because `data=` was given, the model also saw a summary of the table, which helps with edits like choosing a new bound.
+Nothing runs when the [EditValidation](EditValidation.md#pointblank.EditValidation) object is created, apart from the call to the model.
+The diff shows the revised plan line by line against the original, and only [accept()](pointblank.EditValidation.accept.md) turns
+the revised code into a [Validate](Validate.md#pointblank.Validate) object, using the `data=` given here because none is passed
+to [accept()](pointblank.EditValidation.accept.md). Because `data=` was given, the model also saw a summary of the table, which
+helps with edits like choosing a new bound.
 
-The review methods don't depend on the model, and [`from_plans()`](../reference/pointblank.EditValidation.from_plans.md) builds an [EditValidation](../reference/EditValidation.md#pointblank.EditValidation) from two plans you already have. Here the revised plan makes the same changes that the instruction above asked for:
+The review methods don't depend on the model, and
+[`from_plans()`](pointblank.EditValidation.from_plans.md) builds an [EditValidation](EditValidation.md#pointblank.EditValidation) from two
+plans you already have. Here the revised plan makes the same changes that the instruction
+above asked for:
 
-``` python
+```{.python .cell-code}
 small_table = pb.load_dataset("small_table")
 
 original = (
@@ -108,31 +150,36 @@ edit = pb.EditValidation.from_plans(original, revised, instruction="Loosen d; re
 edit.review()
 ```
 
-| Proposed plan changes |  |  |  |
-|----|----|----|----|
-| Loosen d; require a |  |  |  |
-| Change | Method | Before | After |
-| ~ modified | col_vals_gt | col_vals_gt(columns='d', value=100) | col_vals_gt(columns='d', value=50) |
-| \+ added | col_vals_not_null |  | col_vals_not_null(columns='a') |
+*\[Rich HTML output --- view on the documentation site\]*
 
-The review table lists one row per changed step: the [col_vals_gt()](../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt) step is modified (its `value=` went from `100` to `50`), the [col_vals_not_null()](../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) step is added, and the unchanged [col_vals_regex()](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) step isn't shown. Once the changes look right, [`accept()`](../reference/pointblank.EditValidation.accept.md) gives the revised plan as a [Validate](../reference/Validate.md#pointblank.Validate) object that's ready to interrogate.
+The review table lists one row per changed step: the [col\_vals\_gt()](Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt) step
+is modified (its `value=` went from `100` to `50`), the
+[col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) step is added, and the unchanged
+[col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) step isn't shown. Once the changes look right,
+[`accept()`](pointblank.EditValidation.accept.md) gives the revised plan as a [Validate](Validate.md#pointblank.Validate) object
+that's ready to interrogate.
 
 ## See Also
 
-[DraftValidation](../reference/DraftValidation.md#pointblank.DraftValidation)  
-Draft a new validation plan for a table with an LLM.
+::: {.definition-list}
 
-[to_code()](../reference/Validate.to_code.md#pointblank.Validate.to_code)  
-Get a validation plan as Python code.
+* [DraftValidation](DraftValidation.md#pointblank.DraftValidation)
+  - Draft a new validation plan for a table with an LLM.
+* [to\_code()](Validate.to_code.md#pointblank.Validate.to_code)
+  - Get a validation plan as Python code.
+
+:::
 
 ## Functions
 
-| Name | Description |
-|----|----|
-| [review()](pointblank.EditValidation.review.md) | Return a `great_tables` GT object summarizing the step-level changes. |
-| [accept()](pointblank.EditValidation.accept.md) | Execute the revised plan and return the resulting [Validate](../reference/Validate.md#pointblank.Validate) object. |
-| [diff()](pointblank.EditValidation.diff.md) | Return a unified textual diff of the original plan versus the revised plan. |
-| [changed_steps()](pointblank.EditValidation.changed_steps.md) | Return a structured, step-level list of the changes between the plans. |
-| [to_code()](pointblank.EditValidation.to_code.md) | Return the revised validation plan as Python code. |
-| [validate_syntax()](pointblank.EditValidation.validate_syntax.md) | Check whether the revised plan parses and uses only known validation methods. |
-| [from_plans()](pointblank.EditValidation.from_plans.md) | Build an [EditValidation](../reference/EditValidation.md#pointblank.EditValidation) from two known plans, without calling a model. |
+| Name                                                               | Description                                                                                                           |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| [review()](pointblank.EditValidation.review.md)                    | Return a `great_tables` GT object summarizing the step-level changes.                                                 |
+| [accept()](pointblank.EditValidation.accept.md)                    | Execute the revised plan and return the resulting [Validate](Validate.md#pointblank.Validate) object.                 |
+| [diff()](pointblank.EditValidation.diff.md)                        | Return a unified textual diff of the original plan versus the revised plan.                                           |
+| [changed\_steps()](pointblank.EditValidation.changed_steps.md)     | Return a structured, step-level list of the changes between the plans.                                                |
+| [to\_code()](pointblank.EditValidation.to_code.md)                 | Return the revised validation plan as Python code.                                                                    |
+| [validate\_syntax()](pointblank.EditValidation.validate_syntax.md) | Check whether the revised plan parses and uses only known validation methods.                                         |
+| [from\_plans()](pointblank.EditValidation.from_plans.md)           | Build an [EditValidation](EditValidation.md#pointblank.EditValidation) from two known plans, without calling a model. |
+
+:  {.gd-summary-table .caption-top .table}

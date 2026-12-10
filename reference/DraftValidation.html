@@ -1,127 +1,32 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
-
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
-<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
-<meta name="generator" content="quarto-1.11.9">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.51">
 <meta name="description" content="Draft a validation plan for a given table using an LLM.">
-
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/DraftValidation.html">
 <title>DraftValidation | Pointblank</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "DraftValidation - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/DraftValidation.html"}]</script>
-<meta property="og:type" content="website">
-<style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-ul.task-list{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-  width: 0.8em;
-  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
-  vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
-</style>
-
-
-<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../site_libs/quarto-nav/headroom.min.js"></script>
-<script src="../site_libs/clipboard/clipboard.min.js"></script>
-<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
-<script src="../site_libs/quarto-search/fuse.min.js"></script>
-<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
 <meta name="quarto:offset" content="../">
-<link href="../favicon.ico" rel="icon">
-<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
-<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
-<script src="../site_libs/quarto-html/popper.min.js"></script>
-<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../site_libs/quarto-html/anchor.min.js"></script>
-<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
-<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
-<script id="quarto-search-options" type="application/json">{
-  "location": "navbar",
-  "copy-button": false,
-  "collapse-after": 3,
-  "panel-placement": "end",
-  "type": "overlay",
-  "limit": 50,
-  "keyboard-shortcut": [
-    "f",
-    "/",
-    "s"
-  ],
-  "show-item-context": false,
-  "language": {
-    "search-no-results-text": "No results",
-    "search-matching-documents-text": "matching documents",
-    "search-copy-link-title": "Copy link to search",
-    "search-hide-matches-text": "Hide additional matches",
-    "search-more-match-text": "more match in this document",
-    "search-more-matches-text": "more matches in this document",
-    "search-clear-button-title": "Clear",
-    "search-text-placeholder": "",
-    "search-detached-cancel-button-title": "Cancel",
-    "search-submit-button-title": "Submit",
-    "search-label": "Search"
-  }
-}</script>
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../site_libs/anchor/anchor.min.js"></script>
+<script src="../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../site_libs/quarto/code-annotations.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../site_libs/quarto/tabsets.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="../gd-lightbox.css">
-<script defer="" src="../gd-lightbox.js"></script>
+<script defer src="../gd-lightbox.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-compare.css">
-<script defer="" src="../gd-lightbox-compare.js"></script>
+<script defer src="../gd-lightbox-compare.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-annotate.css">
-<script defer="" src="../gd-lightbox-annotate.js"></script>
+<script defer src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="pointblank_logo_small.dark.svg">
 <link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/pointblank/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/pointblank/favicon.svg">
@@ -134,140 +39,135 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-11-12">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-11-12">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
-<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/DraftValidation.html">
-<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/DraftValidation.html">
-<link rel="alternate" type="text/markdown" href="DraftValidation.md">
-
-
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
 <meta property="og:title" content="DraftValidation | Pointblank">
 <meta property="og:description" content="Draft a validation plan for a given table using an LLM.">
 <meta property="og:site_name" content="Pointblank">
 <meta name="twitter:title" content="DraftValidation | Pointblank">
 <meta name="twitter:description" content="Draft a validation plan for a given table using an LLM.">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "DraftValidation - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/DraftValidation.html"}]</script>
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/DraftValidation.html">
+<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/DraftValidation.html">
+<link rel="alternate" type="text/markdown" href="DraftValidation.md">
 </head>
-
-<body class="nav-sidebar floating nav-fixed doc-api-page doc-py-api-page quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
-
+<body class="nav-sidebar floating doc-api-page doc-py-api-page nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
-      <div class="navbar-container container-fluid">
-      <div class="navbar-brand-container mx-auto">
-    <a href="../index.html" class="navbar-brand navbar-brand-logo">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo dark-content">
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../" class="navbar-brand navbar-brand-logo"><img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content"><img src="../pointblank_logo_small.dark.svg" alt="Pointblank" class="navbar-logo dark-content"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="../user-guide/getting-started/quickstart.html" class="nav-link"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="index.html" class="nav-link active" aria-current="page"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../examples/index.html" class="nav-link"><span class="menu-text">Demos</span></a></li>
+    <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<nav class="quarto-secondary-nav" aria-label="Toolbar">
+  <div class="container-fluid d-flex">
+    <button type="button" class="quarto-btn-toggle btn" role="button" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation">
+      <i class="bi bi-layout-text-sidebar-reverse"></i>
+    </button>
+    <a class="flex-grow-1 no-decor" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <h1 class="quarto-secondary-nav-title"><span class="doc-object-name doc-class doc-label doc-label-dataclass">DraftValidation</span></h1>
     </a>
   </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-  <span class="navbar-toggler-icon"></span>
-</button>
-          <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll me-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="../user-guide/getting-started/quickstart.html"> 
-<span class="menu-text">User Guide</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link active" href="../reference/index.html" aria-current="page"> 
-<span class="menu-text">Reference</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../examples/index.html"> 
-<span class="menu-text">Demos</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../blog/index.html"> 
-<span class="menu-text">Blog</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../changelog.html"> 
-<span class="menu-text">Changelog</span></a>
-  </li>  
-</ul>
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
-  </li>  
-</ul>
-          </div> <!-- /navcollapse -->
-            <div class="quarto-navbar-tools">
-</div>
-            <div id="quarto-search" class="" title="Search"></div>
-      </div> <!-- /container-fluid -->
-    </nav>
-  <nav class="quarto-secondary-nav" aria-label="Toolbar">
-    <div class="container-fluid d-flex">
-      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-        <i class="bi bi-layout-text-sidebar-reverse"></i>
-      </button>
-        <h1 class="quarto-secondary-nav-title no-breadcrumbs"><span class="doc-object-name doc-class doc-label doc-label-dataclass">DraftValidation</span></h1>
-        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
-        </a>
-    </div>
-  </nav>
+</nav>
 </header>
-<!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
-<!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
-    <div class="sidebar-menu-container"> 
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation sidebar-floating overflow-auto" aria-label="Section">
+  <div class="sidebar-menu-container">
     <ul class="list-unstyled mt-1">
-        <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">API Index</span></a>
-  </div>
-</li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="index.html" class="sidebar-item-text sidebar-link"><span class="menu-text">API Index</span></a>
+        </div>
+      </li>
     </ul>
-    </div>
+  </div>
 <script src="gd-sidebar-reference.js" data-page="reference/DraftValidation.html"></script>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
-<!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul>
-  <li><a href="#parameters" id="toc-parameters" class="nav-link active" data-scroll-target="#parameters">Parameters</a></li>
-  <li><a href="#returns" id="toc-returns" class="nav-link" data-scroll-target="#returns">Returns</a></li>
-  <li><a href="#constructing-the-model-argument" id="toc-constructing-the-model-argument" class="nav-link" data-scroll-target="#constructing-the-model-argument">Constructing The <code>model</code> Argument</a></li>
-  <li><a href="#notes-on-authentication" id="toc-notes-on-authentication" class="nav-link" data-scroll-target="#notes-on-authentication">Notes On Authentication</a></li>
-  <li><a href="#notes-on-ssl-certificate-verification" id="toc-notes-on-ssl-certificate-verification" class="nav-link" data-scroll-target="#notes-on-ssl-certificate-verification">Notes On Ssl Certificate Verification</a></li>
-  <li><a href="#notes-on-data-sent-to-the-model-provider" id="toc-notes-on-data-sent-to-the-model-provider" class="nav-link" data-scroll-target="#notes-on-data-sent-to-the-model-provider">Notes On Data Sent To The Model Provider</a></li>
-  <li><a href="#drafting-from-reference-files" id="toc-drafting-from-reference-files" class="nav-link" data-scroll-target="#drafting-from-reference-files">Drafting From Reference Files</a></li>
-  <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a></li>
-  </ul>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li>
+<a href="#parameters" class="nav-link active" data-scroll-target="#parameters">
+Parameters
+</a>
+</li>
+<li>
+<a href="#returns" class="nav-link" data-scroll-target="#returns">
+Returns
+</a>
+</li>
+<li>
+<a href="#constructing-the-model-argument" class="nav-link" data-scroll-target="#constructing-the-model-argument">
+Constructing The <code>model</code> Argument
+</a>
+</li>
+<li>
+<a href="#notes-on-authentication" class="nav-link" data-scroll-target="#notes-on-authentication">
+Notes On Authentication
+</a>
+</li>
+<li>
+<a href="#notes-on-ssl-certificate-verification" class="nav-link" data-scroll-target="#notes-on-ssl-certificate-verification">
+Notes On Ssl Certificate Verification
+</a>
+</li>
+<li>
+<a href="#notes-on-data-sent-to-the-model-provider" class="nav-link" data-scroll-target="#notes-on-data-sent-to-the-model-provider">
+Notes On Data Sent To The Model Provider
+</a>
+</li>
+<li>
+<a href="#drafting-from-reference-files" class="nav-link" data-scroll-target="#drafting-from-reference-files">
+Drafting From Reference Files
+</a>
+</li>
+<li>
+<a href="#examples" class="nav-link" data-scroll-target="#examples">
+Examples
+</a>
+</li>
+</ul>
 </nav>
-    </div>
-<!-- main -->
+</div>
+
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title d-none d-lg-block"><span class="doc-object-name doc-class doc-label doc-label-dataclass">DraftValidation</span></h1>
 </div>
-
-
-
 <div class="quarto-title-meta">
-
-    
-  
-    
-  </div>
-  
-
+</div>
 
 </header>
 
 
 <div id="pointblank.DraftValidation">
-
 </div>
 <div class="doc-subject">
 <p>Draft a validation plan for a given table using an LLM.</p>
@@ -277,17 +177,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/draft.py#L25-L507" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
-<div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">DraftValidation</span>(</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">data</span>,</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">model</span>,</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">api_key</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">verify_ssl</span><span class="op">=</span><span class="bn">True</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">max_reprompts</span><span class="op">=</span><span class="dv">1</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">attachments</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">DraftValidation</span>(</span>
+<span class="hl-signature-line">    <span class="hl-variable">data</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">model</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">api_key</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">verify_ssl</span><span class="hl-operator">=</span><span class="hl-boolean">True</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">max_reprompts</span><span class="hl-operator">=</span><span class="hl-number">1</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">attachments</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>By using a large language model (LLM) to draft a validation plan, you can quickly generate a starting point for validating a table. This can be useful when you have a new table and you want to get a sense of how to validate it (and adjustments could always be made later). The <a href="../reference/DraftValidation.html#pointblank.DraftValidation" class="gdls-link gdls-code">DraftValidation</a> class uses the <code>chatlas</code> package to draft a validation plan for a given table using an LLM from the <code>"anthropic"</code>, <code>"openai"</code>, <code>"ollama"</code>, <code>"bedrock"</code>, <code>"azure-openai"</code>, <code>"cohere"</code>, or <code>"databricks"</code> provider. You can install all requirements for the class through an optional ‘generate’ install of Pointblank via <code>pip install pointblank[generate]</code> (the <code>"databricks"</code> provider also needs the <code>databricks-sdk</code> package).</p>
+<p>By using a large language model (LLM) to draft a validation plan, you can quickly generate a
+starting point for validating a table. This can be useful when you have a new table and you
+want to get a sense of how to validate it (and adjustments could always be made later). The
+<a href="DraftValidation.html#pointblank.DraftValidation" class="gdls-link gdls-code">DraftValidation</a> class uses the <code>chatlas</code> package to draft a validation plan for a given table
+using an LLM from the <code>&quot;anthropic&quot;</code>, <code>&quot;openai&quot;</code>, <code>&quot;ollama&quot;</code>, <code>&quot;bedrock&quot;</code>, <code>&quot;azure-openai&quot;</code>,
+<code>&quot;cohere&quot;</code>, or <code>&quot;databricks&quot;</code> provider. You can install all requirements for the class through
+an optional ‘generate’ install of Pointblank via <code>pip install pointblank[generate]</code> (the
+<code>&quot;databricks&quot;</code> provider also needs the <code>databricks-sdk</code> package).</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -298,42 +205,62 @@ Warning
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>The <a href="../reference/DraftValidation.html#pointblank.DraftValidation" class="gdls-link gdls-code">DraftValidation</a> class is still experimental. Please report any issues you encounter in the <a href="https://github.com/posit-dev/pointblank/issues">Pointblank issue tracker</a>.</p>
+<p>The <a href="DraftValidation.html#pointblank.DraftValidation" class="gdls-link gdls-code">DraftValidation</a> class is still experimental. Please report any issues you encounter in
+the <a href="https://github.com/posit-dev/pointblank/issues">Pointblank issue tracker</a>.</p>
 </div>
 </div>
 </div>
-<section id="parameters" class="level2 doc-parameters">
+<section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
 <dt><code><span class="doc-parameter-name">data</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span></code></dt>
 <dd>
-<p>The data to be used for drafting a validation plan.</p>
+The data to be used for drafting a validation plan.
 </dd>
 <dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span></code></dt>
 <dd>
-<p>The model to be used. This should be in the form of <code>provider:model</code> (e.g., <code>"anthropic:claude-opus-4-6"</code>). Supported providers are <code>"anthropic"</code>, <code>"openai"</code>, <code>"ollama"</code>, <code>"bedrock"</code>, <code>"azure-openai"</code>, <code>"cohere"</code>, and <code>"databricks"</code>. For <code>"azure-openai"</code>, the value after the colon is the Azure <em>deployment id</em>, not an OpenAI model id, and for <code>"databricks"</code> it’s the name of a serving endpoint.</p>
+The model to be used. This should be in the form of <code>provider:model</code> (e.g.,
+<code>&quot;anthropic:claude-opus-4-6&quot;</code>). Supported providers are <code>&quot;anthropic&quot;</code>, <code>&quot;openai&quot;</code>,
+<code>&quot;ollama&quot;</code>, <code>&quot;bedrock&quot;</code>, <code>&quot;azure-openai&quot;</code>, <code>&quot;cohere&quot;</code>, and <code>&quot;databricks&quot;</code>. For
+<code>&quot;azure-openai&quot;</code>, the value after the colon is the Azure <em>deployment id</em>, not an OpenAI
+model id, and for <code>&quot;databricks&quot;</code> it’s the name of a serving endpoint.
 </dd>
 <dt><code><span class="doc-parameter-name">api_key</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>The API key to be used for the model.</p>
+The API key to be used for the model.
 </dd>
 <dt><code><span class="doc-parameter-name">verify_ssl</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
 <dd>
-<p>Whether to verify SSL certificates when making requests to the LLM provider. Set to <code>False</code> to disable SSL verification (e.g., when behind a corporate firewall with self-signed certificates). Defaults to <code>True</code>. Use with caution as disabling SSL verification can pose security risks. This isn’t supported for the <code>"databricks"</code> provider.</p>
+Whether to verify SSL certificates when making requests to the LLM provider. Set to <code>False</code>
+to disable SSL verification (e.g., when behind a corporate firewall with self-signed
+certificates). Defaults to <code>True</code>. Use with caution as disabling SSL verification can pose
+security risks. This isn’t supported for the <code>&quot;databricks&quot;</code> provider.
 </dd>
 <dt><code><span class="doc-parameter-name">max_reprompts</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">1</span></span></code></dt>
 <dd>
-<p>The maximum number of times to ask the model for a corrected plan when the one it returned doesn’t pass a basic check: the code must parse as Python, and every method that looks like a validation method (a name starting with <code>col_</code>, <code>row_</code>, or <code>rows_</code>) must exist, since models sometimes invent method names. The retry tells the model what the problem was. Each retry is another request to the provider, so a higher value can cost more. Set to <code>0</code> to accept the first reply as is, and check it yourself with the object’s <a href="../reference/pointblank.EditValidation.validate_syntax.html" class="gdls-link gdls-code">validate_syntax()</a> method. Defaults to <code>1</code>.</p>
+The maximum number of times to ask the model for a corrected plan when the one it returned
+doesn’t pass a basic check: the code must parse as Python, and every method that looks like
+a validation method (a name starting with <code>col_</code>, <code>row_</code>, or <code>rows_</code>) must exist, since
+models sometimes invent method names. The retry tells the model what the problem was. Each
+retry is another request to the provider, so a higher value can cost more. Set to <code>0</code> to
+accept the first reply as is, and check it yourself with the object’s <a href="pointblank.EditValidation.validate_syntax.html" class="gdls-link gdls-code">validate_syntax()</a>
+method. Defaults to <code>1</code>.
 </dd>
 <dt><code><span class="doc-parameter-name">attachments</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-An optional list of reference files (images or PDFs) describing what the table should contain, such as a data dictionary, a schema diagram, or a specification. Each item can be a local file path, a URL (<code>http://</code> / <code>https://</code>), a <code>pathlib.Path</code>, or a pre-built chatlas <code>Content</code> object. Supported extensions are <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.gif</code>, <code>.webp</code>, and <code>.pdf</code>. The model uses the expectations it finds in them (ranges, allowed values, required columns, etc.) in the drafted plan, even where the table’s summary disagrees. See the <em>Drafting from Reference Files</em> section for more.
+An optional list of reference files (images or PDFs) describing what the table should
+contain, such as a data dictionary, a schema diagram, or a specification. Each item can be a
+local file path, a URL (<code>http://</code> / <code>https://</code>), a <code>pathlib.Path</code>, or a pre-built chatlas
+<code>Content</code> object. Supported extensions are <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.gif</code>, <code>.webp</code>, and
+<code>.pdf</code>. The model uses the expectations it finds in them (ranges, allowed values, required
+columns, etc.) in the drafted plan, even where the table’s summary disagrees. See the
+<em>Drafting from Reference Files</em> section for more.
 </dd>
 </dl>
 </div>
 </section>
-<section id="returns" class="level2 doc-returns">
+<section id="returns" class="section level2 doc-returns">
 <h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>
 <div class="doc-definition-items">
 <dl>
@@ -344,45 +271,71 @@ The drafted validation plan.
 </dl>
 </div>
 </section>
-<section id="constructing-the-model-argument" class="level2 doc-constructing-the-model-argument">
+<section id="constructing-the-model-argument" class="section level2 doc-constructing-the-model-argument">
 <h2 class="doc-constructing-the-model-argument anchored" data-anchor-id="constructing-the-model-argument">Constructing The <code>model</code> Argument</h2>
-<p>The <code>model=</code> argument should be constructed using the provider and model name separated by a colon (<code>provider:model</code>). The provider text can any of:</p>
+<p>The <code>model=</code> argument should be constructed using the provider and model name separated by a
+colon (<code>provider:model</code>). The provider text can any of:</p>
 <ul>
-<li><code>"anthropic"</code> (Anthropic)</li>
-<li><code>"openai"</code> (OpenAI)</li>
-<li><code>"ollama"</code> (Ollama)</li>
-<li><code>"bedrock"</code> (Amazon Bedrock)</li>
-<li><code>"azure-openai"</code> (Azure OpenAI)</li>
-<li><code>"cohere"</code> (Cohere)</li>
-<li><code>"databricks"</code> (Databricks)</li>
+<li><code>&quot;anthropic&quot;</code> (Anthropic)</li>
+<li><code>&quot;openai&quot;</code> (OpenAI)</li>
+<li><code>&quot;ollama&quot;</code> (Ollama)</li>
+<li><code>&quot;bedrock&quot;</code> (Amazon Bedrock)</li>
+<li><code>&quot;azure-openai&quot;</code> (Azure OpenAI)</li>
+<li><code>&quot;cohere&quot;</code> (Cohere)</li>
+<li><code>&quot;databricks&quot;</code> (Databricks)</li>
 </ul>
-<p>The model name should be the specific model to be used from the provider. Model names are subject to change so consult the provider’s documentation for the most up-to-date model names. For <code>"azure-openai"</code>, the value after the colon is the Azure <em>deployment id</em> (the name you assigned when deploying the model in your Azure OpenAI resource). It also requires the environment variables <code>AZURE_OPENAI_API_KEY</code>, <code>AZURE_OPENAI_ENDPOINT</code> (e.g., <code>https://&lt;resource&gt;.openai.azure.com</code>), and <code>OPENAI_API_VERSION</code> (e.g., <code>"2024-06-01"</code>) to be set. For <code>"cohere"</code>, the API key is read from <code>CO_API_KEY</code> (or <code>COHERE_API_KEY</code>) if <code>api_key=</code> isn’t given, and the requests go to Cohere’s OpenAI-compatible API.</p>
-<p>For <code>"databricks"</code>, the value after the colon is the name of a Model Serving endpoint in your workspace (e.g., <code>"databricks:databricks-claude-sonnet-4-6"</code>). It needs the <code>databricks-sdk</code> package (<code>pip install databricks-sdk</code>) and chatlas 0.13.2 or later. The <code>databricks-sdk</code> package handles signing in: through the <code>DATABRICKS_HOST</code> and <code>DATABRICKS_TOKEN</code> environment variables, a profile in <code>~/.databrickscfg</code>, or a Databricks notebook’s own credentials. If <code>api_key=</code> is given, it’s used as a personal access token.</p>
-<p>For <code>"openai"</code>, if the <code>OPENAI_BASE_URL</code> environment variable is set, the requests go to the Chat Completions endpoint at that URL instead of to OpenAI. This is a way to use an OpenAI-compatible server or gateway (such as vLLM or LiteLLM), with <code>OPENAI_API_KEY</code> (or <code>api_key=</code>) as its key.</p>
+<p>The model name should be the specific model to be used from the provider. Model names are
+subject to change so consult the provider’s documentation for the most up-to-date model names.
+For <code>&quot;azure-openai&quot;</code>, the value after the colon is the Azure <em>deployment id</em> (the name you
+assigned when deploying the model in your Azure OpenAI resource). It also requires the
+environment variables <code>AZURE_OPENAI_API_KEY</code>, <code>AZURE_OPENAI_ENDPOINT</code> (e.g.,
+<code>https://&lt;resource&gt;.openai.azure.com</code>), and <code>OPENAI_API_VERSION</code> (e.g., <code>&quot;2024-06-01&quot;</code>) to
+be set. For <code>&quot;cohere&quot;</code>, the API key is read from <code>CO_API_KEY</code> (or <code>COHERE_API_KEY</code>) if
+<code>api_key=</code> isn’t given, and the requests go to Cohere’s OpenAI-compatible API.</p>
+<p>For <code>&quot;databricks&quot;</code>, the value after the colon is the name of a Model Serving endpoint in your
+workspace (e.g., <code>&quot;databricks:databricks-claude-sonnet-4-6&quot;</code>). It needs the <code>databricks-sdk</code>
+package (<code>pip install databricks-sdk</code>) and chatlas 0.13.2 or later. The <code>databricks-sdk</code>
+package handles signing in: through the
+<code>DATABRICKS_HOST</code> and <code>DATABRICKS_TOKEN</code> environment variables, a profile in
+<code>~/.databrickscfg</code>, or a Databricks notebook’s own credentials. If <code>api_key=</code> is given, it’s
+used as a personal access token.</p>
+<p>For <code>&quot;openai&quot;</code>, if the <code>OPENAI_BASE_URL</code> environment variable is set, the requests go to the
+Chat Completions endpoint at that URL instead of to OpenAI. This is a way to use an
+OpenAI-compatible server or gateway (such as vLLM or LiteLLM), with <code>OPENAI_API_KEY</code> (or
+<code>api_key=</code>) as its key.</p>
 </section>
-<section id="notes-on-authentication" class="level2 doc-notes-on-authentication">
+<section id="notes-on-authentication" class="section level2 doc-notes-on-authentication">
 <h2 class="doc-notes-on-authentication anchored" data-anchor-id="notes-on-authentication">Notes On Authentication</h2>
-<p>Providing a valid API key as a string in the <code>api_key</code> argument is adequate for getting started but you should consider using a more secure method for handling API keys.</p>
-<p>One way to do this is to load the API key from an environent variable and retrieve it using the <code>os</code> module (specifically the <code>os.getenv()</code> function). Places to store the API key might include <code>.bashrc</code>, <code>.bash_profile</code>, <code>.zshrc</code>, or <code>.zsh_profile</code>.</p>
-<p>Another solution is to store one or more model provider API keys in an <code>.env</code> file (in the root of your project). If the API keys have correct names (e.g., <code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code>) then DraftValidation will automatically load the API key from the <code>.env</code> file and there’s no need to provide the <code>api_key</code> argument. An <code>.env</code> file might look like this:</p>
-<pre class="plaintext"><code>ANTHROPIC_API_KEY="your_anthropic_api_key_here"
-OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
-<p>There’s no need to have the <code>python-dotenv</code> package installed when using <code>.env</code> files in this way.</p>
+<p>Providing a valid API key as a string in the <code>api_key</code> argument is adequate for getting started
+but you should consider using a more secure method for handling API keys.</p>
+<p>One way to do this is to load the API key from an environent variable and retrieve it using the
+<code>os</code> module (specifically the <code>os.getenv()</code> function). Places to store the API key might
+include <code>.bashrc</code>, <code>.bash_profile</code>, <code>.zshrc</code>, or <code>.zsh_profile</code>.</p>
+<p>Another solution is to store one or more model provider API keys in an <code>.env</code> file (in the root
+of your project). If the API keys have correct names (e.g., <code>ANTHROPIC_API_KEY</code> or
+<code>OPENAI_API_KEY</code>) then DraftValidation will automatically load the API key from the <code>.env</code> file
+and there’s no need to provide the <code>api_key</code> argument. An <code>.env</code> file might look like this:</p>
+<pre class="plaintext"><code>ANTHROPIC_API_KEY=&quot;your_anthropic_api_key_here&quot;
+OPENAI_API_KEY=&quot;your_openai_api_key_here&quot;</code></pre>
+<p>There’s no need to have the <code>python-dotenv</code> package installed when using <code>.env</code> files in this
+way.</p>
 </section>
-<section id="notes-on-ssl-certificate-verification" class="level2 doc-notes-on-ssl-certificate-verification">
+<section id="notes-on-ssl-certificate-verification" class="section level2 doc-notes-on-ssl-certificate-verification">
 <h2 class="doc-notes-on-ssl-certificate-verification anchored" data-anchor-id="notes-on-ssl-certificate-verification">Notes On Ssl Certificate Verification</h2>
-<p>By default, SSL certificate verification is enabled for all requests to LLM providers. However, in certain network environments (such as corporate networks with self-signed certificates or firewall proxies), you may encounter SSL certificate verification errors.</p>
+<p>By default, SSL certificate verification is enabled for all requests to LLM providers. However,
+in certain network environments (such as corporate networks with self-signed certificates or
+firewall proxies), you may encounter SSL certificate verification errors.</p>
 <p>To disable SSL verification, set the <code>verify_ssl</code> parameter to <code>False</code>:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> pb.load_dataset(dataset<span class="op">=</span><span class="st">"nycflights"</span>, tbl_type<span class="op">=</span><span class="st">"duckdb"</span>)</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Disable SSL verification for networks with self-signed certificates</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>pb.DraftValidation(</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    data<span class="op">=</span>data,</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span><span class="st">"anthropic:claude-opus-4-6"</span>,</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    verify_ssl<span class="op">=</span><span class="va">False</span></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+
+<span class="hl-variable">data</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">load_dataset</span>(<span class="hl-variable">dataset</span><span class="hl-operator">=</span><span class="hl-string">&quot;nycflights&quot;</span>, <span class="hl-variable">tbl_type</span><span class="hl-operator">=</span><span class="hl-string">&quot;duckdb&quot;</span>)
+
+<span class="hl-comment"># Disable SSL verification for networks with self-signed certificates</span>
+<span class="hl-variable">pb</span>.<span class="hl-property">DraftValidation</span>(
+    <span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">data</span>,
+    <span class="hl-variable">model</span><span class="hl-operator">=</span><span class="hl-string">&quot;anthropic:claude-opus-4-6&quot;</span>,
+    <span class="hl-variable">verify_ssl</span><span class="hl-operator">=</span><span class="hl-constant-builtin">False</span>
+)</code></pre></div>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -393,13 +346,17 @@ Warning
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Disabling SSL verification (through <code>verify_ssl=False</code>) can expose your API keys and data to man-in-the-middle attacks. Only use this option in trusted network environments and when absolutely necessary.</p>
+<p>Disabling SSL verification (through <code>verify_ssl=False</code>) can expose your API keys and data to
+man-in-the-middle attacks. Only use this option in trusted network environments and when
+absolutely necessary.</p>
 </div>
 </div>
 </section>
-<section id="notes-on-data-sent-to-the-model-provider" class="level2 doc-notes-on-data-sent-to-the-model-provider">
+<section id="notes-on-data-sent-to-the-model-provider" class="section level2 doc-notes-on-data-sent-to-the-model-provider">
 <h2 class="doc-notes-on-data-sent-to-the-model-provider anchored" data-anchor-id="notes-on-data-sent-to-the-model-provider">Notes On Data Sent To The Model Provider</h2>
-<p>The data sent to the model provider is a JSON summary of the table. This data summary is generated internally by <a href="../reference/DraftValidation.html#pointblank.DraftValidation" class="gdls-link gdls-code">DraftValidation</a> using the <a href="../reference/DataScan.html#pointblank.DataScan" class="gdls-link gdls-code">DataScan</a> class. The summary includes the following information:</p>
+<p>The data sent to the model provider is a JSON summary of the table. This data summary is
+generated internally by <a href="DraftValidation.html#pointblank.DraftValidation" class="gdls-link gdls-code">DraftValidation</a> using the <a href="DataScan.html#pointblank.DataScan" class="gdls-link gdls-code">DataScan</a> class. The summary includes the
+following information:</p>
 <ul>
 <li>the number of rows and columns in the table</li>
 <li>the type of dataset (e.g., Polars, DuckDB, Pandas, etc.)</li>
@@ -407,78 +364,103 @@ Warning
 <li>column level statistics such as the number of missing values, min, max, mean, and median, etc.</li>
 <li>a short list of data values in each column</li>
 </ul>
-<p>The JSON summary is used to provide the model with the necessary information to draft a validation plan. As such, even very large tables can be used with the <a href="../reference/DraftValidation.html#pointblank.DraftValidation" class="gdls-link gdls-code">DraftValidation</a> class since the contents of the table are not sent to the model provider.</p>
-<p>Files given in <code>attachments=</code> are different: they are sent to the model provider as they are (local images are first downscaled to 512x512), so don’t attach anything that the provider shouldn’t see.</p>
-<p>The Amazon Bedrock is a special case since it is a self-hosted model and security controls are in place to ensure that data is kept within the user’s AWS environment. If using an Ollama model all data is handled locally, though only a few models are capable enough to perform the task of drafting a validation plan.</p>
+<p>The JSON summary is used to provide the model with the necessary information to draft a
+validation plan. As such, even very large tables can be used with the <a href="DraftValidation.html#pointblank.DraftValidation" class="gdls-link gdls-code">DraftValidation</a> class
+since the contents of the table are not sent to the model provider.</p>
+<p>Files given in <code>attachments=</code> are different: they are sent to the model provider as they are
+(local images are first downscaled to 512x512), so don’t attach anything that the provider
+shouldn’t see.</p>
+<p>The Amazon Bedrock is a special case since it is a self-hosted model and security controls are
+in place to ensure that data is kept within the user’s AWS environment. If using an Ollama
+model all data is handled locally, though only a few models are capable enough to perform the
+task of drafting a validation plan.</p>
 </section>
-<section id="drafting-from-reference-files" class="level2 doc-drafting-from-reference-files">
+<section id="drafting-from-reference-files" class="section level2 doc-drafting-from-reference-files">
 <h2 class="doc-drafting-from-reference-files anchored" data-anchor-id="drafting-from-reference-files">Drafting From Reference Files</h2>
-<p>The table’s summary only says what the data <em>is</em>, so a plan drafted from it alone checks that the data stays the way it is now. If there’s a document saying what the data <em>should be</em> (a data dictionary, a schema diagram, a specification, or the configuration of a project), it can be given to <code>attachments=</code>, and the model will draft the plan from both. Where a reference file gives an expectation, such as a range, a set of allowed values, or a required column, the plan uses it even if the data disagrees, since catching that is the point of the validation. Each step that comes from a reference file gets a comment saying so.</p>
+<p>The table’s summary only says what the data <em>is</em>, so a plan drafted from it alone checks that
+the data stays the way it is now. If there’s a document saying what the data <em>should be</em> (a
+data dictionary, a schema diagram, a specification, or the configuration of a project), it can
+be given to <code>attachments=</code>, and the model will draft the plan from both. Where a reference file
+gives an expectation, such as a range, a set of allowed values, or a required column, the plan
+uses it even if the data disagrees, since catching that is the point of the validation. Each
+step that comes from a reference file gets a comment saying so.</p>
 <p>A few things to keep in mind when using reference files:</p>
 <ul>
-<li>the <a href="../reference/Schema.html#pointblank.Schema" class="gdls-link gdls-code">Schema</a> in the plan still takes its column types from the table’s summary (they need to be the table’s own type names), and a different type in a reference file is noted in a comment; a column that a reference file requires but the table lacks is added to the <a href="../reference/Schema.html#pointblank.Schema" class="gdls-link gdls-code">Schema</a> by name only, so the schema check fails</li>
-<li>not every model accepts images and PDFs (many local models through Ollama accept neither), so choose one that does</li>
-<li>local images given as paths are downscaled to 512x512 (chatlas’s <code>resize="low"</code>); for a detailed diagram, pass <code>chatlas.content_image_file(path, resize="high")</code> instead</li>
-<li>the files are sent with the first request; if the plan has to be corrected (see <code>max_reprompts=</code>), the retry sends them again as part of the conversation, so large files add to the cost of each retry</li>
+<li>the <a href="Schema.html#pointblank.Schema" class="gdls-link gdls-code">Schema</a> in the plan still takes its column types from the table’s summary (they need to
+be the table’s own type names), and a different type in a reference file is noted in a
+comment; a column that a reference file requires but the table lacks is added to the <a href="Schema.html#pointblank.Schema" class="gdls-link gdls-code">Schema</a>
+by name only, so the schema check fails</li>
+<li>not every model accepts images and PDFs (many local models through Ollama accept neither),
+so choose one that does</li>
+<li>local images given as paths are downscaled to 512x512 (chatlas’s <code>resize=&quot;low&quot;</code>); for a
+detailed diagram, pass <code>chatlas.content_image_file(path, resize=&quot;high&quot;)</code> instead</li>
+<li>the files are sent with the first request; if the plan has to be corrected (see
+<code>max_reprompts=</code>), the retry sends them again as part of the conversation, so large files
+add to the cost of each retry</li>
 </ul>
 </section>
-<section id="examples" class="level2 doc-examples">
+<section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<p>Let’s look at how the <a href="../reference/DraftValidation.html#pointblank.DraftValidation" class="gdls-link gdls-code">DraftValidation</a> class can be used to draft a validation plan for a table. The table to be used is <code>"nycflights"</code>, which is available here via the <a href="../reference/load_dataset.html#pointblank.load_dataset" class="gdls-link"><code>load_dataset()</code></a> function. The model to be used is <code>"anthropic:claude-opus-4-6"</code> (which performs very well compared to other LLMs). The example assumes that the API key is stored in an <code>.env</code> file as <code>ANTHROPIC_API_KEY</code>.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Load the "nycflights" dataset as a DuckDB table</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> pb.load_dataset(dataset<span class="op">=</span><span class="st">"nycflights"</span>, tbl_type<span class="op">=</span><span class="st">"duckdb"</span>)</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Draft a validation plan for the "nycflights" table</span></span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>pb.DraftValidation(data<span class="op">=</span>data, model<span class="op">=</span><span class="st">"anthropic:claude-opus-4-6"</span>)</span></code></pre></div>
-<p>The output will be a drafted validation plan for the <code>"nycflights"</code> table and this will appear in the console.</p>
+<p>Let’s look at how the <a href="DraftValidation.html#pointblank.DraftValidation" class="gdls-link gdls-code">DraftValidation</a> class can be used to draft a validation plan for a
+table. The table to be used is <code>&quot;nycflights&quot;</code>, which is available here via the
+<a href="load_dataset.html#pointblank.load_dataset" class="gdls-link"><code>load_dataset()</code></a> function. The model to be used is
+<code>&quot;anthropic:claude-opus-4-6&quot;</code> (which performs very well compared to other LLMs). The
+example assumes that the API key is stored in an <code>.env</code> file as <code>ANTHROPIC_API_KEY</code>.</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+
+<span class="hl-comment"># Load the &quot;nycflights&quot; dataset as a DuckDB table</span>
+<span class="hl-variable">data</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">load_dataset</span>(<span class="hl-variable">dataset</span><span class="hl-operator">=</span><span class="hl-string">&quot;nycflights&quot;</span>, <span class="hl-variable">tbl_type</span><span class="hl-operator">=</span><span class="hl-string">&quot;duckdb&quot;</span>)
+
+<span class="hl-comment"># Draft a validation plan for the &quot;nycflights&quot; table</span>
+<span class="hl-variable">pb</span>.<span class="hl-property">DraftValidation</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">data</span>, <span class="hl-variable">model</span><span class="hl-operator">=</span><span class="hl-string">&quot;anthropic:claude-opus-4-6&quot;</span>)</code></pre></div>
+<p>The output will be a drafted validation plan for the <code>&quot;nycflights&quot;</code> table and this will appear
+in the console.</p>
 <pre class="plaintext"><code>```python
 import pointblank as pb
 
 # Define schema based on column names and dtypes
 schema = pb.Schema(columns=[
-    ("year", "int64"),
-    ("month", "int64"),
-    ("day", "int64"),
-    ("dep_time", "int64"),
-    ("sched_dep_time", "int64"),
-    ("dep_delay", "int64"),
-    ("arr_time", "int64"),
-    ("sched_arr_time", "int64"),
-    ("arr_delay", "int64"),
-    ("carrier", "string"),
-    ("flight", "int64"),
-    ("tailnum", "string"),
-    ("origin", "string"),
-    ("dest", "string"),
-    ("air_time", "int64"),
-    ("distance", "int64"),
-    ("hour", "int64"),
-    ("minute", "int64")
+    (&quot;year&quot;, &quot;int64&quot;),
+    (&quot;month&quot;, &quot;int64&quot;),
+    (&quot;day&quot;, &quot;int64&quot;),
+    (&quot;dep_time&quot;, &quot;int64&quot;),
+    (&quot;sched_dep_time&quot;, &quot;int64&quot;),
+    (&quot;dep_delay&quot;, &quot;int64&quot;),
+    (&quot;arr_time&quot;, &quot;int64&quot;),
+    (&quot;sched_arr_time&quot;, &quot;int64&quot;),
+    (&quot;arr_delay&quot;, &quot;int64&quot;),
+    (&quot;carrier&quot;, &quot;string&quot;),
+    (&quot;flight&quot;, &quot;int64&quot;),
+    (&quot;tailnum&quot;, &quot;string&quot;),
+    (&quot;origin&quot;, &quot;string&quot;),
+    (&quot;dest&quot;, &quot;string&quot;),
+    (&quot;air_time&quot;, &quot;int64&quot;),
+    (&quot;distance&quot;, &quot;int64&quot;),
+    (&quot;hour&quot;, &quot;int64&quot;),
+    (&quot;minute&quot;, &quot;int64&quot;)
 ])
 
 # The validation plan
 validation = (
     pb.Validate(
         data=your_data,  # Replace your_data with the actual data variable
-        label="Draft Validation",
+        label=&quot;Draft Validation&quot;,
         thresholds=pb.Thresholds(warning=0.10, error=0.25, critical=0.35)
     )
     .col_schema_match(schema=schema)
     .col_vals_not_null(columns=[
-        "year", "month", "day", "sched_dep_time", "carrier", "flight",
-        "origin", "dest", "distance", "hour", "minute"
+        &quot;year&quot;, &quot;month&quot;, &quot;day&quot;, &quot;sched_dep_time&quot;, &quot;carrier&quot;, &quot;flight&quot;,
+        &quot;origin&quot;, &quot;dest&quot;, &quot;distance&quot;, &quot;hour&quot;, &quot;minute&quot;
     ])
-    .col_vals_between(columns="month", left=1, right=12)
-    .col_vals_between(columns="day", left=1, right=31)
-    .col_vals_between(columns="sched_dep_time", left=106, right=2359)
-    .col_vals_between(columns="dep_delay", left=-43, right=1301, na_pass=True)
-    .col_vals_between(columns="air_time", left=20, right=695, na_pass=True)
-    .col_vals_between(columns="distance", left=17, right=4983)
-    .col_vals_between(columns="hour", left=1, right=23)
-    .col_vals_between(columns="minute", left=0, right=59)
-    .col_vals_in_set(columns="origin", set=["EWR", "LGA", "JFK"])
+    .col_vals_between(columns=&quot;month&quot;, left=1, right=12)
+    .col_vals_between(columns=&quot;day&quot;, left=1, right=31)
+    .col_vals_between(columns=&quot;sched_dep_time&quot;, left=106, right=2359)
+    .col_vals_between(columns=&quot;dep_delay&quot;, left=-43, right=1301, na_pass=True)
+    .col_vals_between(columns=&quot;air_time&quot;, left=20, right=695, na_pass=True)
+    .col_vals_between(columns=&quot;distance&quot;, left=17, right=4983)
+    .col_vals_between(columns=&quot;hour&quot;, left=1, right=23)
+    .col_vals_between(columns=&quot;minute&quot;, left=0, right=59)
+    .col_vals_in_set(columns=&quot;origin&quot;, set=[&quot;EWR&quot;, &quot;LGA&quot;, &quot;JFK&quot;])
     .col_count_match(count=18)
     .row_count_match(count=336776)
     .rows_distinct()
@@ -487,448 +469,27 @@ validation = (
 
 validation
 ```</code></pre>
-<p>The drafted validation plan can be copied and pasted into a Python script or notebook for further use. In other words, the generated plan can be adjusted as needed to suit the specific requirements of the table being validated.</p>
-<p>Note that the output does not know how the data was obtained, so it uses the placeholder <code>your_data</code> in the <code>data=</code> argument of the <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a> class. When adapted for use, this should be replaced with the actual data variable.</p>
-<p>If there is a document describing what the table should contain, it can be attached so that the plan checks the data against it. Here, a data dictionary for the flights data (a PDF) and a diagram of its schema (an image) are given to <code>attachments=</code>:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>pb.DraftValidation(</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    data<span class="op">=</span>data,</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span><span class="st">"anthropic:claude-opus-4-6"</span>,</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    attachments<span class="op">=</span>[<span class="st">"flights_data_dictionary.pdf"</span>, <span class="st">"flights_schema.png"</span>]</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<p>The drafted plan has the same parts as before, but its steps also use the expectations in the two files (e.g., the allowed values of <code>carrier</code> or the range of <code>distance</code>), with a comment on each step that comes from them.</p>
-
-
+<p>The drafted validation plan can be copied and pasted into a Python script or notebook for
+further use. In other words, the generated plan can be adjusted as needed to suit the specific
+requirements of the table being validated.</p>
+<p>Note that the output does not know how the data was obtained, so it uses the placeholder
+<code>your_data</code> in the <code>data=</code> argument of the <a href="Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a> class. When adapted for use, this should
+be replaced with the actual data variable.</p>
+<p>If there is a document describing what the table should contain, it can be attached so that
+the plan checks the data against it. Here, a data dictionary for the flights data (a PDF) and a
+diagram of its schema (an image) are given to <code>attachments=</code>:</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">pb</span>.<span class="hl-property">DraftValidation</span>(
+    <span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">data</span>,
+    <span class="hl-variable">model</span><span class="hl-operator">=</span><span class="hl-string">&quot;anthropic:claude-opus-4-6&quot;</span>,
+    <span class="hl-variable">attachments</span><span class="hl-operator">=</span>[<span class="hl-string">&quot;flights_data_dictionary.pdf&quot;</span>, <span class="hl-string">&quot;flights_schema.png&quot;</span>]
+)</code></pre></div>
+<p>The drafted plan has the same parts as before, but its steps also use the expectations in the
+two files (e.g., the allowed values of <code>carrier</code> or the range of <code>distance</code>), with a comment on
+each step that comes from them.</p>
 </section>
 
-</main> <!-- /main -->
-<script id="quarto-html-after-body" type="application/javascript">
-  window.document.addEventListener("DOMContentLoaded", function (event) {
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
-      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-      var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/pointblank");
-      var isInternal = (href) => {
-          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
-      }
-      // Inspect non-navigation links and adorn them if external
-      window.quartoDecorateExternalLinks = function (root) {
-     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-      for (var i=0; i<links.length; i++) {
-        const link = links[i];
-        if (!isInternal(link.href)) {
-          // undo the damage that might have been done by quarto-nav.js in the case of
-          // links that we want to consider external
-          if (link.dataset.originalHref !== undefined) {
-            link.href = link.dataset.originalHref;
-          }
-          if (!link.classList.contains('no-external-icon')) {
-          }
-        }
-      }
-      };
-      window.quartoDecorateExternalLinks(window.document);
-    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-    const hideOnEscAndFocusOut = {
-      name: 'hideOnEscAndFocusOut',
-      defaultValue: true,
-      fn(instance) {
-        const dismiss = () => {
-          // A show scheduled by the trigger delay would otherwise reopen it
-          instance.clearDelayTimeouts();
-          instance.hide();
-        };
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') {
-            return;
-          }
-          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-          // except an open reveal.js slide menu, which Esc should close too.
-          // The menu handles keys only when its keyboard option is on.
-          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-            window.Reveal.getConfig().menu?.keyboard !== false;
-          if (!menuHandlesEsc) {
-            event.stopPropagation();
-          }
-          if (instance.popper.contains(window.document.activeElement)) {
-            // Disabled while refocusing so the focus trigger does not reopen it
-            instance.disable();
-            instance.reference.focus();
-            instance.enable();
-          }
-          dismiss();
-        };
-        const onFocusOut = (event) => {
-          const target = event.relatedTarget;
-          if (target && !instance.reference.contains(target) &&
-              !instance.popper.contains(target)) {
-            dismiss();
-          }
-        };
-        // On the trigger too: a click trigger (code-annotations: select) has no
-        // blur handling. Attached for the instance's lifetime so leaving the
-        // trigger also cancels a show still pending on the trigger delay.
-        instance.reference.addEventListener('focusout', onFocusOut);
-        return {
-          onShow() {
-            window.document.addEventListener('keydown', onKeyDown, true);
-            instance.popper.addEventListener('focusout', onFocusOut);
-          },
-          onHide() {
-            window.document.removeEventListener('keydown', onKeyDown, true);
-            instance.popper.removeEventListener('focusout', onFocusOut);
-          },
-          onDestroy() {
-            instance.reference.removeEventListener('focusout', onFocusOut);
-          },
-        };
-      },
-    };
-    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-      const config = {
-        allowHTML: true,
-        maxWidth: 500,
-        delay: 100,
-        arrow: false,
-        appendTo: function(el) {
-            return el.parentElement;
-        },
-        interactive: true,
-        interactiveBorder: 10,
-        theme: 'quarto',
-        placement: 'bottom-start',
-        plugins: [hideOnEscAndFocusOut],
-      };
-      if (contentFn) {
-        config.content = contentFn;
-      }
-      if (onTriggerFn) {
-        config.onTrigger = onTriggerFn;
-      }
-      if (onUntriggerFn) {
-        config.onUntrigger = onUntriggerFn;
-      }
-      window.tippy(el, config); 
-    }
-    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-    for (var i=0; i<noterefs.length; i++) {
-      const ref = noterefs[i];
-      tippyHover(ref, function() {
-        // use id or data attribute instead here
-        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-        try { href = new URL(href).hash; } catch {}
-        const id = href.replace(/^#\/?/, "");
-        const note = window.document.getElementById(id);
-        if (note) {
-          return note.innerHTML;
-        } else {
-          return "";
-        }
-      });
-    }
-    const xrefs = window.document.querySelectorAll('a.quarto-xref');
-    const processXRef = (id, note) => {
-      // Strip column container classes
-      const stripColumnClz = (el) => {
-        el.classList.remove("page-full", "page-columns");
-        if (el.children) {
-          for (const child of el.children) {
-            stripColumnClz(child);
-          }
-        }
-      }
-      stripColumnClz(note)
-      if (id === null || id.startsWith('sec-')) {
-        // Special case sections, only their first couple elements
-        const container = document.createElement("div");
-        if (note.children && note.children.length > 2) {
-          container.appendChild(note.children[0].cloneNode(true));
-          for (let i = 1; i < note.children.length; i++) {
-            const child = note.children[i];
-            if (child.tagName === "P" && child.innerText === "") {
-              continue;
-            } else {
-              container.appendChild(child.cloneNode(true));
-              break;
-            }
-          }
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(container);
-          }
-          return container.innerHTML
-        } else {
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(note);
-          }
-          return note.innerHTML;
-        }
-      } else {
-        // Remove any anchor links if they are present
-        const anchorLink = note.querySelector('a.anchorjs-link');
-        if (anchorLink) {
-          anchorLink.remove();
-        }
-        if (window.Quarto?.typesetMath) {
-          window.Quarto.typesetMath(note);
-        }
-        if (note.classList.contains("callout")) {
-          return note.outerHTML;
-        } else {
-          return note.innerHTML;
-        }
-      }
-    }
-    for (var i=0; i<xrefs.length; i++) {
-      const xref = xrefs[i];
-      tippyHover(xref, undefined, function(instance) {
-        instance.disable();
-        let url = xref.getAttribute('href');
-        let hash = undefined; 
-        if (url.startsWith('#')) {
-          hash = url;
-        } else {
-          try { hash = new URL(url).hash; } catch {}
-        }
-        if (hash) {
-          const id = hash.replace(/^#\/?/, "");
-          const note = window.document.getElementById(id);
-          if (note !== null) {
-            try {
-              const html = processXRef(id, note.cloneNode(true));
-              instance.setContent(html);
-            } finally {
-              instance.enable();
-              instance.show();
-            }
-          } else {
-            // See if we can fetch this
-            fetch(url.split('#')[0])
-            .then(res => res.text())
-            .then(html => {
-              const parser = new DOMParser();
-              const htmlDoc = parser.parseFromString(html, "text/html");
-              const note = htmlDoc.getElementById(id);
-              if (note !== null) {
-                const html = processXRef(id, note);
-                instance.setContent(html);
-              } 
-            }).finally(() => {
-              instance.enable();
-              instance.show();
-            });
-          }
-        } else {
-          // See if we can fetch a full url (with no hash to target)
-          // This is a special case and we should probably do some content thinning / targeting
-          fetch(url)
-          .then(res => res.text())
-          .then(html => {
-            const parser = new DOMParser();
-            const htmlDoc = parser.parseFromString(html, "text/html");
-            const note = htmlDoc.querySelector('main.content');
-            if (note !== null) {
-              // This should only happen for chapter cross references
-              // (since there is no id in the URL)
-              // remove the first header
-              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
-                note.children[0].remove();
-              }
-              const html = processXRef(null, note);
-              instance.setContent(html);
-            } 
-          }).finally(() => {
-            instance.enable();
-            instance.show();
-          });
-        }
-      }, function(instance) {
-      });
-    }
-        let selectedAnnoteEl;
-        const selectorForAnnotation = ( cell, annotation) => {
-          let cellAttr = 'data-code-cell="' + cell + '"';
-          let lineAttr = 'data-code-annotation="' +  annotation + '"';
-          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
-          return selector;
-        }
-        const selectCodeLines = (annoteEl) => {
-          const doc = window.document;
-          const targetCell = annoteEl.getAttribute("data-target-cell");
-          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
-          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
-          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
-          const lineIds = lines.map((line) => {
-            return targetCell + "-" + line;
-          })
-          // Each band is positioned against its own containing block, which is
-          // not the offsetParent of the lines, so place it from client rects.
-          const placeBand = (band, firstEl, lastEl, codeBlock) => {
-            const container = band.offsetParent;
-            if (container === null) {
-              return;
-            }
-            const containerRect = container.getBoundingClientRect();
-            // Reveal.js scales slides with a transform, so convert client
-            // pixels back to the CSS pixels of the container.
-            const scale = containerRect.height / container.offsetHeight || 1;
-            const firstRect = firstEl.getBoundingClientRect();
-            const lastRect = lastEl.getBoundingClientRect();
-            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
-            const height = (lastRect.bottom - firstRect.top) / scale;
-            band.style.top = top - 2 + "px";
-            band.style.height = height + 4 + "px";
-            if (codeBlock) {
-              // Without the copy button wrapper, the containing block is wider
-              // than the code block, so span the code block explicitly.
-              const blockRect = codeBlock.getBoundingClientRect();
-              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
-              band.style.width = blockRect.width / scale + "px";
-            }
-          };
-          if (lineIds.length > 0) {
-            const el = window.document.getElementById(lineIds[0]);
-            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const parent = el.parentElement.parentElement;
-            // cook up a div (if necessary) and position it
-            let div = window.document.getElementById("code-annotation-line-highlight");
-            if (div === null) {
-              div = window.document.createElement("div");
-              div.setAttribute("id", "code-annotation-line-highlight");
-              div.style.position = 'absolute';
-              parent.appendChild(div);
-            }
-            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
-            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-            if (gutterDiv === null) {
-              gutterDiv = window.document.createElement("div");
-              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-              gutterDiv.style.position = 'absolute';
-              const codeCell = window.document.getElementById(targetCell);
-              const gutter = codeCell.querySelector('.code-annotation-gutter');
-              gutter.appendChild(gutterDiv);
-            }
-            placeBand(gutterDiv, el, lastEl);
-            selectedAnnoteEl = annoteEl;
-          }
-        };
-        const unselectCodeLines = () => {
-          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
-          elementsIds.forEach((elId) => {
-            const div = window.document.getElementById(elId);
-            if (div) {
-              div.remove();
-            }
-          });
-          selectedAnnoteEl = undefined;
-        };
-          // Handle positioning of the toggle
-      window.addEventListener(
-        "resize",
-        throttle(() => {
-          elRect = undefined;
-          if (selectedAnnoteEl) {
-            selectCodeLines(selectedAnnoteEl);
-          }
-        }, 10)
-      );
-      function throttle(fn, ms) {
-      let throttle = false;
-      let timer;
-        return (...args) => {
-          if(!throttle) { // first call gets through
-              fn.apply(this, args);
-              throttle = true;
-          } else { // all the others get throttled
-              if(timer) clearTimeout(timer); // cancel #2
-              timer = setTimeout(() => {
-                fn.apply(this, args);
-                timer = throttle = false;
-              }, ms);
-          }
-        };
-      }
-        // Attach click handler to the DT
-        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
-        for (const annoteDlNode of annoteDls) {
-          annoteDlNode.addEventListener('click', (event) => {
-            const clickedEl = event.target;
-            if (clickedEl !== selectedAnnoteEl) {
-              unselectCodeLines();
-              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
-              if (activeEl) {
-                activeEl.classList.remove('code-annotation-active');
-              }
-              selectCodeLines(clickedEl);
-              clickedEl.classList.add('code-annotation-active');
-            } else {
-              // Unselect the line
-              unselectCodeLines();
-              clickedEl.classList.remove('code-annotation-active');
-            }
-          });
-        }
-    const findCites = (el) => {
-      const parentEl = el.parentElement;
-      if (parentEl) {
-        const cites = parentEl.dataset.cites;
-        if (cites) {
-          return {
-            el,
-            cites: cites.split(' ')
-          };
-        } else {
-          return findCites(el.parentElement)
-        }
-      } else {
-        return undefined;
-      }
-    };
-    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-    for (var i=0; i<bibliorefs.length; i++) {
-      const ref = bibliorefs[i];
-      const citeInfo = findCites(ref);
-      if (citeInfo) {
-        tippyHover(citeInfo.el, function() {
-          var popup = window.document.createElement('div');
-          citeInfo.cites.forEach(function(cite) {
-            var citeDiv = window.document.createElement('div');
-            citeDiv.classList.add('hanging-indent');
-            citeDiv.classList.add('csl-entry');
-            var biblioDiv = window.document.getElementById('ref-' + cite);
-            if (biblioDiv) {
-              citeDiv.innerHTML = biblioDiv.innerHTML;
-            }
-            popup.appendChild(citeDiv);
-          });
-          return popup.innerHTML;
-        });
-      }
-    }
-  });
-  </script>
-  <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
-  </script>
-</div> <!-- /content -->
-<footer class="footer">
-  <div class="nav-footer">
-    <div class="nav-footer-left">
-      &nbsp;
-    </div>   
-    <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+</main>
 </div>
-    <div class="nav-footer-right">
-      &nbsp;
-    </div>
-  </div>
-</footer>
 <script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
@@ -950,8 +511,25 @@ validation
 <script src="../responsive-tables.js"></script>
 <script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
-
-
-
-
-</body></html>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

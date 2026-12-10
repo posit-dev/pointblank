@@ -1,71 +1,14 @@
 # Skills
 
-A skill is a package of structured files that teaches an AI coding agent how to work with a specific tool or framework. This project ships multiple skills -- use the switcher below to browse each one. Install a skill in your agent and it will be able to run commands, edit configuration, write content, and troubleshoot problems without step-by-step guidance from you.
+A skill is a package of structured files that teaches an AI coding agent how to work with a specific tool or framework. This project ships multiple skills --- use the switcher below to browse each one. Install a skill in your agent and it will be able to run commands, edit configuration, write content, and troubleshoot problems without step-by-step guidance from you.
 
-▶ Install these skills
+**Any agent** --- install all with [npx](https://github.com/vercel-labs/skills):
 
-**Any agent** -- install all with [npx](https://github.com/vercel-labs/skills):
-
-``` bash
-npx skills add https://posit-dev.github.io/pointblank/
-```
-
-**CLI** -- install all skills in a project:
-
-``` bash
-great-docs skill install pointblank
-```
+**CLI** --- install all skills in a project:
 
 **Codex / OpenCode**
 
-``` text
-Tell the agent to fetch these skill files:
-https://posit-dev.github.io/pointblank/.well-known/agent-skills/pointblank/SKILL.md
-https://posit-dev.github.io/pointblank/.well-known/agent-skills/write-validation/SKILL.md
-https://posit-dev.github.io/pointblank/.well-known/agent-skills/validate-yaml/SKILL.md
-https://posit-dev.github.io/pointblank/.well-known/agent-skills/draft-validation/SKILL.md
-https://posit-dev.github.io/pointblank/.well-known/agent-skills/define-contracts/SKILL.md
-https://posit-dev.github.io/pointblank/.well-known/agent-skills/scan-and-profile/SKILL.md
-https://posit-dev.github.io/pointblank/.well-known/agent-skills/generate-data/SKILL.md
-https://posit-dev.github.io/pointblank/.well-known/agent-skills/check-training-data/SKILL.md
-```
-
-Or browse the skill files below.
-
-pointblank
-
-write-validation
-
-validate-yaml
-
-draft-validation
-
-define-contracts
-
-scan-and-profile
-
-generate-data
-
-check-training-data
-
-### SKILL LAYOUT
-
-``` gd-skills-tree
-
-pointblank/
-├── SKILL.md
-└── references/
-    ├── column-selectors.md
-    ├── data-backends.md
-    └── validation-methods.md
-```
-
-### SKILL.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 ---
 name: pointblank
 description: >
@@ -527,12 +470,7 @@ that couldn't be read fails `--fail-on` at any level.
    object. In scripts, call `get_tabular_report()` explicitly.
 ````
 
-### references/column-selectors.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Column selectors reference
 
 Column selectors let you target multiple columns by pattern instead
@@ -625,12 +563,7 @@ from pointblank import starts_with, ends_with, everything
 ```
 ````
 
-### references/data-backends.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Data backends reference
 
 Pointblank validates tables from multiple backends through a
@@ -736,12 +669,7 @@ pb.preview(df)            # quick visual preview as GT table
 ```
 ````
 
-### references/validation-methods.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Validation methods reference
 
 Complete list of validation methods available on `Validate`.
@@ -1118,23 +1046,7 @@ unit, and a null list follows `na_pass=`. Both work in YAML without
 `allow_python=True`.
 ````
 
-### SKILL LAYOUT
-
-``` gd-skills-tree
-
-write-validation/
-├── SKILL.md
-└── references/
-    ├── step-selection-guide.md
-    └── thresholds-and-actions.md
-```
-
-### SKILL.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 ---
 name: write-validation
 description: >
@@ -1600,12 +1512,7 @@ configuration unless changing it is part of the task.
    path or a helper in `segments=` isn't supported.
 ````
 
-### references/step-selection-guide.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Step selection guide
 
 Decision tree for choosing the right validation method.
@@ -1783,12 +1690,7 @@ Use with `missing=spec` in value checks, or standalone:
 ```
 ````
 
-### references/thresholds-and-actions.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Thresholds and actions reference
 
 ## Thresholds
@@ -1987,22 +1889,7 @@ pb.Validate(
 ```
 ````
 
-### SKILL LAYOUT
-
-``` gd-skills-tree
-
-validate-yaml/
-├── SKILL.md
-└── references/
-    └── yaml-schema.md
-```
-
-### SKILL.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 ---
 name: validate-yaml
 description: >
@@ -2491,12 +2378,7 @@ ablation = pb.yaml_ablation("plan.yaml", allow_python=True)
    `"duckdb"` to read files into those instead.
 ````
 
-### references/yaml-schema.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # YAML schema reference
 
 Complete reference for the keys in a Pointblank YAML validation
@@ -2816,22 +2698,7 @@ steps:
 ```
 ````
 
-### SKILL LAYOUT
-
-``` gd-skills-tree
-
-draft-validation/
-├── SKILL.md
-└── references/
-    └── providers-reference.md
-```
-
-### SKILL.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 ---
 name: draft-validation
 description: >
@@ -3189,12 +3056,7 @@ draft = pb.DraftValidation(
 | validate-yaml    | Keep the accepted plan as YAML              |
 ````
 
-### references/providers-reference.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # LLM providers reference
 
 Configuration for each supported LLM provider. Everything is installed
@@ -3342,23 +3204,7 @@ draft = pb.DraftValidation(
 provider at all.
 ````
 
-### SKILL LAYOUT
-
-``` gd-skills-tree
-
-define-contracts/
-├── SKILL.md
-└── references/
-    ├── contract-reference.md
-    └── pipeline-reference.md
-```
-
-### SKILL.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 ---
 name: define-contracts
 description: >
@@ -3717,12 +3563,7 @@ When schema or rules change:
    compiled into a validation.
 ````
 
-### references/contract-reference.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Contract reference
 
 ## Contract constructor
@@ -3870,12 +3711,7 @@ attributes (`result` is the `PipelineResult` when raised by `run()`,
 otherwise `None`).
 ````
 
-### references/pipeline-reference.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Pipeline reference
 
 ## Pipeline constructor
@@ -4012,23 +3848,7 @@ if not result.passed:
 ```
 ````
 
-### SKILL LAYOUT
-
-``` gd-skills-tree
-
-scan-and-profile/
-├── SKILL.md
-└── references/
-    ├── datascan-reference.md
-    └── schema-inference.md
-```
-
-### SKILL.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 ---
 name: scan-and-profile
 description: >
@@ -4319,12 +4139,7 @@ pb.get_column_count(df)    # number of columns
 | check-training-data | Drift between train/test splits (`check_splits`) |
 ````
 
-### references/datascan-reference.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # DataScan reference
 
 ## Constructor
@@ -4455,12 +4270,7 @@ pb.get_column_count(data: Any) -> int
 ```
 ````
 
-### references/schema-inference.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Schema inference reference
 
 There are two ways to get a schema from a table:
@@ -4590,23 +4400,7 @@ validation = (
 | `full_match_dtypes`        | `True`  | Exact dtype match required (`False` allows a substring, so `"Int"` matches `"Int64"`) |
 ````
 
-### SKILL LAYOUT
-
-``` gd-skills-tree
-
-generate-data/
-├── SKILL.md
-└── references/
-    ├── field-reference.md
-    └── presets-reference.md
-```
-
-### SKILL.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 ---
 name: generate-data
 description: >
@@ -4944,12 +4738,7 @@ more on synthetic data used for training.
 | check-training-data | Check synthetic data used for training a model   |
 ````
 
-### references/field-reference.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Field reference
 
 All field types for synthetic data generation.
@@ -5084,12 +4873,7 @@ locations and employers in each row. Other preset columns whose names
 start with the prefix belong to that profile.
 ````
 
-### references/presets-reference.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # String presets reference
 
 Available preset values for `string_field(preset="...")`. The data
@@ -5237,25 +5021,7 @@ Over 100 country codes are supported, using standard ISO 3166-1
 alpha-2 codes.
 ````
 
-### SKILL LAYOUT
-
-``` gd-skills-tree
-
-check-training-data/
-├── SKILL.md
-└── references/
-    ├── ablation-reference.md
-    ├── scorers-reference.md
-    ├── text-and-rag-reference.md
-    └── training-runs-reference.md
-```
-
-### SKILL.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 ---
 name: check-training-data
 description: >
@@ -5778,12 +5544,7 @@ See `references/training-runs-reference.md`.
 | draft-validation | Drafting a plan with an LLM                          |
 ````
 
-### references/ablation-reference.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Ablation reference
 
 ## Constructor
@@ -5952,12 +5713,7 @@ ignores the `ablation:` block, and `yaml_to_python()` writes it out as
 Python.
 ````
 
-### references/scorers-reference.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Scorers reference
 
 ## col_vals_scored
@@ -6109,12 +5865,7 @@ raises a `YAMLValidationError`). A scorer of your own needs
 `allow_python=True`; see the `validate-yaml` skill.
 ````
 
-### references/text-and-rag-reference.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Text and RAG checks reference
 
 The text checks are validation methods (on `Validate` and `pb.Steps`)
@@ -6378,12 +6129,7 @@ steps:
   pipelines, which list their steps one by one.
 ````
 
-### references/training-runs-reference.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Training runs reference
 
 The metrics of a training run (one row per logging step: loss, gradient

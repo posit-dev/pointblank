@@ -1,127 +1,32 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
-
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
-<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
-<meta name="generator" content="quarto-1.11.9">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.51">
 <meta name="description" content="Differences between the schemas of the source and target tables.">
-
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/SchemaDiff.html">
 <title>SchemaDiff | Pointblank</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "SchemaDiff - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/SchemaDiff.html"}]</script>
-<meta property="og:type" content="website">
-<style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-ul.task-list{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-  width: 0.8em;
-  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
-  vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
-</style>
-
-
-<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../site_libs/quarto-nav/headroom.min.js"></script>
-<script src="../site_libs/clipboard/clipboard.min.js"></script>
-<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
-<script src="../site_libs/quarto-search/fuse.min.js"></script>
-<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
 <meta name="quarto:offset" content="../">
-<link href="../favicon.ico" rel="icon">
-<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
-<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
-<script src="../site_libs/quarto-html/popper.min.js"></script>
-<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../site_libs/quarto-html/anchor.min.js"></script>
-<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
-<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
-<script id="quarto-search-options" type="application/json">{
-  "location": "navbar",
-  "copy-button": false,
-  "collapse-after": 3,
-  "panel-placement": "end",
-  "type": "overlay",
-  "limit": 50,
-  "keyboard-shortcut": [
-    "f",
-    "/",
-    "s"
-  ],
-  "show-item-context": false,
-  "language": {
-    "search-no-results-text": "No results",
-    "search-matching-documents-text": "matching documents",
-    "search-copy-link-title": "Copy link to search",
-    "search-hide-matches-text": "Hide additional matches",
-    "search-more-match-text": "more match in this document",
-    "search-more-matches-text": "more matches in this document",
-    "search-clear-button-title": "Clear",
-    "search-text-placeholder": "",
-    "search-detached-cancel-button-title": "Cancel",
-    "search-submit-button-title": "Submit",
-    "search-label": "Search"
-  }
-}</script>
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../site_libs/anchor/anchor.min.js"></script>
+<script src="../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../site_libs/quarto/code-annotations.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../site_libs/quarto/tabsets.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="../gd-lightbox.css">
-<script defer="" src="../gd-lightbox.js"></script>
+<script defer src="../gd-lightbox.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-compare.css">
-<script defer="" src="../gd-lightbox-compare.js"></script>
+<script defer src="../gd-lightbox-compare.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-annotate.css">
-<script defer="" src="../gd-lightbox-annotate.js"></script>
+<script defer src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="pointblank_logo_small.dark.svg">
 <link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/pointblank/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/pointblank/favicon.svg">
@@ -134,143 +39,134 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-11-12">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-11-12">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
-<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/SchemaDiff.html">
-<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/SchemaDiff.html">
-<link rel="alternate" type="text/markdown" href="SchemaDiff.md">
-
-
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
 <meta property="og:title" content="SchemaDiff | Pointblank">
 <meta property="og:description" content="Differences between the schemas of the source and target tables.">
 <meta property="og:site_name" content="Pointblank">
 <meta name="twitter:title" content="SchemaDiff | Pointblank">
 <meta name="twitter:description" content="Differences between the schemas of the source and target tables.">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "SchemaDiff - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/SchemaDiff.html"}]</script>
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/SchemaDiff.html">
+<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/SchemaDiff.html">
+<link rel="alternate" type="text/markdown" href="SchemaDiff.md">
 </head>
-
-<body class="nav-sidebar floating nav-fixed doc-api-page doc-py-api-page quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
-
+<body class="nav-sidebar floating doc-api-page doc-py-api-page nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
-      <div class="navbar-container container-fluid">
-      <div class="navbar-brand-container mx-auto">
-    <a href="../index.html" class="navbar-brand navbar-brand-logo">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo dark-content">
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../" class="navbar-brand navbar-brand-logo"><img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content"><img src="../pointblank_logo_small.dark.svg" alt="Pointblank" class="navbar-logo dark-content"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="../user-guide/getting-started/quickstart.html" class="nav-link"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="index.html" class="nav-link active" aria-current="page"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../examples/index.html" class="nav-link"><span class="menu-text">Demos</span></a></li>
+    <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<nav class="quarto-secondary-nav" aria-label="Toolbar">
+  <div class="container-fluid d-flex">
+    <button type="button" class="quarto-btn-toggle btn" role="button" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation">
+      <i class="bi bi-layout-text-sidebar-reverse"></i>
+    </button>
+    <a class="flex-grow-1 no-decor" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <h1 class="quarto-secondary-nav-title"><span class="doc-object-name doc-class doc-label doc-label-dataclass">SchemaDiff</span></h1>
     </a>
   </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-  <span class="navbar-toggler-icon"></span>
-</button>
-          <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll me-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="../user-guide/getting-started/quickstart.html"> 
-<span class="menu-text">User Guide</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link active" href="../reference/index.html" aria-current="page"> 
-<span class="menu-text">Reference</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../examples/index.html"> 
-<span class="menu-text">Demos</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../blog/index.html"> 
-<span class="menu-text">Blog</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../changelog.html"> 
-<span class="menu-text">Changelog</span></a>
-  </li>  
-</ul>
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
-  </li>  
-</ul>
-          </div> <!-- /navcollapse -->
-            <div class="quarto-navbar-tools">
-</div>
-            <div id="quarto-search" class="" title="Search"></div>
-      </div> <!-- /container-fluid -->
-    </nav>
-  <nav class="quarto-secondary-nav" aria-label="Toolbar">
-    <div class="container-fluid d-flex">
-      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-        <i class="bi bi-layout-text-sidebar-reverse"></i>
-      </button>
-        <h1 class="quarto-secondary-nav-title no-breadcrumbs"><span class="doc-object-name doc-class doc-label doc-label-dataclass">SchemaDiff</span></h1>
-        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
-        </a>
-    </div>
-  </nav>
+</nav>
 </header>
-<!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
-<!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
-    <div class="sidebar-menu-container"> 
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation sidebar-floating overflow-auto" aria-label="Section">
+  <div class="sidebar-menu-container">
     <ul class="list-unstyled mt-1">
-        <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">API Index</span></a>
-  </div>
-</li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="index.html" class="sidebar-item-text sidebar-link"><span class="menu-text">API Index</span></a>
+        </div>
+      </li>
     </ul>
-    </div>
+  </div>
 <script src="gd-sidebar-reference.js" data-page="reference/SchemaDiff.html"></script>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
-<!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul>
-  <li><a href="#attributes" id="toc-attributes" class="nav-link active" data-scroll-target="#attributes">Attributes</a></li>
-  <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a></li>
-  <li><a href="#see-also" id="toc-see-also" class="nav-link" data-scroll-target="#see-also">See Also</a></li>
-  <li><a href="#attributes-1" id="toc-attributes-1" class="nav-link" data-scroll-target="#attributes-1">Attributes</a>
-  <ul class="collapse">
-  <li><a href="#matches" id="toc-matches" class="nav-link" data-scroll-target="#matches"><span class="doc-object-name doc-attribute doc-label doc-label-property">matches</span></a></li>
-  </ul></li>
-  <li><a href="#methods" id="toc-methods" class="nav-link" data-scroll-target="#methods">Methods</a>
-  <ul class="collapse">
-  <li><a href="#to_dict" id="toc-to_dict" class="nav-link" data-scroll-target="#to_dict"><span class="doc-object-name doc-function doc-label doc-label-method">to_dict()</span></a></li>
-  </ul></li>
-  </ul>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li>
+<a href="#attributes" class="nav-link active" data-scroll-target="#attributes">
+Attributes
+</a>
+</li>
+<li>
+<a href="#examples" class="nav-link" data-scroll-target="#examples">
+Examples
+</a>
+</li>
+<li>
+<a href="#see-also" class="nav-link" data-scroll-target="#see-also">
+See Also
+</a>
+</li>
+<li>
+<a href="#attributes-1" class="nav-link" data-scroll-target="#attributes-1">
+Attributes
+</a>
+<ul>
+<li>
+<a href="#matches" class="nav-link" data-scroll-target="#matches">
+<span class="doc-object-name doc-attribute doc-label doc-label-property">matches</span>
+</a>
+</li>
+</ul>
+</li>
+<li>
+<a href="#methods" class="nav-link" data-scroll-target="#methods">
+Methods
+</a>
+<ul>
+<li>
+<a href="#to_dict" class="nav-link" data-scroll-target="#to_dict">
+<span class="doc-object-name doc-function doc-label doc-label-method">to_dict()</span>
+</a>
+</li>
+</ul>
+</li>
+</ul>
 </nav>
-    </div>
-<!-- main -->
+</div>
+
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title d-none d-lg-block"><span class="doc-object-name doc-class doc-label doc-label-dataclass">SchemaDiff</span></h1>
 </div>
-
-
-
 <div class="quarto-title-meta">
-
-    
-  
-    
-  </div>
-  
-
+</div>
 
 </header>
 
 
 <div id="pointblank.SchemaDiff">
-
 </div>
 <div class="doc-subject">
 <p>Differences between the schemas of the source and target tables.</p>
@@ -280,43 +176,56 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L51-L305" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
-<div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">SchemaDiff</span>(</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">only_in_source</span><span class="op">=</span><span class="bu">list</span>(),</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">only_in_target</span><span class="op">=</span><span class="bu">list</span>(),</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">dtype_changed</span><span class="op">=</span><span class="bu">list</span>(),</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">renamed</span><span class="op">=</span><span class="bu">list</span>(),</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">case_only</span><span class="op">=</span><span class="bu">list</span>(),</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">reordered</span><span class="op">=</span><span class="bn">False</span>,</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">SchemaDiff</span>(</span>
+<span class="hl-signature-line">    <span class="hl-variable">only_in_source</span><span class="hl-operator">=</span><span class="hl-function-builtin">list</span>(),</span>
+<span class="hl-signature-line">    <span class="hl-variable">only_in_target</span><span class="hl-operator">=</span><span class="hl-function-builtin">list</span>(),</span>
+<span class="hl-signature-line">    <span class="hl-variable">dtype_changed</span><span class="hl-operator">=</span><span class="hl-function-builtin">list</span>(),</span>
+<span class="hl-signature-line">    <span class="hl-variable">renamed</span><span class="hl-operator">=</span><span class="hl-function-builtin">list</span>(),</span>
+<span class="hl-signature-line">    <span class="hl-variable">case_only</span><span class="hl-operator">=</span><span class="hl-function-builtin">list</span>(),</span>
+<span class="hl-signature-line">    <span class="hl-variable">reordered</span><span class="hl-operator">=</span><span class="hl-boolean">False</span>,</span>
+<span class="hl-signature-line">)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>Changes to a table’s columns are often more disruptive than changes to its values. A dropped column breaks the queries that select it, a retyped column changes how values sort and aggregate, and a renamed column looks like one column removed and another added. Every <a href="../reference/Comparison.html#pointblank.Comparison" class="gdls-link"><code>Comparison</code></a> checks the two schemas before comparing values and records what it found in its <code>schema_diff</code> attribute, which is a <a href="../reference/SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a>.</p>
-<p>Whether these differences fail the comparison depends on <code>schema=</code> in <a href="../reference/compare.html#pointblank.compare" class="gdls-link"><code>compare()</code></a>. With the default <code>"strict"</code>, any difference other than an explicit rename means that every row counts as failing. With <code>"common"</code>, the differences are only reported, and the shared columns are compared as usual. Either way, the <a href="../reference/SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a> lists the differences, and they appear in the <em>Schema differences</em> section of the comparison report.</p>
-<p>Column names refer to the source table except in <code>only_in_target</code> (and the second element of <code>renamed</code> and <code>case_only</code> pairs), which refer to the target table. A <a href="../reference/SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a> is immutable.</p>
+<p>Changes to a table’s columns are often more disruptive than changes to its values. A dropped
+column breaks the queries that select it, a retyped column changes how values sort and
+aggregate, and a renamed column looks like one column removed and another added. Every
+<a href="Comparison.html#pointblank.Comparison" class="gdls-link"><code>Comparison</code></a> checks the two schemas before comparing values and
+records what it found in its <code>schema_diff</code> attribute, which is a <a href="SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a>.</p>
+<p>Whether these differences fail the comparison depends on <code>schema=</code> in
+<a href="compare.html#pointblank.compare" class="gdls-link"><code>compare()</code></a>. With the default <code>&quot;strict&quot;</code>, any difference other than an
+explicit rename means that every row counts as failing. With <code>&quot;common&quot;</code>, the differences are
+only reported, and the shared columns are compared as usual. Either way, the <a href="SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a>
+lists the differences, and they appear in the <em>Schema differences</em> section of the comparison
+report.</p>
+<p>Column names refer to the source table except in <code>only_in_target</code> (and the second element of
+<code>renamed</code> and <code>case_only</code> pairs), which refer to the target table. A <a href="SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a> is
+immutable.</p>
 </div>
-<section id="attributes" class="level2 doc-attributes">
+<section id="attributes" class="section level2 doc-attributes">
 <h2 class="doc-attributes anchored" data-anchor-id="attributes">Attributes</h2>
 <div class="doc-definition-items">
 <dl>
 <dt><code><span class="doc-parameter-name">only_in_source</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list[str]</span></code></dt>
 <dd>
-<p>Columns present in the source but not the target.</p>
+Columns present in the source but not the target.
 </dd>
 <dt><code><span class="doc-parameter-name">only_in_target</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list[str]</span></code></dt>
 <dd>
-<p>Columns present in the target but not the source.</p>
+Columns present in the target but not the source.
 </dd>
 <dt><code><span class="doc-parameter-name">dtype_changed</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list[tuple[str, str, str]]</span></code></dt>
 <dd>
-<p><code>(column, source_dtype, target_dtype)</code> for shared columns whose data types differ.</p>
+<code>(column, source_dtype, target_dtype)</code> for shared columns whose data types differ.
 </dd>
 <dt><code><span class="doc-parameter-name">renamed</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list[tuple[str, str]]</span></code></dt>
 <dd>
-<p><code>(source_column, target_column)</code> pairs paired up through <code>column_map=</code>.</p>
+<code>(source_column, target_column)</code> pairs paired up through <code>column_map=</code>.
 </dd>
 <dt><code><span class="doc-parameter-name">case_only</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list[tuple[str, str]]</span></code></dt>
 <dd>
-<p><code>(source_column, target_column)</code> pairs whose names differ only by letter case. These are <em>not</em> paired up automatically (they also appear in <code>only_in_source</code>/<code>only_in_target</code>); use <code>column_map=</code> to compare them.</p>
+<code>(source_column, target_column)</code> pairs whose names differ only by letter case. These are
+<em>not</em> paired up automatically (they also appear in <code>only_in_source</code>/<code>only_in_target</code>); use
+<code>column_map=</code> to compare them.
 </dd>
 <dt><code><span class="doc-parameter-name">reordered</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span></code></dt>
 <dd>
@@ -325,107 +234,128 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dl>
 </div>
 </section>
-<section id="examples" class="level2 doc-examples">
+<section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<p>Let’s compare a table of customers with a version written by a migrated job. The new version stores the signup date as a string, capitalizes one column name, and adds a column.</p>
-<div id="044b8655" class="cell" data-execution_count="2">
-<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>customers <span class="op">=</span> pl.DataFrame(</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    {</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">"customer_id"</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>],</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"email"</span>: [<span class="st">"ana@example.com"</span>, <span class="st">"ben@example.com"</span>, <span class="st">"cho@example.com"</span>],</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"signup"</span>: [date(<span class="dv">2024</span>, <span class="dv">1</span>, <span class="dv">5</span>), date(<span class="dv">2024</span>, <span class="dv">2</span>, <span class="dv">11</span>), date(<span class="dv">2024</span>, <span class="dv">3</span>, <span class="dv">2</span>)],</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>customers_migrated <span class="op">=</span> pl.DataFrame(</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    {</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        <span class="st">"customer_id"</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>],</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Email"</span>: [<span class="st">"ana@example.com"</span>, <span class="st">"ben@example.com"</span>, <span class="st">"cho@example.com"</span>],</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        <span class="st">"signup"</span>: [<span class="st">"2024-01-05"</span>, <span class="st">"2024-02-11"</span>, <span class="st">"2024-03-02"</span>],</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        <span class="st">"loaded_at"</span>: [<span class="st">"2025-06-01"</span>] <span class="op">*</span> <span class="dv">3</span>,</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>comparison <span class="op">=</span> pb.compare(customers, customers_migrated, keys<span class="op">=</span><span class="st">"customer_id"</span>)</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>comparison.schema_diff</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="2">
-<pre><code>SchemaDiff(only_in_source=['email'], only_in_target=['Email', 'loaded_at'], dtype_changed=[('signup', 'Date', 'String')], renamed=[], case_only=[('email', 'Email')], reordered=False)</code></pre>
+<p>Let’s compare a table of customers with a version written by a migrated job. The new version
+stores the signup date as a string, capitalizes one column name, and adds a column.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+<span class="hl-keyword">import</span> <span class="hl-variable">polars</span> <span class="hl-keyword">as</span> <span class="hl-variable">pl</span>
+<span class="hl-keyword">from</span> <span class="hl-variable">datetime</span> <span class="hl-keyword">import</span> <span class="hl-variable">date</span>
+
+<span class="hl-variable">customers</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>(
+    {
+        <span class="hl-string">&quot;customer_id&quot;</span>: [<span class="hl-number">1</span>, <span class="hl-number">2</span>, <span class="hl-number">3</span>],
+        <span class="hl-string">&quot;email&quot;</span>: [<span class="hl-string">&quot;ana@example.com&quot;</span>, <span class="hl-string">&quot;ben@example.com&quot;</span>, <span class="hl-string">&quot;cho@example.com&quot;</span>],
+        <span class="hl-string">&quot;signup&quot;</span>: [<span class="hl-function">date</span>(<span class="hl-number">2024</span>, <span class="hl-number">1</span>, <span class="hl-number">5</span>), <span class="hl-function">date</span>(<span class="hl-number">2024</span>, <span class="hl-number">2</span>, <span class="hl-number">11</span>), <span class="hl-function">date</span>(<span class="hl-number">2024</span>, <span class="hl-number">3</span>, <span class="hl-number">2</span>)],
+    }
+)
+
+<span class="hl-variable">customers_migrated</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>(
+    {
+        <span class="hl-string">&quot;customer_id&quot;</span>: [<span class="hl-number">1</span>, <span class="hl-number">2</span>, <span class="hl-number">3</span>],
+        <span class="hl-string">&quot;Email&quot;</span>: [<span class="hl-string">&quot;ana@example.com&quot;</span>, <span class="hl-string">&quot;ben@example.com&quot;</span>, <span class="hl-string">&quot;cho@example.com&quot;</span>],
+        <span class="hl-string">&quot;signup&quot;</span>: [<span class="hl-string">&quot;2024-01-05&quot;</span>, <span class="hl-string">&quot;2024-02-11&quot;</span>, <span class="hl-string">&quot;2024-03-02&quot;</span>],
+        <span class="hl-string">&quot;loaded_at&quot;</span>: [<span class="hl-string">&quot;2025-06-01&quot;</span>] <span class="hl-operator">*</span> <span class="hl-number">3</span>,
+    }
+)
+
+<span class="hl-variable">comparison</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">compare</span>(<span class="hl-variable">customers</span>, <span class="hl-variable">customers_migrated</span>, <span class="hl-variable">keys</span><span class="hl-operator">=</span><span class="hl-string">&quot;customer_id&quot;</span>)
+
+<span class="hl-variable">comparison</span>.<span class="hl-property">schema_diff</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>SchemaDiff(only_in_source=[&#39;email&#39;], only_in_target=[&#39;Email&#39;, &#39;loaded_at&#39;], dtype_changed=[(&#39;signup&#39;, &#39;Date&#39;, &#39;String&#39;)], renamed=[], case_only=[(&#39;email&#39;, &#39;Email&#39;)], reordered=False)</code></pre>
 </div>
 </div>
-<p>Each kind of difference has its own field. <code>email</code> and <code>Email</code> appear in <code>only_in_source</code> and <code>only_in_target</code>, since column names are case-sensitive, and <code>case_only</code> points out that the two names differ only in case. <code>signup</code> is in <code>dtype_changed</code> with both data types, and <code>loaded_at</code> is new in the target.</p>
-<p>Because the schemas differ and <code>schema="strict"</code> is the default, no row passes:</p>
-<div id="8518b4bc" class="cell" data-execution_count="3">
-<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>comparison.schema_diff.matches, comparison.n_passed</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="3">
+<p>Each kind of difference has its own field. <code>email</code> and <code>Email</code> appear in <code>only_in_source</code> and
+<code>only_in_target</code>, since column names are case-sensitive, and <code>case_only</code> points out that the
+two names differ only in case. <code>signup</code> is in <code>dtype_changed</code> with both data types, and
+<code>loaded_at</code> is new in the target.</p>
+<p>Because the schemas differ and <code>schema=&quot;strict&quot;</code> is the default, no row passes:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">comparison</span>.<span class="hl-property">schema_diff</span>.<span class="hl-property">matches</span>, <span class="hl-variable">comparison</span>.<span class="hl-property">n_passed</span></code></pre></div>
+<div class="cell-output cell-output-display">
 <pre><code>(False, 0)</code></pre>
 </div>
 </div>
-<p>Pairing up the renamed column with <code>column_map=</code> resolves the case change, and <code>schema="common"</code> reports the other two differences without failing any rows:</p>
-<div id="fc57c20d" class="cell" data-execution_count="4">
-<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>relaxed <span class="op">=</span> pb.compare(</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    customers,</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    customers_migrated,</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    keys<span class="op">=</span><span class="st">"customer_id"</span>,</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    column_map<span class="op">=</span>{<span class="st">"email"</span>: <span class="st">"Email"</span>},</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    schema<span class="op">=</span><span class="st">"common"</span>,</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>relaxed.schema_diff</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="4">
-<pre><code>SchemaDiff(only_in_source=[], only_in_target=['loaded_at'], dtype_changed=[('signup', 'Date', 'String')], renamed=[('email', 'Email')], case_only=[], reordered=False)</code></pre>
+<p>Pairing up the renamed column with <code>column_map=</code> resolves the case change, and
+<code>schema=&quot;common&quot;</code> reports the other two differences without failing any rows:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">relaxed</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">compare</span>(
+    <span class="hl-variable">customers</span>,
+    <span class="hl-variable">customers_migrated</span>,
+    <span class="hl-variable">keys</span><span class="hl-operator">=</span><span class="hl-string">&quot;customer_id&quot;</span>,
+    <span class="hl-variable">column_map</span><span class="hl-operator">=</span>{<span class="hl-string">&quot;email&quot;</span>: <span class="hl-string">&quot;Email&quot;</span>},
+    <span class="hl-variable">schema</span><span class="hl-operator">=</span><span class="hl-string">&quot;common&quot;</span>,
+)
+
+<span class="hl-variable">relaxed</span>.<span class="hl-property">schema_diff</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>SchemaDiff(only_in_source=[], only_in_target=[&#39;loaded_at&#39;], dtype_changed=[(&#39;signup&#39;, &#39;Date&#39;, &#39;String&#39;)], renamed=[(&#39;email&#39;, &#39;Email&#39;)], case_only=[], reordered=False)</code></pre>
 </div>
 </div>
-<p>The rename now appears in <code>renamed</code>, and <code>case_only</code> is empty. The retyped <code>signup</code> column is still listed, but it no longer fails the comparison. When a column’s two data types can’t be compared directly (here, a date and a string), both sides are compared as strings, so the three dates still match:</p>
-<div id="282e4b78" class="cell" data-execution_count="5">
-<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>relaxed.status_counts</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="5">
-<pre><code>{'match': 3, 'changed': 0, 'missing': 0, 'extra': 0, 'dup_key': 0}</code></pre>
+<p>The rename now appears in <code>renamed</code>, and <code>case_only</code> is empty. The retyped <code>signup</code> column is
+still listed, but it no longer fails the comparison. When a column’s two data types can’t be
+compared directly (here, a date and a string), both sides are compared as strings, so the
+three dates still match:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">relaxed</span>.<span class="hl-property">status_counts</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>{&#39;match&#39;: 3, &#39;changed&#39;: 0, &#39;missing&#39;: 0, &#39;extra&#39;: 0, &#39;dup_key&#39;: 0}</code></pre>
 </div>
 </div>
-<p>So <code>schema="common"</code> answers whether the values survived the migration, while the <a href="../reference/SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a> records how the columns changed along the way. For a schema check that doesn’t compare any values, see <a href="../reference/Validate.col_schema_match.html#pointblank.Validate.col_schema_match" class="gdls-link"><code>Validate.col_schema_match()</code></a>.</p>
+<p>So <code>schema=&quot;common&quot;</code> answers whether the values survived the migration, while the
+<a href="SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a> records how the columns changed along the way. For a schema check that doesn’t
+compare any values, see
+<a href="Validate.col_schema_match.html#pointblank.Validate.col_schema_match" class="gdls-link"><code>Validate.col_schema_match()</code></a>.</p>
 </section>
-<section id="see-also" class="level2 doc-see-also">
+<section id="see-also" class="section level2 doc-see-also">
 <h2 class="doc-see-also anchored" data-anchor-id="see-also">See Also</h2>
 <dl>
-<dt><a href="../reference/compare.html#pointblank.compare" class="gdls-link gdls-code">compare()</a></dt>
+<dt><a href="compare.html#pointblank.compare" class="gdls-link gdls-code">compare()</a></dt>
 <dd>
-<p>Compare two tables, including their schemas.</p>
+Compare two tables, including their schemas.
 </dd>
-<dt><a href="../reference/Comparison.html#pointblank.Comparison" class="gdls-link gdls-code">Comparison</a></dt>
+<dt><a href="Comparison.html#pointblank.Comparison" class="gdls-link gdls-code">Comparison</a></dt>
 <dd>
-<p>The comparison result that holds a <a href="../reference/SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a>.</p>
+The comparison result that holds a <a href="SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a>.
 </dd>
-<dt><a href="../reference/Validate.col_schema_match.html#pointblank.Validate.col_schema_match" class="gdls-link gdls-code">col_schema_match()</a></dt>
+<dt><a href="Validate.col_schema_match.html#pointblank.Validate.col_schema_match" class="gdls-link gdls-code">col_schema_match()</a></dt>
 <dd>
-<p>Check a table against an expected schema.</p>
+Check a table against an expected schema.
 </dd>
 </dl>
 </section>
-<section id="attributes-1" class="level2 doc-attributes">
+<section id="attributes-1" class="section level2 doc-attributes">
 <h2 class="doc-attributes anchored" data-anchor-id="attributes-1">Attributes</h2>
 <table class="gd-summary-table caption-top table">
+<caption>
+
+</caption>
+<colgroup>
+<col />
+<col />
+</colgroup>
 <thead>
 <tr class="header">
-<th>Name</th>
-<th>Description</th>
+<th>Name
+</th>
+<th>Description
+</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><a href="#pointblank.SchemaDiff.matches" class="doc-attribute doc-label doc-label-property">matches</a></td>
-<td>Whether the two schemas match.</td>
+<td><a href="#pointblank.SchemaDiff.matches" class="doc-attribute doc-label doc-label-property">matches</a>
+</td>
+<td>Whether the two schemas match.
+</td>
 </tr>
 </tbody>
 </table>
 <div id="pointblank.SchemaDiff.matches">
-
 </div>
-<section id="matches" class="level3">
+<section id="matches" class="section level3">
 <h3 class="anchored" data-anchor-id="matches"><span class="doc-object-name doc-attribute doc-label doc-label-property">matches</span></h3>
 <div class="doc-subject">
 <p>Whether the two schemas match.</p>
@@ -434,57 +364,79 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><code><span class="doc-parameter-name">matches</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span></code></p>
 </div>
 <div class="doc-text">
-<p>This is the yes-or-no answer behind the schema check in <a href="../reference/compare.html#pointblank.compare" class="gdls-link"><code>compare()</code></a>. It’s <code>False</code> if any of <code>only_in_source</code>, <code>only_in_target</code>, or <code>dtype_changed</code> is non-empty, or if <code>reordered</code> is <code>True</code>. Renames listed in <code>renamed</code> don’t count against it, because they were declared with <code>column_map=</code>. Names that differ only in case do count, since they also appear in <code>only_in_source</code> and <code>only_in_target</code>. Note that column order matters here: the same columns in a different order don’t match.</p>
-<p>With <code>schema="strict"</code> (the default in <a href="../reference/compare.html#pointblank.compare" class="gdls-link gdls-code">compare()</a>), a <code>False</code> value here means the comparison fails as a whole, with no rows passing. With <code>schema="common"</code>, it’s reported but doesn’t affect the result. <a href="../reference/Comparison.schema_ok.html#pointblank.Comparison.schema_ok" class="gdls-link"><code>Comparison.schema_ok</code></a> combines the two: it’s this value under <code>"strict"</code> and always <code>True</code> under <code>"common"</code>.</p>
+<p>This is the yes-or-no answer behind the schema check in
+<a href="compare.html#pointblank.compare" class="gdls-link"><code>compare()</code></a>. It’s <code>False</code> if any of <code>only_in_source</code>,
+<code>only_in_target</code>, or <code>dtype_changed</code> is non-empty, or if <code>reordered</code> is <code>True</code>. Renames
+listed in <code>renamed</code> don’t count against it, because they were declared with
+<code>column_map=</code>. Names that differ only in case do count, since they also appear in
+<code>only_in_source</code> and <code>only_in_target</code>. Note that column order matters here: the same
+columns in a different order don’t match.</p>
+<p>With <code>schema=&quot;strict&quot;</code> (the default in <a href="compare.html#pointblank.compare" class="gdls-link gdls-code">compare()</a>), a <code>False</code> value here means
+the comparison fails as a whole, with no rows passing. With <code>schema=&quot;common&quot;</code>, it’s reported
+but doesn’t affect the result. <a href="Comparison.schema_ok.html#pointblank.Comparison.schema_ok" class="gdls-link"><code>Comparison.schema_ok</code></a>
+combines the two: it’s this value under <code>&quot;strict&quot;</code> and always <code>True</code> under <code>&quot;common&quot;</code>.</p>
 </div>
-<section id="examples-1" class="level4 doc-examples">
+<section id="examples-1" class="section level4 doc-examples">
 <h4 class="doc-examples anchored" data-anchor-id="examples-1">Examples</h4>
-<p>Two tables with the same columns in a different order have different schemas, even though every value matches:</p>
-<div id="b60c1132" class="cell" data-execution_count="7">
-<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>stock <span class="op">=</span> pl.DataFrame({<span class="st">"sku"</span>: [<span class="st">"A-1"</span>, <span class="st">"A-2"</span>], <span class="st">"qty"</span>: [<span class="dv">12</span>, <span class="dv">30</span>], <span class="st">"bin"</span>: [<span class="st">"B4"</span>, <span class="st">"C1"</span>]})</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>stock_reordered <span class="op">=</span> stock.select(<span class="st">"sku"</span>, <span class="st">"bin"</span>, <span class="st">"qty"</span>)</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>comparison <span class="op">=</span> pb.compare(stock, stock_reordered, keys<span class="op">=</span><span class="st">"sku"</span>)</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>comparison.schema_diff.matches, comparison.schema_diff.reordered</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="7">
+<p>Two tables with the same columns in a different order have different schemas, even though
+every value matches:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+<span class="hl-keyword">import</span> <span class="hl-variable">polars</span> <span class="hl-keyword">as</span> <span class="hl-variable">pl</span>
+
+<span class="hl-variable">stock</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>({<span class="hl-string">&quot;sku&quot;</span>: [<span class="hl-string">&quot;A-1&quot;</span>, <span class="hl-string">&quot;A-2&quot;</span>], <span class="hl-string">&quot;qty&quot;</span>: [<span class="hl-number">12</span>, <span class="hl-number">30</span>], <span class="hl-string">&quot;bin&quot;</span>: [<span class="hl-string">&quot;B4&quot;</span>, <span class="hl-string">&quot;C1&quot;</span>]})
+<span class="hl-variable">stock_reordered</span> <span class="hl-operator">=</span> <span class="hl-variable">stock</span>.<span class="hl-property">select</span>(<span class="hl-string">&quot;sku&quot;</span>, <span class="hl-string">&quot;bin&quot;</span>, <span class="hl-string">&quot;qty&quot;</span>)
+
+<span class="hl-variable">comparison</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">compare</span>(<span class="hl-variable">stock</span>, <span class="hl-variable">stock_reordered</span>, <span class="hl-variable">keys</span><span class="hl-operator">=</span><span class="hl-string">&quot;sku&quot;</span>)
+
+<span class="hl-variable">comparison</span>.<span class="hl-property">schema_diff</span>.<span class="hl-property">matches</span>, <span class="hl-variable">comparison</span>.<span class="hl-property">schema_diff</span>.<span class="hl-property">reordered</span></code></pre></div>
+<div class="cell-output cell-output-display">
 <pre><code>(False, True)</code></pre>
 </div>
 </div>
-<p>Since the default is <code>schema="strict"</code>, the comparison as a whole fails:</p>
-<div id="024ce4ae" class="cell" data-execution_count="8">
-<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>comparison.schema_ok, comparison.n_passed</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="8">
+<p>Since the default is <code>schema=&quot;strict&quot;</code>, the comparison as a whole fails:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">comparison</span>.<span class="hl-property">schema_ok</span>, <span class="hl-variable">comparison</span>.<span class="hl-property">n_passed</span></code></pre></div>
+<div class="cell-output cell-output-display">
 <pre><code>(False, 0)</code></pre>
 </div>
 </div>
-<p>If column order doesn’t matter for the use at hand, use <code>schema="common"</code> to compare the values regardless. The <a href="../reference/SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a> still records the reordering, so it isn’t lost from the report.</p>
+<p>If column order doesn’t matter for the use at hand, use <code>schema=&quot;common&quot;</code> to compare the
+values regardless. The <a href="SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link gdls-code">SchemaDiff</a> still records the reordering, so it isn’t lost from
+the report.</p>
 </section>
 </section>
 </section>
-<section id="methods" class="level2 doc-methods">
+<section id="methods" class="section level2 doc-methods">
 <h2 class="doc-methods anchored" data-anchor-id="methods">Methods</h2>
 <table class="gd-summary-table caption-top table">
+<caption>
+
+</caption>
+<colgroup>
+<col />
+<col />
+</colgroup>
 <thead>
 <tr class="header">
-<th>Name</th>
-<th>Description</th>
+<th>Name
+</th>
+<th>Description
+</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><a href="#pointblank.SchemaDiff.to_dict" class="doc-function doc-label doc-label-method">to_dict()</a></td>
-<td>Convert the schema differences to a dictionary.</td>
+<td><a href="#pointblank.SchemaDiff.to_dict" class="doc-function doc-label doc-label-method">to_dict()</a>
+</td>
+<td>Convert the schema differences to a dictionary.
+</td>
 </tr>
 </tbody>
 </table>
 <div id="pointblank.SchemaDiff.to_dict">
-
 </div>
-<section id="to_dict" class="level3">
+<section id="to_dict" class="section level3">
 <h3 class="anchored" data-anchor-id="to_dict"><span class="doc-object-name doc-function doc-label doc-label-method">to_dict()</span></h3>
 <div class="doc-subject">
 <p>Convert the schema differences to a dictionary.</p>
@@ -494,492 +446,72 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L243-L305" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb14"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">to_dict</span>()</span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">to_dict</span>()</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The dictionary contains only lists, strings, and booleans, so it can be written to JSON or YAML as it is. That makes it useful for logging schema drift over time or for passing it to another tool. It’s also the <code>"schema_diff"</code> entry in the output of <a href="../reference/Comparison.to_dict.html#pointblank.Comparison.to_dict" class="gdls-link"><code>Comparison.to_dict()</code></a> and <a href="../reference/Comparison.to_json.html#pointblank.Comparison.to_json" class="gdls-link"><code>Comparison.to_json()</code></a>.</p>
+<p>The dictionary contains only lists, strings, and booleans, so it can be written to JSON or
+YAML as it is. That makes it useful for logging schema drift over time or for passing it to
+another tool. It’s also the <code>&quot;schema_diff&quot;</code> entry in the output of
+<a href="Comparison.to_dict.html#pointblank.Comparison.to_dict" class="gdls-link"><code>Comparison.to_dict()</code></a> and
+<a href="Comparison.to_json.html#pointblank.Comparison.to_json" class="gdls-link"><code>Comparison.to_json()</code></a>.</p>
 </div>
-<section id="returns" class="level4 doc-returns">
+<section id="returns" class="section level4 doc-returns">
 <h4 class="doc-returns anchored" data-anchor-id="returns">Returns</h4>
 <div class="doc-definition-items">
 <dl>
 <dt><code> <span class="doc-parameter-annotation">dict[str, Any]</span></code></dt>
 <dd>
-A dictionary with the key <code>"matches"</code> (the value of <a href="../reference/SchemaDiff.html#pointblank.SchemaDiff.matches" class="gdls-link"><code>matches</code></a>) followed by one key for each field: <code>"only_in_source"</code>, <code>"only_in_target"</code>, <code>"dtype_changed"</code>, <code>"renamed"</code>, <code>"case_only"</code>, and <code>"reordered"</code>. The pairs and triples in the tuple-valued fields become lists.
+A dictionary with the key <code>&quot;matches&quot;</code> (the value of
+<a href="SchemaDiff.html#pointblank.SchemaDiff.matches" class="gdls-link"><code>matches</code></a>) followed by one key for each field:
+<code>&quot;only_in_source&quot;</code>, <code>&quot;only_in_target&quot;</code>, <code>&quot;dtype_changed&quot;</code>, <code>&quot;renamed&quot;</code>, <code>&quot;case_only&quot;</code>,
+and <code>&quot;reordered&quot;</code>. The pairs and triples in the tuple-valued fields become lists.
 </dd>
 </dl>
 </div>
 </section>
-<section id="examples-2" class="level4 doc-examples">
+<section id="examples-2" class="section level4 doc-examples">
 <h4 class="doc-examples anchored" data-anchor-id="examples-2">Examples</h4>
 <p>Here, a new version of a table has changed the type of <code>amount</code> and added a column.</p>
-<div id="94f12c05" class="cell" data-execution_count="10">
-<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>payments <span class="op">=</span> pl.DataFrame({<span class="st">"id"</span>: [<span class="dv">1</span>, <span class="dv">2</span>], <span class="st">"amount"</span>: [<span class="fl">10.5</span>, <span class="fl">20.0</span>]})</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>payments_new <span class="op">=</span> pl.DataFrame(</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"id"</span>: [<span class="dv">1</span>, <span class="dv">2</span>], <span class="st">"amount"</span>: [<span class="fl">10.5</span>, <span class="fl">20.0</span>], <span class="st">"currency"</span>: [<span class="st">"EUR"</span>, <span class="st">"EUR"</span>]}</span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>).with_columns(pl.col(<span class="st">"amount"</span>).cast(pl.Float32))</span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>diff <span class="op">=</span> pb.compare(payments, payments_new, keys<span class="op">=</span><span class="st">"id"</span>).schema_diff</span>
-<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>diff.to_dict()</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="10">
-<pre><code>{'matches': False,
- 'only_in_source': [],
- 'only_in_target': ['currency'],
- 'dtype_changed': [['amount', 'Float64', 'Float32']],
- 'renamed': [],
- 'case_only': [],
- 'reordered': False}</code></pre>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+<span class="hl-keyword">import</span> <span class="hl-variable">polars</span> <span class="hl-keyword">as</span> <span class="hl-variable">pl</span>
+
+<span class="hl-variable">payments</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>({<span class="hl-string">&quot;id&quot;</span>: [<span class="hl-number">1</span>, <span class="hl-number">2</span>], <span class="hl-string">&quot;amount&quot;</span>: [<span class="hl-number">10.5</span>, <span class="hl-number">20.0</span>]})
+<span class="hl-variable">payments_new</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>(
+    {<span class="hl-string">&quot;id&quot;</span>: [<span class="hl-number">1</span>, <span class="hl-number">2</span>], <span class="hl-string">&quot;amount&quot;</span>: [<span class="hl-number">10.5</span>, <span class="hl-number">20.0</span>], <span class="hl-string">&quot;currency&quot;</span>: [<span class="hl-string">&quot;EUR&quot;</span>, <span class="hl-string">&quot;EUR&quot;</span>]}
+).<span class="hl-property">with_columns</span>(<span class="hl-variable">pl</span>.<span class="hl-property">col</span>(<span class="hl-string">&quot;amount&quot;</span>).<span class="hl-property">cast</span>(<span class="hl-variable">pl</span>.<span class="hl-property">Float32</span>))
+
+<span class="hl-variable">diff</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">compare</span>(<span class="hl-variable">payments</span>, <span class="hl-variable">payments_new</span>, <span class="hl-variable">keys</span><span class="hl-operator">=</span><span class="hl-string">&quot;id&quot;</span>).<span class="hl-property">schema_diff</span>
+
+<span class="hl-variable">diff</span>.<span class="hl-property">to_dict</span>()</code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>{&#39;matches&#39;: False,
+ &#39;only_in_source&#39;: [],
+ &#39;only_in_target&#39;: [&#39;currency&#39;],
+ &#39;dtype_changed&#39;: [[&#39;amount&#39;, &#39;Float64&#39;, &#39;Float32&#39;]],
+ &#39;renamed&#39;: [],
+ &#39;case_only&#39;: [],
+ &#39;reordered&#39;: False}</code></pre>
 </div>
 </div>
-<p>Each data type change is a <code>[column, source dtype, target dtype]</code> list, and the result converts directly to JSON:</p>
-<div id="8b672924" class="cell" data-execution_count="11">
-<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(json.dumps(diff.to_dict()))</span></code></pre></div>
+<p>Each data type change is a <code>[column, source dtype, target dtype]</code> list, and the result
+converts directly to JSON:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">json</span>
+
+<span class="hl-function-builtin">print</span>(<span class="hl-variable">json</span>.<span class="hl-property">dumps</span>(<span class="hl-variable">diff</span>.<span class="hl-property">to_dict</span>()))</code></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>{"matches": false, "only_in_source": [], "only_in_target": ["currency"], "dtype_changed": [["amount", "Float64", "Float32"]], "renamed": [], "case_only": [], "reordered": false}</code></pre>
+<pre><code>{&quot;matches&quot;: false, &quot;only_in_source&quot;: [], &quot;only_in_target&quot;: [&quot;currency&quot;], &quot;dtype_changed&quot;: [[&quot;amount&quot;, &quot;Float64&quot;, &quot;Float32&quot;]], &quot;renamed&quot;: [], &quot;case_only&quot;: [], &quot;reordered&quot;: false}</code></pre>
 </div>
 </div>
-<p>A record like this can be stored each time a pipeline runs, so that the history of schema changes can be read back later.</p>
-
-
+<p>A record like this can be stored each time a pipeline runs, so that the history of schema
+changes can be read back later.</p>
 </section>
 </section>
 </section>
 
-</main> <!-- /main -->
-<script id="quarto-html-after-body" type="application/javascript">
-  window.document.addEventListener("DOMContentLoaded", function (event) {
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
-      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-      var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/pointblank");
-      var isInternal = (href) => {
-          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
-      }
-      // Inspect non-navigation links and adorn them if external
-      window.quartoDecorateExternalLinks = function (root) {
-     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-      for (var i=0; i<links.length; i++) {
-        const link = links[i];
-        if (!isInternal(link.href)) {
-          // undo the damage that might have been done by quarto-nav.js in the case of
-          // links that we want to consider external
-          if (link.dataset.originalHref !== undefined) {
-            link.href = link.dataset.originalHref;
-          }
-          if (!link.classList.contains('no-external-icon')) {
-          }
-        }
-      }
-      };
-      window.quartoDecorateExternalLinks(window.document);
-    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-    const hideOnEscAndFocusOut = {
-      name: 'hideOnEscAndFocusOut',
-      defaultValue: true,
-      fn(instance) {
-        const dismiss = () => {
-          // A show scheduled by the trigger delay would otherwise reopen it
-          instance.clearDelayTimeouts();
-          instance.hide();
-        };
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') {
-            return;
-          }
-          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-          // except an open reveal.js slide menu, which Esc should close too.
-          // The menu handles keys only when its keyboard option is on.
-          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-            window.Reveal.getConfig().menu?.keyboard !== false;
-          if (!menuHandlesEsc) {
-            event.stopPropagation();
-          }
-          if (instance.popper.contains(window.document.activeElement)) {
-            // Disabled while refocusing so the focus trigger does not reopen it
-            instance.disable();
-            instance.reference.focus();
-            instance.enable();
-          }
-          dismiss();
-        };
-        const onFocusOut = (event) => {
-          const target = event.relatedTarget;
-          if (target && !instance.reference.contains(target) &&
-              !instance.popper.contains(target)) {
-            dismiss();
-          }
-        };
-        // On the trigger too: a click trigger (code-annotations: select) has no
-        // blur handling. Attached for the instance's lifetime so leaving the
-        // trigger also cancels a show still pending on the trigger delay.
-        instance.reference.addEventListener('focusout', onFocusOut);
-        return {
-          onShow() {
-            window.document.addEventListener('keydown', onKeyDown, true);
-            instance.popper.addEventListener('focusout', onFocusOut);
-          },
-          onHide() {
-            window.document.removeEventListener('keydown', onKeyDown, true);
-            instance.popper.removeEventListener('focusout', onFocusOut);
-          },
-          onDestroy() {
-            instance.reference.removeEventListener('focusout', onFocusOut);
-          },
-        };
-      },
-    };
-    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-      const config = {
-        allowHTML: true,
-        maxWidth: 500,
-        delay: 100,
-        arrow: false,
-        appendTo: function(el) {
-            return el.parentElement;
-        },
-        interactive: true,
-        interactiveBorder: 10,
-        theme: 'quarto',
-        placement: 'bottom-start',
-        plugins: [hideOnEscAndFocusOut],
-      };
-      if (contentFn) {
-        config.content = contentFn;
-      }
-      if (onTriggerFn) {
-        config.onTrigger = onTriggerFn;
-      }
-      if (onUntriggerFn) {
-        config.onUntrigger = onUntriggerFn;
-      }
-      window.tippy(el, config); 
-    }
-    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-    for (var i=0; i<noterefs.length; i++) {
-      const ref = noterefs[i];
-      tippyHover(ref, function() {
-        // use id or data attribute instead here
-        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-        try { href = new URL(href).hash; } catch {}
-        const id = href.replace(/^#\/?/, "");
-        const note = window.document.getElementById(id);
-        if (note) {
-          return note.innerHTML;
-        } else {
-          return "";
-        }
-      });
-    }
-    const xrefs = window.document.querySelectorAll('a.quarto-xref');
-    const processXRef = (id, note) => {
-      // Strip column container classes
-      const stripColumnClz = (el) => {
-        el.classList.remove("page-full", "page-columns");
-        if (el.children) {
-          for (const child of el.children) {
-            stripColumnClz(child);
-          }
-        }
-      }
-      stripColumnClz(note)
-      if (id === null || id.startsWith('sec-')) {
-        // Special case sections, only their first couple elements
-        const container = document.createElement("div");
-        if (note.children && note.children.length > 2) {
-          container.appendChild(note.children[0].cloneNode(true));
-          for (let i = 1; i < note.children.length; i++) {
-            const child = note.children[i];
-            if (child.tagName === "P" && child.innerText === "") {
-              continue;
-            } else {
-              container.appendChild(child.cloneNode(true));
-              break;
-            }
-          }
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(container);
-          }
-          return container.innerHTML
-        } else {
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(note);
-          }
-          return note.innerHTML;
-        }
-      } else {
-        // Remove any anchor links if they are present
-        const anchorLink = note.querySelector('a.anchorjs-link');
-        if (anchorLink) {
-          anchorLink.remove();
-        }
-        if (window.Quarto?.typesetMath) {
-          window.Quarto.typesetMath(note);
-        }
-        if (note.classList.contains("callout")) {
-          return note.outerHTML;
-        } else {
-          return note.innerHTML;
-        }
-      }
-    }
-    for (var i=0; i<xrefs.length; i++) {
-      const xref = xrefs[i];
-      tippyHover(xref, undefined, function(instance) {
-        instance.disable();
-        let url = xref.getAttribute('href');
-        let hash = undefined; 
-        if (url.startsWith('#')) {
-          hash = url;
-        } else {
-          try { hash = new URL(url).hash; } catch {}
-        }
-        if (hash) {
-          const id = hash.replace(/^#\/?/, "");
-          const note = window.document.getElementById(id);
-          if (note !== null) {
-            try {
-              const html = processXRef(id, note.cloneNode(true));
-              instance.setContent(html);
-            } finally {
-              instance.enable();
-              instance.show();
-            }
-          } else {
-            // See if we can fetch this
-            fetch(url.split('#')[0])
-            .then(res => res.text())
-            .then(html => {
-              const parser = new DOMParser();
-              const htmlDoc = parser.parseFromString(html, "text/html");
-              const note = htmlDoc.getElementById(id);
-              if (note !== null) {
-                const html = processXRef(id, note);
-                instance.setContent(html);
-              } 
-            }).finally(() => {
-              instance.enable();
-              instance.show();
-            });
-          }
-        } else {
-          // See if we can fetch a full url (with no hash to target)
-          // This is a special case and we should probably do some content thinning / targeting
-          fetch(url)
-          .then(res => res.text())
-          .then(html => {
-            const parser = new DOMParser();
-            const htmlDoc = parser.parseFromString(html, "text/html");
-            const note = htmlDoc.querySelector('main.content');
-            if (note !== null) {
-              // This should only happen for chapter cross references
-              // (since there is no id in the URL)
-              // remove the first header
-              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
-                note.children[0].remove();
-              }
-              const html = processXRef(null, note);
-              instance.setContent(html);
-            } 
-          }).finally(() => {
-            instance.enable();
-            instance.show();
-          });
-        }
-      }, function(instance) {
-      });
-    }
-        let selectedAnnoteEl;
-        const selectorForAnnotation = ( cell, annotation) => {
-          let cellAttr = 'data-code-cell="' + cell + '"';
-          let lineAttr = 'data-code-annotation="' +  annotation + '"';
-          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
-          return selector;
-        }
-        const selectCodeLines = (annoteEl) => {
-          const doc = window.document;
-          const targetCell = annoteEl.getAttribute("data-target-cell");
-          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
-          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
-          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
-          const lineIds = lines.map((line) => {
-            return targetCell + "-" + line;
-          })
-          // Each band is positioned against its own containing block, which is
-          // not the offsetParent of the lines, so place it from client rects.
-          const placeBand = (band, firstEl, lastEl, codeBlock) => {
-            const container = band.offsetParent;
-            if (container === null) {
-              return;
-            }
-            const containerRect = container.getBoundingClientRect();
-            // Reveal.js scales slides with a transform, so convert client
-            // pixels back to the CSS pixels of the container.
-            const scale = containerRect.height / container.offsetHeight || 1;
-            const firstRect = firstEl.getBoundingClientRect();
-            const lastRect = lastEl.getBoundingClientRect();
-            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
-            const height = (lastRect.bottom - firstRect.top) / scale;
-            band.style.top = top - 2 + "px";
-            band.style.height = height + 4 + "px";
-            if (codeBlock) {
-              // Without the copy button wrapper, the containing block is wider
-              // than the code block, so span the code block explicitly.
-              const blockRect = codeBlock.getBoundingClientRect();
-              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
-              band.style.width = blockRect.width / scale + "px";
-            }
-          };
-          if (lineIds.length > 0) {
-            const el = window.document.getElementById(lineIds[0]);
-            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const parent = el.parentElement.parentElement;
-            // cook up a div (if necessary) and position it
-            let div = window.document.getElementById("code-annotation-line-highlight");
-            if (div === null) {
-              div = window.document.createElement("div");
-              div.setAttribute("id", "code-annotation-line-highlight");
-              div.style.position = 'absolute';
-              parent.appendChild(div);
-            }
-            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
-            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-            if (gutterDiv === null) {
-              gutterDiv = window.document.createElement("div");
-              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-              gutterDiv.style.position = 'absolute';
-              const codeCell = window.document.getElementById(targetCell);
-              const gutter = codeCell.querySelector('.code-annotation-gutter');
-              gutter.appendChild(gutterDiv);
-            }
-            placeBand(gutterDiv, el, lastEl);
-            selectedAnnoteEl = annoteEl;
-          }
-        };
-        const unselectCodeLines = () => {
-          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
-          elementsIds.forEach((elId) => {
-            const div = window.document.getElementById(elId);
-            if (div) {
-              div.remove();
-            }
-          });
-          selectedAnnoteEl = undefined;
-        };
-          // Handle positioning of the toggle
-      window.addEventListener(
-        "resize",
-        throttle(() => {
-          elRect = undefined;
-          if (selectedAnnoteEl) {
-            selectCodeLines(selectedAnnoteEl);
-          }
-        }, 10)
-      );
-      function throttle(fn, ms) {
-      let throttle = false;
-      let timer;
-        return (...args) => {
-          if(!throttle) { // first call gets through
-              fn.apply(this, args);
-              throttle = true;
-          } else { // all the others get throttled
-              if(timer) clearTimeout(timer); // cancel #2
-              timer = setTimeout(() => {
-                fn.apply(this, args);
-                timer = throttle = false;
-              }, ms);
-          }
-        };
-      }
-        // Attach click handler to the DT
-        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
-        for (const annoteDlNode of annoteDls) {
-          annoteDlNode.addEventListener('click', (event) => {
-            const clickedEl = event.target;
-            if (clickedEl !== selectedAnnoteEl) {
-              unselectCodeLines();
-              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
-              if (activeEl) {
-                activeEl.classList.remove('code-annotation-active');
-              }
-              selectCodeLines(clickedEl);
-              clickedEl.classList.add('code-annotation-active');
-            } else {
-              // Unselect the line
-              unselectCodeLines();
-              clickedEl.classList.remove('code-annotation-active');
-            }
-          });
-        }
-    const findCites = (el) => {
-      const parentEl = el.parentElement;
-      if (parentEl) {
-        const cites = parentEl.dataset.cites;
-        if (cites) {
-          return {
-            el,
-            cites: cites.split(' ')
-          };
-        } else {
-          return findCites(el.parentElement)
-        }
-      } else {
-        return undefined;
-      }
-    };
-    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-    for (var i=0; i<bibliorefs.length; i++) {
-      const ref = bibliorefs[i];
-      const citeInfo = findCites(ref);
-      if (citeInfo) {
-        tippyHover(citeInfo.el, function() {
-          var popup = window.document.createElement('div');
-          citeInfo.cites.forEach(function(cite) {
-            var citeDiv = window.document.createElement('div');
-            citeDiv.classList.add('hanging-indent');
-            citeDiv.classList.add('csl-entry');
-            var biblioDiv = window.document.getElementById('ref-' + cite);
-            if (biblioDiv) {
-              citeDiv.innerHTML = biblioDiv.innerHTML;
-            }
-            popup.appendChild(citeDiv);
-          });
-          return popup.innerHTML;
-        });
-      }
-    }
-  });
-  </script>
-  <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
-  </script>
-</div> <!-- /content -->
-<footer class="footer">
-  <div class="nav-footer">
-    <div class="nav-footer-left">
-      &nbsp;
-    </div>   
-    <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+</main>
 </div>
-    <div class="nav-footer-right">
-      &nbsp;
-    </div>
-  </div>
-</footer>
 <script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
@@ -1001,8 +533,25 @@ A dictionary with the key <code>"matches"</code> (the value of <a href="../refer
 <script src="../responsive-tables.js"></script>
 <script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
-
-
-
-
-</body></html>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

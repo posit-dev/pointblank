@@ -1,4 +1,4 @@
-# MultiValidate.above_threshold()
+# MultiValidate.above\_threshold()
 
 Determine if any run reached a threshold level.
 
@@ -6,30 +6,43 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2166-L2210)
 
-``` python
+```python
 MultiValidate.above_threshold(level="warning")
 ```
 
 ## Parameters
 
-`level: str = "warning"`  
-The threshold level: `"warning"` (the default), `"error"`, or `"critical"`.
+::: {.definition-list}
+
+* `level: str = "warning"`
+  - The threshold level: `"warning"` (the default), `"error"`, or `"critical"`.
+
+:::
 
 ## Returns
 
-`bool`  
-`True` if a step of any run reached the threshold level, `False` otherwise.
+::: {.definition-list}
+
+* `bool`
+  - `True` if a step of any run reached the threshold level, `False` otherwise.
+
+:::
 
 ## Raises
 
-`ValueError`  
-If `level=` isn't a threshold level.
+::: {.definition-list}
+
+* `ValueError`
+  - If `level=` isn't a threshold level.
+
+:::
 
 ## Examples
 
-Here, the second run reaches the warning level (one failing test unit), but not the error level (two):
+Here, the second run reaches the warning level (one failing test unit), but not the error
+level (two):
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
@@ -45,6 +58,9 @@ multi = pb.MultiValidate(
 multi.above_threshold(level="warning"), multi.above_threshold(level="error")
 ```
 
-    (True, False)
+```
+(True, False)
+```
 
-A job that collects the results can use this to decide whether to stop or to alert someone.
+A job that collects the results can use this to decide whether to stop or to alert
+someone.

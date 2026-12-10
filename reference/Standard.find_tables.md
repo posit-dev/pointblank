@@ -1,4 +1,4 @@
-# Standard.find_tables()
+# Standard.find\_tables()
 
 List the tables of a source that the standard applies to.
 
@@ -6,33 +6,47 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1241-L1301)
 
-``` python
+```python
 Standard.find_tables(
     source,
     applies_to=None,
 )
 ```
 
-This method finds the tables of a source and selects those that [`apply()`](../reference/Standard.apply.md#pointblank.Standard.apply) would validate, without reading or validating any of them. Use it to check a selector before applying a standard to a large source, or to see which tables a standard covers now (such as tables that were added since it was last applied).
+This method finds the tables of a source and selects those that
+[`apply()`](Standard.apply.md#pointblank.Standard.apply) would validate, without reading or validating
+any of them. Use it to check a selector before applying a standard to a large source,
+or to see which tables a standard covers now (such as tables that were added since it
+was last applied).
 
 ## Parameters
 
-`source: Any`  
-The tables: a dictionary of names to tables, an Ibis connection or a connection string, a directory, a glob pattern, or a list of files (see the *Sources of Tables* section of [`Standard`](../reference/Standard.md#pointblank.Standard)).
+::: {.definition-list}
 
-`applies_to: TableSelector | None = None`  
-A table selector that's used instead of the standard's `applies_to=`.
+* `source: Any`
+  - The tables: a dictionary of names to tables, an Ibis connection or a connection
+    string, a directory, a glob pattern, or a list of files (see the *Sources of Tables*
+    section of [`Standard`](Standard.md#pointblank.Standard)).
+* `applies_to: TableSelector | None = None`
+  - A table selector that's used instead of the standard's `applies_to=`.
+
+:::
 
 ## Returns
 
-`list[str]`  
-The names of the selected tables, in the order of the source (sorted by name for the files of a directory or a glob pattern).
+::: {.definition-list}
+
+* `list[str]`
+  - The names of the selected tables, in the order of the source (sorted by name for the
+    files of a directory or a glob pattern).
+
+:::
 
 ## Examples
 
 Here's a directory with three files, two of them extracts of customer data.
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 import tempfile
@@ -53,14 +67,19 @@ customer_standard = pb.Standard(
 customer_standard.find_tables(landing)
 ```
 
-    ['customers_eu', 'customers_us']
+```
+['customers_eu', 'customers_us']
+```
 
-The tables are named by their files, without the extensions. With `applies_to=`, the same standard can be pointed at a different selection:
+The tables are named by their files, without the extensions. With `applies_to=`, the
+same standard can be pointed at a different selection:
 
-``` python
+```{.python .cell-code}
 customer_standard.find_tables(landing, applies_to=pb.tbl_everything())
 ```
 
-    ['customers_eu', 'customers_us', 'products']
+```
+['customers_eu', 'customers_us', 'products']
+```
 
 All three files are tables of the directory.

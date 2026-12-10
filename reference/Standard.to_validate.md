@@ -1,4 +1,4 @@
-# Standard.to_validate()
+# Standard.to\_validate()
 
 Compile the standard into a validation plan for a table, without running it.
 
@@ -6,40 +6,59 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1101-L1184)
 
-``` python
+```python
 Standard.to_validate(
     data,
     tbl_name=None,
 )
 ```
 
-This method makes the [`Validate`](../reference/Validate.md#pointblank.Validate) object that [`apply()`](../reference/Standard.apply.md#pointblank.Standard.apply) makes for each table: it has the standard's steps, thresholds, and governance metadata (owner, consumers, and version), and a label of the form `"Standard: <name> v<version>"`. A step whose column selector matches none of the table's columns will be not applicable when the validation is interrogated (see the *Steps That Don't Apply* section of [`Standard`](../reference/Standard.md#pointblank.Standard)).
+This method makes the [`Validate`](Validate.md#pointblank.Validate) object that
+[`apply()`](Standard.apply.md#pointblank.Standard.apply) makes for each table: it has the standard's
+steps, thresholds, and governance metadata (owner, consumers, and version), and a label
+of the form `"Standard: <name> v<version>"`. A step whose column selector matches none of
+the table's columns will be not applicable when the validation is interrogated (see the
+*Steps That Don't Apply* section of [`Standard`](Standard.md#pointblank.Standard)).
 
-Use it to add checks that only one table needs, or to set [`Actions`](../reference/Actions.md#pointblank.Actions), before calling [`interrogate()`](../reference/Validate.interrogate.md#pointblank.Validate.interrogate). The standard itself isn't changed.
+Use it to add checks that only one table needs, or to set
+[`Actions`](Actions.md#pointblank.Actions), before calling
+[`interrogate()`](Validate.interrogate.md#pointblank.Validate.interrogate). The standard itself isn't changed.
 
 ## Parameters
 
-`data: IntoDataFrame`  
-The table to validate. Any table type that [Validate](../reference/Validate.md#pointblank.Validate) takes can be used.
+::: {.definition-list}
 
-`tbl_name: str | None = None`  
-The name of the table, for the validation's `tbl_name=`.
+* `data: IntoDataFrame`
+  - The table to validate. Any table type that [Validate](Validate.md#pointblank.Validate) takes can be used.
+* `tbl_name: str | None = None`
+  - The name of the table, for the validation's `tbl_name=`.
+
+:::
 
 ## Returns
 
-`Validate`  
-A [Validate](../reference/Validate.md#pointblank.Validate) object with the standard's steps, not yet interrogated.
+::: {.definition-list}
+
+* `Validate`
+  - A [Validate](Validate.md#pointblank.Validate) object with the standard's steps, not yet interrogated.
+
+:::
 
 ## Raises
 
-`TypeError`  
-If a step's arguments don't fit its validation method (e.g., a misspelled argument name), since step arguments are only checked when the standard is compiled.
+::: {.definition-list}
+
+* `TypeError`
+  - If a step's arguments don't fit its validation method (e.g., a misspelled argument
+    name), since step arguments are only checked when the standard is compiled.
+
+:::
 
 ## Examples
 
 Let's compile a standard for one table and add a check of its own before interrogating.
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
@@ -59,6 +78,8 @@ orders = pl.DataFrame(
 )
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-The selector of the standard's step finds the two ID columns, so the step expands into two steps, and the missing customer ID fails the second. The third step, which only this table has, flags the negative amount.
+The selector of the standard's step finds the two ID columns, so the step expands into
+two steps, and the missing customer ID fails the second. The third step, which only this
+table has, flags the negative amount.

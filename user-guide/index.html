@@ -1,18 +1,23 @@
-<html xmlns="http://www.w3.org/1999/xhtml">
+<!DOCTYPE html>
+<html>
 <head>
-  <title>Redirect</title>
-  <script type="text/javascript">
-    var redirects = {"":"getting-started/quickstart.html"};
-    var hash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
-    var redirect = redirects[hash] || redirects[""] || "/";
-    window.document.title = 'Redirect to  ' +  redirect;
-    if (!redirects[hash]) {
-      redirect = redirect + window.location.hash;
-    }
-    redirect = redirect + window.location.search;
-    window.location.replace(redirect);
-  </script>
+<meta charset="utf-8">
+<title>Redirect</title>
+<link rel="canonical" href="getting-started/quickstart.html">
+<noscript><meta http-equiv="refresh" content="0; url=getting-started/quickstart.html"></noscript>
+<script type="text/javascript">
+  var redirects = {"":"getting-started/quickstart.html"};
+  var hash = window.location.hash.replace(/^#/, '');
+  var target = redirects[hash];
+  if (!target) {
+    target = redirects[""] + window.location.hash;
+  }
+  target = target + window.location.search;
+  document.title = 'Redirect to ' + target;
+  window.location.replace(target);
+</script>
 </head>
 <body>
+<p>This page has moved to <a href="getting-started/quickstart.html">getting-started/quickstart.html</a>.</p>
 </body>
 </html>

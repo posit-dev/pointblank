@@ -1,4 +1,4 @@
-# get_data_path()
+# get\_data\_path()
 
 Get the file path to a dataset included with the Pointblank package.
 
@@ -6,53 +6,69 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1953-L2120)
 
-``` python
+```python
 get_data_path(
     dataset="small_table",
     file_type="csv",
 )
 ```
 
-This function provides direct access to the file paths of datasets included with Pointblank. These paths can be used in examples and documentation to demonstrate file-based data loading without requiring the actual data files. The returned paths can be used with `Validate(data=path)` to demonstrate CSV and Parquet file loading capabilities.
+This function provides direct access to the file paths of datasets included with Pointblank.
+These paths can be used in examples and documentation to demonstrate file-based data loading
+without requiring the actual data files. The returned paths can be used with
+`Validate(data=path)` to demonstrate CSV and Parquet file loading capabilities.
 
-The first call for a dataset and file type writes the dataset to a temporary file and returns its path. Later calls with the same arguments return the same path, unless the file has been changed or deleted since, in which case a fresh copy is written. All of these files are deleted when the Python session ends, so copy a file elsewhere if you need to keep it.
+The first call for a dataset and file type writes the dataset to a temporary file and returns
+its path. Later calls with the same arguments return the same path, unless the file has been
+changed or deleted since, in which case a fresh copy is written. All of these files are deleted
+when the Python session ends, so copy a file elsewhere if you need to keep it.
 
 ## Parameters
 
-`dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"] = "small_table"`  
-The name of the dataset to get the path for. Current options are `"small_table"`, `"game_revenue"`, `"nycflights"`, `"global_sales"`, and `"training_runs"`.
+::: {.definition-list}
 
-`file_type: Literal["csv", "parquet", "duckdb"] = "csv"`  
-The file format to get the path for. Options are `"csv"`, `"parquet"`, or `"duckdb"`.
+* `dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"] = "small_table"`
+  - The name of the dataset to get the path for. Current options are `"small_table"`,
+    `"game_revenue"`, `"nycflights"`, `"global_sales"`, and `"training_runs"`.
+* `file_type: Literal["csv", "parquet", "duckdb"] = "csv"`
+  - The file format to get the path for. Options are `"csv"`, `"parquet"`, or `"duckdb"`.
+
+:::
 
 ## Returns
 
-`str`  
-The path to a temporary file holding the requested dataset in the requested format. The file is deleted when the Python session ends.
+::: {.definition-list}
+
+* `str`
+  - The path to a temporary file holding the requested dataset in the requested format. The
+    file is deleted when the Python session ends.
+
+:::
 
 ## Included Datasets
 
-The available datasets are the same as those in [`load_dataset()`](../reference/load_dataset.md#pointblank.load_dataset):
+The available datasets are the same as those in [`load_dataset()`](load_dataset.md#pointblank.load_dataset):
 
-- `"small_table"`: A small dataset with 13 rows and 8 columns. Ideal for testing and examples.
-- `"game_revenue"`: A dataset with 2000 rows and 11 columns. Revenue data for a game company.
-- `"nycflights"`: A dataset with 336,776 rows and 18 columns. Flight data from NYC airports.
-- `"global_sales"`: A dataset with 50,000 rows and 20 columns. Global sales data across regions.
-- `"training_runs"`: A dataset with 800 rows and 6 columns. Metrics of four training runs, one with faults.
+* `"small_table"`: A small dataset with 13 rows and 8 columns. Ideal for testing and examples.
+* `"game_revenue"`: A dataset with 2000 rows and 11 columns. Revenue data for a game company.
+* `"nycflights"`: A dataset with 336,776 rows and 18 columns. Flight data from NYC airports.
+* `"global_sales"`: A dataset with 50,000 rows and 20 columns. Global sales data across regions.
+* `"training_runs"`: A dataset with 800 rows and 6 columns. Metrics of four training runs, one
+  with faults.
 
 ## File Types
 
 Each dataset is available in multiple formats:
 
-- `"csv"`: Comma-separated values file (`.csv`)
-- `"parquet"`: Parquet file (`.parquet`)
-- `"duckdb"`: DuckDB database file (`.ddb`)
+* `"csv"`: Comma-separated values file (`.csv`)
+* `"parquet"`: Parquet file (`.parquet`)
+* `"duckdb"`: DuckDB database file (`.ddb`)
 
 ## Examples
 
-Get the path to a CSV file and use it with [Validate](../reference/Validate.md#pointblank.Validate):
+Get the path to a CSV file and use it with [Validate](Validate.md#pointblank.Validate):
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 
 # Get path to the small_table CSV file
@@ -69,13 +85,15 @@ validation = (
 validation
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-The CSV file is read into a table during interrogation. The three [col_exists()](../reference/Validate.col_exists.md#pointblank.Validate.col_exists) steps and the [col_vals_gt()](../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt) step all pass.
+The CSV file is read into a table during interrogation. The three
+[col\_exists()](Validate.col_exists.md#pointblank.Validate.col_exists) steps and the [col\_vals\_gt()](Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt) step
+all pass.
 
 We can also get a Parquet file path for validation examples:
 
-``` python
+```{.python .cell-code}
 # Get path to the game_revenue Parquet file
 parquet_path = pb.get_data_path(dataset="game_revenue", file_type="parquet")
 
@@ -90,13 +108,14 @@ validation = (
 validation
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
 All 2,000 rows have player and session IDs and positive revenue values, so every step passes.
 
-This is particularly useful for documentation examples where you want to demonstrate file-based workflows without requiring users to have specific data files:
+This is particularly useful for documentation examples where you want to demonstrate
+file-based workflows without requiring users to have specific data files:
 
-``` python
+```{.python .cell-code}
 # Example showing CSV file validation
 sales_csv = pb.get_data_path(dataset="global_sales", file_type="csv")
 
@@ -110,11 +129,17 @@ validation = (
 validation
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-All three columns exist, and every customer ID that's present is an eight-character hexadecimal string. The 334 failing test units in the last step are rows where `customer_id` is missing; setting `na_pass=True` would count those rows as passing.
+All three columns exist, and every customer ID that's present is an eight-character
+hexadecimal string. The 334 failing test units in the last step are rows where `customer_id`
+is missing; setting `na_pass=True` would count those rows as passing.
 
 ## See Also
 
-[load_dataset()](../reference/load_dataset.md#pointblank.load_dataset)  
-Load a dataset directly as a table object.
+::: {.definition-list}
+
+* [load\_dataset()](load_dataset.md#pointblank.load_dataset)
+  - Load a dataset directly as a table object.
+
+:::

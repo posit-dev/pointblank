@@ -1,12 +1,14 @@
 # YAML Reference
 
-This reference provides a comprehensive guide to all YAML keys and parameters supported by Pointblank's YAML validation workflows. Use this document as a quick lookup when building validation configurations.
+This reference provides a comprehensive guide to all YAML keys and parameters supported by
+Pointblank's YAML validation workflows. Use this document as a quick lookup when building validation
+configurations.
 
-## Global Configuration Keys
+# Global Configuration Keys
 
-### Top-level Structure
+## Top-level Structure
 
-``` yaml
+```yaml
 tbl: data_source                       # REQUIRED: Data source specification
 df_library: "polars"                   # OPTIONAL: DataFrame library ("polars", "pandas", "duckdb")
 tbl_name: "Custom Table Name"          # OPTIONAL: Human-readable table name
@@ -44,11 +46,11 @@ steps:                                 # REQUIRED: List of validation steps
       parameter: value
 ```
 
-### Data Source (`tbl`)
+## Data Source (`tbl`)
 
 The `tbl` key specifies the data source and supports multiple formats:
 
-``` yaml
+```yaml
 # File paths
 tbl: "data/file.csv"
 tbl: "data/file.parquet"
@@ -64,11 +66,13 @@ tbl:
     pl.scan_csv("data.csv").filter(pl.col("date") >= "2024-01-01")
 ```
 
-#### Using Templates with `set_tbl=`
+### Using Templates with `set_tbl=`
 
-For reusable validation templates that will always use a custom data source via the `set_tbl=` parameter in [yaml_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate), the `tbl` field is still required but its value doesn't matter since it will be overridden. Recommended approaches:
+For reusable validation templates that will always use a custom data source via the `set_tbl=`
+parameter in [yaml\_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate), the `tbl` field is still required but its value doesn't matter
+since it will be overridden. Recommended approaches:
 
-``` yaml
+```yaml
 # Option 1: Use a valid dataset name (gets overridden anyway)
 tbl: small_table  # Will be ignored when `set_tbl=` is used
 
@@ -76,9 +80,9 @@ tbl: small_table  # Will be ignored when `set_tbl=` is used
 tbl: null  # Indicates table will be provided via `set_tbl=`
 ```
 
-When using [yaml_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate) with `set_tbl=`, the validation template becomes fully reusable:
+When using [yaml\_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate) with `set_tbl=`, the validation template becomes fully reusable:
 
-``` python
+```python
 # Define reusable template
 template = """
 tbl: null  # Will be overridden
@@ -96,11 +100,12 @@ q1_result = pb.yaml_interrogate(template, set_tbl=q1_data)
 q2_result = pb.yaml_interrogate(template, set_tbl=q2_data)
 ```
 
-### DataFrame Library (`df_library`)
+## DataFrame Library (`df_library`)
 
-The `df_library` key controls which DataFrame library is used to load data sources. This parameter affects both built-in datasets and file loading:
+The `df_library` key controls which DataFrame library is used to load data sources. This parameter
+affects both built-in datasets and file loading:
 
-``` yaml
+```yaml
 # Use Polars DataFrames (default)
 df_library: polars
 
@@ -113,7 +118,7 @@ df_library: duckdb
 
 Examples with different libraries:
 
-``` yaml
+```yaml
 # Load built-in dataset as Pandas DataFrame
 tbl: small_table
 df_library: pandas
@@ -139,30 +144,33 @@ steps:
 
 The `df_library` parameter is particularly useful when:
 
-- using validation expressions that require specific DataFrame APIs (e.g., Pandas `.assign()`, Polars `.select()`)
-- integrating with existing pipelines that use a specific DataFrame library
-- optimizing performance for different data sizes and operations
-- ensuring compatibility with downstream processing steps
+* using validation expressions that require specific DataFrame APIs (e.g., Pandas `.assign()`,
+  Polars `.select()`)
+* integrating with existing pipelines that use a specific DataFrame library
+* optimizing performance for different data sizes and operations
+* ensuring compatibility with downstream processing steps
 
-### Global Thresholds
+## Global Thresholds
 
 Thresholds define when validation failures trigger different severity levels:
 
-``` yaml
+```yaml
 thresholds:
   warning: 0.05    # 5% failure rate triggers warning
   error: 0.10      # 10% failure rate triggers error
   critical: 0.15   # 15% failure rate triggers critical
 ```
 
-- values: numbers between `0` and `1` (percentages) or integers (row counts)
-- levels: [warning](../../reference/Validate.warning.md#pointblank.Validate.warning), [error](../../reference/Validate.error.md#pointblank.Validate.error), [critical](../../reference/Validate.critical.md#pointblank.Validate.critical)
+* values: numbers between `0` and `1` (percentages) or integers (row counts)
+* levels: [warning](../../reference/Validate.warning.md#pointblank.Validate.warning), [error](../../reference/Validate.error.md#pointblank.Validate.error), [critical](../../reference/Validate.critical.md#pointblank.Validate.critical)
 
-### Global Actions
+## Global Actions
 
-Actions define responses when thresholds are exceeded. When supplying a string to a severity level ('warning', 'error', 'critical'), you can use template variables that will be automatically substituted with contextual information:
+Actions define responses when thresholds are exceeded. When supplying a string to a severity level
+('warning', 'error', 'critical'), you can use template variables that will be automatically
+substituted with contextual information:
 
-``` yaml
+```yaml
 actions:
   warning: "Warning: {n_failed} failures in step {step}"
   error:
@@ -174,20 +182,22 @@ actions:
 
 Template variables available for action strings:
 
-- `{step}`: current validation step number
-- `{col}`: column name(s) being validated
-- `{val}`: validation value or threshold
-- `{n_failed}`: number of failing test units
-- `{n}`: total number of test units
-- `{type}`: validation method type
-- `{level}`: severity level ('warning'/'error'/'critical')
-- `{time}`: timestamp of validation
+* `{step}`: current validation step number
+* `{col}`: column name(s) being validated
+* `{val}`: validation value or threshold
+* `{n_failed}`: number of failing test units
+* `{n}`: total number of test units
+* `{type}`: validation method type
+* `{level}`: severity level ('warning'/'error'/'critical')
+* `{time}`: timestamp of validation
 
-### Structured Missingness (`missing_specs`)
+## Structured Missingness (`missing_specs`)
 
-The optional top-level [missing_specs](../../reference/pointblank.MetadataImport.missing_specs.md) key defines named [`MissingSpec`](../../reference/MissingSpec.md#pointblank.MissingSpec) objects that steps can reference. Each named spec maps sentinel values to reason labels, and may declare `categories`, `null_is_missing`, `null_reason`, `blank_is_missing`, and `blank_reason`:
+The optional top-level [missing\_specs](../../reference/pointblank.MetadataImport.missing_specs.md) key defines named [`MissingSpec`](../../reference/MissingSpec.md#pointblank.MissingSpec)
+objects that steps can reference. Each named spec maps sentinel values to reason labels, and may
+declare `categories`, `null_is_missing`, `null_reason`, `blank_is_missing`, and `blank_reason`:
 
-``` yaml
+```yaml
 missing_specs:
   standard_survey:
     reasons:
@@ -202,9 +212,12 @@ missing_specs:
     blank_reason: blank          # OPTIONAL (default "blank")
 ```
 
-Steps reference a named spec by name through the `missing:` parameter. This works both on the `col_vals_*` methods (to exclude sentinel values from a check) and on the dedicated missingness methods ([col_pct_missing](../../reference/Validate.col_pct_missing.md#pointblank.Validate.col_pct_missing), [col_missing_coded](../../reference/Validate.col_missing_coded.md#pointblank.Validate.col_missing_coded), [col_missing_only_coded](../../reference/Validate.col_missing_only_coded.md#pointblank.Validate.col_missing_only_coded), [col_missing_consistent](../../reference/Validate.col_missing_consistent.md#pointblank.Validate.col_missing_consistent)):
+Steps reference a named spec by name through the `missing:` parameter. This works both on the
+`col_vals_*` methods (to exclude sentinel values from a check) and on the dedicated missingness
+methods ([col\_pct\_missing](../../reference/Validate.col_pct_missing.md#pointblank.Validate.col_pct_missing), [col\_missing\_coded](../../reference/Validate.col_missing_coded.md#pointblank.Validate.col_missing_coded),
+[col\_missing\_only\_coded](../../reference/Validate.col_missing_only_coded.md#pointblank.Validate.col_missing_only_coded), [col\_missing\_consistent](../../reference/Validate.col_missing_consistent.md#pointblank.Validate.col_missing_consistent)):
 
-``` yaml
+```yaml
 missing_specs:
   standard_survey:
     reasons:
@@ -226,7 +239,7 @@ steps:
 
 A step can also define a spec inline (an anonymous mapping) instead of referencing a named one:
 
-``` yaml
+```yaml
 steps:
   - col_pct_missing:
       columns: age
@@ -237,15 +250,16 @@ steps:
           -98: refused
 ```
 
-## Validation Methods Reference
+# Validation Methods Reference
 
-### Column Value Validations
+## Column Value Validations
 
-#### Comparison Methods
+### Comparison Methods
 
-[col_vals_gt](../../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt): are column data greater than a fixed value or data in another column?
+[col\_vals\_gt](../../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt): are column data greater than a fixed value or data in another
+column?
 
-``` yaml
+```yaml
 - col_vals_gt:
     columns: [column_name]             # REQUIRED: Column(s) to validate
     value: 100                         # REQUIRED: Comparison value
@@ -259,17 +273,19 @@ steps:
     brief: "Values must be > 100"      # OPTIONAL: Step description
 ```
 
-To compare against the data in another column, give the column as the value. It can be written directly or in a `python:` block:
+To compare against the data in another column, give the column as the value. It can be written
+directly or in a `python:` block:
 
-``` yaml
+```yaml
 - col_vals_gt:
     columns: [column_name]
     value: pb.col("other_column")      # Same as `value: {python: pb.col("other_column")}`
 ```
 
-[col_vals_lt](../../reference/Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt): are column data less than a fixed value or data in another column?
+[col\_vals\_lt](../../reference/Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt): are column data less than a fixed value or data in another
+column?
 
-``` yaml
+```yaml
 - col_vals_lt:
     columns: [column_name]
     value: 100
@@ -277,9 +293,10 @@ To compare against the data in another column, give the column as the value. It 
     # ... (same parameters as col_vals_gt)
 ```
 
-[col_vals_ge](../../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge): are column data greater than or equal to a fixed value or data in another column?
+[col\_vals\_ge](../../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge): are column data greater than or equal to a fixed value or data
+in another column?
 
-``` yaml
+```yaml
 - col_vals_ge:
     columns: [column_name]
     value: 100
@@ -287,9 +304,10 @@ To compare against the data in another column, give the column as the value. It 
     # ... (same parameters as col_vals_gt)
 ```
 
-[col_vals_le](../../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le): are column data less than or equal to a fixed value or data in another column?
+[col\_vals\_le](../../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le): are column data less than or equal to a fixed value or data in
+another column?
 
-``` yaml
+```yaml
 - col_vals_le:
     columns: [column_name]
     value: 100
@@ -297,9 +315,10 @@ To compare against the data in another column, give the column as the value. It 
     # ... (same parameters as col_vals_gt)
 ```
 
-[col_vals_eq](../../reference/Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq): are column data equal to a fixed value or data in another column?
+[col\_vals\_eq](../../reference/Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq): are column data equal to a fixed value or data in another
+column?
 
-``` yaml
+```yaml
 - col_vals_eq:
     columns: [column_name]
     value: "expected_value"
@@ -307,9 +326,10 @@ To compare against the data in another column, give the column as the value. It 
     # ... (same parameters as col_vals_gt)
 ```
 
-[col_vals_ne](../../reference/Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne): are column data not equal to a fixed value or data in another column?
+[col\_vals\_ne](../../reference/Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne): are column data not equal to a fixed value or data in another
+column?
 
-``` yaml
+```yaml
 - col_vals_ne:
     columns: [column_name]
     value: "forbidden_value"
@@ -317,11 +337,11 @@ To compare against the data in another column, give the column as the value. It 
     # ... (same parameters as col_vals_gt)
 ```
 
-#### Range Methods
+### Range Methods
 
-[col_vals_between](../../reference/Validate.col_vals_between.md#pointblank.Validate.col_vals_between): are column data between two specified values (inclusive)?
+[col\_vals\_between](../../reference/Validate.col_vals_between.md#pointblank.Validate.col_vals_between): are column data between two specified values (inclusive)?
 
-``` yaml
+```yaml
 - col_vals_between:
     columns: [column_name]             # REQUIRED: Column(s) to validate
     left: 0                            # REQUIRED: Lower bound
@@ -337,9 +357,9 @@ To compare against the data in another column, give the column as the value. It 
     brief: "Values between 0 and 100"  # OPTIONAL: Step description
 ```
 
-[col_vals_outside](../../reference/Validate.col_vals_outside.md#pointblank.Validate.col_vals_outside): are column data outside of two specified values?
+[col\_vals\_outside](../../reference/Validate.col_vals_outside.md#pointblank.Validate.col_vals_outside): are column data outside of two specified values?
 
-``` yaml
+```yaml
 - col_vals_outside:
     columns: [column_name]
     left: 0
@@ -349,11 +369,11 @@ To compare against the data in another column, give the column as the value. It 
     # ... (same parameters as col_vals_between)
 ```
 
-#### Set Membership Methods
+### Set Membership Methods
 
-[col_vals_in_set](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set): are column data part of a specified set of values?
+[col\_vals\_in\_set](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set): are column data part of a specified set of values?
 
-``` yaml
+```yaml
 - col_vals_in_set:
     columns: [column_name]             # REQUIRED: Column(s) to validate
     set: [value1, value2, value3]      # REQUIRED: Allowed values
@@ -367,9 +387,9 @@ To compare against the data in another column, give the column as the value. It 
     brief: "Values in allowed set"     # OPTIONAL: Step description
 ```
 
-[col_vals_not_in_set](../../reference/Validate.col_vals_not_in_set.md#pointblank.Validate.col_vals_not_in_set): are column data not part of a specified set of values?
+[col\_vals\_not\_in\_set](../../reference/Validate.col_vals_not_in_set.md#pointblank.Validate.col_vals_not_in_set): are column data not part of a specified set of values?
 
-``` yaml
+```yaml
 - col_vals_not_in_set:
     columns: [column_name]
     set: [forbidden1, forbidden2]      # REQUIRED: Forbidden values
@@ -377,11 +397,11 @@ To compare against the data in another column, give the column as the value. It 
     # ... (same parameters as col_vals_in_set)
 ```
 
-#### NULL Value Methods
+### NULL Value Methods
 
-[col_vals_null](../../reference/Validate.col_vals_null.md#pointblank.Validate.col_vals_null): are column data null (missing)?
+[col\_vals\_null](../../reference/Validate.col_vals_null.md#pointblank.Validate.col_vals_null): are column data null (missing)?
 
-``` yaml
+```yaml
 - col_vals_null:
     columns: [column_name]             # REQUIRED: Column(s) to validate
     pre: |                             # OPTIONAL: Data preprocessing
@@ -393,19 +413,20 @@ To compare against the data in another column, give the column as the value. It 
     brief: "Values must be NULL"       # OPTIONAL: Step description
 ```
 
-[col_vals_not_null](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null): are column data not null (not missing)?
+[col\_vals\_not\_null](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null): are column data not null (not missing)?
 
-``` yaml
+```yaml
 - col_vals_not_null:
     columns: [column_name]
     # ... (same parameters as col_vals_null)
 ```
 
-#### Blank Value Methods
+### Blank Value Methods
 
-[col_vals_not_blank](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank): are string column data not blank (not empty or only whitespace)?
+[col\_vals\_not\_blank](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank): are string column data not blank (not empty or only
+whitespace)?
 
-``` yaml
+```yaml
 - col_vals_not_blank:
     columns: [column_name]             # REQUIRED: Column(s) to validate
     na_pass: false                     # OPTIONAL: Whether nulls pass (default false)
@@ -418,19 +439,19 @@ To compare against the data in another column, give the column as the value. It 
     brief: "Names must not be blank"   # OPTIONAL: Step description
 ```
 
-[col_vals_blank](../../reference/Validate.col_vals_blank.md#pointblank.Validate.col_vals_blank): are string column data blank (empty or only whitespace)?
+[col\_vals\_blank](../../reference/Validate.col_vals_blank.md#pointblank.Validate.col_vals_blank): are string column data blank (empty or only whitespace)?
 
-``` yaml
+```yaml
 - col_vals_blank:
     columns: [column_name]
     # ... (same parameters as col_vals_not_blank)
 ```
 
-#### Pattern Matching Methods
+### Pattern Matching Methods
 
-[col_vals_regex](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex): do string-based column data match a regular expression?
+[col\_vals\_regex](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex): do string-based column data match a regular expression?
 
-``` yaml
+```yaml
 - col_vals_regex:
     columns: [column_name]             # REQUIRED: Column(s) to validate
     pattern: "^[A-Z]{2,3}$"            # REQUIRED: Regular expression pattern
@@ -444,9 +465,10 @@ To compare against the data in another column, give the column as the value. It 
     brief: "Values match pattern"      # OPTIONAL: Step description
 ```
 
-[col_vals_within_spec](../../reference/Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec): do column data conform to a specification (email, URL, postal codes, etc.)?
+[col\_vals\_within\_spec](../../reference/Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec): do column data conform to a specification (email, URL,
+postal codes, etc.)?
 
-``` yaml
+```yaml
 - col_vals_within_spec:
     columns: [column_name]             # REQUIRED: Column(s) to validate
     spec: "email"                      # REQUIRED: Specification type
@@ -462,23 +484,23 @@ To compare against the data in another column, give the column as the value. It 
 
 Available specification types:
 
-- `"email"` - Email addresses
-- `"url"` - Internet URLs
-- `"phone"` - Phone numbers
-- `"ipv4"` - IPv4 addresses
-- `"ipv6"` - IPv6 addresses
-- `"mac"` - MAC addresses
-- `"isbn"` - International Standard Book Numbers (10 or 13 digit)
-- `"vin"` - Vehicle Identification Numbers
-- `"credit_card"` - Credit card numbers (uses Luhn algorithm)
-- `"swift"` - Business Identifier Codes (SWIFT-BIC)
-- `"postal_code[<country_code>]"` - Postal codes for specific countries (e.g., `"postal_code[US]"`, `"postal_code[CA]"`)
-- `"zip"` - Alias for US ZIP codes (`"postal_code[US]"`)
-- `"iban[<country_code>]"` - International Bank Account Numbers (e.g., `"iban[DE]"`, `"iban[FR]"`)
+* `"email"` - Email addresses
+* `"url"` - Internet URLs
+* `"phone"` - Phone numbers
+* `"ipv4"` - IPv4 addresses
+* `"ipv6"` - IPv6 addresses
+* `"mac"` - MAC addresses
+* `"isbn"` - International Standard Book Numbers (10 or 13 digit)
+* `"vin"` - Vehicle Identification Numbers
+* `"credit_card"` - Credit card numbers (uses Luhn algorithm)
+* `"swift"` - Business Identifier Codes (SWIFT-BIC)
+* `"postal_code[<country_code>]"` - Postal codes for specific countries (e.g., `"postal_code[US]"`, `"postal_code[CA]"`)
+* `"zip"` - Alias for US ZIP codes (`"postal_code[US]"`)
+* `"iban[<country_code>]"` - International Bank Account Numbers (e.g., `"iban[DE]"`, `"iban[FR]"`)
 
 Examples:
 
-``` yaml
+```yaml
 # Email validation
 - col_vals_within_spec:
     columns: user_email
@@ -495,9 +517,9 @@ Examples:
     spec: "iban[DE]"
 ```
 
-[col_vals_str_len](../../reference/Validate.col_vals_str_len.md#pointblank.Validate.col_vals_str_len): are string lengths within a range?
+[col\_vals\_str\_len](../../reference/Validate.col_vals_str_len.md#pointblank.Validate.col_vals_str_len): are string lengths within a range?
 
-``` yaml
+```yaml
 - col_vals_str_len:
     columns: [column_name]             # REQUIRED: Column(s) to validate
     min_val: 2                         # OPTIONAL: Minimum length (at least one bound needed)
@@ -505,11 +527,11 @@ Examples:
     na_pass: false                     # OPTIONAL: Pass NULL values
 ```
 
-#### Custom Expression Methods
+### Custom Expression Methods
 
-[col_vals_expr](../../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr): do column data agree with a predicate expression?
+[col\_vals\_expr](../../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr): do column data agree with a predicate expression?
 
-``` yaml
+```yaml
 - col_vals_expr:
     expr:                              # REQUIRED: Custom validation expression
       python: |
@@ -525,9 +547,9 @@ Examples:
     brief: "Custom validation rule"    # OPTIONAL: Step description
 ```
 
-[col_vals_sql](../../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql): does each row meet a SQL condition?
+[col\_vals\_sql](../../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql): does each row meet a SQL condition?
 
-``` yaml
+```yaml
 - col_vals_sql:
     condition: "end_date >= start_date OR end_date IS NULL"  # REQUIRED: SQL condition for each row
     na_pass: false                     # OPTIONAL: Pass rows where the condition is NULL
@@ -536,13 +558,14 @@ Examples:
     brief: "Memberships end after they start"  # OPTIONAL: Step description
 ```
 
-The condition is a string in the SQL of the table's backend (Polars SQL, the database's SQL for an Ibis table, or Spark SQL), so this step doesn't need `allow_python=True`.
+The condition is a string in the SQL of the table's backend (Polars SQL, the database's SQL for an
+Ibis table, or Spark SQL), so this step doesn't need `allow_python=True`.
 
-#### Trend Validation Methods
+### Trend Validation Methods
 
-[col_vals_increasing](../../reference/Validate.col_vals_increasing.md#pointblank.Validate.col_vals_increasing): are column data increasing row-by-row?
+[col\_vals\_increasing](../../reference/Validate.col_vals_increasing.md#pointblank.Validate.col_vals_increasing): are column data increasing row-by-row?
 
-``` yaml
+```yaml
 - col_vals_increasing:
     columns: [column_name]             # REQUIRED: Column(s) to validate
     allow_stationary: false            # OPTIONAL: Allow consecutive equal values (default: false)
@@ -558,17 +581,21 @@ The condition is a string in the SQL of the table's backend (Polars SQL, the dat
     brief: "Values must increase"      # OPTIONAL: Step description
 ```
 
-This validation checks whether values in a column increase as you move down the rows. Useful for validating time-series data, sequence numbers, or any monotonically increasing values.
+This validation checks whether values in a column increase as you move down the rows. Useful for
+validating time-series data, sequence numbers, or any monotonically increasing values.
 
 Parameters:
 
-- `allow_stationary`: If `true`, allows consecutive values to be equal (stationary phases). For example, `[1, 2, 2, 3]` would pass when `true` but fail at the third value when `false`.
-- `decreasing_tol`: Absolute tolerance for negative movement. Setting this to `0.5` means values can decrease by up to 0.5 units and still pass. Setting any value also sets `allow_stationary` to `true`.
-- `order_by`: Column (or list of columns) that puts the rows in order before comparing values. Required for database tables, which have no inherent row order.
+* `allow_stationary`: If `true`, allows consecutive values to be equal (stationary phases). For
+  example, `[1, 2, 2, 3]` would pass when `true` but fail at the third value when `false`.
+* `decreasing_tol`: Absolute tolerance for negative movement. Setting this to `0.5` means values can
+  decrease by up to 0.5 units and still pass. Setting any value also sets `allow_stationary` to `true`.
+* `order_by`: Column (or list of columns) that puts the rows in order before comparing values.
+  Required for database tables, which have no inherent row order.
 
 Examples:
 
-``` yaml
+```yaml
 # Strict increasing validation
 - col_vals_increasing:
     columns: timestamp_seconds
@@ -587,9 +614,9 @@ Examples:
     brief: "Temperature trend (small drops allowed)"
 ```
 
-[col_vals_decreasing](../../reference/Validate.col_vals_decreasing.md#pointblank.Validate.col_vals_decreasing): are column data decreasing row-by-row?
+[col\_vals\_decreasing](../../reference/Validate.col_vals_decreasing.md#pointblank.Validate.col_vals_decreasing): are column data decreasing row-by-row?
 
-``` yaml
+```yaml
 - col_vals_decreasing:
     columns: [column_name]             # REQUIRED: Column(s) to validate
     allow_stationary: false            # OPTIONAL: Allow consecutive equal values (default: false)
@@ -605,16 +632,19 @@ Examples:
     brief: "Values must decrease"      # OPTIONAL: Step description
 ```
 
-This validation checks whether values in a column decrease as you move down the rows. Useful for countdown timers, inventory depletion, or any monotonically decreasing values.
+This validation checks whether values in a column decrease as you move down the rows. Useful for
+countdown timers, inventory depletion, or any monotonically decreasing values.
 
 Parameters:
 
-- `allow_stationary`: If `true`, allows consecutive values to be equal (stationary phases). For example, `[10, 8, 8, 5]` would pass when `true` but fail at the third value when `false`.
-- `increasing_tol`: Absolute tolerance for positive movement. Setting this to `0.5` means values can increase by up to 0.5 units and still pass. Setting any value also sets `allow_stationary` to `true`.
+* `allow_stationary`: If `true`, allows consecutive values to be equal (stationary phases). For
+  example, `[10, 8, 8, 5]` would pass when `true` but fail at the third value when `false`.
+* `increasing_tol`: Absolute tolerance for positive movement. Setting this to `0.5` means values can
+  increase by up to 0.5 units and still pass. Setting any value also sets `allow_stationary` to `true`.
 
 Examples:
 
-``` yaml
+```yaml
 # Strict decreasing validation
 - col_vals_decreasing:
     columns: countdown_timer
@@ -633,11 +663,11 @@ Examples:
     brief: "Stock levels decrease (small restocks allowed)"
 ```
 
-#### Outlier and Run Comparison Methods
+### Outlier and Run Comparison Methods
 
-[col_vals_not_outlier](../../reference/Validate.col_vals_not_outlier.md#pointblank.Validate.col_vals_not_outlier): are column data free of outliers?
+[col\_vals\_not\_outlier](../../reference/Validate.col_vals_not_outlier.md#pointblank.Validate.col_vals_not_outlier): are column data free of outliers?
 
-``` yaml
+```yaml
 - col_vals_not_outlier:
     columns: [column_name]             # REQUIRED: Column(s) to validate (numeric)
     method: mad                        # OPTIONAL: mad, iqr, or zscore (default: mad)
@@ -648,16 +678,21 @@ Examples:
     brief: "No gradient spikes"        # OPTIONAL: Step description
 ```
 
-The normal range is found from the column's own values, with the methods of `pb.anomaly()`: the median plus or minus `k` scaled median absolute deviations (`mad`), the quartiles widened by `k` interquartile ranges (`iqr`), or the mean plus or minus `k` standard deviations (`zscore`). Without `window`, each value is compared with the range of the whole column.
+The normal range is found from the column's own values, with the methods of `pb.anomaly()`: the
+median plus or minus `k` scaled median absolute deviations (`mad`), the quartiles widened by `k`
+interquartile ranges (`iqr`), or the mean plus or minus `k` standard deviations (`zscore`). Without
+`window`, each value is compared with the range of the whole column.
 
 Parameters:
 
-- `window`: Compare each value with the range of the `window` values before it (at least 2), for a column that trends. The first `window` rows have no range and pass.
-- `order_by`: Column (or list of columns) that puts the rows in order for `window`. Required for database tables, which have no inherent row order. It must have no ties and no missing values.
+* `window`: Compare each value with the range of the `window` values before it (at least 2), for a
+  column that trends. The first `window` rows have no range and pass.
+* `order_by`: Column (or list of columns) that puts the rows in order for `window`. Required for
+  database tables, which have no inherent row order. It must have no ties and no missing values.
 
-[col_vals_within_runs](../../reference/Validate.col_vals_within_runs.md#pointblank.Validate.col_vals_within_runs): are column data within the spread of reference runs?
+[col\_vals\_within\_runs](../../reference/Validate.col_vals_within_runs.md#pointblank.Validate.col_vals_within_runs): are column data within the spread of reference runs?
 
-``` yaml
+```yaml
 - col_vals_within_runs:
     columns: loss                      # REQUIRED: Column(s) to validate (numeric)
     runs:                              # REQUIRED: At least two reference runs (file paths)
@@ -675,13 +710,19 @@ Parameters:
     brief: "Loss is like that of the reference runs"  # OPTIONAL: Step description
 ```
 
-For each key, the band is found from the runs' values at that key, and widened on both sides by `atol + rtol * |center|`. With `spread: pooled` (the default for `zscore`), the band is the mean plus or minus `k` standard deviations, with one standard deviation, as a share of the mean, pooled from all the keys; with `spread: key`, each band uses the values at its key alone. A value passes if it's in the band of its key. A key with fewer than `min_runs` reference values has no band, and its rows fail. Each run is read at interrogation, as the `tbl_compare` of `tbl_match` is, and needs one row for each key. `pre` is applied to each run as well as to the table.
+For each key, the band is found from the runs\' values at that key, and widened on both sides by
+`atol + rtol * |center|`. With `spread: pooled` (the default for `zscore`), the band is the mean
+plus or minus `k` standard deviations, with one standard deviation, as a share of the mean, pooled
+from all the keys; with `spread: key`, each band uses the values at its key alone. A value passes if it's in the band of its key. A key with fewer than
+`min_runs` reference values has no band, and its rows fail. Each run is read at interrogation, as
+the `tbl_compare` of `tbl_match` is, and needs one row for each key. `pre` is applied to each run as
+well as to the table.
 
-#### Chat Format Methods
+### Chat Format Methods
 
-[col_vals_chat_format](../../reference/Validate.col_vals_chat_format.md#pointblank.Validate.col_vals_chat_format): is each value a well-formed chat conversation?
+[col\_vals\_chat\_format](../../reference/Validate.col_vals_chat_format.md#pointblank.Validate.col_vals_chat_format): is each value a well-formed chat conversation?
 
-``` yaml
+```yaml
 - col_vals_chat_format:
     columns: messages                  # REQUIRED: Column(s) with the conversations
     roles: [system, user, assistant]   # OPTIONAL: The roles that a message can have
@@ -695,13 +736,14 @@ For each key, the band is found from the runs' values at that key, and widened o
     brief: "Conversations for fine-tuning"  # OPTIONAL: Step description
 ```
 
-A conversation is a list of messages (each a dictionary with a role and some content) or the same as JSON text.
+A conversation is a list of messages (each a dictionary with a role and some content) or the same
+as JSON text.
 
-### Row-based Validations
+## Row-based Validations
 
-[rows_distinct](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct): are row data distinct?
+[rows\_distinct](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct): are row data distinct?
 
-``` yaml
+```yaml
 - rows_distinct                        # Simple form
 
 - rows_distinct:                       # With parameters
@@ -715,9 +757,9 @@ A conversation is a list of messages (each a dictionary with a role and some con
     brief: "No duplicate rows"         # OPTIONAL: Step description
 ```
 
-[rows_complete](../../reference/Validate.rows_complete.md#pointblank.Validate.rows_complete): are row data complete?
+[rows\_complete](../../reference/Validate.rows_complete.md#pointblank.Validate.rows_complete): are row data complete?
 
-``` yaml
+```yaml
 - rows_complete                        # Simple form
 
 - rows_complete:                       # With parameters
@@ -732,9 +774,9 @@ A conversation is a list of messages (each a dictionary with a role and some con
     brief: "Complete rows only"        # OPTIONAL: Step description
 ```
 
-[rows_near_distinct](../../reference/Validate.rows_near_distinct.md#pointblank.Validate.rows_near_distinct): are rows free of near duplicates?
+[rows\_near\_distinct](../../reference/Validate.rows_near_distinct.md#pointblank.Validate.rows_near_distinct): are rows free of near duplicates?
 
-``` yaml
+```yaml
 - rows_near_distinct:
     columns: text                      # REQUIRED: Column(s) with the text of each row
     method: minhash                    # OPTIONAL: "minhash" (default) or "exact"
@@ -746,9 +788,10 @@ A conversation is a list of messages (each a dictionary with a role and some con
     brief: "No near-duplicate documents"  # OPTIONAL: Step description
 ```
 
-[rows_not_contaminated](../../reference/Validate.rows_not_contaminated.md#pointblank.Validate.rows_not_contaminated): does the text of each row not overlap with a reference, like a benchmark?
+[rows\_not\_contaminated](../../reference/Validate.rows_not_contaminated.md#pointblank.Validate.rows_not_contaminated): does the text of each row not overlap with a
+reference, like a benchmark?
 
-``` yaml
+```yaml
 - rows_not_contaminated:
     columns: text                      # REQUIRED: Column(s) with the text of each row
     reference: benchmark.csv           # REQUIRED: The texts to check against
@@ -760,9 +803,11 @@ A conversation is a list of messages (each a dictionary with a role and some con
     brief: "No benchmark questions"    # OPTIONAL: Step description
 ```
 
-The `reference` can be the path of a CSV or Parquet file, a list of texts, a dictionary of references by name (so that the note says which one each overlap is with), or a `python:` block that makes a table (which needs `allow_python=True`):
+The `reference` can be the path of a CSV or Parquet file, a list of texts, a dictionary of
+references by name (so that the note says which one each overlap is with), or a `python:` block
+that makes a table (which needs `allow_python=True`):
 
-``` yaml
+```yaml
 # Two benchmarks, by name
 - rows_not_contaminated:
     columns: text
@@ -774,11 +819,11 @@ The `reference` can be the path of a CSV or Parquet file, a list of texts, a dic
     reference_columns: question
 ```
 
-### Structure Validations
+## Structure Validations
 
-[col_exists](../../reference/Validate.col_exists.md#pointblank.Validate.col_exists): does column exist in the table?
+[col\_exists](../../reference/Validate.col_exists.md#pointblank.Validate.col_exists): does column exist in the table?
 
-``` yaml
+```yaml
 - col_exists:
     columns: [col1, col2, col3]        # REQUIRED: Column(s) that must exist
     thresholds:                        # OPTIONAL: Step-level thresholds
@@ -788,9 +833,9 @@ The `reference` can be the path of a CSV or Parquet file, a list of texts, a dic
     brief: "Required columns exist"    # OPTIONAL: Step description
 ```
 
-[col_schema_match](../../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match): does the table have expected column names and data types?
+[col\_schema\_match](../../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match): does the table have expected column names and data types?
 
-``` yaml
+```yaml
 - col_schema_match:
     schema:                            # REQUIRED: Expected schema
       columns:
@@ -809,9 +854,9 @@ The `reference` can be the path of a CSV or Parquet file, a list of texts, a dic
     brief: "Schema validation"         # OPTIONAL: Step description
 ```
 
-[row_count_match](../../reference/Validate.row_count_match.md#pointblank.Validate.row_count_match): does the table have n rows?
+[row\_count\_match](../../reference/Validate.row_count_match.md#pointblank.Validate.row_count_match): does the table have n rows?
 
-``` yaml
+```yaml
 - row_count_match:
     count: 1000                        # REQUIRED: Expected row count
     thresholds:                        # OPTIONAL: Step-level thresholds
@@ -821,9 +866,9 @@ The `reference` can be the path of a CSV or Parquet file, a list of texts, a dic
     brief: "Expected row count"        # OPTIONAL: Step description
 ```
 
-[col_count_match](../../reference/Validate.col_count_match.md#pointblank.Validate.col_count_match): does the table have n columns?
+[col\_count\_match](../../reference/Validate.col_count_match.md#pointblank.Validate.col_count_match): does the table have n columns?
 
-``` yaml
+```yaml
 - col_count_match:
     count: 10                          # REQUIRED: Expected column count
     thresholds:                        # OPTIONAL: Step-level thresholds
@@ -833,9 +878,9 @@ The `reference` can be the path of a CSV or Parquet file, a list of texts, a dic
     brief: "Expected column count"     # OPTIONAL: Step description
 ```
 
-[tbl_match](../../reference/Validate.tbl_match.md#pointblank.Validate.tbl_match): does the table match a comparison table?
+[tbl\_match](../../reference/Validate.tbl_match.md#pointblank.Validate.tbl_match): does the table match a comparison table?
 
-``` yaml
+```yaml
 - tbl_match:
     tbl_compare:                       # REQUIRED: Comparison table
       python: |
@@ -849,7 +894,8 @@ The `reference` can be the path of a CSV or Parquet file, a list of texts, a dic
     brief: "Table structure matches"   # OPTIONAL: Step description
 ```
 
-This validation performs a comprehensive comparison between the target table and a comparison table, using progressively stricter checks:
+This validation performs a comprehensive comparison between the target table and a comparison table,
+using progressively stricter checks:
 
 1.  **Column count match**: both tables have the same number of columns
 2.  **Row count match**: both tables have the same number of rows
@@ -858,13 +904,16 @@ This validation performs a comprehensive comparison between the target table and
 5.  **Schema match (exact)**: column names match exactly (case-sensitive, correct order)
 6.  **Data match**: values in corresponding cells are identical
 
-The validation fails at the first check that doesn't pass, making it easy to diagnose mismatches. This operates over a single test unit (pass/fail for complete table match).
+The validation fails at the first check that doesn't pass, making it easy to diagnose mismatches.
+This operates over a single test unit (pass/fail for complete table match).
 
-**Cross-backend validation**: [tbl_match()](../../reference/Validate.tbl_match.md#pointblank.Validate.tbl_match) supports automatic backend coercion when comparing tables from different backends (e.g., Polars vs. Pandas, DuckDB vs. SQLite). The comparison table is automatically converted to match the target table's backend.
+**Cross-backend validation**: [tbl\_match()](../../reference/Validate.tbl_match.md#pointblank.Validate.tbl_match) supports automatic backend
+coercion when comparing tables from different backends (e.g., Polars vs. Pandas, DuckDB vs. SQLite).
+The comparison table is automatically converted to match the target table's backend.
 
 Examples:
 
-``` yaml
+```yaml
 # Compare against reference dataset
 - tbl_match:
     tbl_compare:
@@ -889,11 +938,11 @@ Examples:
     brief: "Selected columns match reference"
 ```
 
-### Special Validation Methods
+## Special Validation Methods
 
 [conjointly](../../reference/Validate.conjointly.md#pointblank.Validate.conjointly): are multiple validations having a joint dependency?
 
-``` yaml
+```yaml
 - conjointly:
     expressions:                       # REQUIRED: List of lambda expressions
       - "lambda df: df['d'] > df['a']"
@@ -908,7 +957,7 @@ Examples:
 
 [specially](../../reference/Validate.specially.md#pointblank.Validate.specially): do table data pass a custom validation function?
 
-``` yaml
+```yaml
 - specially:
     expr:                              # REQUIRED: Custom validation function
       "lambda df: df.select(pl.col('a') + pl.col('d') > 0)"
@@ -921,7 +970,7 @@ Examples:
 
 Alternative syntax with Python expressions:
 
-``` yaml
+```yaml
 - specially:
     expr:
       python: |
@@ -930,16 +979,16 @@ Alternative syntax with Python expressions:
 
 For Pandas DataFrames (when using `df_library: pandas`):
 
-``` yaml
+```yaml
 - specially:
     expr: "lambda df: df.assign(is_valid=df['a'] + df['d'] > 0)"
 ```
 
-### AI-Powered Validation
+## AI-Powered Validation
 
 [prompt](../../reference/Validate.prompt.md#pointblank.Validate.prompt): validate rows using AI/LLM-powered analysis
 
-``` yaml
+```yaml
 - prompt:
     prompt: "Values should be positive and realistic"  # REQUIRED: Natural language criteria
     model: "anthropic:claude-sonnet-5-5"               # REQUIRED: Model identifier
@@ -955,34 +1004,39 @@ For Pandas DataFrames (when using `df_library: pandas`):
     brief: "AI validation"                             # OPTIONAL: Step description
 ```
 
-This validation method uses Large Language Models (LLMs) to validate rows of data based on natural language criteria. Each row becomes a test unit that either passes or fails the validation criteria, producing binary True/False results that integrate with standard Pointblank reporting.
+This validation method uses Large Language Models (LLMs) to validate rows of data based on natural
+language criteria. Each row becomes a test unit that either passes or fails the validation criteria,
+producing binary True/False results that integrate with standard Pointblank reporting.
 
 **Supported models:**
 
-- **Anthropic**: `"anthropic:claude-sonnet-5-5"`, `"anthropic:claude-opus-5-5"`
-- **OpenAI**: `"openai:gpt-5.6-sol"`, `"openai:gpt-5.6-terra"`
-- **Ollama**: `"ollama:<model-name>"` (e.g., `"ollama:llama3"`)
-- **Bedrock**: `"bedrock:<model-name>"`
+* **Anthropic**: `"anthropic:claude-sonnet-5-5"`, `"anthropic:claude-opus-5-5"`
+* **OpenAI**: `"openai:gpt-5.6-sol"`, `"openai:gpt-5.6-terra"`
+* **Ollama**: `"ollama:<model-name>"` (e.g., `"ollama:llama3"`)
+* **Bedrock**: `"bedrock:<model-name>"`
 
 **Authentication**: API keys are automatically loaded from environment variables or `.env` files:
 
-- **OpenAI**: Set `OPENAI_API_KEY` environment variable or add to `.env` file
-- **Anthropic**: Set `ANTHROPIC_API_KEY` environment variable or add to `.env` file
-- **Ollama**: No API key required (runs locally)
-- **Bedrock**: Configure AWS credentials through standard AWS methods
+* **OpenAI**: Set `OPENAI_API_KEY` environment variable or add to `.env` file
+* **Anthropic**: Set `ANTHROPIC_API_KEY` environment variable or add to `.env` file
+* **Ollama**: No API key required (runs locally)
+* **Bedrock**: Configure AWS credentials through standard AWS methods
 
 Example `.env` file:
 
-``` plaintext
+```plaintext
 ANTHROPIC_API_KEY="your_anthropic_api_key_here"
 OPENAI_API_KEY="your_openai_api_key_here"
 ```
 
-**Performance optimization**: The validation process uses row signature memoization to avoid redundant LLM calls. When multiple rows have identical values in the selected columns, only one representative row is validated, and the result is applied to all matching rows. This dramatically reduces API costs and processing time for datasets with repetitive patterns.
+**Performance optimization**: The validation process uses row signature memoization to avoid
+redundant LLM calls. When multiple rows have identical values in the selected columns, only one
+representative row is validated, and the result is applied to all matching rows. This dramatically
+reduces API costs and processing time for datasets with repetitive patterns.
 
 Examples:
 
-``` yaml
+```yaml
 # Basic AI validation
 - prompt:
     prompt: "Email addresses should look realistic and professional"
@@ -1021,35 +1075,36 @@ Examples:
 
 **Best practices for AI validation:**
 
-- Be specific and clear in your prompt criteria
-- Include only necessary columns in `columns_subset` to reduce API costs
-- Start with smaller `batch_size` for testing, increase for production
-- Adjust `max_concurrent` based on API rate limits
-- Use thresholds appropriate for probabilistic validation results
-- Consider cost implications for large datasets
-- Test prompts on sample data before full deployment
+* Be specific and clear in your prompt criteria
+* Include only necessary columns in `columns_subset` to reduce API costs
+* Start with smaller `batch_size` for testing, increase for production
+* Adjust `max_concurrent` based on API rate limits
+* Use thresholds appropriate for probabilistic validation results
+* Consider cost implications for large datasets
+* Test prompts on sample data before full deployment
 
 **When to use AI validation:**
 
-- Semantic checks (e.g., "does the description match the category?")
-- Context-dependent validation (e.g., "is the justification appropriate for the amount?")
-- Subjective quality assessment (e.g., "is the text professional?")
-- Pattern recognition that's hard to express programmatically
-- Natural language understanding tasks
+* Semantic checks (e.g., "does the description match the category?")
+* Context-dependent validation (e.g., "is the justification appropriate for the amount?")
+* Subjective quality assessment (e.g., "is the text professional?")
+* Pattern recognition that's hard to express programmatically
+* Natural language understanding tasks
 
 **When NOT to use AI validation:**
 
-- Simple numeric comparisons (use [col_vals_gt](../../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt), [col_vals_lt](../../reference/Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt), etc.)
-- Exact pattern matching (use [col_vals_regex](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex))
-- Schema validation (use [col_schema_match](../../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match))
-- Performance-critical validations with large datasets
-- When deterministic results are required
+* Simple numeric comparisons (use [col\_vals\_gt](../../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt),
+   [col\_vals\_lt](../../reference/Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt), etc.)
+* Exact pattern matching (use [col\_vals\_regex](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex))
+* Schema validation (use [col\_schema\_match](../../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match))
+* Performance-critical validations with large datasets
+* When deterministic results are required
 
-### Model-Scored Validation
+## Model-Scored Validation
 
-[col_vals_scored](../../reference/Validate.col_vals_scored.md#pointblank.Validate.col_vals_scored): are the scores that a model gives each row within bounds?
+[col\_vals\_scored](../../reference/Validate.col_vals_scored.md#pointblank.Validate.col_vals_scored): are the scores that a model gives each row within bounds?
 
-``` yaml
+```yaml
 - col_vals_scored:
     columns: [query, passage]                          # REQUIRED: Column(s) given to the scorer
     scorer:                                            # REQUIRED: An adapter and its settings
@@ -1069,9 +1124,13 @@ Examples:
     brief: "Passages answer their queries"             # OPTIONAL: Step description
 ```
 
-At least one of `min_val` and `max_val` is needed. The scorer is written as one of the adapters of `pb.scorers` with its settings, as `{<adapter>: {<settings>}}`, where the adapter is one of [embedding_similarity](../../reference/scorers.embedding_similarity.md#pointblank.scorers.embedding_similarity), [reranker](../../reference/scorers.reranker.md#pointblank.scorers.reranker), [classifier](../../reference/scorers.classifier.md#pointblank.scorers.classifier), [langid](../../reference/scorers.langid.md#pointblank.scorers.langid), [perplexity](../../reference/scorers.perplexity.md#pointblank.scorers.perplexity), [text_stat](../../reference/scorers.text_stat.md#pointblank.scorers.text_stat), or [token_count](../../reference/scorers.token_count.md#pointblank.scorers.token_count). A scorer that's a function of your own is written as a `python:` block, which is only run with `allow_python=True`:
+At least one of `min_val` and `max_val` is needed. The scorer is written as one of the adapters of
+`pb.scorers` with its settings, as `{<adapter>: {<settings>}}`, where the adapter is one of
+[embedding\_similarity](../../reference/scorers.embedding_similarity.md#pointblank.scorers.embedding_similarity), [reranker](../../reference/scorers.reranker.md#pointblank.scorers.reranker), [classifier](../../reference/scorers.classifier.md#pointblank.scorers.classifier), [langid](../../reference/scorers.langid.md#pointblank.scorers.langid), [perplexity](../../reference/scorers.perplexity.md#pointblank.scorers.perplexity), [text\_stat](../../reference/scorers.text_stat.md#pointblank.scorers.text_stat), or
+[token\_count](../../reference/scorers.token_count.md#pointblank.scorers.token_count). A scorer that's a
+function of your own is written as a `python:` block, which is only run with `allow_python=True`:
 
-``` yaml
+```yaml
 # Text in English, with a cache of the scores on disk
 - col_vals_scored:
     columns: text
@@ -1121,13 +1180,14 @@ At least one of `min_val` and `max_val` is needed. The scorer is written as one 
     min_val: 5
 ```
 
-See the [Scored Validation](../advanced-validation/scored-validation.md) article for more on scorers and the score cache.
+See the [Scored Validation](../advanced-validation/scored-validation.md) article for more on
+scorers and the score cache.
 
-### Data Quality Methods
+## Data Quality Methods
 
-[col_pct_null](../../reference/Validate.col_pct_null.md#pointblank.Validate.col_pct_null): is the percentage of null values in a column within bounds?
+[col\_pct\_null](../../reference/Validate.col_pct_null.md#pointblank.Validate.col_pct_null): is the percentage of null values in a column within bounds?
 
-``` yaml
+```yaml
 - col_pct_null:
     columns: [column_name]             # REQUIRED: Column(s) to validate
     value: 0.05                        # REQUIRED: Maximum allowed null fraction
@@ -1138,9 +1198,9 @@ See the [Scored Validation](../advanced-validation/scored-validation.md) article
     brief: "Null rate check"           # OPTIONAL: Step description
 ```
 
-[data_freshness](../../reference/Validate.data_freshness.md#pointblank.Validate.data_freshness): is the data in a date/datetime column recent?
+[data\_freshness](../../reference/Validate.data_freshness.md#pointblank.Validate.data_freshness): is the data in a date/datetime column recent?
 
-``` yaml
+```yaml
 - data_freshness:
     column: date_column                # REQUIRED: Date/datetime column
     max_age: "24h"                     # REQUIRED: Maximum age of data
@@ -1153,11 +1213,12 @@ See the [Scored Validation](../advanced-validation/scored-validation.md) article
     brief: "Data is recent"            # OPTIONAL: Step description
 ```
 
-### Aggregate Validations
+## Aggregate Validations
 
-Aggregate methods validate column-level statistics (sum, average, standard deviation) against a threshold. They follow the pattern `col_{stat}_{comparator}`:
+Aggregate methods validate column-level statistics (sum, average, standard deviation) against a
+threshold. They follow the pattern `col_{stat}_{comparator}`:
 
-``` yaml
+```yaml
 # Sum validations
 - col_sum_gt:
     columns: [revenue]
@@ -1179,21 +1240,29 @@ Aggregate methods validate column-level statistics (sum, average, standard devia
 
 Available aggregate methods:
 
-- **Sum**: [col_sum_gt](../../reference/Validate.col_sum_gt.md#pointblank.Validate.col_sum_gt), [col_sum_lt](../../reference/Validate.col_sum_lt.md#pointblank.Validate.col_sum_lt), [col_sum_ge](../../reference/Validate.col_sum_ge.md#pointblank.Validate.col_sum_ge), [col_sum_le](../../reference/Validate.col_sum_le.md#pointblank.Validate.col_sum_le), [col_sum_eq](../../reference/Validate.col_sum_eq.md#pointblank.Validate.col_sum_eq)
-- **Average**: [col_avg_gt](../../reference/Validate.col_avg_gt.md#pointblank.Validate.col_avg_gt), [col_avg_lt](../../reference/Validate.col_avg_lt.md#pointblank.Validate.col_avg_lt), [col_avg_ge](../../reference/Validate.col_avg_ge.md#pointblank.Validate.col_avg_ge), [col_avg_le](../../reference/Validate.col_avg_le.md#pointblank.Validate.col_avg_le), [col_avg_eq](../../reference/Validate.col_avg_eq.md#pointblank.Validate.col_avg_eq)
-- **Standard deviation**: [col_sd_gt](../../reference/Validate.col_sd_gt.md#pointblank.Validate.col_sd_gt), [col_sd_lt](../../reference/Validate.col_sd_lt.md#pointblank.Validate.col_sd_lt), [col_sd_ge](../../reference/Validate.col_sd_ge.md#pointblank.Validate.col_sd_ge), [col_sd_le](../../reference/Validate.col_sd_le.md#pointblank.Validate.col_sd_le), [col_sd_eq](../../reference/Validate.col_sd_eq.md#pointblank.Validate.col_sd_eq)
+* **Sum**: [col\_sum\_gt](../../reference/Validate.col_sum_gt.md#pointblank.Validate.col_sum_gt), [col\_sum\_lt](../../reference/Validate.col_sum_lt.md#pointblank.Validate.col_sum_lt), [col\_sum\_ge](../../reference/Validate.col_sum_ge.md#pointblank.Validate.col_sum_ge), [col\_sum\_le](../../reference/Validate.col_sum_le.md#pointblank.Validate.col_sum_le), [col\_sum\_eq](../../reference/Validate.col_sum_eq.md#pointblank.Validate.col_sum_eq)
+* **Average**: [col\_avg\_gt](../../reference/Validate.col_avg_gt.md#pointblank.Validate.col_avg_gt), [col\_avg\_lt](../../reference/Validate.col_avg_lt.md#pointblank.Validate.col_avg_lt), [col\_avg\_ge](../../reference/Validate.col_avg_ge.md#pointblank.Validate.col_avg_ge), [col\_avg\_le](../../reference/Validate.col_avg_le.md#pointblank.Validate.col_avg_le), [col\_avg\_eq](../../reference/Validate.col_avg_eq.md#pointblank.Validate.col_avg_eq)
+* **Standard deviation**: [col\_sd\_gt](../../reference/Validate.col_sd_gt.md#pointblank.Validate.col_sd_gt), [col\_sd\_lt](../../reference/Validate.col_sd_lt.md#pointblank.Validate.col_sd_lt), [col\_sd\_ge](../../reference/Validate.col_sd_ge.md#pointblank.Validate.col_sd_ge), [col\_sd\_le](../../reference/Validate.col_sd_le.md#pointblank.Validate.col_sd_le), [col\_sd\_eq](../../reference/Validate.col_sd_eq.md#pointblank.Validate.col_sd_eq)
 
-All aggregate methods accept these common parameters: `columns`, `value`, `thresholds`, `actions`, `brief`, `active`, and `pre`.
+All aggregate methods accept these common parameters: `columns`, `value`, `thresholds`, `actions`,
+`brief`, `active`, and `pre`.
 
-## Step Bundles
+# Step Bundles
 
-A step bundle is an entry of `steps:` that adds a set of steps at once. Its key is the name of a function that makes validation steps, and its arguments are those of the function, with the same names and defaults. The entry is expanded in place into the steps the function makes, as `.add_steps(...)` does in Python, so the report, the step numbers, and the briefs are the same as for the Python validation. A bundle can be mixed with ordinary steps, and the steps that come after it are numbered after all of its steps.
+A step bundle is an entry of `steps:` that adds a set of steps at once. Its key is the name of a
+function that makes validation steps, and its arguments are those of the function, with the same
+names and defaults. The entry is expanded in place into the steps the function makes, as
+`.add_steps(...)` does in Python, so the report, the step numbers, and the briefs are the same as
+for the Python validation. A bundle can be mixed with ordinary steps, and the steps that come after
+it are numbered after all of its steps.
 
-There are two bundles, for the data of a RAG system. See [Checking RAG Data](../advanced-validation/rag-checks.md) for what each of their checks does.
+There are two bundles, for the data of a RAG system. See
+[Checking RAG Data](../advanced-validation/rag-checks.md) for what each of their checks does.
 
-[`rag.corpus_checks`](../../reference/rag.corpus_checks.md#pointblank.rag.corpus_checks): does a corpus of chunks of text have text, unique ids, the metadata it needs, a useful length, no near duplicates, and recent updates?
+[`rag.corpus_checks`](../../reference/rag.corpus_checks.md#pointblank.rag.corpus_checks): does a corpus of chunks of text have text, unique ids, the
+metadata it needs, a useful length, no near duplicates, and recent updates?
 
-``` yaml
+```yaml
 - rag.corpus_checks:
     text: text                         # REQUIRED: Column with the text of the chunks
     chunk_id: chunk_id                 # OPTIONAL: Column of ids, which must be unique
@@ -1215,9 +1284,10 @@ There are two bundles, for the data of a RAG system. See [Checking RAG Data](../
     active: true                       # OPTIONAL: Whether the steps are active
 ```
 
-[`rag.eval_checks`](../../reference/rag.eval_checks.md#pointblank.rag.eval_checks): does an evaluation set have text in each query, no near-duplicate queries, a gold document for each query that's in the corpus, and relevant gold passages?
+[`rag.eval_checks`](../../reference/rag.eval_checks.md#pointblank.rag.eval_checks): does an evaluation set have text in each query, no near-duplicate
+queries, a gold document for each query that's in the corpus, and relevant gold passages?
 
-``` yaml
+```yaml
 - rag.eval_checks:
     query: question                    # REQUIRED: Column with the queries
     gold_doc_id: chunk_id              # OPTIONAL: Column with the id of each gold document
@@ -1239,25 +1309,40 @@ There are two bundles, for the data of a RAG system. See [Checking RAG Data](../
     active: true                       # OPTIONAL: Whether the steps are active
 ```
 
-The arguments are read as they are for any step: `pre`, `active`, `thresholds`, `actions`, and `segments` take the same forms as in [Parameter Details](#parameter-details), and each step of the bundle gets them. The scorer is written as for [`col_vals_scored`](#model-scored-validation), as `{<adapter>: {<settings>}}` or a `python:` block. The corpus is given as `tbl` is:
+The arguments are read as they are for any step: `pre`, `active`, `thresholds`, `actions`, and
+`segments` take the same forms as in [Parameter Details](#parameter-details), and each step of the
+bundle gets them. The scorer is written as for [`col_vals_scored`](#model-scored-validation), as
+`{<adapter>: {<settings>}}` or a `python:` block. The corpus is given as `tbl` is:
 
-- **A file or a connection string** (e.g., `chunks.parquet` or a `duckdb://` string) is loaded when the validation is interrogated.
-- **A dataset name** (e.g., `small_table`) is loaded with the `df_library` of the config.
-- **A `python:` block** is run to get the table, and needs `allow_python=True`.
+* **A file or a connection string** (e.g., `chunks.parquet` or a `duckdb://` string) is loaded when
+  the validation is interrogated.
+* **A dataset name** (e.g., `small_table`) is loaded with the `df_library` of the config.
+* **A `python:` block** is run to get the table, and needs `allow_python=True`.
 
-An argument that the function doesn't have is an error that lists the ones it does have, and an argument that the function rejects (such as `corpus` without `gold_doc_id`) is an error that gives the number of the entry in `steps:`.
+An argument that the function doesn't have is an error that lists the ones it does have, and an
+argument that the function rejects (such as `corpus` without `gold_doc_id`) is an error that gives
+the number of the entry in `steps:`.
 
-> **Note: The cutoff of freshness is relative to each run**
->
-> A YAML config is built again each time it's run, so without `reference_time`, the cutoff of the check of freshness is the time of the run less `max_age`. That's what a scheduled check of a corpus needs. Give `reference_time` for a fixed cutoff, as a date (`2026-11-01`), a timestamp (`2026-11-01 12:00:00`), or a quoted ISO 8601 string.
+`<i class="callout-icon"></i>`{=html}
 
-A validation made from a bundle is written back by `to_yaml()` as the steps it expanded into, since those are what ran. The check of freshness is then a `col_vals_ge` step with the cutoff as its value, and a corpus or scorer that isn't a literal (such as one from a `python:` block) is a placeholder to fill in. Step bundles are for validation configs only: a contract or a pipeline lists its steps one by one, and a bundle there is an error.
+NoteThe cutoff of freshness is relative to each run
 
-## Column Selection Patterns
+A YAML config is built again each time it's run, so without `reference_time`, the cutoff of the
+check of freshness is the time of the run less `max_age`. That's what a scheduled check of a corpus
+needs. Give `reference_time` for a fixed cutoff, as a date (`2026-11-01`), a timestamp
+(`2026-11-01 12:00:00`), or a quoted ISO 8601 string.
+
+A validation made from a bundle is written back by `to_yaml()` as the steps it expanded into, since
+those are what ran. The check of freshness is then a `col_vals_ge` step with the cutoff as its
+value, and a corpus or scorer that isn't a literal (such as one from a `python:` block) is a
+placeholder to fill in. Step bundles are for validation configs only: a contract or a pipeline
+lists its steps one by one, and a bundle there is an error.
+
+# Column Selection Patterns
 
 All validation methods that accept a `columns` parameter support these selection patterns:
 
-``` yaml
+```yaml
 # Single column
 columns: column_name
 
@@ -1283,28 +1368,37 @@ columns: pb.elements("tags", how="any")
 columns: pb.elements("items.price")  # A field of the elements of a list of structs
 ```
 
-A column with exactly the name given is used if there is one, so a column whose name has a dot keeps its meaning; otherwise a name with dots is a path to a field of a struct column. A path is a string, so it needs nothing more. `pb.list_len()` and `pb.elements()` are written as they are in Python, and don't need `allow_python=True`. See the [Checking Nested Data](../advanced-validation/nested-data.md) page for what each one checks.
+A column with exactly the name given is used if there is one, so a column whose name has a dot
+keeps its meaning; otherwise a name with dots is a path to a field of a struct column. A path is a
+string, so it needs nothing more. `pb.list_len()` and `pb.elements()` are written as they are in
+Python, and don't need `allow_python=True`. See the
+[Checking Nested Data](../advanced-validation/nested-data.md) page for what each one checks.
 
-## Parameter Details
+# Parameter Details
 
-### Common Parameters
+## Common Parameters
 
 These parameters are available for most validation methods:
 
-- `columns`: column selection (string, list, or selector expression; a path to a field of a struct column; or `pb.list_len()` or `pb.elements()` for a list column)
-- `na_pass`: whether to pass NULL/missing values (boolean, default: false)
-- `pre`: data preprocessing function (a Python lambda expression, or a SQL filter with `pb.where()`; see [Preprocessing Parameter](#preprocessing-parameter))
-- `segments`: split the step by segment; a column name (one step per distinct value), or a list of column names and two-item `[column, value]` pairs (e.g., `[region, [quarter, Q1]]`), where the value can also be a list of values
-- `thresholds`: step-level failure thresholds (dict)
-- `actions`: step-level failure actions (dict)
-- `brief`: step description (string, boolean, or template)
-- `active`: whether the step is active (boolean, default: true)
+* `columns`: column selection (string, list, or selector expression; a path to a field of a
+  struct column; or `pb.list_len()` or `pb.elements()` for a list column)
+* `na_pass`: whether to pass NULL/missing values (boolean, default: false)
+* `pre`: data preprocessing function (a Python lambda expression, or a SQL filter with
+  `pb.where()`; see [Preprocessing Parameter](#preprocessing-parameter))
+* `segments`: split the step by segment; a column name (one step per distinct value), or a list
+  of column names and two-item `[column, value]` pairs (e.g., `[region, [quarter, Q1]]`), where
+  the value can also be a list of values
+* `thresholds`: step-level failure thresholds (dict)
+* `actions`: step-level failure actions (dict)
+* `brief`: step description (string, boolean, or template)
+* `active`: whether the step is active (boolean, default: true)
 
-### Active Parameter
+## Active Parameter
 
-The `active` parameter controls whether a validation step runs. It defaults to `true`; set it to `false` to skip a step without removing it from the configuration:
+The `active` parameter controls whether a validation step runs. It defaults to `true`; set it to
+`false` to skip a step without removing it from the configuration:
 
-``` yaml
+```yaml
 steps:
   # This step will be skipped
   - col_vals_gt:
@@ -1317,11 +1411,12 @@ steps:
       columns: [customer_id]
 ```
 
-### Preprocessing Parameter
+## Preprocessing Parameter
 
-The `pre` parameter changes the table before a step checks it. To check only some of the rows, give it a SQL filter with `pb.where()`, which keeps the rows where a SQL condition is true:
+The `pre` parameter changes the table before a step checks it. To check only some of the rows,
+give it a SQL filter with `pb.where()`, which keeps the rows where a SQL condition is true:
 
-``` yaml
+```yaml
 steps:
   # Only paid orders need a positive amount
   - col_vals_gt:
@@ -1335,13 +1430,15 @@ steps:
       pre: pb.where("status = 'closed'")
 ```
 
-The condition is written as for `col_vals_sql`, in the SQL of the table's backend. A filter isn't Python code, so it doesn't need `allow_python=True`. Any other `pre` (e.g., a lambda) is Python code (see [Python Expressions](#python-expressions)).
+The condition is written as for `col_vals_sql`, in the SQL of the table's backend. A filter isn't
+Python code, so it doesn't need `allow_python=True`. Any other `pre` (e.g., a lambda) is Python code
+(see [Python Expressions](#python-expressions)).
 
-### Brief Parameter Options
+## Brief Parameter Options
 
 The `brief` parameter supports several formats:
 
-``` yaml
+```yaml
 brief: "Custom description"          # Custom text
 brief: true                         # Auto-generated description
 brief: false                        # No description
@@ -1351,11 +1448,11 @@ brief: "Column '{col}' validation"  # Template with variables
 
 template variables: `{step}`, `{col}`, `{value}`, `{set}`, `{pattern}`, `{auto}`
 
-### Python Expressions
+## Python Expressions
 
 Several parameters support Python expressions using the `python:` block syntax:
 
-``` yaml
+```yaml
 # Data source loading
 tbl:
   python: |
@@ -1378,59 +1475,77 @@ actions:
       lambda: print("VALIDATION ERROR: Critical data quality issue detected!")
 ```
 
-Python code only runs with `allow_python=True`, and it isn't sandboxed (see [Running Python Code](#running-python-code)).
+Python code only runs with `allow_python=True`, and it isn't sandboxed (see [Running Python
+Code](#running-python-code)).
 
 You can also use the shortcut syntax for lambda expressions:
 
-``` yaml
+```yaml
 # Shortcut syntax (equivalent to python: block)
 pre: |
   lambda df: df.filter(pl.col("status") == "active")
 ```
 
-### Running Python Code
+## Running Python Code
 
-Python code in a YAML configuration (`python:` blocks and the `expr`, `pre`, and `active` shortcuts) only runs if you allow it, with `allow_python=True`:
+Python code in a YAML configuration (`python:` blocks and the `expr`, `pre`, and `active`
+shortcuts) only runs if you allow it, with `allow_python=True`:
 
-``` python
+```python
 pb.yaml_interrogate("validation.yaml", allow_python=True)
 ```
 
-From the command line, use `pb run validation.yaml --allow-python`. Without it, a configuration that contains Python code raises an error saying so.
+From the command line, use `pb run validation.yaml --allow-python`. Without it, a configuration that
+contains Python code raises an error saying so.
 
-The code isn't sandboxed. It runs with the same access as any Python script you run, so it can read and write files, import modules, make network requests, or run commands. Treat a YAML configuration that contains Python code like a Python script, and only allow it for configurations you wrote or otherwise trust.
+The code isn't sandboxed. It runs with the same access as any Python script you run, so it can read
+and write files, import modules, make network requests, or run commands. Treat a YAML configuration
+that contains Python code like a Python script, and only allow it for configurations you wrote or
+otherwise trust.
 
 When the code runs, these names are available without importing them:
 
-- `pb` (`pointblank`)
-- `Path` from pathlib
-- `datetime`, `Decimal` (from decimal), and `ZoneInfo` (from zoneinfo)
-- `pl` (`polars`) if it's installed
-- `pd` (`pandas`) if it's installed
-- any modules given to [yaml_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate) with `namespaces=`
+* `pb` (`pointblank`)
+* `Path` from pathlib
+* `datetime`, `Decimal` (from decimal), and `ZoneInfo` (from zoneinfo)
+* `pl` (`polars`) if it's installed
+* `pd` (`pandas`) if it's installed
+* any modules given to [yaml\_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate) with `namespaces=`
 
-A few `pb` functions don't count as Python code when they're called with plain values (strings, numbers, lists, and so on), so they work without `allow_python=True`:
+A few `pb` functions don't count as Python code when they're called with plain values (strings,
+numbers, lists, and so on), so they work without `allow_python=True`:
 
-- `pb.load_dataset()`
-- `pb.col()` and `pb.ref()`
-- `pb.baseline()` and `pb.anomaly()`
-- `pb.seg_group()`
-- `pb.has_columns()` and `pb.has_rows()`
-- `pb.where()` (a SQL filter for `pre`)
-- `pb.list_len()` and `pb.elements()` (the lengths or the elements of a list column, for `columns`)
-- the column selectors: `pb.starts_with()`, `pb.ends_with()`, `pb.contains()`, `pb.matches()`, `pb.everything()`, `pb.first_n()`, and `pb.last_n()` (combined with `&`, `|`, `-`, and `~` if you like)
+* `pb.load_dataset()`
+* `pb.col()` and `pb.ref()`
+* `pb.baseline()` and `pb.anomaly()`
+* `pb.seg_group()`
+* `pb.has_columns()` and `pb.has_rows()`
+* `pb.where()` (a SQL filter for `pre`)
+* `pb.list_len()` and `pb.elements()` (the lengths or the elements of a list column, for
+  `columns`)
+* the column selectors: `pb.starts_with()`, `pb.ends_with()`, `pb.contains()`, `pb.matches()`,
+  `pb.everything()`, `pb.first_n()`, and `pb.last_n()` (combined with `&`, `|`, `-`, and `~` if you
+  like)
 
-The same goes for building the values that YAML has no way of writing: `Decimal()`, `datetime.date()`, `datetime.time()`, `datetime.datetime()`, `datetime.timedelta()`, and `ZoneInfo()`. For example, `value: {python: 'Decimal("2.2")'}` compares a column against an exact decimal, and `value: {python: 'datetime.time(9, 30)'}` against a time of day. This is how [Validate.to_yaml()](../../reference/Validate.to_yaml.md#pointblank.Validate.to_yaml) writes these values.
+The same goes for building the values that YAML has no way of writing: `Decimal()`,
+`datetime.date()`, `datetime.time()`, `datetime.datetime()`, `datetime.timedelta()`, and
+`ZoneInfo()`. For example, `value: {python: 'Decimal("2.2")'}` compares a column against an exact
+decimal, and `value: {python: 'datetime.time(9, 30)'}` against a time of day. This is how
+[Validate.to\_yaml()](../../reference/Validate.to_yaml.md#pointblank.Validate.to_yaml) writes these values.
 
-These only load a bundled dataset or build an object. Anything else, such as `pl.col("a") > 0`, `pb.col("a").str.len()`, or `datetime.date.today()`, is Python code.
+These only load a bundled dataset or build an object. Anything else, such as `pl.col("a") > 0`,
+`pb.col("a").str.len()`, or `datetime.date.today()`, is Python code.
 
-A date or datetime can also be written as an ISO 8601 string (e.g., `"2024-01-15"` or `"2024-01-15T10:30:00"`), with a UTC offset for a timezone-aware datetime (e.g., `"2024-01-15T10:30:00+05:00"` or `"2024-01-15T10:30:00Z"`).
+A date or datetime can also be written as an ISO 8601 string (e.g., `"2024-01-15"` or
+`"2024-01-15T10:30:00"`), with a UTC offset for a timezone-aware datetime (e.g.,
+`"2024-01-15T10:30:00+05:00"` or `"2024-01-15T10:30:00Z"`).
 
-[yaml_to_python()](../../reference/yaml_to_python.md#pointblank.yaml_to_python) never runs Python code from the configuration. It copies the code into the generated Python as written, so it doesn't need `allow_python=True`.
+[yaml\_to\_python()](../../reference/yaml_to_python.md#pointblank.yaml_to_python) never runs Python code from the configuration. It copies the code into the
+generated Python as written, so it doesn't need `allow_python=True`.
 
 **Examples of callable actions:**
 
-``` yaml
+```yaml
 # Simple output with built-in functions
 actions:
   warning:
@@ -1454,15 +1569,20 @@ actions:
       )[-1]  # Return the last value
 ```
 
-String template actions are plain text, so they work without `allow_python=True`. For alerting from configurations you don't fully trust, use string template actions and handle the external communication in your application code after validation completes.
+String template actions are plain text, so they work without `allow_python=True`. For alerting
+from configurations you don't fully trust, use string template actions and handle the external
+communication in your application code after validation completes.
 
-## Composed Configurations
+# Composed Configurations
 
-A YAML configuration with a top-level `defaults:` list is composed with [Hydra](https://hydra.cc) into a plain configuration, which is then used like any other. This requires the `hydra` extra (`pip install "pointblank[hydra]"`). For task-oriented instructions, see [Composing Configurations with Hydra](hydra-composition.md).
+A YAML configuration with a top-level `defaults:` list is composed with
+[Hydra](https://hydra.cc) into a plain configuration, which is then used like any other. This
+requires the `hydra` extra (`pip install "pointblank[hydra]"`). For task-oriented instructions,
+see [Composing Configurations with Hydra](hydra-composition.md).
 
-### Additional Top-level Keys
+## Additional Top-level Keys
 
-``` yaml
+```yaml
 defaults:                              # Selections from config groups
   - override /pointblank/tbl: small_table
   - override /pointblank/checks:
@@ -1472,15 +1592,19 @@ vars:                                  # Values for `${vars.<name>}` interpolati
   id_column: a
 ```
 
-- `defaults`: a list of config group selections. It is consumed by the composition.
-- `vars`: a mapping of any values, for use in interpolations. It is removed from the composed configuration.
-- `checks`: the selected check collections, each under its own name. This key is filled in by `pointblank/checks` options and is removed from the composed configuration, where the steps of the collections are part of `steps`.
+* `defaults`: a list of config group selections. It is consumed by the composition.
+* `vars`: a mapping of any values, for use in interpolations. It is removed from the composed
+  configuration.
+* `checks`: the selected check collections, each under its own name. This key is filled in by
+  `pointblank/checks` options and is removed from the composed configuration, where the steps of
+  the collections are part of `steps`.
 
-All other top-level keys are those of a plain configuration. The requirements of a plain configuration (such as the presence of `tbl` and `steps`) apply to the composed result.
+All other top-level keys are those of a plain configuration. The requirements of a plain
+configuration (such as the presence of `tbl` and `steps`) apply to the composed result.
 
-### The `defaults` List
+## The `defaults` List
 
-``` yaml
+```yaml
 defaults:
   - override /<group>: <option>        # Select one option of a group
   - override /<group>:                 # Select several options of a group
@@ -1489,41 +1613,46 @@ defaults:
   - _self_                             # The position of this file's own values
 ```
 
-- an `<option>` is the path of a YAML file within the directory of its group, without the `.yaml` suffix (e.g., `acme/ids` for `pointblank/checks/acme/ids.yaml`)
-- the values in the file take precedence over those of the selected options, and overrides take precedence over both; mappings are merged key by key
-- `_self_` is usually the last entry. Since each `override` entry changes a selection of Pointblank's base configuration, the file's values take precedence wherever `_self_` is placed
-- the steps of check collections are not merged: they're placed before the file's `steps`
+* an `<option>` is the path of a YAML file within the directory of its group, without the
+  `.yaml` suffix (e.g., `acme/ids` for `pointblank/checks/acme/ids.yaml`)
+* the values in the file take precedence over those of the selected options, and overrides take
+  precedence over both; mappings are merged key by key
+* `_self_` is usually the last entry. Since each `override` entry changes a selection of
+  Pointblank's base configuration, the file's values take precedence wherever `_self_` is placed
+* the steps of check collections are not merged: they're placed before the file's `steps`
 
-### Config Groups
+## Config Groups
 
-| Group | `# @package` header | Options per config | Sets |
-|----|----|----|----|
-| `pointblank/tbl` | `_global_` | one | `tbl`, `tbl_name`, `df_library` |
-| `pointblank/thresholds` | `thresholds` | one | `thresholds` |
-| `pointblank/actions` | `_global_` | one | `actions`, `final_actions` |
-| `pointblank/checks` | `checks.<name>` | any number | steps, placed before those of the config |
-| `pointblank/missing_specs` | `missing_specs.<name>` | any number | [missing_specs](../../reference/pointblank.MetadataImport.missing_specs.md) |
-| `pointblank/ablation` | `ablation` | one | `ablation` |
+| Group                      | `# @package` header    | Options per config | Sets                                                                         |
+| -------------------------- | ---------------------- | ------------------ | ---------------------------------------------------------------------------- |
+| `pointblank/tbl`           | `_global_`             | one                | `tbl`, `tbl_name`, `df_library`                                              |
+| `pointblank/thresholds`    | `thresholds`           | one                | `thresholds`                                                                 |
+| `pointblank/actions`       | `_global_`             | one                | `actions`, `final_actions`                                                   |
+| `pointblank/checks`        | `checks.<name>`        | any number         | steps, placed before those of the config                                     |
+| `pointblank/missing_specs` | `missing_specs.<name>` | any number         | [missing\_specs](../../reference/pointblank.MetadataImport.missing_specs.md) |
+| `pointblank/ablation`      | `ablation`             | one                | `ablation`                                                                   |
 
-An option is a YAML file in a directory named after its group, with the header of the group as its first line. No group has an option selected by default.
+An option is a YAML file in a directory named after its group, with the header of the group as
+its first line. No group has an option selected by default.
 
-### Built-in Options
+## Built-in Options
 
-`pointblank/tbl` has an option for each dataset that [load_dataset()](../../reference/load_dataset.md#pointblank.load_dataset) provides: `small_table`, `game_revenue`, `nycflights`, `global_sales`, and `training_runs`.
+`pointblank/tbl` has an option for each dataset that [load\_dataset()](../../reference/load_dataset.md#pointblank.load_dataset) provides: `small_table`,
+`game_revenue`, `nycflights`, `global_sales`, and `training_runs`.
 
 `pointblank/thresholds` has three options:
 
-| Option | [warning](../../reference/Validate.warning.md#pointblank.Validate.warning) | [error](../../reference/Validate.error.md#pointblank.Validate.error) | [critical](../../reference/Validate.critical.md#pointblank.Validate.critical) |
-|----|----|----|----|
-| `strict` | 0.01 | 0.05 | 0.10 |
-| `standard` | 0.05 | 0.10 | 0.15 |
-| `lenient` | 0.10 | 0.25 | 0.35 |
+| Option     | [warning](../../reference/Validate.warning.md#pointblank.Validate.warning) | [error](../../reference/Validate.error.md#pointblank.Validate.error) | [critical](../../reference/Validate.critical.md#pointblank.Validate.critical) |
+| ---------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `strict`   | 0.01                                                                       | 0.05                                                                 | 0.10                                                                          |
+| `standard` | 0.05                                                                       | 0.10                                                                 | 0.15                                                                          |
+| `lenient`  | 0.10                                                                       | 0.25                                                                 | 0.35                                                                          |
 
 An option in a project's own directories can't have the path of a built-in option.
 
-### Check Collections
+## Check Collections
 
-``` yaml
+```yaml
 # @package checks.<name>               # REQUIRED: a name no other selected collection has
 steps:                                 # REQUIRED: List of validation steps
   - validation_method_name
@@ -1531,24 +1660,27 @@ steps:                                 # REQUIRED: List of validation steps
       parameter: value
 ```
 
-The steps of the selected collections are placed in the order the collections are selected, followed by the `steps` of the configuration that selects them.
+The steps of the selected collections are placed in the order the collections are selected,
+followed by the `steps` of the configuration that selects them.
 
-### Interpolation
+## Interpolation
 
-- `${vars.<name>}`: the value of `<name>` under the top-level `vars` key
-- `${<key>.<key>}`: the value at any other path in the configuration
-- `${oc.env:<VARIABLE>}`: the value of an environment variable, as a string
-- `${oc.env:<VARIABLE>,<default>}`: the same, or `<default>` if the variable isn't set
-- `${oc.decode:<value>}`: `<value>` read as a YAML value, e.g., `${oc.decode:${oc.env:WARN_AT,0.05}}` for a number from an environment variable
-- `\${`: a literal `${` (in an unquoted or single-quoted YAML string)
+* `${vars.<name>}`: the value of `<name>` under the top-level `vars` key
+* `${<key>.<key>}`: the value at any other path in the configuration
+* `${oc.env:<VARIABLE>}`: the value of an environment variable, as a string
+* `${oc.env:<VARIABLE>,<default>}`: the same, or `<default>` if the variable isn't set
+* `${oc.decode:<value>}`: `<value>` read as a YAML value, e.g.,
+  `${oc.decode:${oc.env:WARN_AT,0.05}}` for a number from an environment variable
+* `\${`: a literal `${` (in an unquoted or single-quoted YAML string)
 
-Interpolations are resolved after the configuration is merged, so a value that's changed by an override is the one used by every interpolation that refers to it.
+Interpolations are resolved after the configuration is merged, so a value that's changed by an
+override is the one used by every interpolation that refers to it.
 
-### Python Objects (`_target_`)
+## Python Objects (`_target_`)
 
 A mapping with a `_target_` key is replaced by a Python object when the configuration is run.
 
-``` yaml
+```yaml
 tbl:                                   # The result of `polars.read_parquet("data/orders.parquet")`
   _target_: polars.read_parquet
   source: data/orders.parquet
@@ -1566,92 +1698,115 @@ steps:
         n: 5
 ```
 
-- `_target_`: the import path of a callable, which is called with the other keys as its arguments
-- `_partial_: true`: the callable is not called; the object is a `functools.partial` of it with the other keys as arguments
-- `_args_`: a list of positional arguments
-- a `_target_` can be used wherever a `python:` block can
+* `_target_`: the import path of a callable, which is called with the other keys as its
+  arguments
+* `_partial_: true`: the callable is not called; the object is a `functools.partial` of it with
+  the other keys as arguments
+* `_args_`: a list of positional arguments
+* a `_target_` can be used wherever a `python:` block can
 
-Targets are instantiated by [hydra_interrogate()](../../reference/hydra_interrogate.md#pointblank.hydra_interrogate), [hydra_ablation()](../../reference/hydra_ablation.md#pointblank.hydra_ablation), `pb run`, [hydra_steps()](../../reference/hydra_steps.md#pointblank.hydra_steps), and the composed forms of [Contract.from_yaml()](../../reference/pointblank.Contract.from_yaml.md) and [Pipeline.from_yaml()](../../reference/pointblank.Pipeline.from_yaml.md), but only with `allow_python=True` (`pb run --allow-python`), since a target imports and calls Python code. Without it, a configuration with a target raises an error. [hydra_compose()](../../reference/hydra_compose.md#pointblank.hydra_compose) and `pb compose` leave targets as mappings.
+Targets are instantiated by [hydra\_interrogate()](../../reference/hydra_interrogate.md#pointblank.hydra_interrogate), [hydra\_ablation()](../../reference/hydra_ablation.md#pointblank.hydra_ablation), `pb run`, [hydra\_steps()](../../reference/hydra_steps.md#pointblank.hydra_steps),
+and the composed forms of [Contract.from\_yaml()](../../reference/pointblank.Contract.from_yaml.md) and [Pipeline.from\_yaml()](../../reference/pointblank.Pipeline.from_yaml.md), but only with
+`allow_python=True` (`pb run --allow-python`), since a target imports and calls Python code.
+Without it, a configuration with a target raises an error. [hydra\_compose()](../../reference/hydra_compose.md#pointblank.hydra_compose) and `pb compose`
+leave targets as mappings.
 
-With `allow_python=True`, a target can import and call any code that's installed. A composed configuration run that way should therefore be trusted to the same degree as a Python script. If the application has set an execution whitelist (available with `lerna`), only the targets it allows are instantiated.
+With `allow_python=True`, a target can import and call any code that's installed. A composed
+configuration run that way should therefore be trusted to the same degree as a Python script. If the application has set an execution whitelist (available with `lerna`), only the
+targets it allows are instantiated.
 
-### Overrides
+## Overrides
 
-Overrides are given to `overrides=` in Python and after the file name on the command line. They take precedence over the configuration file.
+Overrides are given to `overrides=` in Python and after the file name on the command line.
+They take precedence over the configuration file.
 
-| Override | Effect |
-|----|----|
-| `pointblank/thresholds=strict` | select an option of a group |
-| `pointblank/checks=[ids,acme/emails]` | select several options of a group, in this order |
-| `~pointblank/thresholds` | select no option of a group that takes one option |
-| `pointblank/checks=[]` | select no options of a group that takes any number |
-| `thresholds.warning=0.2` | set a value that is in the composed configuration |
-| `+vars.id_column=a` | add a value that is not in the composed configuration |
-| `~thresholds.warning` | remove a value |
-| `checks.ids.steps.0.col_vals_not_null.columns=b` | set a value in a step of a collection, by position |
+| Override                                         | Effect                                                |
+| ------------------------------------------------ | ----------------------------------------------------- |
+| `pointblank/thresholds=strict`                   | select an option of a group                           |
+| `pointblank/checks=[ids,acme/emails]`            | select several options of a group, in this order      |
+| `~pointblank/thresholds`                         | select no option of a group that takes one option     |
+| `pointblank/checks=[]`                           | select no options of a group that takes any number    |
+| `thresholds.warning=0.2`                         | set a value that is in the composed configuration     |
+| `+vars.id_column=a`                              | add a value that is not in the composed configuration |
+| `~thresholds.warning`                            | remove a value                                        |
+| `checks.ids.steps.0.col_vals_not_null.columns=b` | set a value in a step of a collection, by position    |
 
-### Where Options Are Looked Up
+## Where Options Are Looked Up
 
 An option is taken from the first of these that has it:
 
 1.  the options built into Pointblank
-2.  the config trees of installed packages (see [Sharing Checks in a Package](sharing-checks-in-a-package.md))
+2.  the config trees of installed packages (see
+    [Sharing Checks in a Package](sharing-checks-in-a-package.md))
 3.  the directory of the configuration file
 4.  the directory given as `config_dir=` or `--config-dir`
 
-### Differences from a Plain Configuration
+## Differences from a Plain Configuration
 
-- an unquoted date (e.g., `value: 2024-01-01`) is read as a string, not as a date
-- `${` starts an interpolation
-- the files of config group options must have the `.yaml` suffix (the configuration file itself can have `.yaml` or `.yml`)
-- the configuration is given as a file path, not as a string of YAML
-- `_target_` is only supported in a composed configuration. The output of `pb compose` for a configuration that has one can't be run as a plain configuration
+* an unquoted date (e.g., `value: 2024-01-01`) is read as a string, not as a date
+* `${` starts an interpolation
+* the files of config group options must have the `.yaml` suffix (the configuration file itself
+  can have `.yaml` or `.yml`)
+* the configuration is given as a file path, not as a string of YAML
+* `_target_` is only supported in a composed configuration. The output of `pb compose` for a
+  configuration that has one can't be run as a plain configuration
 
-### Functions and Commands
+## Functions and Commands
 
-- [hydra_compose()](../../reference/hydra_compose.md#pointblank.hydra_compose): returns the composed configuration as a dictionary
-- [hydra_interrogate()](../../reference/hydra_interrogate.md#pointblank.hydra_interrogate): composes a configuration and runs it
-- [hydra_ablation()](../../reference/hydra_ablation.md#pointblank.hydra_ablation): composes a configuration and sets up the ablation of its `ablation:` block
-- [hydra_steps()](../../reference/hydra_steps.md#pointblank.hydra_steps): returns the steps of one check collection as a [Steps](../../reference/Steps.md#pointblank.Steps) object
-- [Contract.from_yaml()](../../reference/pointblank.Contract.from_yaml.md): composes a contract file that has a `defaults:` list. The file has the contract's fields at its top level, and can select options of `pointblank/checks` and `pointblank/thresholds`
-- [Pipeline.from_yaml()](../../reference/pointblank.Pipeline.from_yaml.md): composes a pipeline file that has a `defaults:` list. The `source` and `target` contracts can each have a `checks:` list of the names of selected collections, whose steps are placed before those of the contract. A selected `pointblank/thresholds` option sets the thresholds of the pipeline, unless the file has them under `pipeline:`
-- `pb run`: composes a configuration file that has a `defaults:` list, or one made up only of overrides, and runs it
-- `pb compose`: prints the composed configuration
+* [hydra\_compose()](../../reference/hydra_compose.md#pointblank.hydra_compose): returns the composed configuration as a dictionary
+* [hydra\_interrogate()](../../reference/hydra_interrogate.md#pointblank.hydra_interrogate): composes a configuration and runs it
+* [hydra\_ablation()](../../reference/hydra_ablation.md#pointblank.hydra_ablation): composes a configuration and sets up the ablation of its `ablation:` block
+* [hydra\_steps()](../../reference/hydra_steps.md#pointblank.hydra_steps): returns the steps of one check collection as a [Steps](../../reference/Steps.md#pointblank.Steps) object
+* [Contract.from\_yaml()](../../reference/pointblank.Contract.from_yaml.md): composes a contract file that has a `defaults:` list. The file has
+  the contract's fields at its top level, and can select options of `pointblank/checks` and
+  `pointblank/thresholds`
+* [Pipeline.from\_yaml()](../../reference/pointblank.Pipeline.from_yaml.md): composes a pipeline file that has a `defaults:` list. The `source`
+  and `target` contracts can each have a `checks:` list of the names of selected collections,
+  whose steps are placed before those of the contract. A selected `pointblank/thresholds` option
+  sets the thresholds of the pipeline, unless the file has them under `pipeline:`
+* `pb run`: composes a configuration file that has a `defaults:` list, or one made up only of
+  overrides, and runs it
+* `pb compose`: prints the composed configuration
 
-Composition uses the `hydra-core` package when it's installed, and otherwise `lerna`, which has the same API. Setting the `POINTBLANK_CONFIG_BACKEND` environment variable to `lerna` uses `lerna` in either case. Config trees of installed packages are only found when `lerna` is installed. `lerna` drops mapping keys that aren't strings (such as the numeric codes of a [missing_specs](../../reference/pointblank.MetadataImport.missing_specs.md) option) from the files of options, though not from the configuration file itself, so with `lerna` an option that has them is refused with an error.
+Composition uses the `hydra-core` package when it's installed, and otherwise `lerna`, which has
+the same API. Setting the `POINTBLANK_CONFIG_BACKEND` environment variable to `lerna` uses
+`lerna` in either case. Config trees of installed packages are only found when `lerna` is
+installed. `lerna` drops mapping keys that aren't strings (such as the numeric codes of a
+[missing\_specs](../../reference/pointblank.MetadataImport.missing_specs.md) option) from the files of options, though not from the configuration file
+itself, so with `lerna` an option that has them is refused with an error.
 
-## Best Practices
+# Best Practices
 
-### Organization
+## Organization
 
-- use descriptive `tbl_name` and `label` values
-- add `brief` descriptions for complex validations
-- group related validations logically
-- use consistent indentation and formatting
+* use descriptive `tbl_name` and `label` values
+* add `brief` descriptions for complex validations
+* group related validations logically
+* use consistent indentation and formatting
 
-### Performance
+## Performance
 
-- apply `pre` filters early to reduce data volume
-- order validations from fast to slow
-- use `columns_subset` for row-based validations when appropriate
-- consider data source location (local vs. remote)
-- choose `df_library` based on data size and operations:
-  - `polars`: fastest for large datasets and analytical operations
-  - `pandas`: best for complex transformations and data science workflows
-  - `duckdb`: optimal for analytical queries on very large datasets
+* apply `pre` filters early to reduce data volume
+* order validations from fast to slow
+* use `columns_subset` for row-based validations when appropriate
+* consider data source location (local vs. remote)
+* choose `df_library` based on data size and operations:
+  * `polars`: fastest for large datasets and analytical operations
+  * `pandas`: best for complex transformations and data science workflows
+  * `duckdb`: optimal for analytical queries on very large datasets
 
-### Maintainability
+## Maintainability
 
-- store YAML files in version control
-- use template variables in actions and briefs
-- document expected failures with comments
-- test configurations with [validate_yaml()](../../reference/validate_yaml.md#pointblank.validate_yaml) before deployment
-- specify `df_library` explicitly when using library-specific validation expressions
-- keep DataFrame library choice consistent within related validation workflows
+* store YAML files in version control
+* use template variables in actions and briefs
+* document expected failures with comments
+* test configurations with [validate\_yaml()](../../reference/validate_yaml.md#pointblank.validate_yaml) before deployment
+* specify `df_library` explicitly when using library-specific validation expressions
+* keep DataFrame library choice consistent within related validation workflows
 
-### Error Handling
+## Error Handling
 
-- set appropriate thresholds based on data patterns
-- use actions for monitoring and alerting
-- start with conservative thresholds and adjust
-- consider using `highest_only: false` for comprehensive reporting
+* set appropriate thresholds based on data patterns
+* use actions for monitoring and alerting
+* start with conservative thresholds and adjust
+* consider using `highest_only: false` for comprehensive reporting

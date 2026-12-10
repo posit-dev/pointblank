@@ -1,8 +1,8 @@
 # Validating Data Freshness
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-``` python
+```python
 import pointblank as pb
 import polars as pl
 from datetime import date, datetime, timedelta
@@ -55,10 +55,4 @@ validation
 
 Preview of Input Table
 
-| PolarsRows4Columns4 |  |  |  |  |
-|----|----|----|----|----|
-|  | data_timestamp *Datetime* | sensor_id *String* | reading *Float64* | quality_score *Float64* |
-| 1 | 2023-12-28 10:30:00 | TEMP_01 | 22.5 | 0.95 |
-| 2 | 2023-12-29 14:15:00 | TEMP_02 | 21.8 | 0.88 |
-| 3 | 2023-12-30 09:45:00 | TEMP_01 | 23.1 | 0.92 |
-| 4 | 2023-12-31 16:20:00 | TEMP_03 | 22.9 | 0.97 |
+*\[Rich HTML output --- view on the documentation site\]*

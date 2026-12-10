@@ -1,19 +1,29 @@
 # Briefs
 
-When validating data with Pointblank, it's often helpful to have descriptive labels for each validation step. This is where *briefs* come in. A brief is a short description of what a validation step is checking and it appears in the `STEP` column of the validation report table. Briefs make your validation reports more readable and they help others understand what each step is verifying without needing to look at the code.
+When validating data with Pointblank, it's often helpful to have descriptive labels for each
+validation step. This is where *briefs* come in. A brief is a short description of what a validation
+step is checking and it appears in the `STEP` column of the validation report table. Briefs make
+your validation reports more readable and they help others understand what each step is verifying
+without needing to look at the code.
 
 Briefs can be set in two ways:
 
 1.  Globally: applied to all validation steps via the `brief=` parameter in [Validate](../../reference/Validate.md#pointblank.Validate)
 2.  Locally: set for individual validation steps via the `brief=` parameter in each validation method
 
-Understanding these two approaches to adding briefs gives you flexibility in how you document your validation process. Global briefs provide consistency across all steps and save time when you want similar descriptions throughout, while step-level briefs allow for precise customization when specific validations need more detailed or unique explanations. In practice, many validation workflows will combine both approaches (i.e., setting a useful global brief template while overriding it for steps that require special attention).
+Understanding these two approaches to adding briefs gives you flexibility in how you document your
+validation process. Global briefs provide consistency across all steps and save time when you want
+similar descriptions throughout, while step-level briefs allow for precise customization when
+specific validations need more detailed or unique explanations. In practice, many validation
+workflows will combine both approaches (i.e., setting a useful global brief template while
+overriding it for steps that require special attention).
 
-## Global Briefs
+# Global Briefs
 
-To set a global brief that applies to all validation steps, use the `Validate(brief=)` parameter when creating a [Validate](../../reference/Validate.md#pointblank.Validate) object:
+To set a global brief that applies to all validation steps, use the `Validate(brief=)` parameter
+when creating a [Validate](../../reference/Validate.md#pointblank.Validate) object:
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
@@ -38,17 +48,20 @@ data = pl.DataFrame({
 )
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-In this example, every validation step will have a brief description that follows the pattern `"Step X: [auto-generated description]"`.
+In this example, every validation step will have a brief description that follows the pattern
+`"Step X: [auto-generated description]"`.
 
-This is a simple example of template-based briefs. Later in this guide, we'll explore the full range of templating elements available for creating custom brief descriptions that precisely communicate what each validation step is checking.
+This is a simple example of template-based briefs. Later in this guide, we'll explore the full range
+of templating elements available for creating custom brief descriptions that precisely communicate
+what each validation step is checking.
 
-## Step-level Briefs
+# Step-level Briefs
 
 You can also set briefs for individual validation steps:
 
-``` python
+```{.python .cell-code}
 (
     pb.Validate(data=data)
     .col_vals_gt(
@@ -63,24 +76,25 @@ You can also set briefs for individual validation steps:
 )
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
 Local briefs override any global briefs that might be set.
 
-## Brief Templating
+# Brief Templating
 
 Briefs support templating elements that get replaced with specific values:
 
-- `{auto}`: an auto-generated description of the validation
-- `{step}`: the step number in the validation plan
-- `{col}`: the column name(s) being validated ("all columns" for `rows_distinct()` and `rows_complete()` without a subset, or "the table" for other steps without a column)
-- `{value}`: the comparison value used in the validation (when applicable)
-- `{thresholds}`: a short summary of thresholds levels set (or unset) for the step
-- `{segment}`, `{segment_column}`, `{segment_value}`: information on the step's segment
+* `{auto}`: an auto-generated description of the validation
+* `{step}`: the step number in the validation plan
+* `{col}`: the column name(s) being validated ("all columns" for `rows_distinct()` and
+  `rows_complete()` without a subset, or "the table" for other steps without a column)
+* `{value}`: the comparison value used in the validation (when applicable)
+* `{thresholds}`: a short summary of thresholds levels set (or unset) for the step
+* `{segment}`, `{segment_column}`, `{segment_value}`: information on the step's segment
 
 Here's how to use these templates:
 
-``` python
+```{.python .cell-code}
 (
     pb.Validate(data=data)
     .col_vals_gt(
@@ -95,19 +109,31 @@ Here's how to use these templates:
 )
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-These template elements make briefs highly flexible and customizable. You can combine multiple templating elements in a single brief to create descriptive yet concise validation step descriptions. The templates help maintain consistency across your validation reports while providing enough detail to understand what each step is checking.
+These template elements make briefs highly flexible and customizable. You can combine multiple
+templating elements in a single brief to create descriptive yet concise validation step
+descriptions. The templates help maintain consistency across your validation reports while providing
+enough detail to understand what each step is checking.
 
-Note that not all templating elements will be relevant for every validation step. For instance, `{value}` is only applicable to validation functions that hold a comparison value like [`Validate.col_vals_gt()`](../../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt), and it's left empty for a step without one. The text that `{col}` gives for a step without a column is in the language set by `lang=`. Other templating elements that aren't relevant to a particular step (e.g., `{segment}` in a step without segments) are not replaced.
+Note that not all templating elements will be relevant for every validation step. For instance,
+`{value}` is only applicable to validation functions that hold a comparison value like
+[`Validate.col_vals_gt()`](../../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt), and it's left empty for a step without one. The text that `{col}` gives
+for a step without a column is in the language set by `lang=`. Other templating elements that
+aren't relevant to a particular step (e.g., `{segment}` in a step without segments) are not
+replaced.
 
-Briefs support the use of Markdown formatting, allowing you to add emphasis with **bold** or *italic* text, include `inline code` formatting, or other Markdown elements to make your briefs more visually distinctive and informative. This can be especially helpful when you want certain parts of your briefs to stand out in the validation report.
+Briefs support the use of Markdown formatting, allowing you to add emphasis with **bold** or
+*italic* text, include `inline code` formatting, or other Markdown elements to make your briefs more
+visually distinctive and informative. This can be especially helpful when you want certain parts of
+your briefs to stand out in the validation report.
 
-## Automatic Briefs
+# Automatic Briefs
 
-If you want Pointblank to generate briefs for you automatically, you can set `brief=True`. Here, we'll make that setting at the global level (by using `Validate(brief=True)`):
+If you want Pointblank to generate briefs for you automatically, you can set `brief=True`. Here,
+we'll make that setting at the global level (by using `Validate(brief=True)`):
 
-``` python
+```{.python .cell-code}
 (
     pb.Validate(
         data=data,
@@ -121,15 +147,17 @@ If you want Pointblank to generate briefs for you automatically, you can set `br
 )
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-Automatic briefs are descriptive and include information about what's being validated, including the column names and the validation conditions.
+Automatic briefs are descriptive and include information about what's being validated, including the
+column names and the validation conditions.
 
-## Briefs Localized to a Specified Language
+# Briefs Localized to a Specified Language
 
-When using the `lang=` parameter in [Validate](../../reference/Validate.md#pointblank.Validate), automatically generated briefs will be created in the specified language (along with other elements of the validation report table):
+When using the `lang=` parameter in [Validate](../../reference/Validate.md#pointblank.Validate), automatically generated briefs will be created in
+the specified language (along with other elements of the validation report table):
 
-``` python
+```{.python .cell-code}
 (
     pb.Validate(
         data=data,
@@ -146,17 +174,23 @@ When using the `lang=` parameter in [Validate](../../reference/Validate.md#point
 )
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-When using the `lang=` parameter in combination with the `{auto}` templating element, the auto-generated portion of the brief will also be translated to the specified language. This makes it possible to create fully localized validation reports where both custom text and auto-generated descriptions appear in the same language.
+When using the `lang=` parameter in combination with the `{auto}` templating element, the
+auto-generated portion of the brief will also be translated to the specified language. This makes it
+possible to create fully localized validation reports where both custom text and auto-generated
+descriptions appear in the same language.
 
-Pointblank supports several languages for localized briefs, including French (`"fr"`), German (`"de"`), Spanish (`"es"`), Italian (`"it"`), and Portuguese (`"pt"`). For the complete list of supported languages, refer to the [Validate](../../reference/Validate.md#pointblank.Validate) documentation.
+Pointblank supports several languages for localized briefs, including French (`"fr"`), German
+(`"de"`), Spanish (`"es"`), Italian (`"it"`), and Portuguese (`"pt"`). For the complete list of
+supported languages, refer to the [Validate](../../reference/Validate.md#pointblank.Validate) documentation.
 
-## Disabling Briefs
+# Disabling Briefs
 
-If you've set a global brief but want to disable it for specific validation steps, you can set `brief=False`:
+If you've set a global brief but want to disable it for specific validation steps, you can set
+`brief=False`:
 
-``` python
+```{.python .cell-code}
 (
     pb.Validate(
         data=data,
@@ -176,13 +210,16 @@ If you've set a global brief but want to disable it for specific validation step
 )
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-## Practical Example: Comprehensive Validation with Briefs
+# Practical Example: Comprehensive Validation with Briefs
 
-In real-world data validation scenarios, you'll likely work with more complex datasets and apply various types of validation checks. This final example brings together many of the brief-generating techniques we've covered, showing how you can mix different approaches in a single validation workflow.
+In real-world data validation scenarios, you'll likely work with more complex datasets and apply
+various types of validation checks. This final example brings together many of the brief-generating
+techniques we've covered, showing how you can mix different approaches in a single validation
+workflow.
 
-``` python
+```{.python .cell-code}
 # Create a slightly larger dataset
 data_2 = pl.DataFrame({
     "id": [1, 2, 3, 4, 5, 6, 7, 8],
@@ -217,34 +254,45 @@ data_2 = pl.DataFrame({
 )
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
 The example above demonstrates:
 
-- plaintext briefs with direct messages
-- template-based briefs with Markdown formatting
-- automatically generated briefs (`brief=True`)
+* plaintext briefs with direct messages
+* template-based briefs with Markdown formatting
+* automatically generated briefs (`brief=True`)
 
-By combining these different brief styles, you can create validation reports that are informative, consistent, and tailored to your specific data quality requirements.
+By combining these different brief styles, you can create validation reports that are informative,
+consistent, and tailored to your specific data quality requirements.
 
-## Best Practices for Using Briefs
+# Best Practices for Using Briefs
 
-Well-crafted briefs can significantly enhance the readability and usefulness of your validation reports. Here are some guidelines to follow:
+Well-crafted briefs can significantly enhance the readability and usefulness of your validation
+reports. Here are some guidelines to follow:
 
-1.  Be concise: briefs should be short and to the point; they're meant to quickly communicate the purpose of a validation step
+1.  Be concise: briefs should be short and to the point; they're meant to quickly communicate the
+    purpose of a validation step
 
 2.  Be specific: include relevant details or conditions that make the validation meaningful
 
-3.  Use templates consistently: if you're using template elements like `"{step}"` or `"{col}"`, try to use them consistently across all briefs for a cleaner look
+3.  Use templates consistently: if you're using template elements like `"{step}"` or `"{col}"`, try
+    to use them consistently across all briefs for a cleaner look
 
-4.  Use auto-generated briefs as a starting point: you can start with `Validate(brief=True)` to see what Pointblank generates automatically, then customize as needed
+4.  Use auto-generated briefs as a starting point: you can start with `Validate(brief=True)` to see
+    what Pointblank generates automatically, then customize as needed
 
-5.  Add custom briefs for complex validations: custom briefs are especially useful for complex validations where the purpose might not be immediately obvious from the code
+5.  Add custom briefs for complex validations: custom briefs are especially useful for complex
+    validations where the purpose might not be immediately obvious from the code
 
-Following these best practices will help ensure your validation reports are easy to understand for everyone who needs to review them.
+Following these best practices will help ensure your validation reports are easy to understand for
+everyone who needs to review them.
 
-## Conclusion
+# Conclusion
 
-Briefs help make validation reports more readable and understandable. By using global briefs, step-level briefs, or a combination of both, you can create validation reports that clearly communicate what each validation step is checking.
+Briefs help make validation reports more readable and understandable. By using global briefs,
+step-level briefs, or a combination of both, you can create validation reports that clearly
+communicate what each validation step is checking.
 
-Whether you want automatically generated descriptions or precisely tailored custom messages, the brief system provides the flexibility to make your data validation work more transparent and easier to interpret for all stakeholders.
+Whether you want automatically generated descriptions or precisely tailored custom messages, the
+brief system provides the flexibility to make your data validation work more transparent and easier
+to interpret for all stakeholders.

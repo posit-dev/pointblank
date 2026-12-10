@@ -1,4 +1,4 @@
-# Contract.to_validate()
+# Contract.to\_validate()
 
 Compile the contract into a validation plan for a table, without running it.
 
@@ -6,34 +6,61 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L739-L856)
 
-``` python
+```python
 Contract.to_validate(data)
 ```
 
-This method turns the contract into a [`Validate`](../reference/Validate.md#pointblank.Validate) object for the given table. The validation is set up with the contract's name, label, thresholds, and governance metadata (owner, consumers, and version). Then the schema check (if the contract has a schema) and each of the contract's steps are added in order. Nothing is checked yet: the plan runs when you call [`interrogate()`](../reference/Validate.interrogate.md#pointblank.Validate.interrogate) on it.
+This method turns the contract into a [`Validate`](Validate.md#pointblank.Validate) object for the
+given table. The validation is set up with the contract's name, label, thresholds, and
+governance metadata (owner, consumers, and version). Then the schema check (if the contract
+has a schema) and each of the contract's steps are added in order. Nothing is checked yet:
+the plan runs when you call [`interrogate()`](Validate.interrogate.md#pointblank.Validate.interrogate) on it.
 
-Use this method instead of [`validate()`](../reference/pointblank.Contract.validate.md) when you want to do something with the plan before it runs. Most often that's adding checks that are local to one use of the data, or ones a contract can't express, such as [`col_vals_str_len()`](../reference/Validate.col_vals_str_len.md#pointblank.Validate.col_vals_str_len) or [`specially()`](../reference/Validate.specially.md#pointblank.Validate.specially). You can also attach [`Actions`](../reference/Actions.md#pointblank.Actions) and final actions this way, or combine the contract with a reusable [`Steps`](../reference/Steps.md#pointblank.Steps) library via [`add_steps()`](../reference/Validate.add_steps.md#pointblank.Validate.add_steps). The contract itself isn't changed, so these additions don't affect anyone else using it.
+Use this method instead of [`validate()`](pointblank.Contract.validate.md) when you want to
+do something with the plan before it runs. Most often that's adding checks that are local
+to one use of the data, or ones a contract can't express, such as
+[`col_vals_str_len()`](Validate.col_vals_str_len.md#pointblank.Validate.col_vals_str_len) or
+[`specially()`](Validate.specially.md#pointblank.Validate.specially). You can also attach
+[`Actions`](Actions.md#pointblank.Actions) and final actions this way, or combine the contract with
+a reusable [`Steps`](Steps.md#pointblank.Steps) library via
+[`add_steps()`](Validate.add_steps.md#pointblank.Validate.add_steps). The contract itself isn't changed, so
+these additions don't affect anyone else using it.
 
 ## Parameters
 
-`data: IntoDataFrame`  
-The table to validate against the contract. Any table type that [Validate](../reference/Validate.md#pointblank.Validate) accepts can be used (e.g., a Polars or Pandas DataFrame, or an Ibis table).
+::: {.definition-list}
+
+* `data: IntoDataFrame`
+  - The table to validate against the contract. Any table type that [Validate](Validate.md#pointblank.Validate) accepts can
+    be used (e.g., a Polars or Pandas DataFrame, or an Ibis table).
+
+:::
 
 ## Returns
 
-`Validate`  
-A [Validate](../reference/Validate.md#pointblank.Validate) object holding the contract's checks, not yet interrogated.
+::: {.definition-list}
+
+* `Validate`
+  - A [Validate](Validate.md#pointblank.Validate) object holding the contract's checks, not yet interrogated.
+
+:::
 
 ## Raises
 
-`TypeError`  
-If a step's arguments don't fit its validation method (for example, a misspelled parameter name). Step arguments are only checked when the contract is compiled.
+::: {.definition-list}
+
+* `TypeError`
+  - If a step's arguments don't fit its validation method (for example, a misspelled
+    parameter name). Step arguments are only checked when the contract is compiled.
+
+:::
 
 ## Examples
 
-Let's define a small contract for a table of products: a two-column schema, plus rules that product IDs are present and prices are positive.
+Let's define a small contract for a table of products: a two-column schema, plus rules
+that product IDs are present and prices are positive.
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
@@ -55,9 +82,11 @@ products = pl.DataFrame(
 )
 ```
 
-Our team also wants product IDs to start with `"P-"`. That rule isn't part of the shared contract, so we compile the contract with `to_validate()`, add a [`col_vals_regex()`](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) step, and then interrogate.
+Our team also wants product IDs to start with `"P-"`. That rule isn't part of the shared
+contract, so we compile the contract with `to_validate()`, add a
+[`col_vals_regex()`](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) step, and then interrogate.
 
-``` python
+```{.python .cell-code}
 (
     products_contract.to_validate(products)
     .col_vals_regex(columns="product_id", pattern=r"^P-")
@@ -65,6 +94,7 @@ Our team also wants product IDs to start with `"P-"`. That rule isn't part of th
 )
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-The first three steps come from the contract (the schema check, then the two rules) and all pass. The fourth step is our addition, and it flags the ID `"X-103"`.
+The first three steps come from the contract (the schema check, then the two rules) and
+all pass. The fourth step is our addition, and it flags the ID `"X-103"`.

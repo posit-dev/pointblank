@@ -1,130 +1,32 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
-
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
-<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
-<meta name="generator" content="quarto-1.11.9">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.51">
 <meta name="description" content="The result of comparing two DataScan profiles.">
-
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/DataScanDiff.html">
 <title>DataScanDiff | Pointblank</title>
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "DataScanDiff - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/DataScanDiff.html"}]</script>
-<meta property="og:type" content="website">
-<style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-ul.task-list{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-  width: 0.8em;
-  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
-  vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
-</style>
-
-
-<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../site_libs/quarto-nav/headroom.min.js"></script>
-<script src="../site_libs/clipboard/clipboard.min.js"></script>
-<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
-<script src="../site_libs/quarto-search/fuse.min.js"></script>
-<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
 <meta name="quarto:offset" content="../">
-<link href="../favicon.ico" rel="icon">
-<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
-<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
-<script src="../site_libs/quarto-html/popper.min.js"></script>
-<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../site_libs/quarto-html/anchor.min.js"></script>
-<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
-<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
-<script id="quarto-search-options" type="application/json">{
-  "location": "navbar",
-  "copy-button": false,
-  "collapse-after": 3,
-  "panel-placement": "end",
-  "type": "overlay",
-  "limit": 50,
-  "keyboard-shortcut": [
-    "f",
-    "/",
-    "s"
-  ],
-  "show-item-context": false,
-  "language": {
-    "search-no-results-text": "No results",
-    "search-matching-documents-text": "matching documents",
-    "search-copy-link-title": "Copy link to search",
-    "search-hide-matches-text": "Hide additional matches",
-    "search-more-match-text": "more match in this document",
-    "search-more-matches-text": "more matches in this document",
-    "search-clear-button-title": "Clear",
-    "search-text-placeholder": "",
-    "search-detached-cancel-button-title": "Cancel",
-    "search-submit-button-title": "Submit",
-    "search-label": "Search"
-  }
-}</script>
-<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>
-
-<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../site_libs/anchor/anchor.min.js"></script>
+<script src="../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../site_libs/quarto/code-annotations.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../site_libs/quarto/tabsets.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="../gd-lightbox.css">
-<script defer="" src="../gd-lightbox.js"></script>
+<script defer src="../gd-lightbox.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-compare.css">
-<script defer="" src="../gd-lightbox-compare.js"></script>
+<script defer src="../gd-lightbox-compare.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-annotate.css">
-<script defer="" src="../gd-lightbox-annotate.js"></script>
+<script defer src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="pointblank_logo_small.dark.svg">
 <link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/pointblank/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/pointblank/favicon.svg">
@@ -137,271 +39,304 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-11-12">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-11-12">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
-<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/DataScanDiff.html">
-<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/DataScanDiff.html">
-<link rel="alternate" type="text/markdown" href="DataScanDiff.md">
-
-
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
 <meta property="og:title" content="DataScanDiff | Pointblank">
 <meta property="og:description" content="The result of comparing two DataScan profiles.">
 <meta property="og:site_name" content="Pointblank">
 <meta name="twitter:title" content="DataScanDiff | Pointblank">
 <meta name="twitter:description" content="The result of comparing two DataScan profiles.">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "DataScanDiff - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/DataScanDiff.html"}]</script>
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/DataScanDiff.html">
+<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/DataScanDiff.html">
+<link rel="alternate" type="text/markdown" href="DataScanDiff.md">
 </head>
-
-<body class="nav-sidebar floating nav-fixed doc-api-page doc-py-api-page quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
-
+<body class="nav-sidebar floating doc-api-page doc-py-api-page nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
-      <div class="navbar-container container-fluid">
-      <div class="navbar-brand-container mx-auto">
-    <a href="../index.html" class="navbar-brand navbar-brand-logo">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo dark-content">
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../" class="navbar-brand navbar-brand-logo"><img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content"><img src="../pointblank_logo_small.dark.svg" alt="Pointblank" class="navbar-logo dark-content"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="../user-guide/getting-started/quickstart.html" class="nav-link"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="index.html" class="nav-link active" aria-current="page"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../examples/index.html" class="nav-link"><span class="menu-text">Demos</span></a></li>
+    <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<nav class="quarto-secondary-nav" aria-label="Toolbar">
+  <div class="container-fluid d-flex">
+    <button type="button" class="quarto-btn-toggle btn" role="button" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation">
+      <i class="bi bi-layout-text-sidebar-reverse"></i>
+    </button>
+    <a class="flex-grow-1 no-decor" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <h1 class="quarto-secondary-nav-title"><span class="doc-object-name doc-class doc-label doc-label-class">DataScanDiff</span></h1>
     </a>
   </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-  <span class="navbar-toggler-icon"></span>
-</button>
-          <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll me-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="../user-guide/getting-started/quickstart.html"> 
-<span class="menu-text">User Guide</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link active" href="../reference/index.html" aria-current="page"> 
-<span class="menu-text">Reference</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../examples/index.html"> 
-<span class="menu-text">Demos</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../blog/index.html"> 
-<span class="menu-text">Blog</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../changelog.html"> 
-<span class="menu-text">Changelog</span></a>
-  </li>  
-</ul>
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
-  </li>  
-</ul>
-          </div> <!-- /navcollapse -->
-            <div class="quarto-navbar-tools">
-</div>
-            <div id="quarto-search" class="" title="Search"></div>
-      </div> <!-- /container-fluid -->
-    </nav>
-  <nav class="quarto-secondary-nav" aria-label="Toolbar">
-    <div class="container-fluid d-flex">
-      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-        <i class="bi bi-layout-text-sidebar-reverse"></i>
-      </button>
-        <h1 class="quarto-secondary-nav-title no-breadcrumbs"><span class="doc-object-name doc-class doc-label doc-label-class">DataScanDiff</span></h1>
-        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
-        </a>
-    </div>
-  </nav>
+</nav>
 </header>
-<!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
-<!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
-    <div class="sidebar-menu-container"> 
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation sidebar-floating overflow-auto" aria-label="Section">
+  <div class="sidebar-menu-container">
     <ul class="list-unstyled mt-1">
-        <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">API Index</span></a>
-  </div>
-</li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="index.html" class="sidebar-item-text sidebar-link"><span class="menu-text">API Index</span></a>
+        </div>
+      </li>
     </ul>
-    </div>
+  </div>
 <script src="gd-sidebar-reference.js" data-page="reference/DataScanDiff.html"></script>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
-<!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul>
-  <li><a href="#parameters" id="toc-parameters" class="nav-link active" data-scroll-target="#parameters">Parameters</a></li>
-  <li><a href="#attributes" id="toc-attributes" class="nav-link" data-scroll-target="#attributes">Attributes</a></li>
-  <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a></li>
-  <li><a href="#see-also" id="toc-see-also" class="nav-link" data-scroll-target="#see-also">See Also</a></li>
-  <li><a href="#attributes-1" id="toc-attributes-1" class="nav-link" data-scroll-target="#attributes-1">Attributes</a>
-  <ul class="collapse">
-  <li><a href="#has_changes" id="toc-has_changes" class="nav-link" data-scroll-target="#has_changes"><span class="doc-object-name doc-attribute doc-label doc-label-property">has_changes</span></a></li>
-  <li><a href="#row_count_diff" id="toc-row_count_diff" class="nav-link" data-scroll-target="#row_count_diff"><span class="doc-object-name doc-attribute doc-label doc-label-property">row_count_diff</span></a></li>
-  </ul></li>
-  <li><a href="#methods" id="toc-methods" class="nav-link" data-scroll-target="#methods">Methods</a>
-  <ul class="collapse">
-  <li><a href="#get_tabular_report" id="toc-get_tabular_report" class="nav-link" data-scroll-target="#get_tabular_report"><span class="doc-object-name doc-function doc-label doc-label-method">get_tabular_report()</span></a></li>
-  <li><a href="#to_dict" id="toc-to_dict" class="nav-link" data-scroll-target="#to_dict"><span class="doc-object-name doc-function doc-label doc-label-method">to_dict()</span></a></li>
-  </ul></li>
-  </ul>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li>
+<a href="#parameters" class="nav-link active" data-scroll-target="#parameters">
+Parameters
+</a>
+</li>
+<li>
+<a href="#attributes" class="nav-link" data-scroll-target="#attributes">
+Attributes
+</a>
+</li>
+<li>
+<a href="#examples" class="nav-link" data-scroll-target="#examples">
+Examples
+</a>
+</li>
+<li>
+<a href="#see-also" class="nav-link" data-scroll-target="#see-also">
+See Also
+</a>
+</li>
+<li>
+<a href="#attributes-1" class="nav-link" data-scroll-target="#attributes-1">
+Attributes
+</a>
+<ul>
+<li>
+<a href="#has_changes" class="nav-link" data-scroll-target="#has_changes">
+<span class="doc-object-name doc-attribute doc-label doc-label-property">has_changes</span>
+</a>
+</li>
+<li>
+<a href="#row_count_diff" class="nav-link" data-scroll-target="#row_count_diff">
+<span class="doc-object-name doc-attribute doc-label doc-label-property">row_count_diff</span>
+</a>
+</li>
+</ul>
+</li>
+<li>
+<a href="#methods" class="nav-link" data-scroll-target="#methods">
+Methods
+</a>
+<ul>
+<li>
+<a href="#get_tabular_report" class="nav-link" data-scroll-target="#get_tabular_report">
+<span class="doc-object-name doc-function doc-label doc-label-method">get_tabular_report()</span>
+</a>
+</li>
+<li>
+<a href="#to_dict" class="nav-link" data-scroll-target="#to_dict">
+<span class="doc-object-name doc-function doc-label doc-label-method">to_dict()</span>
+</a>
+</li>
+</ul>
+</li>
+</ul>
 </nav>
-    </div>
-<!-- main -->
+</div>
+
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title d-none d-lg-block"><span class="doc-object-name doc-class doc-label doc-label-class">DataScanDiff</span></h1>
 </div>
-
-
-
 <div class="quarto-title-meta">
-
-    
-  
-    
-  </div>
-  
-
+</div>
 
 </header>
 
 
 <div id="pointblank.DataScanDiff">
-
 </div>
 <div class="doc-subject">
-<p>The result of comparing two <a href="../reference/DataScan.html#pointblank.DataScan" class="gdls-link gdls-code">DataScan</a> profiles.</p>
+<p>The result of comparing two <a href="DataScan.html#pointblank.DataScan" class="gdls-link gdls-code">DataScan</a> profiles.</p>
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
 <p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1507-L2056" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
-<div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">DataScanDiff</span>(</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">current</span>,</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">baseline</span>,</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">DataScanDiff</span>(</span>
+<span class="hl-signature-line">    <span class="hl-variable">current</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">baseline</span>,</span>
+<span class="hl-signature-line">)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>A <a href="../reference/DataScanDiff.html#pointblank.DataScanDiff" class="gdls-link gdls-code">DataScanDiff</a> is what <a href="../reference/DataScan.compare.html#pointblank.DataScan.compare" class="gdls-link"><code>DataScan.compare()</code></a> returns, and it isn’t meant to be created directly. It records how a table’s profile changed between a baseline scan and a current one: which columns were added, removed, or changed type, which statistics changed and by how much, and how far each column’s distribution drifted (see <a href="../reference/DataScan.compare.html#pointblank.DataScan.compare" class="gdls-link"><code>DataScan.compare()</code></a> for how the drift scores are computed).</p>
-<p>The results can be used in three ways. The attributes and the <a href="../reference/DataScanDiff.html#pointblank.DataScanDiff.has_changes" class="gdls-link"><code>has_changes</code></a> property suit checks in code, such as stopping a pipeline when a column disappears. <a href="../reference/DataScanDiff.html#pointblank.DataScanDiff.to_dict" class="gdls-link"><code>to_dict()</code></a> gives every difference as plain data, for logging or alerting. And <a href="../reference/DataScanDiff.html#pointblank.DataScanDiff.get_tabular_report" class="gdls-link"><code>get_tabular_report()</code></a> shows the differences as a table, for a person to review.</p>
+<p>A <a href="DataScanDiff.html#pointblank.DataScanDiff" class="gdls-link gdls-code">DataScanDiff</a> is what <a href="DataScan.compare.html#pointblank.DataScan.compare" class="gdls-link"><code>DataScan.compare()</code></a> returns, and
+it isn’t meant to be created directly. It records how a table’s profile changed between a
+baseline scan and a current one: which columns were added, removed, or changed type, which
+statistics changed and by how much, and how far each column’s distribution drifted (see
+<a href="DataScan.compare.html#pointblank.DataScan.compare" class="gdls-link"><code>DataScan.compare()</code></a> for how the drift scores are computed).</p>
+<p>The results can be used in three ways. The attributes and the
+<a href="DataScanDiff.html#pointblank.DataScanDiff.has_changes" class="gdls-link"><code>has_changes</code></a> property suit checks in code, such as
+stopping a pipeline when a column disappears.
+<a href="DataScanDiff.html#pointblank.DataScanDiff.to_dict" class="gdls-link"><code>to_dict()</code></a> gives every difference as plain data, for
+logging or alerting. And <a href="DataScanDiff.html#pointblank.DataScanDiff.get_tabular_report" class="gdls-link"><code>get_tabular_report()</code></a>
+shows the differences as a table, for a person to review.</p>
 </div>
-<section id="parameters" class="level2 doc-parameters">
+<section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
 <dt><code><span class="doc-parameter-name">current</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">DataScan</span></code></dt>
 <dd>
-<p>The newer <a href="../reference/DataScan.html#pointblank.DataScan" class="gdls-link gdls-code">DataScan</a> (the one whose <a href="../reference/DataScan.compare.html#pointblank.DataScan.compare" class="gdls-link gdls-code">compare()</a> method was called).</p>
+The newer <a href="DataScan.html#pointblank.DataScan" class="gdls-link gdls-code">DataScan</a> (the one whose <a href="DataScan.compare.html#pointblank.DataScan.compare" class="gdls-link gdls-code">compare()</a> method was called).
 </dd>
 <dt><code><span class="doc-parameter-name">baseline</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">DataScan</span></code></dt>
 <dd>
-The older <a href="../reference/DataScan.html#pointblank.DataScan" class="gdls-link gdls-code">DataScan</a> that <code>current</code> is compared against.
+The older <a href="DataScan.html#pointblank.DataScan" class="gdls-link gdls-code">DataScan</a> that <code>current</code> is compared against.
 </dd>
 </dl>
 </div>
 </section>
-<section id="attributes" class="level2 doc-attributes">
+<section id="attributes" class="section level2 doc-attributes">
 <h2 class="doc-attributes anchored" data-anchor-id="attributes">Attributes</h2>
 <div class="doc-definition-items">
 <dl>
 <dt><code><span class="doc-parameter-name">columns_added</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list[str]</span></code></dt>
 <dd>
-<p>Column names present in the current scan but not the baseline, sorted alphabetically.</p>
+Column names present in the current scan but not the baseline, sorted alphabetically.
 </dd>
 <dt><code><span class="doc-parameter-name">columns_removed</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list[str]</span></code></dt>
 <dd>
-<p>Column names present in the baseline but not the current scan, sorted alphabetically.</p>
+Column names present in the baseline but not the current scan, sorted alphabetically.
 </dd>
 <dt><code><span class="doc-parameter-name">columns_type_changed</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list[str]</span></code></dt>
 <dd>
-<p>Column names whose data type changed between baseline and current.</p>
+Column names whose data type changed between baseline and current.
 </dd>
 <dt><code><span class="doc-parameter-name">column_diffs</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list[_ColumnDiff]</span></code></dt>
 <dd>
-Per-column diff details for all columns that appear in either scan, with the baseline’s columns first. Each entry has the attributes <code>colname</code>, <code>coltype_baseline</code> and <code>coltype_current</code> (<code>None</code> for a column missing from that scan), <code>status</code> (one of <code>"added"</code>, <code>"removed"</code>, <code>"type_changed"</code>, <code>"changed"</code>, or <code>"unchanged"</code>), <code>stat_diffs</code> (a dictionary mapping each changed statistic to a <code>(baseline, current)</code> tuple), and <code>drift_scores</code> (a dictionary of drift scores, which might be empty).
+Per-column diff details for all columns that appear in either scan, with the baseline’s
+columns first. Each entry has the attributes <code>colname</code>, <code>coltype_baseline</code> and
+<code>coltype_current</code> (<code>None</code> for a column missing from that scan), <code>status</code> (one of
+<code>&quot;added&quot;</code>, <code>&quot;removed&quot;</code>, <code>&quot;type_changed&quot;</code>, <code>&quot;changed&quot;</code>, or <code>&quot;unchanged&quot;</code>), <code>stat_diffs</code> (a
+dictionary mapping each changed statistic to a <code>(baseline, current)</code> tuple), and
+<code>drift_scores</code> (a dictionary of drift scores, which might be empty).
 </dd>
 </dl>
 </div>
 </section>
-<section id="examples" class="level2 doc-examples">
+<section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<p>In this example, a table gains a row and a <code>note</code> column, and its <code>score</code> column changes from integers to strings.</p>
-<div id="ba34f47b" class="cell" data-execution_count="2">
-<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>old <span class="op">=</span> pl.DataFrame({<span class="st">"id"</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>], <span class="st">"score"</span>: [<span class="dv">7</span>, <span class="dv">9</span>, <span class="dv">8</span>]})</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>new <span class="op">=</span> pl.DataFrame(</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"id"</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>], <span class="st">"score"</span>: [<span class="st">"7"</span>, <span class="st">"9"</span>, <span class="st">"8"</span>, <span class="st">"6"</span>], <span class="st">"note"</span>: [<span class="st">"a"</span>, <span class="va">None</span>, <span class="st">"b"</span>, <span class="va">None</span>]}</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>diff <span class="op">=</span> pb.DataScan(new).compare(pb.DataScan(old))</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>diff.columns_added, diff.columns_removed, diff.columns_type_changed</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="2">
-<pre><code>(['note'], [], ['score'])</code></pre>
+<p>In this example, a table gains a row and a <code>note</code> column, and its <code>score</code> column changes from
+integers to strings.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+<span class="hl-keyword">import</span> <span class="hl-variable">polars</span> <span class="hl-keyword">as</span> <span class="hl-variable">pl</span>
+
+<span class="hl-variable">old</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>({<span class="hl-string">&quot;id&quot;</span>: [<span class="hl-number">1</span>, <span class="hl-number">2</span>, <span class="hl-number">3</span>], <span class="hl-string">&quot;score&quot;</span>: [<span class="hl-number">7</span>, <span class="hl-number">9</span>, <span class="hl-number">8</span>]})
+
+<span class="hl-variable">new</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>(
+    {<span class="hl-string">&quot;id&quot;</span>: [<span class="hl-number">1</span>, <span class="hl-number">2</span>, <span class="hl-number">3</span>, <span class="hl-number">4</span>], <span class="hl-string">&quot;score&quot;</span>: [<span class="hl-string">&quot;7&quot;</span>, <span class="hl-string">&quot;9&quot;</span>, <span class="hl-string">&quot;8&quot;</span>, <span class="hl-string">&quot;6&quot;</span>], <span class="hl-string">&quot;note&quot;</span>: [<span class="hl-string">&quot;a&quot;</span>, <span class="hl-constant-builtin">None</span>, <span class="hl-string">&quot;b&quot;</span>, <span class="hl-constant-builtin">None</span>]}
+)
+
+<span class="hl-variable">diff</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">DataScan</span>(<span class="hl-variable">new</span>).<span class="hl-property">compare</span>(<span class="hl-variable">pb</span>.<span class="hl-property">DataScan</span>(<span class="hl-variable">old</span>))
+
+<span class="hl-variable">diff</span>.<span class="hl-property">columns_added</span>, <span class="hl-variable">diff</span>.<span class="hl-property">columns_removed</span>, <span class="hl-variable">diff</span>.<span class="hl-property">columns_type_changed</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>([&#39;note&#39;], [], [&#39;score&#39;])</code></pre>
 </div>
 </div>
-<p>The schema changes are available directly as lists. For a look at each column, go through <code>column_diffs</code>:</p>
-<div id="25fa15eb" class="cell" data-execution_count="3">
-<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> col <span class="kw">in</span> diff.column_diffs:</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(col.colname, col.status, col.coltype_baseline, <span class="st">"-&gt;"</span>, col.coltype_current)</span></code></pre></div>
+<p>The schema changes are available directly as lists. For a look at each column, go through
+<code>column_diffs</code>:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">for</span> <span class="hl-variable">col</span> <span class="hl-operator">in</span> <span class="hl-variable">diff</span>.<span class="hl-property">column_diffs</span>:
+    <span class="hl-function-builtin">print</span>(<span class="hl-variable">col</span>.<span class="hl-property">colname</span>, <span class="hl-variable">col</span>.<span class="hl-property">status</span>, <span class="hl-variable">col</span>.<span class="hl-property">coltype_baseline</span>, <span class="hl-string">&quot;-&gt;&quot;</span>, <span class="hl-variable">col</span>.<span class="hl-property">coltype_current</span>)</code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>id changed Int64 -&gt; Int64
 score type_changed Int64 -&gt; String
 note added None -&gt; String</code></pre>
 </div>
 </div>
-<p>The <code>id</code> column kept its type, but its statistics changed because of the new row. A pipeline could stop whenever <code>columns_removed</code> or <code>columns_type_changed</code> isn’t empty, since those changes tend to break code that reads the table.</p>
+<p>The <code>id</code> column kept its type, but its statistics changed because of the new row. A
+pipeline could stop whenever <code>columns_removed</code> or <code>columns_type_changed</code> isn’t empty, since
+those changes tend to break code that reads the table.</p>
 </section>
-<section id="see-also" class="level2 doc-see-also">
+<section id="see-also" class="section level2 doc-see-also">
 <h2 class="doc-see-also anchored" data-anchor-id="see-also">See Also</h2>
 <dl>
-<dt><a href="../reference/DataScan.html#pointblank.DataScan" class="gdls-link gdls-code">DataScan</a></dt>
+<dt><a href="DataScan.html#pointblank.DataScan" class="gdls-link gdls-code">DataScan</a></dt>
 <dd>
-<p>Profile a table, column by column.</p>
+Profile a table, column by column.
 </dd>
-<dt><a href="../reference/compare.html#pointblank.compare" class="gdls-link gdls-code">compare()</a></dt>
+<dt><a href="compare.html#pointblank.compare" class="gdls-link gdls-code">compare()</a></dt>
 <dd>
-<p>Compare two tables row by row.</p>
+Compare two tables row by row.
 </dd>
 </dl>
 </section>
-<section id="attributes-1" class="level2 doc-attributes">
+<section id="attributes-1" class="section level2 doc-attributes">
 <h2 class="doc-attributes anchored" data-anchor-id="attributes-1">Attributes</h2>
 <table class="gd-summary-table caption-top table">
+<caption>
+
+</caption>
+<colgroup>
+<col />
+<col />
+</colgroup>
 <thead>
 <tr class="header">
-<th>Name</th>
-<th>Description</th>
+<th>Name
+</th>
+<th>Description
+</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><a href="#pointblank.DataScanDiff.has_changes" class="doc-attribute doc-label doc-label-property">has_changes</a></td>
-<td>Return <code>True</code> if any schema or statistical changes were detected.</td>
+<td><a href="#pointblank.DataScanDiff.has_changes" class="doc-attribute doc-label doc-label-property">has_changes</a>
+</td>
+<td>Return <code>True</code> if any schema or statistical changes were detected.
+</td>
 </tr>
 <tr class="even">
-<td><a href="#pointblank.DataScanDiff.row_count_diff" class="doc-attribute doc-label doc-label-property">row_count_diff</a></td>
-<td>Return <code>(baseline_row_count, current_row_count)</code>.</td>
+<td><a href="#pointblank.DataScanDiff.row_count_diff" class="doc-attribute doc-label doc-label-property">row_count_diff</a>
+</td>
+<td>Return <code>(baseline_row_count, current_row_count)</code>.
+</td>
 </tr>
 </tbody>
 </table>
 <div id="pointblank.DataScanDiff.has_changes">
-
 </div>
-<section id="has_changes" class="level3">
+<section id="has_changes" class="section level3">
 <h3 class="anchored" data-anchor-id="has_changes"><span class="doc-object-name doc-attribute doc-label doc-label-property">has_changes</span></h3>
 <div class="doc-subject">
 <p>Return <code>True</code> if any schema or statistical changes were detected.</p>
@@ -410,32 +345,37 @@ note added None -&gt; String</code></pre>
 <p><code><span class="doc-parameter-name">has_changes</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span></code></p>
 </div>
 <div class="doc-text">
-<p>This is the quickest check of whether a table changed. It’s <code>True</code> if a column was added, removed, or changed type, or if any statistic or drift score differs between the two scans. A change in the row count alone doesn’t count, since tables often grow without changing in character. Check <a href="../reference/DataScanDiff.html#pointblank.DataScanDiff.row_count_diff" class="gdls-link"><code>row_count_diff</code></a> for that.</p>
+<p>This is the quickest check of whether a table changed. It’s <code>True</code> if a column was
+added, removed, or changed type, or if any statistic or drift score differs between the
+two scans. A change in the row count alone doesn’t count, since tables often grow without
+changing in character. Check <a href="DataScanDiff.html#pointblank.DataScanDiff.row_count_diff" class="gdls-link"><code>row_count_diff</code></a>
+for that.</p>
 </div>
-<section id="examples-1" class="level4 doc-examples">
+<section id="examples-1" class="section level4 doc-examples">
 <h4 class="doc-examples anchored" data-anchor-id="examples-1">Examples</h4>
-<p>Here, a log of job runs grows from three rows to five, but every status is still <code>"ok"</code>.</p>
-<div id="aa986e40" class="cell" data-execution_count="5">
-<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>runs_before <span class="op">=</span> pl.DataFrame({<span class="st">"status"</span>: [<span class="st">"ok"</span>] <span class="op">*</span> <span class="dv">3</span>})</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>runs_after <span class="op">=</span> pl.DataFrame({<span class="st">"status"</span>: [<span class="st">"ok"</span>] <span class="op">*</span> <span class="dv">5</span>})</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>diff <span class="op">=</span> pb.DataScan(runs_after).compare(pb.DataScan(runs_before))</span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>diff.has_changes</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="5">
+<p>Here, a log of job runs grows from three rows to five, but every status is still <code>&quot;ok&quot;</code>.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+<span class="hl-keyword">import</span> <span class="hl-variable">polars</span> <span class="hl-keyword">as</span> <span class="hl-variable">pl</span>
+
+<span class="hl-variable">runs_before</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>({<span class="hl-string">&quot;status&quot;</span>: [<span class="hl-string">&quot;ok&quot;</span>] <span class="hl-operator">*</span> <span class="hl-number">3</span>})
+<span class="hl-variable">runs_after</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>({<span class="hl-string">&quot;status&quot;</span>: [<span class="hl-string">&quot;ok&quot;</span>] <span class="hl-operator">*</span> <span class="hl-number">5</span>})
+
+<span class="hl-variable">diff</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">DataScan</span>(<span class="hl-variable">runs_after</span>).<span class="hl-property">compare</span>(<span class="hl-variable">pb</span>.<span class="hl-property">DataScan</span>(<span class="hl-variable">runs_before</span>))
+
+<span class="hl-variable">diff</span>.<span class="hl-property">has_changes</span></code></pre></div>
+<div class="cell-output cell-output-display">
 <pre><code>False</code></pre>
 </div>
 </div>
-<p>The table has more rows, but nothing about its columns changed (they have the same values in the same proportions), so <a href="../reference/DataScanDiff.html#pointblank.DataScanDiff.has_changes" class="gdls-link gdls-code">has_changes</a> is <code>False</code>. A single <code>"failed"</code> status in the new rows would have changed the number of distinct values and made it <code>True</code>.</p>
+<p>The table has more rows, but nothing about its columns changed (they have the same
+values in the same proportions), so <a href="DataScanDiff.html#pointblank.DataScanDiff.has_changes" class="gdls-link gdls-code">has_changes</a> is <code>False</code>. A single <code>&quot;failed&quot;</code> status
+in the new rows would have changed the number of distinct values and made it <code>True</code>.</p>
 <div id="pointblank.DataScanDiff.row_count_diff">
-
 </div>
 </section>
 </section>
-<section id="row_count_diff" class="level3">
+<section id="row_count_diff" class="section level3">
 <h3 class="anchored" data-anchor-id="row_count_diff"><span class="doc-object-name doc-attribute doc-label doc-label-property">row_count_diff</span></h3>
 <div class="doc-subject">
 <p>Return <code>(baseline_row_count, current_row_count)</code>.</p>
@@ -444,55 +384,72 @@ note added None -&gt; String</code></pre>
 <p><code><span class="doc-parameter-name">row_count_diff</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">tuple[int, int]</span></code></p>
 </div>
 <div class="doc-text">
-<p>The row counts are kept apart from the other differences, since a change in size is often expected (a table that collects events grows every day). Having both counts lets you decide what change is acceptable, such as a minimum growth rate or a maximum drop.</p>
+<p>The row counts are kept apart from the other differences, since a change in size is
+often expected (a table that collects events grows every day). Having both counts lets
+you decide what change is acceptable, such as a minimum growth rate or a maximum drop.</p>
 </div>
-<section id="examples-2" class="level4 doc-examples">
+<section id="examples-2" class="section level4 doc-examples">
 <h4 class="doc-examples anchored" data-anchor-id="examples-2">Examples</h4>
 <p>Let’s compare two versions of a log of job runs, where the newer one has two more rows.</p>
-<div id="726dba34" class="cell" data-execution_count="7">
-<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>runs_before <span class="op">=</span> pl.DataFrame({<span class="st">"status"</span>: [<span class="st">"ok"</span>] <span class="op">*</span> <span class="dv">3</span>})</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>runs_after <span class="op">=</span> pl.DataFrame({<span class="st">"status"</span>: [<span class="st">"ok"</span>] <span class="op">*</span> <span class="dv">5</span>})</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>diff <span class="op">=</span> pb.DataScan(runs_after).compare(pb.DataScan(runs_before))</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>baseline_rows, current_rows <span class="op">=</span> diff.row_count_diff</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>baseline_rows, current_rows</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="7">
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+<span class="hl-keyword">import</span> <span class="hl-variable">polars</span> <span class="hl-keyword">as</span> <span class="hl-variable">pl</span>
+
+<span class="hl-variable">runs_before</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>({<span class="hl-string">&quot;status&quot;</span>: [<span class="hl-string">&quot;ok&quot;</span>] <span class="hl-operator">*</span> <span class="hl-number">3</span>})
+<span class="hl-variable">runs_after</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>({<span class="hl-string">&quot;status&quot;</span>: [<span class="hl-string">&quot;ok&quot;</span>] <span class="hl-operator">*</span> <span class="hl-number">5</span>})
+
+<span class="hl-variable">diff</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">DataScan</span>(<span class="hl-variable">runs_after</span>).<span class="hl-property">compare</span>(<span class="hl-variable">pb</span>.<span class="hl-property">DataScan</span>(<span class="hl-variable">runs_before</span>))
+
+<span class="hl-variable">baseline_rows</span>, <span class="hl-variable">current_rows</span> <span class="hl-operator">=</span> <span class="hl-variable">diff</span>.<span class="hl-property">row_count_diff</span>
+
+<span class="hl-variable">baseline_rows</span>, <span class="hl-variable">current_rows</span></code></pre></div>
+<div class="cell-output cell-output-display">
 <pre><code>(3, 5)</code></pre>
 </div>
 </div>
-<p>The baseline has three rows and the current scan five. The <a href="../reference/DataScanDiff.html#pointblank.DataScanDiff.has_changes" class="gdls-link"><code>has_changes</code></a> property is <code>False</code> here, so code that should also react to a table shrinking (for instance, when a load was incomplete) needs to check these counts.</p>
+<p>The baseline has three rows and the current scan five. The
+<a href="DataScanDiff.html#pointblank.DataScanDiff.has_changes" class="gdls-link"><code>has_changes</code></a> property is <code>False</code> here, so code
+that should also react to a table shrinking (for instance, when a load was incomplete)
+needs to check these counts.</p>
 </section>
 </section>
 </section>
-<section id="methods" class="level2 doc-methods">
+<section id="methods" class="section level2 doc-methods">
 <h2 class="doc-methods anchored" data-anchor-id="methods">Methods</h2>
 <table class="gd-summary-table caption-top table">
+<caption>
+
+</caption>
+<colgroup>
+<col />
+<col />
+</colgroup>
 <thead>
 <tr class="header">
-<th>Name</th>
-<th>Description</th>
+<th>Name
+</th>
+<th>Description
+</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><a href="#pointblank.DataScanDiff.get_tabular_report" class="doc-function doc-label doc-label-method">get_tabular_report()</a></td>
-<td>Generate a GT table summarizing the differences between the two scans.</td>
+<td><a href="#pointblank.DataScanDiff.get_tabular_report" class="doc-function doc-label doc-label-method">get_tabular_report()</a>
+</td>
+<td>Generate a GT table summarizing the differences between the two scans.
+</td>
 </tr>
 <tr class="even">
-<td><a href="#pointblank.DataScanDiff.to_dict" class="doc-function doc-label doc-label-method">to_dict()</a></td>
-<td>Export the comparison results as a dictionary.</td>
+<td><a href="#pointblank.DataScanDiff.to_dict" class="doc-function doc-label doc-label-method">to_dict()</a>
+</td>
+<td>Export the comparison results as a dictionary.
+</td>
 </tr>
 </tbody>
 </table>
 <div id="pointblank.DataScanDiff.get_tabular_report">
-
 </div>
-<section id="get_tabular_report" class="level3">
+<section id="get_tabular_report" class="section level3">
 <h3 class="anchored" data-anchor-id="get_tabular_report"><span class="doc-object-name doc-function doc-label doc-label-method">get_tabular_report()</span></h3>
 <div class="doc-subject">
 <p>Generate a GT table summarizing the differences between the two scans.</p>
@@ -502,20 +459,26 @@ note added None -&gt; String</code></pre>
 <p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1873-L2046" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb10"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get_tabular_report</span>()</span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">get_tabular_report</span>()</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The report is for a person reviewing the changes: it has one row per column of either scan, in the order of the baseline’s columns followed by the added ones. The title names the two tables (baseline first) and the subtitle gives both row counts. The <code>Status</code> column says what happened to each column:</p>
+<p>The report is for a person reviewing the changes: it has one row per column of either
+scan, in the order of the baseline’s columns followed by the added ones. The title names
+the two tables (baseline first) and the subtitle gives both row counts. The <code>Status</code>
+column says what happened to each column:</p>
 <ul>
 <li><code>Added</code> or <code>Removed</code>: the column is in only one of the scans</li>
-<li><code>Type Changed</code> or <code>Type + Stats Changed</code>: the data type changed (and maybe the statistics too)</li>
+<li><code>Type Changed</code> or <code>Type + Stats Changed</code>: the data type changed (and maybe the statistics
+too)</li>
 <li><code>Stats Changed</code>: the type is the same, but statistics or drift scores differ</li>
 <li><code>OK</code>: nothing changed</li>
 </ul>
-<p>The types in the baseline and the current scan come next, then every changed statistic with its baseline and current values. If any column has drift scores, a final column shows them (PSI, and for numeric columns the KS statistic with its p-value).</p>
+<p>The types in the baseline and the current scan come next, then every changed statistic
+with its baseline and current values. If any column has drift scores, a final column shows
+them (PSI, and for numeric columns the KS statistic with its p-value).</p>
 <p>This method needs Polars, whatever the type of the scanned tables.</p>
 </div>
-<section id="returns" class="level4 doc-returns">
+<section id="returns" class="section level4 doc-returns">
 <h4 class="doc-returns anchored" data-anchor-id="returns">Returns</h4>
 <div class="doc-definition-items">
 <dl>
@@ -526,34 +489,35 @@ A styled Great Tables report showing schema and statistical drift.
 </dl>
 </div>
 </section>
-<section id="examples-3" class="level4 doc-examples">
+<section id="examples-3" class="section level4 doc-examples">
 <h4 class="doc-examples anchored" data-anchor-id="examples-3">Examples</h4>
-<p>Let’s compare a scan of the <code>small_table</code> dataset with a scan of an older version, where the <code>f</code> column only had <code>"low"</code> and <code>"high"</code> values and there was no <code>e</code> column.</p>
-<div id="e6d53fc2" class="cell" data-execution_count="9">
-<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>small_table <span class="op">=</span> pb.load_dataset(dataset<span class="op">=</span><span class="st">"small_table"</span>, tbl_type<span class="op">=</span><span class="st">"polars"</span>)</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>older <span class="op">=</span> small_table.<span class="bu">filter</span>(pl.col(<span class="st">"f"</span>) <span class="op">!=</span> <span class="st">"mid"</span>).drop(<span class="st">"e"</span>)</span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>diff <span class="op">=</span> pb.DataScan(small_table, tbl_name<span class="op">=</span><span class="st">"current"</span>).compare(</span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    pb.DataScan(older, tbl_name<span class="op">=</span><span class="st">"older"</span>)</span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>diff.get_tabular_report()</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="9">
-<div id="vzeefcgtwe" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<p>Let’s compare a scan of the <code>small_table</code> dataset with a scan of an older version, where
+the <code>f</code> column only had <code>&quot;low&quot;</code> and <code>&quot;high&quot;</code> values and there was no <code>e</code> column.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+<span class="hl-keyword">import</span> <span class="hl-variable">polars</span> <span class="hl-keyword">as</span> <span class="hl-variable">pl</span>
+
+<span class="hl-variable">small_table</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">load_dataset</span>(<span class="hl-variable">dataset</span><span class="hl-operator">=</span><span class="hl-string">&quot;small_table&quot;</span>, <span class="hl-variable">tbl_type</span><span class="hl-operator">=</span><span class="hl-string">&quot;polars&quot;</span>)
+
+<span class="hl-variable">older</span> <span class="hl-operator">=</span> <span class="hl-variable">small_table</span>.<span class="hl-property">filter</span>(<span class="hl-variable">pl</span>.<span class="hl-property">col</span>(<span class="hl-string">&quot;f&quot;</span>) <span class="hl-operator">!=</span> <span class="hl-string">&quot;mid&quot;</span>).<span class="hl-property">drop</span>(<span class="hl-string">&quot;e&quot;</span>)
+
+<span class="hl-variable">diff</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">DataScan</span>(<span class="hl-variable">small_table</span>, <span class="hl-variable">tbl_name</span><span class="hl-operator">=</span><span class="hl-string">&quot;current&quot;</span>).<span class="hl-property">compare</span>(
+    <span class="hl-variable">pb</span>.<span class="hl-property">DataScan</span>(<span class="hl-variable">older</span>, <span class="hl-variable">tbl_name</span><span class="hl-operator">=</span><span class="hl-string">&quot;older&quot;</span>)
+)
+
+<span class="hl-variable">diff</span>.<span class="hl-property">get_tabular_report</span>()</code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="qpdlsmwlcl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
-#vzeefcgtwe table {
+#qpdlsmwlcl table {
           font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#vzeefcgtwe {
+#qpdlsmwlcl {
   color-scheme: light;
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
@@ -576,60 +540,60 @@ A styled Great Tables report showing schema and statistical drift.
   --gt-heading-align: left;
 }
 
-#vzeefcgtwe thead, #vzeefcgtwe tbody, #vzeefcgtwe tfoot, #vzeefcgtwe tr, #vzeefcgtwe td, #vzeefcgtwe th { border-style: none; }
-#vzeefcgtwe tr { background-color: transparent; }
-#vzeefcgtwe p { margin: 0; padding: 0; }
- #vzeefcgtwe .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
- #vzeefcgtwe .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #vzeefcgtwe .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
- #vzeefcgtwe .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
- #vzeefcgtwe .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
- #vzeefcgtwe .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
- #vzeefcgtwe .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
- #vzeefcgtwe .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
- #vzeefcgtwe .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #vzeefcgtwe .gt_column_spanner_outer:first-child { padding-left: 0; }
- #vzeefcgtwe .gt_column_spanner_outer:last-child { padding-right: 0; }
- #vzeefcgtwe .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
- #vzeefcgtwe .gt_spanner_row { border-bottom-style: hidden; }
- #vzeefcgtwe .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
- #vzeefcgtwe .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
- #vzeefcgtwe .gt_from_md> :first-child { margin-top: 0; }
- #vzeefcgtwe .gt_from_md> :last-child { margin-bottom: 0; }
- #vzeefcgtwe .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
- #vzeefcgtwe .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
- #vzeefcgtwe .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
- #vzeefcgtwe .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
- #vzeefcgtwe .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
- #vzeefcgtwe .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
- #vzeefcgtwe .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
- #vzeefcgtwe .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
- #vzeefcgtwe .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
- #vzeefcgtwe .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
- #vzeefcgtwe .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
- #vzeefcgtwe .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
- #vzeefcgtwe .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
- #vzeefcgtwe .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
- #vzeefcgtwe .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
- #vzeefcgtwe .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
- #vzeefcgtwe .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
- #vzeefcgtwe .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
- #vzeefcgtwe .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
- #vzeefcgtwe .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
- #vzeefcgtwe .gt_left { text-align: left; }
- #vzeefcgtwe .gt_center { text-align: center; }
- #vzeefcgtwe .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #vzeefcgtwe .gt_font_normal { font-weight: normal; }
- #vzeefcgtwe .gt_font_bold { font-weight: bold; }
- #vzeefcgtwe .gt_font_italic { font-style: italic; }
- #vzeefcgtwe .gt_super { font-size: 65%; }
- #vzeefcgtwe .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #vzeefcgtwe .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #vzeefcgtwe .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
- #vzeefcgtwe .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
- #vzeefcgtwe .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #vzeefcgtwe .gt_asterisk { font-size: 100%; vertical-align: 0; }
- #vzeefcgtwe .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+#qpdlsmwlcl thead, #qpdlsmwlcl tbody, #qpdlsmwlcl tfoot, #qpdlsmwlcl tr, #qpdlsmwlcl td, #qpdlsmwlcl th { border-style: none; }
+#qpdlsmwlcl tr { background-color: transparent; }
+#qpdlsmwlcl p { margin: 0; padding: 0; }
+ #qpdlsmwlcl .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #qpdlsmwlcl .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #qpdlsmwlcl .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #qpdlsmwlcl .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #qpdlsmwlcl .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #qpdlsmwlcl .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #qpdlsmwlcl .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #qpdlsmwlcl .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #qpdlsmwlcl .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #qpdlsmwlcl .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #qpdlsmwlcl .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #qpdlsmwlcl .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #qpdlsmwlcl .gt_spanner_row { border-bottom-style: hidden; }
+ #qpdlsmwlcl .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #qpdlsmwlcl .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #qpdlsmwlcl .gt_from_md> :first-child { margin-top: 0; }
+ #qpdlsmwlcl .gt_from_md> :last-child { margin-bottom: 0; }
+ #qpdlsmwlcl .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #qpdlsmwlcl .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #qpdlsmwlcl .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #qpdlsmwlcl .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #qpdlsmwlcl .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #qpdlsmwlcl .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #qpdlsmwlcl .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #qpdlsmwlcl .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #qpdlsmwlcl .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #qpdlsmwlcl .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #qpdlsmwlcl .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #qpdlsmwlcl .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #qpdlsmwlcl .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #qpdlsmwlcl .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #qpdlsmwlcl .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #qpdlsmwlcl .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #qpdlsmwlcl .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #qpdlsmwlcl .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #qpdlsmwlcl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #qpdlsmwlcl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #qpdlsmwlcl .gt_left { text-align: left; }
+ #qpdlsmwlcl .gt_center { text-align: center; }
+ #qpdlsmwlcl .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #qpdlsmwlcl .gt_font_normal { font-weight: normal; }
+ #qpdlsmwlcl .gt_font_bold { font-weight: bold; }
+ #qpdlsmwlcl .gt_font_italic { font-style: italic; }
+ #qpdlsmwlcl .gt_super { font-size: 65%; }
+ #qpdlsmwlcl .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #qpdlsmwlcl .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #qpdlsmwlcl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #qpdlsmwlcl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #qpdlsmwlcl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #qpdlsmwlcl .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #qpdlsmwlcl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
 
 </style>
 <table class="gt_table" aria-labelledby="title" aria-describedby="subtitle" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
@@ -654,8 +618,8 @@ A styled Great Tables report showing schema and statistical drift.
   <tr>
     <td style="font-family: IBM Plex Mono;font-size: 11px;" headers="column" class="gt_row gt_left">date_time</td>
     <td style="font-family: IBM Plex Mono;font-size: 11px;" headers="status" class="gt_row gt_left">Stats Changed</td>
-    <td style="font-family: IBM Plex Mono;font-size: 11px;" headers="type_baseline" class="gt_row gt_left">Datetime(time_unit='us', time_zone=None)</td>
-    <td style="font-family: IBM Plex Mono;font-size: 11px;" headers="type_current" class="gt_row gt_left">Datetime(time_unit='us', time_zone=None)</td>
+    <td style="font-family: IBM Plex Mono;font-size: 11px;" headers="type_baseline" class="gt_row gt_left">Datetime(time_unit=&#x27;us&#x27;, time_zone=None)</td>
+    <td style="font-family: IBM Plex Mono;font-size: 11px;" headers="type_current" class="gt_row gt_left">Datetime(time_unit=&#x27;us&#x27;, time_zone=None)</td>
     <td style="font-family: IBM Plex Mono;font-size: 11px;" headers="stat_changes" class="gt_row gt_left">n_unique: 10 -&gt; 12</td>
     <td style="font-family: IBM Plex Mono;font-size: 11px;" headers="drift" class="gt_row gt_left">PSI: 1.0467</td>
   </tr>
@@ -720,15 +684,22 @@ A styled Great Tables report showing schema and statistical drift.
 </table>
 
 </div>
-</div>
-</div>
-<p>The <code>e</code> column shows as added, and the other columns have changed statistics, since the older version had two fewer rows. The PSI of <code>f</code> (about 1.15) comes from the <code>"mid"</code> values that are only in the current version. The <code>date_time</code>, <code>date</code>, and <code>b</code> columns get a similar PSI, but for a different reason: nearly all of their values are distinct, so removing any rows changes their value frequencies a lot. The PSI of a non-numeric column means most for columns with a few distinct values, like <code>f</code>. Like other GT tables, the report can be saved as HTML with <code>write_raw_html()</code>, to share with others who want to review the changes.</p>
-<div id="pointblank.DataScanDiff.to_dict">
 
 </div>
+</div>
+<p>The <code>e</code> column shows as added, and the other columns have changed statistics, since the
+older version had two fewer rows. The PSI of <code>f</code> (about 1.15) comes from the <code>&quot;mid&quot;</code>
+values that are only in the current version. The <code>date_time</code>, <code>date</code>, and <code>b</code> columns get
+a similar PSI, but for a different reason: nearly all of their values are distinct, so
+removing any rows changes their value frequencies a lot. The PSI of a non-numeric column
+means most for columns with a few distinct values, like <code>f</code>. Like other GT tables, the
+report can be saved as HTML with <code>write_raw_html()</code>, to share with others who want to
+review the changes.</p>
+<div id="pointblank.DataScanDiff.to_dict">
+</div>
 </section>
 </section>
-<section id="to_dict" class="level3">
+<section id="to_dict" class="section level3">
 <h3 class="anchored" data-anchor-id="to_dict"><span class="doc-object-name doc-function doc-label doc-label-method">to_dict()</span></h3>
 <div class="doc-subject">
 <p>Export the comparison results as a dictionary.</p>
@@ -738,485 +709,68 @@ A styled Great Tables report showing schema and statistical drift.
 <p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1787-L1871" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb12"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">to_dict</span>()</span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">to_dict</span>()</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The dictionary has every difference the comparison found, in plain Python data. That suits logging, alerting (by sending only the parts that matter), or storing the results next to the scans that produced them. Columns without changes are left out, so the dictionary only grows with the number of differences.</p>
+<p>The dictionary has every difference the comparison found, in plain Python data. That
+suits logging, alerting (by sending only the parts that matter), or storing the results
+next to the scans that produced them. Columns without changes are left out, so the
+dictionary only grows with the number of differences.</p>
 </div>
-<section id="returns-1" class="level4 doc-returns">
+<section id="returns-1" class="section level4 doc-returns">
 <h4 class="doc-returns anchored" data-anchor-id="returns-1">Returns</h4>
 <div class="doc-definition-items">
 <dl>
 <dt><code> <span class="doc-parameter-annotation">dict[str, Any]</span></code></dt>
 <dd>
-A dictionary with these keys: <code>"row_count"</code> (a dictionary with the <code>"baseline"</code> and <code>"current"</code> row counts), <code>"columns_added"</code> and <code>"columns_removed"</code> (lists of column names), <code>"columns_type_changed"</code> (a list of dictionaries with <code>"column"</code>, <code>"baseline_type"</code>, and <code>"current_type"</code>), <code>"stat_diffs"</code> (a dictionary that maps each column with changed statistics to a dictionary that maps each statistic to its <code>"baseline"</code> and <code>"current"</code> values), and <code>"drift_scores"</code> (a dictionary mapping each column that has drift scores to those scores).
+A dictionary with these keys: <code>&quot;row_count&quot;</code> (a dictionary with the <code>&quot;baseline&quot;</code> and
+<code>&quot;current&quot;</code> row counts), <code>&quot;columns_added&quot;</code> and <code>&quot;columns_removed&quot;</code> (lists of column
+names), <code>&quot;columns_type_changed&quot;</code> (a list of dictionaries with <code>&quot;column&quot;</code>,
+<code>&quot;baseline_type&quot;</code>, and <code>&quot;current_type&quot;</code>), <code>&quot;stat_diffs&quot;</code> (a dictionary that maps each
+column with changed statistics to a dictionary that maps each statistic to its
+<code>&quot;baseline&quot;</code> and <code>&quot;current&quot;</code> values), and <code>&quot;drift_scores&quot;</code> (a dictionary mapping each
+column that has drift scores to those scores).
 </dd>
 </dl>
 </div>
 </section>
-<section id="examples-4" class="level4 doc-examples">
+<section id="examples-4" class="section level4 doc-examples">
 <h4 class="doc-examples anchored" data-anchor-id="examples-4">Examples</h4>
-<p>Let’s compare two versions of a table of orders. The newer version has one more order, a refund for -15.5.</p>
-<div id="a1b08779" class="cell" data-execution_count="11">
-<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>orders <span class="op">=</span> pl.DataFrame({<span class="st">"order_id"</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>], <span class="st">"amount"</span>: [<span class="fl">25.0</span>, <span class="fl">40.0</span>, <span class="fl">15.5</span>, <span class="fl">60.0</span>]})</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>orders_now <span class="op">=</span> pl.DataFrame(</span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"order_id"</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>], <span class="st">"amount"</span>: [<span class="fl">25.0</span>, <span class="fl">40.0</span>, <span class="fl">15.5</span>, <span class="fl">60.0</span>, <span class="op">-</span><span class="fl">15.5</span>]}</span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>diff_dict <span class="op">=</span> pb.DataScan(orders_now).compare(pb.DataScan(orders)).to_dict()</span>
-<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>diff_dict[<span class="st">"row_count"</span>], diff_dict[<span class="st">"columns_added"</span>], diff_dict[<span class="st">"columns_removed"</span>]</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="11">
-<pre><code>({'baseline': 4, 'current': 5}, [], [])</code></pre>
+<p>Let’s compare two versions of a table of orders. The newer version has one more order, a
+refund for -15.5.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+<span class="hl-keyword">import</span> <span class="hl-variable">polars</span> <span class="hl-keyword">as</span> <span class="hl-variable">pl</span>
+
+<span class="hl-variable">orders</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>({<span class="hl-string">&quot;order_id&quot;</span>: [<span class="hl-number">1</span>, <span class="hl-number">2</span>, <span class="hl-number">3</span>, <span class="hl-number">4</span>], <span class="hl-string">&quot;amount&quot;</span>: [<span class="hl-number">25.0</span>, <span class="hl-number">40.0</span>, <span class="hl-number">15.5</span>, <span class="hl-number">60.0</span>]})
+
+<span class="hl-variable">orders_now</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>(
+    {<span class="hl-string">&quot;order_id&quot;</span>: [<span class="hl-number">1</span>, <span class="hl-number">2</span>, <span class="hl-number">3</span>, <span class="hl-number">4</span>, <span class="hl-number">5</span>], <span class="hl-string">&quot;amount&quot;</span>: [<span class="hl-number">25.0</span>, <span class="hl-number">40.0</span>, <span class="hl-number">15.5</span>, <span class="hl-number">60.0</span>, <span class="hl-operator">-</span><span class="hl-number">15.5</span>]}
+)
+
+<span class="hl-variable">diff_dict</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">DataScan</span>(<span class="hl-variable">orders_now</span>).<span class="hl-property">compare</span>(<span class="hl-variable">pb</span>.<span class="hl-property">DataScan</span>(<span class="hl-variable">orders</span>)).<span class="hl-property">to_dict</span>()
+
+<span class="hl-variable">diff_dict</span>[<span class="hl-string">&quot;row_count&quot;</span>], <span class="hl-variable">diff_dict</span>[<span class="hl-string">&quot;columns_added&quot;</span>], <span class="hl-variable">diff_dict</span>[<span class="hl-string">&quot;columns_removed&quot;</span>]</code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>({&#39;baseline&#39;: 4, &#39;current&#39;: 5}, [], [])</code></pre>
 </div>
 </div>
 <p>There are no schema changes. The changed statistics of <code>amount</code> include its minimum:</p>
-<div id="183f0350" class="cell" data-execution_count="12">
-<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>diff_dict[<span class="st">"stat_diffs"</span>][<span class="st">"amount"</span>][<span class="st">"min"</span>]</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="12">
-<pre><code>{'baseline': 15.5, 'current': -15.5}</code></pre>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">diff_dict</span>[<span class="hl-string">&quot;stat_diffs&quot;</span>][<span class="hl-string">&quot;amount&quot;</span>][<span class="hl-string">&quot;min&quot;</span>]</code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>{&#39;baseline&#39;: 15.5, &#39;current&#39;: -15.5}</code></pre>
 </div>
 </div>
-<p>Picking out an entry like this one makes it easy to raise an alert on specific changes (here, a negative amount) and ignore others, such as a mean that moves a little as new orders come in.</p>
-
-
+<p>Picking out an entry like this one makes it easy to raise an alert on specific changes
+(here, a negative amount) and ignore others, such as a mean that moves a little as new
+orders come in.</p>
 </section>
 </section>
 </section>
 
-</main> <!-- /main -->
-<script id="quarto-html-after-body" type="application/javascript">
-  window.document.addEventListener("DOMContentLoaded", function (event) {
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
-      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-      var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/pointblank");
-      var isInternal = (href) => {
-          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
-      }
-      // Inspect non-navigation links and adorn them if external
-      window.quartoDecorateExternalLinks = function (root) {
-     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-      for (var i=0; i<links.length; i++) {
-        const link = links[i];
-        if (!isInternal(link.href)) {
-          // undo the damage that might have been done by quarto-nav.js in the case of
-          // links that we want to consider external
-          if (link.dataset.originalHref !== undefined) {
-            link.href = link.dataset.originalHref;
-          }
-          if (!link.classList.contains('no-external-icon')) {
-          }
-        }
-      }
-      };
-      window.quartoDecorateExternalLinks(window.document);
-    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-    const hideOnEscAndFocusOut = {
-      name: 'hideOnEscAndFocusOut',
-      defaultValue: true,
-      fn(instance) {
-        const dismiss = () => {
-          // A show scheduled by the trigger delay would otherwise reopen it
-          instance.clearDelayTimeouts();
-          instance.hide();
-        };
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') {
-            return;
-          }
-          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-          // except an open reveal.js slide menu, which Esc should close too.
-          // The menu handles keys only when its keyboard option is on.
-          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-            window.Reveal.getConfig().menu?.keyboard !== false;
-          if (!menuHandlesEsc) {
-            event.stopPropagation();
-          }
-          if (instance.popper.contains(window.document.activeElement)) {
-            // Disabled while refocusing so the focus trigger does not reopen it
-            instance.disable();
-            instance.reference.focus();
-            instance.enable();
-          }
-          dismiss();
-        };
-        const onFocusOut = (event) => {
-          const target = event.relatedTarget;
-          if (target && !instance.reference.contains(target) &&
-              !instance.popper.contains(target)) {
-            dismiss();
-          }
-        };
-        // On the trigger too: a click trigger (code-annotations: select) has no
-        // blur handling. Attached for the instance's lifetime so leaving the
-        // trigger also cancels a show still pending on the trigger delay.
-        instance.reference.addEventListener('focusout', onFocusOut);
-        return {
-          onShow() {
-            window.document.addEventListener('keydown', onKeyDown, true);
-            instance.popper.addEventListener('focusout', onFocusOut);
-          },
-          onHide() {
-            window.document.removeEventListener('keydown', onKeyDown, true);
-            instance.popper.removeEventListener('focusout', onFocusOut);
-          },
-          onDestroy() {
-            instance.reference.removeEventListener('focusout', onFocusOut);
-          },
-        };
-      },
-    };
-    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-      const config = {
-        allowHTML: true,
-        maxWidth: 500,
-        delay: 100,
-        arrow: false,
-        appendTo: function(el) {
-            return el.parentElement;
-        },
-        interactive: true,
-        interactiveBorder: 10,
-        theme: 'quarto',
-        placement: 'bottom-start',
-        plugins: [hideOnEscAndFocusOut],
-      };
-      if (contentFn) {
-        config.content = contentFn;
-      }
-      if (onTriggerFn) {
-        config.onTrigger = onTriggerFn;
-      }
-      if (onUntriggerFn) {
-        config.onUntrigger = onUntriggerFn;
-      }
-      window.tippy(el, config); 
-    }
-    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-    for (var i=0; i<noterefs.length; i++) {
-      const ref = noterefs[i];
-      tippyHover(ref, function() {
-        // use id or data attribute instead here
-        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-        try { href = new URL(href).hash; } catch {}
-        const id = href.replace(/^#\/?/, "");
-        const note = window.document.getElementById(id);
-        if (note) {
-          return note.innerHTML;
-        } else {
-          return "";
-        }
-      });
-    }
-    const xrefs = window.document.querySelectorAll('a.quarto-xref');
-    const processXRef = (id, note) => {
-      // Strip column container classes
-      const stripColumnClz = (el) => {
-        el.classList.remove("page-full", "page-columns");
-        if (el.children) {
-          for (const child of el.children) {
-            stripColumnClz(child);
-          }
-        }
-      }
-      stripColumnClz(note)
-      if (id === null || id.startsWith('sec-')) {
-        // Special case sections, only their first couple elements
-        const container = document.createElement("div");
-        if (note.children && note.children.length > 2) {
-          container.appendChild(note.children[0].cloneNode(true));
-          for (let i = 1; i < note.children.length; i++) {
-            const child = note.children[i];
-            if (child.tagName === "P" && child.innerText === "") {
-              continue;
-            } else {
-              container.appendChild(child.cloneNode(true));
-              break;
-            }
-          }
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(container);
-          }
-          return container.innerHTML
-        } else {
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(note);
-          }
-          return note.innerHTML;
-        }
-      } else {
-        // Remove any anchor links if they are present
-        const anchorLink = note.querySelector('a.anchorjs-link');
-        if (anchorLink) {
-          anchorLink.remove();
-        }
-        if (window.Quarto?.typesetMath) {
-          window.Quarto.typesetMath(note);
-        }
-        if (note.classList.contains("callout")) {
-          return note.outerHTML;
-        } else {
-          return note.innerHTML;
-        }
-      }
-    }
-    for (var i=0; i<xrefs.length; i++) {
-      const xref = xrefs[i];
-      tippyHover(xref, undefined, function(instance) {
-        instance.disable();
-        let url = xref.getAttribute('href');
-        let hash = undefined; 
-        if (url.startsWith('#')) {
-          hash = url;
-        } else {
-          try { hash = new URL(url).hash; } catch {}
-        }
-        if (hash) {
-          const id = hash.replace(/^#\/?/, "");
-          const note = window.document.getElementById(id);
-          if (note !== null) {
-            try {
-              const html = processXRef(id, note.cloneNode(true));
-              instance.setContent(html);
-            } finally {
-              instance.enable();
-              instance.show();
-            }
-          } else {
-            // See if we can fetch this
-            fetch(url.split('#')[0])
-            .then(res => res.text())
-            .then(html => {
-              const parser = new DOMParser();
-              const htmlDoc = parser.parseFromString(html, "text/html");
-              const note = htmlDoc.getElementById(id);
-              if (note !== null) {
-                const html = processXRef(id, note);
-                instance.setContent(html);
-              } 
-            }).finally(() => {
-              instance.enable();
-              instance.show();
-            });
-          }
-        } else {
-          // See if we can fetch a full url (with no hash to target)
-          // This is a special case and we should probably do some content thinning / targeting
-          fetch(url)
-          .then(res => res.text())
-          .then(html => {
-            const parser = new DOMParser();
-            const htmlDoc = parser.parseFromString(html, "text/html");
-            const note = htmlDoc.querySelector('main.content');
-            if (note !== null) {
-              // This should only happen for chapter cross references
-              // (since there is no id in the URL)
-              // remove the first header
-              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
-                note.children[0].remove();
-              }
-              const html = processXRef(null, note);
-              instance.setContent(html);
-            } 
-          }).finally(() => {
-            instance.enable();
-            instance.show();
-          });
-        }
-      }, function(instance) {
-      });
-    }
-        let selectedAnnoteEl;
-        const selectorForAnnotation = ( cell, annotation) => {
-          let cellAttr = 'data-code-cell="' + cell + '"';
-          let lineAttr = 'data-code-annotation="' +  annotation + '"';
-          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
-          return selector;
-        }
-        const selectCodeLines = (annoteEl) => {
-          const doc = window.document;
-          const targetCell = annoteEl.getAttribute("data-target-cell");
-          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
-          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
-          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
-          const lineIds = lines.map((line) => {
-            return targetCell + "-" + line;
-          })
-          // Each band is positioned against its own containing block, which is
-          // not the offsetParent of the lines, so place it from client rects.
-          const placeBand = (band, firstEl, lastEl, codeBlock) => {
-            const container = band.offsetParent;
-            if (container === null) {
-              return;
-            }
-            const containerRect = container.getBoundingClientRect();
-            // Reveal.js scales slides with a transform, so convert client
-            // pixels back to the CSS pixels of the container.
-            const scale = containerRect.height / container.offsetHeight || 1;
-            const firstRect = firstEl.getBoundingClientRect();
-            const lastRect = lastEl.getBoundingClientRect();
-            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
-            const height = (lastRect.bottom - firstRect.top) / scale;
-            band.style.top = top - 2 + "px";
-            band.style.height = height + 4 + "px";
-            if (codeBlock) {
-              // Without the copy button wrapper, the containing block is wider
-              // than the code block, so span the code block explicitly.
-              const blockRect = codeBlock.getBoundingClientRect();
-              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
-              band.style.width = blockRect.width / scale + "px";
-            }
-          };
-          if (lineIds.length > 0) {
-            const el = window.document.getElementById(lineIds[0]);
-            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const parent = el.parentElement.parentElement;
-            // cook up a div (if necessary) and position it
-            let div = window.document.getElementById("code-annotation-line-highlight");
-            if (div === null) {
-              div = window.document.createElement("div");
-              div.setAttribute("id", "code-annotation-line-highlight");
-              div.style.position = 'absolute';
-              parent.appendChild(div);
-            }
-            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
-            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-            if (gutterDiv === null) {
-              gutterDiv = window.document.createElement("div");
-              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-              gutterDiv.style.position = 'absolute';
-              const codeCell = window.document.getElementById(targetCell);
-              const gutter = codeCell.querySelector('.code-annotation-gutter');
-              gutter.appendChild(gutterDiv);
-            }
-            placeBand(gutterDiv, el, lastEl);
-            selectedAnnoteEl = annoteEl;
-          }
-        };
-        const unselectCodeLines = () => {
-          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
-          elementsIds.forEach((elId) => {
-            const div = window.document.getElementById(elId);
-            if (div) {
-              div.remove();
-            }
-          });
-          selectedAnnoteEl = undefined;
-        };
-          // Handle positioning of the toggle
-      window.addEventListener(
-        "resize",
-        throttle(() => {
-          elRect = undefined;
-          if (selectedAnnoteEl) {
-            selectCodeLines(selectedAnnoteEl);
-          }
-        }, 10)
-      );
-      function throttle(fn, ms) {
-      let throttle = false;
-      let timer;
-        return (...args) => {
-          if(!throttle) { // first call gets through
-              fn.apply(this, args);
-              throttle = true;
-          } else { // all the others get throttled
-              if(timer) clearTimeout(timer); // cancel #2
-              timer = setTimeout(() => {
-                fn.apply(this, args);
-                timer = throttle = false;
-              }, ms);
-          }
-        };
-      }
-        // Attach click handler to the DT
-        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
-        for (const annoteDlNode of annoteDls) {
-          annoteDlNode.addEventListener('click', (event) => {
-            const clickedEl = event.target;
-            if (clickedEl !== selectedAnnoteEl) {
-              unselectCodeLines();
-              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
-              if (activeEl) {
-                activeEl.classList.remove('code-annotation-active');
-              }
-              selectCodeLines(clickedEl);
-              clickedEl.classList.add('code-annotation-active');
-            } else {
-              // Unselect the line
-              unselectCodeLines();
-              clickedEl.classList.remove('code-annotation-active');
-            }
-          });
-        }
-    const findCites = (el) => {
-      const parentEl = el.parentElement;
-      if (parentEl) {
-        const cites = parentEl.dataset.cites;
-        if (cites) {
-          return {
-            el,
-            cites: cites.split(' ')
-          };
-        } else {
-          return findCites(el.parentElement)
-        }
-      } else {
-        return undefined;
-      }
-    };
-    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-    for (var i=0; i<bibliorefs.length; i++) {
-      const ref = bibliorefs[i];
-      const citeInfo = findCites(ref);
-      if (citeInfo) {
-        tippyHover(citeInfo.el, function() {
-          var popup = window.document.createElement('div');
-          citeInfo.cites.forEach(function(cite) {
-            var citeDiv = window.document.createElement('div');
-            citeDiv.classList.add('hanging-indent');
-            citeDiv.classList.add('csl-entry');
-            var biblioDiv = window.document.getElementById('ref-' + cite);
-            if (biblioDiv) {
-              citeDiv.innerHTML = biblioDiv.innerHTML;
-            }
-            popup.appendChild(citeDiv);
-          });
-          return popup.innerHTML;
-        });
-      }
-    }
-  });
-  </script>
-  <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
-  </script>
-</div> <!-- /content -->
-<footer class="footer">
-  <div class="nav-footer">
-    <div class="nav-footer-left">
-      &nbsp;
-    </div>   
-    <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+</main>
 </div>
-    <div class="nav-footer-right">
-      &nbsp;
-    </div>
-  </div>
-</footer>
 <script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
@@ -1238,8 +792,25 @@ A dictionary with these keys: <code>"row_count"</code> (a dictionary with the <c
 <script src="../responsive-tables.js"></script>
 <script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
-
-
-
-
-</body></html>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

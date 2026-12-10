@@ -1,8 +1,8 @@
-# interrogate_validator
+# interrogate\_validator
 
 Run validations and return a JSON summary with Python code equivalent.
 
-``` json
+```json
 {
   "tool": "interrogate_validator",
   "arguments": {
@@ -11,7 +11,11 @@ Run validations and return a JSON summary with Python code equivalent.
 }
 ```
 
-### Parameters
+## Parameters
 
-`validator_id: string`  
-ID of the Validator to interrogate. required
+::: {.definition-list}
+
+* `validator_id: string`
+  - ID of the Validator to interrogate. required
+
+:::

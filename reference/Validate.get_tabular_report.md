@@ -1,4 +1,4 @@
-# Validate.get_tabular_report()
+# Validate.get\_tabular\_report()
 
 Validation report as a GT table.
 
@@ -6,7 +6,7 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27736-L28595)
 
-``` python
+```python
 Validate.get_tabular_report(
     title=":default:",
     incl_header=None,
@@ -17,42 +17,74 @@ Validate.get_tabular_report(
 )
 ```
 
-The `get_tabular_report()` method returns a GT table object that represents the validation report. This validation table provides a summary of the validation results, including the validation steps, the number of test units, the number of failing test units, and the fraction of failing test units. The table also includes status indicators for the 'warning', 'error', and 'critical' levels.
+The `get_tabular_report()` method returns a GT table object that represents the validation
+report. This validation table provides a summary of the validation results, including the
+validation steps, the number of test units, the number of failing test units, and the
+fraction of failing test units. The table also includes status indicators for the 'warning',
+'error', and 'critical' levels.
 
-You could simply display the validation table without the use of the `get_tabular_report()` method. However, the method provides a way to customize the title of the report and to control which header and footer elements are shown.
+You could simply display the validation table without the use of the `get_tabular_report()`
+method. However, the method provides a way to customize the title of the report and to
+control which header and footer elements are shown.
 
-Because the returned object is a GT table, it can be further customized with Great Tables methods such as `cols_hide()`, `cols_label()`, `cols_width()`, and `tab_style()`. These methods need the table's internal column names rather than the labels shown in the report: `"status_color"` (status indicator), `"i"` (step number), `"type_upd"` (STEP), `"columns_upd"` (COLUMNS), `"values_upd"` (VALUES), `"tbl"` (TBL), `"eval"` (EVAL), `"test_units"` (UNITS), `"pass"` (PASS), `"fail"` (FAIL), `"w_upd"` (W), `"e_upd"` (E), `"c_upd"` (C), and `"extract_upd"` (EXT). For programmatic access to the validation results themselves, use [`get_dataframe_report()`](../reference/Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report) or [`get_json_report()`](../reference/Validate.get_json_report.md#pointblank.Validate.get_json_report) instead.
+Because the returned object is a GT table, it can be further customized with Great Tables
+methods such as `cols_hide()`, `cols_label()`, `cols_width()`, and `tab_style()`. These
+methods need the table's internal column names rather than the labels shown in the report:
+`"status_color"` (status indicator), `"i"` (step number), `"type_upd"` (STEP),
+`"columns_upd"` (COLUMNS), `"values_upd"` (VALUES), `"tbl"` (TBL), `"eval"` (EVAL),
+`"test_units"` (UNITS), `"pass"` (PASS), `"fail"` (FAIL), `"w_upd"` (W), `"e_upd"` (E),
+`"c_upd"` (C), and `"extract_upd"` (EXT). For programmatic access to the validation results
+themselves, use [`get_dataframe_report()`](Validate.get_dataframe_report.md#pointblank.Validate.get_dataframe_report) or
+[`get_json_report()`](Validate.get_json_report.md#pointblank.Validate.get_json_report) instead.
 
 ## Parameters
 
-`title: str | None = ":default:"`  
-Options for customizing the title of the report. The default is the `":default:"` value which produces a generic title. Another option is `":tbl_name:"`, and that presents the name of the table as the title for the report. If no title is wanted, then `":none:"` can be used. Aside from keyword options, text can be provided for the title. This will be interpreted as Markdown text and transformed internally to HTML.
+::: {.definition-list}
 
-`incl_header: bool | None = None`  
-Controls whether the header section should be displayed. If `None`, uses the global configuration setting. The header contains the table name, label, and threshold information.
+* `title: str | None = ":default:"`
+  - Options for customizing the title of the report. The default is the `":default:"` value
+    which produces a generic title. Another option is `":tbl_name:"`, and that presents the
+    name of the table as the title for the report. If no title is wanted, then `":none:"`
+    can be used. Aside from keyword options, text can be provided for the title. This will
+    be interpreted as Markdown text and transformed internally to HTML.
+* `incl_header: bool | None = None`
+  - Controls whether the header section should be displayed. If `None`, uses the global
+    configuration setting. The header contains the table name, label, and threshold
+    information.
+* `incl_footer: bool | None = None`
+  - Controls whether the footer section should be displayed. If `None`, uses the global
+    configuration setting. The footer can contain validation timing information and notes.
+* `incl_footer_timings: bool | None = None`
+  - Controls whether validation timing information (start time, duration, end time) should
+    be displayed in the footer. If `None`, uses the global configuration setting. Only
+    applies when `incl_footer=True`.
+* `incl_footer_notes: bool | None = None`
+  - Controls whether notes from validation steps should be displayed in the footer. If
+    `None`, uses the global configuration setting. Only applies when `incl_footer=True`.
+* `incl_dimensions: bool | None = None`
+  - Controls whether the data quality dimension display is shown: a color-coded dimension
+    badge on each step number and a health-score summary block in the footer. If `None`,
+    uses the global configuration setting (which defaults to `False`, i.e., opt-in). Set to
+    `True` to include it for this report.
 
-`incl_footer: bool | None = None`  
-Controls whether the footer section should be displayed. If `None`, uses the global configuration setting. The footer can contain validation timing information and notes.
-
-`incl_footer_timings: bool | None = None`  
-Controls whether validation timing information (start time, duration, end time) should be displayed in the footer. If `None`, uses the global configuration setting. Only applies when `incl_footer=True`.
-
-`incl_footer_notes: bool | None = None`  
-Controls whether notes from validation steps should be displayed in the footer. If `None`, uses the global configuration setting. Only applies when `incl_footer=True`.
-
-`incl_dimensions: bool | None = None`  
-Controls whether the data quality dimension display is shown: a color-coded dimension badge on each step number and a health-score summary block in the footer. If `None`, uses the global configuration setting (which defaults to `False`, i.e., opt-in). Set to `True` to include it for this report.
+:::
 
 ## Returns
 
-`GT`  
-A GT table object that represents the validation report.
+::: {.definition-list}
+
+* `GT`
+  - A GT table object that represents the validation report.
+
+:::
 
 ## Examples
 
-Let's create a [Validate](../reference/Validate.md#pointblank.Validate) object with a few validation steps and then interrogate the data table to see how it performs against the validation plan. We can then generate a tabular report to get a summary of the results.
+Let's create a [Validate](Validate.md#pointblank.Validate) object with a few validation steps and then interrogate the data
+table to see how it performs against the validation plan. We can then generate a tabular
+report to get a summary of the results.
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
@@ -72,24 +104,30 @@ validation = (
 validation
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-The validation table is displayed with a default title ('Validation Report'). We can use the `get_tabular_report()` method to customize the title of the report. For example, we can set the title to the name of the table by using the `title=":tbl_name:"` option. This will use the string provided in the `tbl_name=` argument of the [Validate](../reference/Validate.md#pointblank.Validate) object.
+The validation table is displayed with a default title ('Validation Report'). We can use the
+`get_tabular_report()` method to customize the title of the report. For example, we can set
+the title to the name of the table by using the `title=":tbl_name:"` option. This will use
+the string provided in the `tbl_name=` argument of the [Validate](Validate.md#pointblank.Validate) object.
 
-``` python
+```{.python .cell-code}
 validation.get_tabular_report(title=":tbl_name:")
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-The title of the report is now set to the name of the table, which is 'tbl_xy'. This can be useful if you have multiple tables and want to keep track of which table the validation report is for.
+The title of the report is now set to the name of the table, which is 'tbl\_xy'. This can be
+useful if you have multiple tables and want to keep track of which table the validation
+report is for.
 
 Alternatively, you can provide your own title for the report.
 
-``` python
+```{.python .cell-code}
 validation.get_tabular_report(title="Report for Table XY")
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-The title of the report is now set to 'Report for Table XY'. This can be useful if you want to provide a more descriptive title for the report.
+The title of the report is now set to 'Report for Table XY'. This can be useful if you want
+to provide a more descriptive title for the report.

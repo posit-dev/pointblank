@@ -1,8 +1,8 @@
-# draft_validation_plan
+# draft\_validation\_plan
 
 Generate an AI-powered validation plan using Pointblank's DraftValidation class.
 
-``` json
+```json
 {
   "tool": "draft_validation_plan",
   "arguments": {
@@ -13,13 +13,15 @@ Generate an AI-powered validation plan using Pointblank's DraftValidation class.
 }
 ```
 
-### Parameters
+## Parameters
 
-`dataframe_id: string`  
-ID of the DataFrame to generate validation plan for. required
+::: {.definition-list}
 
-`model: string = "anthropic:claude-sonnet-5-5"`  
-AI model in format 'provider:model'.
+* `dataframe_id: string`
+  - ID of the DataFrame to generate validation plan for. required
+* `model: string = "anthropic:claude-sonnet-5-5"`
+  - AI model in format 'provider:model'.
+* `api_key: any`
+  - API key for the model provider.
 
-`api_key: any`  
-API key for the model provider.
+:::

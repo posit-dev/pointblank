@@ -1,4 +1,4 @@
-# export_contract()
+# export\_contract()
 
 Export a Pointblank validation or contract to another format.
 
@@ -6,7 +6,7 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L280-L460)
 
-``` python
+```python
 export_contract(
     validation_or_contract,
     destination=None,
@@ -16,55 +16,110 @@ export_contract(
 )
 ```
 
-Data quality rules written in Pointblank are often useful to tools that don't run Pointblank. An API team may want a JSON Schema, an analytics engineering team may want the tests in a dbt `schema.yml` file, and a data catalog may accept Open Data Contract Standard (ODCS) documents. [export_contract()](../reference/export_contract.md#pointblank.export_contract) translates a [`Contract`](../reference/Contract.md#pointblank.Contract) or a [`Validate`](../reference/Validate.md#pointblank.Validate) object into one of these formats, so a single set of rules can be published wherever it's needed.
+Data quality rules written in Pointblank are often useful to tools that don't run Pointblank.
+An API team may want a JSON Schema, an analytics engineering team may want the tests in a dbt
+`schema.yml` file, and a data catalog may accept Open Data Contract Standard (ODCS) documents.
+[export\_contract()](export_contract.md#pointblank.export_contract) translates a [`Contract`](Contract.md#pointblank.Contract) or a
+[`Validate`](Validate.md#pointblank.Validate) object into one of these formats, so a single set of rules
+can be published wherever it's needed.
 
-Contracts export most completely because they carry a name, a description, and a [`Schema`](../reference/Schema.md#pointblank.Schema) with column types. A [Validate](../reference/Validate.md#pointblank.Validate) object is exported from the steps in its plan; it doesn't need to be interrogated first. The translation is lossy by nature: only checks that have an equivalent in the target format are written, and the rest are left out without a warning (see the *What Gets Exported* section). To bring a definition back into Pointblank, use [`import_contract()`](../reference/import_contract.md#pointblank.import_contract).
+Contracts export most completely because they carry a name, a description, and a
+[`Schema`](Schema.md#pointblank.Schema) with column types. A [Validate](Validate.md#pointblank.Validate) object is exported from the
+steps in its plan; it doesn't need to be interrogated first. The translation is lossy by
+nature: only checks that have an equivalent in the target format are written, and the rest are
+left out without a warning (see the *What Gets Exported* section). To bring a definition back
+into Pointblank, use [`import_contract()`](import_contract.md#pointblank.import_contract).
 
 ## Parameters
 
-`validation_or_contract: Any`  
-The [Contract](../reference/Contract.md#pointblank.Contract) or [Validate](../reference/Validate.md#pointblank.Validate) object to export.
+::: {.definition-list}
 
-`destination: str | None = None`  
-A file path to write the exported document to. Parent directories are created as needed. If `None` (the default), nothing is written and the document is only returned.
+* `validation_or_contract: Any`
+  - The [Contract](Contract.md#pointblank.Contract) or [Validate](Validate.md#pointblank.Validate) object to export.
+* `destination: str | None = None`
+  - A file path to write the exported document to. Parent directories are created as needed.
+    If `None` (the default), nothing is written and the document is only returned.
+* `format: str`
+  - The name of the adapter to use: `"json_schema"`, `"frictionless"`, `"dbt"`, or `"odcs"`
+    for the built-in formats, or the name of a custom adapter. This argument is required and
+    must be given by keyword.
+* `**kwargs: Any`
+  - Options for the adapter. None of the built-in adapters currently take any options.
 
-`format: str`  
-The name of the adapter to use: `"json_schema"`, `"frictionless"`, `"dbt"`, or `"odcs"` for the built-in formats, or the name of a custom adapter. This argument is required and must be given by keyword.
-
-`**kwargs: Any`  
-Options for the adapter. None of the built-in adapters currently take any options.
+:::
 
 ## Returns
 
-`str | dict`  
-The exported document. The built-in adapters return it as a dictionary (whether or not it's also written to `destination=`), which can be serialized with `json.dumps()` or `yaml.dump()`.
+::: {.definition-list}
+
+* `str | dict`
+  - The exported document. The built-in adapters return it as a dictionary (whether or not it's
+    also written to `destination=`), which can be serialized with `json.dumps()` or
+    `yaml.dump()`.
+
+:::
 
 ## Raises
 
-`ValueError`  
-If no adapter is registered under `format=` (the message lists the available ones), or if the adapter doesn't support exporting.
+::: {.definition-list}
 
-`TypeError`  
-If `validation_or_contract` is neither a [Contract](../reference/Contract.md#pointblank.Contract) nor a [Validate](../reference/Validate.md#pointblank.Validate) object.
+* `ValueError`
+  - If no adapter is registered under `format=` (the message lists the available ones), or if
+    the adapter doesn't support exporting.
+* `TypeError`
+  - If `validation_or_contract` is neither a [Contract](Contract.md#pointblank.Contract) nor a [Validate](Validate.md#pointblank.Validate) object.
+
+:::
 
 ## What Gets Exported
 
-The column types come from the contract's schema, and each built-in adapter translates these checks:
+The column types come from the contract's schema, and each built-in adapter translates these
+checks:
 
-- **JSON Schema** (`"json_schema"`): a draft 2020-12 object schema whose `title` and `description` come from the contract. [col_vals_not_null()](../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) adds the column to `required`; [col_vals_ge()](../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)/[col_vals_le()](../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le) become `minimum`/`maximum`, [col_vals_gt()](../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)/[col_vals_lt()](../reference/Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt) become `exclusiveMinimum`/`exclusiveMaximum`, and [col_vals_between()](../reference/Validate.col_vals_between.md#pointblank.Validate.col_vals_between) sets both `minimum` and `maximum`. [col_vals_in_set()](../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes `enum`, [col_vals_regex()](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes `pattern`, [col_vals_eq()](../reference/Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq) becomes `const`, and [col_vals_within_spec()](../reference/Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec) becomes a `format` for the `email`, `url`, `ipv4`, and `ipv6` specs.
-- **Frictionless Table Schema** (`"frictionless"`): a `fields` list with field constraints. [col_vals_not_null()](../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) becomes `required`, [rows_distinct()](../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) becomes `unique`, [col_vals_ge()](../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)/[col_vals_le()](../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le) become `minimum`/`maximum`, [col_vals_in_set()](../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes `enum`, and [col_vals_regex()](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes `pattern`.
-- **dbt** (`"dbt"`): a `version: 2` document with one model named after the contract. [col_vals_not_null()](../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null), [rows_distinct()](../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct), and [col_vals_in_set()](../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) become the generic tests `not_null`, `unique`, and `accepted_values`. [col_vals_not_blank()](../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) becomes the dbt-utils test `not_empty_string` (and [col_vals_ne()](../reference/Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne) with `value=""` becomes that test with `trim_whitespace: false`). Since dbt's test lets nulls pass, a `not_null` test is added unless the step has `na_pass=True`.
-- **Open Data Contract Standard** (`"odcs"`): a `DataContract` document with an `info` block and one dataset table. [col_vals_not_null()](../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) sets `isNullable: false`, [rows_distinct()](../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) sets `isUnique`, [col_vals_in_set()](../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes `enum`, [col_vals_regex()](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes `pattern`, and [col_vals_ge()](../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)/[col_vals_le()](../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le) become `minimum`/`maximum`.
+* **JSON Schema** (`"json_schema"`): a draft 2020-12 object schema whose `title` and
+  `description` come from the contract. [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) adds the
+  column to `required`;
+  [col\_vals\_ge()](Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)/[col\_vals\_le()](Validate.col_vals_le.md#pointblank.Validate.col_vals_le) become
+  `minimum`/`maximum`, [col\_vals\_gt()](Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)/[col\_vals\_lt()](Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt)
+  become `exclusiveMinimum`/`exclusiveMaximum`, and [col\_vals\_between()](Validate.col_vals_between.md#pointblank.Validate.col_vals_between)
+  sets both `minimum` and `maximum`. [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes `enum`,
+  [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes `pattern`,
+  [col\_vals\_eq()](Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq) becomes `const`, and
+  [col\_vals\_within\_spec()](Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec) becomes a `format` for the `email`, `url`,
+  `ipv4`, and `ipv6` specs.
+* **Frictionless Table Schema** (`"frictionless"`): a `fields` list with field constraints.
+  [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) becomes `required`,
+  [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) becomes `unique`,
+  [col\_vals\_ge()](Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)/[col\_vals\_le()](Validate.col_vals_le.md#pointblank.Validate.col_vals_le) become
+  `minimum`/`maximum`, [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes `enum`, and
+  [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes `pattern`.
+* **dbt** (`"dbt"`): a `version: 2` document with one model named after the contract.
+  [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null), [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct), and
+  [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) become the generic tests `not_null`, `unique`, and
+  `accepted_values`. [col\_vals\_not\_blank()](Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) becomes the dbt-utils test
+  `not_empty_string` (and [col\_vals\_ne()](Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne) with `value=""` becomes that
+  test with `trim_whitespace: false`). Since dbt's test lets nulls pass, a `not_null` test is
+  added unless the step has `na_pass=True`.
+* **Open Data Contract Standard** (`"odcs"`): a `DataContract` document with an `info` block
+  and one dataset table. [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) sets `isNullable: false`,
+  [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) sets `isUnique`,
+  [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes `enum`,
+  [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes `pattern`, and
+  [col\_vals\_ge()](Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)/[col\_vals\_le()](Validate.col_vals_le.md#pointblank.Validate.col_vals_le) become
+  `minimum`/`maximum`.
 
 Any other step, along with thresholds, actions, and owner information, isn't exported.
 
-When `destination=` is given, the JSON Schema and Frictionless documents are written as JSON and the dbt document as YAML. ODCS documents are written as JSON if the path ends in `.json` and as YAML otherwise.
+When `destination=` is given, the JSON Schema and Frictionless documents are written as JSON
+and the dbt document as YAML. ODCS documents are written as JSON if the path ends in `.json`
+and as YAML otherwise.
 
 ## Examples
 
-Let's start with a [Contract](../reference/Contract.md#pointblank.Contract) for a table of orders. It has a schema with column types, a description, and a mix of checks.
+Let's start with a [Contract](Contract.md#pointblank.Contract) for a table of orders. It has a schema with column types, a
+description, and a mix of checks.
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import json
 
@@ -83,46 +138,52 @@ orders_contract = pb.Contract(
 
 Exporting it as a JSON Schema gives us a dictionary, which we can print with `json.dumps()`.
 
-``` python
+```{.python .cell-code}
 orders_json_schema = pb.export_contract(orders_contract, format="json_schema")
 
 print(json.dumps(orders_json_schema, indent=2))
 ```
 
-    {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "title": "orders",
-      "description": "One row per customer order.",
-      "properties": {
-        "order_id": {
-          "type": "integer"
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "placed",
-            "shipped",
-            "returned"
-          ]
-        },
-        "amount": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 10000
-        }
-      },
-      "required": [
-        "order_id",
-        "status"
+```
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "title": "orders",
+  "description": "One row per customer order.",
+  "properties": {
+    "order_id": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "placed",
+        "shipped",
+        "returned"
       ]
+    },
+    "amount": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10000
     }
+  },
+  "required": [
+    "order_id",
+    "status"
+  ]
+}
+```
 
-The Pointblank types became JSON types, the not-null check filled the `required` list, the set of statuses became an `enum`, and the range check became `minimum` and `maximum` values. The [rows_distinct()](../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) step was left out because JSON Schema has no way to say that a value must be unique across records.
+The Pointblank types became JSON types, the not-null check filled the `required` list, the set
+of statuses became an `enum`, and the range check became `minimum` and `maximum` values. The
+[rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) step was left out because JSON Schema has no way to say
+that a value must be unique across records.
 
-The same contract can be written out as a dbt `schema.yml` file. Here we write it to a `models` directory (which is created if it doesn't exist) and print the file's contents.
+The same contract can be written out as a dbt `schema.yml` file. Here we write it to a
+`models` directory (which is created if it doesn't exist) and print the file's contents.
 
-``` python
+```{.python .cell-code}
 from pathlib import Path
 
 pb.export_contract(orders_contract, "models/schema.yml", format="dbt")
@@ -130,56 +191,68 @@ pb.export_contract(orders_contract, "models/schema.yml", format="dbt")
 print(Path("models/schema.yml").read_text())
 ```
 
-    version: 2
-    models:
-    - name: orders
-      description: One row per customer order.
-      columns:
-      - name: order_id
-        data_type: integer
-        data_tests:
-        - not_null
-        - unique
-      - name: status
-        data_type: string
-        data_tests:
-        - not_null
-        - accepted_values:
-            values:
-            - placed
-            - shipped
-            - returned
-      - name: amount
-        data_type: float
-        data_tests: []
+```
+version: 2
+models:
+- name: orders
+  description: One row per customer order.
+  columns:
+  - name: order_id
+    data_type: integer
+    data_tests:
+    - not_null
+    - unique
+  - name: status
+    data_type: string
+    data_tests:
+    - not_null
+    - accepted_values:
+        values:
+        - placed
+        - shipped
+        - returned
+  - name: amount
+    data_type: float
+    data_tests: []
+```
 
-This time the uniqueness check is kept (as dbt's `unique` test) but the range check is not, since dbt has no generic test for it. The `amount` column is still listed, with its type and an empty list of tests.
+This time the uniqueness check is kept (as dbt's `unique` test) but the range check is not,
+since dbt has no generic test for it. The `amount` column is still listed, with its type and an
+empty list of tests.
 
-An exported document can be imported again with [import_contract()](../reference/import_contract.md#pointblank.import_contract). Doing so is a quick way to see which rules survive the round trip.
+An exported document can be imported again with [import\_contract()](import_contract.md#pointblank.import_contract). Doing so is a
+quick way to see which rules survive the round trip.
 
-``` python
+```{.python .cell-code}
 print(pb.import_contract(orders_json_schema).summary())
 ```
 
-    Contract Import Summary
-      Format: json_schema
-      Format version: https://json-schema.org/draft/2020-12/schema
-      Columns detected: 3
-      Constraints mapped: 5
-      Coverage: 100%
+```
+Contract Import Summary
+  Format: json_schema
+  Format version: https://json-schema.org/draft/2020-12/schema
+  Columns detected: 3
+  Constraints mapped: 5
+  Coverage: 100%
+```
 
-All five constraints in the JSON Schema were mapped back, so the coverage is 100%. The range check returns as two steps (one each for `minimum` and `maximum`), and the uniqueness check is gone because it was dropped on export. Coverage measures how much of the *document* was understood, not how much of the original contract survived. To find what an export loses, compare the steps before and after.
+All five constraints in the JSON Schema were mapped back, so the coverage is 100%. The range
+check returns as two steps (one each for `minimum` and `maximum`), and the uniqueness check is
+gone because it was dropped on export. Coverage measures how much of the *document* was
+understood, not how much of the original contract survived. To find what an export loses,
+compare the steps before and after.
 
 ## See Also
 
-[import_contract()](../reference/import_contract.md#pointblank.import_contract)  
-Import an external definition into Pointblank.
+::: {.definition-list}
 
-[list_adapters()](../reference/list_adapters.md#pointblank.list_adapters)  
-List the formats available for import and export.
+* [import\_contract()](import_contract.md#pointblank.import_contract)
+  - Import an external definition into Pointblank.
+* [list\_adapters()](list_adapters.md#pointblank.list_adapters)
+  - List the formats available for import and export.
+* [register\_adapter()](register_adapter.md#pointblank.register_adapter)
+  - Add support for another format.
+* [Contract](Contract.md#pointblank.Contract)
+  - The declarative contract that exports most completely.
 
-[register_adapter()](../reference/register_adapter.md#pointblank.register_adapter)  
-Add support for another format.
-
-[Contract](../reference/Contract.md#pointblank.Contract)  
-The declarative contract that exports most completely.
+:::

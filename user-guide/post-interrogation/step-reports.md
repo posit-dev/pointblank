@@ -1,14 +1,20 @@
 # Step Reports
 
-While validation reports provide a comprehensive overview of all validation steps, sometimes you need to focus on a specific validation step in greater detail. This is where *step reports* come in. A step report is a detailed examination of a single validation step, providing in-depth information about the test units that were validated and their pass/fail status.
+While validation reports provide a comprehensive overview of all validation steps, sometimes you
+need to focus on a specific validation step in greater detail. This is where *step reports* come in.
+A step report is a detailed examination of a single validation step, providing in-depth information
+about the test units that were validated and their pass/fail status.
 
-Step reports are especially useful when debugging validation failures, investigating problematic data, or communicating detailed findings to colleagues who are responsible for specific data quality issues.
+Step reports are especially useful when debugging validation failures, investigating problematic
+data, or communicating detailed findings to colleagues who are responsible for specific data quality
+issues.
 
-## Creating a Step Report
+# Creating a Step Report
 
-To create a step report, you first need to run a validation and then use the [`Validate.get_step_report()`](../../reference/Validate.get_step_report.md#pointblank.Validate.get_step_report) method, specifying which validation step you want to examine:
+To create a step report, you first need to run a validation and then use the
+[`Validate.get_step_report()`](../../reference/Validate.get_step_report.md#pointblank.Validate.get_step_report) method, specifying which validation step you want to examine:
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
@@ -42,49 +48,64 @@ step_report = validation.get_step_report(i=2)
 step_report
 ```
 
-| Report for Validation Step 2 ✗ ASSERTION `category ∈ {A, B, C}` **5** / **10** TEST UNIT FAILURES IN COLUMN **3** EXTRACT OF ALL **5** ROWS (WITH TEST UNIT FAILURES IN RED): |  |  |  |  |  |
-|----|----|----|----|----|----|
-|  | id *Int64* | value *Int64* | category *String* | ratio *Float64* | status *String* |
-| 5 | 5 | 50 | D | 0.8 | inactive |
-| 6 | 6 | 2 | F | 0.9 | active |
-| 8 | 8 | 8 | E | 1.5 | active |
-| 9 | 9 | 20 | H | 0.6 | active |
-| 10 | 10 | 4 | G | 0.2 | inactive |
+*\[Rich HTML output --- view on the documentation site\]*
 
-In this example, we first create and interrogate a validation object with two steps. We then generate a step report for the second validation step (`i=2`), which checks if the values in the `category` column are in the set `["A", "B", "C"]`.
+In this example, we first create and interrogate a validation object with two steps. We then
+generate a step report for the second validation step (`i=2`), which checks if the values in the
+`category` column are in the set `["A", "B", "C"]`.
 
-Note that step numbers in Pointblank start at `1`, matching what you see in the validation report's `STEP` column (i.e., not 0-based indexing). So the first step is referred to with `i=1`, the second step with `i=2`, and so on.
+Note that step numbers in Pointblank start at `1`, matching what you see in the validation report's
+`STEP` column (i.e., not 0-based indexing). So the first step is referred to with `i=1`, the second
+step with `i=2`, and so on.
 
-## Understanding Step Report Components
+# Understanding Step Report Components
 
-A step report consists of several key components that provide detailed information about the validation step:
+A step report consists of several key components that provide detailed information about the
+validation step:
 
 1.  Header: displays the validation step number, type of validation, and a brief description
-2.  Table Body: presents either the failing rows, a sample of completely passing data, or an expected/actual comparison (for a [`Validate.col_schema_match()`](../../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match) step)
+2.  Table Body: presents either the failing rows, a sample of completely passing data, or an
+    expected/actual comparison (for a [`Validate.col_schema_match()`](../../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match) step)
 
-The step report table highlights passing and failing rows, making it easy to identify problematic data points. This is especially useful for diagnosing issues when dealing with large datasets.
+The step report table highlights passing and failing rows, making it easy to identify problematic
+data points. This is especially useful for diagnosing issues when dealing with large datasets.
 
-## Different Types of Step Reports
+# Different Types of Step Reports
 
-It's important to note that step reports vary in appearance and structure depending on the type of validation method used:
+It's important to note that step reports vary in appearance and structure depending on the type of
+validation method used:
 
-- Value-based validations (like [`Validate.col_vals_gt()`](../../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt), [`Validate.col_vals_in_set()`](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)): show individual rows that failed validation
-- Uniqueness checks ([`Validate.rows_distinct()`](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)): group together the duplicate records in order of appearance
-- Schema validations ([`Validate.col_schema_match()`](../../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match)): display column-level information about expected vs. actual data types
-- Aggregate and table-level validations (like [`Validate.col_sum_gt()`](../../reference/Validate.col_sum_gt.md#pointblank.Validate.col_sum_gt), [`Validate.row_count_match()`](../../reference/Validate.row_count_match.md#pointblank.Validate.row_count_match), [`Validate.col_exists()`](../../reference/Validate.col_exists.md#pointblank.Validate.col_exists), [`Validate.col_pct_null()`](../../reference/Validate.col_pct_null.md#pointblank.Validate.col_pct_null), and [`Validate.data_freshness()`](../../reference/Validate.data_freshness.md#pointblank.Validate.data_freshness)): show a one-row summary of the measured value next to the expected one
+* Value-based validations (like [`Validate.col_vals_gt()`](../../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt), [`Validate.col_vals_in_set()`](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)): show
+  individual rows that failed validation
+* Uniqueness checks ([`Validate.rows_distinct()`](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)): group together the duplicate records in order of
+  appearance
+* Schema validations ([`Validate.col_schema_match()`](../../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match)): display column-level information about
+  expected vs. actual data types
+* Aggregate and table-level validations (like [`Validate.col_sum_gt()`](../../reference/Validate.col_sum_gt.md#pointblank.Validate.col_sum_gt),
+  [`Validate.row_count_match()`](../../reference/Validate.row_count_match.md#pointblank.Validate.row_count_match), [`Validate.col_exists()`](../../reference/Validate.col_exists.md#pointblank.Validate.col_exists),
+  [`Validate.col_pct_null()`](../../reference/Validate.col_pct_null.md#pointblank.Validate.col_pct_null), and [`Validate.data_freshness()`](../../reference/Validate.data_freshness.md#pointblank.Validate.data_freshness)):
+  show a one-row summary of the measured value next to the expected one
 
-Additionally, step reports for value-based validations and uniqueness checks operate in two distinct modes:
+Additionally, step reports for value-based validations and uniqueness checks operate in two distinct
+modes:
 
-1.  When errors are present: The report shows only the failing rows and, for value-based validations, clearly highlights the column under study
-2.  When no errors exist: The report header clearly indicates success, and a sample of the data is shown (along with the studied column highlighted, for value-based validations)
+1.  When errors are present: The report shows only the failing rows and, for value-based validations,
+    clearly highlights the column under study
+2.  When no errors exist: The report header clearly indicates success, and a sample of the data is
+    shown (along with the studied column highlighted, for value-based validations)
 
-This variation in reporting style allows step reports to effectively communicate the specific type of validation being performed and display relevant information in the most appropriate format. When you're working with different validation types, expect to see different step report layouts optimized for each context.
+This variation in reporting style allows step reports to effectively communicate the specific type
+of validation being performed and display relevant information in the most appropriate format. When
+you're working with different validation types, expect to see different step report layouts
+optimized for each context.
 
-### Value-Based Validation Step Reports
+## Value-Based Validation Step Reports
 
-Value-based step reports focus on showing individual rows where values in the target column failed the validation check. These reports highlight the specific column being validated and clearly display which values violated the condition.
+Value-based step reports focus on showing individual rows where values in the target column failed
+the validation check. These reports highlight the specific column being validated and clearly
+display which values violated the condition.
 
-``` python
+```{.python .cell-code}
 # Create sample data with some validation failures
 data = pl.DataFrame({
     "id": range(1, 8),
@@ -107,21 +128,17 @@ validation_values = (
 validation_values.get_step_report(i=1)
 ```
 
-| Report for Validation Step 1 ✗ ASSERTION `value > 50` **4** / **7** TEST UNIT FAILURES IN COLUMN **2** EXTRACT OF ALL **4** ROWS (WITH TEST UNIT FAILURES IN RED): |  |  |  |
-|----|----|----|----|
-|  | id *Int64* | value *Int64* | category *String* |
-| 3 | 3 | 47 | C |
-| 5 | 5 | 30 | D |
-| 6 | 6 | 10 | B |
-| 7 | 7 | 5 | E |
+*\[Rich HTML output --- view on the documentation site\]*
 
-This report clearly identifies which rows contain values that don't meet our threshold, making it easy to investigate these specific data points.
+This report clearly identifies which rows contain values that don't meet our threshold, making it
+easy to investigate these specific data points.
 
-### Uniqueness Validation Step Reports
+## Uniqueness Validation Step Reports
 
-Uniqueness checks produce a different type of step report that groups duplicate records together. This format makes it easy to identify patterns in duplicate data.
+Uniqueness checks produce a different type of step report that groups duplicate records together.
+This format makes it easy to identify patterns in duplicate data.
 
-``` python
+```{.python .cell-code}
 # Create sample data with some duplicate rows based on the combination of columns
 data = pl.DataFrame({
     "customer_id": [101, 102, 103, 101, 104, 105, 102],
@@ -145,19 +162,17 @@ validation_duplicates = (
 validation_duplicates.get_step_report(i=1)
 ```
 
-| Report for Validation Step 1 ✗ ASSERTION `Rows are distinct across a subset of columns` **2** / **7** TEST UNIT FAILURES EXTRACT OF ALL **2** ROWS: |  |  |
-|----|----|----|
-|  | customer_id *Int64* | product *String* |
-| 1 | 101 | Laptop |
-| 4 | 101 | Laptop |
+*\[Rich HTML output --- view on the documentation site\]*
 
-The report organizes duplicate records together, making it easy to see which combinations are repeated and how many times they appear.
+The report organizes duplicate records together, making it easy to see which combinations are
+repeated and how many times they appear.
 
-### Schema Validation Step Reports
+## Schema Validation Step Reports
 
-Schema validation step reports have a completely different structure, comparing expected versus actual column data types and presence.
+Schema validation step reports have a completely different structure, comparing expected versus
+actual column data types and presence.
 
-``` python
+```{.python .cell-code}
 schema = pb.Schema(
     columns=[
         ("date_time", "timestamp"),
@@ -185,27 +200,20 @@ validation_schema = (
 validation_schema.get_step_report(i=1)
 ```
 
-| Report for Validation Step 1 ✗ COLUMN SCHEMA MATCH COMPLETE IN ORDER COLUMN ≠ column DTYPE ≠ dtype float ≠ float64 |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| TABLE |  |  | SCHEMA |  |  |  |  |
-|  | COLUMN | DATA TYPE |  | COLUMN |  | DATA TYPE |  |
-| 1 | date_time | timestamp(6) | 1 | date_time | ✓ | timestamp | ✗ |
-| 2 | date | date | 2 | dates | ✗ | date | -- |
-| 3 | a | int64 | 3 | a | ✓ | int64 | ✓ |
-| 4 | b | string | 4 | b | ✓ | -- |  |
-| 5 | c | int64 | 5 | c | ✓ | -- |  |
-| 6 | d | float64 | 6 | d | ✓ | float64 | ✓ |
-| 7 | e | boolean | 7 | e | ✓ | bool \| boolean | ✓ |
-| 8 | f | string | 8 | f | ✓ | str | ✗ |
-|  Supplied Column Schema: `[('date_time', 'timestamp'), ('dates', 'date'), ('a', 'int64'), ('b',), ('c',), ('d', 'float64'), ('e', ['bool', 'boolean']), ('f', 'str')]` |  |  |  |  |  |  |  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-This report style focuses on comparing the expected schema against the actual table structure, highlighting mismatches in data types or missing/extra columns. The table format makes it easy to see exactly where the schema expectations differ from reality.
+This report style focuses on comparing the expected schema against the actual table structure,
+highlighting mismatches in data types or missing/extra columns. The table format makes it easy to
+see exactly where the schema expectations differ from reality.
 
-### Summary Step Reports
+## Summary Step Reports
 
-Validations that check the table (or a column) as a whole, rather than row by row, produce a compact summary step report. It's a single-row table that puts the measured value (e.g., the row count, the percentage of null values, or the age of the most recent data) beside the expected value, along with a pass/fail indicator.
+Validations that check the table (or a column) as a whole, rather than row by row, produce a compact
+summary step report. It's a single-row table that puts the measured value (e.g., the row count, the
+percentage of null values, or the age of the most recent data) beside the expected value, along
+with a pass/fail indicator.
 
-``` python
+```{.python .cell-code}
 validation_summary = (
     pb.Validate(
         data=pb.load_dataset(dataset="small_table", tbl_type="polars"),
@@ -220,31 +228,35 @@ validation_summary = (
 validation_summary.get_step_report(i=1)
 ```
 
-| Report for Validation Step 1 ✗ ASSERTION `ROWS = 15` The table does not satisfy the condition. |  |  |  |  |
-|----|----|----|----|----|
-| ACTUAL | EXPECTED | TOL | DIFFERENCE |  |
-| 13 | 15 | ±1 | -2 | ✗ |
+*\[Rich HTML output --- view on the documentation site\]*
 
-The row count is outside of the tolerated range, so the report shows both counts and how far apart they are. The second step's report gives the number and percentage of null values in column `c`:
+The row count is outside of the tolerated range, so the report shows both counts and how far apart
+they are. The second step's report gives the number and percentage of null values in column `c`:
 
-``` python
+```{.python .cell-code}
 validation_summary.get_step_report(i=2)
 ```
 
-| Report for Validation Step 2 ✗ ASSERTION `PCT_NULL(c) = 10%` The table does not satisfy the condition. |  |  |  |  |  |
-|----|----|----|----|----|----|
-| NULLS | ROWS | ACTUAL | EXPECTED | ALLOWED NULLS |  |
-| 2 | 13 | 15.38% | 10% | 1 | ✗ |
+*\[Rich HTML output --- view on the documentation site\]*
 
-The same kind of report is available for [`Validate.col_exists()`](../../reference/Validate.col_exists.md#pointblank.Validate.col_exists) (where a missing column's closest match in the table is suggested), [`Validate.col_count_match()`](../../reference/Validate.col_count_match.md#pointblank.Validate.col_count_match), [`Validate.col_pct_missing()`](../../reference/Validate.col_pct_missing.md#pointblank.Validate.col_pct_missing), [`Validate.data_freshness()`](../../reference/Validate.data_freshness.md#pointblank.Validate.data_freshness), and [`Validate.specially()`](../../reference/Validate.specially.md#pointblank.Validate.specially) (which summarizes the passing and failing test units).
+The same kind of report is available for [`Validate.col_exists()`](../../reference/Validate.col_exists.md#pointblank.Validate.col_exists) (where a
+missing column's closest match in the table is suggested),
+[`Validate.col_count_match()`](../../reference/Validate.col_count_match.md#pointblank.Validate.col_count_match),
+[`Validate.col_pct_missing()`](../../reference/Validate.col_pct_missing.md#pointblank.Validate.col_pct_missing),
+[`Validate.data_freshness()`](../../reference/Validate.data_freshness.md#pointblank.Validate.data_freshness), and
+[`Validate.specially()`](../../reference/Validate.specially.md#pointblank.Validate.specially) (which summarizes the passing and failing test
+units).
 
-## Customizing Step Reports
+# Customizing Step Reports
 
-Step reports can be customized with several parameters to better focus your analysis and tailor the output to your specific needs. The [`Validate.get_step_report()`](../../reference/Validate.get_step_report.md#pointblank.Validate.get_step_report) method offers multiple customization options to help you create more effective reports.
+Step reports can be customized with several parameters to better focus your analysis and tailor the
+output to your specific needs. The [`Validate.get_step_report()`](../../reference/Validate.get_step_report.md#pointblank.Validate.get_step_report) method offers multiple
+customization options to help you create more effective reports.
 
-When a dataset has many columns, you might want to focus on just those relevant to your analysis. You can create a step report containing only a subset of the columns in the target table:
+When a dataset has many columns, you might want to focus on just those relevant to your analysis.
+You can create a step report containing only a subset of the columns in the target table:
 
-``` python
+```{.python .cell-code}
 validation.get_step_report(
     i=2,
 
@@ -253,20 +265,15 @@ validation.get_step_report(
 )
 ```
 
-| Report for Validation Step 2 ✗ ASSERTION `category ∈ {A, B, C}` **5** / **10** TEST UNIT FAILURES IN COLUMN **3** EXTRACT OF ALL **5** ROWS (WITH TEST UNIT FAILURES IN RED): |  |  |  |
-|----|----|----|----|
-|  | id *Int64* | category *String* | status *String* |
-| 5 | 5 | D | inactive |
-| 6 | 6 | F | active |
-| 8 | 8 | E | active |
-| 9 | 9 | H | active |
-| 10 | 10 | G | inactive |
+*\[Rich HTML output --- view on the documentation site\]*
 
-This approach makes step reports much easier to interpret by highlighting just the essential columns that help understand the validation failures.
+This approach makes step reports much easier to interpret by highlighting just the essential columns
+that help understand the validation failures.
 
-For large datasets with many failing rows, you might want to use `limit=` to set a cap on the number of rows shown in the report:
+For large datasets with many failing rows, you might want to use `limit=` to set a cap on the number
+of rows shown in the report:
 
-``` python
+```{.python .cell-code}
 validation.get_step_report(
     i=2,
 
@@ -275,51 +282,38 @@ validation.get_step_report(
 )
 ```
 
-| Report for Validation Step 2 ✗ ASSERTION `category ∈ {A, B, C}` **5** / **10** TEST UNIT FAILURES IN COLUMN **3** EXTRACT OF FIRST **2** ROWS (WITH TEST UNIT FAILURES IN RED): |  |  |  |  |  |
-|----|----|----|----|----|----|
-|  | id *Int64* | value *Int64* | category *String* | ratio *Float64* | status *String* |
-| 5 | 5 | 50 | D | 0.8 | inactive |
-| 6 | 6 | 2 | F | 0.9 | active |
+*\[Rich HTML output --- view on the documentation site\]*
 
-The report header can also be extensively customized to provide more specific context. You can replace the default header with plain text or Markdown formatting:
+The report header can also be extensively customized to provide more specific context. You can
+replace the default header with plain text or Markdown formatting:
 
-``` python
+```{.python .cell-code}
 validation.get_step_report(
     i=2,
     header="Category Values Validation: *Critical Analysis*"
 )
 ```
 
-| Category Values Validation: *Critical Analysis* |  |  |  |  |  |
-|----|----|----|----|----|----|
-|  | id *Int64* | value *Int64* | category *String* | ratio *Float64* | status *String* |
-| 5 | 5 | 50 | D | 0.8 | inactive |
-| 6 | 6 | 2 | F | 0.9 | active |
-| 8 | 8 | 8 | E | 1.5 | active |
-| 9 | 9 | 20 | H | 0.6 | active |
-| 10 | 10 | 4 | G | 0.2 | inactive |
+*\[Rich HTML output --- view on the documentation site\]*
 
-For more advanced header customization, you can use the templating system with the `{title}` and `{details}` elements to retain parts of the default header while adding your own content. The `{title}` template is the default title whereas `{details}` provides information on the assertion, number of failures, etc. Let's move away from the default template of `{title}{details}` and provide a custom title to go with the details text:
+For more advanced header customization, you can use the templating system with the `{title}` and
+`{details}` elements to retain parts of the default header while adding your own content. The
+`{title}` template is the default title whereas `{details}` provides information on the assertion,
+number of failures, etc. Let's move away from the default template of `{title}{details}` and provide
+a custom title to go with the details text:
 
-``` python
+```{.python .cell-code}
 validation.get_step_report(
     i=2,
     header="Custom Category Validation Report {details}"
 )
 ```
 
-| Custom Category Validation Report ASSERTION `category ∈ {A, B, C}` **5** / **10** TEST UNIT FAILURES IN COLUMN **3** EXTRACT OF ALL **5** ROWS (WITH TEST UNIT FAILURES IN RED): |  |  |  |  |  |
-|----|----|----|----|----|----|
-|  | id *Int64* | value *Int64* | category *String* | ratio *Float64* | status *String* |
-| 5 | 5 | 50 | D | 0.8 | inactive |
-| 6 | 6 | 2 | F | 0.9 | active |
-| 8 | 8 | 8 | E | 1.5 | active |
-| 9 | 9 | 20 | H | 0.6 | active |
-| 10 | 10 | 4 | G | 0.2 | inactive |
+*\[Rich HTML output --- view on the documentation site\]*
 
 We can keep `{title}` and `{details}` and add some more context in between the two:
 
-``` python
+```{.python .cell-code}
 validation.get_step_report(
     i=2,
     header=(
@@ -332,11 +326,11 @@ validation.get_step_report(
 )
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
 You could always use more HTML and CSS to do *a lot* of customization:
 
-``` python
+```{.python .cell-code}
 validation.get_step_report(
     i=2,
     header=(
@@ -349,35 +343,23 @@ validation.get_step_report(
 )
 ```
 
-| VALIDATION SUMMARY ASSERTION `category ∈ {A, B, C}` **5** / **10** TEST UNIT FAILURES IN COLUMN **3** EXTRACT OF ALL **5** ROWS (WITH TEST UNIT FAILURES IN RED): Report for Validation Step 2 ✗ |  |  |  |  |  |
-|----|----|----|----|----|----|
-|  | id *Int64* | value *Int64* | category *String* | ratio *Float64* | status *String* |
-| 5 | 5 | 50 | D | 0.8 | inactive |
-| 6 | 6 | 2 | F | 0.9 | active |
-| 8 | 8 | 8 | E | 1.5 | active |
-| 9 | 9 | 20 | H | 0.6 | active |
-| 10 | 10 | 4 | G | 0.2 | inactive |
+*\[Rich HTML output --- view on the documentation site\]*
 
 If you prefer no header at all, simply set `header=None`:
 
-``` python
+```{.python .cell-code}
 validation.get_step_report(
     i=2,
     header=None
 )
 ```
 
-|  | id *Int64* | value *Int64* | category *String* | ratio *Float64* | status *String* |
-|----|----|----|----|----|----|
-| 5 | 5 | 50 | D | 0.8 | inactive |
-| 6 | 6 | 2 | F | 0.9 | active |
-| 8 | 8 | 8 | E | 1.5 | active |
-| 9 | 9 | 20 | H | 0.6 | active |
-| 10 | 10 | 4 | G | 0.2 | inactive |
+*\[Rich HTML output --- view on the documentation site\]*
 
-These customization options can be combined to create highly focused reports tailored to specific needs:
+These customization options can be combined to create highly focused reports tailored to specific
+needs:
 
-``` python
+```{.python .cell-code}
 validation.get_step_report(
     i=2,
     columns_subset=["id", "category"],
@@ -386,21 +368,23 @@ validation.get_step_report(
 )
 ```
 
-| *Category Validation:* Top Issues |            |                   |
-|-----------------------------------|------------|-------------------|
-|                                   | id *Int64* | category *String* |
-| 5                                 | 5          | D                 |
-| 6                                 | 6          | F                 |
+*\[Rich HTML output --- view on the documentation site\]*
 
-Through these customization options, you can craft step reports that effectively communicate the most important information to different audiences. Technical teams might benefit from seeing all columns but with a limited number of examples. Business stakeholders might prefer a focused view with only the most relevant columns. For documentation purposes, custom headers provide important context about what's being validated.
+Through these customization options, you can craft step reports that effectively communicate the
+most important information to different audiences. Technical teams might benefit from seeing all
+columns but with a limited number of examples. Business stakeholders might prefer a focused view
+with only the most relevant columns. For documentation purposes, custom headers provide important
+context about what's being validated.
 
-Remember that customizing your step reports is about more than aesthetics: it's about making complex validation information more accessible and actionable for all stakeholders involved in data quality.
+Remember that customizing your step reports is about more than aesthetics: it's about making complex
+validation information more accessible and actionable for all stakeholders involved in data quality.
 
-## Using Step Reports for Data Investigation
+# Using Step Reports for Data Investigation
 
-Step reports can be powerful tools for investigating data quality issues. Let's look at a more complex example:
+Step reports can be powerful tools for investigating data quality issues. Let's look at a more
+complex example:
 
-``` python
+```{.python .cell-code}
 # Create a more complex dataset with multiple issues
 complex_data = pl.DataFrame({
     "id": range(1, 11),
@@ -424,51 +408,58 @@ ratio_report = validation_complex.get_step_report(i=2)
 ratio_report
 ```
 
-| Report for Validation Step 2 ✗ ASSERTION `ratio ≤ 1.0` **2** / **10** TEST UNIT FAILURES IN COLUMN **3** EXTRACT OF ALL **2** ROWS (WITH TEST UNIT FAILURES IN RED): |  |  |  |  |
-|----|----|----|----|----|
-|  | id *Int64* | value *Int64* | ratio *Float64* | category *String* |
-| 4 | 4 | 40 | 1.4 | A |
-| 9 | 9 | 90 | 1.2 | B |
+*\[Rich HTML output --- view on the documentation site\]*
 
-In this example, we're investigating issues with the `ratio` column by generating a step report specifically for that validation step. The step report shows exactly which rows have values that exceed our maximum threshold of `1.0`.
+In this example, we're investigating issues with the `ratio` column by generating a step report
+specifically for that validation step. The step report shows exactly which rows have values that
+exceed our maximum threshold of `1.0`.
 
-## Combining Step Reports with Extracts
+# Combining Step Reports with Extracts
 
 For more advanced analysis, you can extract the actual data from a step report into a DataFrame:
 
-``` python
+```{.python .cell-code}
 # Extract the data from the step report
 failing_ratios = validation_complex.get_data_extracts(i=2)
 
 failing_ratios
 ```
 
-    {2: shape: (2, 5)
-     ┌───────────┬─────┬───────┬───────┬──────────┐
-     │ _row_num_ ┆ id  ┆ value ┆ ratio ┆ category │
-     │ ---       ┆ --- ┆ ---   ┆ ---   ┆ ---      │
-     │ u32       ┆ i64 ┆ i64   ┆ f64   ┆ str      │
-     ╞═══════════╪═════╪═══════╪═══════╪══════════╡
-     │ 4         ┆ 4   ┆ 40    ┆ 1.4   ┆ A        │
-     │ 9         ┆ 9   ┆ 90    ┆ 1.2   ┆ B        │
-     └───────────┴─────┴───────┴───────┴──────────┘}
+```
+{2: shape: (2, 5)
+ ┌───────────┬─────┬───────┬───────┬──────────┐
+ │ _row_num_ ┆ id  ┆ value ┆ ratio ┆ category │
+ │ ---       ┆ --- ┆ ---   ┆ ---   ┆ ---      │
+ │ u32       ┆ i64 ┆ i64   ┆ f64   ┆ str      │
+ ╞═══════════╪═════╪═══════╪═══════╪══════════╡
+ │ 4         ┆ 4   ┆ 40    ┆ 1.4   ┆ A        │
+ │ 9         ┆ 9   ┆ 90    ┆ 1.2   ┆ B        │
+ └───────────┴─────┴───────┴───────┴──────────┘}
+```
 
-This extracts the failing rows from the validation step, which you can then further analyze or fix as needed. Note that the parameter `i=2` corresponds directly to the step number shown in the validation report; it's the same numbering system used for [`Validate.get_step_report()`](../../reference/Validate.get_step_report.md#pointblank.Validate.get_step_report).
+This extracts the failing rows from the validation step, which you can then further analyze or fix
+as needed. Note that the parameter `i=2` corresponds directly to the step number shown in the
+validation report; it's the same numbering system used for [`Validate.get_step_report()`](../../reference/Validate.get_step_report.md#pointblank.Validate.get_step_report).
 
 These extracts are particularly valuable for analysts who need to:
 
-- perform additional calculations on problematic data
-- feed failing records into correction pipelines
-- create visualizations of data patterns that led to validation failures
-- export problem records to share with data owners
+* perform additional calculations on problematic data
+* feed failing records into correction pipelines
+* create visualizations of data patterns that led to validation failures
+* export problem records to share with data owners
 
-It's worth noting that the validation report itself includes export buttons on the far right of each row that allow you to download CSV files of the failing data directly. This serves as a convenient delivery mechanism for sharing extracts with colleagues who may not be working in Python, making the validation report not just a visual tool but also a practical means of distributing problematic data for further investigation.
+It's worth noting that the validation report itself includes export buttons on the far right of each
+row that allow you to download CSV files of the failing data directly. This serves as a convenient
+delivery mechanism for sharing extracts with colleagues who may not be working in Python, making the
+validation report not just a visual tool but also a practical means of distributing problematic data
+for further investigation.
 
-## Step Reports with Segmented Data
+# Step Reports with Segmented Data
 
-When working with segmented validation, step reports become even more valuable as they allow you to investigate issues within specific segments:
+When working with segmented validation, step reports become even more valuable as they allow you to
+investigate issues within specific segments:
 
-``` python
+```{.python .cell-code}
 # Create data with different regions
 segmented_data = pl.DataFrame({
     "id": range(1, 10),
@@ -494,37 +485,48 @@ north_report = segmented_validation.get_step_report(i=4)
 north_report
 ```
 
-| Report for Validation Step 4 ✗ ASSERTION `value > 10` **2** / **3** TEST UNIT FAILURES IN COLUMN **2** EXTRACT OF ALL **2** ROWS (WITH TEST UNIT FAILURES IN RED): |  |  |  |
-|----|----|----|----|
-|  | id *Int64* | value *Int64* | region *String* |
-| 1 | 7 | 6 | West |
-| 2 | 8 | 8 | West |
+*\[Rich HTML output --- view on the documentation site\]*
 
-For segmented validations, each segment is treated as a separate validation step with its own step number. This allows you to investigate issues specific to each data segment using the appropriate step number from the validation report.
+For segmented validations, each segment is treated as a separate validation step with its own step
+number. This allows you to investigate issues specific to each data segment using the appropriate
+step number from the validation report.
 
-## Best Practices for Using Step Reports
+# Best Practices for Using Step Reports
 
 Here are some guidelines for effectively using step reports in your data validation workflow:
 
-1.  Generate step reports selectively: create reports only for steps that require detailed investigation rather than for all steps
+1.  Generate step reports selectively: create reports only for steps that require detailed
+    investigation rather than for all steps
 
-2.  Use the `limit=` parameter for large datasets: when working with large datasets, focus only on a subset of failing rows to avoid information overload
+2.  Use the `limit=` parameter for large datasets: when working with large datasets, focus only
+    on a subset of failing rows to avoid information overload
 
-3.  Share specific step reports with stakeholders: when collaborating with domain experts, share relevant step reports to help them understand and address specific data quality issues (and customize the header to improve clarity)
+3.  Share specific step reports with stakeholders: when collaborating with domain experts, share
+    relevant step reports to help them understand and address specific data quality issues (and
+    customize the header to improve clarity)
 
-4.  Combine with extracts for deeper analysis: use the [`Validate.get_data_extracts()`](../../reference/Validate.get_data_extracts.md#pointblank.Validate.get_data_extracts) method to extract the failing rows for further analysis or correction
+4.  Combine with extracts for deeper analysis: use the [`Validate.get_data_extracts()`](../../reference/Validate.get_data_extracts.md#pointblank.Validate.get_data_extracts) method to
+    extract the failing rows for further analysis or correction
 
-5.  Document findings from step reports: when you discover patterns or insights from step reports, document them to inform future data quality improvements
+5.  Document findings from step reports: when you discover patterns or insights from step reports,
+    document them to inform future data quality improvements
 
-Remember that step reports are most valuable when used strategically as part of a broader data quality framework. By following these best practices, you can use step reports not just for troubleshooting, but to develop a deeper understanding of your data's characteristics and quality patterns over time. This approach transforms step reports from simple debugging tools into strategic assets for continuous data quality improvement.
+Remember that step reports are most valuable when used strategically as part of a broader data
+quality framework. By following these best practices, you can use step reports not just for
+troubleshooting, but to develop a deeper understanding of your data's characteristics and quality
+patterns over time. This approach transforms step reports from simple debugging tools into strategic
+assets for continuous data quality improvement.
 
-## Conclusion
+# Conclusion
 
-Step reports provide a focused lens into specific validation steps, allowing you to investigate data quality issues in detail. By generating targeted reports for specific validation steps, you can:
+Step reports provide a focused lens into specific validation steps, allowing you to investigate data
+quality issues in detail. By generating targeted reports for specific validation steps, you can:
 
-- pinpoint exactly which data points are causing validation failures
-- communicate specific issues to relevant stakeholders
-- gather insights that might be missed in the aggregate validation report
-- track improvements in specific aspects of data quality over time
+* pinpoint exactly which data points are causing validation failures
+* communicate specific issues to relevant stakeholders
+* gather insights that might be missed in the aggregate validation report
+* track improvements in specific aspects of data quality over time
 
-Whether you're debugging validation failures, investigating edge cases, or communicating specific data quality issues to colleagues, step reports can give you the detailed information you need to understand and resolve data quality problems effectively.
+Whether you're debugging validation failures, investigating edge cases, or communicating specific
+data quality issues to colleagues, step reports can give you the detailed information you need to
+understand and resolve data quality problems effectively.

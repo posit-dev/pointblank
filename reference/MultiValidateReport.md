@@ -1,12 +1,12 @@
 # MultiValidateReport
 
-The validation reports of the runs of a [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object, on one page.
+The validation reports of the runs of a [MultiValidate](MultiValidate.md#pointblank.MultiValidate) object, on one page.
 
 Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2628-L2692)
 
-``` python
+```python
 MultiValidateReport(
     html,
     title,
@@ -14,4 +14,6 @@ MultiValidateReport(
 )
 ```
 
-This is what [`MultiValidate.get_tabular_report()`](../reference/MultiValidate.get_tabular_report.md#pointblank.MultiValidate.get_tabular_report) returns. It displays the page in a notebook or a Quarto document, and its methods give the page as HTML text or write it to a file.
+This is what [`MultiValidate.get_tabular_report()`](MultiValidate.get_tabular_report.md#pointblank.MultiValidate.get_tabular_report)
+returns. It displays the page in a notebook or a Quarto document, and its methods give the
+page as HTML text or write it to a file.

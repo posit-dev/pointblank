@@ -6,110 +6,143 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/column.py#L252-L549)
 
-``` python
+```python
 col(exprs)
 ```
 
-Many of the validation methods (i.e., `col_vals_*()` methods) in Pointblank have a `value=` argument. These validations are comparisons between column values and a literal value, or, between column values and adjacent values in another column. The [col()](../reference/col.md#pointblank.col) helper function is used to specify that it is a column being referenced, not a literal value.
+Many of the validation methods (i.e., `col_vals_*()` methods) in Pointblank have a `value=`
+argument. These validations are comparisons between column values and a literal value, or,
+between column values and adjacent values in another column. The [col()](col.md#pointblank.col) helper function is used
+to specify that it is a column being referenced, not a literal value.
 
-The [col()](../reference/col.md#pointblank.col) doesn't check that the column exists in the input table. It acts to signal that the value being compared is a column value. During validation (i.e., when [`interrogate()`](../reference/Validate.interrogate.md#pointblank.Validate.interrogate) is called), Pointblank will then check that the column exists in the input table.
+The [col()](col.md#pointblank.col) doesn't check that the column exists in the input table. It acts to signal that the
+value being compared is a column value. During validation (i.e., when
+[`interrogate()`](Validate.interrogate.md#pointblank.Validate.interrogate) is called), Pointblank will then check that
+the column exists in the input table.
 
-For creating expressions to use with the [conjointly()](../reference/Validate.conjointly.md#pointblank.Validate.conjointly) validation method, use the [`expr_col()`](../reference/expr_col.md#pointblank.expr_col) function instead.
+For creating expressions to use with the [conjointly()](Validate.conjointly.md#pointblank.Validate.conjointly) validation method,
+use the [`expr_col()`](expr_col.md#pointblank.expr_col) function instead.
 
 ## Parameters
 
-`exprs: str | ColumnSelector | ColumnSelectorNarwhals | nw.selectors.Selector`  
-Either the name of a single column in the target table, provided as a string, or, an expression involving column selector functions (e.g., `starts_with("a")`, `ends_with("e") | starts_with("a")`, etc.).
+::: {.definition-list}
+
+* `exprs: str | ColumnSelector | ColumnSelectorNarwhals | nw.selectors.Selector`
+  - Either the name of a single column in the target table, provided as a string, or, an
+    expression involving column selector functions (e.g., `starts_with("a")`,
+    `ends_with("e") | starts_with("a")`, etc.).
+
+:::
 
 ## Returns
 
-`Column | ColumnLiteral | ColumnSelectorNarwhals:`  
-A column object or expression representing the column reference.
+::: {.definition-list}
+
+* `Column | ColumnLiteral | ColumnSelectorNarwhals:`
+  - A column object or expression representing the column reference.
+
+:::
 
 ## Usage With The `columns=` Argument
 
-The [col()](../reference/col.md#pointblank.col) function can be used in the `columns=` argument of the following validation methods:
+The [col()](col.md#pointblank.col) function can be used in the `columns=` argument of the following validation methods:
 
-- [`col_vals_gt()`](../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)
-- [`col_vals_lt()`](../reference/Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt)
-- [`col_vals_ge()`](../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)
-- [`col_vals_le()`](../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le)
-- [`col_vals_eq()`](../reference/Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq)
-- [`col_vals_ne()`](../reference/Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne)
-- [`col_vals_between()`](../reference/Validate.col_vals_between.md#pointblank.Validate.col_vals_between)
-- [`col_vals_outside()`](../reference/Validate.col_vals_outside.md#pointblank.Validate.col_vals_outside)
-- [`col_vals_in_set()`](../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)
-- [`col_vals_not_in_set()`](../reference/Validate.col_vals_not_in_set.md#pointblank.Validate.col_vals_not_in_set)
-- [`col_vals_increasing()`](../reference/Validate.col_vals_increasing.md#pointblank.Validate.col_vals_increasing)
-- [`col_vals_decreasing()`](../reference/Validate.col_vals_decreasing.md#pointblank.Validate.col_vals_decreasing)
-- [`col_vals_null()`](../reference/Validate.col_vals_null.md#pointblank.Validate.col_vals_null)
-- [`col_vals_not_null()`](../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)
-- [`col_vals_blank()`](../reference/Validate.col_vals_blank.md#pointblank.Validate.col_vals_blank)
-- [`col_vals_not_blank()`](../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank)
-- [`col_vals_regex()`](../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)
-- [`col_vals_within_spec()`](../reference/Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec)
-- [`col_exists()`](../reference/Validate.col_exists.md#pointblank.Validate.col_exists)
+* [`col_vals_gt()`](Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)
+* [`col_vals_lt()`](Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt)
+* [`col_vals_ge()`](Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)
+* [`col_vals_le()`](Validate.col_vals_le.md#pointblank.Validate.col_vals_le)
+* [`col_vals_eq()`](Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq)
+* [`col_vals_ne()`](Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne)
+* [`col_vals_between()`](Validate.col_vals_between.md#pointblank.Validate.col_vals_between)
+* [`col_vals_outside()`](Validate.col_vals_outside.md#pointblank.Validate.col_vals_outside)
+* [`col_vals_in_set()`](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)
+* [`col_vals_not_in_set()`](Validate.col_vals_not_in_set.md#pointblank.Validate.col_vals_not_in_set)
+* [`col_vals_increasing()`](Validate.col_vals_increasing.md#pointblank.Validate.col_vals_increasing)
+* [`col_vals_decreasing()`](Validate.col_vals_decreasing.md#pointblank.Validate.col_vals_decreasing)
+* [`col_vals_null()`](Validate.col_vals_null.md#pointblank.Validate.col_vals_null)
+* [`col_vals_not_null()`](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)
+* [`col_vals_blank()`](Validate.col_vals_blank.md#pointblank.Validate.col_vals_blank)
+* [`col_vals_not_blank()`](Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank)
+* [`col_vals_regex()`](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)
+* [`col_vals_within_spec()`](Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec)
+* [`col_exists()`](Validate.col_exists.md#pointblank.Validate.col_exists)
 
-If specifying a single column with certainty (you have the exact name), [col()](../reference/col.md#pointblank.col) is not necessary since you can just pass the column name as a string (though it is still valid to use `col("column_name")`, if preferred). However, if you want to select columns based on complex logic involving multiple column selector functions (e.g., columns that start with `"a"` but don't end with `"e"`), you need to use [col()](../reference/col.md#pointblank.col) to wrap expressions involving column selector functions and logical operators such as `&`, `|`, `-`, and `~`.
+If specifying a single column with certainty (you have the exact name), [col()](col.md#pointblank.col) is not necessary
+since you can just pass the column name as a string (though it is still valid to use
+`col("column_name")`, if preferred). However, if you want to select columns based on complex
+logic involving multiple column selector functions (e.g., columns that start with `"a"` but
+don't end with `"e"`), you need to use [col()](col.md#pointblank.col) to wrap expressions involving column selector
+functions and logical operators such as `&`, `|`, `-`, and `~`.
 
-Here is an example of such usage with the [`col_vals_gt()`](../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt) validation method:
+Here is an example of such usage with the [`col_vals_gt()`](Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)
+validation method:
 
-``` python
+```python
 col_vals_gt(columns=col(starts_with("a") & ~ends_with("e")), value=10)
 ```
 
-If using only a single column selector function, you can pass the function directly to the `columns=` argument of the validation method, or, you can use [col()](../reference/col.md#pointblank.col) to wrap the function (either is valid though the first is more concise). Here is an example of that simpler usage:
+If using only a single column selector function, you can pass the function directly to the
+`columns=` argument of the validation method, or, you can use [col()](col.md#pointblank.col) to wrap the function
+(either is valid though the first is more concise). Here is an example of that simpler usage:
 
-``` python
+```python
 col_vals_gt(columns=starts_with("a"), value=10)
 ```
 
 ## Usage With The `value=`, `left=`, And `right=` Arguments
 
-The [col()](../reference/col.md#pointblank.col) function can be used in the `value=` argument of the following validation methods
+The [col()](col.md#pointblank.col) function can be used in the `value=` argument of the following validation methods
 
-- [`col_vals_gt()`](../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)
-- [`col_vals_lt()`](../reference/Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt)
-- [`col_vals_ge()`](../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)
-- [`col_vals_le()`](../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le)
-- [`col_vals_eq()`](../reference/Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq)
-- [`col_vals_ne()`](../reference/Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne)
+* [`col_vals_gt()`](Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)
+* [`col_vals_lt()`](Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt)
+* [`col_vals_ge()`](Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)
+* [`col_vals_le()`](Validate.col_vals_le.md#pointblank.Validate.col_vals_le)
+* [`col_vals_eq()`](Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq)
+* [`col_vals_ne()`](Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne)
 
 and in the `left=` and `right=` arguments (either or both) of these two validation methods
 
-- [`col_vals_between()`](../reference/Validate.col_vals_between.md#pointblank.Validate.col_vals_between)
-- [`col_vals_outside()`](../reference/Validate.col_vals_outside.md#pointblank.Validate.col_vals_outside)
+* [`col_vals_between()`](Validate.col_vals_between.md#pointblank.Validate.col_vals_between)
+* [`col_vals_outside()`](Validate.col_vals_outside.md#pointblank.Validate.col_vals_outside)
 
-You cannot use column selector functions such as [`starts_with()`](../reference/starts_with.md#pointblank.starts_with) in either of the `value=`, `left=`, or `right=` arguments since there would be no guarantee that a single column will be resolved from the target table with this approach. The [col()](../reference/col.md#pointblank.col) function is used to signal that the value being compared is a column value and not a literal value.
+You cannot use column selector functions such as [`starts_with()`](starts_with.md#pointblank.starts_with)
+in either of the `value=`, `left=`, or `right=` arguments since there would be no guarantee that
+a single column will be resolved from the target table with this approach. The [col()](col.md#pointblank.col) function
+is used to signal that the value being compared is a column value and not a literal value.
 
 ## Available Selectors
 
-There is a collection of selectors available in pointblank, allowing you to select columns based on attributes of column names and positions. The selectors are:
+There is a collection of selectors available in pointblank, allowing you to select columns based
+on attributes of column names and positions. The selectors are:
 
-- [`starts_with()`](../reference/starts_with.md#pointblank.starts_with)
-- [`ends_with()`](../reference/ends_with.md#pointblank.ends_with)
-- [`contains()`](../reference/contains.md#pointblank.contains)
-- [`matches()`](../reference/matches.md#pointblank.matches)
-- [`everything()`](../reference/everything.md#pointblank.everything)
-- [`first_n()`](../reference/first_n.md#pointblank.first_n)
-- [`last_n()`](../reference/last_n.md#pointblank.last_n)
+* [`starts_with()`](starts_with.md#pointblank.starts_with)
+* [`ends_with()`](ends_with.md#pointblank.ends_with)
+* [`contains()`](contains.md#pointblank.contains)
+* [`matches()`](matches.md#pointblank.matches)
+* [`everything()`](everything.md#pointblank.everything)
+* [`first_n()`](first_n.md#pointblank.first_n)
+* [`last_n()`](last_n.md#pointblank.last_n)
 
-Alternatively, we support selectors from the Narwhals library! Those selectors can additionally take advantage of the data types of the columns. The selectors are:
+Alternatively, we support selectors from the Narwhals library! Those selectors can additionally
+take advantage of the data types of the columns. The selectors are:
 
-- `boolean()`
-- `by_dtype()`
-- `categorical()`
-- [matches()](../reference/matches.md#pointblank.matches)
-- `numeric()`
-- `string()`
+* `boolean()`
+* `by_dtype()`
+* `categorical()`
+* [matches()](matches.md#pointblank.matches)
+* `numeric()`
+* `string()`
 
-Have a look at the [Narwhals API documentation on selectors](https://narwhals-dev.github.io/narwhals/api-reference/selectors/) for more information.
+Have a look at the [Narwhals API documentation on selectors](https://narwhals-dev.github.io/narwhals/api-reference/selectors/)
+for more information.
 
 ## Examples
 
-Suppose we have a table with columns `a` and `b` and we'd like to validate that the values in column `a` are greater than the values in column `b`. We can use the [col()](../reference/col.md#pointblank.col) helper function to reference the comparison column when creating the validation step.
+Suppose we have a table with columns `a` and `b` and we'd like to validate that the values in
+column `a` are greater than the values in column `b`. We can use the [col()](col.md#pointblank.col) helper function to
+reference the comparison column when creating the validation step.
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
@@ -129,13 +162,20 @@ validation = (
 validation
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-From results of the validation table it can be seen that values in `a` were greater than values in `b` for every row (or test unit). Using `value=pb.col("b")` specified that the greater-than comparison is across columns, not with a fixed literal value.
+From results of the validation table it can be seen that values in `a` were greater than values
+in `b` for every row (or test unit). Using `value=pb.col("b")` specified that the greater-than
+comparison is across columns, not with a fixed literal value.
 
-If you want to select an arbitrary set of columns upon which to base a validation, you can use column selector functions (e.g., [`starts_with()`](../reference/starts_with.md#pointblank.starts_with), [`ends_with()`](../reference/ends_with.md#pointblank.ends_with), etc.) to specify columns in the `columns=` argument of a validation method. Let's use the [`starts_with()`](../reference/starts_with.md#pointblank.starts_with) column selector function to select columns that start with `"paid"` and validate that the values in those columns are greater than `10`.
+If you want to select an arbitrary set of columns upon which to base a validation, you can use
+column selector functions (e.g., [`starts_with()`](starts_with.md#pointblank.starts_with),
+[`ends_with()`](ends_with.md#pointblank.ends_with), etc.) to specify columns in the `columns=` argument of
+a validation method. Let's use the [`starts_with()`](starts_with.md#pointblank.starts_with) column selector
+function to select columns that start with `"paid"` and validate that the values in those
+columns are greater than `10`.
 
-``` python
+```{.python .cell-code}
 tbl = pl.DataFrame(
     {
         "name": ["Alice", "Bob", "Charlie"],
@@ -154,11 +194,15 @@ validation = (
 validation
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-In the above example the [col()](../reference/col.md#pointblank.col) function contains the invocation of the [`starts_with()`](../reference/starts_with.md#pointblank.starts_with) column selector function. This is not strictly necessary when using a single column selector function, so `columns=pb.starts_with("paid")` would be equivalent usage here. However, the use of [col()](../reference/col.md#pointblank.col) is required when using multiple column selector functions with logical operators. Here is an example of that more complex usage:
+In the above example the [col()](col.md#pointblank.col) function contains the invocation of the
+[`starts_with()`](starts_with.md#pointblank.starts_with) column selector function. This is not strictly
+necessary when using a single column selector function, so `columns=pb.starts_with("paid")`
+would be equivalent usage here. However, the use of [col()](col.md#pointblank.col) is required when using multiple
+column selector functions with logical operators. Here is an example of that more complex usage:
 
-``` python
+```{.python .cell-code}
 tbl = pl.DataFrame(
     {
         "name": ["Alice", "Bob", "Charlie"],
@@ -183,13 +227,18 @@ validation = (
 validation
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-In the above example the [col()](../reference/col.md#pointblank.col) function contains the invocation of the [`starts_with()`](../reference/starts_with.md#pointblank.starts_with) and [`matches()`](../reference/matches.md#pointblank.matches) column selector functions, combined with the `&` operator. This is necessary to specify the set of columns that start with `"paid"` *and* match the text `"2023"` or `"2024"`.
+In the above example the [col()](col.md#pointblank.col) function contains the invocation of the
+[`starts_with()`](starts_with.md#pointblank.starts_with) and [`matches()`](matches.md#pointblank.matches) column
+selector functions, combined with the `&` operator. This is necessary to specify the set of
+columns that start with `"paid"` *and* match the text `"2023"` or `"2024"`.
 
-If you'd like to take advantage of Narwhals selectors, that's also possible. Here is an example of using the `numeric()` column selector function to select all numeric columns for validation, checking that their values are greater than `0`.
+If you'd like to take advantage of Narwhals selectors, that's also possible. Here is an example
+of using the `numeric()` column selector function to select all numeric columns for validation,
+checking that their values are greater than `0`.
 
-``` python
+```{.python .cell-code}
 import narwhals.selectors as ncs
 
 tbl = pl.DataFrame(
@@ -213,13 +262,17 @@ validation = (
 validation
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-In the above example the [col()](../reference/col.md#pointblank.col) function contains the invocation of the `numeric()` column selector function from Narwhals. As with the other selectors, this is not strictly necessary when using a single column selector, so `columns=ncs.numeric()` would also be fine here.
+In the above example the [col()](col.md#pointblank.col) function contains the invocation of the `numeric()` column
+selector function from Narwhals. As with the other selectors, this is not strictly necessary
+when using a single column selector, so `columns=ncs.numeric()` would also be fine here.
 
-Narwhals selectors can also use operators to combine multiple selectors. Here is an example of using the `numeric()` and [`matches()`](../reference/matches.md#pointblank.matches) selectors together to select all numeric columns that fit a specific pattern.
+Narwhals selectors can also use operators to combine multiple selectors. Here is an example of
+using the `numeric()` and [`matches()`](matches.md#pointblank.matches) selectors together to select all
+numeric columns that fit a specific pattern.
 
-``` python
+```{.python .cell-code}
 tbl = pl.DataFrame(
     {
         "name": ["Alice", "Bob", "Charlie"],
@@ -241,11 +294,18 @@ validation = (
 validation
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-In the above example the [col()](../reference/col.md#pointblank.col) function contains the invocation of the `numeric()` and [`matches()`](../reference/matches.md#pointblank.matches) column selector functions from Narwhals, combined with the `&` operator. This is necessary to specify the set of columns that are numeric *and* match the text `"2023"` or `"2024"`.
+In the above example the [col()](col.md#pointblank.col) function contains the invocation of the `numeric()` and
+[`matches()`](matches.md#pointblank.matches) column selector functions from Narwhals, combined with the
+`&` operator. This is necessary to specify the set of columns that are numeric *and* match the
+text `"2023"` or `"2024"`.
 
 ## See Also
 
-[expr_col()](../reference/expr_col.md#pointblank.expr_col)  
-Create a column expression for use in [conjointly()](../reference/Validate.conjointly.md#pointblank.Validate.conjointly).
+::: {.definition-list}
+
+* [expr\_col()](expr_col.md#pointblank.expr_col)
+  - Create a column expression for use in [conjointly()](Validate.conjointly.md#pointblank.Validate.conjointly).
+
+:::

@@ -1,135 +1,211 @@
-# Demos
+# Getting Started
 
-## Getting Started
-
-![](img/advanced_validation.png)
+`<a href="getting-started/advanced-validation.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+`<img src="img/advanced_validation.png" class="section-card-img" style="width: 100%; border-radius: 0.375rem; margin-bottom: 0.75rem;" />`{=html}
 
 Advanced Validation
 
 A validation with a comprehensive set of rules.
 
-![](img/starter_validation.png)
+`</a>`{=html}
+`<a href="getting-started/starter-validation.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+`<img src="img/starter_validation.png" class="section-card-img" style="width: 100%; border-radius: 0.375rem; margin-bottom: 0.75rem;" />`{=html}
 
 Starter Validation
 
 A validation with the basics.
 
-## Results And Reporting
+`</a>`{=html}
 
-![](img/data_extracts.png)
+# Results And Reporting
+
+`<a href="results-and-reporting/data-extracts.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+`<img src="img/data_extracts.png" class="section-card-img" style="width: 100%; border-radius: 0.375rem; margin-bottom: 0.75rem;" />`{=html}
 
 Data Extracts
 
 Pulling out data extracts that highlight rows with validation failures.
 
-![](img/step_report_column_values.png)
+`</a>`{=html}
+`<a href="results-and-reporting/step-report-column-check.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+`<img src="img/step_report_column_values.png" class="section-card-img" style="width: 100%; border-radius: 0.375rem; margin-bottom: 0.75rem;" />`{=html}
 
 Step Reports for Column Data Checks
 
 A step report for column checks shows what went wrong.
 
-![](img/step_report_column_schema.png)
+`</a>`{=html}
+`<a href="results-and-reporting/step-report-schema-check.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+`<img src="img/step_report_column_schema.png" class="section-card-img" style="width: 100%; border-radius: 0.375rem; margin-bottom: 0.75rem;" />`{=html}
 
 Step Report for a Schema Check
 
 When a schema doesn't match, a step report gives you the details.
 
-![](img/sundered_data.png)
+`</a>`{=html}
+`<a href="results-and-reporting/sundered-data.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+`<img src="img/sundered_data.png" class="section-card-img" style="width: 100%; border-radius: 0.375rem; margin-bottom: 0.75rem;" />`{=html}
 
 Sundered Data
 
 Splitting your data into 'pass' and 'fail' subsets.
 
-## Actions And Thresholds
+`</a>`{=html}
+
+# Actions And Thresholds
+
+`<a href="actions-and-thresholds/failure-thresholds.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
 
 Set Failure Threshold Levels
 
 Set threshold levels to better gauge adverse data quality.
 
-![](img/validation_with_actions.png)
+`</a>`{=html}
+`<a href="actions-and-thresholds/validation-with-actions.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+`<img src="img/validation_with_actions.png" class="section-card-img" style="width: 100%; border-radius: 0.375rem; margin-bottom: 0.75rem;" />`{=html}
 
 Step-Level Actions
 
 Configure actions to trigger when validation thresholds are exceeded, such as logging warnings or errors.
 
-![](img/validation_with_final_actions.png)
+`</a>`{=html}
+`<a href="actions-and-thresholds/validation-with-final-actions.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+`<img src="img/validation_with_final_actions.png" class="section-card-img" style="width: 100%; border-radius: 0.375rem; margin-bottom: 0.75rem;" />`{=html}
 
 Final Actions
 
 Execute actions after validation completes, such as sending alerts or generating summary reports.
 
-## Column Value Checks
+`</a>`{=html}
+
+# Column Value Checks
+
+`<a href="column-value-checks/apply-checks-to-several-columns.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
 
 Apply Validation Rules to Multiple Columns
 
 Create multiple validation steps by using a list of column names with columns=.
 
+`</a>`{=html}
+`<a href="column-value-checks/checks-for-missing.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
 Checks for Missing Values
 
 Perform validations that check whether missing/NA/Null values are present.
 
+`</a>`{=html}
+`<a href="column-value-checks/col-vals-custom-expr.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
 Custom Expression for Checking Column Values
 
-A column expression can be used to check column values. Just use col_vals_expr() for this.
+A column expression can be used to check column values. Just use col\_vals\_expr() for this.
+
+`</a>`{=html}
+`<a href="column-value-checks/comparisons-across-columns.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
 
 Comparison Checks Across Columns
 
 Perform comparisons of values in columns to values in other columns.
 
+`</a>`{=html}
+`<a href="column-value-checks/custom-validation-specially.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
 Custom Validation with specially()
 
 Create bespoke validations using specially() to implement domain-specific business rules.
 
+`</a>`{=html}
+`<a href="column-value-checks/expect-no-duplicate-rows.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
 Expect No Duplicate Rows
 
-We can check for duplicate rows in the table with rows_distinct().
+We can check for duplicate rows in the table with rows\_distinct().
+
+`</a>`{=html}
+`<a href="column-value-checks/expect-no-duplicate-values.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
 
 Checking for Duplicate Values
 
-To check for duplicate values down a column, use rows_distinct() with a columns_subset= value.
+To check for duplicate values down a column, use rows\_distinct() with a columns\_subset= value.
+
+`</a>`{=html}
+`<a href="column-value-checks/expect-text-pattern.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
 
 Expectations with a Text Pattern
 
-With col_vals_regex(), check for conformance to a regular expression.
+With col\_vals\_regex(), check for conformance to a regular expression.
+
+`</a>`{=html}
+`<a href="column-value-checks/numeric-comparisons.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
 
 Numeric Comparisons
 
 Perform comparisons of values in columns to fixed values.
 
+`</a>`{=html}
+`<a href="column-value-checks/set-membership.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
 Set Membership
 
 Perform validations that check whether values are part of a set (or not part of one).
 
-## Advanced Topics
+`</a>`{=html}
+
+# Advanced Topics
+
+`<a href="advanced-topics/check-for-freshness.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
 
 Validating Data Freshness
 
 Use date-based validations to ensure your data is current and recent.
 
+`</a>`{=html}
+`<a href="advanced-topics/check-row-column-counts.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
 Verifying Row and Column Counts
 
-Check the dimensions of the table with the \*\_count_match() validation methods.
+Check the dimensions of the table with the row\_count\_match() and col\_count\_match() validation methods.
+
+`</a>`{=html}
+`<a href="advanced-topics/cli-interactive.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
 
 CLI Interactive Demos
 
 These CLI demos showcase practical data quality workflows that you can use!
 
+`</a>`{=html}
+`<a href="advanced-topics/column-selector-functions.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
 Column Selector Functions: Easily Pick Columns
 
 Use column selector functions in the columns= argument to conveniently choose columns.
+
+`</a>`{=html}
+`<a href="advanced-topics/datetime-validations.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
 
 Date and Datetime Validations
 
 Comprehensive examples of date, datetime, and timezone-aware datetime comparisons.
 
+`</a>`{=html}
+`<a href="advanced-topics/mutate-table-in-step.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
 Mutate the Table in a Validation Step
 
 For far more specialized validations, modify the table with the pre= argument before checking it.
 
+`</a>`{=html}
+`<a href="advanced-topics/schema-check.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
 Check the Schema of a Table
 
-The schema of a table can be flexibly defined with Schema and verified with col_schema_match().
+The schema of a table can be flexibly defined with Schema and verified with col\_schema\_match().
+
+`</a>`{=html}
+`<a href="advanced-topics/using-parquet-data.qmd" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
 
 Using Parquet Data
 
 A Parquet dataset can be used for data validation, thanks to Ibis.
+
+`</a>`{=html}

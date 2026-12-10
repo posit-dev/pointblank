@@ -1,4 +1,4 @@
-# Ablation.to_json()
+# Ablation.to\_json()
 
 Get the settings and results of the ablation as a JSON string.
 
@@ -6,27 +6,38 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/ablation.py#L4953-L5021)
 
-``` python
+```python
 Ablation.to_json(indent=2)
 ```
 
-The structure is the same as that of [`to_dict()`](../reference/Ablation.to_dict.md#pointblank.Ablation.to_dict). Saving it alongside a model's training data makes a record of which checks mattered to the model, and of how that was measured.
+The structure is the same as that of [`to_dict()`](Ablation.to_dict.md#pointblank.Ablation.to_dict). Saving
+it alongside a model's training data makes a record of which checks mattered to the model,
+and of how that was measured.
 
 ## Parameters
 
-`indent: int | None = 2`  
-The number of spaces to indent nested levels by. Use `None` for the most compact output, on a single line.
+::: {.definition-list}
+
+* `indent: int | None = 2`
+  - The number of spaces to indent nested levels by. Use `None` for the most compact
+    output, on a single line.
+
+:::
 
 ## Returns
 
-`str`  
-The settings and results of the ablation as a JSON string.
+::: {.definition-list}
+
+* `str`
+  - The settings and results of the ablation as a JSON string.
+
+:::
 
 ## Examples
 
 Here's an ablation of a table of temperature readings, with three repeats.
 
-``` python
+```{.python .cell-code}
 import json
 import pointblank as pb
 import polars as pl
@@ -57,31 +68,38 @@ ablation = (
 print(json.dumps(json.loads(ablation.to_json())["settings"], indent=2))
 ```
 
-    {
-      "label": null,
-      "metric": "error",
-      "metrics": [
-        "error"
-      ],
-      "higher_is_better": false,
-      "repeats": 3,
-      "seed": 0,
-      "control": "size_matched",
-      "duplicates": "keep_first",
-      "duplicates_order_by": null,
-      "max_removed": 0.5,
-      "conf_level": 0.95,
-      "adjust": "holm",
-      "ci": "t",
-      "pass_as": "table",
-      "evaluate_version": null,
-      "n_rows": 300,
-      "tbl_name": null
-    }
+```
+{
+  "label": null,
+  "metric": "error",
+  "metrics": [
+    "error"
+  ],
+  "higher_is_better": false,
+  "repeats": 3,
+  "seed": 0,
+  "control": "size_matched",
+  "duplicates": "keep_first",
+  "duplicates_order_by": null,
+  "max_removed": 0.5,
+  "conf_level": 0.95,
+  "adjust": "holm",
+  "ci": "t",
+  "pass_as": "table",
+  "evaluate_version": null,
+  "n_rows": 300,
+  "tbl_name": null
+}
+```
 
-The settings record everything needed to repeat the ablation with the same `evaluate()` function, including the seed.
+The settings record everything needed to repeat the ablation with the same `evaluate()`
+function, including the seed.
 
 ## See Also
 
-[to_dict()](../reference/Ablation.to_dict.md#pointblank.Ablation.to_dict)  
-Get the settings and results of the ablation as a JSON-serializable dict.
+::: {.definition-list}
+
+* [to\_dict()](Ablation.to_dict.md#pointblank.Ablation.to_dict)
+  - Get the settings and results of the ablation as a JSON-serializable dict.
+
+:::

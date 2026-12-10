@@ -6,48 +6,76 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/standard.py#L1303-L1443)
 
-``` python
+```python
 Standard.apply(
     source,
     applies_to=None,
 )
 ```
 
-This method finds the tables of a source, selects them with the `applies_to=` selector, and validates each one with the standard's steps (as [`validate()`](../reference/Standard.validate.md#pointblank.Standard.validate) does). Each table gets a validation of its own, named with the table's name, so a table that fails doesn't stop the others from being validated. The results come back in a [`StandardResult`](../reference/StandardResult.md#pointblank.StandardResult), which shows all the validations in one report and tells which tables failed.
+This method finds the tables of a source, selects them with the `applies_to=` selector,
+and validates each one with the standard's steps (as
+[`validate()`](Standard.validate.md#pointblank.Standard.validate) does). Each table gets a validation of its
+own, named with the table's name, so a table that fails doesn't stop the others from
+being validated. The results come back in a
+[`StandardResult`](StandardResult.md#pointblank.StandardResult), which shows all the validations in one
+report and tells which tables failed.
 
-The tables are found when the method is called, so applying a standard on a schedule validates new tables as they appear.
+The tables are found when the method is called, so applying a standard on a schedule
+validates new tables as they appear.
 
 ## Parameters
 
-`source: Any`  
-The tables: a dictionary of names to tables, an Ibis connection or a connection string, a directory, a glob pattern, or a list of files (see the *Sources of Tables* section of [`Standard`](../reference/Standard.md#pointblank.Standard)).
+::: {.definition-list}
 
-`applies_to: TableSelector | None = None`  
-A table selector that's used instead of the standard's `applies_to=`. If neither is given, every table of the source is validated.
+* `source: Any`
+  - The tables: a dictionary of names to tables, an Ibis connection or a connection
+    string, a directory, a glob pattern, or a list of files (see the *Sources of Tables*
+    section of [`Standard`](Standard.md#pointblank.Standard)).
+* `applies_to: TableSelector | None = None`
+  - A table selector that's used instead of the standard's `applies_to=`. If neither is
+    given, every table of the source is validated.
+
+:::
 
 ## Returns
 
-`StandardResult`  
-The validations of the tables, in the order of the source. A table that couldn't be read is in its [`errors`](../reference/StandardResult.md#pointblank.StandardResult) instead.
+::: {.definition-list}
+
+* `StandardResult`
+  - The validations of the tables, in the order of the source. A table that couldn't be
+    read is in its [`errors`](StandardResult.md#pointblank.StandardResult) instead.
+
+:::
 
 ## Raises
 
-`TypeError`  
-If `source=` isn't one of the kinds of sources, or a step's arguments don't fit its validation method.
+::: {.definition-list}
 
-`FileNotFoundError`  
-If `source=` is a path that doesn't exist.
+* `TypeError`
+  - If `source=` isn't one of the kinds of sources, or a step's arguments don't fit its
+    validation method.
+* `FileNotFoundError`
+  - If `source=` is a path that doesn't exist.
+
+:::
 
 ## Warns
 
-`UserWarning`  
-If no table of the source is selected (the result is then empty).
+::: {.definition-list}
+
+* `UserWarning`
+  - If no table of the source is selected (the result is then empty).
+
+:::
 
 ## Examples
 
-Let's set up a DuckDB database with a few tables in two schemas: the tables of the default schema (`main`) are raw extracts, and the `marts` schema has the tables that analysts use.
+Let's set up a DuckDB database with a few tables in two schemas: the tables of the
+default schema (`main`) are raw extracts, and the `marts` schema has the tables that
+analysts use.
 
-``` python
+```{.python .cell-code}
 import ibis
 import pointblank as pb
 import polars as pl
@@ -75,11 +103,15 @@ con.create_table(
 con.list_tables(database="marts")
 ```
 
-    ['dim_customers', 'dim_products', 'fct_sales']
+```
+['dim_customers', 'dim_products', 'fct_sales']
+```
 
-Our standard for dimension tables says that each must have unique rows and that its columns are complete. It applies to the tables of the `marts` schema whose names start with `"dim_"`.
+Our standard for dimension tables says that each must have unique rows and that its
+columns are complete. It applies to the tables of the `marts` schema whose names start
+with `"dim_"`.
 
-``` python
+```{.python .cell-code}
 dim_standard = pb.Standard(
     name="dimension-tables",
     version="2.1.0",
@@ -95,80 +127,28 @@ result = dim_standard.apply(con)
 result
 ```
 
-Standard: dimension-tables v2.1.0
+*\[Rich HTML output --- view on the documentation site\]*
 
-FAIL
+The standard found the two dimension tables, and the report has a section for each. The
+`dim_customers` table has a missing region, so it fails:
 
-TABLES
-
-2
-
-PASS
-
-1
-
-FAIL
-
-1
-
-Health Score
-
-93.33%
-
-2026-12-10 15:14:01 UTC - 2026-12-10 15:14:02 UTC
-
-[](#pb-mv-run-1-a4fb3a2b "1. marts.dim_customers (FAIL)")[](#pb-mv-run-2-a4fb3a2b "2. marts.dim_products (PASS)")
-
-STEPS
-
-PASS
-
-FAIL
-
-Health Score
-
-1DuckDBmarts.dim_customersStandard: dimension-tables v2.1.0
-
-2026-12-10 15:14:01 UTC
-
-3
-
-2
-
-1
-
-88.89%
-
-[TABLE]
-
-2DuckDBmarts.dim_productsStandard: dimension-tables v2.1.0
-
-2026-12-10 15:14:02 UTC
-
-3
-
-3
-
-0
-
-100%
-
-[TABLE]
-
-The standard found the two dimension tables, and the report has a section for each. The `dim_customers` table has a missing region, so it fails:
-
-``` python
+```{.python .cell-code}
 result.failing_tables()
 ```
 
-    ['marts.dim_customers']
+```
+['marts.dim_customers']
+```
 
-The same standard can be applied with another selector, for instance to check the uniqueness of the raw tables too:
+The same standard can be applied with another selector, for instance to check the
+uniqueness of the raw tables too:
 
-``` python
+```{.python .cell-code}
 dim_standard.apply(con, applies_to=pb.tbl_starts_with("raw_")).failing_tables()
 ```
 
-    ['raw_events']
+```
+['raw_events']
+```
 
 The `raw_events` table has a duplicate row, so it fails the first step.

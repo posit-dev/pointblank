@@ -1,4 +1,4 @@
-# emit_otel()
+# emit\_otel()
 
 Create a final action that sends a validation's results to OpenTelemetry.
 
@@ -6,7 +6,7 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L671-L897)
 
-``` python
+```python
 emit_otel(
     *,
     meter_name="pointblank",
@@ -23,65 +23,91 @@ emit_otel(
 )
 ```
 
-The [emit_otel()](../reference/emit_otel.md#pointblank.emit_otel) function returns an action for [`FinalActions`](../reference/FinalActions.md#pointblank.FinalActions) that sends validation results to OpenTelemetry (OTel) at the end of every [`interrogate()`](../reference/Validate.interrogate.md#pointblank.Validate.interrogate) call. With the action in the validation plan, every run reports to the monitoring backend without any code after the validation. That suits validations that run on a schedule, such as checks in a data pipeline.
+The [emit\_otel()](emit_otel.md#pointblank.emit_otel) function returns an action for [`FinalActions`](FinalActions.md#pointblank.FinalActions)
+that sends validation results to OpenTelemetry (OTel) at the end of every
+[`interrogate()`](Validate.interrogate.md#pointblank.Validate.interrogate) call. With the action in the validation
+plan, every run reports to the monitoring backend without any code after the validation. That
+suits validations that run on a schedule, such as checks in a data pipeline.
 
-The action sends the same signals as [`OTelExporter.export()`](../reference/integrations.otel.OTelExporter.md#pointblank.integrations.otel.OTelExporter.export) called right after the interrogation: metrics (on by default), trace spans (`enable_tracing=True`) and log records for the steps that exceeded a threshold (`enable_logging=True`), with the same names and attributes. See [`OTelExporter`](../reference/integrations.otel.OTelExporter.md#pointblank.integrations.otel.OTelExporter) for the list of signals. Since the signals are sent during [interrogate()](../reference/Validate.interrogate.md#pointblank.Validate.interrogate), the `pb.validate` span is a child of whatever span is current at that point, such as the span of a pipeline task.
+The action sends the same signals as
+[`OTelExporter.export()`](integrations.otel.OTelExporter.md#pointblank.integrations.otel.OTelExporter.export) called right
+after the interrogation: metrics (on by default), trace spans (`enable_tracing=True`) and log
+records for the steps that exceeded a threshold (`enable_logging=True`), with the same names
+and attributes. See [`OTelExporter`](integrations.otel.OTelExporter.md#pointblank.integrations.otel.OTelExporter) for the list
+of signals. Since the signals are sent during [interrogate()](Validate.interrogate.md#pointblank.Validate.interrogate), the `pb.validate` span is a child
+of whatever span is current at that point, such as the span of a pipeline task.
 
-Without `meter_provider=` and `tracer_provider=`, the metrics and traces go to OTel's global providers, which discard them until the application sets up the OTel SDK. Log records have no global provider, so logging needs `logger_provider=`. The OTel packages are an optional dependency, installed with `pip install pointblank[otel]`.
+Without `meter_provider=` and `tracer_provider=`, the metrics and traces go to OTel's global
+providers, which discard them until the application sets up the OTel SDK. Log records have no
+global provider, so logging needs `logger_provider=`. The OTel packages are an optional
+dependency, installed with `pip install pointblank[otel]`.
 
 ## Parameters
 
-`meter_name: str = "pointblank"`  
-The name that identifies Pointblank as the source of the signals (the OTel instrumentation scope), used for the meter, the tracer and the logger. The default is `"pointblank"`.
+::: {.definition-list}
 
-`meter_version: str | None = None`  
-The version of the instrumentation scope. The default is `None`, which uses the installed version of Pointblank.
+* `meter_name: str = "pointblank"`
+  - The name that identifies Pointblank as the source of the signals (the OTel instrumentation
+    scope), used for the meter, the tracer and the logger. The default is `"pointblank"`.
+* `meter_version: str | None = None`
+  - The version of the instrumentation scope. The default is `None`, which uses the installed
+    version of Pointblank.
+* `enable_metrics: bool = True`
+  - Whether to send the metrics. The default is `True`.
+* `enable_tracing: bool = False`
+  - Whether to send the trace spans. The default is `False`.
+* `enable_logging: bool = False`
+  - Whether to send log records for the steps that exceeded a threshold. This needs
+    `logger_provider=`. The default is `False`.
+* `meter_provider: Any | None = None`
+  - An OTel `MeterProvider` for the metrics. The default is `None`, which uses the global meter
+    provider.
+* `tracer_provider: Any | None = None`
+  - An OTel `TracerProvider` for the trace spans. The default is `None`, which uses the global
+    tracer provider.
+* `logger_provider: Any | None = None`
+  - An OTel `LoggerProvider` for the log records, needed when `enable_logging=True`. The
+    default is `None`.
+* `metric_prefix: str = "pb.validation"`
+  - The prefix for the names of the metrics. The default is `"pb.validation"`.
+* `log_level: str = "warning"`
+  - The lowest threshold level that produces a log record: `"warning"` (every step that
+    exceeded a threshold), `"error"` or `"critical"`. The default is `"warning"`.
+* `extra_attributes: dict[str, str] | None = None`
+  - A dictionary of attributes to add to every signal, such as the environment or the name of
+    the pipeline. The default is `None`.
 
-`enable_metrics: bool = True`  
-Whether to send the metrics. The default is `True`.
-
-`enable_tracing: bool = False`  
-Whether to send the trace spans. The default is `False`.
-
-`enable_logging: bool = False`  
-Whether to send log records for the steps that exceeded a threshold. This needs `logger_provider=`. The default is `False`.
-
-`meter_provider: Any | None = None`  
-An OTel `MeterProvider` for the metrics. The default is `None`, which uses the global meter provider.
-
-`tracer_provider: Any | None = None`  
-An OTel `TracerProvider` for the trace spans. The default is `None`, which uses the global tracer provider.
-
-`logger_provider: Any | None = None`  
-An OTel `LoggerProvider` for the log records, needed when `enable_logging=True`. The default is `None`.
-
-`metric_prefix: str = "pb.validation"`  
-The prefix for the names of the metrics. The default is `"pb.validation"`.
-
-`log_level: str = "warning"`  
-The lowest threshold level that produces a log record: `"warning"` (every step that exceeded a threshold), `"error"` or `"critical"`. The default is `"warning"`.
-
-`extra_attributes: dict[str, str] | None = None`  
-A dictionary of attributes to add to every signal, such as the environment or the name of the pipeline. The default is `None`.
+:::
 
 ## Returns
 
-`Callable`  
-A function to use in [FinalActions](../reference/FinalActions.md#pointblank.FinalActions).
+::: {.definition-list}
+
+* `Callable`
+  - A function to use in [FinalActions](FinalActions.md#pointblank.FinalActions).
+
+:::
 
 ## Raises
 
-`ImportError`  
-If the OTel packages aren't installed.
+::: {.definition-list}
 
-`ValueError`  
-If `enable_logging=True` is given without `logger_provider=`, or if `log_level=` isn't one of the accepted values. Both are raised by [emit_otel()](../reference/emit_otel.md#pointblank.emit_otel) itself, when the validation plan is built, rather than during [interrogate()](../reference/Validate.interrogate.md#pointblank.Validate.interrogate).
+* `ImportError`
+  - If the OTel packages aren't installed.
+* `ValueError`
+  - If `enable_logging=True` is given without `logger_provider=`, or if `log_level=` isn't one
+    of the accepted values. Both are raised by [emit\_otel()](emit_otel.md#pointblank.emit_otel) itself, when the validation plan is
+    built, rather than during [interrogate()](Validate.interrogate.md#pointblank.Validate.interrogate).
+
+:::
 
 ## Examples
 
-Let's add the action to a validation of a small table of orders. The OTel SDK's `InMemoryMetricReader` keeps the metrics in memory so we can look at them (in production, the meter provider would send them to a collector instead):
+Let's add the action to a validation of a small table of orders. The OTel SDK's
+`InMemoryMetricReader` keeps the metrics in memory so we can look at them (in production,
+the meter provider would send them to a collector instead):
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 from opentelemetry.sdk.metrics import MeterProvider
@@ -119,31 +145,39 @@ for metric in metrics:
         print(metric.name, value)
 ```
 
-    pb.validation.steps.total 2
-    pb.validation.steps.passed 0
-    pb.validation.steps.failed 2
-    pb.validation.test_units.total 10
-    pb.validation.test_units.passed 7
-    pb.validation.test_units.failed 3
-    pb.validation.pass_rate 0.7
-    pb.validation.duration 0.012037
-    pb.validation.threshold.warning 2
-    pb.validation.threshold.error 2
-    pb.validation.threshold.critical 1
-    pb.validation.step.duration 1
-    pb.validation.step.duration 1
+```
+pb.validation.steps.total 2
+pb.validation.steps.passed 0
+pb.validation.steps.failed 2
+pb.validation.test_units.total 10
+pb.validation.test_units.passed 7
+pb.validation.test_units.failed 3
+pb.validation.pass_rate 0.7
+pb.validation.duration 0.011492
+pb.validation.threshold.warning 2
+pb.validation.threshold.error 2
+pb.validation.threshold.critical 1
+pb.validation.step.duration 1
+pb.validation.step.duration 1
+```
 
-The metrics were sent during [interrogate()](../reference/Validate.interrogate.md#pointblank.Validate.interrogate). Both steps failed, 7 of the 10 test units passed, and the second step exceeded all three thresholds. The step duration histogram has a data point for each step, and the value printed for it is its count of one observation. Each data point has the `pb.tbl_name` and `env` attributes:
+The metrics were sent during [interrogate()](Validate.interrogate.md#pointblank.Validate.interrogate). Both steps failed, 7 of the 10 test units passed,
+and the second step exceeded all three thresholds. The step duration histogram has a data point
+for each step, and the value printed for it is its count of one observation. Each data point
+has the `pb.tbl_name` and `env` attributes:
 
-``` python
+```{.python .cell-code}
 dict(metrics[0].data.data_points[0].attributes)
 ```
 
-    {'pb.tbl_name': 'orders', 'env': 'dev'}
+```
+{'pb.tbl_name': 'orders', 'env': 'dev'}
+```
 
-To also send traces, give the action `enable_tracing=True` and a tracer provider. Here, an in-memory span exporter keeps the spans:
+To also send traces, give the action `enable_tracing=True` and a tracer provider. Here, an
+in-memory span exporter keeps the spans:
 
-``` python
+```{.python .cell-code}
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -172,15 +206,20 @@ for span in span_exporter.get_finished_spans():
     print(span.name, span.attributes.get("pb.step.assertion_type"))
 ```
 
-    pb.validate.step col_vals_not_null
-    pb.validate.step col_vals_gt
-    pb.validate None
+```
+pb.validate.step col_vals_not_null
+pb.validate.step col_vals_gt
+pb.validate None
+```
 
-There's a `pb.validate.step` span for each step, inside the `pb.validate` span of the whole interrogation, just as with [OTelExporter](../reference/integrations.otel.OTelExporter.md#pointblank.integrations.otel.OTelExporter).
+There's a `pb.validate.step` span for each step, inside the `pb.validate` span of the whole
+interrogation, just as with [OTelExporter](integrations.otel.OTelExporter.md#pointblank.integrations.otel.OTelExporter).
 
-Since [FinalActions](../reference/FinalActions.md#pointblank.FinalActions) takes any number of actions, the signals can be sent along with other notifications. Here, a [`send_slack_notification()`](../reference/send_slack_notification.md#pointblank.send_slack_notification) action without a webhook URL prints the message it would send:
+Since [FinalActions](FinalActions.md#pointblank.FinalActions) takes any number of actions, the signals can be sent along with other
+notifications. Here, a [`send_slack_notification()`](send_slack_notification.md#pointblank.send_slack_notification)
+action without a webhook URL prints the message it would send:
 
-``` python
+```{.python .cell-code}
 validation = (
     pb.Validate(
         data=orders,
@@ -197,24 +236,31 @@ validation = (
 )
 ```
 
-    === Dry Run ===
-    Would send to Slack:
-    *Data Validation Summary*
-    • Highest Severity: critical
-    • Total Steps: 2
-    • Failed Steps: 2
-    • Time: 2026-12-10 15:22:31.486360
-    ==============
+```
 
-The actions run in the order they're given, so the metrics are sent before the Slack message. The message summarizes the same results as the metrics: both steps failed, and the highest threshold level reached was critical.
+=== Dry Run ===
+Would send to Slack:
+*Data Validation Summary*
+• Highest Severity: critical
+• Total Steps: 2
+• Failed Steps: 2
+• Time: 2026-12-10 19:50:59.695004
+==============
+```
+
+The actions run in the order they're given, so the metrics are sent before the Slack message.
+The message summarizes the same results as the metrics: both steps failed, and the highest
+threshold level reached was critical.
 
 ## See Also
 
-[OTelExporter](../reference/integrations.otel.OTelExporter.md#pointblank.integrations.otel.OTelExporter)  
-Send metrics, traces and log records after an interrogation.
+::: {.definition-list}
 
-[FinalActions](../reference/FinalActions.md#pointblank.FinalActions)  
-Run actions after an interrogation.
+* [OTelExporter](integrations.otel.OTelExporter.md#pointblank.integrations.otel.OTelExporter)
+  - Send metrics, traces and log records after an interrogation.
+* [FinalActions](FinalActions.md#pointblank.FinalActions)
+  - Run actions after an interrogation.
+* [send\_slack\_notification()](send_slack_notification.md#pointblank.send_slack_notification)
+  - Send a Slack notification from a final action.
 
-[send_slack_notification()](../reference/send_slack_notification.md#pointblank.send_slack_notification)  
-Send a Slack notification from a final action.
+:::

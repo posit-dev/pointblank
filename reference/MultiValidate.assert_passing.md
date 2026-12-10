@@ -1,4 +1,4 @@
-# MultiValidate.assert_passing()
+# MultiValidate.assert\_passing()
 
 Raise an `AssertionError` if any step of any run failed.
 
@@ -6,26 +6,39 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2498-L2551)
 
-``` python
+```python
 MultiValidate.assert_passing()
 ```
 
-This is [`Validate.assert_passing()`](../reference/Validate.assert_passing.md#pointblank.Validate.assert_passing) for all runs at once: if any run doesn't pass (see [`all_passed()`](../reference/MultiValidate.all_passed.md#pointblank.MultiValidate.all_passed)), an `AssertionError` lists the failing steps, grouped by run. Use it to fail a CI job or a test with one call after collecting the results.
+This is [`Validate.assert_passing()`](Validate.assert_passing.md#pointblank.Validate.assert_passing) for all runs at
+once: if any run doesn't pass (see
+[`all_passed()`](MultiValidate.all_passed.md#pointblank.MultiValidate.all_passed)), an `AssertionError` lists the
+failing steps, grouped by run. Use it to fail a CI job or a test with one call after
+collecting the results.
 
 ## Returns
 
-`None`  
+::: {.definition-list}
+
+* `None`
+  -
+
+:::
 
 ## Raises
 
-`AssertionError`  
-If a step of any run failed.
+::: {.definition-list}
+
+* `AssertionError`
+  - If a step of any run failed.
+
+:::
 
 ## Examples
 
 The second of these runs has a failing step:
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
@@ -44,8 +57,11 @@ except AssertionError as e:
     print(e)
 ```
 
-    The following assertions failed:
-    Run 2 (customers):
-      - Step 1: Expect that values in `a` should be > `0`.
+```
+The following assertions failed:
+Run 2 (customers):
+  - Step 1: Expect that values in `a` should be > `0`.
+```
 
-The message names each failing run, by its number and table name, with the steps that failed in it.
+The message names each failing run, by its number and table name, with the steps that
+failed in it.

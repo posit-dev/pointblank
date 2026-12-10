@@ -1,24 +1,34 @@
 # YAML Validation Workflows
 
-Pointblank supports defining validation workflows using YAML configuration files, providing a declarative, readable, and maintainable approach to data validation. YAML workflows are particularly useful for teams, version control, automation pipelines, and scenarios where you want to separate validation logic from application code.
+Pointblank supports defining validation workflows using YAML configuration files, providing a
+declarative, readable, and maintainable approach to data validation. YAML workflows are particularly
+useful for teams, version control, automation pipelines, and scenarios where you want to separate
+validation logic from application code.
 
-YAML validation workflows offer several advantages: they're easy to read and write, can be version controlled alongside your data processing code, enable non-programmers to contribute to data quality definitions, and provide a clear separation between validation logic and execution code.
+YAML validation workflows offer several advantages: they're easy to read and write, can be version
+controlled alongside your data processing code, enable non-programmers to contribute to data quality
+definitions, and provide a clear separation between validation logic and execution code.
 
-The YAML approach complements Pointblank's Python API, giving you flexibility to choose the right tool for each situation. Simple, repetitive validations work well in YAML, while complex logic with custom functions might be better suited for the Python API.
+The YAML approach complements Pointblank's Python API, giving you flexibility to choose the right
+tool for each situation. Simple, repetitive validations work well in YAML, while complex logic with
+custom functions might be better suited for the Python API.
 
-This guide covers plain YAML configs, where one file has everything a validation needs. When several configs share checks, thresholds, or tables, they can instead be composed from parts kept in separate files (see [Composing Configurations with Hydra](hydra-composition.md)). To compare the ways of writing a validation, see [Choosing an Approach](choosing-an-approach.md).
+This guide covers plain YAML configs, where one file has everything a validation needs. When
+several configs share checks, thresholds, or tables, they can instead be composed from parts kept
+in separate files (see [Composing Configurations with Hydra](hydra-composition.md)). To compare
+the ways of writing a validation, see [Choosing an Approach](choosing-an-approach.md).
 
-## Basic YAML Validation Structure
+# Basic YAML Validation Structure
 
 A YAML validation workflow consists of a few key components:
 
-- `tbl`: specifies the data source (file path, dataset name, or Python expression)
-- `steps`: defines the validation checks to perform
-- Optional metadata: table name, label, thresholds, actions, and other configuration
+* `tbl`: specifies the data source (file path, dataset name, or Python expression)
+* `steps`: defines the validation checks to perform
+* Optional metadata: table name, label, thresholds, actions, and other configuration
 
 Here's a simple example validating the built-in `small_table` dataset:
 
-``` yaml
+```yaml
 tbl: small_table
 df_library: polars                     # Optional: specify DataFrame library
 tbl_name: "Small Table Validation"
@@ -31,9 +41,10 @@ steps:
       columns: [a, b]
 ```
 
-You can save this configuration to a .yaml file and execute it using the [yaml_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate) function:
+You can save this configuration to a .yaml file and execute it using the [yaml\_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate)
+function:
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 from pathlib import Path
 
@@ -59,19 +70,23 @@ result = pb.yaml_interrogate(yaml_file)
 result
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-The validation table shows the results of each step, just as if you had written the equivalent Python code. You can also pass YAML content directly as a string for quick testing, but working with files is the recommended approach for production workflows.
+The validation table shows the results of each step, just as if you had written the equivalent
+Python code. You can also pass YAML content directly as a string for quick testing, but working
+with files is the recommended approach for production workflows.
 
-## Data Sources in YAML
+# Data Sources in YAML
 
-The `tbl` field supports various data source types, making it easy to work with different kinds of data. You can also control the DataFrame library used for loading data with the `df_library` parameter.
+The `tbl` field supports various data source types, making it easy to work with different kinds of
+data. You can also control the DataFrame library used for loading data with the `df_library`
+parameter.
 
-### DataFrame Library Selection
+## DataFrame Library Selection
 
 By default, Pointblank loads data as Polars DataFrames, but you can specify alternative libraries:
 
-``` yaml
+```yaml
 # Load as Polars DataFrame (default)
 tbl: small_table
 df_library: polars
@@ -87,7 +102,7 @@ df_library: duckdb
 
 This is particularly useful when using validation expressions that require specific DataFrame APIs:
 
-``` yaml
+```yaml
 # Using Pandas-specific operations
 tbl: small_table
 df_library: pandas
@@ -103,9 +118,9 @@ steps:
       expr: "lambda df: df.select(pl.col('a') + pl.col('d') > 0)"
 ```
 
-### File-based Sources
+## File-based Sources
 
-``` yaml
+```yaml
 # CSV files (respects df_library setting)
 tbl: "data/customers.csv"
 df_library: pandas
@@ -118,25 +133,26 @@ df_library: polars
 tbl: "logs/*.parquet"
 ```
 
-### Built-in Datasets
+## Built-in Datasets
 
-``` yaml
+```yaml
 # Use Pointblank's built-in datasets
 tbl: small_table
 tbl: game_revenue
 tbl: nycflights
 ```
 
-### Python Expressions for Complex Sources
+## Python Expressions for Complex Sources
 
-For more complex data loading, use the `python:` block syntax. This syntax can be used with several parameters throughout your YAML configuration:
+For more complex data loading, use the `python:` block syntax. This syntax can be used with several
+parameters throughout your YAML configuration:
 
-- `tbl`: For complex data source loading (as shown below)
-- `expr`: For custom validation expressions in [col_vals_expr](../../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr)
-- `pre`: For data preprocessing before validation steps
-- `actions`: For callable action functions ([warning](../../reference/Validate.warning.md#pointblank.Validate.warning), [error](../../reference/Validate.error.md#pointblank.Validate.error), [critical](../../reference/Validate.critical.md#pointblank.Validate.critical), and `default`)
+* `tbl`: For complex data source loading (as shown below)
+* `expr`: For custom validation expressions in [col\_vals\_expr](../../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr)
+* `pre`: For data preprocessing before validation steps
+* `actions`: For callable action functions ([warning](../../reference/Validate.warning.md#pointblank.Validate.warning), [error](../../reference/Validate.error.md#pointblank.Validate.error), [critical](../../reference/Validate.critical.md#pointblank.Validate.critical), and `default`)
 
-``` yaml
+```yaml
 # Load data with custom Polars operations
 tbl:
   python: |
@@ -153,19 +169,30 @@ tbl:
     )
 ```
 
-### Allowing Python Code to Run
+## Allowing Python Code to Run
 
-Python code in a YAML configuration only runs if you allow it, with `allow_python=True` in [yaml_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate) (or the `--allow-python` flag of `pb run`):
+Python code in a YAML configuration only runs if you allow it, with `allow_python=True` in
+[yaml\_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate) (or the `--allow-python` flag of `pb run`):
 
-``` python
+```python
 result = pb.yaml_interrogate("validation.yaml", allow_python=True)
 ```
 
-Without it, a configuration that contains Python code raises an error saying so. Python code in YAML isn't sandboxed: it runs with the same access as any Python script you run, so it can read and write files, make network requests, or run commands. Treat a YAML configuration that contains Python code like a Python script, and only allow it for configurations you wrote or otherwise trust.
+Without it, a configuration that contains Python code raises an error saying so. Python code in YAML
+isn't sandboxed: it runs with the same access as any Python script you run, so it can read and
+write files, make network requests, or run commands. Treat a YAML configuration that contains Python
+code like a Python script, and only allow it for configurations you wrote or otherwise trust.
 
-A few `pb` functions don't need `allow_python=True` when they're called with plain values (strings, numbers, lists, and so on): `pb.load_dataset()`, `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`, `pb.has_columns()`, `pb.has_rows()`, and the column selectors (`pb.starts_with()`, `pb.ends_with()`, `pb.contains()`, `pb.matches()`, `pb.everything()`, `pb.first_n()`, and `pb.last_n()`). So do `Decimal()`, `ZoneInfo()`, and the `datetime.date()`, `datetime.time()`, `datetime.datetime()`, and `datetime.timedelta()` constructors, for values like `Decimal("2.2")` that YAML can't write. These only load a bundled dataset or build an object, so a configuration like this one works without it:
+A few `pb` functions don't need `allow_python=True` when they're called with plain values (strings,
+numbers, lists, and so on): `pb.load_dataset()`, `pb.col()`, `pb.ref()`, `pb.baseline()`,
+`pb.anomaly()`, `pb.seg_group()`, `pb.has_columns()`, `pb.has_rows()`, and the column selectors
+(`pb.starts_with()`, `pb.ends_with()`, `pb.contains()`, `pb.matches()`, `pb.everything()`,
+`pb.first_n()`, and `pb.last_n()`). So do `Decimal()`, `ZoneInfo()`, and the `datetime.date()`,
+`datetime.time()`, `datetime.datetime()`, and `datetime.timedelta()` constructors, for values like
+`Decimal("2.2")` that YAML can't write. These only load a bundled dataset or build an object, so a
+configuration like this one works without it:
 
-``` yaml
+```yaml
 tbl:
   python: pb.load_dataset("small_table", tbl_type="polars")
 steps:
@@ -174,17 +201,22 @@ steps:
       value: pb.col("c")
 ```
 
-In a composed configuration (one with a `defaults:` list), `allow_python=True` is also needed for the `_target_` mappings that make Python objects (see [Composing Configurations with Hydra](hydra-composition.md#allow-python-code)).
+In a composed configuration (one with a `defaults:` list), `allow_python=True` is also needed for
+the `_target_` mappings that make Python objects (see
+[Composing Configurations with Hydra](hydra-composition.md#allow-python-code)).
 
-## Reusable Templates with `set_tbl=`
+# Reusable Templates with `set_tbl=`
 
-One of the most powerful features of YAML validation workflows is the ability to create reusable templates that can be applied to different datasets. Using the `set_tbl=` parameter with [yaml_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate), you can define validation logic once and apply it to multiple data sources.
+One of the most powerful features of YAML validation workflows is the ability to create reusable
+templates that can be applied to different datasets. Using the `set_tbl=` parameter with
+[yaml\_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate), you can define validation logic once and apply it to multiple data sources.
 
-### Creating Validation Templates
+## Creating Validation Templates
 
-When creating templates for use with `set_tbl=`, the `tbl` field is still required but its value will be overridden. The recommended approach is to use `tbl: null`:
+When creating templates for use with `set_tbl=`, the `tbl` field is still required but its value
+will be overridden. The recommended approach is to use `tbl: null`:
 
-``` yaml
+```yaml
 tbl: null
 tbl_name: "Sales Data Validation Template"
 label: "Standard validation checks for sales data"
@@ -201,11 +233,12 @@ steps:
       set: [North, South, East, West]
 ```
 
-### Applying Templates to Multiple Datasets
+## Applying Templates to Multiple Datasets
 
-Here's a practical example showing how to apply the same validation template to multiple quarterly datasets, demonstrating the power of reusable YAML configurations:
+Here's a practical example showing how to apply the same validation template to multiple quarterly
+datasets, demonstrating the power of reusable YAML configurations:
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
@@ -251,22 +284,27 @@ print(f"Q1 validation: {all(v.all_passed for v in q1_result.validation_info)}")
 print(f"Q2 validation: {all(v.all_passed for v in q2_result.validation_info)}")
 ```
 
-    Q1 validation: True
-    Q2 validation: True
+```
+Q1 validation: True
+Q2 validation: True
+```
 
-### Template Best Practices
+## Template Best Practices
 
 1.  **Use `tbl: null`**: this clearly indicates the template expects a data source to be provided
-2.  **Include comprehensive metadata**: use `tbl_name`, `label`, and `brief` to make results self-documenting
+2.  **Include comprehensive metadata**: use `tbl_name`, `label`, and `brief` to make results
+    self-documenting
 3.  **Set appropriate thresholds**: define warning/error levels that make sense for your use case
-4.  **Version control templates**: store templates in your repository alongside your data processing code
+4.  **Version control templates**: store templates in your repository alongside your data processing
+    code
 5.  **Test with sample data**: validate your templates work with representative datasets
 
-### Common Template Patterns
+## Common Template Patterns
 
-For API response validation, you can ensure that responses have the expected structure and valid status codes:
+For API response validation, you can ensure that responses have the expected structure and valid
+status codes:
 
-``` yaml
+```yaml
 tbl: null
 tbl_name: "API Response Validation"
 brief: "Standard checks for API response data"
@@ -280,9 +318,10 @@ steps:
       columns: [user_id, timestamp]
 ```
 
-For file upload validation, you can check file sizes and formats to ensure they meet your requirements:
+For file upload validation, you can check file sizes and formats to ensure they meet your
+requirements:
 
-``` yaml
+```yaml
 tbl: null
 tbl_name: "File Upload Validation"
 steps:
@@ -297,15 +336,17 @@ steps:
       set: [csv, json, xlsx, parquet]
 ```
 
-This template approach is particularly valuable in data pipelines, ETL processes, and automated testing scenarios where you need to apply consistent validation logic across multiple similar datasets.
+This template approach is particularly valuable in data pipelines, ETL processes, and automated
+testing scenarios where you need to apply consistent validation logic across multiple similar
+datasets.
 
-## Validation Steps
+# Validation Steps
 
 YAML supports all of Pointblank's validation methods. Here are some common patterns:
 
-### Column-based Validations
+## Column-based Validations
 
-``` yaml
+```yaml
 tbl: worldcities.csv
 steps:
   # Check for missing values
@@ -329,9 +370,9 @@ steps:
       pattern: "^[0-9]{5}(-[0-9]{4})?$"
 ```
 
-### Row-based Validations
+## Row-based Validations
 
-``` yaml
+```yaml
 tbl: sales_data.csv
 steps:
   # Check for duplicate rows
@@ -345,17 +386,20 @@ steps:
       count: 1000
 ```
 
-### Schema Validations
+## Schema Validations
 
-Schema validation ensures your data has the expected structure and column types. The [col_schema_match](../../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match) validation method uses a `schema` key that contains a `columns` list, where each item in the list can specify a column name alone or a column name with its expected data type.
+Schema validation ensures your data has the expected structure and column types. The
+[col\_schema\_match](../../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match) validation method uses a `schema` key that contains a
+`columns` list, where each item in the list can specify a column name alone or a column name with
+its expected data type.
 
 Each `column` entry can be specified as:
 
-- `column_name`: column name as a scalar string (structure validation, no type checking)
-- `[column_name, "data_type"]`: column name with type validation (as a list with two elements)
-- `[column_name]`: column name in a single-item list (equivalent to scalar, for consistency)
+* `column_name`: column name as a scalar string (structure validation, no type checking)
+* `[column_name, "data_type"]`: column name with type validation (as a list with two elements)
+* `[column_name]`: column name in a single-item list (equivalent to scalar, for consistency)
 
-``` yaml
+```yaml
 tbl: customer_data.csv
 steps:
   # Complete schema validation (structure and types)
@@ -378,11 +422,11 @@ steps:
       brief: "Check that core columns exist"
 ```
 
-#### Schema Validation Options
+### Schema Validation Options
 
 Schema validations support the full range of validation options:
 
-``` yaml
+```yaml
 tbl: data_file.csv
 steps:
   - col_schema_match:
@@ -398,9 +442,9 @@ steps:
       brief: "Flexible schema validation"
 ```
 
-#### Other Structure Validations
+### Other Structure Validations
 
-``` yaml
+```yaml
 tbl: customer_data.csv
 steps:
   # Check column count
@@ -408,11 +452,11 @@ steps:
       count: 4
 ```
 
-### Trend Validations
+## Trend Validations
 
 Validate that values follow increasing or decreasing patterns across rows:
 
-``` yaml
+```yaml
 tbl: time_series_data.csv
 steps:
   # Ensure timestamp values increase
@@ -433,11 +477,12 @@ steps:
       brief: "Temperature trends upward (small drops < 0.5°C allowed)"
 ```
 
-### Specification-based Validations
+## Specification-based Validations
 
-Validate values against common data specifications like email addresses, URLs, postal codes, and more:
+Validate values against common data specifications like email addresses, URLs, postal codes, and
+more:
 
-``` yaml
+```yaml
 tbl: user_contact_info.csv
 steps:
   # Validate email addresses
@@ -457,13 +502,14 @@ steps:
       na_pass: true
 ```
 
-Available specifications include: `"email"`, `"url"`, `"phone"`, `"ipv4"`, `"ipv6"`, `"mac"`, `"isbn"`, `"vin"`, `"credit_card"`, `"swift"`, `"postal_code[<country>]"`, `"iban[<country>]"`.
+Available specifications include: `"email"`, `"url"`, `"phone"`, `"ipv4"`, `"ipv6"`, `"mac"`,
+`"isbn"`, `"vin"`, `"credit_card"`, `"swift"`, `"postal_code[<country>]"`, `"iban[<country>]"`.
 
-### Table Comparison
+## Table Comparison
 
 Validate that an entire table matches a reference table:
 
-``` yaml
+```yaml
 tbl: processed_output.csv
 steps:
   # Compare against expected output
@@ -474,13 +520,15 @@ steps:
       brief: "Output matches expected results"
 ```
 
-The [tbl_match()](../../reference/Validate.tbl_match.md#pointblank.Validate.tbl_match) validation performs comprehensive comparison including column count, row count, schema, and data values. It supports cross-backend validation (e.g., comparing Polars vs. Pandas DataFrames).
+The [tbl\_match()](../../reference/Validate.tbl_match.md#pointblank.Validate.tbl_match) validation performs comprehensive comparison including
+column count, row count, schema, and data values. It supports cross-backend validation (e.g.,
+comparing Polars vs. Pandas DataFrames).
 
-### AI-Powered Validation
+## AI-Powered Validation
 
 Use Large Language Models to validate data based on natural language criteria:
 
-``` yaml
+```yaml
 tbl: customer_feedback.csv
 steps:
   # Validate sentiment
@@ -499,13 +547,16 @@ steps:
       columns_subset: [product_name, description, category]
 ```
 
-**Note**: AI validations require API keys to be set as environment variables (e.g., `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) or in a `.env` file. These validations are best suited for semantic, context-dependent, or subjective quality checks rather than simple numeric comparisons.
+**Note**: AI validations require API keys to be set as environment variables (e.g.,
+`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) or in a `.env` file. These validations are best suited for
+semantic, context-dependent, or subjective quality checks rather than simple numeric comparisons.
 
-## Thresholds and Severity Levels
+# Thresholds and Severity Levels
 
-Thresholds determine when validation failures trigger different severity levels. You can set global thresholds for the entire workflow:
+Thresholds determine when validation failures trigger different severity levels. You can set global
+thresholds for the entire workflow:
 
-``` yaml
+```yaml
 tbl: sales_data.csv
 tbl_name: "Sales Data Quality Check"
 thresholds:
@@ -522,7 +573,7 @@ steps:
 
 You can also set thresholds for individual validation steps:
 
-``` yaml
+```yaml
 tbl: user_data.csv
 steps:
   - col_vals_not_null:
@@ -538,13 +589,14 @@ steps:
         error: 1        # Any invalid email format is an error
 ```
 
-## Actions: Responding to Validation Failures
+# Actions: Responding to Validation Failures
 
-Actions define what happens when validation thresholds are exceeded. You can use string templates with placeholder variables or callable functions.
+Actions define what happens when validation thresholds are exceeded. You can use string templates
+with placeholder variables or callable functions.
 
-### String Template Actions
+## String Template Actions
 
-``` yaml
+```yaml
 tbl: orders.csv
 thresholds:
   warning: 0.02
@@ -560,20 +612,20 @@ steps:
 
 Available template variables include:
 
-- `{step}`: validation step number
-- `{col}`: column name being validated
-- `{val}`: the value of the step, such as the one compared against (when applicable)
-- `{n_failed}`: number of failing test units (for most steps, rows)
-- `{n}`: total number of test units
-- `{TYPE}`: validation method name (e.g., "COL_VALS_NOT_NULL")
-- `{LEVEL}`: severity level ("WARNING", "ERROR", "CRITICAL")
-- `{time}`: timestamp of the validation
+* `{step}`: validation step number
+* `{col}`: column name being validated
+* `{val}`: the value of the step, such as the one compared against (when applicable)
+* `{n_failed}`: number of failing test units (for most steps, rows)
+* `{n}`: total number of test units
+* `{TYPE}`: validation method name (e.g., "COL\_VALS\_NOT\_NULL")
+* `{LEVEL}`: severity level ("WARNING", "ERROR", "CRITICAL")
+* `{time}`: timestamp of the validation
 
-### Callable Actions
+## Callable Actions
 
 For more complex responses, use Python callable functions:
 
-``` yaml
+```yaml
 tbl: critical_data.csv
 thresholds:
   error: 1
@@ -589,13 +641,16 @@ steps:
       columns: [transaction_id, amount]
 ```
 
-Callable actions are Python code, so they only run with `allow_python=True` (see [Allowing Python Code to Run](#allowing-python-code-to-run)). The code isn't sandboxed and has the same access as any Python script, so only allow it for configurations you trust. String template actions are plain text and always work.
+Callable actions are Python code, so they only run with `allow_python=True` (see [Allowing Python
+Code to Run](#allowing-python-code-to-run)). The code isn't sandboxed and has the same access as any
+Python script, so only allow it for configurations you trust. String template actions are plain
+text and always work.
 
-### Step-level Actions
+## Step-level Actions
 
 You can also define actions for individual validation steps:
 
-``` yaml
+```yaml
 tbl: financial_data.csv
 steps:
   - col_vals_not_null:
@@ -614,13 +669,13 @@ steps:
             lambda: print("Negative balance warning triggered.")
 ```
 
-## Advanced Features
+# Advanced Features
 
-### Pre-processing with the `pre` Parameter
+## Pre-processing with the `pre` Parameter
 
 You can apply data transformations before validation using the `pre` parameter:
 
-``` yaml
+```yaml
 tbl: transactions.csv
 steps:
   # Validate only recent transactions
@@ -640,13 +695,16 @@ steps:
         lambda df: df.filter(pl.col("status") == "active")
 ```
 
-Note that you can use either the explicit `python:` block syntax or the shortcut syntax (just `pre: |`) for the lambda expressions. Either way, `pre` functions are Python code and need `allow_python=True`, as do the custom expressions in the next section.
+Note that you can use either the explicit `python:` block syntax or the shortcut syntax (just
+`pre: |`) for the lambda expressions. Either way, `pre` functions are Python code and need
+`allow_python=True`, as do the custom expressions in the next section.
 
-### Complex Expressions
+## Complex Expressions
 
-For advanced validation logic, use a [col_vals_expr](../../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr) step with custom expressions:
+For advanced validation logic, use a [col\_vals\_expr](../../reference/Validate.col_vals_expr.md#pointblank.Validate.col_vals_expr) step with custom
+expressions:
 
-``` yaml
+```yaml
 tbl: sales_data.csv
 steps:
   # Custom business logic validation
@@ -662,9 +720,10 @@ steps:
           )
 ```
 
-The same rule can be written as a SQL condition with a [col_vals_sql](../../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql) step. The condition is a string, so it doesn't need `allow_python=True`:
+The same rule can be written as a SQL condition with a [col\_vals\_sql](../../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql) step.
+The condition is a string, so it doesn't need `allow_python=True`:
 
-``` yaml
+```yaml
 tbl: sales_data.csv
 steps:
   - col_vals_sql:
@@ -676,11 +735,12 @@ steps:
         END
 ```
 
-### Brief Descriptions
+## Brief Descriptions
 
-Add human-readable descriptions to validation steps. The `brief` parameter supports string templating and automatic generation:
+Add human-readable descriptions to validation steps. The `brief` parameter supports string
+templating and automatic generation:
 
-``` yaml
+```yaml
 tbl: customer_data.csv
 brief: "Customer data quality validation for {auto}"
 steps:
@@ -713,20 +773,21 @@ steps:
 
 Brief Templating Options:
 
-- custom strings: Write your own descriptive text
-- `true`: Automatically generates a brief based on the validation method and parameters
-- `{auto}`: Placeholder for auto-generated text within custom strings
-- template variables: Use the same variables available in actions:
-  - `{col}`: column name(s) being validated
-  - `{step}`: the step number in the validation plan
-  - `{value}`: the comparison value used in the validation (for single-value comparisons)
-  - `{pattern}`: for regex validations, the pattern being matched
+* custom strings: Write your own descriptive text
+* `true`: Automatically generates a brief based on the validation method and parameters
+* `{auto}`: Placeholder for auto-generated text within custom strings
+* template variables: Use the same variables available in actions:
+  * `{col}`: column name(s) being validated
+  * `{step}`: the step number in the validation plan
+  * `{value}`: the comparison value used in the validation (for single-value comparisons)
+  * `{pattern}`: for regex validations, the pattern being matched
 
-### Governance Metadata
+## Governance Metadata
 
-YAML workflows support governance metadata that identifies ownership and usage of validation workflows. These fields are embedded in the validation report:
+YAML workflows support governance metadata that identifies ownership and usage of validation
+workflows. These fields are embedded in the validation report:
 
-``` yaml
+```yaml
 tbl: sales_data.csv
 tbl_name: "Sales Pipeline"
 owner: "Data Engineering"
@@ -740,35 +801,38 @@ steps:
       value: 0
 ```
 
-The `owner`, `consumers`, and `version` fields are forwarded to the [Validate](../../reference/Validate.md#pointblank.Validate) constructor and appear in the validation report header. These fields are optional and do not affect validation behavior.
+The `owner`, `consumers`, and `version` fields are forwarded to the [Validate](../../reference/Validate.md#pointblank.Validate) constructor and
+appear in the validation report header. These fields are optional and do not affect validation
+behavior.
 
-### Data Freshness and Null Percentage
+## Data Freshness and Null Percentage
 
 Two additional validation methods support common data quality checks:
 
-**[data_freshness](../../reference/Validate.data_freshness.md#pointblank.Validate.data_freshness)**: Validate that a date/datetime column has recent data:
+**[data\_freshness](../../reference/Validate.data_freshness.md#pointblank.Validate.data_freshness)**: Validate that a date/datetime column has recent data:
 
-``` yaml
+```yaml
 steps:
   - data_freshness:
       column: event_date
       max_age: "24h"
 ```
 
-**[col_pct_null](../../reference/Validate.col_pct_null.md#pointblank.Validate.col_pct_null)**: Validate that the percentage of null values is within bounds:
+**[col\_pct\_null](../../reference/Validate.col_pct_null.md#pointblank.Validate.col_pct_null)**: Validate that the percentage of null values is within
+bounds:
 
-``` yaml
+```yaml
 steps:
   - col_pct_null:
       columns: [email, phone]
       value: 0.05
 ```
 
-### Aggregate Validations
+## Aggregate Validations
 
 Aggregate methods validate column-level statistics like sum, average, and standard deviation:
 
-``` yaml
+```yaml
 steps:
   # Check that total revenue is positive
   - col_sum_gt:
@@ -786,13 +850,15 @@ steps:
       value: 10
 ```
 
-Available methods follow the `col_{stat}_{comparator}` pattern where `{stat}` is `sum`, `avg`, or `sd`, and `{comparator}` is `gt`, `lt`, `ge`, `le`, `eq`, `between`, or `outside`.
+Available methods follow the `col_{stat}_{comparator}` pattern where `{stat}` is `sum`, `avg`, or
+`sd`, and `{comparator}` is `gt`, `lt`, `ge`, `le`, `eq`, `between`, or `outside`.
 
-### Step Activation Control
+## Step Activation Control
 
-The `active` parameter allows you to temporarily disable validation steps without removing them from the configuration:
+The `active` parameter allows you to temporarily disable validation steps without removing them
+from the configuration:
 
-``` yaml
+```yaml
 steps:
   # This step is disabled
   - col_vals_gt:
@@ -807,11 +873,11 @@ steps:
 
 This is useful for debugging, phased rollouts, or temporarily skipping steps that are known to fail.
 
-### Reference Tables
+## Reference Tables
 
 The `reference` top-level key specifies a reference table for comparison-based validations:
 
-``` yaml
+```yaml
 tbl: current_data.csv
 reference:
   python: |
@@ -823,13 +889,13 @@ steps:
           pb.load_dataset("baseline_data", tbl_type="polars")
 ```
 
-## Working with YAML Files
+# Working with YAML Files
 
-### Loading from Files
+## Loading from Files
 
 You can save your YAML configuration to files and load them:
 
-``` python
+```{.python .cell-code}
 # Create a YAML file
 yaml_content = """
 tbl: small_table
@@ -854,13 +920,13 @@ result = pb.yaml_interrogate(yaml_file)
 result
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-### Converting YAML to Python
+## Converting YAML to Python
 
-Use [yaml_to_python()](../../reference/yaml_to_python.md#pointblank.yaml_to_python) to generate equivalent Python code from your YAML configuration:
+Use [yaml\_to\_python()](../../reference/yaml_to_python.md#pointblank.yaml_to_python) to generate equivalent Python code from your YAML configuration:
 
-``` python
+```{.python .cell-code}
 yaml_config = """
 tbl: small_table
 tbl_name: "Example Validation"
@@ -883,38 +949,42 @@ python_code = pb.yaml_to_python(yaml_config)
 print(python_code)
 ```
 
-    ```python
-    import pointblank as pb
+````
+```python
+import pointblank as pb
 
-    (
-        pb.Validate(
-            data=pb.load_dataset("small_table", tbl_type="polars"),
-            tbl_name="Example Validation",
-            thresholds=pb.Thresholds(warning=0.1, error=0.2),
-            actions=pb.Actions(warning="Warning: {TYPE} validation failed"),
-        )
-        .col_vals_gt(columns="a", value=0)
-        .col_vals_in_set(columns="f", set=["low", "mid", "high"])
-        .interrogate()
+(
+    pb.Validate(
+        data=pb.load_dataset("small_table", tbl_type="polars"),
+        tbl_name="Example Validation",
+        thresholds=pb.Thresholds(warning=0.1, error=0.2),
+        actions=pb.Actions(warning="Warning: {TYPE} validation failed"),
     )
-    ```
+    .col_vals_gt(columns="a", value=0)
+    .col_vals_in_set(columns="f", set=["low", "mid", "high"])
+    .interrogate()
+)
+```
+````
 
-[yaml_to_python()](../../reference/yaml_to_python.md#pointblank.yaml_to_python) never runs Python code from the configuration: it copies the code into the generated Python as written, so it doesn't need `allow_python=True`. Read the generated code before you run it.
+[yaml\_to\_python()](../../reference/yaml_to_python.md#pointblank.yaml_to_python) never runs Python code from the configuration: it copies the code into the
+generated Python as written, so it doesn't need `allow_python=True`. Read the generated code before
+you run it.
 
 This is useful for:
 
-- learning how YAML maps to Python API calls
-- transitioning from YAML to code-based workflows
-- generating documentation that shows both approaches
-- debugging YAML configurations
+* learning how YAML maps to Python API calls
+* transitioning from YAML to code-based workflows
+* generating documentation that shows both approaches
+* debugging YAML configurations
 
-## Practical Examples
+# Practical Examples
 
-### Data Pipeline Validation
+## Data Pipeline Validation
 
 Here's a comprehensive example for validating data in a processing pipeline:
 
-``` yaml
+```yaml
 tbl:
   python: |
     (
@@ -972,13 +1042,15 @@ steps:
       brief: "Event dates must be valid YYYY-MM-DD format"
 ```
 
-This configuration contains Python code (the `tbl` expression, the [error](../../reference/Validate.error.md#pointblank.Validate.error) action, and the custom expression), so it needs `allow_python=True` in [yaml_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate) or `--allow-python` with `pb run`.
+This configuration contains Python code (the `tbl` expression, the [error](../../reference/Validate.error.md#pointblank.Validate.error) action, and the custom
+expression), so it needs `allow_python=True` in [yaml\_interrogate()](../../reference/yaml_interrogate.md#pointblank.yaml_interrogate) or `--allow-python` with
+`pb run`.
 
-### Quality Monitoring Dashboard
+## Quality Monitoring Dashboard
 
 For ongoing data quality monitoring:
 
-``` yaml
+```yaml
 tbl: warehouse/daily_metrics.parquet
 tbl_name: "Daily Metrics Quality Check"
 
@@ -1015,39 +1087,44 @@ steps:
       brief: "No duplicate metric records per day"
 ```
 
-## Best Practices
+# Best Practices
 
-### Organization and Structure
+## Organization and Structure
 
 1.  use descriptive names: give your validations clear `tbl_name` and `label` values
 2.  add brief descriptions: document what each validation step checks
 3.  group related validations: organize steps logically (schema, completeness, business rules)
 4.  version control: store YAML files in git alongside your data processing code
 
-### Error Handling and Monitoring
+## Error Handling and Monitoring
 
 1.  set appropriate thresholds: start conservative and adjust based on your data patterns
 2.  use actions for alerting: set up notifications for critical failures
 3.  document expected failures: some data quality issues might be acceptable
 4.  monitor validation results: track validation performance over time
 
-### Performance Considerations
+## Performance Considerations
 
 1.  use the `pre` parameter efficiently: apply filters early to reduce data volume
 2.  order validations strategically: put fast, likely-to-fail checks first
 3.  consider data source location: local files are faster than remote sources
 4.  use appropriate column selections: only validate the columns you need
 
-## Wrapping Up
+# Wrapping Up
 
-YAML validation workflows provide a powerful, declarative approach to data validation in Pointblank. Such workflows are great at expressing common validation patterns in a readable format that can be easily shared, version controlled, and maintained by teams.
+YAML validation workflows provide a powerful, declarative approach to data validation in Pointblank.
+Such workflows are great at expressing common validation patterns in a readable format that can be
+easily shared, version controlled, and maintained by teams.
 
 Key advantages of YAML workflows:
 
-- readable: non-programmers can understand and contribute to validation logic
-- maintainable: easy to modify validation rules without changing application code
-- portable: YAML files can be shared between projects and teams
-- version controlled: track changes to validation logic over time
-- flexible: support for simple checks and complex custom logic
+* readable: non-programmers can understand and contribute to validation logic
+* maintainable: easy to modify validation rules without changing application code
+* portable: YAML files can be shared between projects and teams
+* version controlled: track changes to validation logic over time
+* flexible: support for simple checks and complex custom logic
 
-Use YAML workflows when you want declarative, maintainable validation definitions, and fall back to the Python API when you need complex programmatic logic or tight integration with application code. The two approaches complement each other well and can be used together as your validation needs evolve.
+Use YAML workflows when you want declarative, maintainable validation definitions, and fall back to
+the Python API when you need complex programmatic logic or tight integration with application code.
+The two approaches complement each other well and can be used together as your validation needs
+evolve.

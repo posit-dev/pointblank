@@ -1,8 +1,8 @@
-# delete_dataframe
+# delete\_dataframe
 
 Remove a DataFrame from the server context to free up memory.
 
-``` json
+```json
 {
   "tool": "delete_dataframe",
   "arguments": {
@@ -11,7 +11,11 @@ Remove a DataFrame from the server context to free up memory.
 }
 ```
 
-### Parameters
+## Parameters
 
-`df_id: string`  
-ID of the DataFrame to delete. required
+::: {.definition-list}
+
+* `df_id: string`
+  - ID of the DataFrame to delete. required
+
+:::

@@ -1,130 +1,32 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
-
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
-<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
-<meta name="generator" content="quarto-1.11.9">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.51">
 <meta name="description" content="Generate synthetic test data from a schema.">
-
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/generate_dataset.html">
 <title>generate_dataset() | Pointblank</title>
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "generate_dataset - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/generate_dataset.html"}]</script>
-<meta property="og:type" content="website">
-<style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-ul.task-list{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-  width: 0.8em;
-  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
-  vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
-</style>
-
-
-<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../site_libs/quarto-nav/headroom.min.js"></script>
-<script src="../site_libs/clipboard/clipboard.min.js"></script>
-<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
-<script src="../site_libs/quarto-search/fuse.min.js"></script>
-<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
 <meta name="quarto:offset" content="../">
-<link href="../favicon.ico" rel="icon">
-<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
-<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
-<script src="../site_libs/quarto-html/popper.min.js"></script>
-<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../site_libs/quarto-html/anchor.min.js"></script>
-<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
-<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
-<script id="quarto-search-options" type="application/json">{
-  "location": "navbar",
-  "copy-button": false,
-  "collapse-after": 3,
-  "panel-placement": "end",
-  "type": "overlay",
-  "limit": 50,
-  "keyboard-shortcut": [
-    "f",
-    "/",
-    "s"
-  ],
-  "show-item-context": false,
-  "language": {
-    "search-no-results-text": "No results",
-    "search-matching-documents-text": "matching documents",
-    "search-copy-link-title": "Copy link to search",
-    "search-hide-matches-text": "Hide additional matches",
-    "search-more-match-text": "more match in this document",
-    "search-more-matches-text": "more matches in this document",
-    "search-clear-button-title": "Clear",
-    "search-text-placeholder": "",
-    "search-detached-cancel-button-title": "Cancel",
-    "search-submit-button-title": "Submit",
-    "search-label": "Search"
-  }
-}</script>
-<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>
-
-<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../site_libs/anchor/anchor.min.js"></script>
+<script src="../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../site_libs/quarto/code-annotations.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../site_libs/quarto/tabsets.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="../gd-lightbox.css">
-<script defer="" src="../gd-lightbox.js"></script>
+<script defer src="../gd-lightbox.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-compare.css">
-<script defer="" src="../gd-lightbox-compare.js"></script>
+<script defer src="../gd-lightbox-compare.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-annotate.css">
-<script defer="" src="../gd-lightbox-annotate.js"></script>
+<script defer src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="pointblank_logo_small.dark.svg">
 <link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/pointblank/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/pointblank/favicon.svg">
@@ -137,141 +39,140 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-11-12">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-11-12">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
-<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/generate_dataset.html">
-<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/generate_dataset.html">
-<link rel="alternate" type="text/markdown" href="generate_dataset.md">
-
-
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
 <meta property="og:title" content="generate_dataset() | Pointblank">
 <meta property="og:description" content="Generate synthetic test data from a schema.">
 <meta property="og:site_name" content="Pointblank">
 <meta name="twitter:title" content="generate_dataset() | Pointblank">
 <meta name="twitter:description" content="Generate synthetic test data from a schema.">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "generate_dataset - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/generate_dataset.html"}]</script>
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/generate_dataset.html">
+<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/generate_dataset.html">
+<link rel="alternate" type="text/markdown" href="generate_dataset.md">
 </head>
-
-<body class="nav-sidebar floating nav-fixed doc-api-page doc-py-api-page quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
-
+<body class="nav-sidebar floating doc-api-page doc-py-api-page nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
-      <div class="navbar-container container-fluid">
-      <div class="navbar-brand-container mx-auto">
-    <a href="../index.html" class="navbar-brand navbar-brand-logo">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo dark-content">
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../" class="navbar-brand navbar-brand-logo"><img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content"><img src="../pointblank_logo_small.dark.svg" alt="Pointblank" class="navbar-logo dark-content"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="../user-guide/getting-started/quickstart.html" class="nav-link"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="index.html" class="nav-link active" aria-current="page"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../examples/index.html" class="nav-link"><span class="menu-text">Demos</span></a></li>
+    <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<nav class="quarto-secondary-nav" aria-label="Toolbar">
+  <div class="container-fluid d-flex">
+    <button type="button" class="quarto-btn-toggle btn" role="button" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation">
+      <i class="bi bi-layout-text-sidebar-reverse"></i>
+    </button>
+    <a class="flex-grow-1 no-decor" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <h1 class="quarto-secondary-nav-title"><span class="doc-object-name doc-function doc-label doc-label-function">generate_dataset()</span></h1>
     </a>
   </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-  <span class="navbar-toggler-icon"></span>
-</button>
-          <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll me-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="../user-guide/getting-started/quickstart.html"> 
-<span class="menu-text">User Guide</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link active" href="../reference/index.html" aria-current="page"> 
-<span class="menu-text">Reference</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../examples/index.html"> 
-<span class="menu-text">Demos</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../blog/index.html"> 
-<span class="menu-text">Blog</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../changelog.html"> 
-<span class="menu-text">Changelog</span></a>
-  </li>  
-</ul>
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
-  </li>  
-</ul>
-          </div> <!-- /navcollapse -->
-            <div class="quarto-navbar-tools">
-</div>
-            <div id="quarto-search" class="" title="Search"></div>
-      </div> <!-- /container-fluid -->
-    </nav>
-  <nav class="quarto-secondary-nav" aria-label="Toolbar">
-    <div class="container-fluid d-flex">
-      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-        <i class="bi bi-layout-text-sidebar-reverse"></i>
-      </button>
-        <h1 class="quarto-secondary-nav-title no-breadcrumbs"><span class="doc-object-name doc-function doc-label doc-label-function">generate_dataset()</span></h1>
-        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
-        </a>
-    </div>
-  </nav>
+</nav>
 </header>
-<!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
-<!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
-    <div class="sidebar-menu-container"> 
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation sidebar-floating overflow-auto" aria-label="Section">
+  <div class="sidebar-menu-container">
     <ul class="list-unstyled mt-1">
-        <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">API Index</span></a>
-  </div>
-</li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="index.html" class="sidebar-item-text sidebar-link"><span class="menu-text">API Index</span></a>
+        </div>
+      </li>
     </ul>
-    </div>
+  </div>
 <script src="gd-sidebar-reference.js" data-page="reference/generate_dataset.html"></script>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
-<!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul>
-  <li><a href="#parameters" id="toc-parameters" class="nav-link active" data-scroll-target="#parameters">Parameters</a></li>
-  <li><a href="#returns" id="toc-returns" class="nav-link" data-scroll-target="#returns">Returns</a></li>
-  <li><a href="#raises" id="toc-raises" class="nav-link" data-scroll-target="#raises">Raises</a></li>
-  <li><a href="#presets-and-the-country-parameter" id="toc-presets-and-the-country-parameter" class="nav-link" data-scroll-target="#presets-and-the-country-parameter">Presets And The <code>country=</code> Parameter</a></li>
-  <li><a href="#locale-mixing" id="toc-locale-mixing" class="nav-link" data-scroll-target="#locale-mixing">Locale Mixing</a></li>
-  <li><a href="#supported-countries" id="toc-supported-countries" class="nav-link" data-scroll-target="#supported-countries">Supported Countries</a></li>
-  <li><a href="#pytest-fixture" id="toc-pytest-fixture" class="nav-link" data-scroll-target="#pytest-fixture">Pytest Fixture</a></li>
-  <li><a href="#seed-stability" id="toc-seed-stability" class="nav-link" data-scroll-target="#seed-stability">Seed Stability</a></li>
-  <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a></li>
-  </ul>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li>
+<a href="#parameters" class="nav-link active" data-scroll-target="#parameters">
+Parameters
+</a>
+</li>
+<li>
+<a href="#returns" class="nav-link" data-scroll-target="#returns">
+Returns
+</a>
+</li>
+<li>
+<a href="#raises" class="nav-link" data-scroll-target="#raises">
+Raises
+</a>
+</li>
+<li>
+<a href="#presets-and-the-country-parameter" class="nav-link" data-scroll-target="#presets-and-the-country-parameter">
+Presets And The <code>country=</code> Parameter
+</a>
+</li>
+<li>
+<a href="#locale-mixing" class="nav-link" data-scroll-target="#locale-mixing">
+Locale Mixing
+</a>
+</li>
+<li>
+<a href="#supported-countries" class="nav-link" data-scroll-target="#supported-countries">
+Supported Countries
+</a>
+</li>
+<li>
+<a href="#pytest-fixture" class="nav-link" data-scroll-target="#pytest-fixture">
+Pytest Fixture
+</a>
+</li>
+<li>
+<a href="#seed-stability" class="nav-link" data-scroll-target="#seed-stability">
+Seed Stability
+</a>
+</li>
+<li>
+<a href="#examples" class="nav-link" data-scroll-target="#examples">
+Examples
+</a>
+</li>
+</ul>
 </nav>
-    </div>
-<!-- main -->
+</div>
+
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title d-none d-lg-block"><span class="doc-object-name doc-function doc-label doc-label-function">generate_dataset()</span></h1>
 </div>
-
-
-
 <div class="quarto-title-meta">
-
-    
-  
-    
-  </div>
-  
-
+</div>
 
 </header>
 
 
 <div id="pointblank.generate_dataset">
-
 </div>
 <div class="doc-subject">
 <p>Generate synthetic test data from a schema.</p>
@@ -281,73 +182,106 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L1356-L1647" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">generate_dataset</span>(</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">schema</span>,</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">n</span><span class="op">=</span><span class="dv">100</span>,</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">seed</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">output</span><span class="op">=</span><span class="st">"polars"</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">country</span><span class="op">=</span><span class="st">"US"</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">shuffle</span><span class="op">=</span><span class="bn">True</span>,</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">weighted</span><span class="op">=</span><span class="bn">True</span>,</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">generate_dataset</span>(</span>
+<span class="hl-signature-line">    <span class="hl-variable">schema</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">n</span><span class="hl-operator">=</span><span class="hl-number">100</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">seed</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">output</span><span class="hl-operator">=</span><span class="hl-string">&quot;polars&quot;</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">country</span><span class="hl-operator">=</span><span class="hl-string">&quot;US&quot;</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">shuffle</span><span class="hl-operator">=</span><span class="hl-boolean">True</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">weighted</span><span class="hl-operator">=</span><span class="hl-boolean">True</span>,</span>
+<span class="hl-signature-line">)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>This function generates random data that conforms to a schema’s column definitions. When the schema is defined using <code>Field</code> objects with constraints (e.g., <code>min_val=</code>, <code>max_val=</code>, <code>pattern=</code>, <code>preset=</code>), the generated data will respect those constraints.</p>
-<p>Synthetic data is useful when the real data can’t be shared or doesn’t exist yet. It lets you develop and try out a validation plan before the data arrives, build test fixtures, and create example tables for documentation and bug reports. Give a <code>seed=</code> to get the same data on every run. The schema’s columns usually come from field functions such as <a href="../reference/int_field.html#pointblank.int_field" class="gdls-link"><code>int_field()</code></a> and <a href="../reference/string_field.html#pointblank.string_field" class="gdls-link"><code>string_field()</code></a>, or from <a href="../reference/profile_fields.html#pointblank.profile_fields" class="gdls-link"><code>profile_fields()</code></a> for coherent personal details (names, emails, addresses), and <a href="../reference/schema_from_tbl.html#pointblank.schema_from_tbl" class="gdls-link"><code>schema_from_tbl()</code></a> can start a schema from an existing table. In a pytest suite, the <a href="../reference/generate_dataset.html#pointblank.generate_dataset" class="gdls-link gdls-code">generate_dataset</a> fixture works the same way and seeds each test automatically.</p>
+<p>This function generates random data that conforms to a schema’s column definitions. When the
+schema is defined using <code>Field</code> objects with constraints (e.g., <code>min_val=</code>, <code>max_val=</code>,
+<code>pattern=</code>, <code>preset=</code>), the generated data will respect those constraints.</p>
+<p>Synthetic data is useful when the real data can’t be shared or doesn’t exist yet. It lets you
+develop and try out a validation plan before the data arrives, build test fixtures, and create
+example tables for documentation and bug reports. Give a <code>seed=</code> to get the same data on every
+run. The schema’s columns usually come from field functions such as
+<a href="int_field.html#pointblank.int_field" class="gdls-link"><code>int_field()</code></a> and <a href="string_field.html#pointblank.string_field" class="gdls-link"><code>string_field()</code></a>, or
+from <a href="profile_fields.html#pointblank.profile_fields" class="gdls-link"><code>profile_fields()</code></a> for coherent personal details (names,
+emails, addresses), and <a href="schema_from_tbl.html#pointblank.schema_from_tbl" class="gdls-link"><code>schema_from_tbl()</code></a> can start a schema
+from an existing table. In a pytest suite, the <a href="generate_dataset.html#pointblank.generate_dataset" class="gdls-link gdls-code">generate_dataset</a> fixture works the same way
+and seeds each test automatically.</p>
 </div>
-<section id="parameters" class="level2 doc-parameters">
+<section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
 <dt><code><span class="doc-parameter-name">schema</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Schema</span></code></dt>
 <dd>
-<p>The schema object defining the structure and constraints of the data to generate. Each column can be specified using a field helper function (e.g., <a href="../reference/int_field.html#pointblank.int_field" class="gdls-link gdls-code">int_field()</a>, <a href="../reference/string_field.html#pointblank.string_field" class="gdls-link gdls-code">string_field()</a>) for fine-grained control, or as a simple dtype string (e.g., <code>"Int64"</code>, <code>"String"</code>) for unconstrained generation.</p>
+The schema object defining the structure and constraints of the data to generate. Each
+column can be specified using a field helper function (e.g., <a href="int_field.html#pointblank.int_field" class="gdls-link gdls-code">int_field()</a>,
+<a href="string_field.html#pointblank.string_field" class="gdls-link gdls-code">string_field()</a>) for fine-grained control, or as a simple dtype string (e.g.,
+<code>&quot;Int64&quot;</code>, <code>&quot;String&quot;</code>) for unconstrained generation.
 </dd>
 <dt><code><span class="doc-parameter-name">n</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">100</span></span></code></dt>
 <dd>
-<p>Number of rows to generate. The default is <code>100</code>.</p>
+Number of rows to generate. The default is <code>100</code>.
 </dd>
 <dt><code><span class="doc-parameter-name">seed</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>Random seed for reproducibility. If provided, the same seed will produce the same data (in any Python session). Each column draws from its own random sequence, derived from the seed and the column name, so two columns with the same field get different values and have their missing values in different rows. Default is <code>None</code> (non-deterministic).</p>
+Random seed for reproducibility. If provided, the same seed will produce the same data (in
+any Python session). Each column draws from its own random sequence, derived from the seed
+and the column name, so two columns with the same field get different values and have
+their missing values in different rows. Default is <code>None</code> (non-deterministic).
 </dd>
-<dt><code><span class="doc-parameter-name">output</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"polars"</span>, <span class="st">"pandas"</span>, <span class="st">"dict"</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"polars"</span></span></code></dt>
+<dt><code><span class="doc-parameter-name">output</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">&quot;polars&quot;</span>, <span class="st">&quot;pandas&quot;</span>, <span class="st">&quot;dict&quot;</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;polars&quot;</span></span></code></dt>
 <dd>
-<p>Output format for the generated data. Options are: (1) <code>"polars"</code> (the default) returns a Polars DataFrame, (2) <code>"pandas"</code> returns a Pandas DataFrame, and (3) <code>"dict"</code> returns a dictionary of lists.</p>
+Output format for the generated data. Options are: (1) <code>&quot;polars&quot;</code> (the default) returns a
+Polars DataFrame, (2) <code>&quot;pandas&quot;</code> returns a Pandas DataFrame, and (3) <code>&quot;dict&quot;</code> returns
+a dictionary of lists.
 </dd>
-<dt><code><span class="doc-parameter-name">country</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | list[str] | dict[str, float]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"US"</span></span></code></dt>
+<dt><code><span class="doc-parameter-name">country</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | list[str] | dict[str, float]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;US&quot;</span></span></code></dt>
 <dd>
-<p>Country code(s) for locale-aware generation when using presets. Accepts a single ISO 3166-1 alpha-2 or alpha-3 code (e.g., <code>"US"</code>, <code>"DEU"</code>), a list of codes for uniform mixing (e.g., <code>["US", "DE", "JP"]</code>), or a dict mapping codes to positive weights (e.g., <code>{"US": 60, "DE": 25, "JP": 15}</code>). See the <em>Locale Mixing</em> section below for details. The default is <code>"US"</code>.</p>
+Country code(s) for locale-aware generation when using presets. Accepts a single
+ISO 3166-1 alpha-2 or alpha-3 code (e.g., <code>&quot;US&quot;</code>, <code>&quot;DEU&quot;</code>), a list of codes for
+uniform mixing (e.g., <code>[&quot;US&quot;, &quot;DE&quot;, &quot;JP&quot;]</code>), or a dict mapping codes to positive
+weights (e.g., <code>{&quot;US&quot;: 60, &quot;DE&quot;: 25, &quot;JP&quot;: 15}</code>). See the <em>Locale Mixing</em> section
+below for details. The default is <code>&quot;US&quot;</code>.
 </dd>
 <dt><code><span class="doc-parameter-name">shuffle</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
 <dd>
-<p>When <code>country=</code> is a list or dict (multi-country mixing), controls whether rows from different countries are interleaved randomly (<code>True</code>, the default) or grouped by country in the order the countries are specified (<code>False</code>). Ignored when <code>country=</code> is a single string.</p>
+When <code>country=</code> is a list or dict (multi-country mixing), controls whether rows from
+different countries are interleaved randomly (<code>True</code>, the default) or grouped by country
+in the order the countries are specified (<code>False</code>). Ignored when <code>country=</code> is a single
+string.
 </dd>
 <dt><code><span class="doc-parameter-name">weighted</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
 <dd>
-When <code>True</code>, names and locations are sampled according to real-world frequency tiers. Common names like “James” and “Smith” appear far more often than rare names. Large cities like New York and Los Angeles dominate over small towns. Only affects data files that have been migrated to the tiered format; flat-list data always uses uniform sampling. Default is <code>True</code>.
+When <code>True</code>, names and locations are sampled according to real-world frequency tiers.
+Common names like “James” and “Smith” appear far more often than rare names. Large
+cities like New York and Los Angeles dominate over small towns. Only affects data files
+that have been migrated to the tiered format; flat-list data always uses uniform
+sampling. Default is <code>True</code>.
 </dd>
 </dl>
 </div>
 </section>
-<section id="returns" class="level2 doc-returns">
+<section id="returns" class="section level2 doc-returns">
 <h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>
 <div class="doc-definition-items">
 <dl>
 <dt><code> <span class="doc-parameter-annotation">DataFrame or dict</span></code></dt>
 <dd>
-Generated data in the requested format. In a DataFrame, each numeric column has its field’s dtype (e.g., <code>int_field(dtype="Int32")</code> gives an <code>Int32</code> column), and a <a href="../reference/time_field.html#pointblank.time_field" class="gdls-link gdls-code">time_field()</a> column holds <code>datetime.time</code> values.
+Generated data in the requested format. In a DataFrame, each numeric column has its
+field’s dtype (e.g., <code>int_field(dtype=&quot;Int32&quot;)</code> gives an <code>Int32</code> column), and a
+<a href="time_field.html#pointblank.time_field" class="gdls-link gdls-code">time_field()</a> column holds <code>datetime.time</code> values.
 </dd>
 </dl>
 </div>
 </section>
-<section id="raises" class="level2 doc-raises">
+<section id="raises" class="section level2 doc-raises">
 <h2 class="doc-raises anchored" data-anchor-id="raises">Raises</h2>
 <div class="doc-definition-items">
 <dl>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-<p>If the schema has no columns, if constraints cannot be satisfied, or if a custom <code>generator=</code> of a numeric field returns a value that doesn’t fit the field’s dtype (such as <code>1.5</code> for an integer field, or <code>300</code> for a <code>"UInt8"</code> one).</p>
+If the schema has no columns, if constraints cannot be satisfied, or if a custom
+<code>generator=</code> of a numeric field returns a value that doesn’t fit the field’s dtype (such
+as <code>1.5</code> for an integer field, or <code>300</code> for a <code>&quot;UInt8&quot;</code> one).
 </dd>
 <dt><code> <span class="doc-parameter-annotation">ImportError</span></code></dt>
 <dd>
@@ -356,87 +290,150 @@ If required optional dependencies are not installed.
 </dl>
 </div>
 </section>
-<section id="presets-and-the-country-parameter" class="level2 doc-presets-and-the-country-parameter">
+<section id="presets-and-the-country-parameter" class="section level2 doc-presets-and-the-country-parameter">
 <h2 class="doc-presets-and-the-country-parameter anchored" data-anchor-id="presets-and-the-country-parameter">Presets And The <code>country=</code> Parameter</h2>
-<p>Several <a href="../reference/string_field.html#pointblank.string_field" class="gdls-link gdls-code">string_field()</a> presets produce locale-aware data that varies depending on the <code>country=</code> parameter. The following presets are particularly affected:</p>
+<p>Several <a href="string_field.html#pointblank.string_field" class="gdls-link gdls-code">string_field()</a> presets produce locale-aware data that varies depending on the
+<code>country=</code> parameter. The following presets are particularly affected:</p>
 <ul>
-<li><strong>Address-related presets</strong> (<code>"address"</code>, <code>"city"</code>, <code>"state"</code>, <code>"postcode"</code>, <code>"phone_number"</code>, <code>"latitude"</code>, <code>"longitude"</code>, <code>"license_plate"</code>): produce addresses, cities, postal codes, phone numbers, and license plates formatted for the specified country. For example, <code>country="DE"</code> yields German street names and PLZ postal codes, while <code>country="JP"</code> yields Japanese addresses. License plates for CA, US, DE, AU, and GB use province/state-specific formats when location fields are present.</li>
-<li><strong>Person-related presets</strong> (<code>"name"</code>, <code>"name_full"</code>, <code>"first_name"</code>, <code>"last_name"</code>, <code>"email"</code>, <code>"user_name"</code>) produce culturally appropriate names for the specified country. For example, <code>country="FR"</code> produces French names, while <code>country="KR"</code> produces Korean names.</li>
-<li><strong>Business-related presets</strong> (<code>"job"</code>, <code>"company"</code>): when both are present, the job and company are drawn from the same industry for realism. The <code>"name_full"</code> preset will also add profession-matched titles (e.g., “Dr.” for doctors, “Prof.” for professors), and integer columns named <code>age</code> are automatically constrained to working-age range (22–65).</li>
-<li><strong>Financial presets</strong> (<code>"iban"</code>, <code>"ssn"</code>, <code>"license_plate"</code>): produce identifiers in the format used by the specified country.</li>
-<li><strong>Locale preset</strong> (<code>"locale_code"</code>): returns a locale identifier (e.g., <code>"en_US"</code>, <code>"de_DE"</code>) derived from the country. Multilingual countries randomly select among their official locale codes (e.g., <code>"CH"</code> yields <code>"de_CH"</code>, <code>"fr_CH"</code>, or <code>"it_CH"</code>).</li>
+<li><strong>Address-related presets</strong> (<code>&quot;address&quot;</code>, <code>&quot;city&quot;</code>, <code>&quot;state&quot;</code>, <code>&quot;postcode&quot;</code>,
+<code>&quot;phone_number&quot;</code>, <code>&quot;latitude&quot;</code>, <code>&quot;longitude&quot;</code>, <code>&quot;license_plate&quot;</code>): produce addresses,
+cities, postal codes, phone numbers, and license plates formatted for the specified
+country. For example, <code>country=&quot;DE&quot;</code> yields German street names and PLZ postal codes,
+while <code>country=&quot;JP&quot;</code> yields Japanese addresses. License plates for CA, US, DE, AU, and
+GB use province/state-specific formats when location fields are present.</li>
+<li><strong>Person-related presets</strong> (<code>&quot;name&quot;</code>, <code>&quot;name_full&quot;</code>, <code>&quot;first_name&quot;</code>, <code>&quot;last_name&quot;</code>,
+<code>&quot;email&quot;</code>, <code>&quot;user_name&quot;</code>) produce culturally appropriate names for the specified country.
+For example, <code>country=&quot;FR&quot;</code> produces French names, while <code>country=&quot;KR&quot;</code> produces Korean
+names.</li>
+<li><strong>Business-related presets</strong> (<code>&quot;job&quot;</code>, <code>&quot;company&quot;</code>): when both are present, the job and
+company are drawn from the same industry for realism. The <code>&quot;name_full&quot;</code> preset will also
+add profession-matched titles (e.g., “Dr.” for doctors, “Prof.” for professors), and
+integer columns named <code>age</code> are automatically constrained to working-age range (22–65).</li>
+<li><strong>Financial presets</strong> (<code>&quot;iban&quot;</code>, <code>&quot;ssn&quot;</code>, <code>&quot;license_plate&quot;</code>): produce identifiers in the
+format used by the specified country.</li>
+<li><strong>Locale preset</strong> (<code>&quot;locale_code&quot;</code>): returns a locale identifier (e.g., <code>&quot;en_US&quot;</code>,
+<code>&quot;de_DE&quot;</code>) derived from the country. Multilingual countries randomly select among their
+official locale codes (e.g., <code>&quot;CH&quot;</code> yields <code>&quot;de_CH&quot;</code>, <code>&quot;fr_CH&quot;</code>, or <code>&quot;it_CH&quot;</code>).</li>
 </ul>
-<p>When multiple columns in the same schema use related presets, the generated data is automatically coherent across those columns within each row. Person-related presets will share the same identity (e.g., the email is derived from the name), address-related presets will share the same location (e.g., the city and postcode match the address), and business-related presets will share the same industry context. Profiles made by <a href="../reference/profile_fields.html#pointblank.profile_fields" class="gdls-link gdls-code">profile_fields()</a> with different <code>prefix=</code> values (e.g., <code>"customer_"</code> and <code>"seller_"</code>) are coherent separately, so each one is a different person with its own location and employer.</p>
+<p>When multiple columns in the same schema use related presets, the generated data is
+automatically coherent across those columns within each row. Person-related presets will share
+the same identity (e.g., the email is derived from the name), address-related presets will
+share the same location (e.g., the city and postcode match the address), and business-related
+presets will share the same industry context. Profiles made by <a href="profile_fields.html#pointblank.profile_fields" class="gdls-link gdls-code">profile_fields()</a> with different
+<code>prefix=</code> values (e.g., <code>&quot;customer_&quot;</code> and <code>&quot;seller_&quot;</code>) are coherent separately, so each one is a
+different person with its own location and employer.</p>
 </section>
-<section id="locale-mixing" class="level2 doc-locale-mixing">
+<section id="locale-mixing" class="section level2 doc-locale-mixing">
 <h2 class="doc-locale-mixing anchored" data-anchor-id="locale-mixing">Locale Mixing</h2>
 <p>The <code>country=</code> parameter accepts three input forms for flexible locale control:</p>
-<ol type="1">
-<li>a <strong>single string</strong> (the default), such as <code>"US"</code> or <code>"DEU"</code>, which generates all rows from one locale; (2) a <strong>list of strings</strong>, such as <code>["US", "DE", "JP"]</code>, which splits rows equally across the listed countries; and (3) a <strong>dict of weights</strong>, such as <code>{"US": 0.6, "DE": 0.3, "FR": 0.1}</code>, which allocates rows proportionally (weights are auto-normalized, so <code>{"US": 6, "DE": 3, "FR": 1}</code> is equivalent).</li>
-</ol>
-<p>Row counts are distributed using largest-remainder apportionment so they always sum to exactly <code>n=</code>. Each country’s rows are generated as an independent batch (preserving all cross-column coherence within each batch), then either interleaved randomly (<code>shuffle=True</code>, the default) or left in contiguous country blocks (<code>shuffle=False</code>).</p>
+<p>(1) a <strong>single string</strong> (the default), such as <code>&quot;US&quot;</code> or <code>&quot;DEU&quot;</code>, which generates
+all rows from one locale; (2) a <strong>list of strings</strong>, such as <code>[&quot;US&quot;, &quot;DE&quot;, &quot;JP&quot;]</code>,
+which splits rows equally across the listed countries; and (3) a <strong>dict of weights</strong>,
+such as <code>{&quot;US&quot;: 0.6, &quot;DE&quot;: 0.3, &quot;FR&quot;: 0.1}</code>, which allocates rows proportionally
+(weights are auto-normalized, so <code>{&quot;US&quot;: 6, &quot;DE&quot;: 3, &quot;FR&quot;: 1}</code> is equivalent).</p>
+<p>Row counts are distributed using largest-remainder apportionment so they always sum
+to exactly <code>n=</code>. Each country’s rows are generated as an independent batch (preserving
+all cross-column coherence within each batch), then either interleaved randomly
+(<code>shuffle=True</code>, the default) or left in contiguous country blocks
+(<code>shuffle=False</code>).</p>
 </section>
-<section id="supported-countries" class="level2 doc-supported-countries">
+<section id="supported-countries" class="section level2 doc-supported-countries">
 <h2 class="doc-supported-countries anchored" data-anchor-id="supported-countries">Supported Countries</h2>
 <p>The <code>country=</code> parameter currently supports 100 countries with full locale data:</p>
-<p><strong>Europe (38 countries):</strong> Armenia (<code>"AM"</code>), Austria (<code>"AT"</code>), Azerbaijan (<code>"AZ"</code>), Belgium (<code>"BE"</code>), Bulgaria (<code>"BG"</code>), Croatia (<code>"HR"</code>), Cyprus (<code>"CY"</code>), Czech Republic (<code>"CZ"</code>), Denmark (<code>"DK"</code>), Estonia (<code>"EE"</code>), Finland (<code>"FI"</code>), France (<code>"FR"</code>), Georgia (<code>"GE"</code>), Germany (<code>"DE"</code>), Greece (<code>"GR"</code>), Hungary (<code>"HU"</code>), Iceland (<code>"IS"</code>), Ireland (<code>"IE"</code>), Italy (<code>"IT"</code>), Latvia (<code>"LV"</code>), Lithuania (<code>"LT"</code>), Luxembourg (<code>"LU"</code>), Malta (<code>"MT"</code>), Moldova (<code>"MD"</code>), Netherlands (<code>"NL"</code>), Norway (<code>"NO"</code>), Poland (<code>"PL"</code>), Portugal (<code>"PT"</code>), Romania (<code>"RO"</code>), Russia (<code>"RU"</code>), Serbia (<code>"RS"</code>), Slovakia (<code>"SK"</code>), Slovenia (<code>"SI"</code>), Spain (<code>"ES"</code>), Sweden (<code>"SE"</code>), Switzerland (<code>"CH"</code>), Ukraine (<code>"UA"</code>), United Kingdom (<code>"GB"</code>)</p>
-<p><strong>Americas (19 countries):</strong> Argentina (<code>"AR"</code>), Bolivia (<code>"BO"</code>), Brazil (<code>"BR"</code>), Canada (<code>"CA"</code>), Chile (<code>"CL"</code>), Colombia (<code>"CO"</code>), Costa Rica (<code>"CR"</code>), Dominican Republic (<code>"DO"</code>), Ecuador (<code>"EC"</code>), El Salvador (<code>"SV"</code>), Guatemala (<code>"GT"</code>), Honduras (<code>"HN"</code>), Jamaica (<code>"JM"</code>), Mexico (<code>"MX"</code>), Panama (<code>"PA"</code>), Paraguay (<code>"PY"</code>), Peru (<code>"PE"</code>), United States (<code>"US"</code>), Uruguay (<code>"UY"</code>)</p>
-<p><strong>Asia-Pacific (22 countries):</strong> Australia (<code>"AU"</code>), Bangladesh (<code>"BD"</code>), Cambodia (<code>"KH"</code>), China (<code>"CN"</code>), Hong Kong (<code>"HK"</code>), India (<code>"IN"</code>), Indonesia (<code>"ID"</code>), Japan (<code>"JP"</code>), Kazakhstan (<code>"KZ"</code>), Malaysia (<code>"MY"</code>), Myanmar (<code>"MM"</code>), Nepal (<code>"NP"</code>), New Zealand (<code>"NZ"</code>), Pakistan (<code>"PK"</code>), Philippines (<code>"PH"</code>), Singapore (<code>"SG"</code>), South Korea (<code>"KR"</code>), Sri Lanka (<code>"LK"</code>), Taiwan (<code>"TW"</code>), Thailand (<code>"TH"</code>), Uzbekistan (<code>"UZ"</code>), Vietnam (<code>"VN"</code>)</p>
-<p><strong>Middle East &amp; Africa (21 countries):</strong> Algeria (<code>"DZ"</code>), Cameroon (<code>"CM"</code>), Egypt (<code>"EG"</code>), Ethiopia (<code>"ET"</code>), Ghana (<code>"GH"</code>), Israel (<code>"IL"</code>), Jordan (<code>"JO"</code>), Kenya (<code>"KE"</code>), Lebanon (<code>"LB"</code>), Morocco (<code>"MA"</code>), Mozambique (<code>"MZ"</code>), Nigeria (<code>"NG"</code>), Rwanda (<code>"RW"</code>), Saudi Arabia (<code>"SA"</code>), Senegal (<code>"SN"</code>), South Africa (<code>"ZA"</code>), Tanzania (<code>"TZ"</code>), Tunisia (<code>"TN"</code>), Turkey (<code>"TR"</code>), Uganda (<code>"UG"</code>), United Arab Emirates (<code>"AE"</code>)</p>
+<p><strong>Europe (38 countries):</strong> Armenia (<code>&quot;AM&quot;</code>), Austria (<code>&quot;AT&quot;</code>), Azerbaijan (<code>&quot;AZ&quot;</code>),
+Belgium (<code>&quot;BE&quot;</code>), Bulgaria (<code>&quot;BG&quot;</code>), Croatia (<code>&quot;HR&quot;</code>), Cyprus (<code>&quot;CY&quot;</code>),
+Czech Republic (<code>&quot;CZ&quot;</code>), Denmark (<code>&quot;DK&quot;</code>), Estonia (<code>&quot;EE&quot;</code>), Finland (<code>&quot;FI&quot;</code>),
+France (<code>&quot;FR&quot;</code>), Georgia (<code>&quot;GE&quot;</code>), Germany (<code>&quot;DE&quot;</code>), Greece (<code>&quot;GR&quot;</code>),
+Hungary (<code>&quot;HU&quot;</code>), Iceland (<code>&quot;IS&quot;</code>), Ireland (<code>&quot;IE&quot;</code>), Italy (<code>&quot;IT&quot;</code>),
+Latvia (<code>&quot;LV&quot;</code>), Lithuania (<code>&quot;LT&quot;</code>), Luxembourg (<code>&quot;LU&quot;</code>), Malta (<code>&quot;MT&quot;</code>),
+Moldova (<code>&quot;MD&quot;</code>), Netherlands (<code>&quot;NL&quot;</code>), Norway (<code>&quot;NO&quot;</code>), Poland (<code>&quot;PL&quot;</code>),
+Portugal (<code>&quot;PT&quot;</code>), Romania (<code>&quot;RO&quot;</code>), Russia (<code>&quot;RU&quot;</code>), Serbia (<code>&quot;RS&quot;</code>),
+Slovakia (<code>&quot;SK&quot;</code>), Slovenia (<code>&quot;SI&quot;</code>), Spain (<code>&quot;ES&quot;</code>), Sweden (<code>&quot;SE&quot;</code>),
+Switzerland (<code>&quot;CH&quot;</code>), Ukraine (<code>&quot;UA&quot;</code>), United Kingdom (<code>&quot;GB&quot;</code>)</p>
+<p><strong>Americas (19 countries):</strong> Argentina (<code>&quot;AR&quot;</code>), Bolivia (<code>&quot;BO&quot;</code>), Brazil (<code>&quot;BR&quot;</code>),
+Canada (<code>&quot;CA&quot;</code>), Chile (<code>&quot;CL&quot;</code>), Colombia (<code>&quot;CO&quot;</code>), Costa Rica (<code>&quot;CR&quot;</code>),
+Dominican Republic (<code>&quot;DO&quot;</code>), Ecuador (<code>&quot;EC&quot;</code>), El Salvador (<code>&quot;SV&quot;</code>),
+Guatemala (<code>&quot;GT&quot;</code>), Honduras (<code>&quot;HN&quot;</code>), Jamaica (<code>&quot;JM&quot;</code>), Mexico (<code>&quot;MX&quot;</code>),
+Panama (<code>&quot;PA&quot;</code>), Paraguay (<code>&quot;PY&quot;</code>), Peru (<code>&quot;PE&quot;</code>), United States (<code>&quot;US&quot;</code>),
+Uruguay (<code>&quot;UY&quot;</code>)</p>
+<p><strong>Asia-Pacific (22 countries):</strong> Australia (<code>&quot;AU&quot;</code>), Bangladesh (<code>&quot;BD&quot;</code>),
+Cambodia (<code>&quot;KH&quot;</code>), China (<code>&quot;CN&quot;</code>), Hong Kong (<code>&quot;HK&quot;</code>), India (<code>&quot;IN&quot;</code>),
+Indonesia (<code>&quot;ID&quot;</code>), Japan (<code>&quot;JP&quot;</code>), Kazakhstan (<code>&quot;KZ&quot;</code>), Malaysia (<code>&quot;MY&quot;</code>),
+Myanmar (<code>&quot;MM&quot;</code>), Nepal (<code>&quot;NP&quot;</code>), New Zealand (<code>&quot;NZ&quot;</code>), Pakistan (<code>&quot;PK&quot;</code>),
+Philippines (<code>&quot;PH&quot;</code>), Singapore (<code>&quot;SG&quot;</code>), South Korea (<code>&quot;KR&quot;</code>),
+Sri Lanka (<code>&quot;LK&quot;</code>), Taiwan (<code>&quot;TW&quot;</code>), Thailand (<code>&quot;TH&quot;</code>), Uzbekistan (<code>&quot;UZ&quot;</code>),
+Vietnam (<code>&quot;VN&quot;</code>)</p>
+<p><strong>Middle East &amp; Africa (21 countries):</strong> Algeria (<code>&quot;DZ&quot;</code>), Cameroon (<code>&quot;CM&quot;</code>),
+Egypt (<code>&quot;EG&quot;</code>), Ethiopia (<code>&quot;ET&quot;</code>), Ghana (<code>&quot;GH&quot;</code>), Israel (<code>&quot;IL&quot;</code>),
+Jordan (<code>&quot;JO&quot;</code>), Kenya (<code>&quot;KE&quot;</code>), Lebanon (<code>&quot;LB&quot;</code>), Morocco (<code>&quot;MA&quot;</code>),
+Mozambique (<code>&quot;MZ&quot;</code>), Nigeria (<code>&quot;NG&quot;</code>), Rwanda (<code>&quot;RW&quot;</code>), Saudi Arabia (<code>&quot;SA&quot;</code>),
+Senegal (<code>&quot;SN&quot;</code>), South Africa (<code>&quot;ZA&quot;</code>), Tanzania (<code>&quot;TZ&quot;</code>), Tunisia (<code>&quot;TN&quot;</code>),
+Turkey (<code>&quot;TR&quot;</code>), Uganda (<code>&quot;UG&quot;</code>), United Arab Emirates (<code>&quot;AE&quot;</code>)</p>
 </section>
-<section id="pytest-fixture" class="level2 doc-pytest-fixture">
+<section id="pytest-fixture" class="section level2 doc-pytest-fixture">
 <h2 class="doc-pytest-fixture anchored" data-anchor-id="pytest-fixture">Pytest Fixture</h2>
-<p>When Pointblank is installed, a <a href="../reference/generate_dataset.html#pointblank.generate_dataset" class="gdls-link gdls-code">generate_dataset</a> pytest fixture is automatically available in all test files: no imports or <code>conftest.py</code> setup required. The fixture behaves identically to this function, but derives a deterministic seed from the test’s fully-qualified name when <code>seed=</code> is not provided.</p>
+<p>When Pointblank is installed, a <a href="generate_dataset.html#pointblank.generate_dataset" class="gdls-link gdls-code">generate_dataset</a> pytest fixture is automatically
+available in all test files: no imports or <code>conftest.py</code> setup required. The fixture
+behaves identically to this function, but derives a deterministic seed from the test’s
+fully-qualified name when <code>seed=</code> is not provided.</p>
 <p>This means:</p>
 <ul>
 <li>the <strong>same test</strong> always produces the <strong>same data</strong>, with no manual seed management.</li>
 <li><strong>different tests</strong> get different seeds, so they exercise different data.</li>
 <li><strong>you</strong> can still pass an explicit <code>seed=</code> to override the automatic seed.</li>
-<li><strong>calling</strong> the fixture <strong>multiple times</strong> within one test produces different (but still deterministic) data on each call.</li>
+<li><strong>calling</strong> the fixture <strong>multiple times</strong> within one test produces different (but still
+deterministic) data on each call.</li>
 <li>the fixture exposes <code>.default_seed</code> and <code>.last_seed</code> attributes for debugging.</li>
 </ul>
-<div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_my_pipeline(generate_dataset):</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    schema <span class="op">=</span> pb.Schema(</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        user_id<span class="op">=</span>pb.int_field(unique<span class="op">=</span><span class="va">True</span>),</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>        email<span class="op">=</span>pb.string_field(preset<span class="op">=</span><span class="st">"email"</span>),</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        age<span class="op">=</span>pb.int_field(min_val<span class="op">=</span><span class="dv">18</span>, max_val<span class="op">=</span><span class="dv">100</span>),</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    df <span class="op">=</span> generate_dataset(schema, n<span class="op">=</span><span class="dv">500</span>, country<span class="op">=</span><span class="st">"DE"</span>)</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># seed is derived from "test_my_pipeline" — same data every run</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> my_pipeline(df)</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> result.shape[<span class="dv">0</span>] <span class="op">==</span> <span class="dv">500</span></span></code></pre></div>
-<p>Multiple datasets can be generated within the same test, each with its own deterministic seed:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_merge(generate_dataset):</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    customers <span class="op">=</span> generate_dataset(customer_schema, n<span class="op">=</span><span class="dv">1000</span>, country<span class="op">=</span><span class="st">"US"</span>)</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    orders <span class="op">=</span> generate_dataset(order_schema, n<span class="op">=</span><span class="dv">5000</span>)</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Both DataFrames are deterministic; each call gets a unique seed</span></span></code></pre></div>
-<p>When a test fails, include the seed in the assertion message so the failure is easy to reproduce:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> test_age_range(generate_dataset):</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    df <span class="op">=</span> generate_dataset(schema, n<span class="op">=</span><span class="dv">100</span>)</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> df[<span class="st">"age"</span>].<span class="bu">min</span>() <span class="op">&gt;=</span> <span class="dv">18</span>, <span class="ss">f"Failed with seed </span><span class="sc">{</span>generate_dataset<span class="sc">.</span>last_seed<span class="sc">}</span><span class="ss">"</span></span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">def</span> <span class="hl-function">test_my_pipeline</span>(<span class="hl-variable">generate_dataset</span>):
+    <span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+
+    <span class="hl-variable">schema</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">Schema</span>(
+        <span class="hl-variable">user_id</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">int_field</span>(<span class="hl-variable">unique</span><span class="hl-operator">=</span><span class="hl-constant-builtin">True</span>),
+        <span class="hl-variable">email</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">string_field</span>(<span class="hl-variable">preset</span><span class="hl-operator">=</span><span class="hl-string">&quot;email&quot;</span>),
+        <span class="hl-variable">age</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">int_field</span>(<span class="hl-variable">min_val</span><span class="hl-operator">=</span><span class="hl-number">18</span>, <span class="hl-variable">max_val</span><span class="hl-operator">=</span><span class="hl-number">100</span>),
+    )
+    <span class="hl-variable">df</span> <span class="hl-operator">=</span> <span class="hl-function">generate_dataset</span>(<span class="hl-variable">schema</span>, <span class="hl-variable">n</span><span class="hl-operator">=</span><span class="hl-number">500</span>, <span class="hl-variable">country</span><span class="hl-operator">=</span><span class="hl-string">&quot;DE&quot;</span>)
+    <span class="hl-comment"># seed is derived from &quot;test_my_pipeline&quot; — same data every run</span>
+    <span class="hl-variable">result</span> <span class="hl-operator">=</span> <span class="hl-function">my_pipeline</span>(<span class="hl-variable">df</span>)
+    <span class="hl-keyword">assert</span> <span class="hl-variable">result</span>.<span class="hl-property">shape</span>[<span class="hl-number">0</span>] <span class="hl-operator">==</span> <span class="hl-number">500</span></code></pre></div>
+<p>Multiple datasets can be generated within the same test, each with its own
+deterministic seed:</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">def</span> <span class="hl-function">test_merge</span>(<span class="hl-variable">generate_dataset</span>):
+    <span class="hl-variable">customers</span> <span class="hl-operator">=</span> <span class="hl-function">generate_dataset</span>(<span class="hl-variable">customer_schema</span>, <span class="hl-variable">n</span><span class="hl-operator">=</span><span class="hl-number">1000</span>, <span class="hl-variable">country</span><span class="hl-operator">=</span><span class="hl-string">&quot;US&quot;</span>)
+    <span class="hl-variable">orders</span> <span class="hl-operator">=</span> <span class="hl-function">generate_dataset</span>(<span class="hl-variable">order_schema</span>, <span class="hl-variable">n</span><span class="hl-operator">=</span><span class="hl-number">5000</span>)
+    <span class="hl-comment"># Both DataFrames are deterministic; each call gets a unique seed</span></code></pre></div>
+<p>When a test fails, include the seed in the assertion message so the failure is easy to
+reproduce:</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">def</span> <span class="hl-function">test_age_range</span>(<span class="hl-variable">generate_dataset</span>):
+    <span class="hl-variable">df</span> <span class="hl-operator">=</span> <span class="hl-function">generate_dataset</span>(<span class="hl-variable">schema</span>, <span class="hl-variable">n</span><span class="hl-operator">=</span><span class="hl-number">100</span>)
+    <span class="hl-keyword">assert</span> <span class="hl-variable">df</span>[<span class="hl-string">&quot;age&quot;</span>].<span class="hl-property">min</span>() <span class="hl-operator">&gt;=</span> <span class="hl-number">18</span>, <span class="hl-string">f&quot;Failed with seed </span><span class="hl-punctuation-special">{</span><span class="hl-variable">generate_dataset</span><span class="hl-embedded">.</span><span class="hl-property">last_seed</span><span class="hl-punctuation-special">}</span><span class="hl-string">&quot;</span></code></pre></div>
 </section>
-<section id="seed-stability" class="level2 doc-seed-stability">
+<section id="seed-stability" class="section level2 doc-seed-stability">
 <h2 class="doc-seed-stability anchored" data-anchor-id="seed-stability">Seed Stability</h2>
-<p>A given seed (whether explicit or auto-derived) is guaranteed to produce identical output <strong>within the same Pointblank version</strong>. Across versions, changes to country data files or generator logic may alter the output for a given seed.</p>
-<p>For CI pipelines that require bit-exact data across library upgrades, save generated DataFrames as Parquet or CSV snapshot files rather than relying on cross-version seed stability. This is the same approach used by snapshot-testing tools like <code>pytest-snapshot</code> and <code>syrupy</code>.</p>
+<p>A given seed (whether explicit or auto-derived) is guaranteed to produce identical output
+<strong>within the same Pointblank version</strong>. Across versions, changes to country data files or
+generator logic may alter the output for a given seed.</p>
+<p>For CI pipelines that require bit-exact data across library upgrades, save generated
+DataFrames as Parquet or CSV snapshot files rather than relying on cross-version seed
+stability. This is the same approach used by snapshot-testing tools like <code>pytest-snapshot</code>
+and <code>syrupy</code>.</p>
 </section>
-<section id="examples" class="level2 doc-examples">
+<section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Here we define a schema with field constraints and generate test data from it:</p>
-<div id="5eb163c6" class="cell" data-execution_count="1">
-<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>schema <span class="op">=</span> pb.Schema(</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    user_id<span class="op">=</span>pb.int_field(min_val<span class="op">=</span><span class="dv">1</span>, unique<span class="op">=</span><span class="va">True</span>),</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    email<span class="op">=</span>pb.string_field(preset<span class="op">=</span><span class="st">"email"</span>),</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    age<span class="op">=</span>pb.int_field(min_val<span class="op">=</span><span class="dv">18</span>, max_val<span class="op">=</span><span class="dv">100</span>),</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    status<span class="op">=</span>pb.string_field(allowed<span class="op">=</span>[<span class="st">"active"</span>, <span class="st">"pending"</span>, <span class="st">"inactive"</span>]),</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>pb.preview(pb.generate_dataset(schema, n<span class="op">=</span><span class="dv">100</span>, seed<span class="op">=</span><span class="dv">23</span>))</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+
+<span class="hl-variable">schema</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">Schema</span>(
+    <span class="hl-variable">user_id</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">int_field</span>(<span class="hl-variable">min_val</span><span class="hl-operator">=</span><span class="hl-number">1</span>, <span class="hl-variable">unique</span><span class="hl-operator">=</span><span class="hl-constant-builtin">True</span>),
+    <span class="hl-variable">email</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">string_field</span>(<span class="hl-variable">preset</span><span class="hl-operator">=</span><span class="hl-string">&quot;email&quot;</span>),
+    <span class="hl-variable">age</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">int_field</span>(<span class="hl-variable">min_val</span><span class="hl-operator">=</span><span class="hl-number">18</span>, <span class="hl-variable">max_val</span><span class="hl-operator">=</span><span class="hl-number">100</span>),
+    <span class="hl-variable">status</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">string_field</span>(<span class="hl-variable">allowed</span><span class="hl-operator">=</span>[<span class="hl-string">&quot;active&quot;</span>, <span class="hl-string">&quot;pending&quot;</span>, <span class="hl-string">&quot;inactive&quot;</span>]),
+)
+
+<span class="hl-variable">pb</span>.<span class="hl-property">preview</span>(<span class="hl-variable">pb</span>.<span class="hl-property">generate_dataset</span>(<span class="hl-variable">schema</span>, <span class="hl-variable">n</span><span class="hl-operator">=</span><span class="hl-number">100</span>, <span class="hl-variable">seed</span><span class="hl-operator">=</span><span class="hl-number">23</span>))</code></pre></div>
+<div class="cell-output cell-output-display">
 <div id="pb_preview_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
@@ -537,24 +534,24 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_preview_tbl-title" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
 <colgroup>
-  <col style="width:33.4px;">
-  <col style="width:158px;">
-  <col style="width:228px;">
-  <col style="width:49px;">
-  <col style="width:72px;">
+  <col style="width:33.4px;"/>
+  <col style="width:158px;"/>
+  <col style="width:228px;"/>
+  <col style="width:49px;"/>
+  <col style="width:72px;"/>
 </colgroup>
 
 <thead>
 
   <tr class="gt_heading">
-    <td colspan="5" class="gt_heading gt_title gt_font_normal" id="pb_preview_tbl-title"><div><div style="padding-top: 0; padding-bottom: 7px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 10px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 10px 2px 10px; font-size: 10px;">Polars</span><span style="background-color: #eecbff; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 5px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;">Rows</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;">100</span><span style="background-color: #BDE7B4; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 3px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;">Columns</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;">4</span></div></div></td>
+    <td colspan="5" class="gt_heading gt_title gt_font_normal" id="pb_preview_tbl-title"><div><div style="padding-top: 0; padding-bottom: 7px;"><span style='background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 10px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 10px 2px 10px; font-size: 10px;'>Polars</span><span style='background-color: #eecbff; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 5px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;'>Rows</span><span style='background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;'>100</span><span style='background-color: #BDE7B4; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 3px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;'>Columns</span><span style='background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;'>4</span></div></div></td>
   </tr>
 <tr class="gt_col_headings">
   <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-_row_num_"></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-user_id"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">user_id</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>Int64</em></div></div></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-email"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">email</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>String</em></div></div></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-age"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">age</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>Int64</em></div></div></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-status"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">status</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>String</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-user_id"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>user_id</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>Int64</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-email"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>email</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>String</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-age"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>age</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>Int64</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-status"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>status</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>String</em></div></div></th>
 </tr>
 </thead>
 <tbody class="gt_table_body">
@@ -633,14 +630,16 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 </table>
 
 </div>
+
 </div>
 </div>
-<p>It’s also possible to generate data from a simple, dtype-only schema. Setting <code>output="pandas"</code> returns a Pandas DataFrame:</p>
-<div id="6bcbb43d" class="cell" data-execution_count="2">
-<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>schema <span class="op">=</span> pb.Schema(name<span class="op">=</span><span class="st">"String"</span>, age<span class="op">=</span><span class="st">"Int64"</span>, active<span class="op">=</span><span class="st">"Boolean"</span>)</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>pb.preview(pb.generate_dataset(schema, n<span class="op">=</span><span class="dv">50</span>, seed<span class="op">=</span><span class="dv">23</span>, output<span class="op">=</span><span class="st">"pandas"</span>))</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="2">
+<p>It’s also possible to generate data from a simple, dtype-only schema. Setting
+<code>output=&quot;pandas&quot;</code> returns a Pandas DataFrame:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">schema</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">Schema</span>(<span class="hl-variable">name</span><span class="hl-operator">=</span><span class="hl-string">&quot;String&quot;</span>, <span class="hl-variable">age</span><span class="hl-operator">=</span><span class="hl-string">&quot;Int64&quot;</span>, <span class="hl-variable">active</span><span class="hl-operator">=</span><span class="hl-string">&quot;Boolean&quot;</span>)
+
+<span class="hl-variable">pb</span>.<span class="hl-property">preview</span>(<span class="hl-variable">pb</span>.<span class="hl-property">generate_dataset</span>(<span class="hl-variable">schema</span>, <span class="hl-variable">n</span><span class="hl-operator">=</span><span class="hl-number">50</span>, <span class="hl-variable">seed</span><span class="hl-operator">=</span><span class="hl-number">23</span>, <span class="hl-variable">output</span><span class="hl-operator">=</span><span class="hl-string">&quot;pandas&quot;</span>))</code></pre></div>
+<div class="cell-output cell-output-display">
 <div id="pb_preview_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
@@ -741,22 +740,22 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_preview_tbl-title" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
 <colgroup>
-  <col style="width:25.6px;">
-  <col style="width:192px;">
-  <col style="width:208px;">
-  <col style="width:99px;">
+  <col style="width:25.6px;"/>
+  <col style="width:192px;"/>
+  <col style="width:208px;"/>
+  <col style="width:99px;"/>
 </colgroup>
 
 <thead>
 
   <tr class="gt_heading">
-    <td colspan="4" class="gt_heading gt_title gt_font_normal" id="pb_preview_tbl-title"><div><div style="padding-top: 0; padding-bottom: 7px;"><span style="background-color: #150458; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 10px 5px 0px; border: solid 1px #150458; font-weight: bold; padding: 2px 10px 2px 10px; font-size: 10px;">Pandas</span><span style="background-color: #eecbff; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 5px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;">Rows</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;">50</span><span style="background-color: #BDE7B4; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 3px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;">Columns</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;">3</span></div></div></td>
+    <td colspan="4" class="gt_heading gt_title gt_font_normal" id="pb_preview_tbl-title"><div><div style="padding-top: 0; padding-bottom: 7px;"><span style='background-color: #150458; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 10px 5px 0px; border: solid 1px #150458; font-weight: bold; padding: 2px 10px 2px 10px; font-size: 10px;'>Pandas</span><span style='background-color: #eecbff; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 5px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;'>Rows</span><span style='background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;'>50</span><span style='background-color: #BDE7B4; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 3px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;'>Columns</span><span style='background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;'>3</span></div></div></td>
   </tr>
 <tr class="gt_col_headings">
   <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-_row_num_"></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-name"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">name</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>str</em></div></div></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-age"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">age</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>int64</em></div></div></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-active"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">active</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>bool</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-name"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>name</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>str</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-age"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>age</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>int64</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-active"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>active</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>bool</em></div></div></th>
 </tr>
 </thead>
 <tbody class="gt_table_body">
@@ -825,18 +824,20 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 </table>
 
 </div>
+
 </div>
 </div>
-<p>When using presets, the <code>country=</code> parameter controls the locale. Here, <code>country="DE"</code> produces German names and addresses:</p>
-<div id="d9a23bb9" class="cell" data-execution_count="3">
-<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>schema <span class="op">=</span> pb.Schema(</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span>pb.string_field(preset<span class="op">=</span><span class="st">"name"</span>),</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    address<span class="op">=</span>pb.string_field(preset<span class="op">=</span><span class="st">"address"</span>),</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    city<span class="op">=</span>pb.string_field(preset<span class="op">=</span><span class="st">"city"</span>),</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>pb.preview(pb.generate_dataset(schema, n<span class="op">=</span><span class="dv">20</span>, seed<span class="op">=</span><span class="dv">23</span>, country<span class="op">=</span><span class="st">"DE"</span>))</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="3">
+<p>When using presets, the <code>country=</code> parameter controls the locale. Here, <code>country=&quot;DE&quot;</code>
+produces German names and addresses:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">schema</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">Schema</span>(
+    <span class="hl-variable">name</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">string_field</span>(<span class="hl-variable">preset</span><span class="hl-operator">=</span><span class="hl-string">&quot;name&quot;</span>),
+    <span class="hl-variable">address</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">string_field</span>(<span class="hl-variable">preset</span><span class="hl-operator">=</span><span class="hl-string">&quot;address&quot;</span>),
+    <span class="hl-variable">city</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">string_field</span>(<span class="hl-variable">preset</span><span class="hl-operator">=</span><span class="hl-string">&quot;city&quot;</span>),
+)
+
+<span class="hl-variable">pb</span>.<span class="hl-property">preview</span>(<span class="hl-variable">pb</span>.<span class="hl-property">generate_dataset</span>(<span class="hl-variable">schema</span>, <span class="hl-variable">n</span><span class="hl-operator">=</span><span class="hl-number">20</span>, <span class="hl-variable">seed</span><span class="hl-operator">=</span><span class="hl-number">23</span>, <span class="hl-variable">country</span><span class="hl-operator">=</span><span class="hl-string">&quot;DE&quot;</span>))</code></pre></div>
+<div class="cell-output cell-output-display">
 <div id="pb_preview_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
@@ -937,22 +938,22 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_preview_tbl-title" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
 <colgroup>
-  <col style="width:25.6px;">
-  <col style="width:143px;">
-  <col style="width:250px;">
-  <col style="width:143px;">
+  <col style="width:25.6px;"/>
+  <col style="width:143px;"/>
+  <col style="width:250px;"/>
+  <col style="width:143px;"/>
 </colgroup>
 
 <thead>
 
   <tr class="gt_heading">
-    <td colspan="4" class="gt_heading gt_title gt_font_normal" id="pb_preview_tbl-title"><div><div style="padding-top: 0; padding-bottom: 7px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 10px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 10px 2px 10px; font-size: 10px;">Polars</span><span style="background-color: #eecbff; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 5px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;">Rows</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;">20</span><span style="background-color: #BDE7B4; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 3px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;">Columns</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;">3</span></div></div></td>
+    <td colspan="4" class="gt_heading gt_title gt_font_normal" id="pb_preview_tbl-title"><div><div style="padding-top: 0; padding-bottom: 7px;"><span style='background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 10px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 10px 2px 10px; font-size: 10px;'>Polars</span><span style='background-color: #eecbff; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 5px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;'>Rows</span><span style='background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;'>20</span><span style='background-color: #BDE7B4; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 3px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;'>Columns</span><span style='background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;'>3</span></div></div></td>
   </tr>
 <tr class="gt_col_headings">
   <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-_row_num_"></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-name"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">name</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>String</em></div></div></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-address"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">address</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>String</em></div></div></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-city"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">city</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>String</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-name"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>name</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>String</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-address"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>address</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>String</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-city"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>city</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>String</em></div></div></th>
 </tr>
 </thead>
 <tbody class="gt_table_body">
@@ -1021,27 +1022,28 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 </table>
 
 </div>
+
 </div>
 </div>
 <p>We can combine several field types with nullable columns in a mixed-type dataset:</p>
-<div id="8adb6094" class="cell" data-execution_count="4">
-<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date, timedelta</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>schema <span class="op">=</span> pb.Schema(</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">id</span><span class="op">=</span>pb.int_field(min_val<span class="op">=</span><span class="dv">1</span>, max_val<span class="op">=</span><span class="dv">1000</span>, unique<span class="op">=</span><span class="va">True</span>),</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span>pb.string_field(preset<span class="op">=</span><span class="st">"name"</span>),</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    score<span class="op">=</span>pb.float_field(min_val<span class="op">=</span><span class="fl">0.0</span>, max_val<span class="op">=</span><span class="fl">100.0</span>),</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    is_active<span class="op">=</span>pb.bool_field(p_true<span class="op">=</span><span class="fl">0.75</span>),</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    joined<span class="op">=</span>pb.date_field(min_date<span class="op">=</span>date(<span class="dv">2020</span>, <span class="dv">1</span>, <span class="dv">1</span>), max_date<span class="op">=</span>date(<span class="dv">2024</span>, <span class="dv">12</span>, <span class="dv">31</span>)),</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    session_time<span class="op">=</span>pb.duration_field(</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>        min_duration<span class="op">=</span>timedelta(minutes<span class="op">=</span><span class="dv">1</span>),</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>        max_duration<span class="op">=</span>timedelta(hours<span class="op">=</span><span class="dv">3</span>),</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>        nullable<span class="op">=</span><span class="va">True</span>, null_probability<span class="op">=</span><span class="fl">0.2</span>,</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>pb.preview(pb.generate_dataset(schema, n<span class="op">=</span><span class="dv">50</span>, seed<span class="op">=</span><span class="dv">23</span>))</span></code></pre></div>
-<div class="cell-output cell-output-display" data-execution_count="4">
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">from</span> <span class="hl-variable">datetime</span> <span class="hl-keyword">import</span> <span class="hl-variable">date</span>, <span class="hl-variable">timedelta</span>
+
+<span class="hl-variable">schema</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">Schema</span>(
+    <span class="hl-variable">id</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">int_field</span>(<span class="hl-variable">min_val</span><span class="hl-operator">=</span><span class="hl-number">1</span>, <span class="hl-variable">max_val</span><span class="hl-operator">=</span><span class="hl-number">1000</span>, <span class="hl-variable">unique</span><span class="hl-operator">=</span><span class="hl-constant-builtin">True</span>),
+    <span class="hl-variable">name</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">string_field</span>(<span class="hl-variable">preset</span><span class="hl-operator">=</span><span class="hl-string">&quot;name&quot;</span>),
+    <span class="hl-variable">score</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">float_field</span>(<span class="hl-variable">min_val</span><span class="hl-operator">=</span><span class="hl-number">0.0</span>, <span class="hl-variable">max_val</span><span class="hl-operator">=</span><span class="hl-number">100.0</span>),
+    <span class="hl-variable">is_active</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">bool_field</span>(<span class="hl-variable">p_true</span><span class="hl-operator">=</span><span class="hl-number">0.75</span>),
+    <span class="hl-variable">joined</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">date_field</span>(<span class="hl-variable">min_date</span><span class="hl-operator">=</span><span class="hl-function">date</span>(<span class="hl-number">2020</span>, <span class="hl-number">1</span>, <span class="hl-number">1</span>), <span class="hl-variable">max_date</span><span class="hl-operator">=</span><span class="hl-function">date</span>(<span class="hl-number">2024</span>, <span class="hl-number">12</span>, <span class="hl-number">31</span>)),
+    <span class="hl-variable">session_time</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">duration_field</span>(
+        <span class="hl-variable">min_duration</span><span class="hl-operator">=</span><span class="hl-function">timedelta</span>(<span class="hl-variable">minutes</span><span class="hl-operator">=</span><span class="hl-number">1</span>),
+        <span class="hl-variable">max_duration</span><span class="hl-operator">=</span><span class="hl-function">timedelta</span>(<span class="hl-variable">hours</span><span class="hl-operator">=</span><span class="hl-number">3</span>),
+        <span class="hl-variable">nullable</span><span class="hl-operator">=</span><span class="hl-constant-builtin">True</span>, <span class="hl-variable">null_probability</span><span class="hl-operator">=</span><span class="hl-number">0.2</span>,
+    ),
+)
+
+<span class="hl-variable">pb</span>.<span class="hl-property">preview</span>(<span class="hl-variable">pb</span>.<span class="hl-property">generate_dataset</span>(<span class="hl-variable">schema</span>, <span class="hl-variable">n</span><span class="hl-operator">=</span><span class="hl-number">50</span>, <span class="hl-variable">seed</span><span class="hl-operator">=</span><span class="hl-number">23</span>))</code></pre></div>
+<div class="cell-output cell-output-display">
 <div id="pb_preview_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
@@ -1142,28 +1144,28 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 </style>
 <table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_preview_tbl-title" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
 <colgroup>
-  <col style="width:25.6px;">
-  <col style="width:49px;">
-  <col style="width:143px;">
-  <col style="width:150px;">
-  <col style="width:80px;">
-  <col style="width:88px;">
-  <col style="width:104px;">
+  <col style="width:25.6px;"/>
+  <col style="width:49px;"/>
+  <col style="width:143px;"/>
+  <col style="width:150px;"/>
+  <col style="width:80px;"/>
+  <col style="width:88px;"/>
+  <col style="width:104px;"/>
 </colgroup>
 
 <thead>
 
   <tr class="gt_heading">
-    <td colspan="7" class="gt_heading gt_title gt_font_normal" id="pb_preview_tbl-title"><div><div style="padding-top: 0; padding-bottom: 7px;"><span style="background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 10px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 10px 2px 10px; font-size: 10px;">Polars</span><span style="background-color: #eecbff; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 5px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;">Rows</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;">50</span><span style="background-color: #BDE7B4; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 3px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;">Columns</span><span style="background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;">6</span></div></div></td>
+    <td colspan="7" class="gt_heading gt_title gt_font_normal" id="pb_preview_tbl-title"><div><div style="padding-top: 0; padding-bottom: 7px;"><span style='background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 10px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 10px 2px 10px; font-size: 10px;'>Polars</span><span style='background-color: #eecbff; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 5px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;'>Rows</span><span style='background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #eecbff; padding: 2px 15px 2px 15px; font-size: 10px;'>50</span><span style='background-color: #BDE7B4; color: #333333; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 3px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;'>Columns</span><span style='background-color: none; color: #333333; padding: 0.5em 0.5em; position: inherit; margin: 5px 0px 5px -4px; font-weight: bold; border: solid 1px #BDE7B4; padding: 2px 15px 2px 15px; font-size: 10px;'>6</span></div></div></td>
   </tr>
 <tr class="gt_col_headings">
   <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-_row_num_"></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-id"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">id</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>Int64</em></div></div></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-name"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">name</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>String</em></div></div></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-score"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">score</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>Float64</em></div></div></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-is_active"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">is_active</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>Boolean</em></div></div></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-joined"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">joined</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>Date</em></div></div></th>
-  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-session_time"><div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;">session_time</div><div style="white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;"><em>Duration</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-id"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>id</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>Int64</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-name"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>name</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>String</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-score"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>score</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>Float64</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-is_active"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>is_active</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>Boolean</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-joined"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>joined</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>Date</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-session_time"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>session_time</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>Duration</em></div></div></th>
 </tr>
 </thead>
 <tbody class="gt_table_body">
@@ -1262,442 +1264,16 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 </table>
 
 </div>
+
 </div>
 </div>
-<p>Each column gets the dtype of its field: <code>Int64</code>, <code>String</code>, <code>Float64</code>, <code>Boolean</code>, <code>Date</code> and <code>Duration</code>. The <code>session_time</code> column has 12 missing values out of 50, close to the <code>null_probability=</code> of <code>0.2</code>, and the same <code>seed=</code> gives the same table on every run.</p>
-
-
+<p>Each column gets the dtype of its field: <code>Int64</code>, <code>String</code>, <code>Float64</code>, <code>Boolean</code>, <code>Date</code> and
+<code>Duration</code>. The <code>session_time</code> column has 12 missing values out of 50, close to the
+<code>null_probability=</code> of <code>0.2</code>, and the same <code>seed=</code> gives the same table on every run.</p>
 </section>
 
-</main> <!-- /main -->
-<script id="quarto-html-after-body" type="application/javascript">
-  window.document.addEventListener("DOMContentLoaded", function (event) {
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
-      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-      var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/pointblank");
-      var isInternal = (href) => {
-          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
-      }
-      // Inspect non-navigation links and adorn them if external
-      window.quartoDecorateExternalLinks = function (root) {
-     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-      for (var i=0; i<links.length; i++) {
-        const link = links[i];
-        if (!isInternal(link.href)) {
-          // undo the damage that might have been done by quarto-nav.js in the case of
-          // links that we want to consider external
-          if (link.dataset.originalHref !== undefined) {
-            link.href = link.dataset.originalHref;
-          }
-          if (!link.classList.contains('no-external-icon')) {
-          }
-        }
-      }
-      };
-      window.quartoDecorateExternalLinks(window.document);
-    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-    const hideOnEscAndFocusOut = {
-      name: 'hideOnEscAndFocusOut',
-      defaultValue: true,
-      fn(instance) {
-        const dismiss = () => {
-          // A show scheduled by the trigger delay would otherwise reopen it
-          instance.clearDelayTimeouts();
-          instance.hide();
-        };
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') {
-            return;
-          }
-          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-          // except an open reveal.js slide menu, which Esc should close too.
-          // The menu handles keys only when its keyboard option is on.
-          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-            window.Reveal.getConfig().menu?.keyboard !== false;
-          if (!menuHandlesEsc) {
-            event.stopPropagation();
-          }
-          if (instance.popper.contains(window.document.activeElement)) {
-            // Disabled while refocusing so the focus trigger does not reopen it
-            instance.disable();
-            instance.reference.focus();
-            instance.enable();
-          }
-          dismiss();
-        };
-        const onFocusOut = (event) => {
-          const target = event.relatedTarget;
-          if (target && !instance.reference.contains(target) &&
-              !instance.popper.contains(target)) {
-            dismiss();
-          }
-        };
-        // On the trigger too: a click trigger (code-annotations: select) has no
-        // blur handling. Attached for the instance's lifetime so leaving the
-        // trigger also cancels a show still pending on the trigger delay.
-        instance.reference.addEventListener('focusout', onFocusOut);
-        return {
-          onShow() {
-            window.document.addEventListener('keydown', onKeyDown, true);
-            instance.popper.addEventListener('focusout', onFocusOut);
-          },
-          onHide() {
-            window.document.removeEventListener('keydown', onKeyDown, true);
-            instance.popper.removeEventListener('focusout', onFocusOut);
-          },
-          onDestroy() {
-            instance.reference.removeEventListener('focusout', onFocusOut);
-          },
-        };
-      },
-    };
-    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-      const config = {
-        allowHTML: true,
-        maxWidth: 500,
-        delay: 100,
-        arrow: false,
-        appendTo: function(el) {
-            return el.parentElement;
-        },
-        interactive: true,
-        interactiveBorder: 10,
-        theme: 'quarto',
-        placement: 'bottom-start',
-        plugins: [hideOnEscAndFocusOut],
-      };
-      if (contentFn) {
-        config.content = contentFn;
-      }
-      if (onTriggerFn) {
-        config.onTrigger = onTriggerFn;
-      }
-      if (onUntriggerFn) {
-        config.onUntrigger = onUntriggerFn;
-      }
-      window.tippy(el, config); 
-    }
-    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-    for (var i=0; i<noterefs.length; i++) {
-      const ref = noterefs[i];
-      tippyHover(ref, function() {
-        // use id or data attribute instead here
-        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-        try { href = new URL(href).hash; } catch {}
-        const id = href.replace(/^#\/?/, "");
-        const note = window.document.getElementById(id);
-        if (note) {
-          return note.innerHTML;
-        } else {
-          return "";
-        }
-      });
-    }
-    const xrefs = window.document.querySelectorAll('a.quarto-xref');
-    const processXRef = (id, note) => {
-      // Strip column container classes
-      const stripColumnClz = (el) => {
-        el.classList.remove("page-full", "page-columns");
-        if (el.children) {
-          for (const child of el.children) {
-            stripColumnClz(child);
-          }
-        }
-      }
-      stripColumnClz(note)
-      if (id === null || id.startsWith('sec-')) {
-        // Special case sections, only their first couple elements
-        const container = document.createElement("div");
-        if (note.children && note.children.length > 2) {
-          container.appendChild(note.children[0].cloneNode(true));
-          for (let i = 1; i < note.children.length; i++) {
-            const child = note.children[i];
-            if (child.tagName === "P" && child.innerText === "") {
-              continue;
-            } else {
-              container.appendChild(child.cloneNode(true));
-              break;
-            }
-          }
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(container);
-          }
-          return container.innerHTML
-        } else {
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(note);
-          }
-          return note.innerHTML;
-        }
-      } else {
-        // Remove any anchor links if they are present
-        const anchorLink = note.querySelector('a.anchorjs-link');
-        if (anchorLink) {
-          anchorLink.remove();
-        }
-        if (window.Quarto?.typesetMath) {
-          window.Quarto.typesetMath(note);
-        }
-        if (note.classList.contains("callout")) {
-          return note.outerHTML;
-        } else {
-          return note.innerHTML;
-        }
-      }
-    }
-    for (var i=0; i<xrefs.length; i++) {
-      const xref = xrefs[i];
-      tippyHover(xref, undefined, function(instance) {
-        instance.disable();
-        let url = xref.getAttribute('href');
-        let hash = undefined; 
-        if (url.startsWith('#')) {
-          hash = url;
-        } else {
-          try { hash = new URL(url).hash; } catch {}
-        }
-        if (hash) {
-          const id = hash.replace(/^#\/?/, "");
-          const note = window.document.getElementById(id);
-          if (note !== null) {
-            try {
-              const html = processXRef(id, note.cloneNode(true));
-              instance.setContent(html);
-            } finally {
-              instance.enable();
-              instance.show();
-            }
-          } else {
-            // See if we can fetch this
-            fetch(url.split('#')[0])
-            .then(res => res.text())
-            .then(html => {
-              const parser = new DOMParser();
-              const htmlDoc = parser.parseFromString(html, "text/html");
-              const note = htmlDoc.getElementById(id);
-              if (note !== null) {
-                const html = processXRef(id, note);
-                instance.setContent(html);
-              } 
-            }).finally(() => {
-              instance.enable();
-              instance.show();
-            });
-          }
-        } else {
-          // See if we can fetch a full url (with no hash to target)
-          // This is a special case and we should probably do some content thinning / targeting
-          fetch(url)
-          .then(res => res.text())
-          .then(html => {
-            const parser = new DOMParser();
-            const htmlDoc = parser.parseFromString(html, "text/html");
-            const note = htmlDoc.querySelector('main.content');
-            if (note !== null) {
-              // This should only happen for chapter cross references
-              // (since there is no id in the URL)
-              // remove the first header
-              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
-                note.children[0].remove();
-              }
-              const html = processXRef(null, note);
-              instance.setContent(html);
-            } 
-          }).finally(() => {
-            instance.enable();
-            instance.show();
-          });
-        }
-      }, function(instance) {
-      });
-    }
-        let selectedAnnoteEl;
-        const selectorForAnnotation = ( cell, annotation) => {
-          let cellAttr = 'data-code-cell="' + cell + '"';
-          let lineAttr = 'data-code-annotation="' +  annotation + '"';
-          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
-          return selector;
-        }
-        const selectCodeLines = (annoteEl) => {
-          const doc = window.document;
-          const targetCell = annoteEl.getAttribute("data-target-cell");
-          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
-          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
-          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
-          const lineIds = lines.map((line) => {
-            return targetCell + "-" + line;
-          })
-          // Each band is positioned against its own containing block, which is
-          // not the offsetParent of the lines, so place it from client rects.
-          const placeBand = (band, firstEl, lastEl, codeBlock) => {
-            const container = band.offsetParent;
-            if (container === null) {
-              return;
-            }
-            const containerRect = container.getBoundingClientRect();
-            // Reveal.js scales slides with a transform, so convert client
-            // pixels back to the CSS pixels of the container.
-            const scale = containerRect.height / container.offsetHeight || 1;
-            const firstRect = firstEl.getBoundingClientRect();
-            const lastRect = lastEl.getBoundingClientRect();
-            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
-            const height = (lastRect.bottom - firstRect.top) / scale;
-            band.style.top = top - 2 + "px";
-            band.style.height = height + 4 + "px";
-            if (codeBlock) {
-              // Without the copy button wrapper, the containing block is wider
-              // than the code block, so span the code block explicitly.
-              const blockRect = codeBlock.getBoundingClientRect();
-              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
-              band.style.width = blockRect.width / scale + "px";
-            }
-          };
-          if (lineIds.length > 0) {
-            const el = window.document.getElementById(lineIds[0]);
-            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const parent = el.parentElement.parentElement;
-            // cook up a div (if necessary) and position it
-            let div = window.document.getElementById("code-annotation-line-highlight");
-            if (div === null) {
-              div = window.document.createElement("div");
-              div.setAttribute("id", "code-annotation-line-highlight");
-              div.style.position = 'absolute';
-              parent.appendChild(div);
-            }
-            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
-            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-            if (gutterDiv === null) {
-              gutterDiv = window.document.createElement("div");
-              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-              gutterDiv.style.position = 'absolute';
-              const codeCell = window.document.getElementById(targetCell);
-              const gutter = codeCell.querySelector('.code-annotation-gutter');
-              gutter.appendChild(gutterDiv);
-            }
-            placeBand(gutterDiv, el, lastEl);
-            selectedAnnoteEl = annoteEl;
-          }
-        };
-        const unselectCodeLines = () => {
-          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
-          elementsIds.forEach((elId) => {
-            const div = window.document.getElementById(elId);
-            if (div) {
-              div.remove();
-            }
-          });
-          selectedAnnoteEl = undefined;
-        };
-          // Handle positioning of the toggle
-      window.addEventListener(
-        "resize",
-        throttle(() => {
-          elRect = undefined;
-          if (selectedAnnoteEl) {
-            selectCodeLines(selectedAnnoteEl);
-          }
-        }, 10)
-      );
-      function throttle(fn, ms) {
-      let throttle = false;
-      let timer;
-        return (...args) => {
-          if(!throttle) { // first call gets through
-              fn.apply(this, args);
-              throttle = true;
-          } else { // all the others get throttled
-              if(timer) clearTimeout(timer); // cancel #2
-              timer = setTimeout(() => {
-                fn.apply(this, args);
-                timer = throttle = false;
-              }, ms);
-          }
-        };
-      }
-        // Attach click handler to the DT
-        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
-        for (const annoteDlNode of annoteDls) {
-          annoteDlNode.addEventListener('click', (event) => {
-            const clickedEl = event.target;
-            if (clickedEl !== selectedAnnoteEl) {
-              unselectCodeLines();
-              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
-              if (activeEl) {
-                activeEl.classList.remove('code-annotation-active');
-              }
-              selectCodeLines(clickedEl);
-              clickedEl.classList.add('code-annotation-active');
-            } else {
-              // Unselect the line
-              unselectCodeLines();
-              clickedEl.classList.remove('code-annotation-active');
-            }
-          });
-        }
-    const findCites = (el) => {
-      const parentEl = el.parentElement;
-      if (parentEl) {
-        const cites = parentEl.dataset.cites;
-        if (cites) {
-          return {
-            el,
-            cites: cites.split(' ')
-          };
-        } else {
-          return findCites(el.parentElement)
-        }
-      } else {
-        return undefined;
-      }
-    };
-    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-    for (var i=0; i<bibliorefs.length; i++) {
-      const ref = bibliorefs[i];
-      const citeInfo = findCites(ref);
-      if (citeInfo) {
-        tippyHover(citeInfo.el, function() {
-          var popup = window.document.createElement('div');
-          citeInfo.cites.forEach(function(cite) {
-            var citeDiv = window.document.createElement('div');
-            citeDiv.classList.add('hanging-indent');
-            citeDiv.classList.add('csl-entry');
-            var biblioDiv = window.document.getElementById('ref-' + cite);
-            if (biblioDiv) {
-              citeDiv.innerHTML = biblioDiv.innerHTML;
-            }
-            popup.appendChild(citeDiv);
-          });
-          return popup.innerHTML;
-        });
-      }
-    }
-  });
-  </script>
-  <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
-  </script>
-</div> <!-- /content -->
-<footer class="footer">
-  <div class="nav-footer">
-    <div class="nav-footer-left">
-      &nbsp;
-    </div>   
-    <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+</main>
 </div>
-    <div class="nav-footer-right">
-      &nbsp;
-    </div>
-  </div>
-</footer>
 <script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
@@ -1719,8 +1295,25 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 <script src="../responsive-tables.js"></script>
 <script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
-
-
-
-
-</body></html>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

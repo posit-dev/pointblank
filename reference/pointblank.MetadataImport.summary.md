@@ -6,20 +6,28 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_types.py#L1012-L1097)
 
-``` python
+```python
 MetadataImport.summary()
 ```
 
-The summary gives the format, the source file, the dataset name, label and domain (when known), and the numbers of variables and codelists. It then lists each variable with its dtype, its label, and its constraints: `required`, `unique`, the range, the number of allowed values, and the codelist. Printing a [MetadataImport](../reference/MetadataImport.md#pointblank.MetadataImport) with `print()` shows the same summary.
+The summary gives the format, the source file, the dataset name, label and domain (when
+known), and the numbers of variables and codelists. It then lists each variable with its
+dtype, its label, and its constraints: `required`, `unique`, the range, the number of
+allowed values, and the codelist. Printing a [MetadataImport](MetadataImport.md#pointblank.MetadataImport) with `print()` shows the same
+summary.
 
 ## Returns
 
-`str`  
-The summary, as a string with one line per item.
+::: {.definition-list}
+
+* `str`
+  - The summary, as a string with one line per item.
+
+:::
 
 ## Examples
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 
 survey = pb.MetadataImport(
@@ -46,15 +54,21 @@ survey = pb.MetadataImport(
 print(survey.summary())
 ```
 
-    Metadata Import (custom)
-      Dataset: survey
-      Label: Household survey
-      Variables: 3
-      Codelists: 0
+```
+Metadata Import (custom)
+  Dataset: survey
+  Label: Household survey
+  Variables: 3
+  Codelists: 0
 
-      Variables:
-        respondent_id (String) -- Respondent ID [required, unique]
-        age (Int64) -- Age in years [range=[18, 99]]
-        region (String) [4 allowed values]
+  Variables:
+    respondent_id (String) -- Respondent ID [required, unique]
+    age (Int64) -- Age in years [range=[18, 99]]
+    region (String) [4 allowed values]
+```
 
-The constraints in brackets are among those that [`to_validate()`](../reference/pointblank.MetadataImport.to_validate.md) turns into validation steps, so the summary is a quick way to see what a table will be checked for (a `pattern` isn't listed, though it's checked too). For metadata read from a file, the summary also has a `Source:` line with the path of the file.
+The constraints in brackets are among those that
+[`to_validate()`](pointblank.MetadataImport.to_validate.md) turns into validation steps, so
+the summary is a quick way to see what a table will be checked for (a `pattern` isn't
+listed, though it's checked too). For metadata read from a file, the summary also has a
+`Source:` line with the path of the file.

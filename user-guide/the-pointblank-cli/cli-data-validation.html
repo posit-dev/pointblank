@@ -1,128 +1,32 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
-
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
-<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
-<meta name="generator" content="quarto-1.11.9">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.51">
 <meta name="description" content="Validating data directly in the terminal with the Pointblank CLI offers a fast, scriptable, and repeatable way to check your data. This approach is…">
-
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/user-guide/the-pointblank-cli/cli-data-validation.html">
 <title>Data Validation | Pointblank</title>
-<meta property="og:type" content="website">
-<style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-ul.task-list{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-  width: 0.8em;
-  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
-  vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
-</style>
-
-
-<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
-<script src="../../site_libs/clipboard/clipboard.min.js"></script>
-<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
-<script src="../../site_libs/quarto-search/fuse.min.js"></script>
-<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<link rel="stylesheet" href="../../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
 <meta name="quarto:offset" content="../../">
-<link href="../../user-guide/the-pointblank-cli/cli-reporting-on-many-runs.html" rel="next">
-<link href="../../user-guide/the-pointblank-cli/cli-data-inspection.html" rel="prev">
-<link href="../../favicon.ico" rel="icon">
-<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
-<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
-<script src="../../site_libs/quarto-html/popper.min.js"></script>
-<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../../site_libs/quarto-html/anchor.min.js"></script>
-<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
-<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
-<script id="quarto-search-options" type="application/json">{
-  "location": "navbar",
-  "copy-button": false,
-  "collapse-after": 3,
-  "panel-placement": "end",
-  "type": "overlay",
-  "limit": 50,
-  "keyboard-shortcut": [
-    "f",
-    "/",
-    "s"
-  ],
-  "show-item-context": false,
-  "language": {
-    "search-no-results-text": "No results",
-    "search-matching-documents-text": "matching documents",
-    "search-copy-link-title": "Copy link to search",
-    "search-hide-matches-text": "Hide additional matches",
-    "search-more-match-text": "more match in this document",
-    "search-more-matches-text": "more matches in this document",
-    "search-clear-button-title": "Clear",
-    "search-text-placeholder": "",
-    "search-detached-cancel-button-title": "Cancel",
-    "search-submit-button-title": "Submit",
-    "search-label": "Search"
-  }
-}</script>
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../../site_libs/anchor/anchor.min.js"></script>
+<script src="../../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../../site_libs/quarto/code-annotations.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../../site_libs/quarto/tabsets.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="../../gd-lightbox.css">
-<script defer="" src="../../gd-lightbox.js"></script>
+<script defer src="../../gd-lightbox.js"></script>
 <link rel="stylesheet" href="../../gd-lightbox-compare.css">
-<script defer="" src="../../gd-lightbox-compare.js"></script>
+<script defer src="../../gd-lightbox-compare.js"></script>
 <link rel="stylesheet" href="../../gd-lightbox-annotate.css">
-<script defer="" src="../../gd-lightbox-annotate.js"></script>
+<script defer src="../../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="pointblank_logo_small.dark.svg">
 <link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/pointblank/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/pointblank/favicon.svg">
@@ -135,13 +39,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-11-12">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-11-12">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
-<link rel="canonical" href="https://posit-dev.github.io/pointblank/user-guide/the-pointblank-cli/cli-data-validation.html">
-<meta property="og:url" content="https://posit-dev.github.io/pointblank/user-guide/the-pointblank-cli/cli-data-validation.html">
-<link rel="alternate" type="text/markdown" href="cli-data-validation.md">
-
-
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../../favicon.ico" type="image/x-icon">
 <meta property="og:title" content="Data Validation | Pointblank">
 <meta property="og:description" content="Validating data directly in the terminal with the Pointblank CLI offers a fast, scriptable, and repeatable way to check your data. This approach is…">
 <meta property="og:image" content="https://posit-dev.github.io/pointblank/assets/pb-validate-rows-distinct-worldcities-csv.png">
@@ -152,1197 +54,752 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <meta name="twitter:description" content="Validating data directly in the terminal with the Pointblank CLI offers a fast, scriptable, and repeatable way to check your data. This approach is…">
 <meta name="twitter:image" content="https://posit-dev.github.io/pointblank/assets/pb-validate-rows-distinct-worldcities-csv.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/user-guide/the-pointblank-cli/cli-data-validation.html">
+<meta property="og:url" content="https://posit-dev.github.io/pointblank/user-guide/the-pointblank-cli/cli-data-validation.html">
+<link rel="alternate" type="text/markdown" href="cli-data-validation.md">
 </head>
-
-<body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
-
+<body class="nav-sidebar floating nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
-      <div class="navbar-container container-fluid">
-      <div class="navbar-brand-container mx-auto">
-    <a href="../../index.html" class="navbar-brand navbar-brand-logo">
-    <img src="../../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content">
-    <img src="../../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo dark-content">
-    </a>
-  </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-  <span class="navbar-toggler-icon"></span>
-</button>
-          <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll me-auto">
-  <li class="nav-item">
-    <a class="nav-link active" href="../../user-guide/getting-started/quickstart.html" aria-current="page"> 
-<span class="menu-text">User Guide</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../../examples/index.html"> 
-<span class="menu-text">Demos</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../../blog/index.html"> 
-<span class="menu-text">Blog</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../../changelog.html"> 
-<span class="menu-text">Changelog</span></a>
-  </li>  
-</ul>
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
-  </li>  
-</ul>
-          </div> <!-- /navcollapse -->
-            <div class="quarto-navbar-tools">
-</div>
-            <div id="quarto-search" class="" title="Search"></div>
-      </div> <!-- /container-fluid -->
-    </nav>
-  <nav class="quarto-secondary-nav" aria-label="Toolbar">
-    <div class="container-fluid d-flex">
-      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-        <i class="bi bi-layout-text-sidebar-reverse"></i>
-      </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../user-guide/the-pointblank-cli/cli-data-inspection.html">The Pointblank CLI</a></li><li class="breadcrumb-item"><a href="../../user-guide/the-pointblank-cli/cli-data-validation.html">Data Validation</a></li></ol></nav>
-        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
-        </a>
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../../" class="navbar-brand navbar-brand-logo"><img src="../../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content"><img src="../../pointblank_logo_small.dark.svg" alt="Pointblank" class="navbar-logo dark-content"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="../getting-started/quickstart.html" class="nav-link active" aria-current="page"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="../../reference/index.html" class="nav-link"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../../examples/index.html" class="nav-link"><span class="menu-text">Demos</span></a></li>
+    <li class="nav-item"><a href="../../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a></li>
+      </ul>
     </div>
-  </nav>
+  </div>
+</nav>
+<nav class="quarto-secondary-nav" aria-label="Toolbar">
+  <div class="container-fluid d-flex">
+    <button type="button" class="quarto-btn-toggle btn" role="button" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation">
+      <i class="bi bi-layout-text-sidebar-reverse"></i>
+    </button>
+    <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="cli-data-inspection.html">The Pointblank CLI</a></li><li class="breadcrumb-item"><a href="cli-data-validation.html">Data Validation</a></li></ol></nav>
+    <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }"></a>
+  </div>
+</nav>
 </header>
-<!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
-<!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
-    <div class="sidebar-menu-container"> 
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation sidebar-floating overflow-auto" aria-label="Section">
+  <div class="sidebar-menu-container">
     <ul class="list-unstyled mt-1">
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-1-label">Getting Started</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/getting-started/quickstart.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Quickstart</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/getting-started/installation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Installation</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-2-label">Validation Plan</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/validation-plan/validation-overview.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Overview</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/validation-plan/validation-methods.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Validation Methods</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/validation-plan/column-selection-patterns.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Column Selection Patterns</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/validation-plan/preprocessing.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Preprocessing</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/validation-plan/segmentation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Segmentation</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/validation-plan/thresholds.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Thresholds</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/validation-plan/actions.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Actions</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/validation-plan/briefs.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Briefs</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-3-label">Advanced Validation</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/advanced-validation/expressions.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Expression-Based Validation</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/advanced-validation/schema-validation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Schema Validation</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/advanced-validation/assertions.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Assertions</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/advanced-validation/draft-validation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Draft Validation</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/advanced-validation/plan-serialization.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Serializing Validation Plans</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/advanced-validation/ai-validation-editor.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">AI Validation Editor</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/advanced-validation/composable-steps.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Composable Steps</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/advanced-validation/scored-validation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Scored Validation</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/advanced-validation/text-checks.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Checking Text Data</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/advanced-validation/rag-checks.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Checking RAG Data</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/advanced-validation/nested-data.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Checking Nested Data</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-4-label">Post Interrogation</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/post-interrogation/validation-reports.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Validation Reports</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/post-interrogation/step-reports.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Step Reports</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/post-interrogation/extracts.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Data Extracts</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/post-interrogation/sundering.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Sundering Validated Data</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/post-interrogation/quality-dimensions-and-scoring.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Quality Dimensions &amp; Scoring</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/post-interrogation/data-ablation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Data Ablation</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/post-interrogation/data-cards.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Data Cards</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/post-interrogation/multiple-validations.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Multiple Validations</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/post-interrogation/comparing-with-earlier-runs.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Comparing with Earlier Runs</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-5-label">Data Inspection</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/data-inspection/preview.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Previewing Data</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/data-inspection/col-summary-tbl.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Column Summaries</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/data-inspection/missing-vals-tbl.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Missing Values Reporting</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-6-label">Table Comparison</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/table-comparison/comparing-tables.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Finding Differences Between Tables</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/table-comparison/comparing-large-files.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Scaling Up to Large Files</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/table-comparison/checking-splits.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Checking Dataset Splits</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/table-comparison/checking-synthetic-data.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Checking Synthetic Data</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/table-comparison/checking-training-runs.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Checking Training Runs</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-controls="quarto-sidebar-section-7" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-7-label">Test Data Generation</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-7" aria-labelledby="quarto-sidebar-section-7-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/test-data-generation/generating-test-data.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Generating Test Data</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/test-data-generation/profile-fields.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Profile Fields</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/test-data-generation/country-specific-data.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Country-Specific Data</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/test-data-generation/pytest-fixture.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">The pytest Fixture</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" aria-controls="quarto-sidebar-section-8" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-8-label">YAML</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-8" aria-labelledby="quarto-sidebar-section-8-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/yaml/choosing-an-approach.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Choosing an Approach</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/yaml/yaml-validation-workflows.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">YAML Validation Workflows</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/yaml/yaml-reference.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">YAML Reference</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/yaml/hydra-composition.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Composing Configurations with Hydra</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/yaml/sharing-checks-in-a-package.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Sharing Checks in a Package</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/yaml/composition-walkthrough.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Walkthrough: Checks Shared by Two Tables</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" aria-controls="quarto-sidebar-section-9" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-9-label">Contracts &amp; Pipelines</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-9" aria-labelledby="quarto-sidebar-section-9-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/contracts-and-pipelines/contracts.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Data Contracts</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/contracts-and-pipelines/pipelines.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Pipeline Boundary Enforcement</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/contracts-and-pipelines/yaml-contracts.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">YAML Contracts &amp; Pipelines</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/contracts-and-pipelines/importing-contracts.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Importing External Schemas</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/contracts-and-pipelines/custom-adapters.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Custom Adapters</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/contracts-and-pipelines/data-standards.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Data Standards</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-10" aria-controls="quarto-sidebar-section-10" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-10-label">The Pointblank CLI</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-10" aria-labelledby="quarto-sidebar-section-10-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/the-pointblank-cli/cli-data-inspection.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Data Inspection</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/the-pointblank-cli/cli-data-validation.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text">Data Validation</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/the-pointblank-cli/cli-reporting-on-many-runs.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Reporting on Many Runs</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-11" aria-controls="quarto-sidebar-section-11" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-11-label">Integrations</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-11" aria-labelledby="quarto-sidebar-section-11-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/integrations/mcp-quick-start.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">MCP Server</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/integrations/otel-integration.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">OpenTelemetry Integration</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/integrations/ccflow-integration.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">ccflow Integration</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-12" aria-controls="quarto-sidebar-section-12" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-12-label">Metadata Import</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-12" aria-labelledby="quarto-sidebar-section-12-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/metadata-import/metadata-import.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Importing Metadata from External Standards</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/metadata-import/statistical-packages.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Statistical Package Metadata</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/metadata-import/cdisc-validation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CDISC Clinical Data Standards</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/metadata-import/cdisc-submission-conformance.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">CDISC Submission Conformance</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
-        <li class="sidebar-item sidebar-item-section">
-      <div class="sidebar-item-container"> 
-            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-13" aria-controls="quarto-sidebar-section-13" aria-expanded="true">
- <span class="menu-text" id="quarto-sidebar-section-13-label">Reference</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <ul id="quarto-sidebar-section-13" aria-labelledby="quarto-sidebar-section-13-label" class="collapse list-unstyled sidebar-section depth1 show">  
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../../user-guide/reference/glossary.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Glossary</span></a>
-  </div>
-</li>
-      </ul>
-  </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-0" aria-controls="quarto-sidebar-section-0" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-0-label">Getting Started</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-0" aria-labelledby="quarto-sidebar-section-0-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../getting-started/quickstart.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Quickstart</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../getting-started/installation.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Installation</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-1-label">Validation Plan</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../validation-plan/validation-overview.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Overview</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../validation-plan/validation-methods.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Validation Methods</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../validation-plan/column-selection-patterns.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Column Selection Patterns</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../validation-plan/preprocessing.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Preprocessing</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../validation-plan/segmentation.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Segmentation</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../validation-plan/thresholds.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Thresholds</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../validation-plan/actions.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Actions</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../validation-plan/briefs.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Briefs</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-2-label">Advanced Validation</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/expressions.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Expression-Based Validation</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/schema-validation.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Schema Validation</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/assertions.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Assertions</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/draft-validation.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Draft Validation</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/plan-serialization.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Serializing Validation Plans</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/ai-validation-editor.html" class="sidebar-item-text sidebar-link"><span class="menu-text">AI Validation Editor</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/composable-steps.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Composable Steps</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/scored-validation.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Scored Validation</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/text-checks.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Checking Text Data</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/rag-checks.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Checking RAG Data</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/nested-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Checking Nested Data</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-3-label">Post Interrogation</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../post-interrogation/validation-reports.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Validation Reports</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../post-interrogation/step-reports.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Step Reports</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../post-interrogation/extracts.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Data Extracts</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../post-interrogation/sundering.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Sundering Validated Data</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../post-interrogation/quality-dimensions-and-scoring.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Quality Dimensions &amp; Scoring</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../post-interrogation/data-ablation.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Data Ablation</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../post-interrogation/data-cards.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Data Cards</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../post-interrogation/multiple-validations.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Multiple Validations</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../post-interrogation/comparing-with-earlier-runs.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Comparing with Earlier Runs</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-4-label">Data Inspection</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../data-inspection/preview.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Previewing Data</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../data-inspection/col-summary-tbl.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Column Summaries</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../data-inspection/missing-vals-tbl.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Missing Values Reporting</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-5-label">Table Comparison</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../table-comparison/comparing-tables.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Finding Differences Between Tables</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../table-comparison/comparing-large-files.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Scaling Up to Large Files</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../table-comparison/checking-splits.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Checking Dataset Splits</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../table-comparison/checking-synthetic-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Checking Synthetic Data</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../table-comparison/checking-training-runs.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Checking Training Runs</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-6-label">Test Data Generation</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../test-data-generation/generating-test-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Generating Test Data</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../test-data-generation/profile-fields.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Profile Fields</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../test-data-generation/country-specific-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Country-Specific Data</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../test-data-generation/pytest-fixture.html" class="sidebar-item-text sidebar-link"><span class="menu-text">The pytest Fixture</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-controls="quarto-sidebar-section-7" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-7-label">YAML</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-7" aria-labelledby="quarto-sidebar-section-7-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../yaml/choosing-an-approach.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Choosing an Approach</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../yaml/yaml-validation-workflows.html" class="sidebar-item-text sidebar-link"><span class="menu-text">YAML Validation Workflows</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../yaml/yaml-reference.html" class="sidebar-item-text sidebar-link"><span class="menu-text">YAML Reference</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../yaml/hydra-composition.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Composing Configurations with Hydra</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../yaml/sharing-checks-in-a-package.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Sharing Checks in a Package</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../yaml/composition-walkthrough.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Walkthrough: Checks Shared by Two Tables</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" aria-controls="quarto-sidebar-section-8" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-8-label">Contracts &amp; Pipelines</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-8" aria-labelledby="quarto-sidebar-section-8-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../contracts-and-pipelines/contracts.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Data Contracts</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../contracts-and-pipelines/pipelines.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Pipeline Boundary Enforcement</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../contracts-and-pipelines/yaml-contracts.html" class="sidebar-item-text sidebar-link"><span class="menu-text">YAML Contracts &amp; Pipelines</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../contracts-and-pipelines/importing-contracts.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Importing External Schemas</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../contracts-and-pipelines/custom-adapters.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Custom Adapters</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../contracts-and-pipelines/data-standards.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Data Standards</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" aria-controls="quarto-sidebar-section-9" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-9-label">The Pointblank CLI</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-9" aria-labelledby="quarto-sidebar-section-9-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="cli-data-inspection.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Data Inspection</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="cli-data-validation.html" class="sidebar-item-text sidebar-link active"><span class="menu-text">Data Validation</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="cli-reporting-on-many-runs.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Reporting on Many Runs</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-10" aria-controls="quarto-sidebar-section-10" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-10-label">Integrations</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-10" aria-labelledby="quarto-sidebar-section-10-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../integrations/mcp-quick-start.html" class="sidebar-item-text sidebar-link"><span class="menu-text">MCP Server</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../integrations/otel-integration.html" class="sidebar-item-text sidebar-link"><span class="menu-text">OpenTelemetry Integration</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../integrations/ccflow-integration.html" class="sidebar-item-text sidebar-link"><span class="menu-text">ccflow Integration</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-11" aria-controls="quarto-sidebar-section-11" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-11-label">Metadata Import</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-11" aria-labelledby="quarto-sidebar-section-11-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../metadata-import/metadata-import.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Importing Metadata from External Standards</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../metadata-import/statistical-packages.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Statistical Package Metadata</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../metadata-import/cdisc-validation.html" class="sidebar-item-text sidebar-link"><span class="menu-text">CDISC Clinical Data Standards</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../metadata-import/cdisc-submission-conformance.html" class="sidebar-item-text sidebar-link"><span class="menu-text">CDISC Submission Conformance</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-12" aria-controls="quarto-sidebar-section-12" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-12-label">Reference</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-12" aria-labelledby="quarto-sidebar-section-12-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../reference/glossary.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Glossary</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
     </ul>
-    </div>
+  </div>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
-<!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active" data-toc-expanded="2">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul class="collapse">
-  <li><a href="#pb-validate-quick-one-line-data-checks" id="toc-pb-validate-quick-one-line-data-checks" class="nav-link active" data-scroll-target="#pb-validate-quick-one-line-data-checks"><code>pb validate</code>: Quick, One-Line Data Checks</a>
-  <ul class="collapse">
-  <li><a href="#checking-for-duplicate-and-complete-rows" id="toc-checking-for-duplicate-and-complete-rows" class="nav-link" data-scroll-target="#checking-for-duplicate-and-complete-rows">Checking for Duplicate and Complete Rows</a></li>
-  <li><a href="#checking-for-nulls-and-value-ranges" id="toc-checking-for-nulls-and-value-ranges" class="nav-link" data-scroll-target="#checking-for-nulls-and-value-ranges">Checking for Nulls and Value Ranges</a></li>
-  <li><a href="#multiple-checks-in-one-command" id="toc-multiple-checks-in-one-command" class="nav-link" data-scroll-target="#multiple-checks-in-one-command">Multiple Checks in One Command</a></li>
-  <li><a href="#seeing-and-saving-failing-rows" id="toc-seeing-and-saving-failing-rows" class="nav-link" data-scroll-target="#seeing-and-saving-failing-rows">Seeing and Saving Failing Rows</a></li>
-  <li><a href="#advanced-options-and-cicd-integration" id="toc-advanced-options-and-cicd-integration" class="nav-link" data-scroll-target="#advanced-options-and-cicd-integration">Advanced Options and CI/CD Integration</a></li>
-  </ul></li>
-  <li><a href="#pb-run-custom-validation-workflows-with-python" id="toc-pb-run-custom-validation-workflows-with-python" class="nav-link" data-scroll-target="#pb-run-custom-validation-workflows-with-python"><code>pb run</code>: Custom Validation Workflows with Python</a>
-  <ul class="collapse">
-  <li><a href="#output-options" id="toc-output-options" class="nav-link" data-scroll-target="#output-options">Output Options</a></li>
-  <li><a href="#controlling-failure-behavior" id="toc-controlling-failure-behavior" class="nav-link" data-scroll-target="#controlling-failure-behavior">Controlling Failure Behavior</a></li>
-  </ul></li>
-  <li><a href="#wrapping-up" id="toc-wrapping-up" class="nav-link" data-scroll-target="#wrapping-up">Wrapping Up</a></li>
-  </ul>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul data-toc-expanded="2">
+<li>
+<a href="#pb-validate-quick-one-line-data-checks" class="nav-link active" data-scroll-target="#pb-validate-quick-one-line-data-checks">
+<code>pb validate</code>: Quick, One-Line Data Checks
+</a>
+<ul>
+<li>
+<a href="#checking-for-duplicate-and-complete-rows" class="nav-link" data-scroll-target="#checking-for-duplicate-and-complete-rows">
+Checking for Duplicate and Complete Rows
+</a>
+</li>
+<li>
+<a href="#checking-for-nulls-and-value-ranges" class="nav-link" data-scroll-target="#checking-for-nulls-and-value-ranges">
+Checking for Nulls and Value Ranges
+</a>
+</li>
+<li>
+<a href="#multiple-checks-in-one-command" class="nav-link" data-scroll-target="#multiple-checks-in-one-command">
+Multiple Checks in One Command
+</a>
+</li>
+<li>
+<a href="#seeing-and-saving-failing-rows" class="nav-link" data-scroll-target="#seeing-and-saving-failing-rows">
+Seeing and Saving Failing Rows
+</a>
+</li>
+<li>
+<a href="#advanced-options-and-cicd-integration" class="nav-link" data-scroll-target="#advanced-options-and-cicd-integration">
+Advanced Options and CI/CD Integration
+</a>
+</li>
+</ul>
+</li>
+<li>
+<a href="#pb-run-custom-validation-workflows-with-python" class="nav-link" data-scroll-target="#pb-run-custom-validation-workflows-with-python">
+<code>pb run</code>: Custom Validation Workflows with Python
+</a>
+<ul>
+<li>
+<a href="#output-options" class="nav-link" data-scroll-target="#output-options">
+Output Options
+</a>
+</li>
+<li>
+<a href="#controlling-failure-behavior" class="nav-link" data-scroll-target="#controlling-failure-behavior">
+Controlling Failure Behavior
+</a>
+</li>
+</ul>
+</li>
+<li>
+<a href="#wrapping-up" class="nav-link" data-scroll-target="#wrapping-up">
+Wrapping Up
+</a>
+</li>
+</ul>
 </nav>
-    </div>
-<!-- main -->
+</div>
+
 <main class="content" id="quarto-document-content" tabindex="-1">
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../user-guide/the-pointblank-cli/cli-data-inspection.html">The Pointblank CLI</a></li><li class="breadcrumb-item"><a href="../../user-guide/the-pointblank-cli/cli-data-validation.html">Data Validation</a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default">
+<nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="cli-data-inspection.html">The Pointblank CLI</a></li><li class="breadcrumb-item"><a href="cli-data-validation.html">Data Validation</a></li></ol></nav>
 <div class="quarto-title">
 <h1 class="title">Data Validation</h1>
 </div>
-
-
-
 <div class="quarto-title-meta">
-
-    
-  
-    
-  </div>
-  
-
+</div>
 
 </header>
 
 
-<p>Validating data directly in the terminal with the Pointblank CLI offers a fast, scriptable, and repeatable way to check your data. This approach is especially useful for quick checks, CI/CD pipelines, and automation workflows, where you want immediate feedback and clear pass/fail results.</p>
-<p>The CLI commands are designed for efficiency: you can run validations with a single line, integrate them easily into shell scripts or data pipelines, and benefit from clear, color-coded output that’s easy to interpret at a glance.</p>
-<p>The <code>pb validate</code> command lets you perform common validation checks directly on your data source with a simple command-line interface. This works well both for quick, one-off checks and for use in automated pipelines.</p>
-<p>For more complex validation logic, the <code>pb run</code> command serves as a runner for validation scripts written with the Pointblank Python API, allowing you to execute custom validation workflows from the command line.</p>
-<section id="pb-validate-quick-one-line-data-checks" class="level1">
+<p>Validating data directly in the terminal with the Pointblank CLI offers a fast, scriptable, and
+repeatable way to check your data. This approach is especially useful for quick checks, CI/CD
+pipelines, and automation workflows, where you want immediate feedback and clear pass/fail results.</p>
+<p>The CLI commands are designed for efficiency: you can run validations with a single line, integrate
+them easily into shell scripts or data pipelines, and benefit from clear, color-coded output that’s
+easy to interpret at a glance.</p>
+<p>The <code>pb validate</code> command lets you perform common validation checks directly on your data source
+with a simple command-line interface. This works well both for quick, one-off checks and for use in
+automated pipelines.</p>
+<p>For more complex validation logic, the <code>pb run</code> command serves as a runner for validation scripts
+written with the Pointblank Python API, allowing you to execute custom validation workflows from the
+command line.</p>
+<section id="pb-validate-quick-one-line-data-checks" class="section level1">
 <h1><code>pb validate</code>: Quick, One-Line Data Checks</h1>
-<p>The <code>pb validate</code> command is your go-to for running common validation checks directly on your data source. It’s great for quick, one-off checks or for use in automated pipelines. You specify exactly which check you want to run using the <code>--check</code> option, making your intent clear and your validation explicit.</p>
+<p>The <code>pb validate</code> command is your go-to for running common validation checks directly on your data
+source. It’s great for quick, one-off checks or for use in automated pipelines. You specify
+exactly which check you want to run using the <code>--check</code> option, making your intent clear and your
+validation explicit.</p>
 <p>Here’s how you construct a validation command:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> validate worldcities.csv <span class="at">--check</span> <span class="op">&lt;</span>check-name<span class="op">&gt;</span> [other options]</span></code></pre></div>
-<p>You always provide the data source first, then specify one or more checks with <code>--check</code>. Each check can have its own options, such as <code>--column</code> or <code>--value</code>, depending on what you want to validate.</p>
-<section id="checking-for-duplicate-and-complete-rows" class="level2">
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> validate worldcities.csv <span class="hl-constant">--check</span> <span class="hl-operator">&lt;</span>check-name<span class="hl-operator">&gt;</span> [other options]</code></pre></div>
+<p>You always provide the data source first, then specify one or more checks with <code>--check</code>. Each check
+can have its own options, such as <code>--column</code> or <code>--value</code>, depending on what you want to validate.</p>
+<section id="checking-for-duplicate-and-complete-rows" class="section level2">
 <h2 class="anchored" data-anchor-id="checking-for-duplicate-and-complete-rows">Checking for Duplicate and Complete Rows</h2>
 <p>To check for duplicate rows, use the <code>rows-distinct</code> check:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> validate worldcities.csv <span class="at">--check</span> rows-distinct</span></code></pre></div>
-<p><img src="../../assets/pb-validate-rows-distinct-worldcities-csv.png" class="img-fluid" style="width:100.0%"></p>
-<p>The output shows you whether your data contains any duplicate rows, how many rows were checked, and if any duplicates were found. The color-coding of the results helps you quickly interpret the results, using green for pass and red for fail. Here, no duplicate rows were detected out of the 41K rows checked.</p>
-<p>To check that every row is complete (i.e., no missing values in any column), use the <code>rows-complete</code> check:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> validate worldcities.csv <span class="at">--check</span> rows-complete</span></code></pre></div>
-<p><img src="../../assets/pb-validate-rows-complete-worldcities-csv.png" class="img-fluid" style="width:100.0%"></p>
-<p>With this check we see that the <code>worldcities.csv</code> dataset has 739 rows containing at least one Null/missing value. And with any dataset, it’s easy to quickly spot if there are any rows with missing data using this command.</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> validate worldcities.csv <span class="hl-constant">--check</span> rows-distinct</code></pre></div>
+<p><img src="../../assets/pb-validate-rows-distinct-worldcities-csv.png" alt="" class="img-fluid" style="width:100%" /></p>
+<p>The output shows you whether your data contains any duplicate rows, how many rows were checked, and
+if any duplicates were found. The color-coding of the results helps you quickly interpret the
+results, using green for pass and red for fail. Here, no duplicate rows were detected out of the 41K
+rows checked.</p>
+<p>To check that every row is complete (i.e., no missing values in any column), use the <code>rows-complete</code>
+check:</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> validate worldcities.csv <span class="hl-constant">--check</span> rows-complete</code></pre></div>
+<p><img src="../../assets/pb-validate-rows-complete-worldcities-csv.png" alt="" class="img-fluid" style="width:100%" /></p>
+<p>With this check we see that the <code>worldcities.csv</code> dataset has 739 rows containing at least one
+Null/missing value. And with any dataset, it’s easy to quickly spot if there are any rows with
+missing data using this command.</p>
 </section>
-<section id="checking-for-nulls-and-value-ranges" class="level2">
+<section id="checking-for-nulls-and-value-ranges" class="section level2">
 <h2 class="anchored" data-anchor-id="checking-for-nulls-and-value-ranges">Checking for Nulls and Value Ranges</h2>
-<p>You can easily check for missing values in a column, or ensure that values fall within a certain range. Here’s how to check that all values in the <code>population</code> column are not null:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> validate worldcities.csv <span class="at">--check</span> col-vals-not-null <span class="at">--column</span> city_name</span></code></pre></div>
-<p><img src="../../assets/pb-validate-worldcities-not-null-city_name.png" class="img-fluid" style="width:100.0%"></p>
+<p>You can easily check for missing values in a column, or ensure that values fall within a certain
+range. Here’s how to check that all values in the <code>population</code> column are not null:</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> validate worldcities.csv <span class="hl-constant">--check</span> col-vals-not-null <span class="hl-constant">--column</span> city_name</code></pre></div>
+<p><img src="../../assets/pb-validate-worldcities-not-null-city_name.png" alt="" class="img-fluid" style="width:100%" /></p>
 <p>Perhaps surprisingly, we find that one row has a missing city name.</p>
 <p>Let’s now check whether all values in the <code>population</code> column are greater than zero:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> validate worldcities.csv <span class="at">--check</span> col-vals-gt <span class="at">--column</span> population <span class="at">--value</span> 0</span></code></pre></div>
-<p><img src="../../assets/pb-validate-worldcities-gt-0-population.png" class="img-fluid" style="width:100.0%"></p>
-<p>With that we find that there are 741 rows where the <code>population</code> value is not greater than 0 (note that this check also fails when cells are null or missing).</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> validate worldcities.csv <span class="hl-constant">--check</span> col-vals-gt <span class="hl-constant">--column</span> population <span class="hl-constant">--value</span> 0</code></pre></div>
+<p><img src="../../assets/pb-validate-worldcities-gt-0-population.png" alt="" class="img-fluid" style="width:100%" /></p>
+<p>With that we find that there are 741 rows where the <code>population</code> value is not greater than 0 (note
+that this check also fails when cells are null or missing).</p>
 </section>
-<section id="multiple-checks-in-one-command" class="level2">
+<section id="multiple-checks-in-one-command" class="section level2">
 <h2 class="anchored" data-anchor-id="multiple-checks-in-one-command">Multiple Checks in One Command</h2>
-<p>You can chain several checks together in a single command. This is handy for comprehensive data quality checks:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> validate worldcities.csv <span class="at">--check</span> rows-distinct <span class="at">--check</span> col-vals-not-null <span class="at">--column</span> city_name <span class="at">--check</span> col-vals-gt <span class="at">--column</span> population <span class="at">--value</span> 0</span></code></pre></div>
-<p><img src="../../assets/pb-validate-multi-check.png" class="img-fluid" style="width:100.0%"></p>
-<p>Each check is shown one after the other in the terminal output, so you can review the result of each validation step individually as the command proceeds.</p>
+<p>You can chain several checks together in a single command. This is handy for comprehensive data
+quality checks:</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> validate worldcities.csv <span class="hl-constant">--check</span> rows-distinct <span class="hl-constant">--check</span> col-vals-not-null <span class="hl-constant">--column</span> city_name <span class="hl-constant">--check</span> col-vals-gt <span class="hl-constant">--column</span> population <span class="hl-constant">--value</span> 0</code></pre></div>
+<p><img src="../../assets/pb-validate-multi-check.png" alt="" class="img-fluid" style="width:100%" /></p>
+<p>Each check is shown one after the other in the terminal output, so you can review the result of each
+validation step individually as the command proceeds.</p>
 </section>
-<section id="seeing-and-saving-failing-rows" class="level2">
+<section id="seeing-and-saving-failing-rows" class="section level2">
 <h2 class="anchored" data-anchor-id="seeing-and-saving-failing-rows">Seeing and Saving Failing Rows</h2>
-<p>If a check fails, you might want to see which rows caused the failure. Use the <code>--show-extract</code> option to display failing rows right in the terminal:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> validate worldcities.csv <span class="at">--check</span> rows-complete <span class="at">--show-extract</span></span></code></pre></div>
-<p><img src="../../assets/pb-validate-show-extract.png" class="img-fluid" style="width:100.0%"></p>
+<p>If a check fails, you might want to see which rows caused the failure. Use the <code>--show-extract</code>
+option to display failing rows right in the terminal:</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> validate worldcities.csv <span class="hl-constant">--check</span> rows-complete <span class="hl-constant">--show-extract</span></code></pre></div>
+<p><img src="../../assets/pb-validate-show-extract.png" alt="" class="img-fluid" style="width:100%" /></p>
 <p>Or, save the failing rows to a CSV file for further investigation:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> validate worldcities.csv <span class="at">--check</span> rows-complete <span class="at">--show-extract</span> <span class="at">--write-extract</span> incomplete_failing_rows</span></code></pre></div>
-<p><img src="../../assets/pb-validate-write-extract.png" class="img-fluid" style="width:100.0%"></p>
-<p>Note here in the output the additional lines stating that failing rows were saved to a folder (<code>incomplete_failing_rows</code>) and, within that folder the <code>step_01_rows_complete.csv</code> file was written. Using a folder for extracts is necessary in practice since there may be multiple validations defined in a <code>pb validate</code> command.</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> validate worldcities.csv <span class="hl-constant">--check</span> rows-complete <span class="hl-constant">--show-extract</span> <span class="hl-constant">--write-extract</span> incomplete_failing_rows</code></pre></div>
+<p><img src="../../assets/pb-validate-write-extract.png" alt="" class="img-fluid" style="width:100%" /></p>
+<p>Note here in the output the additional lines stating that failing rows were saved to a folder
+(<code>incomplete_failing_rows</code>) and, within that folder the <code>step_01_rows_complete.csv</code> file was
+written. Using a folder for extracts is necessary in practice since there may be multiple
+validations defined in a <code>pb validate</code> command.</p>
 </section>
-<section id="advanced-options-and-cicd-integration" class="level2">
+<section id="advanced-options-and-cicd-integration" class="section level2">
 <h2 class="anchored" data-anchor-id="advanced-options-and-cicd-integration">Advanced Options and CI/CD Integration</h2>
 <ul>
-<li>use <code>--exit-code</code> to make the command exit with a non-zero code if any check fails; useful for CI/CD pipelines</li>
+<li>use <code>--exit-code</code> to make the command exit with a non-zero code if any check fails; useful for
+CI/CD pipelines</li>
 <li>use <code>--limit</code> to control how many failing rows are shown or saved</li>
 <li>use <code>--list-checks</code> to see all available validation checks and their options</li>
 </ul>
-<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> validate worldcities.csv <span class="at">--check</span> col-vals-not-null <span class="at">--column</span> city_name <span class="at">--exit-code</span></span></code></pre></div>
-<p><img src="../../assets/pb-validate-exit-code.png" class="img-fluid" style="width:100.0%"></p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> validate worldcities.csv <span class="hl-constant">--check</span> col-vals-not-null <span class="hl-constant">--column</span> city_name <span class="hl-constant">--exit-code</span></code></pre></div>
+<p><img src="../../assets/pb-validate-exit-code.png" alt="" class="img-fluid" style="width:100%" /></p>
 </section>
 </section>
-<section id="pb-run-custom-validation-workflows-with-python" class="level1">
+<section id="pb-run-custom-validation-workflows-with-python" class="section level1">
 <h1><code>pb run</code>: Custom Validation Workflows with Python</h1>
-<p>For more complex validation logic, use the <code>pb run</code> command. This lets you execute a Python script containing Pointblank validation steps, combining the flexibility of the Python API with the convenience of the CLI.</p>
-<p><code>pb run</code> also runs a YAML config (see <a href="../../user-guide/yaml/yaml-validation-workflows.html">YAML Validation Workflows</a>), including one that’s composed from parts with Hydra, whose selections and values can be changed for one run with overrides after the file name (see <a href="../../user-guide/yaml/hydra-composition.html">Composing Configurations with Hydra</a>).</p>
+<p>For more complex validation logic, use the <code>pb run</code> command. This lets you execute a Python script
+containing Pointblank validation steps, combining the flexibility of the Python API with the
+convenience of the CLI.</p>
+<p><code>pb run</code> also runs a YAML config (see
+<a href="../yaml/yaml-validation-workflows.html">YAML Validation Workflows</a>), including one that’s
+composed from parts with Hydra, whose selections and values can be changed for one run with
+overrides after the file name (see
+<a href="../yaml/hydra-composition.html">Composing Configurations with Hydra</a>).</p>
 <p>You can always scaffold a template script using the <code>pb make-template</code> command:</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> make-template my_validation.py</span></code></pre></div>
-<p><img src="../../assets/pb-make-template.png" class="img-fluid" style="width:100.0%"></p>
-<p>But for our example, we’ll elect to make our own <code>worldcities_validation.py</code> file from scratch. It will:</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> make-template my_validation.py</code></pre></div>
+<p><img src="../../assets/pb-make-template.png" alt="" class="img-fluid" style="width:100%" /></p>
+<p>But for our example, we’ll elect to make our own <code>worldcities_validation.py</code> file from scratch. It
+will:</p>
 <ul>
 <li>use the <code>worldcities.csv</code> file</li>
 <li>apply two thresholds (one for ‘warning’, another for ‘error’)</li>
 <li>have six validation steps</li>
 </ul>
 <p>Here’s what it looks like:</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    pb.Validate(</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>        data<span class="op">=</span><span class="st">"worldcities.csv"</span>,</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>        thresholds<span class="op">=</span>pb.Thresholds(</span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>            warning<span class="op">=</span><span class="dv">1</span>,  <span class="co"># 1 failure</span></span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>            error<span class="op">=</span><span class="fl">0.05</span>,  <span class="co"># 5% of rows failing</span></span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>        ),</span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    .col_schema_match(</span>
-<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>        schema<span class="op">=</span>pb.Schema(</span>
-<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>            columns<span class="op">=</span>[</span>
-<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>                (<span class="st">"city_name"</span>, <span class="st">"object"</span>),</span>
-<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>                (<span class="st">"latitude"</span>, <span class="st">"float64"</span>),</span>
-<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>                (<span class="st">"longitude"</span>, <span class="st">"float64"</span>),</span>
-<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>                (<span class="st">"country"</span>, <span class="st">"object"</span>),</span>
-<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>                (<span class="st">"population"</span>, <span class="st">"float64"</span>),</span>
-<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>            ]</span>
-<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>        ),</span>
-<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    .col_vals_not_null(columns<span class="op">=</span><span class="st">"city_name"</span>)</span>
-<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    .col_vals_not_null(columns<span class="op">=</span><span class="st">"population"</span>)</span>
-<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>    .col_vals_gt(columns<span class="op">=</span><span class="st">"population"</span>, value<span class="op">=</span><span class="dv">0</span>, na_pass<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>    .col_vals_between(columns<span class="op">=</span><span class="st">"latitude"</span>, left<span class="op">=-</span><span class="dv">90</span>, right<span class="op">=</span><span class="dv">90</span>)</span>
-<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>    .col_vals_between(columns<span class="op">=</span><span class="st">"longitude"</span>, left<span class="op">=-</span><span class="dv">180</span>, right<span class="op">=</span><span class="dv">180</span>)</span>
-<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
-<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+
+<span class="hl-variable">validation</span> <span class="hl-operator">=</span> (
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(
+        <span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-string">&quot;worldcities.csv&quot;</span>,
+        <span class="hl-variable">thresholds</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">Thresholds</span>(
+            <span class="hl-variable">warning</span><span class="hl-operator">=</span><span class="hl-number">1</span>,  <span class="hl-comment"># 1 failure</span>
+            <span class="hl-variable">error</span><span class="hl-operator">=</span><span class="hl-number">0.05</span>,  <span class="hl-comment"># 5% of rows failing</span>
+        ),
+    )
+    .<span class="hl-property">col_schema_match</span>(
+        <span class="hl-variable">schema</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">Schema</span>(
+            <span class="hl-variable">columns</span><span class="hl-operator">=</span>[
+                (<span class="hl-string">&quot;city_name&quot;</span>, <span class="hl-string">&quot;object&quot;</span>),
+                (<span class="hl-string">&quot;latitude&quot;</span>, <span class="hl-string">&quot;float64&quot;</span>),
+                (<span class="hl-string">&quot;longitude&quot;</span>, <span class="hl-string">&quot;float64&quot;</span>),
+                (<span class="hl-string">&quot;country&quot;</span>, <span class="hl-string">&quot;object&quot;</span>),
+                (<span class="hl-string">&quot;population&quot;</span>, <span class="hl-string">&quot;float64&quot;</span>),
+            ]
+        ),
+    )
+    .<span class="hl-property">col_vals_not_null</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;city_name&quot;</span>)
+    .<span class="hl-property">col_vals_not_null</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;population&quot;</span>)
+    .<span class="hl-property">col_vals_gt</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;population&quot;</span>, <span class="hl-variable">value</span><span class="hl-operator">=</span><span class="hl-number">0</span>, <span class="hl-variable">na_pass</span><span class="hl-operator">=</span><span class="hl-constant-builtin">True</span>)
+    .<span class="hl-property">col_vals_between</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;latitude&quot;</span>, <span class="hl-variable">left</span><span class="hl-operator">=</span><span class="hl-operator">-</span><span class="hl-number">90</span>, <span class="hl-variable">right</span><span class="hl-operator">=</span><span class="hl-number">90</span>)
+    .<span class="hl-property">col_vals_between</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;longitude&quot;</span>, <span class="hl-variable">left</span><span class="hl-operator">=</span><span class="hl-operator">-</span><span class="hl-number">180</span>, <span class="hl-variable">right</span><span class="hl-operator">=</span><span class="hl-number">180</span>)
+    .<span class="hl-property">interrogate</span>()
+)</code></pre></div>
 <p>Now, we’ll run the .py script from the terminal:</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run worldcities_validation.py</span></code></pre></div>
-<p><img src="../../assets/pb-run-worldcities_validation.png" class="img-fluid" style="width:100.0%"></p>
-<p>You’ll see a summary table that lists all of the steps and their results and you can include as many steps and as much logic as you need.</p>
-<section id="output-options" class="level2">
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> run worldcities_validation.py</code></pre></div>
+<p><img src="../../assets/pb-run-worldcities_validation.png" alt="" class="img-fluid" style="width:100%" /></p>
+<p>You’ll see a summary table that lists all of the steps and their results and you can include as many
+steps and as much logic as you need.</p>
+<section id="output-options" class="section level2">
 <h2 class="anchored" data-anchor-id="output-options">Output Options</h2>
-<p>You could save the validation report as HTML or JSON (or both) for the purposes of sharing or for automation:</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run worldcities_validation.py <span class="at">--output-html</span> report.html <span class="at">--output-json</span> report.json</span></code></pre></div>
-<p><img src="../../assets/pb-run-worldcities_validation-output.png" class="img-fluid" style="width:100.0%"></p>
-<p>There are also the options to produce extracts (subset of failing rows) with <code>--show-extract</code> or <code>--write-extract</code> (just like with <code>pb validate</code>). Let’s do both in the following example:</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run worldcities_validation.py <span class="at">--show-extract</span> <span class="at">--write-extract</span> worldcities_failures</span></code></pre></div>
-<p><img src="../../assets/pb-run-worldcities_validation-extracts.png" class="img-fluid" style="width:100.0%"></p>
-<p>This shows a preview of each extract for those validation steps where extracts were produced (steps 2, 3, and 4). Individual CSV files with extracted rows for those steps were written to the <code>worldcities_failures</code> directory.</p>
-<p>To keep the results of every run (say, of a nightly job), use <code>--write-results</code> with a directory. Each run writes a results file to it, named by the time and the table name, and <code>pb report</code> turns the directory into a report on all of the runs (see <a href="../../user-guide/the-pointblank-cli/cli-reporting-on-many-runs.html">Reporting on Many Runs</a>):</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run worldcities_validation.py <span class="at">--write-results</span> results/</span></code></pre></div>
+<p>You could save the validation report as HTML or JSON (or both) for the purposes of sharing or
+for automation:</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> run worldcities_validation.py <span class="hl-constant">--output-html</span> report.html <span class="hl-constant">--output-json</span> report.json</code></pre></div>
+<p><img src="../../assets/pb-run-worldcities_validation-output.png" alt="" class="img-fluid" style="width:100%" /></p>
+<p>There are also the options to produce extracts (subset of failing rows) with <code>--show-extract</code> or
+<code>--write-extract</code> (just like with <code>pb validate</code>). Let’s do both in the following example:</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> run worldcities_validation.py <span class="hl-constant">--show-extract</span> <span class="hl-constant">--write-extract</span> worldcities_failures</code></pre></div>
+<p><img src="../../assets/pb-run-worldcities_validation-extracts.png" alt="" class="img-fluid" style="width:100%" /></p>
+<p>This shows a preview of each extract for those validation steps where extracts were produced (steps
+2, 3, and 4). Individual CSV files with extracted rows for those steps were written to the
+<code>worldcities_failures</code> directory.</p>
+<p>To keep the results of every run (say, of a nightly job), use <code>--write-results</code> with a directory.
+Each run writes a results file to it, named by the time and the table name, and <code>pb report</code> turns
+the directory into a report on all of the runs (see
+<a href="cli-reporting-on-many-runs.html">Reporting on Many Runs</a>):</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> run worldcities_validation.py <span class="hl-constant">--write-results</span> results/</code></pre></div>
 </section>
-<section id="controlling-failure-behavior" class="level2">
+<section id="controlling-failure-behavior" class="section level2">
 <h2 class="anchored" data-anchor-id="controlling-failure-behavior">Controlling Failure Behavior</h2>
-<p>It’s possible to use the <code>--fail-on</code> option to control when the command should exit with an error, based on the severity of validation failures. This is especially useful for automated workflows and CI/CD pipelines.</p>
-<p>Let’s try that with our <code>worldcities_validation.py</code> validation, which we’ve seen exeeds the ‘warning’ in steps 2, 3, and 4:</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run worldcities_validation.py <span class="at">--fail-on</span> warning</span></code></pre></div>
-<p><img src="../../assets/pb-run-worldcities_validation-fail-on-warning.png" class="img-fluid" style="width:100.0%"></p>
-<p>Notice the final line states <code>Exiting with error due to warning, error, or critical validation failures</code>. Because we applied <code>--fail-on warning</code>, any presence of `warning’ (or higher levels such as ‘error’ or ‘critical’) will yield a non-zero exit code that should stop a pipeline process. We can prove this by running the following lines in the terminal</p>
-<div class="sourceCode" id="cb17"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pb</span> run worldcities_validation.py <span class="at">--fail-on</span> warning <span class="op">&gt;</span> /dev/null <span class="dv">2</span><span class="op">&gt;&amp;</span><span class="dv">1</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="va">$?</span></span></code></pre></div>
+<p>It’s possible to use the <code>--fail-on</code> option to control when the command should exit with an error,
+based on the severity of validation failures. This is especially useful for automated workflows and
+CI/CD pipelines.</p>
+<p>Let’s try that with our <code>worldcities_validation.py</code> validation, which we’ve seen exeeds the
+‘warning’ in steps 2, 3, and 4:</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> run worldcities_validation.py <span class="hl-constant">--fail-on</span> warning</code></pre></div>
+<p><img src="../../assets/pb-run-worldcities_validation-fail-on-warning.png" alt="" class="img-fluid" style="width:100%" /></p>
+<p>Notice the final line states <code>Exiting with error due to warning, error, or critical validation failures</code>. Because we applied <code>--fail-on warning</code>, any presence of <a href="../../reference/Validate.warning.html#pointblank.Validate.warning" class="gdls-link gdls-code">warning</a> (or higher levels such
+as <a href="../../reference/Validate.error.html#pointblank.Validate.error" class="gdls-link gdls-code">error</a> or <a href="../../reference/Validate.critical.html#pointblank.Validate.critical" class="gdls-link gdls-code">critical</a>) will yield a non-zero exit code that should stop a pipeline process. We
+can prove this by running the following lines in the terminal</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> run worldcities_validation.py <span class="hl-constant">--fail-on</span> warning <span class="hl-operator">&gt;</span> /dev/null <span class="hl-number">2</span>&gt;&amp;1
+<span class="hl-function">echo</span> <span class="hl-operator">$</span>?</code></pre></div>
 <p>which returns <code>1</code>.</p>
-<p>Using <code>--fail-on any</code> is stricter still: it exits with an error when any step has failing test units, or when a step couldn’t be evaluated at all (say, because its column isn’t in the table). Such steps aren’t counted as passing in the report header, which gives them their own <code>Not evaluated</code> count (inactive steps get an <code>Inactive</code> count) and lists the reason for each one below the table.</p>
+<p>Using <code>--fail-on any</code> is stricter still: it exits with an error when any step has failing test
+units, or when a step couldn’t be evaluated at all (say, because its column isn’t in the table).
+Such steps aren’t counted as passing in the report header, which gives them their own <code>Not evaluated</code> count (inactive steps get an <code>Inactive</code> count) and lists the reason for each one below
+the table.</p>
 </section>
 </section>
-<section id="wrapping-up" class="level1">
+<section id="wrapping-up" class="section level1">
 <h1>Wrapping Up</h1>
-<p>Pointblank’s CLI gives you powerful tools for validating your data, whether you need a quick check or a custom workflow. Use <code>pb validate</code> for fast, one-liner checks and <code>pb run</code> for more advanced, scriptable validation logic. With clear output and flexible options, you can catch data issues early and keep your workflows running smoothly. When the validations run on a schedule, <code>pb report</code> reports on all of their runs at once (see <a href="../../user-guide/the-pointblank-cli/cli-reporting-on-many-runs.html">Reporting on Many Runs</a>).</p>
-
-
+<p>Pointblank’s CLI gives you powerful tools for validating your data, whether you need a quick check
+or a custom workflow. Use <code>pb validate</code> for fast, one-liner checks and <code>pb run</code> for more advanced,
+scriptable validation logic. With clear output and flexible options, you can catch data issues early
+and keep your workflows running smoothly. When the validations run on a schedule, <code>pb report</code> reports
+on all of their runs at once (see <a href="cli-reporting-on-many-runs.html">Reporting on Many Runs</a>).</p>
 </section>
 
-</main> <!-- /main -->
-<script id="quarto-html-after-body" type="application/javascript">
-  window.document.addEventListener("DOMContentLoaded", function (event) {
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
-      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-      var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/pointblank");
-      var isInternal = (href) => {
-          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
-      }
-      // Inspect non-navigation links and adorn them if external
-      window.quartoDecorateExternalLinks = function (root) {
-     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-      for (var i=0; i<links.length; i++) {
-        const link = links[i];
-        if (!isInternal(link.href)) {
-          // undo the damage that might have been done by quarto-nav.js in the case of
-          // links that we want to consider external
-          if (link.dataset.originalHref !== undefined) {
-            link.href = link.dataset.originalHref;
-          }
-          if (!link.classList.contains('no-external-icon')) {
-          }
-        }
-      }
-      };
-      window.quartoDecorateExternalLinks(window.document);
-    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-    const hideOnEscAndFocusOut = {
-      name: 'hideOnEscAndFocusOut',
-      defaultValue: true,
-      fn(instance) {
-        const dismiss = () => {
-          // A show scheduled by the trigger delay would otherwise reopen it
-          instance.clearDelayTimeouts();
-          instance.hide();
-        };
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') {
-            return;
-          }
-          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-          // except an open reveal.js slide menu, which Esc should close too.
-          // The menu handles keys only when its keyboard option is on.
-          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-            window.Reveal.getConfig().menu?.keyboard !== false;
-          if (!menuHandlesEsc) {
-            event.stopPropagation();
-          }
-          if (instance.popper.contains(window.document.activeElement)) {
-            // Disabled while refocusing so the focus trigger does not reopen it
-            instance.disable();
-            instance.reference.focus();
-            instance.enable();
-          }
-          dismiss();
-        };
-        const onFocusOut = (event) => {
-          const target = event.relatedTarget;
-          if (target && !instance.reference.contains(target) &&
-              !instance.popper.contains(target)) {
-            dismiss();
-          }
-        };
-        // On the trigger too: a click trigger (code-annotations: select) has no
-        // blur handling. Attached for the instance's lifetime so leaving the
-        // trigger also cancels a show still pending on the trigger delay.
-        instance.reference.addEventListener('focusout', onFocusOut);
-        return {
-          onShow() {
-            window.document.addEventListener('keydown', onKeyDown, true);
-            instance.popper.addEventListener('focusout', onFocusOut);
-          },
-          onHide() {
-            window.document.removeEventListener('keydown', onKeyDown, true);
-            instance.popper.removeEventListener('focusout', onFocusOut);
-          },
-          onDestroy() {
-            instance.reference.removeEventListener('focusout', onFocusOut);
-          },
-        };
-      },
-    };
-    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-      const config = {
-        allowHTML: true,
-        maxWidth: 500,
-        delay: 100,
-        arrow: false,
-        appendTo: function(el) {
-            return el.parentElement;
-        },
-        interactive: true,
-        interactiveBorder: 10,
-        theme: 'quarto',
-        placement: 'bottom-start',
-        plugins: [hideOnEscAndFocusOut],
-      };
-      if (contentFn) {
-        config.content = contentFn;
-      }
-      if (onTriggerFn) {
-        config.onTrigger = onTriggerFn;
-      }
-      if (onUntriggerFn) {
-        config.onUntrigger = onUntriggerFn;
-      }
-      window.tippy(el, config); 
-    }
-    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-    for (var i=0; i<noterefs.length; i++) {
-      const ref = noterefs[i];
-      tippyHover(ref, function() {
-        // use id or data attribute instead here
-        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-        try { href = new URL(href).hash; } catch {}
-        const id = href.replace(/^#\/?/, "");
-        const note = window.document.getElementById(id);
-        if (note) {
-          return note.innerHTML;
-        } else {
-          return "";
-        }
-      });
-    }
-    const xrefs = window.document.querySelectorAll('a.quarto-xref');
-    const processXRef = (id, note) => {
-      // Strip column container classes
-      const stripColumnClz = (el) => {
-        el.classList.remove("page-full", "page-columns");
-        if (el.children) {
-          for (const child of el.children) {
-            stripColumnClz(child);
-          }
-        }
-      }
-      stripColumnClz(note)
-      if (id === null || id.startsWith('sec-')) {
-        // Special case sections, only their first couple elements
-        const container = document.createElement("div");
-        if (note.children && note.children.length > 2) {
-          container.appendChild(note.children[0].cloneNode(true));
-          for (let i = 1; i < note.children.length; i++) {
-            const child = note.children[i];
-            if (child.tagName === "P" && child.innerText === "") {
-              continue;
-            } else {
-              container.appendChild(child.cloneNode(true));
-              break;
-            }
-          }
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(container);
-          }
-          return container.innerHTML
-        } else {
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(note);
-          }
-          return note.innerHTML;
-        }
-      } else {
-        // Remove any anchor links if they are present
-        const anchorLink = note.querySelector('a.anchorjs-link');
-        if (anchorLink) {
-          anchorLink.remove();
-        }
-        if (window.Quarto?.typesetMath) {
-          window.Quarto.typesetMath(note);
-        }
-        if (note.classList.contains("callout")) {
-          return note.outerHTML;
-        } else {
-          return note.innerHTML;
-        }
-      }
-    }
-    for (var i=0; i<xrefs.length; i++) {
-      const xref = xrefs[i];
-      tippyHover(xref, undefined, function(instance) {
-        instance.disable();
-        let url = xref.getAttribute('href');
-        let hash = undefined; 
-        if (url.startsWith('#')) {
-          hash = url;
-        } else {
-          try { hash = new URL(url).hash; } catch {}
-        }
-        if (hash) {
-          const id = hash.replace(/^#\/?/, "");
-          const note = window.document.getElementById(id);
-          if (note !== null) {
-            try {
-              const html = processXRef(id, note.cloneNode(true));
-              instance.setContent(html);
-            } finally {
-              instance.enable();
-              instance.show();
-            }
-          } else {
-            // See if we can fetch this
-            fetch(url.split('#')[0])
-            .then(res => res.text())
-            .then(html => {
-              const parser = new DOMParser();
-              const htmlDoc = parser.parseFromString(html, "text/html");
-              const note = htmlDoc.getElementById(id);
-              if (note !== null) {
-                const html = processXRef(id, note);
-                instance.setContent(html);
-              } 
-            }).finally(() => {
-              instance.enable();
-              instance.show();
-            });
-          }
-        } else {
-          // See if we can fetch a full url (with no hash to target)
-          // This is a special case and we should probably do some content thinning / targeting
-          fetch(url)
-          .then(res => res.text())
-          .then(html => {
-            const parser = new DOMParser();
-            const htmlDoc = parser.parseFromString(html, "text/html");
-            const note = htmlDoc.querySelector('main.content');
-            if (note !== null) {
-              // This should only happen for chapter cross references
-              // (since there is no id in the URL)
-              // remove the first header
-              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
-                note.children[0].remove();
-              }
-              const html = processXRef(null, note);
-              instance.setContent(html);
-            } 
-          }).finally(() => {
-            instance.enable();
-            instance.show();
-          });
-        }
-      }, function(instance) {
-      });
-    }
-        let selectedAnnoteEl;
-        const selectorForAnnotation = ( cell, annotation) => {
-          let cellAttr = 'data-code-cell="' + cell + '"';
-          let lineAttr = 'data-code-annotation="' +  annotation + '"';
-          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
-          return selector;
-        }
-        const selectCodeLines = (annoteEl) => {
-          const doc = window.document;
-          const targetCell = annoteEl.getAttribute("data-target-cell");
-          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
-          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
-          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
-          const lineIds = lines.map((line) => {
-            return targetCell + "-" + line;
-          })
-          // Each band is positioned against its own containing block, which is
-          // not the offsetParent of the lines, so place it from client rects.
-          const placeBand = (band, firstEl, lastEl, codeBlock) => {
-            const container = band.offsetParent;
-            if (container === null) {
-              return;
-            }
-            const containerRect = container.getBoundingClientRect();
-            // Reveal.js scales slides with a transform, so convert client
-            // pixels back to the CSS pixels of the container.
-            const scale = containerRect.height / container.offsetHeight || 1;
-            const firstRect = firstEl.getBoundingClientRect();
-            const lastRect = lastEl.getBoundingClientRect();
-            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
-            const height = (lastRect.bottom - firstRect.top) / scale;
-            band.style.top = top - 2 + "px";
-            band.style.height = height + 4 + "px";
-            if (codeBlock) {
-              // Without the copy button wrapper, the containing block is wider
-              // than the code block, so span the code block explicitly.
-              const blockRect = codeBlock.getBoundingClientRect();
-              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
-              band.style.width = blockRect.width / scale + "px";
-            }
-          };
-          if (lineIds.length > 0) {
-            const el = window.document.getElementById(lineIds[0]);
-            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const parent = el.parentElement.parentElement;
-            // cook up a div (if necessary) and position it
-            let div = window.document.getElementById("code-annotation-line-highlight");
-            if (div === null) {
-              div = window.document.createElement("div");
-              div.setAttribute("id", "code-annotation-line-highlight");
-              div.style.position = 'absolute';
-              parent.appendChild(div);
-            }
-            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
-            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-            if (gutterDiv === null) {
-              gutterDiv = window.document.createElement("div");
-              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-              gutterDiv.style.position = 'absolute';
-              const codeCell = window.document.getElementById(targetCell);
-              const gutter = codeCell.querySelector('.code-annotation-gutter');
-              gutter.appendChild(gutterDiv);
-            }
-            placeBand(gutterDiv, el, lastEl);
-            selectedAnnoteEl = annoteEl;
-          }
-        };
-        const unselectCodeLines = () => {
-          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
-          elementsIds.forEach((elId) => {
-            const div = window.document.getElementById(elId);
-            if (div) {
-              div.remove();
-            }
-          });
-          selectedAnnoteEl = undefined;
-        };
-          // Handle positioning of the toggle
-      window.addEventListener(
-        "resize",
-        throttle(() => {
-          elRect = undefined;
-          if (selectedAnnoteEl) {
-            selectCodeLines(selectedAnnoteEl);
-          }
-        }, 10)
-      );
-      function throttle(fn, ms) {
-      let throttle = false;
-      let timer;
-        return (...args) => {
-          if(!throttle) { // first call gets through
-              fn.apply(this, args);
-              throttle = true;
-          } else { // all the others get throttled
-              if(timer) clearTimeout(timer); // cancel #2
-              timer = setTimeout(() => {
-                fn.apply(this, args);
-                timer = throttle = false;
-              }, ms);
-          }
-        };
-      }
-        // Attach click handler to the DT
-        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
-        for (const annoteDlNode of annoteDls) {
-          annoteDlNode.addEventListener('click', (event) => {
-            const clickedEl = event.target;
-            if (clickedEl !== selectedAnnoteEl) {
-              unselectCodeLines();
-              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
-              if (activeEl) {
-                activeEl.classList.remove('code-annotation-active');
-              }
-              selectCodeLines(clickedEl);
-              clickedEl.classList.add('code-annotation-active');
-            } else {
-              // Unselect the line
-              unselectCodeLines();
-              clickedEl.classList.remove('code-annotation-active');
-            }
-          });
-        }
-    const findCites = (el) => {
-      const parentEl = el.parentElement;
-      if (parentEl) {
-        const cites = parentEl.dataset.cites;
-        if (cites) {
-          return {
-            el,
-            cites: cites.split(' ')
-          };
-        } else {
-          return findCites(el.parentElement)
-        }
-      } else {
-        return undefined;
-      }
-    };
-    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-    for (var i=0; i<bibliorefs.length; i++) {
-      const ref = bibliorefs[i];
-      const citeInfo = findCites(ref);
-      if (citeInfo) {
-        tippyHover(citeInfo.el, function() {
-          var popup = window.document.createElement('div');
-          citeInfo.cites.forEach(function(cite) {
-            var citeDiv = window.document.createElement('div');
-            citeDiv.classList.add('hanging-indent');
-            citeDiv.classList.add('csl-entry');
-            var biblioDiv = window.document.getElementById('ref-' + cite);
-            if (biblioDiv) {
-              citeDiv.innerHTML = biblioDiv.innerHTML;
-            }
-            popup.appendChild(citeDiv);
-          });
-          return popup.innerHTML;
-        });
-      }
-    }
-  });
-  </script>
-  <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
-  </script>
+</main>
 <nav class="page-navigation" aria-label="Page">
   <div class="nav-page nav-page-previous">
-      <a href="../../user-guide/the-pointblank-cli/cli-data-inspection.html" class="pagination-link" aria-label="Data Inspection">
-        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Data Inspection</span>
-      </a>          
+    <a href="cli-data-inspection.html" class="pagination-link" aria-label="Data Inspection">
+      <i class="bi bi-arrow-left-short"></i>
+      <span class="nav-page-text">Data Inspection</span>
+    </a>
   </div>
   <div class="nav-page nav-page-next">
-      <a href="../../user-guide/the-pointblank-cli/cli-reporting-on-many-runs.html" class="pagination-link" aria-label="Reporting on Many Runs">
-        <span class="nav-page-text">Reporting on Many Runs</span> <i class="bi bi-arrow-right-short"></i>
-      </a>
+    <a href="cli-reporting-on-many-runs.html" class="pagination-link" aria-label="Reporting on Many Runs">
+      <span class="nav-page-text">Reporting on Many Runs</span>
+      <i class="bi bi-arrow-right-short"></i>
+    </a>
   </div>
 </nav>
-</div> <!-- /content -->
-<footer class="footer">
-  <div class="nav-footer">
-    <div class="nav-footer-left">
-      &nbsp;
-    </div>   
-    <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-    <div class="nav-footer-right">
-      &nbsp;
-    </div>
-  </div>
-</footer>
 <script src="../../repository-widget.js"></script>
 <script src="../../copy-page.js"></script>
 <script src="../../sidebar-wrap.js"></script>
@@ -1364,8 +821,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="../../responsive-tables.js"></script>
 <script src="../../video-embed.js"></script>
 <script src="../../navbar-widgets.js"></script>
-
-
-
-
-</body></html>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

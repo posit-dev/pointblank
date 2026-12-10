@@ -1,8 +1,8 @@
-# preview_table
+# preview\_table
 
 Display a preview of the DataFrame showing rows from top and bottom.
 
-``` json
+```json
 {
   "tool": "preview_table",
   "arguments": {
@@ -15,19 +15,19 @@ Display a preview of the DataFrame showing rows from top and bottom.
 }
 ```
 
-### Parameters
+## Parameters
 
-`dataframe_id: string`  
-required
+::: {.definition-list}
 
-`n_head: integer = 5`  
-No description.
+* `dataframe_id: string`
+  - required
+* `n_head: integer = 5`
+  - No description.
+* `n_tail: integer = 5`
+  - No description.
+* `limit: integer = 1000`
+  - No description.
+* `show_row_numbers: boolean = true`
+  - No description.
 
-`n_tail: integer = 5`  
-No description.
-
-`limit: integer = 1000`  
-No description.
-
-`show_row_numbers: boolean = true`  
-No description.
+:::

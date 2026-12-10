@@ -1,8 +1,8 @@
 # Date and Datetime Validations
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-``` python
+```python
 import pointblank as pb
 import polars as pl
 from datetime import date, datetime
@@ -70,10 +70,4 @@ validation
 
 Preview of Input Table
 
-| PolarsRows4Columns5 |  |  |  |  |  |
-|----|----|----|----|----|----|
-|  | order_date *Date* | created_at *Datetime* | event_time_tz *Datetime* | order_id *Int64* | amount *Float64* |
-| 1 | 2023-01-15 | 2023-01-15 09:30:00 | 2023-01-15 09:00:00-05:00 | 1001 | 150.0 |
-| 2 | 2023-06-10 | 2023-06-10 14:45:30 | 2023-06-10 12:30:00-04:00 | 1002 | 275.5 |
-| 3 | 2023-12-05 | 2023-12-05 08:15:00 | 2023-12-05 15:45:00-05:00 | 1003 | 89.99 |
-| 4 | 2024-03-20 | 2024-03-20 17:22:45 | 2024-03-20 18:15:00-04:00 | 1004 | 420.0 |
+*\[Rich HTML output --- view on the documentation site\]*

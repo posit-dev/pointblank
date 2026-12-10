@@ -1,8 +1,8 @@
-# delete_validator
+# delete\_validator
 
 Remove a validator from the server context.
 
-``` json
+```json
 {
   "tool": "delete_validator",
   "arguments": {
@@ -11,7 +11,11 @@ Remove a validator from the server context.
 }
 ```
 
-### Parameters
+## Parameters
 
-`validator_id: string`  
-ID of the validator to delete. required
+::: {.definition-list}
+
+* `validator_id: string`
+  - ID of the validator to delete. required
+
+:::

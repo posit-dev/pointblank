@@ -1,10 +1,11 @@
-# validation_assistant
+# validation\_assistant
 
 Generate data-aware validation suggestions based on actual column types and statistics.
 
-Analyzes your data's structure (types, null counts, value ranges, cardinality) to produce actionable Pointblank validation code tailored to your dataset.
+Analyzes your data's structure (types, null counts, value ranges, cardinality)
+to produce actionable Pointblank validation code tailored to your dataset.
 
-``` json
+```json
 {
   "tool": "validation_assistant",
   "arguments": {
@@ -14,10 +15,13 @@ Analyzes your data's structure (types, null counts, value ranges, cardinality) t
 }
 ```
 
-### Parameters
+## Parameters
 
-`dataframe_id: string`  
-required
+::: {.definition-list}
 
-`validation_goal: string = "general"`  
-No description.
+* `dataframe_id: string`
+  - required
+* `validation_goal: string = "general"`
+  - No description.
+
+:::

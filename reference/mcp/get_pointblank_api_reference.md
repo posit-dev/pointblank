@@ -1,8 +1,8 @@
-# get_pointblank_api_reference
+# get\_pointblank\_api\_reference
 
 Get API reference for Pointblank validation methods and common patterns.
 
-``` json
+```json
 {
   "tool": "get_pointblank_api_reference",
   "arguments": {
@@ -11,7 +11,11 @@ Get API reference for Pointblank validation methods and common patterns.
 }
 ```
 
-### Parameters
+## Parameters
 
-`category: string = "validation_methods"`  
-Category: 'validation_methods', 'thresholds', 'common_patterns', or 'all'
+::: {.definition-list}
+
+* `category: string = "validation_methods"`
+  - Category: 'validation\_methods', 'thresholds', 'common\_patterns', or 'all'
+
+:::

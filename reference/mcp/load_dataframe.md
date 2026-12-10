@@ -1,8 +1,8 @@
-# load_dataframe
+# load\_dataframe
 
 Load a DataFrame from a CSV, Excel or Parquet file into the server's context.
 
-``` json
+```json
 {
   "tool": "load_dataframe",
   "arguments": {
@@ -13,13 +13,15 @@ Load a DataFrame from a CSV, Excel or Parquet file into the server's context.
 }
 ```
 
-### Parameters
+## Parameters
 
-`input_path: string`  
-Path to the input CSV, Excel or Parquet file. required
+::: {.definition-list}
 
-`df_id: any`  
-No description.
+* `input_path: string`
+  - Path to the input CSV, Excel or Parquet file. required
+* `df_id: any`
+  - No description.
+* `backend: string = "auto"`
+  - DataFrame backend to use: 'auto', 'pandas', or 'polars'. Default is 'auto'.
 
-`backend: string = "auto"`  
-DataFrame backend to use: 'auto', 'pandas', or 'polars'. Default is 'auto'.
+:::

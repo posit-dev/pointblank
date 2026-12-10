@@ -1,4 +1,4 @@
-# write_file()
+# write\_file()
 
 Write a Validate object to disk as a serialized file.
 
@@ -6,7 +6,7 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1303-L1660)
 
-``` python
+```python
 write_file(
     validation,
     filename,
@@ -17,48 +17,73 @@ write_file(
 )
 ```
 
-Writing a validation object to disk with [write_file()](../reference/write_file.md#pointblank.write_file) can be useful for keeping data validation results close at hand for later retrieval (with [read_file()](../reference/read_file.md#pointblank.read_file)). By default, any data table that the validation object holds will be removed before writing to disk (not applicable if no data table is present). This behavior can be changed by setting `keep_tbl=True`, but this only works when the table is not of a database type (e.g., DuckDB, PostgreSQL, etc.), as database connections cannot be serialized.
+Writing a validation object to disk with [write\_file()](write_file.md#pointblank.write_file) can be useful for keeping data
+validation results close at hand for later retrieval (with [read\_file()](read_file.md#pointblank.read_file)). By default, any data
+table that the validation object holds will be removed before writing to disk (not applicable if
+no data table is present). This behavior can be changed by setting `keep_tbl=True`, but this
+only works when the table is not of a database type (e.g., DuckDB, PostgreSQL, etc.), as
+database connections cannot be serialized.
 
-Extract data from failing validation steps can also be preserved by setting `keep_extracts=True`, which is useful for later analysis of data quality issues.
+Extract data from failing validation steps can also be preserved by setting
+`keep_extracts=True`, which is useful for later analysis of data quality issues.
 
-The serialized file uses Python's pickle format for storage of the validation object state, including all validation results, metadata, and optionally the source data.
+The serialized file uses Python's pickle format for storage of the validation object state,
+including all validation results, metadata, and optionally the source data.
 
-**Important note.** If your validation uses custom preprocessing functions (via the `pre=` parameter), these functions must be defined at the module level (not interactively or as lambda functions) to ensure they can be properly restored when loading the validation in a different Python session. Read the *Creating Serializable Validations* section below for more information.
+**Important note.** If your validation uses custom preprocessing functions (via the `pre=`
+parameter), these functions must be defined at the module level (not interactively or as lambda
+functions) to ensure they can be properly restored when loading the validation in a different
+Python session. Read the *Creating Serializable Validations* section below for more information.
 
-> **Warning**
->
-> The [write_file()](../reference/write_file.md#pointblank.write_file) function is currently experimental. Please report any issues you encounter in the [Pointblank issue tracker](https://github.com/posit-dev/pointblank/issues).
+`<i class="callout-icon"></i>`{=html}
+
+Warning
+
+The [write\_file()](write_file.md#pointblank.write_file) function is currently experimental. Please report any issues you encounter in
+the [Pointblank issue tracker](https://github.com/posit-dev/pointblank/issues).
 
 ## Parameters
 
-`validation: Validate`  
-The [Validate](../reference/Validate.md#pointblank.Validate) object to write to disk.
+::: {.definition-list}
 
-`filename: str`  
-The filename to create on disk for the validation object. Should not include the file extension as `.pkl` will be added automatically.
+* `validation: Validate`
+  - The [Validate](Validate.md#pointblank.Validate) object to write to disk.
+* `filename: str`
+  - The filename to create on disk for the validation object. Should not include the file
+    extension as `.pkl` will be added automatically.
+* `path: str | None = None`
+  - An optional directory path where the file should be saved. If not provided, the file will be
+    saved in the current working directory. The directory will be created if it doesn't exist.
+* `keep_tbl: bool = False`
+  - An option to keep the data table that is associated with the validation object. The default
+    is `False` where the data table is removed before writing to disk. For database tables
+    (e.g., Ibis tables with database backends), the table is always removed even if
+    `keep_tbl=True`, as database connections cannot be serialized.
+* `keep_extracts: bool = False`
+  - An option to keep any collected extract data for failing rows from validation steps. By
+    default, this is `False` (i.e., extract data is removed to save space).
+* `quiet: bool = False`
+  - Should the function not inform when the file is written? By default, this is `False`, so a
+    message will be printed when the file is successfully written.
 
-`path: str | None = None`  
-An optional directory path where the file should be saved. If not provided, the file will be saved in the current working directory. The directory will be created if it doesn't exist.
-
-`keep_tbl: bool = False`  
-An option to keep the data table that is associated with the validation object. The default is `False` where the data table is removed before writing to disk. For database tables (e.g., Ibis tables with database backends), the table is always removed even if `keep_tbl=True`, as database connections cannot be serialized.
-
-`keep_extracts: bool = False`  
-An option to keep any collected extract data for failing rows from validation steps. By default, this is `False` (i.e., extract data is removed to save space).
-
-`quiet: bool = False`  
-Should the function not inform when the file is written? By default, this is `False`, so a message will be printed when the file is successfully written.
+:::
 
 ## Returns
 
-`None`  
-This function doesn't return anything but saves the validation object to disk.
+::: {.definition-list}
+
+* `None`
+  - This function doesn't return anything but saves the validation object to disk.
+
+:::
 
 ## Creating Serializable Validations
 
-To ensure your validations work reliably across different Python sessions, the recommended approach is to use module-Level functions. So, create a separate Python file for your preprocessing functions:
+To ensure your validations work reliably across different Python sessions, the recommended
+approach is to use module-Level functions. So, create a separate Python file for your
+preprocessing functions:
 
-``` python
+```python
 # preprocessing_functions.py
 import polars as pl
 
@@ -71,7 +96,7 @@ def add_computed_column(df):
 
 Then import and use them in your validation:
 
-``` python
+```python
 # your_main_script.py
 import pointblank as pb
 from preprocessing_functions import multiply_by_100, add_computed_column
@@ -91,7 +116,7 @@ pb.write_file(validation, "my_validation", keep_tbl=True)
 
 Don't use lambda functions as they will cause immediate errors.
 
-``` python
+```python
 validation = pb.Validate(data).col_vals_gt(
     columns="value", value=100,
     pre=lambda df: df.with_columns(pl.col("value") * 2)
@@ -100,7 +125,7 @@ validation = pb.Validate(data).col_vals_gt(
 
 Don't use interactive function definitions (as they may fail when loading).
 
-``` python
+```python
 def my_function(df):  # Defined in notebook/REPL
     return df.with_columns(pl.col("value") * 2)
 
@@ -111,19 +136,19 @@ validation = pb.Validate(data).col_vals_gt(
 
 ### Automatic Analysis and Guidance
 
-When you call [write_file()](../reference/write_file.md#pointblank.write_file), it automatically analyzes your validation and provides:
+When you call [write\_file()](write_file.md#pointblank.write_file), it automatically analyzes your validation and provides:
 
-- confirmation when all functions will work reliably
-- warnings for functions that may cause cross-session issues
-- clear errors for unsupported patterns (lambda functions)
-- specific recommendations and code examples
-- loading instructions tailored to your validation
+* confirmation when all functions will work reliably
+* warnings for functions that may cause cross-session issues
+* clear errors for unsupported patterns (lambda functions)
+* specific recommendations and code examples
+* loading instructions tailored to your validation
 
 ### Loading Your Validation
 
 To load a saved validation in a new Python session:
 
-``` python
+```python
 # In a new Python session
 import pointblank as pb
 
@@ -141,21 +166,21 @@ To verify your validation works across sessions:
 1.  save your validation in one Python session
 2.  start a fresh Python session (restart kernel/interpreter)
 3.  import required preprocessing functions
-4.  load the validation using [read_file()](../reference/read_file.md#pointblank.read_file)
+4.  load the validation using [read\_file()](read_file.md#pointblank.read_file)
 5.  test that preprocessing functions work as expected
 
 ### Performance and Storage
 
-- use `keep_tbl=False` (default) to reduce file size when you don't need the original data
-- use `keep_extracts=False` (default) to save space by excluding extract data
-- set `quiet=True` to suppress guidance messages in automated scripts
-- files are saved using pickle's highest protocol for optimal performance
+* use `keep_tbl=False` (default) to reduce file size when you don't need the original data
+* use `keep_extracts=False` (default) to save space by excluding extract data
+* set `quiet=True` to suppress guidance messages in automated scripts
+* files are saved using pickle's highest protocol for optimal performance
 
 ## Examples
 
 Let's create a simple validation and save it to disk:
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 
 # Create a validation
@@ -170,28 +195,32 @@ validation = (
 pb.write_file(validation, "my_validation")
 ```
 
-      Serialization Analysis:
-       ✓ No preprocessing functions detected
-       ✓ This validation should serialize and load reliably across sessions
-    ✅ Validation object written to: my_validation.pkl
-       📖 To load: validation = pb.read_file('my_validation.pkl')
+```
+  Serialization Analysis:
+   ✓ No preprocessing functions detected
+   ✓ This validation should serialize and load reliably across sessions
+✅ Validation object written to: my_validation.pkl
+   📖 To load: validation = pb.read_file('my_validation.pkl')
+```
 
 To keep the original table data for later analysis:
 
-``` python
+```{.python .cell-code}
 # Save with the original table data included
 pb.write_file(validation, "my_validation_with_data", keep_tbl=True)
 ```
 
-      Serialization Analysis:
-       ✓ No preprocessing functions detected
-       ✓ This validation should serialize and load reliably across sessions
-    ✅ Validation object written to: my_validation_with_data.pkl
-       📖 To load: validation = pb.read_file('my_validation_with_data.pkl')
+```
+  Serialization Analysis:
+   ✓ No preprocessing functions detected
+   ✓ This validation should serialize and load reliably across sessions
+✅ Validation object written to: my_validation_with_data.pkl
+   📖 To load: validation = pb.read_file('my_validation_with_data.pkl')
+```
 
 You can also specify a custom directory and keep extract data:
 
-``` python
+```python
 pb.write_file(
     validation,
     filename="detailed_validation",
@@ -203,9 +232,10 @@ pb.write_file(
 
 ### Working with Preprocessing Functions
 
-For validations that use preprocessing functions to be portable across sessions, define your functions in a separate `.py` file:
+For validations that use preprocessing functions to be portable across sessions, define your
+functions in a separate `.py` file:
 
-``` python
+```python
 # In `preprocessing_functions.py`
 
 import polars as pl
@@ -219,7 +249,7 @@ def add_computed_column(df):
 
 Then import and use them in your validation:
 
-``` python
+```python
 # In your main script
 
 import pointblank as pb
@@ -236,15 +266,18 @@ validation = (
 pb.write_file(validation, "my_validation", keep_tbl=True)
 ```
 
-When you load this validation in a new session, simply import the preprocessing functions again and they will be automatically restored.
+When you load this validation in a new session, simply import the preprocessing functions
+again and they will be automatically restored.
 
 ## See Also
 
-[read_file()](../reference/read_file.md#pointblank.read_file)  
-Load a validation object saved with [write_file()](../reference/write_file.md#pointblank.write_file).
+::: {.definition-list}
 
-[write_results()](../reference/write_results.md#pointblank.write_results)  
-Write the results of a validation to a JSON file, without the table.
+* [read\_file()](read_file.md#pointblank.read_file)
+  - Load a validation object saved with [write\_file()](write_file.md#pointblank.write_file).
+* [write\_results()](write_results.md#pointblank.write_results)
+  - Write the results of a validation to a JSON file, without the table.
+* [from\_files()](MultiValidate.from_files.md#pointblank.MultiValidate.from_files)
+  - Read several saved validations into one [MultiValidate](MultiValidate.md#pointblank.MultiValidate) object.
 
-[from_files()](../reference/MultiValidate.from_files.md#pointblank.MultiValidate.from_files)  
-Read several saved validations into one [MultiValidate](../reference/MultiValidate.md#pointblank.MultiValidate) object.
+:::

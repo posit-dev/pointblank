@@ -1,12 +1,12 @@
-# Validate.add_steps()
+# Validate.add\_steps()
 
-Add the steps from one or more [Steps](../reference/Steps.md#pointblank.Steps) collections to the validation.
+Add the steps from one or more [Steps](Steps.md#pointblank.Steps) collections to the validation.
 
 Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L7527-L7739)
 
-``` python
+```python
 Validate.add_steps(
     *steps,
     active=None,
@@ -16,45 +16,78 @@ Validate.add_steps(
 )
 ```
 
-This method appends previously recorded validation steps to the validation plan. The main source of steps is a [`Steps`](../reference/Steps.md#pointblank.Steps) collection: a reusable group of steps built with the same methods as [Validate](../reference/Validate.md#pointblank.Validate) but not attached to any table. Each recorded step is applied to this validation as if its method had been called directly, in the order the steps were recorded. Several collections can be added in one call, and the result can be chained with other validation methods, so shared steps and steps specific to this table can be combined in one plan. A [Validate](../reference/Validate.md#pointblank.Validate) object can also be given, in which case its steps are copied into this validation as they were defined, whether or not it has been interrogated (a step that interrogation split into one step per column or segment is copied once).
+This method appends previously recorded validation steps to the validation plan. The main
+source of steps is a [`Steps`](Steps.md#pointblank.Steps) collection: a reusable group of steps
+built with the same methods as [Validate](Validate.md#pointblank.Validate) but not attached to any table. Each recorded step
+is applied to this validation as if its method had been called directly, in the order the
+steps were recorded. Several collections can be added in one call, and the result can be
+chained with other validation methods, so shared steps and steps specific to this table
+can be combined in one plan. A [Validate](Validate.md#pointblank.Validate) object can also be given, in which case its
+steps are copied into this validation as they were defined, whether or not it has been
+interrogated (a step that interrogation split into one step per column or segment is copied
+once).
 
-Steps written for one table don't always fit another one exactly. The optional arguments adapt the added steps without changing the collections themselves: `columns_map=` renames columns, `thresholds=` and `active=` replace those settings on every added step, and `exclude=` leaves out steps that don't apply.
+Steps written for one table don't always fit another one exactly. The optional arguments
+adapt the added steps without changing the collections themselves: `columns_map=` renames
+columns, `thresholds=` and `active=` replace those settings on every added step, and
+`exclude=` leaves out steps that don't apply.
 
 ## Parameters
 
-`*steps: Steps | Validate`  
-One or more [`Steps`](../reference/Steps.md#pointblank.Steps) or [Validate](../reference/Validate.md#pointblank.Validate) objects whose steps should be added, in the order given.
+::: {.definition-list}
 
-`active: bool | Callable | None = None`  
-Replace the `active=` setting of every added step. If `None` (the default), each step keeps its own setting. Use `False` to add the steps in an inactive state, or a callable (such as [`has_columns()`](../reference/has_columns.md#pointblank.has_columns)) to decide at interrogation time.
+* `*steps: Steps | Validate`
+  - One or more [`Steps`](Steps.md#pointblank.Steps) or [Validate](Validate.md#pointblank.Validate) objects whose steps should be
+    added, in the order given.
+* `active: bool | Callable | None = None`
+  - Replace the `active=` setting of every added step. If `None` (the default), each step
+    keeps its own setting. Use `False` to add the steps in an inactive state, or a callable
+    (such as [`has_columns()`](has_columns.md#pointblank.has_columns)) to decide at interrogation time.
+* `thresholds: int | float | bool | tuple | dict | Thresholds | None = None`
+  - Replace the `thresholds=` setting of every added step. If `None` (the default), each
+    step keeps its own thresholds and otherwise uses the thresholds of this validation.
+    Accepts the same values as the `thresholds=` argument of [Validate](Validate.md#pointblank.Validate).
+* `exclude: list[str | int] | None = None`
+  - Steps to leave out, as a list of method names (e.g., `["col_vals_regex"]` skips every
+    regex step) or of 1-based positions (e.g., `[2]` skips the second step). Positions
+    count within each collection, so `[2]` skips the second step of every collection given.
+* `columns_map: dict[str, str] | None = None`
+  - A dictionary that renames columns in the added steps, mapping the column names used in
+    the collection to the names in this table (e.g., `{"customer_id": "cust_id"}`). It
+    applies to column names given as strings or lists of strings in a step's `columns=`,
+    `column=`, `columns_subset=`, or `expected_column=` argument. Column selectors such as
+    [`starts_with()`](starts_with.md#pointblank.starts_with) are left as they are.
 
-`thresholds: int | float | bool | tuple | dict | Thresholds | None = None`  
-Replace the `thresholds=` setting of every added step. If `None` (the default), each step keeps its own thresholds and otherwise uses the thresholds of this validation. Accepts the same values as the `thresholds=` argument of [Validate](../reference/Validate.md#pointblank.Validate).
-
-`exclude: list[str | int] | None = None`  
-Steps to leave out, as a list of method names (e.g., `["col_vals_regex"]` skips every regex step) or of 1-based positions (e.g., `[2]` skips the second step). Positions count within each collection, so `[2]` skips the second step of every collection given.
-
-`columns_map: dict[str, str] | None = None`  
-A dictionary that renames columns in the added steps, mapping the column names used in the collection to the names in this table (e.g., `{"customer_id": "cust_id"}`). It applies to column names given as strings or lists of strings in a step's `columns=`, `column=`, `columns_subset=`, or `expected_column=` argument. Column selectors such as [`starts_with()`](../reference/starts_with.md#pointblank.starts_with) are left as they are.
+:::
 
 ## Returns
 
-`Validate`  
-The [Validate](../reference/Validate.md#pointblank.Validate) object with the steps added, for further method chaining.
+::: {.definition-list}
+
+* `Validate`
+  - The [Validate](Validate.md#pointblank.Validate) object with the steps added, for further method chaining.
+
+:::
 
 ## Raises
 
-`ValueError`  
-If no [Steps](../reference/Steps.md#pointblank.Steps) or [Validate](../reference/Validate.md#pointblank.Validate) objects are given.
+::: {.definition-list}
 
-`TypeError`  
-If an argument in `*steps` isn't a [Steps](../reference/Steps.md#pointblank.Steps) or [Validate](../reference/Validate.md#pointblank.Validate) object, if an item in `exclude=` isn't a string or an integer, or if a step's arguments don't fit its validation method.
+* `ValueError`
+  - If no [Steps](Steps.md#pointblank.Steps) or [Validate](Validate.md#pointblank.Validate) objects are given.
+* `TypeError`
+  - If an argument in `*steps` isn't a [Steps](Steps.md#pointblank.Steps) or [Validate](Validate.md#pointblank.Validate) object, if an item in
+    `exclude=` isn't a string or an integer, or if a step's arguments don't fit its
+    validation method.
+
+:::
 
 ## Examples
 
-Let's define two collections of steps for order data: one for completeness and one for valid amounts.
+Let's define two collections of steps for order data: one for completeness and one for
+valid amounts.
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
@@ -71,9 +104,10 @@ valid_amounts = (
 )
 ```
 
-Both collections can be added to a validation of an orders table, along with a check that only applies to this table (the `region` values):
+Both collections can be added to a validation of an orders table, along with a check
+that only applies to this table (the `region` values):
 
-``` python
+```{.python .cell-code}
 orders = pl.DataFrame(
     {
         "order_id": ["A1", "A2", None, "A4"],
@@ -91,13 +125,17 @@ orders = pl.DataFrame(
 )
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-The first four steps come from the two collections, in order, and the fifth is the table-specific check. Each step finds one failing row.
+The first four steps come from the two collections, in order, and the fifth is the
+table-specific check. Each step finds one failing row.
 
-A table of refunds uses the same rules, but with different column names, no email column, and a stricter tolerance for failures. Here, `columns_map=` renames the columns, `exclude=` skips the second completeness step (the email check), and `thresholds=` makes any failure an error.
+A table of refunds uses the same rules, but with different column names, no email
+column, and a stricter tolerance for failures. Here, `columns_map=` renames the columns,
+`exclude=` skips the second completeness step (the email check), and `thresholds=` makes
+any failure an error.
 
-``` python
+```{.python .cell-code}
 refunds = pl.DataFrame(
     {"refund_ref": ["R1", "R2", "R3"], "refund_amt": [15.0, -4.0, 60.0]}
 )
@@ -115,6 +153,8 @@ refunds = pl.DataFrame(
 )
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-Because positions count within each collection, `exclude=[2]` also skips the second step of `valid_amounts` (the upper limit on the amount). The negative refund fails the remaining amount check and reaches the error threshold.
+Because positions count within each collection, `exclude=[2]` also skips the second step
+of `valid_amounts` (the upper limit on the amount). The negative refund fails the
+remaining amount check and reaches the error threshold.

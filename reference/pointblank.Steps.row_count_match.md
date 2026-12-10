@@ -1,4 +1,4 @@
-# Steps.row_count_match()
+# Steps.row\_count\_match()
 
 Add a `row_count_match()` step to the collection.
 
@@ -6,7 +6,7 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2115-L2154)
 
-``` python
+```python
 Steps.row_count_match(
     count,
     tol=0,
@@ -20,9 +20,20 @@ Steps.row_count_match(
 )
 ```
 
-The step records a call to [`Validate.row_count_match()`](../reference/Validate.row_count_match.md#pointblank.Validate.row_count_match), which checks whether the table's row count matches an expected count or the count of another table. It takes the same arguments as that method, so see its reference page for what each one does. Nothing is checked when the step is recorded: it runs when the collection is added to a validation with [`Validate.add_steps()`](../reference/Validate.add_steps.md#pointblank.Validate.add_steps) and the validation is interrogated.
+The step records a call to
+[`Validate.row_count_match()`](Validate.row_count_match.md#pointblank.Validate.row_count_match), which checks whether
+the table's row count matches an expected count or the count of another table. It takes the
+same arguments as that method, so see its reference page for what each one does. Nothing is
+checked when the step is recorded: it runs when the collection is added to a validation with
+[`Validate.add_steps()`](Validate.add_steps.md#pointblank.Validate.add_steps) and the validation is
+interrogated.
 
 ## Returns
 
-`Steps`  
-This same [Steps](../reference/Steps.md#pointblank.Steps) object, with the new step added at the end, so that calls can be chained.
+::: {.definition-list}
+
+* `Steps`
+  - This same [Steps](Steps.md#pointblank.Steps) object, with the new step added at the end, so that calls
+    can be chained.
+
+:::

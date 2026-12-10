@@ -1,8 +1,8 @@
-# get_validation_step_output
+# get\_validation\_step\_output
 
 Retrieve output for a validation step and save it to a CSV file.
 
-``` json
+```json
 {
   "tool": "get_validation_step_output",
   "arguments": {
@@ -14,16 +14,17 @@ Retrieve output for a validation step and save it to a CSV file.
 }
 ```
 
-### Parameters
+## Parameters
 
-`validator_id: string`  
-ID of the Validator to retrieve output from. required
+::: {.definition-list}
 
-`output_path: string`  
-Path to save the output file. Must end with .csv. required
+* `validator_id: string`
+  - ID of the Validator to retrieve output from. required
+* `output_path: string`
+  - Path to save the output file. Must end with .csv. required
+* `sundered_type: string = "fail"`
+  - Retrieve all 'pass' or 'fail' rows.
+* `step_index: any`
+  - Specific step number (1-based). Overrides sundered\_type.
 
-`sundered_type: string = "fail"`  
-Retrieve all 'pass' or 'fail' rows.
-
-`step_index: any`  
-Specific step number (1-based). Overrides sundered_type.
+:::

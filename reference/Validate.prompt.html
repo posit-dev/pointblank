@@ -1,127 +1,32 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
-
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
-<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
-<meta name="generator" content="quarto-1.11.9">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.51">
 <meta name="description" content="Validate rows using AI/LLM-powered analysis.">
-
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/Validate.prompt.html">
 <title>Validate.prompt() | Pointblank</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "Validate.prompt - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/Validate.prompt.html"}]</script>
-<meta property="og:type" content="website">
-<style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-ul.task-list{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-  width: 0.8em;
-  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
-  vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
-</style>
-
-
-<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../site_libs/quarto-nav/headroom.min.js"></script>
-<script src="../site_libs/clipboard/clipboard.min.js"></script>
-<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
-<script src="../site_libs/quarto-search/fuse.min.js"></script>
-<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
 <meta name="quarto:offset" content="../">
-<link href="../favicon.ico" rel="icon">
-<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
-<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
-<script src="../site_libs/quarto-html/popper.min.js"></script>
-<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../site_libs/quarto-html/anchor.min.js"></script>
-<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
-<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
-<script id="quarto-search-options" type="application/json">{
-  "location": "navbar",
-  "copy-button": false,
-  "collapse-after": 3,
-  "panel-placement": "end",
-  "type": "overlay",
-  "limit": 50,
-  "keyboard-shortcut": [
-    "f",
-    "/",
-    "s"
-  ],
-  "show-item-context": false,
-  "language": {
-    "search-no-results-text": "No results",
-    "search-matching-documents-text": "matching documents",
-    "search-copy-link-title": "Copy link to search",
-    "search-hide-matches-text": "Hide additional matches",
-    "search-more-match-text": "more match in this document",
-    "search-more-matches-text": "more matches in this document",
-    "search-clear-button-title": "Clear",
-    "search-text-placeholder": "",
-    "search-detached-cancel-button-title": "Cancel",
-    "search-submit-button-title": "Submit",
-    "search-label": "Search"
-  }
-}</script>
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../site_libs/anchor/anchor.min.js"></script>
+<script src="../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../site_libs/quarto/code-annotations.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../site_libs/quarto/tabsets.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="../gd-lightbox.css">
-<script defer="" src="../gd-lightbox.js"></script>
+<script defer src="../gd-lightbox.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-compare.css">
-<script defer="" src="../gd-lightbox-compare.js"></script>
+<script defer src="../gd-lightbox-compare.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-annotate.css">
-<script defer="" src="../gd-lightbox-annotate.js"></script>
+<script defer src="../gd-lightbox-annotate.js"></script>
 <meta name="gd-logo-dark" content="pointblank_logo_small.dark.svg">
 <link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/pointblank/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/pointblank/favicon.svg">
@@ -134,142 +39,145 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-11-12">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-11-12">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
-<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/Validate.prompt.html">
-<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/Validate.prompt.html">
-<link rel="alternate" type="text/markdown" href="Validate.prompt.md">
-
-
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
 <meta property="og:title" content="Validate.prompt() | Pointblank">
 <meta property="og:description" content="Validate rows using AI/LLM-powered analysis.">
 <meta property="og:site_name" content="Pointblank">
 <meta name="twitter:title" content="Validate.prompt() | Pointblank">
 <meta name="twitter:description" content="Validate rows using AI/LLM-powered analysis.">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "Validate.prompt - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/Validate.prompt.html"}]</script>
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/Validate.prompt.html">
+<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/Validate.prompt.html">
+<link rel="alternate" type="text/markdown" href="Validate.prompt.md">
 </head>
-
-<body class="nav-sidebar floating nav-fixed doc-api-page doc-py-api-page quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
-
+<body class="nav-sidebar floating doc-api-page doc-py-api-page nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
-      <div class="navbar-container container-fluid">
-      <div class="navbar-brand-container mx-auto">
-    <a href="../index.html" class="navbar-brand navbar-brand-logo">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content">
-    <img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo dark-content">
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../" class="navbar-brand navbar-brand-logo"><img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content"><img src="../pointblank_logo_small.dark.svg" alt="Pointblank" class="navbar-logo dark-content"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="../user-guide/getting-started/quickstart.html" class="nav-link"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="index.html" class="nav-link active" aria-current="page"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../examples/index.html" class="nav-link"><span class="menu-text">Demos</span></a></li>
+    <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<nav class="quarto-secondary-nav" aria-label="Toolbar">
+  <div class="container-fluid d-flex">
+    <button type="button" class="quarto-btn-toggle btn" role="button" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation">
+      <i class="bi bi-layout-text-sidebar-reverse"></i>
+    </button>
+    <a class="flex-grow-1 no-decor" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <h1 class="quarto-secondary-nav-title"><span class="doc-object-name doc-function doc-label doc-label-method">Validate.prompt()</span></h1>
     </a>
   </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-  <span class="navbar-toggler-icon"></span>
-</button>
-          <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll me-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="../user-guide/getting-started/quickstart.html"> 
-<span class="menu-text">User Guide</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link active" href="../reference/index.html" aria-current="page"> 
-<span class="menu-text">Reference</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../examples/index.html"> 
-<span class="menu-text">Demos</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../blog/index.html"> 
-<span class="menu-text">Blog</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../changelog.html"> 
-<span class="menu-text">Changelog</span></a>
-  </li>  
-</ul>
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="https://github.com/posit-dev/pointblank"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a>
-  </li>  
-</ul>
-          </div> <!-- /navcollapse -->
-            <div class="quarto-navbar-tools">
-</div>
-            <div id="quarto-search" class="" title="Search"></div>
-      </div> <!-- /container-fluid -->
-    </nav>
-  <nav class="quarto-secondary-nav" aria-label="Toolbar">
-    <div class="container-fluid d-flex">
-      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-        <i class="bi bi-layout-text-sidebar-reverse"></i>
-      </button>
-        <h1 class="quarto-secondary-nav-title no-breadcrumbs"><span class="doc-object-name doc-function doc-label doc-label-method">Validate.prompt()</span></h1>
-        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
-        </a>
-    </div>
-  </nav>
+</nav>
 </header>
-<!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
-<!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
-    <div class="sidebar-menu-container"> 
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation sidebar-floating overflow-auto" aria-label="Section">
+  <div class="sidebar-menu-container">
     <ul class="list-unstyled mt-1">
-        <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="../reference/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">API Index</span></a>
-  </div>
-</li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="index.html" class="sidebar-item-text sidebar-link"><span class="menu-text">API Index</span></a>
+        </div>
+      </li>
     </ul>
-    </div>
+  </div>
 <script src="gd-sidebar-reference.js" data-page="reference/Validate.prompt.html"></script>
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
-<!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul>
-  <li><a href="#parameters" id="toc-parameters" class="nav-link active" data-scroll-target="#parameters">Parameters</a></li>
-  <li><a href="#returns" id="toc-returns" class="nav-link" data-scroll-target="#returns">Returns</a></li>
-  <li><a href="#constructing-the-model-argument" id="toc-constructing-the-model-argument" class="nav-link" data-scroll-target="#constructing-the-model-argument">Constructing The <code>model</code> Argument</a></li>
-  <li><a href="#notes-on-authentication" id="toc-notes-on-authentication" class="nav-link" data-scroll-target="#notes-on-authentication">Notes On Authentication</a></li>
-  <li><a href="#several-judges" id="toc-several-judges" class="nav-link" data-scroll-target="#several-judges">Several Judges</a></li>
-  <li><a href="#ai-validation-process" id="toc-ai-validation-process" class="nav-link" data-scroll-target="#ai-validation-process">Ai Validation Process</a></li>
-  <li><a href="#prompt-design-tips" id="toc-prompt-design-tips" class="nav-link" data-scroll-target="#prompt-design-tips">Prompt Design Tips</a></li>
-  <li><a href="#multi-modal-attachments" id="toc-multi-modal-attachments" class="nav-link" data-scroll-target="#multi-modal-attachments">Multi-Modal Attachments</a></li>
-  <li><a href="#performance-considerations" id="toc-performance-considerations" class="nav-link" data-scroll-target="#performance-considerations">Performance Considerations</a></li>
-  <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a></li>
-  </ul>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li>
+<a href="#parameters" class="nav-link active" data-scroll-target="#parameters">
+Parameters
+</a>
+</li>
+<li>
+<a href="#returns" class="nav-link" data-scroll-target="#returns">
+Returns
+</a>
+</li>
+<li>
+<a href="#constructing-the-model-argument" class="nav-link" data-scroll-target="#constructing-the-model-argument">
+Constructing The <code>model</code> Argument
+</a>
+</li>
+<li>
+<a href="#notes-on-authentication" class="nav-link" data-scroll-target="#notes-on-authentication">
+Notes On Authentication
+</a>
+</li>
+<li>
+<a href="#several-judges" class="nav-link" data-scroll-target="#several-judges">
+Several Judges
+</a>
+</li>
+<li>
+<a href="#ai-validation-process" class="nav-link" data-scroll-target="#ai-validation-process">
+Ai Validation Process
+</a>
+</li>
+<li>
+<a href="#prompt-design-tips" class="nav-link" data-scroll-target="#prompt-design-tips">
+Prompt Design Tips
+</a>
+</li>
+<li>
+<a href="#multi-modal-attachments" class="nav-link" data-scroll-target="#multi-modal-attachments">
+Multi-Modal Attachments
+</a>
+</li>
+<li>
+<a href="#performance-considerations" class="nav-link" data-scroll-target="#performance-considerations">
+Performance Considerations
+</a>
+</li>
+<li>
+<a href="#examples" class="nav-link" data-scroll-target="#examples">
+Examples
+</a>
+</li>
+</ul>
 </nav>
-    </div>
-<!-- main -->
+</div>
+
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title d-none d-lg-block"><span class="doc-object-name doc-function doc-label doc-label-method">Validate.prompt()</span></h1>
 </div>
-
-
-
 <div class="quarto-title-meta">
-
-    
-  
-    
-  </div>
-  
-
+</div>
 
 </header>
 
 
 <div id="pointblank.Validate.prompt">
-
 </div>
 <div class="doc-subject">
 <p>Validate rows using AI/LLM-powered analysis.</p>
@@ -279,148 +187,242 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L16734-L17311" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">Validate</span><span class="op">.</span><span class="fu">prompt</span>(</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">prompt</span>,</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">model</span>,</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">columns_subset</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">attachments</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">batch_size</span><span class="op">=</span><span class="dv">1000</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">max_concurrent</span><span class="op">=</span><span class="dv">3</span>,</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">pre</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">segments</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="va">thresholds</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="va">actions</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="va">brief</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="va">active</span><span class="op">=</span><span class="bn">True</span>,</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="va">dimension</span><span class="op">=</span><span class="cn">None</span>,</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="va">aggregate</span><span class="op">=</span><span class="st">"majority"</span>,</span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">prompt</span>(</span>
+<span class="hl-signature-line">    <span class="hl-variable">prompt</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">model</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">columns_subset</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">attachments</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">batch_size</span><span class="hl-operator">=</span><span class="hl-number">1000</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">max_concurrent</span><span class="hl-operator">=</span><span class="hl-number">3</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">pre</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">segments</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">thresholds</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">actions</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">brief</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">active</span><span class="hl-operator">=</span><span class="hl-boolean">True</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">dimension</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">aggregate</span><span class="hl-operator">=</span><span class="hl-string">&quot;majority&quot;</span>,</span>
+<span class="hl-signature-line">)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The <a href="../reference/Validate.prompt.html#pointblank.Validate.prompt" class="gdls-link gdls-code">prompt()</a> validation method uses Large Language Models (LLMs) to validate rows of data based on natural language criteria. Similar to other Pointblank validation methods, this generates binary test results (pass/fail) that integrate seamlessly with the standard reporting framework.</p>
-<p>Like <code>col_vals_*()</code> methods, <a href="../reference/Validate.prompt.html#pointblank.Validate.prompt" class="gdls-link gdls-code">prompt()</a> evaluates data against specific criteria, but instead of using programmatic rules, it uses natural language prompts interpreted by an LLM. Like <a href="../reference/Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> and <a href="../reference/Validate.rows_complete.html#pointblank.Validate.rows_complete" class="gdls-link gdls-code">rows_complete()</a>, it operates at the row level and allows you to specify a subset of columns for evaluation using <code>columns_subset=</code>.</p>
-<p>The system automatically combines your validation criteria from the <code>prompt=</code> parameter with the necessary technical context, data formatting instructions, and response structure requirements. This is all so you only need to focus on describing your validation logic in plain language.</p>
-<p>Each row becomes a test unit that either passes or fails the validation criteria, producing the familiar True/False results that appear in Pointblank validation reports. This method is particularly useful for complex validation rules that are difficult to express with traditional validation methods, such as semantic checks, context-dependent validation, or subjective quality assessments.</p>
+<p>The <a href="Validate.prompt.html#pointblank.Validate.prompt" class="gdls-link gdls-code">prompt()</a> validation method uses Large Language Models (LLMs) to validate rows of data
+based on natural language criteria. Similar to other Pointblank validation methods, this
+generates binary test results (pass/fail) that integrate seamlessly with the standard
+reporting framework.</p>
+<p>Like <code>col_vals_*()</code> methods, <a href="Validate.prompt.html#pointblank.Validate.prompt" class="gdls-link gdls-code">prompt()</a> evaluates data against specific criteria, but
+instead of using programmatic rules, it uses natural language prompts interpreted by an LLM.
+Like <a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> and <a href="Validate.rows_complete.html#pointblank.Validate.rows_complete" class="gdls-link gdls-code">rows_complete()</a>, it
+operates at the row level and allows you to specify a subset of columns for evaluation using
+<code>columns_subset=</code>.</p>
+<p>The system automatically combines your validation criteria from the <code>prompt=</code> parameter with
+the necessary technical context, data formatting instructions, and response structure
+requirements. This is all so you only need to focus on describing your validation logic in
+plain language.</p>
+<p>Each row becomes a test unit that either passes or fails the validation criteria, producing
+the familiar True/False results that appear in Pointblank validation reports. This method
+is particularly useful for complex validation rules that are difficult to express with
+traditional validation methods, such as semantic checks, context-dependent validation, or
+subjective quality assessments.</p>
 </div>
-<section id="parameters" class="level2 doc-parameters">
+<section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
 <dt><code><span class="doc-parameter-name">prompt</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span></code></dt>
 <dd>
-<p>A natural language description of the validation criteria. This prompt should clearly describe what constitutes valid vs invalid rows. Some examples: <code>"Each row should contain a valid email address and a realistic person name"</code>, <code>"Values should indicate positive sentiment"</code>, <code>"The description should mention a country name"</code>.</p>
+A natural language description of the validation criteria. This prompt should clearly
+describe what constitutes valid vs invalid rows. Some examples:
+<code>&quot;Each row should contain a valid email address and a realistic person name&quot;</code>,
+<code>&quot;Values should indicate positive sentiment&quot;</code>,
+<code>&quot;The description should mention a country name&quot;</code>.
 </dd>
 <dt><code><span class="doc-parameter-name">columns_subset</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | list[str] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>A single column or list of columns to include in the validation. If <code>None</code>, all columns will be included. Specifying fewer columns can improve performance and reduce API costs so try to include only the columns necessary for the validation.</p>
+A single column or list of columns to include in the validation. If <code>None</code>, all columns
+will be included. Specifying fewer columns can improve performance and reduce API costs
+so try to include only the columns necessary for the validation.
 </dd>
 <dt><code><span class="doc-parameter-name">attachments</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>An optional list of reference files (images or PDFs) to attach as global context for every batch. Each item can be a local file path, a URL (<code>http://</code> / <code>https://</code>), a <code>pathlib.Path</code>, or a pre-built chatlas <code>Content</code> object. Supported extensions are <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.gif</code>, <code>.webp</code>, and <code>.pdf</code>. The attachments apply to the whole validation step, not per-row, so they are well-suited for things like brand guides, schema diagrams, or sample documents the LLM should consult when scoring each row. <strong>Cost note</strong>: attachments are re-sent on every batch — see the <em>Multi-modal attachments</em> section below for cost-management tips.</p>
+An optional list of reference files (images or PDFs) to attach as global context for
+every batch. Each item can be a local file path, a URL (<code>http://</code> / <code>https://</code>), a
+<code>pathlib.Path</code>, or a pre-built chatlas <code>Content</code> object. Supported extensions are
+<code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.gif</code>, <code>.webp</code>, and <code>.pdf</code>. The attachments apply to the whole
+validation step, not per-row, so they are well-suited for things like brand guides,
+schema diagrams, or sample documents the LLM should consult when scoring each row.
+<strong>Cost note</strong>: attachments are re-sent on every batch — see the <em>Multi-modal
+attachments</em> section below for cost-management tips.
 </dd>
 <dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | list[str]</span></code></dt>
 <dd>
-<p>The model to be used. This should be in the form of <code>provider:model</code> (e.g., <code>"anthropic:claude-opus-4-6"</code>). Supported providers are <code>"anthropic"</code>, <code>"openai"</code>, <code>"ollama"</code>, <code>"bedrock"</code>, <code>"azure-openai"</code>, <code>"cohere"</code>, and <code>"databricks"</code>. The model name should be the specific model to be used from the provider (for <code>"azure-openai"</code>, the value after the colon is the Azure <em>deployment id</em>, and for <code>"databricks"</code>, the name of a serving endpoint). Model names are subject to change so consult the provider’s documentation for the most up-to-date model names. A list of models makes each of them a judge of every row, with their verdicts combined by <code>aggregate=</code> (see the <em>Several Judges</em> section).</p>
+The model to be used. This should be in the form of <code>provider:model</code> (e.g.,
+<code>&quot;anthropic:claude-opus-4-6&quot;</code>). Supported providers are <code>&quot;anthropic&quot;</code>, <code>&quot;openai&quot;</code>,
+<code>&quot;ollama&quot;</code>, <code>&quot;bedrock&quot;</code>, <code>&quot;azure-openai&quot;</code>, <code>&quot;cohere&quot;</code>, and <code>&quot;databricks&quot;</code>. The model
+name should be the specific model to be used from the provider (for <code>&quot;azure-openai&quot;</code>,
+the value after the colon is the Azure <em>deployment id</em>, and for <code>&quot;databricks&quot;</code>, the
+name of a serving endpoint). Model names are subject to change so consult the
+provider’s documentation for the most up-to-date model names. A list of models makes
+each of them a judge of every row, with their verdicts combined by <code>aggregate=</code> (see
+the <em>Several Judges</em> section).
 </dd>
 <dt><code><span class="doc-parameter-name">batch_size</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">1000</span></span></code></dt>
 <dd>
-<p>Number of rows to process in each batch. Larger batches are more efficient but may hit API limits. Default is <code>1000</code>.</p>
+Number of rows to process in each batch. Larger batches are more efficient but may hit
+API limits. Default is <code>1000</code>.
 </dd>
 <dt><code><span class="doc-parameter-name">max_concurrent</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">3</span></span></code></dt>
 <dd>
-<p>Maximum number of concurrent API requests. Higher values speed up processing but may hit rate limits. Default is <code>3</code>.</p>
+Maximum number of concurrent API requests. Higher values speed up processing but may
+hit rate limits. Default is <code>3</code>.
 </dd>
 <dt><code><span class="doc-parameter-name">pre</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>An optional preprocessing function or lambda to apply to the data table during interrogation. This function should take a table as input and return a modified table.</p>
+An optional preprocessing function or lambda to apply to the data table during
+interrogation. This function should take a table as input and return a modified table.
 </dd>
 <dt><code><span class="doc-parameter-name">segments</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">SegmentSpec | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>An optional directive on segmentation, which serves to split a validation step into multiple (one step per segment). Can be a single column name, a tuple that specifies a column name and its corresponding values to segment on, or a combination of both (provided as a list).</p>
+An optional directive on segmentation, which serves to split a validation step into
+multiple (one step per segment). Can be a single column name, a tuple that specifies a
+column name and its corresponding values to segment on, or a combination of both
+(provided as a list).
 </dd>
 <dt><code><span class="doc-parameter-name">thresholds</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int | float | bool | tuple | dict | Thresholds | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>Set threshold failure levels for reporting and reacting to exceedences of the levels. The thresholds are set at the step level and will override any global thresholds set in <code>Validate(thresholds=...)</code>. The default is <code>None</code>, which means that no thresholds will be set locally and global thresholds (if any) will take effect.</p>
+Set threshold failure levels for reporting and reacting to exceedences of the levels.
+The thresholds are set at the step level and will override any global thresholds set in
+<code>Validate(thresholds=...)</code>. The default is <code>None</code>, which means that no thresholds will
+be set locally and global thresholds (if any) will take effect.
 </dd>
 <dt><code><span class="doc-parameter-name">actions</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Actions | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>Optional actions to take when the validation step meets or exceeds any set threshold levels. If provided, the <a href="../reference/Actions.html#pointblank.Actions" class="gdls-link"><code>Actions</code></a> class should be used to define the actions.</p>
+Optional actions to take when the validation step meets or exceeds any set threshold
+levels. If provided, the <a href="Actions.html#pointblank.Actions" class="gdls-link"><code>Actions</code></a> class should be used to
+define the actions.
 </dd>
 <dt><code><span class="doc-parameter-name">brief</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | bool | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>An optional brief description of the validation step that will be displayed in the reporting table. You can use the templating elements like <code>"{step}"</code> to insert the step number, or <code>"{auto}"</code> to include an automatically generated brief. If <code>True</code> the entire brief will be automatically generated. If <code>None</code> (the default) then there won’t be a brief.</p>
+An optional brief description of the validation step that will be displayed in the
+reporting table. You can use the templating elements like <code>&quot;{step}&quot;</code> to insert
+the step number, or <code>&quot;{auto}&quot;</code> to include an automatically generated brief. If <code>True</code>
+the entire brief will be automatically generated. If <code>None</code> (the default) then there
+won’t be a brief.
 </dd>
 <dt><code><span class="doc-parameter-name">active</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool | Callable</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
 <dd>
-<p>A boolean value or callable that determines whether the validation step should be active. Using <code>False</code> will make the validation step inactive (still reporting its presence and keeping indexes for the steps unchanged). A callable can also be provided; it will receive the data table as its single argument and must return a boolean value. The callable is evaluated <em>before</em> any <code>pre=</code> processing. Inspection functions like <a href="../reference/has_columns.html#pointblank.has_columns" class="gdls-link"><code>has_columns()</code></a> and <a href="../reference/has_rows.html#pointblank.has_rows" class="gdls-link"><code>has_rows()</code></a> can be used here to conditionally activate a step based on properties of the target table.</p>
+A boolean value or callable that determines whether the validation step should be
+active. Using <code>False</code> will make the validation step inactive (still reporting its
+presence and keeping indexes for the steps unchanged). A callable can also be
+provided; it will receive the data table as its single argument and must return a
+boolean value. The callable is evaluated <em>before</em> any <code>pre=</code> processing. Inspection
+functions like <a href="has_columns.html#pointblank.has_columns" class="gdls-link"><code>has_columns()</code></a> and
+<a href="has_rows.html#pointblank.has_rows" class="gdls-link"><code>has_rows()</code></a> can be used here to conditionally activate a step
+based on properties of the target table.
 </dd>
 <dt><code><span class="doc-parameter-name">dimension</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>An optional data quality dimension to categorize this validation step for health scoring. One of <code>"completeness"</code>, <code>"validity"</code>, <code>"uniqueness"</code>, <code>"consistency"</code>, <code>"timeliness"</code>, or <code>"volume"</code> (or any custom string). If <code>None</code> (the default), the dimension is inferred automatically from the assertion type. This label appears in the validation report and feeds the overall and per-dimension health scores.</p>
+An optional data quality dimension to categorize this validation step for health
+scoring. One of <code>&quot;completeness&quot;</code>, <code>&quot;validity&quot;</code>, <code>&quot;uniqueness&quot;</code>, <code>&quot;consistency&quot;</code>,
+<code>&quot;timeliness&quot;</code>, or <code>&quot;volume&quot;</code> (or any custom string). If <code>None</code> (the default), the
+dimension is inferred automatically from the assertion type. This label appears in the
+validation report and feeds the overall and per-dimension health scores.
 </dd>
-<dt><code><span class="doc-parameter-name">aggregate</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"majority"</span></span></code></dt>
+<dt><code><span class="doc-parameter-name">aggregate</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;majority&quot;</span></span></code></dt>
 <dd>
-How the verdicts of several models (a list of them in <code>model=</code>) are combined into the result of a row: <code>"majority"</code> (the default: more than half of the models pass it, so a tie fails), <code>"all"</code> (every model passes it), or <code>"any"</code> (at least one does). It has no effect with a single model.
+How the verdicts of several models (a list of them in <code>model=</code>) are combined into the
+result of a row: <code>&quot;majority&quot;</code> (the default: more than half of the models pass it, so a
+tie fails), <code>&quot;all&quot;</code> (every model passes it), or <code>&quot;any&quot;</code> (at least one does). It has no
+effect with a single model.
 </dd>
 </dl>
 </div>
 </section>
-<section id="returns" class="level2 doc-returns">
+<section id="returns" class="section level2 doc-returns">
 <h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>
 <div class="doc-definition-items">
 <dl>
 <dt><code> <span class="doc-parameter-annotation">Validate</span></code></dt>
 <dd>
-The <a href="../reference/Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a> object with the added validation step.
+The <a href="Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a> object with the added validation step.
 </dd>
 </dl>
 </div>
 </section>
-<section id="constructing-the-model-argument" class="level2 doc-constructing-the-model-argument">
+<section id="constructing-the-model-argument" class="section level2 doc-constructing-the-model-argument">
 <h2 class="doc-constructing-the-model-argument anchored" data-anchor-id="constructing-the-model-argument">Constructing The <code>model</code> Argument</h2>
-<p>The <code>model=</code> argument should be constructed using the provider and model name separated by a colon (<code>provider:model</code>). The provider text can any of:</p>
+<p>The <code>model=</code> argument should be constructed using the provider and model name separated by a
+colon (<code>provider:model</code>). The provider text can any of:</p>
 <ul>
-<li><code>"anthropic"</code> (Anthropic)</li>
-<li><code>"openai"</code> (OpenAI)</li>
-<li><code>"ollama"</code> (Ollama)</li>
-<li><code>"bedrock"</code> (Amazon Bedrock)</li>
-<li><code>"azure-openai"</code> (Azure OpenAI)</li>
-<li><code>"cohere"</code> (Cohere)</li>
-<li><code>"databricks"</code> (Databricks)</li>
+<li><code>&quot;anthropic&quot;</code> (Anthropic)</li>
+<li><code>&quot;openai&quot;</code> (OpenAI)</li>
+<li><code>&quot;ollama&quot;</code> (Ollama)</li>
+<li><code>&quot;bedrock&quot;</code> (Amazon Bedrock)</li>
+<li><code>&quot;azure-openai&quot;</code> (Azure OpenAI)</li>
+<li><code>&quot;cohere&quot;</code> (Cohere)</li>
+<li><code>&quot;databricks&quot;</code> (Databricks)</li>
 </ul>
-<p>The model name should be the specific model to be used from the provider. Model names are subject to change so consult the provider’s documentation for the most up-to-date model names. For <code>"azure-openai"</code>, the value after the colon is the Azure <em>deployment id</em> (the name you assigned when deploying the model in your Azure OpenAI resource), not an OpenAI model id. For <code>"databricks"</code>, it’s the name of a Model Serving endpoint in your workspace (e.g., <code>"databricks:databricks-claude-sonnet-4-6"</code>).</p>
+<p>The model name should be the specific model to be used from the provider. Model names are
+subject to change so consult the provider’s documentation for the most up-to-date model
+names. For <code>&quot;azure-openai&quot;</code>, the value after the colon is the Azure <em>deployment id</em> (the
+name you assigned when deploying the model in your Azure OpenAI resource), not an OpenAI
+model id. For <code>&quot;databricks&quot;</code>, it’s the name of a Model Serving endpoint in your workspace
+(e.g., <code>&quot;databricks:databricks-claude-sonnet-4-6&quot;</code>).</p>
 </section>
-<section id="notes-on-authentication" class="level2 doc-notes-on-authentication">
+<section id="notes-on-authentication" class="section level2 doc-notes-on-authentication">
 <h2 class="doc-notes-on-authentication anchored" data-anchor-id="notes-on-authentication">Notes On Authentication</h2>
-<p>API keys are automatically loaded from environment variables or <code>.env</code> files and are <strong>not</strong> stored in the validation object for security reasons. You should consider using a secure method for handling API keys.</p>
-<p>One way to do this is to load the API key from an environment variable and retrieve it using the <code>os</code> module (specifically the <code>os.getenv()</code> function). Places to store the API key might include <code>.bashrc</code>, <code>.bash_profile</code>, <code>.zshrc</code>, or <code>.zsh_profile</code>.</p>
-<p>Another solution is to store one or more model provider API keys in an <code>.env</code> file (in the root of your project). If the API keys have correct names (e.g., <code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code>) then the AI validation will automatically load the API key from the <code>.env</code> file. An <code>.env</code> file might look like this:</p>
-<pre class="plaintext"><code>ANTHROPIC_API_KEY="your_anthropic_api_key_here"
-OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
-<p>There’s no need to have the <code>python-dotenv</code> package installed when using <code>.env</code> files in this way.</p>
+<p>API keys are automatically loaded from environment variables or <code>.env</code> files and are <strong>not</strong>
+stored in the validation object for security reasons. You should consider using a secure
+method for handling API keys.</p>
+<p>One way to do this is to load the API key from an environment variable and retrieve it using
+the <code>os</code> module (specifically the <code>os.getenv()</code> function). Places to store the API key might
+include <code>.bashrc</code>, <code>.bash_profile</code>, <code>.zshrc</code>, or <code>.zsh_profile</code>.</p>
+<p>Another solution is to store one or more model provider API keys in an <code>.env</code> file (in the
+root of your project). If the API keys have correct names (e.g., <code>ANTHROPIC_API_KEY</code> or
+<code>OPENAI_API_KEY</code>) then the AI validation will automatically load the API key from the <code>.env</code>
+file. An <code>.env</code> file might look like this:</p>
+<pre class="plaintext"><code>ANTHROPIC_API_KEY=&quot;your_anthropic_api_key_here&quot;
+OPENAI_API_KEY=&quot;your_openai_api_key_here&quot;</code></pre>
+<p>There’s no need to have the <code>python-dotenv</code> package installed when using <code>.env</code> files in
+this way.</p>
 <p><strong>Provider-specific setup</strong>:</p>
 <ul>
-<li><strong>OpenAI</strong>: set <code>OPENAI_API_KEY</code> environment variable or create <code>.env</code> file (to use an OpenAI-compatible server or gateway, also set <code>OPENAI_BASE_URL</code> to its URL, and the requests go to its Chat Completions endpoint)</li>
+<li><strong>OpenAI</strong>: set <code>OPENAI_API_KEY</code> environment variable or create <code>.env</code> file (to use an
+OpenAI-compatible server or gateway, also set <code>OPENAI_BASE_URL</code> to its URL, and the
+requests go to its Chat Completions endpoint)</li>
 <li><strong>Anthropic</strong>: set <code>ANTHROPIC_API_KEY</code> environment variable or create <code>.env</code> file</li>
 <li><strong>Ollama</strong>: no API key required, just ensure Ollama is running locally</li>
 <li><strong>Bedrock</strong>: configure AWS credentials through standard AWS methods</li>
-<li><strong>Azure OpenAI</strong>: set <code>AZURE_OPENAI_API_KEY</code>, <code>AZURE_OPENAI_ENDPOINT</code> (e.g., <code>https://&lt;resource&gt;.openai.azure.com</code>), and <code>OPENAI_API_VERSION</code> (e.g., <code>"2024-06-01"</code>)</li>
-<li><strong>Cohere</strong>: set the <code>CO_API_KEY</code> (or <code>COHERE_API_KEY</code>) environment variable (the requests go to Cohere’s OpenAI-compatible API, so the <code>openai</code> package is needed)</li>
-<li><strong>Databricks</strong>: install the <code>databricks-sdk</code> package (and chatlas 0.13.2 or later); it signs in through the <code>DATABRICKS_HOST</code> and <code>DATABRICKS_TOKEN</code> environment variables, a profile in <code>~/.databrickscfg</code>, or a Databricks notebook’s own credentials</li>
+<li><strong>Azure OpenAI</strong>: set <code>AZURE_OPENAI_API_KEY</code>, <code>AZURE_OPENAI_ENDPOINT</code> (e.g.,
+<code>https://&lt;resource&gt;.openai.azure.com</code>), and <code>OPENAI_API_VERSION</code> (e.g., <code>&quot;2024-06-01&quot;</code>)</li>
+<li><strong>Cohere</strong>: set the <code>CO_API_KEY</code> (or <code>COHERE_API_KEY</code>) environment variable (the requests
+go to Cohere’s OpenAI-compatible API, so the <code>openai</code> package is needed)</li>
+<li><strong>Databricks</strong>: install the <code>databricks-sdk</code> package (and chatlas 0.13.2 or later); it
+signs in through the <code>DATABRICKS_HOST</code> and <code>DATABRICKS_TOKEN</code> environment variables, a
+profile in <code>~/.databrickscfg</code>, or a Databricks notebook’s own credentials</li>
 </ul>
 </section>
-<section id="several-judges" class="level2 doc-several-judges">
+<section id="several-judges" class="section level2 doc-several-judges">
 <h2 class="doc-several-judges anchored" data-anchor-id="several-judges">Several Judges</h2>
-<p>A model can be wrong about a row, and different models are wrong about different rows. With a list of models in <code>model=</code>, each model judges every row (as a <em>judge</em>), and the verdicts are combined into the result of the row with <code>aggregate=</code>. With three models and the default <code>aggregate="majority"</code>, a row passes if at least two of them pass it. The rows are sent to each model in turn, so the cost and the time of the step grow with the number of models.</p>
-<p>The results of the step have a <code>pb_votes_</code> column (in the step report and the data extracts) with the number of models that passed each row, and the step’s note gives the number of rows that each model passed and how often the models agreed. A row on which the models disagree is worth a look by a person, and a model that disagrees with the others often may not be suited to the prompt.</p>
-<p>To measure how well the models agree with the judgments of a person, label some of the rows and use <a href="../reference/Validate.calibrate_prompt.html#pointblank.Validate.calibrate_prompt" class="gdls-link"><code>calibrate_prompt()</code></a> after interrogation.</p>
+<p>A model can be wrong about a row, and different models are wrong about different rows. With
+a list of models in <code>model=</code>, each model judges every row (as a <em>judge</em>), and the verdicts
+are combined into the result of the row with <code>aggregate=</code>. With three models and the default
+<code>aggregate=&quot;majority&quot;</code>, a row passes if at least two of them pass it. The rows are sent to
+each model in turn, so the cost and the time of the step grow with the number of models.</p>
+<p>The results of the step have a <code>pb_votes_</code> column (in the step report and the data
+extracts) with the number of models that passed each row, and the step’s note gives the
+number of rows that each model passed and how often the models agreed. A row on which the
+models disagree is worth a look by a person, and a model that disagrees with the others
+often may not be suited to the prompt.</p>
+<p>To measure how well the models agree with the judgments of a person, label some of the rows
+and use <a href="Validate.calibrate_prompt.html#pointblank.Validate.calibrate_prompt" class="gdls-link"><code>calibrate_prompt()</code></a> after interrogation.</p>
 </section>
-<section id="ai-validation-process" class="level2 doc-ai-validation-process">
+<section id="ai-validation-process" class="section level2 doc-ai-validation-process">
 <h2 class="doc-ai-validation-process anchored" data-anchor-id="ai-validation-process">Ai Validation Process</h2>
 <p>The AI validation process works as follows:</p>
 <ol type="1">
 <li>data batching: the data is split into batches of the specified size</li>
-<li>row deduplication: duplicate rows (based on selected columns) are identified and only unique combinations are sent to the LLM for analysis</li>
+<li>row deduplication: duplicate rows (based on selected columns) are identified and only
+unique combinations are sent to the LLM for analysis</li>
 <li>json conversion: each batch of unique rows is converted to JSON format for the LLM</li>
 <li>prompt construction: the user prompt is embedded in a structured system prompt</li>
 <li>llm processing: each batch is sent to the LLM for analysis</li>
@@ -428,22 +430,25 @@ OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
 <li>result projection: results are mapped back to all original rows using row signatures</li>
 <li>result aggregation: results from all batches are combined</li>
 </ol>
-<p><strong>Performance Optimization</strong>: the process uses row signature memoization to avoid redundant LLM calls. When multiple rows have identical values in the selected columns, only one representative row is validated, and the result is applied to all matching rows. This can dramatically reduce API costs and processing time for datasets with repetitive patterns.</p>
+<p><strong>Performance Optimization</strong>: the process uses row signature memoization to avoid redundant
+LLM calls. When multiple rows have identical values in the selected columns, only one
+representative row is validated, and the result is applied to all matching rows. This can
+dramatically reduce API costs and processing time for datasets with repetitive patterns.</p>
 <p>The LLM receives data in this JSON format:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"columns"</span><span class="fu">:</span> <span class="ot">[</span><span class="st">"col1"</span><span class="ot">,</span> <span class="st">"col2"</span><span class="ot">,</span> <span class="st">"col3"</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"rows"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span><span class="dt">"col1"</span><span class="fu">:</span> <span class="st">"value1"</span><span class="fu">,</span> <span class="dt">"col2"</span><span class="fu">:</span> <span class="st">"value2"</span><span class="fu">,</span> <span class="dt">"col3"</span><span class="fu">:</span> <span class="st">"value3"</span><span class="fu">,</span> <span class="dt">"_pb_row_index"</span><span class="fu">:</span> <span class="dv">0</span><span class="fu">}</span><span class="ot">,</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span><span class="dt">"col1"</span><span class="fu">:</span> <span class="st">"value4"</span><span class="fu">,</span> <span class="dt">"col2"</span><span class="fu">:</span> <span class="st">"value5"</span><span class="fu">,</span> <span class="dt">"col3"</span><span class="fu">:</span> <span class="st">"value6"</span><span class="fu">,</span> <span class="dt">"_pb_row_index"</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">}</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode json"><code class="sourceCode json">{
+  <span class="hl-string">&quot;columns&quot;</span>: [<span class="hl-string">&quot;col1&quot;</span>, <span class="hl-string">&quot;col2&quot;</span>, <span class="hl-string">&quot;col3&quot;</span>],
+  <span class="hl-string">&quot;rows&quot;</span>: [
+    {<span class="hl-string">&quot;col1&quot;</span>: <span class="hl-string">&quot;value1&quot;</span>, <span class="hl-string">&quot;col2&quot;</span>: <span class="hl-string">&quot;value2&quot;</span>, <span class="hl-string">&quot;col3&quot;</span>: <span class="hl-string">&quot;value3&quot;</span>, <span class="hl-string">&quot;_pb_row_index&quot;</span>: <span class="hl-number">0</span>},
+    {<span class="hl-string">&quot;col1&quot;</span>: <span class="hl-string">&quot;value4&quot;</span>, <span class="hl-string">&quot;col2&quot;</span>: <span class="hl-string">&quot;value5&quot;</span>, <span class="hl-string">&quot;col3&quot;</span>: <span class="hl-string">&quot;value6&quot;</span>, <span class="hl-string">&quot;_pb_row_index&quot;</span>: <span class="hl-number">1</span>}
+  ]
+}</code></pre></div>
 <p>The LLM returns validation results in this format:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ot">[</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">{</span><span class="dt">"index"</span><span class="fu">:</span> <span class="dv">0</span><span class="fu">,</span> <span class="dt">"result"</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">}</span><span class="ot">,</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">{</span><span class="dt">"index"</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span> <span class="dt">"result"</span><span class="fu">:</span> <span class="kw">false</span><span class="fu">}</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ot">]</span></span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode json"><code class="sourceCode json">[
+  {<span class="hl-string">&quot;index&quot;</span>: <span class="hl-number">0</span>, <span class="hl-string">&quot;result&quot;</span>: <span class="hl-constant-builtin">true</span>},
+  {<span class="hl-string">&quot;index&quot;</span>: <span class="hl-number">1</span>, <span class="hl-string">&quot;result&quot;</span>: <span class="hl-constant-builtin">false</span>}
+]</code></pre></div>
 </section>
-<section id="prompt-design-tips" class="level2 doc-prompt-design-tips">
+<section id="prompt-design-tips" class="section level2 doc-prompt-design-tips">
 <h2 class="doc-prompt-design-tips anchored" data-anchor-id="prompt-design-tips">Prompt Design Tips</h2>
 <p>For best results, design prompts that are:</p>
 <ul>
@@ -453,11 +458,16 @@ OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
 <li>context-aware: include relevant business rules or domain knowledge</li>
 <li>example-driven: consider providing examples in the prompt when helpful</li>
 </ul>
-<p><strong>Critical</strong>: Prompts must be designed so the LLM can determine whether each row passes or fails the validation criteria. The system expects binary validation responses, so avoid open-ended questions or prompts that might generate explanatory text instead of clear pass/fail judgments.</p>
+<p><strong>Critical</strong>: Prompts must be designed so the LLM can determine whether each row passes or
+fails the validation criteria. The system expects binary validation responses, so avoid
+open-ended questions or prompts that might generate explanatory text instead of clear
+pass/fail judgments.</p>
 <p>Good prompt examples:</p>
 <ul>
-<li>“Each row should contain a valid email address in the ‘email’ column and a non-empty name in the ‘name’ column”</li>
-<li>“The ‘sentiment’ column should contain positive sentiment words (happy, good, excellent, etc.)”</li>
+<li>“Each row should contain a valid email address in the ‘email’ column and a non-empty name
+in the ‘name’ column”</li>
+<li>“The ‘sentiment’ column should contain positive sentiment words (happy, good, excellent,
+etc.)”</li>
 <li>“Product descriptions should mention at least one technical specification”</li>
 </ul>
 <p>Poor prompt examples (avoid these):</p>
@@ -467,32 +477,42 @@ OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
 <li>“How would you improve this data?” (asks for suggestions, not pass/fail)</li>
 </ul>
 </section>
-<section id="multi-modal-attachments" class="level2 doc-multi-modal-attachments">
+<section id="multi-modal-attachments" class="section level2 doc-multi-modal-attachments">
 <h2 class="doc-multi-modal-attachments anchored" data-anchor-id="multi-modal-attachments">Multi-Modal Attachments</h2>
-<p>Use <code>attachments=</code> to give the LLM a reference image or PDF that applies to every row. The attachment is sent as global context, while each row’s values are still serialized as JSON and validated against your <code>prompt=</code>. Useful patterns:</p>
+<p>Use <code>attachments=</code> to give the LLM a reference image or PDF that applies to every row. The
+attachment is sent as global context, while each row’s values are still serialized as JSON
+and validated against your <code>prompt=</code>. Useful patterns:</p>
 <ul>
-<li>validating descriptions against a brand-style image: <code>attachments=["brand_guide.pdf"]</code></li>
-<li>cross-referencing rows with a schema diagram: <code>attachments=["schema.png"]</code></li>
-<li>matching free-text fields to a sample document: <code>attachments=["sample_invoice.pdf"]</code></li>
+<li>validating descriptions against a brand-style image: <code>attachments=[&quot;brand_guide.pdf&quot;]</code></li>
+<li>cross-referencing rows with a schema diagram: <code>attachments=[&quot;schema.png&quot;]</code></li>
+<li>matching free-text fields to a sample document: <code>attachments=[&quot;sample_invoice.pdf&quot;]</code></li>
 </ul>
 <p>Accepted values per list item:</p>
 <ul>
-<li>local path strings or <code>pathlib.Path</code> objects (e.g., <code>"docs/diagram.png"</code>)</li>
-<li>URLs (e.g., <code>"https://example.com/diagram.png"</code>)</li>
+<li>local path strings or <code>pathlib.Path</code> objects (e.g., <code>&quot;docs/diagram.png&quot;</code>)</li>
+<li>URLs (e.g., <code>&quot;https://example.com/diagram.png&quot;</code>)</li>
 <li>pre-built chatlas <code>Content</code> objects (e.g., <code>chatlas.content_image_plot()</code>)</li>
 </ul>
 <p>Supported extensions: <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.gif</code>, <code>.webp</code>, <code>.pdf</code>.</p>
-<p>Note: local image paths auto-coerced through <code>attachments=</code> use <code>resize="low"</code> (chatlas’s default downscale to 512x512) to keep token costs predictable. For higher fidelity, pre-build the content yourself with <code>chatlas.content_image_file(path, resize="high")</code> (or <code>"none"</code>) and pass that object inside <code>attachments=</code>.</p>
-<p><strong>Cost / batching note</strong>: attachments are re-sent on <em>every</em> batch (one batch = one LLM API call). For a table that requires N batches, each attachment’s input tokens are billed N times. To control costs:</p>
+<p>Note: local image paths auto-coerced through <code>attachments=</code> use <code>resize=&quot;low&quot;</code> (chatlas’s
+default downscale to 512x512) to keep token costs predictable. For higher fidelity,
+pre-build the content yourself with <code>chatlas.content_image_file(path, resize=&quot;high&quot;)</code>
+(or <code>&quot;none&quot;</code>) and pass that object inside <code>attachments=</code>.</p>
+<p><strong>Cost / batching note</strong>: attachments are re-sent on <em>every</em> batch (one batch = one LLM API
+call). For a table that requires N batches, each attachment’s input tokens are billed N
+times. To control costs:</p>
 <ul>
 <li>keep attachments small (downscale images, crop PDFs to the relevant page)</li>
-<li>use <code>columns_subset=</code> aggressively to maximize row-signature memoization (fewer unique rows means fewer batches)</li>
-<li>raise <code>batch_size=</code> when the combined system prompt, attachment, and row JSON fit comfortably under the model’s context window</li>
+<li>use <code>columns_subset=</code> aggressively to maximize row-signature memoization (fewer unique
+rows means fewer batches)</li>
+<li>raise <code>batch_size=</code> when the combined system prompt, attachment, and row JSON fit
+comfortably under the model’s context window</li>
 </ul>
 </section>
-<section id="performance-considerations" class="level2 doc-performance-considerations">
+<section id="performance-considerations" class="section level2 doc-performance-considerations">
 <h2 class="doc-performance-considerations anchored" data-anchor-id="performance-considerations">Performance Considerations</h2>
-<p>AI validation is significantly slower than traditional validation methods due to API calls to LLM providers. However, performance varies dramatically based on data characteristics:</p>
+<p>AI validation is significantly slower than traditional validation methods due to API calls
+to LLM providers. However, performance varies dramatically based on data characteristics:</p>
 <p><strong>High Memoization Scenarios</strong> (seconds to minutes):</p>
 <ul>
 <li>data with many duplicate rows in the selected columns</li>
@@ -505,536 +525,131 @@ OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
 <li>large datasets with few repeated patterns</li>
 <li>all or most rows requiring individual LLM evaluation</li>
 </ul>
-<p>The row signature memoization optimization can reduce processing time significantly when data has repetitive patterns. For datasets where every row is unique, expect longer processing times similar to validating each row individually.</p>
+<p>The row signature memoization optimization can reduce processing time significantly when
+data has repetitive patterns. For datasets where every row is unique, expect longer
+processing times similar to validating each row individually.</p>
 <p><strong>Strategies to Reduce Processing Time</strong>:</p>
 <ul>
-<li>test on data slices: define a sampling function like <code>def sample_1000(df): return df.head(1000)</code> and use <code>pre=sample_1000</code> to validate on smaller samples</li>
-<li>filter relevant data: define filter functions like <code>def active_only(df): return df.filter(df["status"] == "active")</code> and use <code>pre=active_only</code> to focus on a specific subset</li>
-<li>optimize column selection: use <code>columns_subset=</code> to include only the columns necessary for validation</li>
-<li>start with smaller batches: begin with <code>batch_size=100</code> for testing, then increase gradually</li>
+<li>test on data slices: define a sampling function like <code>def sample_1000(df): return df.head(1000)</code>
+and use <code>pre=sample_1000</code> to validate on smaller samples</li>
+<li>filter relevant data: define filter functions like <code>def active_only(df): return df.filter(df[&quot;status&quot;] == &quot;active&quot;)</code>
+and use <code>pre=active_only</code> to focus on a specific subset</li>
+<li>optimize column selection: use <code>columns_subset=</code> to include only the columns necessary
+for validation</li>
+<li>start with smaller batches: begin with <code>batch_size=100</code> for testing, then increase
+gradually</li>
 <li>reduce concurrency: lower <code>max_concurrent=1</code> if hitting rate limits</li>
-<li>use faster/cheaper models: consider using smaller or more efficient models for initial testing before switching to more capable models</li>
+<li>use faster/cheaper models: consider using smaller or more efficient models for initial
+testing before switching to more capable models</li>
 </ul>
 </section>
-<section id="examples" class="level2 doc-examples">
+<section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<p>The following examples demonstrate how to use AI validation for different types of data quality checks. These examples show both basic usage and more advanced configurations with custom thresholds and actions.</p>
+<p>The following examples demonstrate how to use AI validation for different types of data
+quality checks. These examples show both basic usage and more advanced configurations with
+custom thresholds and actions.</p>
 <p><strong>Basic AI validation example:</strong></p>
-<p>This first example shows a simple validation scenario where we want to check that customer records have both valid email addresses and non-empty names. Notice how we use <code>columns_subset=</code> to focus only on the relevant columns, which improves both performance and cost-effectiveness.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pointblank <span class="im">as</span> pb</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Sample data with email and name columns</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>tbl <span class="op">=</span> pl.DataFrame({</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"email"</span>: [<span class="st">"john@example.com"</span>, <span class="st">"invalid-email"</span>, <span class="st">"jane@test.org"</span>],</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"name"</span>: [<span class="st">"John Doe"</span>, <span class="st">""</span>, <span class="st">"Jane Smith"</span>],</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"age"</span>: [<span class="dv">25</span>, <span class="dv">30</span>, <span class="dv">35</span>]</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Validate using AI</span></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>tbl)</span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    .prompt(</span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>        prompt<span class="op">=</span><span class="st">"Each row should have a valid email address and a non-empty name"</span>,</span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>        columns_subset<span class="op">=</span>[<span class="st">"email"</span>, <span class="st">"name"</span>],  <span class="co"># Only check these columns</span></span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>        model<span class="op">=</span><span class="st">"openai:gpt-6-luna"</span>,</span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>validation</span></code></pre></div>
-<p>In this example, the AI will identify that the second row fails validation because it has an invalid email format (<code>"invalid-email"</code>) and the third row also fails because it has an empty name field. The validation results will show 2 out of 3 rows failing the criteria.</p>
+<p>This first example shows a simple validation scenario where we want to check that customer
+records have both valid email addresses and non-empty names. Notice how we use
+<code>columns_subset=</code> to focus only on the relevant columns, which improves both performance
+and cost-effectiveness.</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+<span class="hl-keyword">import</span> <span class="hl-variable">polars</span> <span class="hl-keyword">as</span> <span class="hl-variable">pl</span>
+
+<span class="hl-comment"># Sample data with email and name columns</span>
+<span class="hl-variable">tbl</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>({
+    <span class="hl-string">&quot;email&quot;</span>: [<span class="hl-string">&quot;john@example.com&quot;</span>, <span class="hl-string">&quot;invalid-email&quot;</span>, <span class="hl-string">&quot;jane@test.org&quot;</span>],
+    <span class="hl-string">&quot;name&quot;</span>: [<span class="hl-string">&quot;John Doe&quot;</span>, <span class="hl-string">&quot;&quot;</span>, <span class="hl-string">&quot;Jane Smith&quot;</span>],
+    <span class="hl-string">&quot;age&quot;</span>: [<span class="hl-number">25</span>, <span class="hl-number">30</span>, <span class="hl-number">35</span>]
+})
+
+<span class="hl-comment"># Validate using AI</span>
+<span class="hl-variable">validation</span> <span class="hl-operator">=</span> (
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">tbl</span>)
+    .<span class="hl-property">prompt</span>(
+        <span class="hl-variable">prompt</span><span class="hl-operator">=</span><span class="hl-string">&quot;Each row should have a valid email address and a non-empty name&quot;</span>,
+        <span class="hl-variable">columns_subset</span><span class="hl-operator">=</span>[<span class="hl-string">&quot;email&quot;</span>, <span class="hl-string">&quot;name&quot;</span>],  <span class="hl-comment"># Only check these columns</span>
+        <span class="hl-variable">model</span><span class="hl-operator">=</span><span class="hl-string">&quot;openai:gpt-6-luna&quot;</span>,
+    )
+    .<span class="hl-property">interrogate</span>()
+)
+
+<span class="hl-variable">validation</span></code></pre></div>
+<p>In this example, the AI will identify that the second row fails validation because it has
+an invalid email format (<code>&quot;invalid-email&quot;</code>) and the third row also fails because it has an
+empty name field. The validation results will show 2 out of 3 rows failing the criteria.</p>
 <p><strong>Advanced example with custom thresholds:</strong></p>
-<p>This more sophisticated example demonstrates how to use AI validation with custom thresholds and actions. Here we’re validating phone number formats to ensure they include area codes, which is a common data quality requirement for customer contact information.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>customer_data <span class="op">=</span> pl.DataFrame({</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"customer_id"</span>: [<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>],</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"name"</span>: [<span class="st">"John Doe"</span>, <span class="st">"Jane Smith"</span>, <span class="st">"Bob Johnson"</span>, <span class="st">"Alice Brown"</span>, <span class="st">"Charlie Davis"</span>],</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"phone_number"</span>: [</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">"(555) 123-4567"</span>,  <span class="co"># Valid with area code</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"555-987-6543"</span>,    <span class="co"># Valid with area code</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">"123-4567"</span>,        <span class="co"># Missing area code</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"(800) 555-1234"</span>,  <span class="co"># Valid with area code</span></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"987-6543"</span>         <span class="co"># Missing area code</span></span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    ]</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>customer_data)</span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    .prompt(</span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        prompt<span class="op">=</span><span class="st">"Do all the phone numbers include an area code?"</span>,</span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>        columns_subset<span class="op">=</span><span class="st">"phone_number"</span>,  <span class="co"># Only check the `phone_number` column</span></span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>        model<span class="op">=</span><span class="st">"openai:gpt-6-luna"</span>,</span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>        batch_size<span class="op">=</span><span class="dv">500</span>,</span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>        max_concurrent<span class="op">=</span><span class="dv">5</span>,</span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>        thresholds<span class="op">=</span>pb.Thresholds(warning<span class="op">=</span><span class="fl">0.1</span>, error<span class="op">=</span><span class="fl">0.2</span>, critical<span class="op">=</span><span class="fl">0.3</span>),</span>
-<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>        actions<span class="op">=</span>pb.Actions(error<span class="op">=</span><span class="st">"Too many phone numbers missing area codes."</span>)</span>
-<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
-<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<p>This validation will identify that 2 out of 5 phone numbers (40%) are missing area codes, which exceeds all threshold levels. The validation will trigger the specified error action since the failure rate (40%) is above the error threshold (20%). The AI can recognize various phone number formats and determine whether they include area codes.</p>
+<p>This more sophisticated example demonstrates how to use AI validation with custom thresholds
+and actions. Here we’re validating phone number formats to ensure they include area codes,
+which is a common data quality requirement for customer contact information.</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">customer_data</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>({
+    <span class="hl-string">&quot;customer_id&quot;</span>: [<span class="hl-number">1</span>, <span class="hl-number">2</span>, <span class="hl-number">3</span>, <span class="hl-number">4</span>, <span class="hl-number">5</span>],
+    <span class="hl-string">&quot;name&quot;</span>: [<span class="hl-string">&quot;John Doe&quot;</span>, <span class="hl-string">&quot;Jane Smith&quot;</span>, <span class="hl-string">&quot;Bob Johnson&quot;</span>, <span class="hl-string">&quot;Alice Brown&quot;</span>, <span class="hl-string">&quot;Charlie Davis&quot;</span>],
+    <span class="hl-string">&quot;phone_number&quot;</span>: [
+        <span class="hl-string">&quot;(555) 123-4567&quot;</span>,  <span class="hl-comment"># Valid with area code</span>
+        <span class="hl-string">&quot;555-987-6543&quot;</span>,    <span class="hl-comment"># Valid with area code</span>
+        <span class="hl-string">&quot;123-4567&quot;</span>,        <span class="hl-comment"># Missing area code</span>
+        <span class="hl-string">&quot;(800) 555-1234&quot;</span>,  <span class="hl-comment"># Valid with area code</span>
+        <span class="hl-string">&quot;987-6543&quot;</span>         <span class="hl-comment"># Missing area code</span>
+    ]
+})
+
+<span class="hl-variable">validation</span> <span class="hl-operator">=</span> (
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">customer_data</span>)
+    .<span class="hl-property">prompt</span>(
+        <span class="hl-variable">prompt</span><span class="hl-operator">=</span><span class="hl-string">&quot;Do all the phone numbers include an area code?&quot;</span>,
+        <span class="hl-variable">columns_subset</span><span class="hl-operator">=</span><span class="hl-string">&quot;phone_number&quot;</span>,  <span class="hl-comment"># Only check the `phone_number` column</span>
+        <span class="hl-variable">model</span><span class="hl-operator">=</span><span class="hl-string">&quot;openai:gpt-6-luna&quot;</span>,
+        <span class="hl-variable">batch_size</span><span class="hl-operator">=</span><span class="hl-number">500</span>,
+        <span class="hl-variable">max_concurrent</span><span class="hl-operator">=</span><span class="hl-number">5</span>,
+        <span class="hl-variable">thresholds</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">Thresholds</span>(<span class="hl-variable">warning</span><span class="hl-operator">=</span><span class="hl-number">0.1</span>, <span class="hl-variable">error</span><span class="hl-operator">=</span><span class="hl-number">0.2</span>, <span class="hl-variable">critical</span><span class="hl-operator">=</span><span class="hl-number">0.3</span>),
+        <span class="hl-variable">actions</span><span class="hl-operator">=</span><span class="hl-variable">pb</span>.<span class="hl-property">Actions</span>(<span class="hl-variable">error</span><span class="hl-operator">=</span><span class="hl-string">&quot;Too many phone numbers missing area codes.&quot;</span>)
+    )
+    .<span class="hl-property">interrogate</span>()
+)</code></pre></div>
+<p>This validation will identify that 2 out of 5 phone numbers (40%) are missing area codes,
+which exceeds all threshold levels. The validation will trigger the specified error action
+since the failure rate (40%) is above the error threshold (20%). The AI can recognize
+various phone number formats and determine whether they include area codes.</p>
 <p><strong>Multi-modal example with <code>attachments=</code>:</strong></p>
-<p>Suppose you have a table of product descriptions and a brand-style PDF that describes the approved tone and vocabulary. Pass the PDF as a global attachment so the LLM can compare each description against it.</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>products)</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    .prompt(</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        prompt<span class="op">=</span><span class="st">"Each product description must match the tone and vocabulary in the brand guide."</span>,</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>        columns_subset<span class="op">=</span>[<span class="st">"description"</span>],</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        attachments<span class="op">=</span>[<span class="st">"docs/brand_guide.pdf"</span>],</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        model<span class="op">=</span><span class="st">"anthropic:claude-opus-4-6"</span>,</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<p>The brand guide is sent alongside the row JSON on every batch, so the LLM evaluates each description with the same reference document in view.</p>
+<p>Suppose you have a table of product descriptions and a brand-style PDF that describes the
+approved tone and vocabulary. Pass the PDF as a global attachment so the LLM can compare
+each description against it.</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">validation</span> <span class="hl-operator">=</span> (
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">products</span>)
+    .<span class="hl-property">prompt</span>(
+        <span class="hl-variable">prompt</span><span class="hl-operator">=</span><span class="hl-string">&quot;Each product description must match the tone and vocabulary in the brand guide.&quot;</span>,
+        <span class="hl-variable">columns_subset</span><span class="hl-operator">=</span>[<span class="hl-string">&quot;description&quot;</span>],
+        <span class="hl-variable">attachments</span><span class="hl-operator">=</span>[<span class="hl-string">&quot;docs/brand_guide.pdf&quot;</span>],
+        <span class="hl-variable">model</span><span class="hl-operator">=</span><span class="hl-string">&quot;anthropic:claude-opus-4-6&quot;</span>,
+    )
+    .<span class="hl-property">interrogate</span>()
+)</code></pre></div>
+<p>The brand guide is sent alongside the row JSON on every batch, so the LLM evaluates each
+description with the same reference document in view.</p>
 <p><strong>Several judges:</strong></p>
-<p>Here, three models from different providers judge each review, and a review passes if at least two of them find that it’s about the product.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>validation <span class="op">=</span> (</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    pb.Validate(data<span class="op">=</span>reviews)</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    .prompt(</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        prompt<span class="op">=</span><span class="st">"The review is about the product, not about the delivery or the seller."</span>,</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        columns_subset<span class="op">=</span><span class="st">"review"</span>,</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        model<span class="op">=</span>[</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>            <span class="st">"anthropic:claude-sonnet-4-5"</span>,</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>            <span class="st">"openai:gpt-6-luna"</span>,</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>            <span class="st">"cohere:command-a-03-2025"</span>,</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>        ],</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>        aggregate<span class="op">=</span><span class="st">"majority"</span>,</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    .interrogate()</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<p>The step report has the number of models that passed each review (in <code>pb_votes_</code>), and the step’s note says how often the models agreed.</p>
-
-
+<p>Here, three models from different providers judge each review, and a review passes if at
+least two of them find that it’s about the product.</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">validation</span> <span class="hl-operator">=</span> (
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">reviews</span>)
+    .<span class="hl-property">prompt</span>(
+        <span class="hl-variable">prompt</span><span class="hl-operator">=</span><span class="hl-string">&quot;The review is about the product, not about the delivery or the seller.&quot;</span>,
+        <span class="hl-variable">columns_subset</span><span class="hl-operator">=</span><span class="hl-string">&quot;review&quot;</span>,
+        <span class="hl-variable">model</span><span class="hl-operator">=</span>[
+            <span class="hl-string">&quot;anthropic:claude-sonnet-4-5&quot;</span>,
+            <span class="hl-string">&quot;openai:gpt-6-luna&quot;</span>,
+            <span class="hl-string">&quot;cohere:command-a-03-2025&quot;</span>,
+        ],
+        <span class="hl-variable">aggregate</span><span class="hl-operator">=</span><span class="hl-string">&quot;majority&quot;</span>,
+    )
+    .<span class="hl-property">interrogate</span>()
+)</code></pre></div>
+<p>The step report has the number of models that passed each review (in <code>pb_votes_</code>), and the
+step’s note says how often the models agreed.</p>
 </section>
 
-</main> <!-- /main -->
-<script id="quarto-html-after-body" type="application/javascript">
-  window.document.addEventListener("DOMContentLoaded", function (event) {
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
-      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-      var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/pointblank");
-      var isInternal = (href) => {
-          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
-      }
-      // Inspect non-navigation links and adorn them if external
-      window.quartoDecorateExternalLinks = function (root) {
-     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-      for (var i=0; i<links.length; i++) {
-        const link = links[i];
-        if (!isInternal(link.href)) {
-          // undo the damage that might have been done by quarto-nav.js in the case of
-          // links that we want to consider external
-          if (link.dataset.originalHref !== undefined) {
-            link.href = link.dataset.originalHref;
-          }
-          if (!link.classList.contains('no-external-icon')) {
-          }
-        }
-      }
-      };
-      window.quartoDecorateExternalLinks(window.document);
-    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-    const hideOnEscAndFocusOut = {
-      name: 'hideOnEscAndFocusOut',
-      defaultValue: true,
-      fn(instance) {
-        const dismiss = () => {
-          // A show scheduled by the trigger delay would otherwise reopen it
-          instance.clearDelayTimeouts();
-          instance.hide();
-        };
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') {
-            return;
-          }
-          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-          // except an open reveal.js slide menu, which Esc should close too.
-          // The menu handles keys only when its keyboard option is on.
-          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-            window.Reveal.getConfig().menu?.keyboard !== false;
-          if (!menuHandlesEsc) {
-            event.stopPropagation();
-          }
-          if (instance.popper.contains(window.document.activeElement)) {
-            // Disabled while refocusing so the focus trigger does not reopen it
-            instance.disable();
-            instance.reference.focus();
-            instance.enable();
-          }
-          dismiss();
-        };
-        const onFocusOut = (event) => {
-          const target = event.relatedTarget;
-          if (target && !instance.reference.contains(target) &&
-              !instance.popper.contains(target)) {
-            dismiss();
-          }
-        };
-        // On the trigger too: a click trigger (code-annotations: select) has no
-        // blur handling. Attached for the instance's lifetime so leaving the
-        // trigger also cancels a show still pending on the trigger delay.
-        instance.reference.addEventListener('focusout', onFocusOut);
-        return {
-          onShow() {
-            window.document.addEventListener('keydown', onKeyDown, true);
-            instance.popper.addEventListener('focusout', onFocusOut);
-          },
-          onHide() {
-            window.document.removeEventListener('keydown', onKeyDown, true);
-            instance.popper.removeEventListener('focusout', onFocusOut);
-          },
-          onDestroy() {
-            instance.reference.removeEventListener('focusout', onFocusOut);
-          },
-        };
-      },
-    };
-    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-      const config = {
-        allowHTML: true,
-        maxWidth: 500,
-        delay: 100,
-        arrow: false,
-        appendTo: function(el) {
-            return el.parentElement;
-        },
-        interactive: true,
-        interactiveBorder: 10,
-        theme: 'quarto',
-        placement: 'bottom-start',
-        plugins: [hideOnEscAndFocusOut],
-      };
-      if (contentFn) {
-        config.content = contentFn;
-      }
-      if (onTriggerFn) {
-        config.onTrigger = onTriggerFn;
-      }
-      if (onUntriggerFn) {
-        config.onUntrigger = onUntriggerFn;
-      }
-      window.tippy(el, config); 
-    }
-    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-    for (var i=0; i<noterefs.length; i++) {
-      const ref = noterefs[i];
-      tippyHover(ref, function() {
-        // use id or data attribute instead here
-        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-        try { href = new URL(href).hash; } catch {}
-        const id = href.replace(/^#\/?/, "");
-        const note = window.document.getElementById(id);
-        if (note) {
-          return note.innerHTML;
-        } else {
-          return "";
-        }
-      });
-    }
-    const xrefs = window.document.querySelectorAll('a.quarto-xref');
-    const processXRef = (id, note) => {
-      // Strip column container classes
-      const stripColumnClz = (el) => {
-        el.classList.remove("page-full", "page-columns");
-        if (el.children) {
-          for (const child of el.children) {
-            stripColumnClz(child);
-          }
-        }
-      }
-      stripColumnClz(note)
-      if (id === null || id.startsWith('sec-')) {
-        // Special case sections, only their first couple elements
-        const container = document.createElement("div");
-        if (note.children && note.children.length > 2) {
-          container.appendChild(note.children[0].cloneNode(true));
-          for (let i = 1; i < note.children.length; i++) {
-            const child = note.children[i];
-            if (child.tagName === "P" && child.innerText === "") {
-              continue;
-            } else {
-              container.appendChild(child.cloneNode(true));
-              break;
-            }
-          }
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(container);
-          }
-          return container.innerHTML
-        } else {
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(note);
-          }
-          return note.innerHTML;
-        }
-      } else {
-        // Remove any anchor links if they are present
-        const anchorLink = note.querySelector('a.anchorjs-link');
-        if (anchorLink) {
-          anchorLink.remove();
-        }
-        if (window.Quarto?.typesetMath) {
-          window.Quarto.typesetMath(note);
-        }
-        if (note.classList.contains("callout")) {
-          return note.outerHTML;
-        } else {
-          return note.innerHTML;
-        }
-      }
-    }
-    for (var i=0; i<xrefs.length; i++) {
-      const xref = xrefs[i];
-      tippyHover(xref, undefined, function(instance) {
-        instance.disable();
-        let url = xref.getAttribute('href');
-        let hash = undefined; 
-        if (url.startsWith('#')) {
-          hash = url;
-        } else {
-          try { hash = new URL(url).hash; } catch {}
-        }
-        if (hash) {
-          const id = hash.replace(/^#\/?/, "");
-          const note = window.document.getElementById(id);
-          if (note !== null) {
-            try {
-              const html = processXRef(id, note.cloneNode(true));
-              instance.setContent(html);
-            } finally {
-              instance.enable();
-              instance.show();
-            }
-          } else {
-            // See if we can fetch this
-            fetch(url.split('#')[0])
-            .then(res => res.text())
-            .then(html => {
-              const parser = new DOMParser();
-              const htmlDoc = parser.parseFromString(html, "text/html");
-              const note = htmlDoc.getElementById(id);
-              if (note !== null) {
-                const html = processXRef(id, note);
-                instance.setContent(html);
-              } 
-            }).finally(() => {
-              instance.enable();
-              instance.show();
-            });
-          }
-        } else {
-          // See if we can fetch a full url (with no hash to target)
-          // This is a special case and we should probably do some content thinning / targeting
-          fetch(url)
-          .then(res => res.text())
-          .then(html => {
-            const parser = new DOMParser();
-            const htmlDoc = parser.parseFromString(html, "text/html");
-            const note = htmlDoc.querySelector('main.content');
-            if (note !== null) {
-              // This should only happen for chapter cross references
-              // (since there is no id in the URL)
-              // remove the first header
-              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
-                note.children[0].remove();
-              }
-              const html = processXRef(null, note);
-              instance.setContent(html);
-            } 
-          }).finally(() => {
-            instance.enable();
-            instance.show();
-          });
-        }
-      }, function(instance) {
-      });
-    }
-        let selectedAnnoteEl;
-        const selectorForAnnotation = ( cell, annotation) => {
-          let cellAttr = 'data-code-cell="' + cell + '"';
-          let lineAttr = 'data-code-annotation="' +  annotation + '"';
-          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
-          return selector;
-        }
-        const selectCodeLines = (annoteEl) => {
-          const doc = window.document;
-          const targetCell = annoteEl.getAttribute("data-target-cell");
-          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
-          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
-          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
-          const lineIds = lines.map((line) => {
-            return targetCell + "-" + line;
-          })
-          // Each band is positioned against its own containing block, which is
-          // not the offsetParent of the lines, so place it from client rects.
-          const placeBand = (band, firstEl, lastEl, codeBlock) => {
-            const container = band.offsetParent;
-            if (container === null) {
-              return;
-            }
-            const containerRect = container.getBoundingClientRect();
-            // Reveal.js scales slides with a transform, so convert client
-            // pixels back to the CSS pixels of the container.
-            const scale = containerRect.height / container.offsetHeight || 1;
-            const firstRect = firstEl.getBoundingClientRect();
-            const lastRect = lastEl.getBoundingClientRect();
-            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
-            const height = (lastRect.bottom - firstRect.top) / scale;
-            band.style.top = top - 2 + "px";
-            band.style.height = height + 4 + "px";
-            if (codeBlock) {
-              // Without the copy button wrapper, the containing block is wider
-              // than the code block, so span the code block explicitly.
-              const blockRect = codeBlock.getBoundingClientRect();
-              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
-              band.style.width = blockRect.width / scale + "px";
-            }
-          };
-          if (lineIds.length > 0) {
-            const el = window.document.getElementById(lineIds[0]);
-            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const parent = el.parentElement.parentElement;
-            // cook up a div (if necessary) and position it
-            let div = window.document.getElementById("code-annotation-line-highlight");
-            if (div === null) {
-              div = window.document.createElement("div");
-              div.setAttribute("id", "code-annotation-line-highlight");
-              div.style.position = 'absolute';
-              parent.appendChild(div);
-            }
-            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
-            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-            if (gutterDiv === null) {
-              gutterDiv = window.document.createElement("div");
-              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-              gutterDiv.style.position = 'absolute';
-              const codeCell = window.document.getElementById(targetCell);
-              const gutter = codeCell.querySelector('.code-annotation-gutter');
-              gutter.appendChild(gutterDiv);
-            }
-            placeBand(gutterDiv, el, lastEl);
-            selectedAnnoteEl = annoteEl;
-          }
-        };
-        const unselectCodeLines = () => {
-          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
-          elementsIds.forEach((elId) => {
-            const div = window.document.getElementById(elId);
-            if (div) {
-              div.remove();
-            }
-          });
-          selectedAnnoteEl = undefined;
-        };
-          // Handle positioning of the toggle
-      window.addEventListener(
-        "resize",
-        throttle(() => {
-          elRect = undefined;
-          if (selectedAnnoteEl) {
-            selectCodeLines(selectedAnnoteEl);
-          }
-        }, 10)
-      );
-      function throttle(fn, ms) {
-      let throttle = false;
-      let timer;
-        return (...args) => {
-          if(!throttle) { // first call gets through
-              fn.apply(this, args);
-              throttle = true;
-          } else { // all the others get throttled
-              if(timer) clearTimeout(timer); // cancel #2
-              timer = setTimeout(() => {
-                fn.apply(this, args);
-                timer = throttle = false;
-              }, ms);
-          }
-        };
-      }
-        // Attach click handler to the DT
-        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
-        for (const annoteDlNode of annoteDls) {
-          annoteDlNode.addEventListener('click', (event) => {
-            const clickedEl = event.target;
-            if (clickedEl !== selectedAnnoteEl) {
-              unselectCodeLines();
-              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
-              if (activeEl) {
-                activeEl.classList.remove('code-annotation-active');
-              }
-              selectCodeLines(clickedEl);
-              clickedEl.classList.add('code-annotation-active');
-            } else {
-              // Unselect the line
-              unselectCodeLines();
-              clickedEl.classList.remove('code-annotation-active');
-            }
-          });
-        }
-    const findCites = (el) => {
-      const parentEl = el.parentElement;
-      if (parentEl) {
-        const cites = parentEl.dataset.cites;
-        if (cites) {
-          return {
-            el,
-            cites: cites.split(' ')
-          };
-        } else {
-          return findCites(el.parentElement)
-        }
-      } else {
-        return undefined;
-      }
-    };
-    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-    for (var i=0; i<bibliorefs.length; i++) {
-      const ref = bibliorefs[i];
-      const citeInfo = findCites(ref);
-      if (citeInfo) {
-        tippyHover(citeInfo.el, function() {
-          var popup = window.document.createElement('div');
-          citeInfo.cites.forEach(function(cite) {
-            var citeDiv = window.document.createElement('div');
-            citeDiv.classList.add('hanging-indent');
-            citeDiv.classList.add('csl-entry');
-            var biblioDiv = window.document.getElementById('ref-' + cite);
-            if (biblioDiv) {
-              citeDiv.innerHTML = biblioDiv.innerHTML;
-            }
-            popup.appendChild(citeDiv);
-          });
-          return popup.innerHTML;
-        });
-      }
-    }
-  });
-  </script>
-  <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
-  </script>
-</div> <!-- /content -->
-<footer class="footer">
-  <div class="nav-footer">
-    <div class="nav-footer-left">
-      &nbsp;
-    </div>   
-    <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+</main>
 </div>
-    <div class="nav-footer-right">
-      &nbsp;
-    </div>
-  </div>
-</footer>
 <script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
@@ -1056,8 +671,25 @@ OPENAI_API_KEY="your_openai_api_key_here"</code></pre>
 <script src="../responsive-tables.js"></script>
 <script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
-
-
-
-
-</body></html>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

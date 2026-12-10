@@ -1,8 +1,8 @@
-# add_validation_step
+# add\_validation\_step
 
 Add a validation step to an existing Pointblank Validator.
 
-``` json
+```json
 {
   "tool": "add_validation_step",
   "arguments": {
@@ -13,13 +13,15 @@ Add a validation step to an existing Pointblank Validator.
 }
 ```
 
-### Parameters
+## Parameters
 
-`validator_id: string`  
-ID of the Validator to add a step to. required
+::: {.definition-list}
 
-`validation_type: string`  
-Type of validation to perform (e.g., 'col_vals_lt', 'col_vals_between', 'rows_distinct'). required
+* `validator_id: string`
+  - ID of the Validator to add a step to. required
+* `validation_type: string`
+  - Type of validation to perform (e.g., 'col\_vals\_lt', 'col\_vals\_between', 'rows\_distinct'). required
+* `params: object`
+  - Parameters for the validation function matching Pointblank's API. required
 
-`params: object`  
-Parameters for the validation function matching Pointblank's API. required
+:::

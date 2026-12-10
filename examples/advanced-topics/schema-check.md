@@ -1,8 +1,8 @@
 # Check the Schema of a Table
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-``` python
+```python
 import pointblank as pb
 import polars as pl
 

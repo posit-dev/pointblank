@@ -1,4 +1,4 @@
-# MultiValidate.all_passed()
+# MultiValidate.all\_passed()
 
 Determine if every step of every run passed.
 
@@ -6,22 +6,29 @@ Usage
 
 [Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/multivalidate.py#L2130-L2164)
 
-``` python
+```python
 MultiValidate.all_passed()
 ```
 
-A run passes when [`Validate.all_passed()`](../reference/Validate.all_passed.md#pointblank.Validate.all_passed) is `True` for it: every active step was evaluated and had no failing test units. Thresholds don't affect this; for a verdict based on threshold levels, use [`above_threshold()`](../reference/MultiValidate.above_threshold.md#pointblank.MultiValidate.above_threshold).
+A run passes when [`Validate.all_passed()`](Validate.all_passed.md#pointblank.Validate.all_passed) is `True`
+for it: every active step was evaluated and had no failing test units. Thresholds don't
+affect this; for a verdict based on threshold levels, use
+[`above_threshold()`](MultiValidate.above_threshold.md#pointblank.MultiValidate.above_threshold).
 
 ## Returns
 
-`bool`  
-`True` if every run passed (or if there are no runs), `False` otherwise.
+::: {.definition-list}
+
+* `bool`
+  - `True` if every run passed (or if there are no runs), `False` otherwise.
+
+:::
 
 ## Examples
 
 Of these two runs, the second has a failing test unit:
 
-``` python
+```{.python .cell-code}
 import pointblank as pb
 import polars as pl
 
@@ -35,6 +42,8 @@ multi = pb.MultiValidate(
 multi.all_passed()
 ```
 
-    False
+```
+False
+```
 
 So the set as a whole doesn't pass.

@@ -2,15 +2,15 @@
 
 List available built-in datasets.
 
-``` bash
+```bash
 pb datasets
 ```
 
-Full `--help` output
+```
+Usage: pb datasets [OPTIONS]
 
-    Usage: pb datasets [OPTIONS]
+  List available built-in datasets.
 
-      List available built-in datasets.
-
-    Options:
-      --help  Show this message and exit.
+Options:
+  --help  Show this message and exit.
+```
