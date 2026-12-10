@@ -369,23 +369,23 @@ body.quarto-dark.gd-homepage :is(#quarto-content, main.content, #quarto-document
   min-width: max-content;
 }
 
-.pbh-panel .cell-code pre code > span {
+.pbh-panel .cell-code pre code > span.pbh-line {
   display: block;
   margin-left: -0.6rem;
   padding-left: 0.6rem;
   border-left: 3px solid transparent;
 }
 
-.pbh-panel .cell-code pre code > span.pbh-new {
+.pbh-panel .cell-code pre code > span.pbh-line.pbh-new {
   border-left-color: var(--pbh-accent);
   background: var(--pbh-accent-soft);
 }
 
-.pbh-panel .cell-code pre code > span.pbh-folded {
+.pbh-panel .cell-code pre code > span.pbh-line.pbh-folded {
   display: none;
 }
 
-.pbh-panel .cell-code pre code > span.pbh-fold-mark {
+.pbh-panel .cell-code pre code > span.pbh-line.pbh-fold-mark {
   height: 1.5em;
   overflow: hidden;
   color: transparent;
@@ -393,23 +393,23 @@ body.quarto-dark.gd-homepage :is(#quarto-content, main.content, #quarto-document
   user-select: none;
 }
 
-.pbh-panel .cell-code pre code > span.pbh-fold-mark * {
+.pbh-panel .cell-code pre code > span.pbh-line.pbh-fold-mark * {
   color: transparent !important;
 }
 
-.pbh-panel .cell-code pre code > span.pbh-fold-mark::before {
+.pbh-panel .cell-code pre code > span.pbh-line.pbh-fold-mark::before {
   content: "⋯ " attr(data-fold);
   display: block;
   color: var(--pbh-muted);
   font-style: italic;
 }
 
-.pbh-panel .cell-code pre code > span.pbh-fold-mark:hover::before,
-.pbh-panel .cell-code pre code > span.pbh-fold-mark:focus-visible::before {
+.pbh-panel .cell-code pre code > span.pbh-line.pbh-fold-mark:hover::before,
+.pbh-panel .cell-code pre code > span.pbh-line.pbh-fold-mark:focus-visible::before {
   color: var(--pbh-accent);
 }
 
-.pbh-panel .cell-code pre code > span.pbh-fold-mark:focus-visible {
+.pbh-panel .cell-code pre code > span.pbh-line.pbh-fold-mark:focus-visible {
   outline: 2px solid var(--pbh-accent);
   outline-offset: -2px;
 }
