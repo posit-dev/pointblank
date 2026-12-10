@@ -1,4 +1,6 @@
+import json
 from pathlib import Path
+from typing import Any
 
 try:
     from ccflow import CallableModel, Flow, NullContext, ResultBase
@@ -8,7 +10,7 @@ except ImportError as e:
         "Install it with: pip install pointblank[ccflow]"
     ) from e
 
-from pydantic import Field, InstanceOf
+from pydantic import Field, InstanceOf, field_serializer
 
 from pointblank.hydra import hydra_interrogate
 from pointblank.validate import Validate
@@ -22,13 +24,19 @@ class ValidationResult(ResultBase):
     Parameters
     ----------
     validation
-        The interrogated validation.
+        The interrogated validation. In JSON (with `model_dump_json()`), it's the validation's
+        JSON report (see [`get_json_report()`](`pointblank.Validate.get_json_report`)), without
+        the table.
     all_passed
         Whether every test unit of every step passed.
     """
 
     validation: InstanceOf[Validate]
     all_passed: bool
+
+    @field_serializer("validation", when_used="json")
+    def _validation_as_json_report(self, validation: Validate) -> list[dict[str, Any]]:
+        return json.loads(validation.get_json_report())
 
 
 class ValidationModel(CallableModel):
