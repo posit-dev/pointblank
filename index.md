@@ -98,9 +98,9 @@ many rows passed and failed, which thresholds were reached, and a CSV of the fai
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-[Validation reports](user-guide/post-interrogation/validation-reports.md)
-[Thresholds](user-guide/validation-plan/thresholds.md)
-[Validation methods](user-guide/validation-plan/validation-methods.md)
+[Validation reports →](user-guide/post-interrogation/validation-reports.md)
+[Thresholds →](user-guide/validation-plan/thresholds.md)
+[Validation methods →](user-guide/validation-plan/validation-methods.md)
 
 ## See exactly what failed
 
@@ -137,9 +137,9 @@ pb.preview(validation.get_sundered_data(type="fail"))
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-[Step reports](user-guide/post-interrogation/step-reports.md)
-[Data extracts](user-guide/post-interrogation/extracts.md)
-[Sundering data](user-guide/post-interrogation/sundering.md)
+[Step reports →](user-guide/post-interrogation/step-reports.md)
+[Data extracts →](user-guide/post-interrogation/extracts.md)
+[Sundering data →](user-guide/post-interrogation/sundering.md)
 
 ## Runs where your data lives
 
@@ -161,7 +161,7 @@ SQL Server
 SQLite
 CSV and Parquet
 
-[Installation](user-guide/getting-started/installation.md)
+[Installation →](user-guide/getting-started/installation.md)
 
 ## And when you need more
 
