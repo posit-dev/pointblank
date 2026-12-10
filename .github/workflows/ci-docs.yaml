@@ -44,7 +44,7 @@ jobs:
         env:
           GREAT_DOCS_QUARTO: q2
         run: |
-          great-docs build --jobs auto
+          great-docs build
       - name: Save docs artifact
         uses: actions/upload-artifact@v4
         with:
