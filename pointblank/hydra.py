@@ -510,6 +510,9 @@ def hydra_compose(
     dict
         A configuration with the same keys as a plain YAML configuration. A mapping with a
         `_target_` key is left as it is, so nothing in the configuration is imported or run.
+        Interpolations are resolved, including `${oc.env:NAME}`, which reads an environment
+        variable, so a configuration from a source you don't trust can put the value of any
+        variable (a secret among them) into a label or brief.
 
     Raises
     ------
@@ -619,7 +622,8 @@ def hydra_interrogate(
         Whether to run the Python code in the configuration: the code of `python:` blocks (see
         `yaml_interrogate()`), and the mappings with a `_target_` key, which are made into the
         Python objects they describe. Without this, a configuration with such code raises an
-        error. Only set it for configurations that you trust.
+        error. Only set it for configurations that you trust. Environment variables in
+        `${oc.env:NAME}` interpolations are read either way (see `hydra_compose()`).
 
     Returns
     -------
