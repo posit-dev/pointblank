@@ -1,6 +1,6 @@
 ---
 title: "Verifying Row and Column Counts"
-description: "Check the dimensions of the table with the *_count_match() validation methods."
+description: "Check the dimensions of the table with the row_count_match() and col_count_match() validation methods."
 notebook-links: false
 page-navigation: false
 toc: false

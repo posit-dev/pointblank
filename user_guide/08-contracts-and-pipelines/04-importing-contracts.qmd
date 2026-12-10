@@ -80,7 +80,7 @@ The import process has three stages:
 2. **Map**: each constraint in the source format is translated to a Pointblank validation method
 3. **Package**: the results are stored in a `ContractImport` object with multiple output options
 
-```{mermaid}
+```mermaid
 flowchart LR
     A[External Schema] --> B[import_contract]
     B --> C[ContractImport]

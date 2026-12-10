@@ -1345,7 +1345,7 @@ def everything() -> Everything:
     ---------------------------------------------------------------------
     The `everything()` function can be composed with other column selectors to create fine-grained
     column selections. For example, to select all column names except those having starting with
-    "id_", you can use the `everything()` and [`starts_with()`](`pointblank.starts_with`)
+    `"id_"`, you can use the `everything()` and [`starts_with()`](`pointblank.starts_with`)
     functions together. The only condition is that the expressions are wrapped in the
     [`col()`](`pointblank.col`) function, like this:
 

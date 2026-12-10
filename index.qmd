@@ -32,7 +32,7 @@ and stakeholders can all read.
 A validation is a table, a plan of checks, and a report. Step through this one to see what each
 part adds, with the new lines of code highlighted.
 
-::::: {.pbh-stepper #pbh-stepper}
+::::: {#pbh-stepper .pbh-stepper}
 
 :::: {.pbh-step}
 [Data]{.pbh-step-name}
@@ -151,7 +151,7 @@ validation = (
 A failing step is a starting point, not a dead end. Open any step in a report of its own, pull out
 the rows that failed, or split the table into its passing and failing rows.
 
-::::: {.pbh-switch #pbh-switch}
+::::: {#pbh-switch .pbh-switch}
 
 :::: {.pbh-option}
 [A step's own report]{.pbh-option-name}

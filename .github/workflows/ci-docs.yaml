@@ -22,13 +22,29 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install -e ".[docs,duckdb,mcp]"
-          python -m pip install "great-docs[svg] @ git+https://github.com/posit-dev/great-docs.git"
+          python -m pip install "great-docs[svg] @ git+https://github.com/posit-dev/great-docs.git@main"
           python -m pip install pandera patito validoopsie
-      - name: Set up Quarto
-        uses: quarto-dev/quarto-actions/setup@v2
-      - name: Build docs
+      - name: Install Quarto 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # A release tag (v2.0.51 is the first with the fix for renders that hang, quarto-dev/q2#1498),
+          # bumped with a look at the site
+          Q2_TAG: v2.0.51
         run: |
-          great-docs build --jobs auto
+          cd "$RUNNER_TEMP"
+          gh release download "$Q2_TAG" --repo quarto-dev/q2 \
+            --pattern 'q2-*-linux_amd64.tar.gz' --pattern 'q2-*-linux_amd64.tar.gz.sha256'
+          sha256sum --check q2-*-linux_amd64.tar.gz.sha256
+          mkdir q2 && tar -xzf q2-*-linux_amd64.tar.gz -C q2
+          echo "$RUNNER_TEMP/q2" >> "$GITHUB_PATH"
+          q2/q2 --version
+      - name: Build docs
+        # A hung render fails the job well before GitHub's six-hour limit
+        timeout-minutes: 45
+        env:
+          GREAT_DOCS_QUARTO: q2
+        run: |
+          great-docs build
       - name: Save docs artifact
         uses: actions/upload-artifact@v4
         with:
