@@ -31,7 +31,7 @@ pb --help  # Verify installation
 Learn the basics of Pointblank's CLI and run your first validation:
 
 ::: {.gif-container}
-![Getting Started](../../assets/vhs/cli-getting-started.gif)
+![Getting Started](../../assets/termshow/cli-getting-started.gif)
 *CLI overview and your first data quality validation*
 :::
 
@@ -40,7 +40,7 @@ Learn the basics of Pointblank's CLI and run your first validation:
 See the most commonly used validation checks that catch critical data issues:
 
 ::: {.gif-container}
-![Essential Validations](../../assets/vhs/cli-essential-validations.gif)
+![Essential Validations](../../assets/termshow/cli-essential-validations.gif)
 *Duplicate detection, null checks, and data extract debugging*
 :::
 
@@ -49,7 +49,7 @@ See the most commonly used validation checks that catch critical data issues:
 Discover how to profile and explore data using CLI tools that are quick and easy to use:
 
 ::: {.gif-container}
-![Data Exploration](../../assets/vhs/cli-data-exploration.gif)
+![Data Exploration](../../assets/termshow/cli-data-exploration.gif)
 *Preview data, find missing values, and generate column summaries*
 :::
 
@@ -58,7 +58,7 @@ Discover how to profile and explore data using CLI tools that are quick and easy
 You can use Polars in the CLI to load and transform data, and, pass the data to other CLI tools:
 
 ::: {.gif-container}
-![Using Polars](../../assets/vhs/cli-using-polars.gif)
+![Using Polars](../../assets/termshow/cli-using-polars.gif)
 *Preview data, find missing values, and generate column summaries*
 :::
 
@@ -67,7 +67,7 @@ You can use Polars in the CLI to load and transform data, and, pass the data to 
 Learn how to integrate data quality checks into automated pipelines:
 
 ::: {.gif-container}
-![CI/CD Integration](../../assets/vhs/cli-cicd-workflows.gif)
+![CI/CD Integration](../../assets/termshow/cli-cicd-workflows.gif)
 *Exit codes, pipeline integration, and automated quality gates*
 :::
 
@@ -76,7 +76,7 @@ Learn how to integrate data quality checks into automated pipelines:
 Follow an end-to-end data quality pipeline combining exploration, validation, and profiling:
 
 ::: {.gif-container}
-![Complete Workflow](../../assets/vhs/cli-complete-workflow.gif)
+![Complete Workflow](../../assets/termshow/cli-complete-workflow.gif)
 *Full pipeline: explore → validate → automate*
 :::
 
