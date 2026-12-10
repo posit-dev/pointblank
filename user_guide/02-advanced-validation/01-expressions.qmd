@@ -87,7 +87,7 @@ game_revenue_pl = pb.load_dataset(dataset="game_revenue", tbl_type="polars")
 ```
 
 This validates that either the session duration is longer than 20 minutes OR the item revenue is
-greater than $10.
+greater than \$10.
 
 ## Example: Multiple Conditions
 

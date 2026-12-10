@@ -171,7 +171,7 @@ import narwhals.selectors as ncs
 )
 ```
 
-And selecting all string columns matching "item_":
+And selecting all string columns matching `"item_"`:
 
 ```{python}
 (
@@ -330,8 +330,8 @@ A field of a struct column is given by its path, wherever a column name goes:
 `columns="address.country"` checks the `country` field of the `address` column, and
 `pb.col("address.country")` compares against it. The lengths and the elements of a list column are
 checked with [`list_len()`](`pointblank.list_len`) and [`elements()`](`pointblank.elements`) in
-`columns=` (e.g., `columns=pb.elements("tags")`). The [Checking Nested
-Data](../02-advanced-validation/11-nested-data.qmd) page has the details.
+`columns=` (e.g., `columns=pb.elements("tags")`). The
+[Checking Nested Data](../02-advanced-validation/11-nested-data.qmd) page has the details.
 
 ## Conclusion
 

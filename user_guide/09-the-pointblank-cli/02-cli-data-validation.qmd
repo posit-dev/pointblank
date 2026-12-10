@@ -260,8 +260,8 @@ pb run worldcities_validation.py --fail-on warning
 ![](/assets/pb-run-worldcities_validation-fail-on-warning.png){width=100%}
 
 Notice the final line states `Exiting with error due to warning, error, or critical validation
-failures`. Because we applied `--fail-on warning`, any presence of `warning' (or higher levels such
-as 'error' or 'critical') will yield a non-zero exit code that should stop a pipeline process. We
+failures`. Because we applied `--fail-on warning`, any presence of `warning` (or higher levels such
+as `error` or `critical`) will yield a non-zero exit code that should stop a pipeline process. We
 can prove this by running the following lines in the terminal
 
 ```bash

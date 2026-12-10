@@ -90,7 +90,7 @@ can be saved as the `README.md` of a dataset on the Hub (with `path="README.md"`
 - **Bias, Risks, and Limitations.** The steps that found problems, and how many test units failed
   each.
 
-What isn't known is marked "[More Information Needed]", as in the template of the Hub, so that it
+What isn't known is marked "\[More Information Needed\]", as in the template of the Hub, so that it
 can be filled in later.
 
 ## A Datasheet
