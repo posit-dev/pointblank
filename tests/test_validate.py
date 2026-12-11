@@ -14158,7 +14158,7 @@ def test_pointblank_config_class() -> None:
 
     assert (
         str(config)
-        == "PointblankConfig(report_incl_header=True, report_incl_footer=True, report_incl_footer_timings=True, report_incl_footer_notes=True, report_incl_dimensions=False, preview_incl_header=True, dimension_map=None, dimension_weights=None, dimension_thresholds=None)"
+        == "PointblankConfig(report_incl_header=True, report_incl_footer=True, report_incl_footer_timings=True, report_incl_footer_notes=True, report_incl_dimensions=False, report_incl_extracts=True, preview_incl_header=True, dimension_map=None, dimension_weights=None, dimension_thresholds=None)"
     )
 
 
@@ -23959,6 +23959,40 @@ def test_get_tabular_report_footer_controls_combined() -> None:
     html_notes_only = validation.get_tabular_report(incl_footer_timings=False)._repr_html_()
 
     assert "<strong>Notes</strong>" in html_notes_only
+
+
+def test_get_tabular_report_extracts_control() -> None:
+    """Test that incl_extracts= hides the EXT column and its CSV download buttons."""
+
+    small_table = load_dataset(dataset="small_table")
+
+    validation = Validate(data=small_table).col_vals_gt(columns="d", value=5000).interrogate()
+
+    html_with_extracts = validation.get_tabular_report()._repr_html_()
+
+    assert 'download="extract_0001.csv"' in html_with_extracts
+    assert ">EXT<" in html_with_extracts
+
+    html_no_extracts = validation.get_tabular_report(incl_extracts=False)._repr_html_()
+
+    assert 'download="extract_0001.csv"' not in html_no_extracts
+    assert "data:text/csv;base64" not in html_no_extracts
+    assert ">EXT<" not in html_no_extracts
+
+    # The report of a validation with no steps hides the column as well
+    html_no_steps = Validate(data=small_table).get_tabular_report(incl_extracts=False)
+    assert ">EXT<" not in html_no_steps._repr_html_()
+
+    try:
+        config(report_incl_extracts=False)
+        html_global = validation.get_tabular_report()._repr_html_()
+        assert ">EXT<" not in html_global
+
+        # The method parameter overrides the global setting
+        html_override = validation.get_tabular_report(incl_extracts=True)._repr_html_()
+        assert 'download="extract_0001.csv"' in html_override
+    finally:
+        config()
 
 
 def test_global_config_footer_controls() -> None:
