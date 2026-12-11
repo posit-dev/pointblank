@@ -39,8 +39,8 @@ classifiers = [
 dependencies = [
     "commonmark>=0.9.1",
     "importlib-metadata",
-    "great-tables>=1.1.0,!=1.2.0",  # 1.1.0 escapes unformatted cells; `fmt_passthrough()` needs 1.0.0+; 1.2.0's `fmt()` breaks on Polars < 1.37
-    "narwhals>=2.8.0",      # The lowest version tested (the dev group and the `minimum` CI job)
+    "great-tables>=1.3.0",  # 1.3.0 has `opt_theme()` (to keep reports light) and caches its locale data
+    "narwhals>=2.11.0",     # Great Tables 1.3.0 needs 2.11+; the lowest version tested (the `minimum` CI job)
     "typing_extensions>=3.10.0.0",
     "requests>=2.31.0",
     "click>=8.0.0",
@@ -185,7 +185,6 @@ testpaths = ["tests"]
 markers = [
     "otel: OpenTelemetry integration tests",
     "cdisc_core: Tests that require the CDISC CORE engine to be installed and discoverable (auto-skipped when CORE is absent).",
-    "gt_html_snapshot: HTML snapshot tests of Great Tables output (auto-skipped with Great Tables before 1.3.0, whose HTML differs).",
 ]
 
 [tool.ruff]
