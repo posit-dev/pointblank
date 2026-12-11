@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import datetime
+import html
+import math
 import os
 import re
 import shutil
@@ -181,9 +183,10 @@ def _format_cell_value(
             # For moderately long text, use a more generous truncation
             truncated = str_value[: adjusted_max_width - 1] + "…"
 
-        return truncated
+        return escape(truncated)
 
-    return str_value
+    # (the value is escaped, so that brackets in it are shown rather than read as markup)
+    return escape(str_value)
 
 
 def _get_column_dtypes(df: Any, columns: list[str]) -> dict[str, str]:
@@ -429,7 +432,8 @@ def _rich_print_scan_table(
             """Extract column name and type from HTML formatted content."""
             # Extract column name from first div
             name_match = re.search(r"<div[^>]*>([^<]+)</div>", html_content)
-            column_name = name_match.group(1) if name_match else "Unknown"
+            # (the name is HTML-escaped there, and is shown here as literal text, not Rich markup)
+            column_name = escape(html.unescape(name_match.group(1))) if name_match else "Unknown"
 
             # Extract data type from second div (with gray color)
             type_match = re.search(r"<div[^>]*color: gray[^>]*>([^<]+)</div>", html_content)
@@ -508,7 +512,10 @@ def _rich_print_scan_table(
                 num_val = float(str_val)
 
                 # Handle special cases
-                if num_val == 0:
+                if not math.isfinite(num_val):
+                    # NaN and infinite values can't be rounded or scaled, so show them as they are
+                    return str_val
+                elif num_val == 0:
                     return "0"
                 elif abs(num_val) == int(abs(num_val)) and abs(num_val) < 10000:
                     # Simple integers under 10000
@@ -766,11 +773,12 @@ def _rich_print_gt_table(
                             "", style="dim", justify="right", no_wrap=True, width=row_num_width
                         )
                     else:
-                        display_col = str(col)
+                        # (names and dtypes are escaped, so that brackets in them aren't markup)
+                        display_col = escape(str(col))
 
                         # Get data type for this column (if available)
                         if col in dtypes_dict:
-                            dtype_display = f"<{dtypes_dict[col]}>"
+                            dtype_display = escape(f"<{dtypes_dict[col]}>")
                             # Create header with column name and data type
                             header_text = f"{display_col}\n[dim yellow]{dtype_display}[/dim yellow]"
                         else:
@@ -3117,7 +3125,7 @@ def _rich_print_missing_table_enhanced(
                             truncated_dtype = "?"
 
                         # Start building the row with column name and type
-                        formatted_row = [truncated_name, truncated_dtype]
+                        formatted_row = [escape(truncated_name), escape(truncated_dtype)]
 
                         # Add sector values (formatted percentages)
                         for sector in sector_columns:
@@ -3251,7 +3259,8 @@ def _rich_print_scan_table(
             """Extract column name and type from HTML formatted content."""
             # Extract column name from first div
             name_match = re.search(r"<div[^>]*>([^<]+)</div>", html_content)
-            column_name = name_match.group(1) if name_match else "Unknown"
+            # (the name is HTML-escaped there, and is shown here as literal text, not Rich markup)
+            column_name = escape(html.unescape(name_match.group(1))) if name_match else "Unknown"
 
             # Extract data type from second div (with gray color)
             type_match = re.search(r"<div[^>]*color: gray[^>]*>([^<]+)</div>", html_content)
@@ -3330,7 +3339,10 @@ def _rich_print_scan_table(
                 num_val = float(str_val)
 
                 # Handle special cases
-                if num_val == 0:
+                if not math.isfinite(num_val):
+                    # NaN and infinite values can't be rounded or scaled, so show them as they are
+                    return str_val
+                elif num_val == 0:
                     return "0"
                 elif abs(num_val) == int(abs(num_val)) and abs(num_val) < 10000:
                     # Simple integers under 10000
@@ -3560,7 +3572,7 @@ def _rich_print_missing_table(gt_table: Any, original_data: Any = None) -> None:
                             truncated_dtype = "?"
 
                         # Start building the row with column name and type
-                        formatted_row = [truncated_name, truncated_dtype]
+                        formatted_row = [escape(truncated_name), escape(truncated_dtype)]
 
                         # Add sector values (formatted percentages)
                         for sector in sector_columns:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from collections.abc import Sequence
@@ -235,22 +236,36 @@ class _NumericProfile(ColumnProfile):
     _type: ClassVar[_TypeMap] = _TypeMap.NUMERIC
 
     def calc_stats(self, data: Frame) -> None:
-        res = (
-            data.rename({self.colname: "_col"})
-            .select(
+        col = data.rename({self.colname: "_col"})
+        try:
+            res = (
+                col.select(
+                    _mean=MeanStat.expr,
+                    _median=MedianStat.expr,
+                    _std=StdStat.expr,
+                    _min=MinStat.expr,
+                    _max=MaxStat.expr,
+                    _p_05=P05Stat.expr,
+                    _q_1=Q1Stat.expr,
+                    _q_3=Q3Stat.expr,
+                    _p_95=P95Stat.expr,
+                )
+                # TODO: need a consistent way to indicate this
+                .with_columns(_iqr=IQRStat.expr)
+            )
+        except NotImplementedError:
+            # Narwhals before 2.21 has no quantiles for PySpark, so those statistics are left empty
+            res = col.select(
                 _mean=MeanStat.expr,
                 _median=MedianStat.expr,
                 _std=StdStat.expr,
                 _min=MinStat.expr,
                 _max=MaxStat.expr,
-                _p_05=P05Stat.expr,
-                _q_1=Q1Stat.expr,
-                _q_3=Q3Stat.expr,
-                _p_95=P95Stat.expr,
+                **{
+                    name: nw.lit(None, dtype=nw.Float64())
+                    for name in ("_p_05", "_q_1", "_q_3", "_p_95", "_iqr")
+                },
             )
-            # TODO: need a consistent way to indicate this
-            .with_columns(_iqr=IQRStat.expr)
-        )
 
         summarized = _as_physical(res).to_dict()
         self.statistics.extend(
@@ -282,6 +297,23 @@ class _DataProfile:  # TODO: feels redundant and weird
         self.column_profiles: list[ColumnProfile] = []
         # Column name -> dtype of the columns whose type cannot be profiled.
         self.skipped_columns: dict[str, str] = {}
+
+    @property
+    def eager_backend(self) -> nw.Implementation:
+        """
+        The backend for the tables made from the profile. A lazy-only backend (e.g., PySpark or
+        DuckDB) can't make a table from Python values, so Polars, pandas or PyArrow is used then.
+        """
+        impl = self.implementation
+        if impl.is_polars() or impl.is_pandas_like() or impl.is_pyarrow():
+            return impl
+        for name, backend in (
+            ("polars", nw.Implementation.POLARS),
+            ("pandas", nw.Implementation.PANDAS),
+        ):
+            if importlib.util.find_spec(name) is not None:
+                return backend
+        return nw.Implementation.PYARROW  # pragma: no cover
 
     def set_row_count(self, data: Frame) -> None:
         assert self.columns  # internal: cols should already be set
@@ -337,7 +369,7 @@ class _DataProfile:  # TODO: feels redundant and weird
                             d[key] = str(d[key])  # pragma: no cover
 
         # the narwhals stub's `backend=` Literal omits SQLFRAME, so it's typed loosely here
-        return nw.from_dict(transpose_dicts(cols), backend=cast(Any, self.implementation))
+        return nw.from_dict(transpose_dicts(cols), backend=cast(Any, self.eager_backend))
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<_DataProfile(table_name={self.table_name}, row_count={self.row_count}, columns={self.columns})>"
