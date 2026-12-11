@@ -179,6 +179,7 @@ from pointblank._utils import (
     _resolve_columns_subset,
     _select_df_lib,
     _with_row_index,
+    _with_text_column_names,
 )
 from pointblank._utils_check_args import (
     _check_active_input,
@@ -2880,6 +2881,13 @@ def preview(
     function.
     """
 
+    # The numbers of rows must be whole numbers of zero or more (`limit=` may also be None)
+    for name, value in (("n_head", n_head), ("n_tail", n_tail), ("limit", limit)):
+        if name == "limit" and value is None:
+            continue
+        if isinstance(value, bool) or not isinstance(value, numbers.Integral) or value < 0:
+            raise ValueError(f"`{name}=` must be an integer of 0 or more, not {value!r}.")
+
     # Process input data to handle different data source types
     data = _process_data(data)
 
@@ -2917,7 +2925,7 @@ def _generate_display_table(
     # Note: PySpark DataFrames cannot be deep copied due to SparkContext serialization issues
     tbl_type = _get_tbl_type(data=data)
     if "pyspark" not in tbl_type:
-        data = copy.deepcopy(data)
+        data = _with_text_column_names(copy.deepcopy(data))
 
     # Do we have a DataFrame library to work with? We need at least one to display
     # the table using Great Tables
@@ -2934,6 +2942,12 @@ def _generate_display_table(
     data_columns = (
         data.collect_schema().names() if hasattr(data, "collect_schema") else list(data.columns)
     )
+
+    # A `_row_num_` column elsewhere in a table would clash with the row numbers that are added,
+    # so it's moved to the front and used for them
+    if show_row_numbers and "_row_num_" in data_columns[1:]:
+        data_columns = ["_row_num_"] + [c for c in data_columns if c != "_row_num_"]
+        data = nw.from_native(data).select(data_columns).to_native()
     if "_row_num_" in data_columns:
         if data_columns[0] == "_row_num_":
             has_leading_row_num_col = True
@@ -3228,7 +3242,12 @@ def _generate_display_table(
             data_col = data.select([column])
 
         # Using Great Tables, render the columns and get the list of values as formatted strings
-        built_gt = GT(data=data_col).fmt_markdown(columns=column)._build_data(context="html")
+        # (unescaped, so that the lengths count the characters shown)
+        built_gt = (
+            GT(data=data_col)
+            .fmt_passthrough(columns=column, escape=False)
+            ._build_data(context="html")
+        )
         column_values = gt.gt._get_column_of_values(built_gt, column_name=column, context="html")
 
         # Get the maximum number of characters in the column
@@ -3277,9 +3296,9 @@ def _generate_display_table(
     col_dtype_labels_dict: dict[str, Any] = {
         k: html(
             f"<div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; "
-            f"padding-bottom: 2px; margin-bottom: 2px;'>{k}</div><div style='white-space: nowrap; "
-            f"text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'>"
-            f"<em>{v}</em></div></div>"
+            f"padding-bottom: 2px; margin-bottom: 2px;'>{html_module.escape(k)}</div>"
+            f"<div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; "
+            f"padding-top: 2px; margin-top: 2px;'><em>{html_module.escape(v)}</em></div></div>"
         )
         for k, v in col_dtype_dict_short.items()
     }
@@ -3349,7 +3368,8 @@ def _generate_display_table(
         _light_mode(GT(data=data, id="pb_preview_tbl"))
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
         .opt_align_table_header(align="left")
-        .fmt_markdown(columns=col_names)
+        # Show the values as text, with HTML special characters escaped
+        .fmt_passthrough(columns=col_names)
         .tab_style(
             style=style.css(
                 "height: 14px; padding: 4px; white-space: nowrap; text-overflow: "
@@ -3926,6 +3946,11 @@ def missing_vals_tbl(
                 col: _is_missing_sector(data[col], col).sum().to_pandas() for col in data.columns
             }  # pragma: no cover
 
+        # (in SQL, the sum over a table without rows is NULL rather than 0)
+        missing_val_counts = {
+            col: 0 if count is None else count for col, count in missing_val_counts.items()
+        }
+
     if pl_pb_tbl:
         # Get the column names from the table
         col_names = list(data.columns)
@@ -4011,58 +4036,46 @@ def missing_vals_tbl(
                     return pyspark_col(col_name).isNull() | isnan(pyspark_col(col_name))
                 return pyspark_col(col_name).isNull()
 
-            # PySpark implementation for missing values calculation
+            from pyspark.sql.functions import monotonically_increasing_id, row_number, when
+            from pyspark.sql.functions import sum as pyspark_sum
+            from pyspark.sql.window import Window
+
+            # Number the rows in the table's own order and put each row in its sector: sector `i`
+            # holds the rows after cut point `i - 1` up to cut point `i`, and the last sector the
+            # rows after the last cut point (sectors without rows, in small tables, are skipped)
+            row_num = row_number().over(Window.orderBy(monotonically_increasing_id()))
+            indexed = data.withColumn("__pb_row_num__", row_num)
+            sector = when(pyspark_col("__pb_row_num__") <= cut_points[0], 0)
+            for k in range(1, len(cut_points)):
+                sector = sector.when(pyspark_col("__pb_row_num__") <= cut_points[k], k)
+            sector = sector.otherwise(len(cut_points))
+
+            # Count the missing values of every column in every sector in a single query
+            sector_counts = {
+                row["__pb_sector__"]: row
+                for row in indexed.groupBy(sector.alias("__pb_sector__"))
+                .agg(
+                    *[
+                        pyspark_sum(_is_missing(col_name).cast("int")).alias(f"__pb_{k}")
+                        for k, col_name in enumerate(data.columns)
+                    ]
+                )
+                .collect()
+            }
+
+            bounds = [0, *cut_points, n_rows]
             missing_vals = {}
-            for col_name in data.columns:
-                col_missing_props = []
-
-                # Calculate missing value proportions for each sector
-                for i in range(len(cut_points)):
-                    start_row = cut_points[i - 1] if i > 0 else 0
-                    end_row = cut_points[i]
-                    sector_size = end_row - start_row
-
-                    if sector_size > 0:
-                        # Use row_number() to filter rows by range
-                        from pyspark.sql.functions import row_number
-                        from pyspark.sql.window import Window
-
-                        window = Window.orderBy(
-                            pyspark_col(data.columns[0])
-                        )  # Order by first column
-                        sector_data = data.withColumn("row_num", row_number().over(window)).filter(
-                            (pyspark_col("row_num") > start_row)
-                            & (pyspark_col("row_num") <= end_row)
-                        )
-
-                        # Count nulls in this sector
-                        null_count = sector_data.filter(_is_missing(col_name)).count()  # type: ignore[call-arg]
-                        missing_prop = (null_count / sector_size) * 100
-                        col_missing_props.append(missing_prop)
-                    else:
-                        col_missing_props.append(0)  # pragma: no cover
-
-                # Handle the final sector (after last cut point)
-                if n_rows > cut_points[-1]:
-                    start_row = cut_points[-1]
-                    end_row = n_rows
-                    sector_size = end_row - start_row
-
-                    from pyspark.sql.functions import row_number
-                    from pyspark.sql.window import Window
-
-                    window = Window.orderBy(pyspark_col(data.columns[0]))
-                    sector_data = data.withColumn("row_num", row_number().over(window)).filter(
-                        pyspark_col("row_num") > start_row
-                    )
-
-                    null_count = sector_data.filter(_is_missing(col_name)).count()  # type: ignore[call-arg]
-                    missing_prop = (null_count / sector_size) * 100
-                    col_missing_props.append(missing_prop)
-                else:
-                    col_missing_props.append(0)  # pragma: no cover
-
-                missing_vals[col_name] = col_missing_props
+            missing_val_counts = {}
+            for k, col_name in enumerate(data.columns):
+                counts = [
+                    sector_counts[i][f"__pb_{k}"] if i in sector_counts else 0
+                    for i in range(len(cut_points) + 1)
+                ]
+                missing_vals[col_name] = [
+                    (count / (bounds[i + 1] - bounds[i]) * 100 if bounds[i + 1] > bounds[i] else 0)
+                    for i, count in enumerate(counts)
+                ]
+                missing_val_counts[col_name] = sum(counts)
 
             # Pivot the `missing_vals` dictionary to create a table with the missing value proportions
             missing_vals = {
@@ -4072,12 +4085,6 @@ def missing_vals_tbl(
                     for i in range(len(cut_points) + 1)
                 },
             }
-
-            # Get a dictionary of counts of missing values in each column
-            missing_val_counts = {}
-            for col_name in data.columns:
-                null_count = data.filter(_is_missing(col_name)).count()  # type: ignore[call-arg]
-                missing_val_counts[col_name] = null_count
 
     # From `missing_vals`, create the DataFrame with the missing value proportions
     if df_lib_name_gt == "polars":
@@ -36142,6 +36149,14 @@ _TEXT_CHECK_RESULT_COLUMNS = {
 }
 
 
+def _escape_step_values(values: Any) -> Any:
+    # The comparison values of a step as escaped text: a collection of them (the set of
+    # `col_vals_in_set()`, the bounds of `col_vals_between()`) item by item, and others whole
+    if isinstance(values, (list, tuple, set, frozenset)):
+        return [html_module.escape(str(v)) for v in values]
+    return html_module.escape(str(values))
+
+
 def _step_report_row_based(
     assertion_type: str,
     i: int,
@@ -36164,47 +36179,56 @@ def _step_report_row_based(
     direction_rtl = " direction: rtl;" if is_rtl_lang else ""
 
     # Generate text that indicates the assertion for the validation step
+    # (the column names and values come from the table and the step, so they are escaped)
+    column_text = html_module.escape(column) if isinstance(column, str) else column
+    values_text = _escape_step_values(values)
+
     if assertion_type == "col_vals_gt":
-        text = f"{column} > {values}"
+        text = f"{column_text} > {values_text}"
     elif assertion_type == "col_vals_lt":
-        text = f"{column} < {values}"
+        text = f"{column_text} < {values_text}"
     elif assertion_type == "col_vals_eq":
-        text = f"{column} = {values}"
+        text = f"{column_text} = {values_text}"
     elif assertion_type == "col_vals_ne":
-        text = f"{column} &ne; {values}"
+        text = f"{column_text} &ne; {values_text}"
     elif assertion_type == "col_vals_ge":
-        text = f"{column} &ge; {values}"
+        text = f"{column_text} &ge; {values_text}"
     elif assertion_type == "col_vals_le":
-        text = f"{column} &le; {values}"
+        text = f"{column_text} &le; {values_text}"
     elif assertion_type == "col_vals_between":
         assert inclusive is not None
         symbol_left = "&le;" if inclusive[0] else "&lt;"
         symbol_right = "&le;" if inclusive[1] else "&lt;"
-        text = f"{values[0]} {symbol_left} {column} {symbol_right} {values[1]}"
+        text = f"{values_text[0]} {symbol_left} {column_text} {symbol_right} {values_text[1]}"
     elif assertion_type == "col_vals_outside":
         assert inclusive is not None
         symbol_left = "&lt;" if inclusive[0] else "&le;"
         symbol_right = "&gt;" if inclusive[1] else "&ge;"
-        text = f"{column} {symbol_left} {values[0]}, {column} {symbol_right} {values[1]}"
+        text = (
+            f"{column_text} {symbol_left} {values_text[0]}, "
+            f"{column_text} {symbol_right} {values_text[1]}"
+        )
     elif assertion_type == "col_vals_in_set":
-        elements = ", ".join(map(str, values))
-        text = f"{column} &isinv; {{{elements}}}"
+        elements = ", ".join(values_text)
+        text = f"{column_text} &isinv; {{{elements}}}"
     elif assertion_type == "col_vals_not_in_set":
-        elements = ", ".join(values)
-        text = f"{column} &NotElement; {{{elements}}}"
+        elements = ", ".join(values_text)
+        text = f"{column_text} &NotElement; {{{elements}}}"
     elif assertion_type == "col_vals_regex":
-        pattern = values["pattern"]
-        text = STEP_REPORT_TEXT["column_matches_regex"][lang].format(column=column, values=pattern)
+        pattern = html_module.escape(str(values["pattern"]))
+        text = STEP_REPORT_TEXT["column_matches_regex"][lang].format(
+            column=column_text, values=pattern
+        )
     elif assertion_type == "col_vals_null":
-        text = STEP_REPORT_TEXT["column_is_null"][lang].format(column=column)
+        text = STEP_REPORT_TEXT["column_is_null"][lang].format(column=column_text)
     elif assertion_type == "col_vals_not_null":
-        text = STEP_REPORT_TEXT["column_is_not_null"][lang].format(column=column)
+        text = STEP_REPORT_TEXT["column_is_not_null"][lang].format(column=column_text)
     elif assertion_type == "col_vals_blank":
-        text = STEP_REPORT_TEXT["column_is_blank"][lang].format(column=column)
+        text = STEP_REPORT_TEXT["column_is_blank"][lang].format(column=column_text)
     elif assertion_type == "col_vals_not_blank":
-        text = STEP_REPORT_TEXT["column_is_not_blank"][lang].format(column=column)
+        text = STEP_REPORT_TEXT["column_is_not_blank"][lang].format(column=column_text)
     elif assertion_type == "col_vals_expr":
-        text = STEP_REPORT_TEXT["column_expr"][lang].format(values=values)
+        text = STEP_REPORT_TEXT["column_expr"][lang].format(values=values_text)
     elif assertion_type == "col_vals_sql":
         condition = html_module.escape(_sql_on_one_line(str(values)))
         text = STEP_REPORT_TEXT["column_expr"][lang].format(values=condition)
@@ -36214,13 +36238,16 @@ def _step_report_row_based(
         else:
             text = STEP_REPORT_TEXT["rows_complete_subset"][lang]
     elif assertion_type == "col_missing_coded":
-        text = f"{column} is missing-coded"
+        text = f"{column_text} is missing-coded"
     elif assertion_type == "col_missing_only_coded":
-        text = f"{column} only documented codes"
+        text = f"{column_text} only documented codes"
     elif assertion_type == "col_missing_consistent":
         cols = ", ".join(column) if isinstance(column, (list, tuple)) else str(column)
         reason = values.get("when_reason") if isinstance(values, dict) else None
-        text = f"consistent &ldquo;{reason}&rdquo; across {{{cols}}}"
+        text = (
+            f"consistent &ldquo;{html_module.escape(str(reason))}&rdquo; "
+            f"across {{{html_module.escape(cols)}}}"
+        )
     elif assertion_type == "conjointly":
         # Name each expression by its function name, numbering any anonymous (lambda) ones
         exprs = values.get("expressions", ()) if isinstance(values, dict) else ()
@@ -36259,13 +36286,15 @@ def _step_report_row_based(
         else:
             text = f"{_contamination_ngram(values)}-grams({cols}) &cap; {reference} = &empty;"
     elif assertion_type == "col_vals_not_outlier":
-        text = f"{column} not an outlier ({html_module.escape(_outlier_method_text(values))})"
+        text = f"{column_text} not an outlier ({html_module.escape(_outlier_method_text(values))})"
     elif assertion_type == "col_vals_within_runs":
         n_runs = len(values.get("runs") or [])
-        text = f"{column} within {n_runs} runs ({html_module.escape(_runs_method_text(values))})"
+        text = (
+            f"{column_text} within {n_runs} runs ({html_module.escape(_runs_method_text(values))})"
+        )
     elif assertion_type == "col_vals_chat_format":
         roles = html_module.escape(", ".join(values.get("roles") or []))
-        text = f"{column} is a chat of {{{roles}}}"
+        text = f"{column_text} is a chat of {{{roles}}}"
     else:
         # Fallback for any other assertion type: show the assertion type name
         text = str(assertion_type)  # pragma: no cover
@@ -37401,6 +37430,8 @@ def _format_schema_dtypes(dtypes: list[str] | None, matched_pos: int | None) -> 
     if dtypes is None:
         return "&mdash;"
 
+    dtypes = [html_module.escape(dtype, quote=False) for dtype in dtypes]
+
     if len(dtypes) == 1 or matched_pos is None:
         return " | ".join(dtypes)
 
@@ -37583,8 +37614,12 @@ def _step_report_schema(
     supplied_column_schema_str = STEP_REPORT_TEXT["supplied_column_schema"][lang]
 
     step_report = (
-        _light_mode(GT(schema_combined, id="pb_step_tbl"))
-        .fmt_markdown(columns=None)
+        # (the cells of the column names and the table's dtypes are left unformatted, so their text
+        # is escaped; the others hold HTML)
+        _fmt_raw_html(
+            _light_mode(GT(schema_combined, id="pb_step_tbl")),
+            columns=["col_name_exp_correct", "dtype_exp", "dtype_exp_correct"],
+        )
         .opt_table_font(font=google_font(name="IBM Plex Sans"))
         .opt_align_table_header(align="left")
         .cols_label(
@@ -37646,7 +37681,7 @@ def _step_report_schema(
                 "<div style='border-style: solid; border-width: thin; border-color: lightblue; "
                 "padding-left: 2px; padding-right: 2px; padding-bottom: 3px;'><code "
                 "style='color: #303030; font-family: monospace; font-size: 8px;'>"
-                f"{expect_schema}</code></div>"
+                f"{html_module.escape(str(expect_schema), quote=False)}</code></div>"
             )
         )
         .tab_options(source_notes_font_size="12px")
