@@ -197,12 +197,12 @@ class DataScan:
     # TODO: This needs to be generically typed at the class level, ie. DataScan[T]
     def __init__(self, data: Any, tbl_name: str | None = None) -> None:
         # Import processing functions from validate module
-        from pointblank.validate import (
-            _process_data,
-        )
+        from pointblank.validate import _check_data_was_read, _process_data
 
         # Process input data to handle different data source types
-        data = _with_text_column_names(_process_data(data))
+        data = _process_data(data)
+        _check_data_was_read(data)
+        data = _with_text_column_names(data)
 
         as_native = nw.from_native(data)
 
