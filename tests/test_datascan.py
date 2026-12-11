@@ -1176,4 +1176,13 @@ def test_datascan_with_pyspark_dataframe():
 
     scan = DataScan(sdf)
     assert len(scan.summary_data) == 3
-    assert not any(c.stat_diffs for c in scan.compare(DataScan(df)).column_diffs)
+
+    # Narwhals before 2.21 has no quantiles for PySpark, so only those statistics can differ
+    try:
+        nw.from_native(sdf).select(nw.col("a").quantile(0.5, interpolation="linear"))
+        no_quantiles = set()
+    except NotImplementedError:
+        no_quantiles = {"p05", "q_1", "q_3", "p95", "iqr"}
+    for c in scan.compare(DataScan(df)).column_diffs:
+        assert set(c.stat_diffs) <= no_quantiles
+        assert all(cur is None for _, cur in c.stat_diffs.values())
