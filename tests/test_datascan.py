@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime
 import decimal
+import math
 import os
 import pytest
 import narwhals as nw
@@ -1090,3 +1091,89 @@ def test_tabular_report_escapes_table_values():
     assert "<i>a</i>" not in html
     assert "&lt;i&gt;a&lt;/i&gt;" in html
     assert "<b>x</b>" not in col_summary_tbl(df).as_raw_html()
+
+
+def test_datascan_boolean_column_without_rows():
+    df = pl.DataFrame({"b": pl.Series([], dtype=pl.Boolean), "x": pl.Series([], dtype=pl.Int64)})
+
+    scan = DataScan(df)
+
+    assert scan.profile.row_count == 0
+    assert "Rows" in scan.get_tabular_report().as_raw_html()
+
+
+def test_datascan_integer_pandas_column_names():
+    import pandas as pd
+
+    df = pd.DataFrame({0: [1, 2, None], 1: ["a", "b", "c"]})
+
+    scan = DataScan(df)
+
+    assert [col["colname"] for col in scan.to_dict()["columns"]] == ["0", "1"]
+    assert scan.get_tabular_report().as_raw_html()
+    assert list(df.columns) == [0, 1]
+
+
+def test_datascan_json_is_strict_and_keeps_non_finite_stats():
+    import json
+
+    df = pl.DataFrame({"f": [1.5, float("inf"), float("nan"), -float("inf")]}, nan_to_null=False)
+    scan = DataScan(df)
+
+    json_string = scan.to_json()
+
+    # The JSON has no `NaN` or `Infinity` tokens, which strict JSON parsers reject
+    def reject(token):
+        raise AssertionError(f"Non-standard JSON constant: {token}")
+
+    json.loads(json_string, parse_constant=reject)
+
+    # They come back as floats when the scan is read in again
+    original = scan.to_dict()["columns"][0]["statistics"]
+    restored = DataScan.from_json(json_string).to_dict()["columns"][0]["statistics"]
+    assert original["min"] == restored["min"] == -float("inf")
+    assert original["max"] == restored["max"] == float("inf")
+    assert math.isnan(original["std"]) and math.isnan(restored["std"])
+    assert isinstance(restored["max"], float)
+
+
+def test_datascan_compare_same_data_has_no_changes():
+    import pandas as pd
+
+    # A NaN statistic equals itself, and the same data on another backend (whose floats differ
+    # in the last digits) shows no changed statistics
+    nan_df = pl.DataFrame({"f": [1.0, float("nan")]}, nan_to_null=False)
+    assert not any(c.stat_diffs for c in DataScan(nan_df).compare(DataScan(nan_df)).column_diffs)
+
+    df = pl.DataFrame({"a": [1, 2, 3], "f": [0.1, 0.2, 0.7], "s": ["x", None, "y"]})
+    diff = DataScan(pd.DataFrame(df.to_dict(as_series=False))).compare(DataScan(df))
+    assert not any(c.stat_diffs for c in diff.column_diffs)
+
+    # A real change is still found
+    changed = df.with_columns(pl.col("f") * 2)
+    diff = DataScan(changed).compare(DataScan(df))
+    assert any("mean" in c.stat_diffs for c in diff.column_diffs if c.colname == "f")
+
+
+def test_datascan_with_pyspark_dataframe():
+    from tests.test_col_vals_blank import _spark_available
+
+    if not _spark_available():
+        pytest.skip("PySpark not available")
+
+    from pyspark.sql import SparkSession
+
+    spark = (
+        SparkSession.builder.appName("PointblankDataScanTests")
+        .master("local[1]")
+        .config("spark.ui.enabled", "false")
+        .getOrCreate()
+    )
+    df = pl.DataFrame({"a": [1, 2, 3], "b": [True, None, False], "f": [1.5, None, 2.5]})
+    sdf = spark.createDataFrame(df.to_pandas())
+
+    assert "a" in col_summary_tbl(sdf).as_raw_html()
+
+    scan = DataScan(sdf)
+    assert len(scan.summary_data) == 3
+    assert not any(c.stat_diffs for c in scan.compare(DataScan(df)).column_diffs)
