@@ -323,6 +323,32 @@ def _copy_dataframe(df: IntoFrameT) -> IntoFrameT:
         return df  # pragma: no cover
 
 
+def _with_text_column_names(data: Any) -> Any:
+    """
+    Give a Pandas DataFrame text column names, for the functions that show or summarize a table.
+
+    The columns of a DataFrame made from a NumPy array are named `0`, `1`, and so on; these are
+    renamed to `"0"`, `"1"`, ... in a new DataFrame (the table itself is left alone). Columns with
+    several levels can't be named this way, so a DataFrame with them raises an error that says how
+    to flatten them. Other tables are returned as they are.
+    """
+    pd = sys.modules.get("pandas")
+    if pd is None or not isinstance(data, pd.DataFrame):
+        return data
+
+    if isinstance(data.columns, pd.MultiIndex):
+        raise ValueError(
+            "The table's columns have several levels (a Pandas MultiIndex), which can't be shown "
+            "or summarized. Flatten them into single names first, e.g., with "
+            '`df.columns = ["_".join(map(str, c)) for c in df.columns]`.'
+        )
+
+    if all(isinstance(name, str) for name in data.columns):
+        return data
+
+    return data.rename(columns=str)
+
+
 # TODO: Should straight up remove this
 def _convert_to_narwhals(df: IntoFrame | Frame) -> nw.DataFrame[Any] | nw.LazyFrame[Any]:
     # Convert the DataFrame to a format that narwhals can work with
