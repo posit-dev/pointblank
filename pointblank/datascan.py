@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 import numbers
 import re
 from dataclasses import dataclass
@@ -14,6 +15,7 @@ from great_tables import GT, google_font, html, loc, style
 from great_tables.vals import fmt_number
 from narwhals.dataframe import LazyFrame
 
+from pointblank._utils import _with_text_column_names
 from pointblank._utils_html import (
     _create_table_dims_html,
     _create_table_type_html,
@@ -25,6 +27,7 @@ from pointblank.scan_profile import (
     _as_physical,
     _DataProfile,
     _DateProfile,
+    _NumericProfile,
     _StringProfile,
     _TypeMap,
 )
@@ -199,7 +202,7 @@ class DataScan:
         )
 
         # Process input data to handle different data source types
-        data = _process_data(data)
+        data = _with_text_column_names(_process_data(data))
 
         as_native = nw.from_native(data)
 
@@ -496,7 +499,7 @@ class DataScan:
         # dates, or of integers and floats), so their cells are made here from each column's
         # profile (the rows of `data` follow the order of `column_profiles`): a date-like value
         # goes over one or two lines, and a number is formatted as `fmt_number()` would format it
-        _backend = cast(Any, self.profile.implementation)
+        _backend = cast(Any, self.profile.eager_backend)
         for stat_name in [c for c in ("min", "max") if c in present_stat_cols]:
             cells: list[str | None] = []
             for prof in self.profile.column_profiles:
@@ -556,6 +559,8 @@ class DataScan:
             # all-`True` column), so a missing key is a count of zero. The rows of `data` follow
             # the order of `column_profiles`.
             bool_unique_html: list[str | None] = []
+            # (a table without rows has no values of either kind, and no row count to divide by)
+            n_rows = self.profile.row_count or 1
             for prof in self.profile.column_profiles:
                 freqs = next((stat.val for stat in prof.statistics if stat.name == "freqs"), None)
                 if not isinstance(freqs, dict):
@@ -563,8 +568,8 @@ class DataScan:
                     continue
                 pct_true, pct_false = _fmt_frac(
                     [
-                        freqs.get("True", 0) / self.profile.row_count,
-                        freqs.get("False", 0) / self.profile.row_count,
+                        freqs.get("True", 0) / n_rows,
+                        freqs.get("False", 0) / n_rows,
                     ]
                 )
                 bool_unique_html.append(
@@ -695,7 +700,7 @@ class DataScan:
             f"{badge}"
             for name, coltype in skipped.items()
         ]
-        backend = cast(Any, self.profile.implementation)
+        backend = cast(Any, self.profile.eager_backend)
         # A pandas integer column can't hold the empty cells, so integer columns become floats
         # (the caller has already picked the columns to format as integers)
         schema = {
@@ -829,8 +834,10 @@ class DataScan:
         system: in a database column, an object store, or an API response. The structure is the
         same as that of [`to_dict()`](`pointblank.DataScan.to_dict`), and
         [`from_json()`](`pointblank.DataScan.from_json`) restores a `DataScan` from it. Values that
-        JSON can't represent directly, such as dates, are written as strings. To write the JSON
-        to a file, use [`save_to_json()`](`pointblank.DataScan.save_to_json`).
+        JSON can't represent directly, such as dates, are written as strings. So are NaN and
+        infinite statistics (as `"NaN"`, `"Infinity"`, and `"-Infinity"`), which keeps the JSON
+        readable by strict parsers. To write the JSON to a file, use
+        [`save_to_json()`](`pointblank.DataScan.save_to_json`).
 
         Returns
         -------
@@ -866,7 +873,10 @@ class DataScan:
         be stored wherever text can, and [`from_json()`](`pointblank.DataScan.from_json`) turns it
         back into a `DataScan`.
         """
-        return json.dumps(self.to_dict(), indent=4, default=_json_default)
+        # (strict JSON has no NaN or infinity, so these are written as text)
+        return json.dumps(
+            _non_finite_as_text(self.to_dict()), indent=4, default=_json_default, allow_nan=False
+        )
 
     def save_to_json(self, output_file: str) -> None:
         """
@@ -1012,12 +1022,15 @@ class DataScan:
             )
             col_prof.sample_data = col_entry.get("sample_data", [])
 
+            _assign_type_from_coltype(col_prof)
+
             for stat_name, stat_val in col_entry.get("statistics", {}).items():
                 stat_cls = stat_class_map.get(stat_name)
                 if stat_cls is not None:
+                    # A NaN or infinite statistic of a numeric column is text in JSON
+                    if isinstance(col_prof, _NumericProfile) and stat_val in _NON_FINITE_TEXT:
+                        stat_val = float(stat_val)
                     col_prof.statistics.append(stat_cls(stat_val))
-
-            _assign_type_from_coltype(col_prof)
             profile.column_profiles.append(col_prof)
 
         obj.profile = profile
@@ -1035,7 +1048,8 @@ class DataScan:
 
         As with [`from_dict()`](`pointblank.DataScan.from_dict`), the restored scan has the
         statistics but not the data. Values that were written as strings in the JSON (such as
-        dates) stay strings.
+        dates) stay strings, except for the NaN and infinite statistics of numeric columns, which
+        become floats again.
 
         Parameters
         ----------
@@ -1275,6 +1289,38 @@ class DataScan:
         pointblank.compare : Compare two tables row by row.
         """
         return DataScanDiff(current=self, baseline=baseline)
+
+
+# How `to_json()` writes the floats that strict JSON can't hold
+_NON_FINITE_TEXT = ("NaN", "Infinity", "-Infinity")
+
+
+def _non_finite_as_text(value: Any) -> Any:
+    """Replace NaN and infinite floats in nested dicts and lists with `"NaN"` or `"[-]Infinity"`."""
+    if isinstance(value, dict):
+        return {k: _non_finite_as_text(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_non_finite_as_text(v) for v in value]
+    if _is_float(value) and not math.isfinite(value):
+        return "NaN" if math.isnan(value) else ("Infinity" if value > 0 else "-Infinity")
+    return value
+
+
+def _same_stat(a: Any, b: Any) -> bool:
+    """
+    Are two values of a statistic the same? Floats that differ only by rounding (as the same
+    quantile computed by two backends can) are the same, and so are two NaNs (e.g., the means of
+    columns that hold both infinities), which are unequal to themselves.
+    """
+    if _is_float(a) and _is_float(b):
+        if math.isnan(a) or math.isnan(b):
+            return math.isnan(a) and math.isnan(b)
+        return math.isclose(a, b, rel_tol=1e-9)
+    return a == b
+
+
+def _is_float(value: Any) -> bool:
+    return isinstance(value, numbers.Real) and not isinstance(value, numbers.Integral)
 
 
 def _json_default(value: Any) -> Any:
@@ -1649,7 +1695,7 @@ class DataScanDiff:
             for stat_name in all_stat_names:
                 base_val = base_stats.get(stat_name)
                 cur_val = cur_stats.get(stat_name)
-                if base_val != cur_val:
+                if not _same_stat(base_val, cur_val):
                     stat_diffs[stat_name] = (base_val, cur_val)
 
             drift_scores: dict[str, Any] = {}
