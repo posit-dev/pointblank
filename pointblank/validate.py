@@ -536,6 +536,7 @@ class PointblankConfig:
     report_incl_footer_timings: bool = True
     report_incl_footer_notes: bool = True
     report_incl_dimensions: bool = False
+    report_incl_extracts: bool = True
     preview_incl_header: bool = True
     dimension_map: dict[str, str] | None = None
     dimension_weights: dict[str, float] | None = None
@@ -548,6 +549,7 @@ class PointblankConfig:
             f"report_incl_footer_timings={self.report_incl_footer_timings}, "
             f"report_incl_footer_notes={self.report_incl_footer_notes}, "
             f"report_incl_dimensions={self.report_incl_dimensions}, "
+            f"report_incl_extracts={self.report_incl_extracts}, "
             f"preview_incl_header={self.preview_incl_header}, "
             f"dimension_map={self.dimension_map}, "
             f"dimension_weights={self.dimension_weights}, "
@@ -565,6 +567,7 @@ def config(
     report_incl_footer_timings: bool = True,
     report_incl_footer_notes: bool = True,
     report_incl_dimensions: bool = False,
+    report_incl_extracts: bool = True,
     preview_incl_header: bool = True,
     dimension_map: dict[str, str] | None = None,
     dimension_weights: dict[str, float] | None = None,
@@ -593,6 +596,12 @@ def config(
         default. When `True`, each step's report shows a color-coded dimension badge on the step
         number and a health-score summary block in the footer. This is `False` by default (opt-in);
         it can also be toggled per-report via `get_tabular_report(incl_dimensions=...)`.
+    report_incl_extracts
+        Controls whether the `EXT` column, with its buttons for downloading each step's extract of
+        failing rows as a CSV file, is included in the validation report. The buttons only work
+        in an interactive HTML page, so set this to `False` for reports rendered to a static
+        format such as PDF. It can also be toggled per-report via
+        `get_tabular_report(incl_extracts=...)`.
     preview_incl_header
         Whether the header should be present in any preview table (generated via the
         [`preview()`](`pointblank.preview`) function).
@@ -627,6 +636,7 @@ def config(
     global_config.report_incl_footer_timings = report_incl_footer_timings  # pragma: no cover
     global_config.report_incl_footer_notes = report_incl_footer_notes  # pragma: no cover
     global_config.report_incl_dimensions = report_incl_dimensions  # pragma: no cover
+    global_config.report_incl_extracts = report_incl_extracts  # pragma: no cover
     global_config.preview_incl_header = preview_incl_header  # pragma: no cover
     global_config.dimension_map = dimension_map  # pragma: no cover
     global_config.dimension_weights = dimension_weights  # pragma: no cover
@@ -27741,6 +27751,7 @@ class Validate:
         incl_footer_timings: bool | None = None,
         incl_footer_notes: bool | None = None,
         incl_dimensions: bool | None = None,
+        incl_extracts: bool | None = None,
     ) -> GT:
         """
         Validation report as a GT table.
@@ -27792,6 +27803,11 @@ class Validate:
             badge on each step number and a health-score summary block in the footer. If `None`,
             uses the global configuration setting (which defaults to `False`, i.e., opt-in). Set to
             `True` to include it for this report.
+        incl_extracts
+            Controls whether the `EXT` column is shown. This column has a button for each step with
+            failing rows to download them as a CSV file, which only works in an interactive HTML
+            page. Set to `False` for reports rendered to a static format such as PDF. If `None`,
+            uses the global configuration setting (which defaults to `True`).
 
         Returns
         -------
@@ -27857,6 +27873,8 @@ class Validate:
             incl_footer_notes = global_config.report_incl_footer_notes
         if incl_dimensions is None:
             incl_dimensions = global_config.report_incl_dimensions
+        if incl_extracts is None:
+            incl_extracts = global_config.report_incl_extracts
 
         # Do we have a DataFrame library to work with?
         _check_any_df_lib(method_used="get_tabular_report")
@@ -28045,6 +28063,9 @@ class Validate:
             if incl_header:
                 gt_tbl = gt_tbl.tab_header(title=html(title_text), subtitle=html(combined_subtitle))
 
+            if not incl_extracts:
+                gt_tbl = gt_tbl.cols_hide(columns="extract_upd")
+
             # If the version of `great_tables` is `>=0.17.0` then disable Quarto table processing
             if version("great_tables") >= "0.17.0":
                 gt_tbl = gt_tbl.tab_options(quarto_disable_processing=True)
@@ -28215,9 +28236,9 @@ class Validate:
 
         # Iterate over the validation steps
         for i in range(len(validation_info_dict["type_upd"])):
-            # If the extract for this step is `None`, then produce an em dash then go to the next
-            # iteration
-            if validation_info_dict["extract"][i] is None:
+            # If the extract for this step is `None` (or the column is hidden), then produce an em
+            # dash then go to the next iteration
+            if not incl_extracts or validation_info_dict["extract"][i] is None:
                 extract_upd.append("&mdash;")
                 continue
 
@@ -28587,6 +28608,9 @@ class Validate:
                     columns="columns_upd", rows=[i for i, error in enumerate(eval_error) if error]
                 ),
             )
+
+        if not incl_extracts:
+            gt_tbl = gt_tbl.cols_hide(columns="extract_upd")
 
         # If the version of `great_tables` is `>=0.17.0` then disable Quarto table processing
         if version("great_tables") >= "0.17.0":
