@@ -236,22 +236,36 @@ class _NumericProfile(ColumnProfile):
     _type: ClassVar[_TypeMap] = _TypeMap.NUMERIC
 
     def calc_stats(self, data: Frame) -> None:
-        res = (
-            data.rename({self.colname: "_col"})
-            .select(
+        col = data.rename({self.colname: "_col"})
+        try:
+            res = (
+                col.select(
+                    _mean=MeanStat.expr,
+                    _median=MedianStat.expr,
+                    _std=StdStat.expr,
+                    _min=MinStat.expr,
+                    _max=MaxStat.expr,
+                    _p_05=P05Stat.expr,
+                    _q_1=Q1Stat.expr,
+                    _q_3=Q3Stat.expr,
+                    _p_95=P95Stat.expr,
+                )
+                # TODO: need a consistent way to indicate this
+                .with_columns(_iqr=IQRStat.expr)
+            )
+        except NotImplementedError:
+            # Narwhals before 2.21 has no quantiles for PySpark, so those statistics are left empty
+            res = col.select(
                 _mean=MeanStat.expr,
                 _median=MedianStat.expr,
                 _std=StdStat.expr,
                 _min=MinStat.expr,
                 _max=MaxStat.expr,
-                _p_05=P05Stat.expr,
-                _q_1=Q1Stat.expr,
-                _q_3=Q3Stat.expr,
-                _p_95=P95Stat.expr,
+                **{
+                    name: nw.lit(None, dtype=nw.Float64())
+                    for name in ("_p_05", "_q_1", "_q_3", "_p_95", "_iqr")
+                },
             )
-            # TODO: need a consistent way to indicate this
-            .with_columns(_iqr=IQRStat.expr)
-        )
 
         summarized = _as_physical(res).to_dict()
         self.statistics.extend(
