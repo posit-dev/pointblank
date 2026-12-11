@@ -4,7 +4,7 @@ Export the profile as a JSON string.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L824-L869)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L829-L879)
 
 ```python
 DataScan.to_json()
@@ -14,8 +14,10 @@ JSON is the format to use when a profile is stored outside of Python or sent to 
 system: in a database column, an object store, or an API response. The structure is the
 same as that of [`to_dict()`](DataScan.to_dict.md#pointblank.DataScan.to_dict), and
 [`from_json()`](DataScan.from_json.md#pointblank.DataScan.from_json) restores a [DataScan](DataScan.md#pointblank.DataScan) from it. Values that
-JSON can't represent directly, such as dates, are written as strings. To write the JSON
-to a file, use [`save_to_json()`](DataScan.save_to_json.md#pointblank.DataScan.save_to_json).
+JSON can't represent directly, such as dates, are written as strings. So are NaN and
+infinite statistics (as `"NaN"`, `"Infinity"`, and `"-Infinity"`), which keeps the JSON
+readable by strict parsers. To write the JSON to a file, use
+[`save_to_json()`](DataScan.save_to_json.md#pointblank.DataScan.save_to_json).
 
 ## Returns
 

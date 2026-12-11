@@ -4,7 +4,7 @@ Are column data equal to a fixed value or data in another column?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L8407-L8736)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L8414-L8743)
 
 ```python
 Validate.col_vals_eq(

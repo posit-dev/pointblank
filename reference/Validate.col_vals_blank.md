@@ -4,7 +4,7 @@ Validate whether values in a column are blank strings.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L12853-L13129)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L12860-L13136)
 
 ```python
 Validate.col_vals_blank(

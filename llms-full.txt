@@ -38026,8 +38026,10 @@ JSON is the format to use when a profile is stored outside of Python or sent to 
 system: in a database column, an object store, or an API response. The structure is the
 same as that of [`to_dict()`](`pointblank.DataScan.to_dict`), and
 [`from_json()`](`pointblank.DataScan.from_json`) restores a `DataScan` from it. Values that
-JSON can't represent directly, such as dates, are written as strings. To write the JSON
-to a file, use [`save_to_json()`](`pointblank.DataScan.save_to_json`).
+JSON can't represent directly, such as dates, are written as strings. So are NaN and
+infinite statistics (as `"NaN"`, `"Infinity"`, and `"-Infinity"`), which keeps the JSON
+readable by strict parsers. To write the JSON to a file, use
+[`save_to_json()`](`pointblank.DataScan.save_to_json`).
 :::
 
 ## Returns {.doc-returns}
@@ -38080,7 +38082,8 @@ or an API response. To read a JSON file, use
 
 As with [`from_dict()`](`pointblank.DataScan.from_dict`), the restored scan has the
 statistics but not the data. Values that were written as strings in the JSON (such as
-dates) stay strings.
+dates) stay strings, except for the NaN and infinite statistics of numeric columns, which
+become floats again.
 :::
 
 ## Parameters {.doc-parameters}

@@ -4,7 +4,7 @@ Compare this scan against a baseline and return the differences.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1155-L1277)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1169-L1291)
 
 ```python
 DataScan.compare(baseline)

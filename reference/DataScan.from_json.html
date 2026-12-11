@@ -149,7 +149,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1026-L1081" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1039-L1095" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">DataScan</span><span class="hl-operator">.</span><span class="hl-function">from_json</span>(<span class="hl-variable">json_string</span>)</span></code></pre></div>
@@ -161,7 +161,8 @@ or an API response. To read a JSON file, use
 <a href="DataScan.load_from_json.html#pointblank.DataScan.load_from_json" class="gdls-link"><code>load_from_json()</code></a>.</p>
 <p>As with <a href="DataScan.from_dict.html#pointblank.DataScan.from_dict" class="gdls-link"><code>from_dict()</code></a>, the restored scan has the
 statistics but not the data. Values that were written as strings in the JSON (such as
-dates) stay strings.</p>
+dates) stay strings, except for the NaN and infinite statistics of numeric columns, which
+become floats again.</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>

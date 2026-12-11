@@ -144,7 +144,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L824-L869" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L829-L879" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">DataScan</span><span class="hl-operator">.</span><span class="hl-function">to_json</span>()</span></code></pre></div>
@@ -154,8 +154,10 @@ Examples
 system: in a database column, an object store, or an API response. The structure is the
 same as that of <a href="DataScan.to_dict.html#pointblank.DataScan.to_dict" class="gdls-link"><code>to_dict()</code></a>, and
 <a href="DataScan.from_json.html#pointblank.DataScan.from_json" class="gdls-link"><code>from_json()</code></a> restores a <a href="DataScan.html#pointblank.DataScan" class="gdls-link gdls-code">DataScan</a> from it. Values that
-JSON can’t represent directly, such as dates, are written as strings. To write the JSON
-to a file, use <a href="DataScan.save_to_json.html#pointblank.DataScan.save_to_json" class="gdls-link"><code>save_to_json()</code></a>.</p>
+JSON can’t represent directly, such as dates, are written as strings. So are NaN and
+infinite statistics (as <code>&quot;NaN&quot;</code>, <code>&quot;Infinity&quot;</code>, and <code>&quot;-Infinity&quot;</code>), which keeps the JSON
+readable by strict parsers. To write the JSON to a file, use
+<a href="DataScan.save_to_json.html#pointblank.DataScan.save_to_json" class="gdls-link"><code>save_to_json()</code></a>.</p>
 </div>
 <section id="returns" class="section level2 doc-returns">
 <h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>

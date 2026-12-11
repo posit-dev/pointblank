@@ -4,7 +4,7 @@ Provides a dictionary of the fraction of test units that failed for each validat
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L24728-L24811)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L24735-L24818)
 
 ```python
 Validate.f_failed(

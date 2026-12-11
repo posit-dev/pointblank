@@ -4,7 +4,7 @@ Restore a [DataScan](DataScan.md#pointblank.DataScan) from a JSON string.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1026-L1081)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1039-L1095)
 
 ```python
 DataScan.from_json(json_string)
@@ -17,7 +17,8 @@ or an API response. To read a JSON file, use
 
 As with [`from_dict()`](DataScan.from_dict.md#pointblank.DataScan.from_dict), the restored scan has the
 statistics but not the data. Values that were written as strings in the JSON (such as
-dates) stay strings.
+dates) stay strings, except for the NaN and infinite statistics of numeric columns, which
+become floats again.
 
 ## Parameters
 
