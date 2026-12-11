@@ -2099,7 +2099,7 @@ def interrogate_within_spec(
     # For specifications requiring checksums or complex logic:
     # Auto-detect Ibis tables and use database-native validation when available
     native_tbl = nw_tbl.to_native()
-    is_ibis = hasattr(native_tbl, "execute")
+    is_ibis = nw_tbl.implementation.is_ibis()
 
     # Use database-native validation for VIN and credit_card when using Ibis
     if is_ibis and spec_lower == "vin":  # pragma: no cover

@@ -349,6 +349,20 @@ def test_vin_validation_invalid():
     assert validation.n_failed(i=1, scalar=True) == len(VIN_INVALID)
 
 
+@pytest.mark.parametrize(
+    "spec, valid, invalid",
+    [("vin", VIN_VALID, VIN_INVALID), ("credit_card", CREDIT_CARD_VALID, CREDIT_CARD_INVALID)],
+)
+def test_checksum_spec_validation_polars_lazy(spec, valid, invalid):
+    """Test checksum specs on a Polars LazyFrame, which isn't an Ibis table."""
+    tbl = pl.LazyFrame({"x": valid + invalid})
+
+    validation = Validate(data=tbl).col_vals_within_spec(columns="x", spec=spec).interrogate()
+
+    assert validation.n_passed(i=1, scalar=True) == len(valid)
+    assert validation.n_failed(i=1, scalar=True) == len(invalid)
+
+
 def test_isbn_10_validation_valid():
     """Test valid ISBN-10 numbers."""
     tbl = pl.DataFrame({"isbn": ISBN_10_VALID})
