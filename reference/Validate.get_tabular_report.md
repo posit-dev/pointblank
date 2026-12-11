@@ -4,7 +4,7 @@ Validation report as a GT table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27736-L28595)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27746-L28619)
 
 ```python
 Validate.get_tabular_report(
@@ -14,6 +14,7 @@ Validate.get_tabular_report(
     incl_footer_timings=None,
     incl_footer_notes=None,
     incl_dimensions=None,
+    incl_extracts=None,
 )
 ```
 
@@ -66,6 +67,11 @@ themselves, use [`get_dataframe_report()`](Validate.get_dataframe_report.md#poin
     badge on each step number and a health-score summary block in the footer. If `None`,
     uses the global configuration setting (which defaults to `False`, i.e., opt-in). Set to
     `True` to include it for this report.
+* `incl_extracts: bool | None = None`
+  - Controls whether the `EXT` column is shown. This column has a button for each step with
+    failing rows to download them as a CSV file, which only works in an interactive HTML
+    page. Set to `False` for reports rendered to a static format such as PDF. If `None`,
+    uses the global configuration setting (which defaults to `True`).
 
 :::
 

@@ -232,7 +232,7 @@ from a different random weight every time.</p>
 <span class="hl-function-builtin">print</span>(<span class="hl-variable">caught</span>[<span class="hl-number">0</span>].<span class="hl-property">message</span>)</code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>False
-`evaluate=` isn&#39;t deterministic: given the full table and the seed 0 twice, it returned different results (score: 0.9114633764760498 and 0.2873964282566597). Use the seed for every source of randomness in training, or the ablation&#39;s comparisons will be noisier than they need to be.</code></pre>
+`evaluate=` isn&#39;t deterministic: given the full table and the seed 0 twice, it returned different results (score: 1.5433702714010096 and 0.5896654613036603). Use the seed for every source of randomness in training, or the ablation&#39;s comparisons will be noisier than they need to be.</code></pre>
 </div>
 </div>
 <p>Creating the generator with <code>random.Random(seed)</code> would fix it, and the check would then

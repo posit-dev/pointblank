@@ -4,7 +4,7 @@ Does the column standard deviation satisfy a greater than comparison?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1657-L1700)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1660-L1703)
 
 ```python
 Validate.col_sd_gt(

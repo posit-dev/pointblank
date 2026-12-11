@@ -4,7 +4,7 @@ Validate whether rows have a score from a model within bounds.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L17313-L17616)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L17323-L17626)
 
 ```python
 Validate.col_vals_scored(

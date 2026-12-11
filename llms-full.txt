@@ -28787,7 +28787,7 @@ the second step has one failing test unit there. The plan was written once and a
 both tables, each with its own name and label. This is handy for tables that share a
 structure, such as monthly extracts or one table per region.
 
-get_tabular_report(self, title: str | None = ':default:', incl_header: bool | None = None, incl_footer: bool | None = None, incl_footer_timings: bool | None = None, incl_footer_notes: bool | None = None, incl_dimensions: bool | None = None) -> GT
+get_tabular_report(self, title: str | None = ':default:', incl_header: bool | None = None, incl_footer: bool | None = None, incl_footer_timings: bool | None = None, incl_footer_notes: bool | None = None, incl_dimensions: bool | None = None, incl_extracts: bool | None = None) -> GT
 
 Validation report as a GT table.
 
@@ -28853,6 +28853,13 @@ themselves, use [`get_dataframe_report()`](`pointblank.Validate.get_dataframe_re
     badge on each step number and a health-score summary block in the footer. If `None`,
     uses the global configuration setting (which defaults to `False`, i.e., opt-in). Set to
     `True` to include it for this report.
+
+`<code>`{=html}[incl\_extracts]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Controls whether the `EXT` column is shown. This column has a button for each step with
+    failing rows to download them as a CSV file, which only works in an interactive HTML
+    page. Set to `False` for reports rendered to a static format such as PDF. If `None`,
+    uses the global configuration setting (which defaults to `True`).
 :::
 
 ## Returns {.doc-returns}

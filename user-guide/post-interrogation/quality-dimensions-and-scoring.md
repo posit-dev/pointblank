@@ -117,7 +117,7 @@ consistency
 ```
 
 ```
-PointblankConfig(report_incl_header=True, report_incl_footer=True, report_incl_footer_timings=True, report_incl_footer_notes=True, report_incl_dimensions=False, preview_incl_header=True, dimension_map=None, dimension_weights=None, dimension_thresholds=None)
+PointblankConfig(report_incl_header=True, report_incl_footer=True, report_incl_footer_timings=True, report_incl_footer_notes=True, report_incl_dimensions=False, report_incl_extracts=True, preview_incl_header=True, dimension_map=None, dimension_weights=None, dimension_thresholds=None)
 ```
 
 An explicit `dimension=` on a step always takes precedence over the global map.
@@ -182,7 +182,7 @@ pb.config()  # reset back to defaults
 ```
 
 ```
-PointblankConfig(report_incl_header=True, report_incl_footer=True, report_incl_footer_timings=True, report_incl_footer_notes=True, report_incl_dimensions=False, preview_incl_header=True, dimension_map=None, dimension_weights=None, dimension_thresholds=None)
+PointblankConfig(report_incl_header=True, report_incl_footer=True, report_incl_footer_timings=True, report_incl_footer_notes=True, report_incl_dimensions=False, report_incl_extracts=True, preview_incl_header=True, dimension_map=None, dimension_weights=None, dimension_thresholds=None)
 ```
 
 # The Scorecard
@@ -240,7 +240,7 @@ Dimension health score(s) below the required minimum: completeness (90% < 95%)
 ```
 
 ```
-PointblankConfig(report_incl_header=True, report_incl_footer=True, report_incl_footer_timings=True, report_incl_footer_notes=True, report_incl_dimensions=False, preview_incl_header=True, dimension_map=None, dimension_weights=None, dimension_thresholds=None)
+PointblankConfig(report_incl_header=True, report_incl_footer=True, report_incl_footer_timings=True, report_incl_footer_notes=True, report_incl_dimensions=False, report_incl_extracts=True, preview_incl_header=True, dimension_map=None, dimension_weights=None, dimension_thresholds=None)
 ```
 
 # Scores by Segment

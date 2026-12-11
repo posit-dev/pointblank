@@ -4,7 +4,7 @@ Validate that a column contains only documented codes and legitimate values.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L15740-L15954)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L15750-L15964)
 
 ```python
 Validate.col_missing_only_coded(
