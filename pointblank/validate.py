@@ -2241,6 +2241,31 @@ def _process_data(data: Any, lazy: bool = False) -> Any:
     return data
 
 
+def _check_data_was_read(data: Any, param: str = "data") -> None:
+    """
+    Raise if `data` is still a string or path after `_process_data()`, so that a file Pointblank
+    doesn't read (e.g., `"claims.jsonl"`) is an error where it's given, not a later and unclear
+    one about the type of the table.
+    """
+    if not isinstance(data, (str, Path)):
+        return
+
+    from pointblank._constants import DATASET_NAMES
+
+    hint = (
+        f" To use the dataset that comes with Pointblank, pass `load_dataset({str(data)!r})`."
+        if str(data) in DATASET_NAMES
+        else " Read other kinds of files into a DataFrame first (e.g., JSON Lines with "
+        "`polars.read_ndjson()`)."
+    )
+    raise ValueError(
+        f"`{param}=` is the string {str(data)!r}, which isn't a table Pointblank can read. A "
+        "string can be the path of a CSV or Parquet file (or a directory or glob pattern of "
+        "Parquet files), a GitHub URL of a CSV or Parquet file, or a database connection string "
+        f"(e.g., 'duckdb:///file.ddb::table').{hint}"
+    )
+
+
 def _process_github_url(data: Any) -> Any:
     """
     Process data parameter to handle GitHub URLs pointing to CSV or Parquet files.
@@ -2890,6 +2915,7 @@ def preview(
 
     # Process input data to handle different data source types
     data = _process_data(data)
+    _check_data_was_read(data)
 
     if incl_header is None:
         incl_header = global_config.preview_incl_header
@@ -3776,6 +3802,7 @@ def missing_vals_tbl(
 
     # Process input data to handle different data source types
     data = _process_data(data)
+    _check_data_was_read(data)
 
     # Make a copy of the data to avoid modifying the original
     # Note: PySpark DataFrames cannot be deep copied due to SparkContext serialization issues
@@ -4523,6 +4550,7 @@ def get_column_count(data: Any) -> int:
     # Process different input types
     if isinstance(data, str) or isinstance(data, Path):
         data = _process_data(data)
+        _check_data_was_read(data)
     elif isinstance(data, list):
         # Handle list of file paths (likely Parquet files)
         data = _process_parquet_input(data)
@@ -4736,6 +4764,7 @@ def get_row_count(data: Any) -> int:
     # Process different input types
     if isinstance(data, str) or isinstance(data, Path):
         data = _process_data(data)
+        _check_data_was_read(data)
     elif isinstance(data, list):
         # Handle list of file paths (likely Parquet files)
         data = _process_parquet_input(data)
@@ -7156,6 +7185,7 @@ class Validate:
     def __post_init__(self) -> None:
         # Process data through the centralized data processing pipeline
         self.data = _process_data(self.data)
+        _check_data_was_read(self.data)
 
         # Process reference data if provided, keeping a file path or connection string so that
         # `to_code()` and `to_yaml()` can write it back out
@@ -7164,6 +7194,7 @@ class Validate:
         )
         if self.reference is not None:
             self.reference = _process_data(self.reference)
+            _check_data_was_read(self.reference, param="reference")
 
         # The table type of a validation saved by `write_file()` without its table
         self._saved_tbl_type: str | None = None
@@ -7522,6 +7553,7 @@ class Validate:
 
         # Process the new table through the centralized data processing pipeline
         new_validate.data = _process_data(tbl)
+        _check_data_was_read(new_validate.data, param="tbl")
 
         # Update table name if provided, otherwise keep existing
         if tbl_name is not None:

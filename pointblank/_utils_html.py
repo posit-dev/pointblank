@@ -77,13 +77,11 @@ def _light_mode(gt_tbl: Any) -> Any:
 
     From Great Tables v1.3.0, a table turns dark on a dark page (a dark Quarto site, notebook or
     editor theme), but Pointblank's tables set colors for a light table: text, badges and cell
-    fills that would be unreadable (or out of place) on a dark one. Earlier versions of Great
-    Tables lack `opt_theme()` and their tables are always light. With any version, the inline code
-    of a table with an ID (as in briefs and notes) is given the colors it has on a light page, as
-    a dark page's would be dark text on a dark chip.
+    fills that would be unreadable (or out of place) on a dark one. The inline code of a table
+    with an ID (as in briefs and notes) is also given the colors it has on a light page, as a dark
+    page's would be dark text on a dark chip.
     """
-    if hasattr(gt_tbl, "opt_theme"):
-        gt_tbl = gt_tbl.opt_theme(mode="light")
+    gt_tbl = gt_tbl.opt_theme(mode="light")
     table_id = gt_tbl._options.table_id.value
     if table_id:
         selectors = ", ".join(f"{host} #{table_id} code" for host in _DARK_HOSTS)

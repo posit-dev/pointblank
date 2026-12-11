@@ -10110,7 +10110,6 @@ def test_validation_with_selector_helper_functions_no_match(request, tbl_fixture
 @pytest.mark.parametrize(
     "tbl_fixture", ["tbl_pd_variable_names", "tbl_pl_variable_names", "tbl_memtable_variable_names"]
 )
-@pytest.mark.gt_html_snapshot
 def test_validation_with_selector_helper_functions_no_match_snap(
     request, tbl_fixture, snapshot
 ) -> None:
@@ -11512,7 +11511,6 @@ def test_get_sundered_data_mix_of_step_types(request, tbl_fixture) -> None:
     assert failed_data_rows[1] == (4, 7, 8)
 
 
-@pytest.mark.gt_html_snapshot
 def test_comprehensive_validation_report_html_snap(snapshot, monkeypatch) -> None:
     # Expression source capture needs Python 3.11+; pin it so the snapshot is version-independent
     monkeypatch.setattr(
@@ -11575,7 +11573,6 @@ def test_comprehensive_validation_report_html_snap(snapshot, monkeypatch) -> Non
 
 
 @pytest.mark.parametrize("tbl_type", ["polars", "pandas", "duckdb"])
-@pytest.mark.gt_html_snapshot
 def test_validation_report_segments_html(snapshot, tbl_type) -> None:
     validation = (
         Validate(
@@ -11614,7 +11611,6 @@ def test_validation_report_segments_html(snapshot, tbl_type) -> None:
     snapshot.assert_match(edited_report_html_str, "validation_report_segments.html")
 
 
-@pytest.mark.gt_html_snapshot
 def test_validation_report_segments_with_pre_html(snapshot) -> None:
     validation = (
         Validate(
@@ -11691,7 +11687,6 @@ def test_validation_report_segments_not_evaluated() -> None:
     assert _report_segment_labels(validation) == ["z", "zz, zzz"]
 
 
-@pytest.mark.gt_html_snapshot
 def test_validation_report_briefs_html(snapshot) -> None:
     validation = (
         Validate(
@@ -11717,7 +11712,6 @@ def test_validation_report_briefs_html(snapshot) -> None:
     snapshot.assert_match(edited_report_html_str, "validation_report_with_briefs.html")
 
 
-@pytest.mark.gt_html_snapshot
 def test_validation_report_briefs_global_local_html(snapshot) -> None:
     validation = (
         Validate(
@@ -11807,7 +11801,6 @@ def test_validation_report_html_not_escaped(interrogate: bool) -> None:
         assert not re.search(r"&lt;/?(div|span)\b", scorecard_html)
 
 
-@pytest.mark.gt_html_snapshot
 def test_no_interrogation_validation_report_html_snap(snapshot) -> None:
     validation = (
         Validate(
@@ -11846,7 +11839,6 @@ def test_no_interrogation_validation_report_html_snap(snapshot) -> None:
     snapshot.assert_match(edited_report_html_str, "no_interrogation_validation_report.html")
 
 
-@pytest.mark.gt_html_snapshot
 def test_no_steps_validation_report_html_snap(snapshot) -> None:
     validation = Validate(
         data=load_dataset(),
@@ -13834,6 +13826,42 @@ def test_process_data_nonexistent_file() -> None:
         _process_data("nonexistent_file.parquet")
 
 
+@pytest.mark.parametrize("data", ["claims.jsonl", Path("claims.jsonl"), "not a table"])
+def test_validate_unreadable_string_raises_where_given(data) -> None:
+    # A string that isn't a file, URL or connection string Pointblank reads is an error in
+    # `Validate()`, not a later one about the type of the table
+    with pytest.raises(ValueError, match="isn't a table Pointblank can read.*read_ndjson"):
+        Validate(data=data)
+
+
+def test_validate_unreadable_string_dataset_name_hint() -> None:
+    with pytest.raises(ValueError, match=r"load_dataset\('small_table'\)"):
+        Validate(data="small_table")
+
+
+def test_validate_unreadable_string_names_the_parameter() -> None:
+    tbl = pl.DataFrame({"x": [1, 2]})
+
+    with pytest.raises(ValueError, match="`reference=` is the string 'ref.xlsx'"):
+        Validate(data=tbl, reference="ref.xlsx")
+
+    with pytest.raises(ValueError, match="`tbl=` is the string 'other.jsonl'"):
+        Validate(data=tbl).col_vals_gt(columns="x", value=0).set_tbl(tbl="other.jsonl")
+
+
+@pytest.mark.parametrize(
+    "fn",
+    [preview, missing_vals_tbl, get_row_count, get_column_count, pb.DataScan, pb.col_summary_tbl],
+)
+def test_unreadable_string_raises_in_table_functions(fn) -> None:
+    with pytest.raises(ValueError, match="`data=` is the string 'claims.jsonl'"):
+        fn("claims.jsonl")
+
+
+def test_validate_without_data_is_unaffected() -> None:
+    assert Validate(data=None).data is None
+
+
 def test_process_data_processing_order() -> None:
     # This test ensures GitHub URLs are processed before connection strings
     # by mocking the individual processing functions
@@ -14085,10 +14113,7 @@ def test_light_mode() -> None:
     assert "body.quarto-dark #tbl code" in html
     assert 'body[data-jp-theme-light="false"] #tbl code' in html
     assert "body.quarto-dark" not in _light_mode(GT(pl.DataFrame({"a": [1]}))).as_raw_html()
-
-    if hasattr(GT, "opt_theme"):
-        # (from Great Tables 1.3.0, which has a dark mode)
-        assert "color-scheme: light" in html and "color-scheme: dark" not in html
+    assert "color-scheme: light" in html and "color-scheme: dark" not in html
 
 
 def _dark_check_reports():
@@ -14125,13 +14150,7 @@ def _dark_check_reports():
 
 @pytest.mark.parametrize("report", list(_dark_check_reports()))
 def test_reports_stay_light_on_dark_pages(report) -> None:
-    # From Great Tables 1.3.0, a table turns dark on a dark page, but the colors of the reports
-    # are those of a light one
-    from great_tables import GT
-
-    if not hasattr(GT, "opt_theme"):
-        pytest.skip("Great Tables before 1.3.0 has no dark mode.")
-
+    # A table turns dark on a dark page, but the colors of the reports are those of a light one
     html = _dark_check_reports()[report]().as_raw_html()
     assert "color-scheme: light" in html
     assert "color-scheme: dark" not in html
@@ -16861,7 +16880,7 @@ def test_get_dataframe_report_wrong_tbl_type_messaging():
     "library, tbl_type", [("Polars", "polars"), ("Pandas", "pandas"), ("Ibis", "duckdb")]
 )
 def test_get_dataframe_report_missing_libraries(library, tbl_type):
-    validation = Validate(data="small_table")
+    validation = Validate(data=load_dataset("small_table"))
 
     with patch("pointblank.validate._is_lib_present") as mock_is_lib:
         mock_is_lib.return_value = False  # library not present
@@ -16871,19 +16890,19 @@ def test_get_dataframe_report_missing_libraries(library, tbl_type):
 
 
 def test_get_dataframe_report_returns_polars_df():
-    validation = Validate(data="small_table")
+    validation = Validate(data=load_dataset("small_table"))
     df_polars = validation.get_dataframe_report("polars")
     assert isinstance(df_polars, pl.DataFrame)
 
 
 def test_get_dataframe_report_returns_pandas_df():
-    validation = Validate(data="small_table")
+    validation = Validate(data=load_dataset("small_table"))
     df_pandas = validation.get_dataframe_report("pandas")
     assert isinstance(df_pandas, pd.DataFrame)
 
 
 def test_get_dataframe_report_returns_ibis_memtable():
-    validation = Validate(data="small_table")
+    validation = Validate(data=load_dataset("small_table"))
     df_ibis = validation.get_dataframe_report("duckdb")
     assert isinstance(df_ibis, ibis.expr.types.relations.Table)
 
@@ -20093,20 +20112,16 @@ def test_validate_csv_path_object_input() -> None:
     assert validator.data.shape[1] > 0
 
 
-def test_validate_non_csv_string_passthrough() -> None:
-    test_data = "not_a_csv_file"
-    validator = Validate(data=test_data)
-
-    assert validator.data == test_data
-    assert isinstance(validator.data, str)
+def test_validate_non_csv_string_rejected() -> None:
+    with pytest.raises(ValueError, match="`data=` is the string 'not_a_csv_file'"):
+        Validate(data="not_a_csv_file")
 
 
-def test_validate_non_csv_path_passthrough() -> None:
+def test_validate_non_csv_path_rejected() -> None:
     test_path = Path("data_raw/small_table.txt")  # Different extension
-    validator = Validate(data=test_path)
 
-    assert validator.data == test_path
-    assert isinstance(validator.data, Path)
+    with pytest.raises(ValueError, match="isn't a table Pointblank can read"):
+        Validate(data=test_path)
 
 
 def test_validate_non_existent_csv_file_error() -> None:
@@ -21098,7 +21113,7 @@ def test_set_tbl_with_string_and_path_inputs() -> None:
 
     # Create validation with built-in dataset
     dataset_validation = (
-        Validate(data="small_table")
+        Validate(data=load_dataset("small_table"))
         .col_exists(columns=["a", "b"])
         .col_vals_gt(columns="a", value=0)
     )
@@ -24817,11 +24832,9 @@ def test_tbl_match_step_report_fixed_width(header) -> None:
 
         table_style = re.search(r"\.gt_table \{([^}]*)\}", html).group(1)
 
-        if "width: var(--gt-table-width, auto)" in table_style:
-            # (from Great Tables 1.3.0, the width is set with a CSS variable)
-            assert "--gt-table-width: 900px;" in html
-        else:
-            assert "width: 900px" in table_style
+        # (the width is set with a CSS variable)
+        assert "width: var(--gt-table-width, auto)" in table_style
+        assert "--gt-table-width: 900px;" in html
 
 
 def _step_report_text(validation, i: int = 1) -> str:
