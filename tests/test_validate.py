@@ -26171,3 +26171,126 @@ def test_step_reports_with_polars_lazyframe_data():
     )
     for i in (1, 2, 3):
         assert "Report for Validation Step" in validation.get_step_report(i=i).as_raw_html()
+
+
+def test_preview_shows_html_and_markdown_in_the_table_as_text():
+    # Cell values and column names are shown as they are, not rendered as HTML or Markdown
+    df = pl.DataFrame({"<b>x</b>": ["<i>a</i>", "b"], "y": ["**bold**", "_c_"]})
+
+    html = preview(df).as_raw_html()
+
+    assert "<b>x</b>" not in html
+    assert "&lt;b&gt;x&lt;/b&gt;" in html
+    assert "<i>a</i>" not in html
+    assert "&lt;i&gt;a&lt;/i&gt;" in html
+    assert "<strong>" not in html
+    assert "**bold**" in html
+
+
+def test_step_reports_show_html_in_columns_and_values_as_text():
+    df = pl.DataFrame({"<b>c</b>": [1, 5], "s": ["<i>a</i>", "z"]})
+    validation = (
+        Validate(data=df)
+        .col_vals_gt(columns="<b>c</b>", value=2)
+        .col_vals_in_set(columns="s", set=["<i>a</i>", "<u>b</u>"])
+        .col_vals_regex(columns="s", pattern="<[a-z]>")
+        .interrogate()
+    )
+
+    reports = [validation.get_step_report(i=i).as_raw_html() for i in (1, 2, 3)]
+
+    for html in reports:
+        for raw in ("<b>c</b>", "<i>a</i>", "<u>b</u>", "<[a-z]>"):
+            assert raw not in html
+    assert "&lt;b&gt;c&lt;/b&gt;" in reports[0]
+    assert "&lt;i&gt;a&lt;/i&gt;, &lt;u&gt;b&lt;/u&gt;" in reports[1]
+    assert "&lt;[a-z]&gt;" in reports[2]
+
+
+def test_schema_step_report_shows_names_and_types_as_text():
+    # A column name with HTML isn't rendered, and one with underscores isn't read as Markdown
+    df = pl.DataFrame({"<b>a</b>": [1], "_id_": ["x"]})
+    schema = Schema(columns=[("<b>a</b>", "Int64"), ("_id_", "<String>")])
+    validation = Validate(data=df).col_schema_match(schema=schema).interrogate()
+
+    html = validation.get_step_report(i=1).as_raw_html()
+
+    assert "<b>a</b>" not in html
+    assert "&lt;b&gt;a&lt;/b&gt;" in html
+    assert "<em>id</em>" not in html
+    assert "_id_" in html
+    assert "&lt;String&gt;" in html
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"n_head": -1},
+        {"n_tail": -2},
+        {"limit": -5},
+        {"n_head": 1.5},
+        {"n_tail": True},
+        {"limit": "10"},
+    ],
+)
+def test_preview_rejects_invalid_row_counts(kwargs):
+    with pytest.raises(ValueError, match="must be an integer of 0 or more"):
+        preview(pl.DataFrame({"a": [1, 2, 3]}), **kwargs)
+
+
+def test_preview_uses_a_row_num_column_that_is_not_first():
+    # The table's own `_row_num_` column gives the row numbers, wherever it is in the table
+    df = pl.DataFrame({"a": list(range(10))}).with_row_index("_row_num_", offset=100)
+
+    html = preview(df.select("a", "_row_num_"), n_head=2, n_tail=2).as_raw_html()
+
+    row_nums = re.findall(r'_row_num_" class="gt_row gt_right">(\d+)', html)
+    assert row_nums == ["100", "101", "108", "109"]
+
+
+def test_inspection_functions_with_integer_pandas_column_names():
+    df = pd.DataFrame({0: [1, 2, None], 1: ["a", "b", "c"]})
+
+    assert "Rows" in preview(df).as_raw_html()
+    assert "Rows" in preview(df, columns_subset="0").as_raw_html()
+    assert "1 in total" in missing_vals_tbl(df).as_raw_html()
+    assert pb.col_summary_tbl(df).as_raw_html()
+
+    # The table that was passed in keeps its column names
+    assert list(df.columns) == [0, 1]
+
+
+def test_inspection_functions_reject_pandas_multiindex_columns():
+    df = pd.DataFrame([[1, 2]], columns=pd.MultiIndex.from_tuples([("a", "x"), ("a", "y")]))
+
+    with pytest.raises(ValueError, match="several levels"):
+        preview(df)
+    with pytest.raises(ValueError, match="several levels"):
+        pb.col_summary_tbl(df)
+
+
+def test_missing_vals_tbl_ibis_table_without_rows():
+    # In SQL, the sum over no rows is NULL, which used to break the count of missing values
+    data = pl.DataFrame({"x": [1.0], "y": ["a"]}).clear()
+    tbl = ibis.duckdb.connect().create_table("tbl", data.to_arrow())
+
+    html = missing_vals_tbl(tbl).as_raw_html()
+
+    assert "Missing Values" in html
+
+
+def test_missing_vals_tbl_pyspark_sectors_follow_row_order():
+    # The missing values are in the first rows; the first column isn't sorted, and the row
+    # sectors must follow the order of the rows rather than the values in that column
+    data = pl.DataFrame(
+        {
+            "k": [9, 3, 7, 1, 10, 2, 8, 4, 6, 5],
+            "x": [None, None, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0],
+        }
+    )
+    sdf = get_spark_session().createDataFrame(data.to_pandas())
+
+    sectors = _missing_vals_tbl_sectors(missing_vals_tbl(sdf))
+
+    assert sectors == _missing_vals_tbl_sectors(missing_vals_tbl(data))
+    assert sectors["x"] == [100.0, 100.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
