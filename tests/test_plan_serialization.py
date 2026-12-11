@@ -1251,4 +1251,5 @@ def test_to_code_tbl_match_timedelta_tolerance_imports_datetime(tolerance_in_dic
     exec(code, namespace)
     rebuilt = namespace["validation"].interrogate()
     assert _results(rebuilt) == _results(validation.interrogate())
-    assert rebuilt.all_passed() is tolerance_in_dict
+    # (a table-wide duration applies to the datetime column too)
+    assert rebuilt.all_passed()
