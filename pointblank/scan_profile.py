@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from collections.abc import Sequence
@@ -283,6 +284,23 @@ class _DataProfile:  # TODO: feels redundant and weird
         # Column name -> dtype of the columns whose type cannot be profiled.
         self.skipped_columns: dict[str, str] = {}
 
+    @property
+    def eager_backend(self) -> nw.Implementation:
+        """
+        The backend for the tables made from the profile. A lazy-only backend (e.g., PySpark or
+        DuckDB) can't make a table from Python values, so Polars, pandas or PyArrow is used then.
+        """
+        impl = self.implementation
+        if impl.is_polars() or impl.is_pandas_like() or impl.is_pyarrow():
+            return impl
+        for name, backend in (
+            ("polars", nw.Implementation.POLARS),
+            ("pandas", nw.Implementation.PANDAS),
+        ):
+            if importlib.util.find_spec(name) is not None:
+                return backend
+        return nw.Implementation.PYARROW  # pragma: no cover
+
     def set_row_count(self, data: Frame) -> None:
         assert self.columns  # internal: cols should already be set
         if is_narwhals_lazyframe(data):
@@ -337,7 +355,7 @@ class _DataProfile:  # TODO: feels redundant and weird
                             d[key] = str(d[key])  # pragma: no cover
 
         # the narwhals stub's `backend=` Literal omits SQLFRAME, so it's typed loosely here
-        return nw.from_dict(transpose_dicts(cols), backend=cast(Any, self.implementation))
+        return nw.from_dict(transpose_dicts(cols), backend=cast(Any, self.eager_backend))
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<_DataProfile(table_name={self.table_name}, row_count={self.row_count}, columns={self.columns})>"
