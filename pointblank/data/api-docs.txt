@@ -133,8 +133,11 @@ Validate(data: 'IntoDataFrame', reference: 'IntoFrame | None' = None, tbl_name: 
         read from. The history is read at the start of
         [`interrogate()`](`pointblank.Validate.interrogate`), and only if a step uses a baseline
         or an anomaly check. The runs used are those with the same `tbl_name=` that ended
-        before the interrogation started. The history is only read, never written to; keep the
-        results of each run with `write_results()`. Only results files are read (never the
+        before the interrogation started. The `.json` files of a directory or a pattern that aren't
+        results files (or can't be read) are skipped with a warning, as are the files of runs that
+        were already read from other files (a run is used once); a file given by name must be a
+        results file. The history is only read, never written to; keep the results of each run
+        with `write_results()`. Only results files are read (never the
         pickles of `write_file()`, since reading a pickle can run code); for pickles you trust,
         give a `MultiValidate` object made with
         [`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`).
@@ -1671,6 +1674,12 @@ col_vals_gt(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelect
         - a date or datetime object using the `datetime` module (e.g., `datetime.date(2023, 10, 1)`,
           `datetime.datetime(2023, 10, 1, 13, 45, 30)`, etc.)
 
+        With a datetime column, a date is midnight. With a column that has a time zone, a value
+        without one is taken to be in the column's time zone (so `"2023-10-01"` is midnight there),
+        and a value with one is compared as the same moment. A value with a time zone can't be
+        compared with a column without one (the step has an evaluation error), except on backends
+        that read it in the time zone of their session, like DuckDB and PySpark.
+
         Finally, when supplying a column name in the `value=` argument, it must be specified within
         [`col()`](`pointblank.col`). This is a column-to-column comparison and, crucially, the
         columns being compared must be of the same type (e.g., both numeric, both date, etc.).
@@ -1923,6 +1932,12 @@ col_vals_lt(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelect
           `"2023-10-01T13:45:30+05:00"` or `"2023-10-01T13:45:30Z"`)
         - a date or datetime object using the `datetime` module (e.g., `datetime.date(2023, 10, 1)`,
           `datetime.datetime(2023, 10, 1, 13, 45, 30)`, etc.)
+
+        With a datetime column, a date is midnight. With a column that has a time zone, a value
+        without one is taken to be in the column's time zone (so `"2023-10-01"` is midnight there),
+        and a value with one is compared as the same moment. A value with a time zone can't be
+        compared with a column without one (the step has an evaluation error), except on backends
+        that read it in the time zone of their session, like DuckDB and PySpark.
 
         Finally, when supplying a column name in the `value=` argument, it must be specified within
         [`col()`](`pointblank.col`). This is a column-to-column comparison and, crucially, the
@@ -2177,6 +2192,12 @@ col_vals_ge(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelect
         - a date or datetime object using the `datetime` module (e.g., `datetime.date(2023, 10, 1)`,
           `datetime.datetime(2023, 10, 1, 13, 45, 30)`, etc.)
 
+        With a datetime column, a date is midnight. With a column that has a time zone, a value
+        without one is taken to be in the column's time zone (so `"2023-10-01"` is midnight there),
+        and a value with one is compared as the same moment. A value with a time zone can't be
+        compared with a column without one (the step has an evaluation error), except on backends
+        that read it in the time zone of their session, like DuckDB and PySpark.
+
         Finally, when supplying a column name in the `value=` argument, it must be specified within
         [`col()`](`pointblank.col`). This is a column-to-column comparison and, crucially, the
         columns being compared must be of the same type (e.g., both numeric, both date, etc.).
@@ -2429,6 +2450,12 @@ col_vals_le(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelect
           `"2023-10-01T13:45:30+05:00"` or `"2023-10-01T13:45:30Z"`)
         - a date or datetime object using the `datetime` module (e.g., `datetime.date(2023, 10, 1)`,
           `datetime.datetime(2023, 10, 1, 13, 45, 30)`, etc.)
+
+        With a datetime column, a date is midnight. With a column that has a time zone, a value
+        without one is taken to be in the column's time zone (so `"2023-10-01"` is midnight there),
+        and a value with one is compared as the same moment. A value with a time zone can't be
+        compared with a column without one (the step has an evaluation error), except on backends
+        that read it in the time zone of their session, like DuckDB and PySpark.
 
         Finally, when supplying a column name in the `value=` argument, it must be specified within
         [`col()`](`pointblank.col`). This is a column-to-column comparison and, crucially, the
@@ -2683,6 +2710,12 @@ col_vals_eq(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelect
         - a date or datetime object using the `datetime` module (e.g., `datetime.date(2023, 10, 1)`,
           `datetime.datetime(2023, 10, 1, 13, 45, 30)`, etc.)
 
+        With a datetime column, a date is midnight. With a column that has a time zone, a value
+        without one is taken to be in the column's time zone (so `"2023-10-01"` is midnight there),
+        and a value with one is compared as the same moment. A value with a time zone can't be
+        compared with a column without one (the step has an evaluation error), except on backends
+        that read it in the time zone of their session, like DuckDB and PySpark.
+
         Finally, when supplying a column name in the `value=` argument, it must be specified within
         [`col()`](`pointblank.col`). This is a column-to-column comparison and, crucially, the
         columns being compared must be of the same type (e.g., both numeric, both date, etc.).
@@ -2933,6 +2966,12 @@ col_vals_ne(self, columns: 'str | list[str] | Column | ListColumn | ColumnSelect
           `"2023-10-01T13:45:30+05:00"` or `"2023-10-01T13:45:30Z"`)
         - a date or datetime object using the `datetime` module (e.g., `datetime.date(2023, 10, 1)`,
           `datetime.datetime(2023, 10, 1, 13, 45, 30)`, etc.)
+
+        With a datetime column, a date is midnight. With a column that has a time zone, a value
+        without one is taken to be in the column's time zone (so `"2023-10-01"` is midnight there),
+        and a value with one is compared as the same moment. A value with a time zone can't be
+        compared with a column without one (the step has an evaluation error), except on backends
+        that read it in the time zone of their session, like DuckDB and PySpark.
 
         Finally, when supplying a column name in the `value=` argument, it must be specified within
         [`col()`](`pointblank.col`). This is a column-to-column comparison and, crucially, the
@@ -3193,6 +3232,12 @@ col_vals_between(self, columns: 'str | list[str] | Column | ListColumn | ColumnS
           `"2023-10-01T13:45:30+05:00"` or `"2023-10-01T13:45:30Z"`)
         - date or datetime objects using the `datetime` module (e.g., `datetime.date(2023, 10, 1)`,
         `datetime.datetime(2023, 10, 1, 13, 45, 30)`, etc.)
+
+        With a datetime column, a date is midnight. With a column that has a time zone, a value
+        without one is taken to be in the column's time zone (so `"2023-10-01"` is midnight there),
+        and a value with one is compared as the same moment. A value with a time zone can't be
+        compared with a column without one (the step has an evaluation error), except on backends
+        that read it in the time zone of their session, like DuckDB and PySpark.
 
         Finally, when supplying a column name in either `left=` or `right=` (or both), it must be
         specified within [`col()`](`pointblank.col`). This facilitates column-to-column comparisons
@@ -3466,6 +3511,12 @@ col_vals_outside(self, columns: 'str | list[str] | Column | ListColumn | ColumnS
           `"2023-10-01T13:45:30+05:00"` or `"2023-10-01T13:45:30Z"`)
         - date or datetime objects using the `datetime` module (e.g., `datetime.date(2023, 10, 1)`,
         `datetime.datetime(2023, 10, 1, 13, 45, 30)`, etc.)
+
+        With a datetime column, a date is midnight. With a column that has a time zone, a value
+        without one is taken to be in the column's time zone (so `"2023-10-01"` is midnight there),
+        and a value with one is compared as the same moment. A value with a time zone can't be
+        compared with a column without one (the step has an evaluation error), except on backends
+        that read it in the time zone of their session, like DuckDB and PySpark.
 
         Finally, when supplying a column name in either `left=` or `right=` (or both), it must be
         specified within [`col()`](`pointblank.col`). This facilitates column-to-column comparisons
@@ -15834,7 +15885,7 @@ everything() -> 'Everything'
     ---------------------------------------------------------------------
     The `everything()` function can be composed with other column selectors to create fine-grained
     column selections. For example, to select all column names except those having starting with
-    "id_", you can use the `everything()` and [`starts_with()`](`pointblank.starts_with`)
+    `"id_"`, you can use the `everything()` and [`starts_with()`](`pointblank.starts_with`)
     functions together. The only condition is that the expressions are wrapped in the
     [`col()`](`pointblank.col`) function, like this:
 
@@ -16846,7 +16897,7 @@ set_tbl(self, tbl: 'Any', tbl_name: 'str | None' = None, label: 'str | None' = N
         structure, such as monthly extracts or one table per region.
         
 
-get_tabular_report(self, title: 'str | None' = ':default:', incl_header: 'bool | None' = None, incl_footer: 'bool | None' = None, incl_footer_timings: 'bool | None' = None, incl_footer_notes: 'bool | None' = None, incl_dimensions: 'bool | None' = None) -> 'GT'
+get_tabular_report(self, title: 'str | None' = ':default:', incl_header: 'bool | None' = None, incl_footer: 'bool | None' = None, incl_footer_timings: 'bool | None' = None, incl_footer_notes: 'bool | None' = None, incl_dimensions: 'bool | None' = None, incl_extracts: 'bool | None' = None) -> 'GT'
 
         Validation report as a GT table.
 
@@ -16897,6 +16948,11 @@ get_tabular_report(self, title: 'str | None' = ':default:', incl_header: 'bool |
             badge on each step number and a health-score summary block in the footer. If `None`,
             uses the global configuration setting (which defaults to `False`, i.e., opt-in). Set to
             `True` to include it for this report.
+        incl_extracts
+            Controls whether the `EXT` column is shown. This column has a button for each step with
+            failing rows to download them as a CSV file, which only works in an interactive HTML
+            page. Set to `False` for reports rendered to a static format such as PDF. If `None`,
+            uses the global configuration setting (which defaults to `True`).
 
         Returns
         -------
@@ -18959,14 +19015,17 @@ write_results(validation: 'Validate', filename: 'str', path: 'str | Path | None'
     Unlike [`write_file()`](`pointblank.write_file`), which saves the validation object itself as a
     pickle, a results file holds no table and no data extracts, can be read by any version of
     Pointblank that supports its format version, and is safe to read from any source (reading it
-    runs no code).
+    runs no code, and the reports of what's read can't run scripts that are in its text).
 
     Parameters
     ----------
     validation
         The interrogated `Validate` object to write.
     filename
-        The name of the file to write. The `.json` extension is added if it's not in the name.
+        The name of the file to write. The `.json` extension is added if it's not in the name. A
+        file that's already there is replaced. The file is written in one step (to a temporary
+        file that then takes its place), so that a job reading the directory at the same time
+        (e.g., through `history=`) never sees a partly written file.
     path
         An optional directory to write the file to (it's created if it doesn't exist). By default,
         the file is written to the current working directory.
@@ -18977,7 +19036,9 @@ write_results(validation: 'Validate', filename: 'str', path: 'str | Path | None'
     run_id
         An optional ID for the run. By default, a new random ID (a UUID) is used. A validation read
         from a results file keeps the run ID and metadata of its file when it's written again,
-        unless new ones are given.
+        unless new ones are given. Files with the same run ID (e.g., a file that was copied) are
+        one run to [`MultiValidate.from_files()`](`pointblank.MultiValidate.from_files`) and to
+        `history=`, which read it once.
 
     Returns
     -------
@@ -19029,7 +19090,7 @@ write_results(validation: 'Validate', filename: 'str', path: 'str | Path | None'
     - `{"$type": "datetime", "value": ...}` (and `"date"` and `"time"`) with an ISO 8601 value,
       `{"$type": "timedelta", "seconds": ...}`, `{"$type": "decimal", "value": ...}`,
       `{"$type": "path", "value": ...}`, and `{"$type": "float", "value": "nan"}` (or `"inf"` and
-      `"-inf"`)
+      `"-inf"`); a missing datetime or duration (pandas' `NaT`) is written as `null`
     - `{"$type": "thresholds", ...}`, `{"$type": "schema", "columns": [[name, dtype], ...]}`, and
       `{"$type": "seg_group", "segments": [...]}`
 
@@ -19116,7 +19177,11 @@ read_results(filepath: 'str | Path') -> 'Validate'
     description come back as objects that print as that description (e.g., the source code of a
     function), for the reports.
 
-    Reading a results file runs no code, so it's safe to read one from any source.
+    Reading a results file runs no code, so it's safe to read one from any source. Its text (the
+    table name, the label, the values of the steps, and so on) is shown as text in the reports, not
+    as HTML, and the briefs and notes keep only their Markdown and the HTML that formats text
+    (like `<strong>` or `<span style=...>`), so a file can't add scripts or links that run code to
+    a report.
 
     Parameters
     ----------
@@ -19666,7 +19731,11 @@ from_files(files: 'str | Path | list[str | Path] | tuple[str | Path, ...]', orde
             The files to read. This can be a path to a file, a directory (all of its `.json` and
             `.pkl` files are read), a glob pattern (e.g., `"results/*.json"`), or a list of paths
             to files. A `.json` file is read as a results file and any other file as a file of
-            `write_file()` (as in `read_file()`, a path without an extension gets `.pkl`).
+            `write_file()` (as in `read_file()`, a path without an extension gets `.pkl`). The
+            `.json` files of a directory or a pattern that aren't results files (or can't be read,
+            e.g., one that's still being written) are skipped with a warning, but a file given by
+            name must be a results file. A run that's in more than one results file (with the same
+            run ID, e.g., a file that was copied) is read once, from the first of its files.
         order
             The order of the runs: `"time"` (the default) orders them by the time their
             interrogation ended, and `"given"` keeps the order of the files (for a directory or a
@@ -19681,6 +19750,9 @@ from_files(files: 'str | Path | list[str | Path] | tuple[str | Path, ...]', orde
         ------
         FileNotFoundError
             If a directory or a pattern matches no files.
+        ValueError
+            If a file given by name isn't a results file, or if a results file was written in a
+            later version of the format than this version of Pointblank can read.
 
         Examples
         --------
@@ -19753,6 +19825,10 @@ add(self, *validations: 'Validate | PipelineResult') -> 'MultiValidate'
 
         With `order="time"` (the default), each added run is put in its place by the time its
         interrogation ended, so the order doesn't depend on when it was added.
+
+        A run that's already in the object (the same `Validate` object, or a run with the same run
+        ID, as when one results file is a copy of another) is skipped with a warning, so that it
+        doesn't count twice.
         
 
 filter(self, tbl_name: 'str | list[str] | None' = None, label: 'str | list[str] | None' = None, metadata: 'dict[str, Any] | None' = None) -> 'MultiValidate'
@@ -19894,7 +19970,10 @@ get_tabular_report(self, mode: "Literal['long', 'wide', 'summary']" = 'long', ti
         column count, the percentage of Null values, or the sum, mean, or standard deviation of
         the column, on the step's status color as before. The tooltip of a cell gives the measure
         in full and what it was checked against, for a step with a baseline or an anomaly check
-        (see `Validate(history=)`).
+        (see `Validate(history=)`). The steps are matched across the runs by what they measure,
+        so a step's measures stay in one row when what they're checked against changes (e.g.,
+        when `row_count_match(count=2000)` becomes `row_count_match(count=pb.anomaly())`), as
+        they do for `history=`.
 
         The trend is a chart of the measure, scaled to its values (rather than from 0 to 1). For a
         step with [`anomaly()`](`pointblank.anomaly`), the normal range of each run is a shaded
@@ -19918,7 +19997,7 @@ get_tabular_report(self, mode: "Literal['long', 'wide', 'summary']" = 'long', ti
         With `by="tbl_name"`, there's a row for each table (by `tbl_name=` of `Validate`) instead,
         with the values of the table's latest run (the last in the order of the `MultiValidate`
         object), the number of runs of the table, and a trend of the health scores of all of them.
-        This is a status board for a set of tables that are checked over and over: one look shows
+        The runs without a `tbl_name=` share a row. This is a status board for a set of tables that are checked over and over: one look shows
         which tables are failing now, and whether that's new.
 
         Parameters
@@ -20082,9 +20161,10 @@ get_dataframe(self, shape: "Literal['long', 'wide', 'summary', 'dimensions']" = 
         - `time_end`: when the run's interrogation ended (in UTC)
         - `step_key`: a key that identifies the step across runs
 
-        The other columns are those of `get_dataframe_report()`, from `active` and `step_number`
-        to `segmented`. This table is the place to start for a dashboard, a log of results, or an
-        analysis of how the results change between runs.
+        The next columns are those of `get_dataframe_report()`, from `active` and `step_number`
+        to `segmented`, followed by `segment`: the step's segment, as `column / value` (`None` for
+        a step that isn't segmented), as in the wide table. This table is the place to start for a
+        dashboard, a log of results, or an analysis of how the results change between runs.
 
         The last four columns are for the steps that measure a value of the table, like the row
         count of [`row_count_match()`](`pointblank.Validate.row_count_match`), the fraction of
@@ -20147,7 +20227,7 @@ get_dataframe(self, shape: "Literal['long', 'wide', 'summary', 'dimensions']" = 
         With `by="tbl_name"`, there's a row for each table instead (in the order the tables first
         appear), with the values of the table's latest run. The `run` column is replaced by
         `runs` (the number of runs of the table) and `latest_run` (the run number of its latest
-        run).
+        run). The runs without a `tbl_name=` share a row.
 
         ## The dimensions table
 
@@ -20809,10 +20889,12 @@ Standard(name: 'str', steps: 'list[Step] | Steps' = <factory>, applies_to: 'Tabl
     - an Ibis connection to a database (e.g., `ibis.duckdb.connect("warehouse.ddb")`), or a
     connection string without a `::table` part (e.g., `"duckdb:///warehouse.ddb"`)
     - a directory, whose `.csv` and `.parquet` files are the tables
-    - a glob pattern (e.g., `"data/marts/*.parquet"`) or a list of paths to files
+    - a glob pattern (e.g., `"data/marts/*.parquet"`), a list of paths to CSV and Parquet files,
+    or the path of one such file
 
     A table of a directory or a list of files is named by the file name without its extension
-    (e.g., `orders` for `orders.parquet`), and files are read lazily (as Polars `LazyFrame`s), so
+    (e.g., `orders` for `orders.parquet`), or by its file name or path when that name is shared
+    (as with `orders.csv` and `orders.parquet`). Files are read lazily (as Polars `LazyFrame`s), so
     the tables of a large source aren't all held in memory at once. The tables of a database are
     those of its default schema, plus the tables of every schema named with `in_schema()` in the
     selector. A table outside the default schema is named with its schema (e.g.,
@@ -21678,7 +21760,9 @@ StandardsRegistry(path: 'str | Path', allow_python: 'bool' = False)
 
     The files of subdirectories are read too, so standards can be grouped by domain or team.
     Files and directories whose names start with a dot are skipped. Each file holds one
-    standard, and the names of the standards must be unique within the registry.
+    standard, and the names of the standards must be unique within the registry. A file that
+    holds another kind of YAML (such as a contract, a validation or a Hydra config), with neither
+    a top-level `standard` key nor a standard's `name`, is skipped with a warning.
 
     Parameters
     ----------
@@ -21707,7 +21791,7 @@ StandardsRegistry(path: 'str | Path', allow_python: 'bool' = False)
     Warns
     -----
     UserWarning
-        If the directory has no standards.
+        If a file holds another kind of YAML, or the directory has no standards.
 
     Examples
     --------
@@ -23358,12 +23442,14 @@ compare(source: 'Any', target: 'Any', keys: 'str | list[str] | None' = None, col
         columns, where values are equal if `|source - target| <= atol + rtol * |source|`. A dict
         mapping column names to either of the above sets per-column tolerances. Datetime
         tolerances are given as a `datetime.timedelta` or a string like `"1s"`, `"500ms"`, `"2m"`,
-        or `"1d"`, e.g., `tolerance={"updated_at": "1s"}`.
+        or `"1d"`, e.g., `tolerance={"updated_at": "1s"}`, and a duration on its own applies to
+        all date and time columns.
     normalize
         Per-column transformations applied to both sides before comparing, as a dict mapping a
         column name to a list of operations: `"strip"`, `"lower"`, `"upper"`,
         `"collapse_whitespace"`, or `{"round": n}`. The string operations only apply to string
-        columns and `round` only to numeric ones (other columns are left as they are). Reported
+        (and categorical) columns and `round` only to numeric ones (other columns are left as they
+        are). Reported
         values are always the original ones.
     null_equal
         Should a null in the source and a null in the target count as equal? By default, they do.
@@ -26728,7 +26814,7 @@ read_file(filepath: 'str | Path') -> 'Validate'
     MultiValidate.from_files : Read several saved validations into one `MultiValidate` object.
     
 
-config(report_incl_header: 'bool' = True, report_incl_footer: 'bool' = True, report_incl_footer_timings: 'bool' = True, report_incl_footer_notes: 'bool' = True, report_incl_dimensions: 'bool' = False, preview_incl_header: 'bool' = True, dimension_map: 'dict[str, str] | None' = None, dimension_weights: 'dict[str, float] | None' = None, dimension_thresholds: 'dict[str, float] | None' = None) -> 'PointblankConfig'
+config(report_incl_header: 'bool' = True, report_incl_footer: 'bool' = True, report_incl_footer_timings: 'bool' = True, report_incl_footer_notes: 'bool' = True, report_incl_dimensions: 'bool' = False, report_incl_extracts: 'bool' = True, preview_incl_header: 'bool' = True, dimension_map: 'dict[str, str] | None' = None, dimension_weights: 'dict[str, float] | None' = None, dimension_thresholds: 'dict[str, float] | None' = None) -> 'PointblankConfig'
 
     Configuration settings for the Pointblank library.
 
@@ -26752,6 +26838,12 @@ config(report_incl_header: 'bool' = True, report_incl_footer: 'bool' = True, rep
         default. When `True`, each step's report shows a color-coded dimension badge on the step
         number and a health-score summary block in the footer. This is `False` by default (opt-in);
         it can also be toggled per-report via `get_tabular_report(incl_dimensions=...)`.
+    report_incl_extracts
+        Controls whether the `EXT` column, with its buttons for downloading each step's extract of
+        failing rows as a CSV file, is included in the validation report. The buttons only work
+        in an interactive HTML page, so set this to `False` for reports rendered to a static
+        format such as PDF. It can also be toggled per-report via
+        `get_tabular_report(incl_extracts=...)`.
     preview_incl_header
         Whether the header should be present in any preview table (generated via the
         [`preview()`](`pointblank.preview`) function).
@@ -28936,7 +29028,7 @@ validation
 
 ### Verifying Row and Column Counts (https://posit-dev.github.io/pointblank/05-advanced-topics/check-row-column-counts.html)
 
-Check the dimensions of the table with the *_count_match() validation methods.
+Check the dimensions of the table with the row_count_match() and col_count_match() validation methods.
 
 ```python
 import pointblank as pb
