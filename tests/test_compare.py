@@ -818,3 +818,179 @@ def test_collect_does_not_swallow_other_errors(monkeypatch):
     monkeypatch.setattr(nw_dataframe.LazyFrame, "collect", failing_collect)
     with pytest.raises(KeyboardInterrupt):
         _collect(nw.from_native(pl.LazyFrame({"a": [1]})))
+
+
+# ----------------------------------------------------------------------------------------------
+# Types, tolerances, and backends (BUGS.md #201 to #209)
+# ----------------------------------------------------------------------------------------------
+
+_T0 = datetime.datetime(2024, 1, 1)
+_T1 = datetime.datetime(2024, 1, 1, 0, 0, 1)
+
+
+def test_table_wide_duration_tolerance_applies_to_datetime_columns():
+    src = pl.DataFrame({"id": [1, 2], "x": [1.0, 2.0], "t": [_T0, _T0]})
+    tgt = pl.DataFrame({"id": [1, 2], "x": [1.0, 2.5], "t": [_T1, _T1]})
+
+    # (the duration applies to `t`, not to the numeric `x`)
+    cmp = compare(src, tgt, keys="id", tolerance="1s")
+    assert cmp.status_counts["changed"] == 1
+    assert cmp.column_mismatches == {"x": 1, "t": 0}
+    assert compare(src, tgt, keys="id", tolerance={"atol": "1s"}).column_mismatches["t"] == 0
+    assert compare(src, tgt, keys="id", tolerance="500ms").column_mismatches["t"] == 2
+
+
+@pytest.mark.parametrize(
+    "tolerance, match",
+    [
+        ({"x": "1s"}, "is a duration, but the column is Float64"),
+        ({"t": 5}, "is a number, but the column is Datetime"),
+        ({"s": 1}, "so it can't have a tolerance"),
+        ({"id": 1}, "is a key"),
+        (-1, "can't be negative or NaN"),
+        (float("nan"), "can't be negative or NaN"),
+        ({"rtol": -0.1}, "can't be negative or NaN"),
+        ({"atol": "1s", "rtol": 0.1}, "can't have an `rtol`"),
+        ({"rtol": "a lot"}, "must be a number"),
+        (datetime.timedelta(seconds=-1), "can't be negative"),
+    ],
+)
+def test_tolerance_that_does_not_fit_is_an_error(tolerance, match):
+    src = pl.DataFrame({"id": [1], "x": [1.0], "t": [_T0], "s": ["a"]})
+    with pytest.raises(ValueError, match=match):
+        compare(src, src, keys="id", tolerance=tolerance)
+
+
+@pytest.mark.parametrize("unit", ["ns", "ms"])
+@pytest.mark.parametrize("keys", ["t", "*", "id"])
+def test_datetimes_in_different_time_units_are_equal(unit, keys):
+    src = pl.DataFrame({"id": [1, 2], "t": [_T0, _T1]})
+    tgt = src.with_columns(pl.col("t").dt.cast_time_unit(unit))
+    assert compare(src, tgt, keys=keys).status_counts["match"] == 2
+
+
+def test_datetime_keys_from_polars_and_pandas_match():
+    # (here, Polars datetimes in microseconds and Pandas ones in nanoseconds)
+    src = pl.DataFrame({"t": [_T0, _T1], "v": [1, 2]})
+    tgt = pd.DataFrame({"t": pd.to_datetime([_T0, _T1]).astype("datetime64[ns]"), "v": [1, 2]})
+    assert compare(src, tgt, keys="t").status_counts["match"] == 2
+
+
+@pytest.mark.parametrize("keys", ["t", "*", "id"])
+def test_datetimes_in_different_time_zones_are_compared_as_instants(keys):
+    src = pl.DataFrame({"id": [1], "t": [datetime.datetime(2024, 1, 1, 12)]}).with_columns(
+        pl.col("t").dt.replace_time_zone("America/New_York")
+    )
+    tgt = src.with_columns(pl.col("t").dt.convert_time_zone("UTC"))
+    assert compare(src, tgt, keys=keys).status_counts["match"] == 1
+
+
+def test_datetimes_with_and_without_a_time_zone():
+    src = pl.DataFrame({"id": [1], "t": [_T0]})
+    tgt = src.with_columns(pl.col("t").dt.replace_time_zone("UTC"))
+    cmp = compare(src, tgt, keys="id")
+    assert cmp.status_counts["changed"] == 1
+    assert cmp.schema_diff.dtype_changed
+
+
+def test_large_integers_of_different_types_stay_distinct():
+    big = 2**53
+    values = [big, big + 1, big + 2]
+    src = pl.DataFrame({"k": pl.Series(values, dtype=pl.Int64), "v": [1, 2, 3]})
+    tgt = pl.DataFrame({"k": pl.Series(values, dtype=pl.UInt64), "v": [1, 2, 3]})
+    assert compare(src, tgt, keys="k").status_counts["match"] == 3
+
+    src = pl.DataFrame({"id": [1], "v": pl.Series([big + 1], dtype=pl.Int64)})
+    tgt = pl.DataFrame({"id": [1], "v": pl.Series([big], dtype=pl.UInt64)})
+    assert compare(src, tgt, keys="id").status_counts["changed"] == 1
+    assert compare(src, tgt, keys="*").status_counts["match"] == 0
+
+
+def test_infinite_values_do_not_match_through_a_relative_tolerance():
+    src = pl.DataFrame({"id": [1, 2, 3], "x": [float("inf"), float("inf"), float("-inf")]})
+    tgt = pl.DataFrame({"id": [1, 2, 3], "x": [5.0, float("-inf"), float("-inf")]})
+    cmp = compare(src, tgt, keys="id", tolerance={"atol": 0.1, "rtol": 0.01})
+    assert cmp.status_counts["changed"] == 2
+    assert cmp.status_counts["match"] == 1
+
+
+@pytest.mark.parametrize("backend", ["polars", "pandas", "polars_lazy"])
+def test_normalize_applies_to_categorical_columns(backend):
+    def categorical(data, name):
+        frame = _make(backend, data, name)
+        if backend == "pandas":
+            frame["s"] = frame["s"].astype("category")
+            return frame
+        return frame.with_columns(pl.col("s").cast(pl.Categorical))
+
+    src = categorical({"id": [1, 2], "s": ["  A", "b "]}, "norm_cat_s")
+    tgt = categorical({"id": [1, 2], "s": ["a", "B"]}, "norm_cat_t")
+    cmp = compare(src, tgt, keys="id", normalize={"s": ["strip", "lower"]})
+    assert cmp.status_counts["match"] == 2
+
+
+def test_multiset_on_ibis_duckdb_keeps_nulls_apart_from_values():
+    con = ibis.duckdb.connect()
+    src = con.create_table("ms_s", pl.DataFrame({"a": [1, 1, None], "b": ["x", None, "y"]}))
+    tgt = con.create_table("ms_t", pl.DataFrame({"a": [1, None, 2], "b": ["x", "y", None]}))
+    cmp = compare(src, tgt, keys="*")
+    assert cmp.status_counts == {"match": 2, "changed": 0, "missing": 1, "extra": 1, "dup_key": 0}
+    assert _native_rows(cmp.rows("missing")) == [
+        {"a": "1", "b": None, "n_source": 1, "n_target": 0}
+    ]
+
+
+def test_multiset_null_is_not_a_string_value():
+    src = pl.DataFrame({"v": [None, ""]}, schema={"v": pl.String})
+    tgt = pl.DataFrame({"v": ["", "\x00__pb_null__"]})
+    cmp = compare(src, tgt, keys="*")
+    assert cmp.status_counts["match"] == 1
+    assert cmp.status_counts["missing"] == 1
+    assert cmp.status_counts["extra"] == 1
+
+
+def test_sqlite_tables_with_float_columns():
+    con = ibis.sqlite.connect()
+    src = con.create_table("s", pl.DataFrame({"id": [1, 2, 3], "x": [1.0, 2.0, None]}))
+    tgt = con.create_table("t", pl.DataFrame({"id": [1, 2, 3], "x": [1.0, 2.5, None]}))
+    assert compare(src, tgt, keys="id").status_counts["changed"] == 1
+    assert compare(src, tgt, keys="id", tolerance=1).status_counts["match"] == 3
+    assert compare(src, tgt, keys="*").status_counts["match"] == 2
+    with pytest.raises(ValueError, match="needs a hash function"):
+        compare(src, tgt, keys="id", partitions=2)
+
+
+def test_extra_rows_when_a_mapped_key_has_a_target_namesake():
+    # (the source key `id` is the target's `key`; the target's own `id` is another column)
+    src = pl.DataFrame({"id": [1, 2], "v": [1, 2]})
+    tgt = pl.DataFrame({"key": [1, 3], "id": [10, 30], "v": [1, 3]})
+    cmp = compare(src, tgt, keys="id", column_map={"id": "key"}, schema="common")
+    assert _native_rows(cmp.rows("extra")) == [{"id": 3, "id_target": 30, "v": 3}]
+    assert cmp.to_dict()["samples"]["extra"] == [{"id": 3, "id_target": 30, "v": 3}]
+    assert cmp.get_tabular_report().as_raw_html()
+    assert repr(cmp)
+
+
+@pytest.mark.parametrize(
+    "normalize, match",
+    [
+        ({"x": {"round": -1}}, "not -1"),
+        ({"x": {"round": 1.5}}, "not 1.5"),
+        ({"x": {"round": "two"}}, "not 'two'"),
+        ({"x": {"round": True}}, "not True"),
+        ({"*": "strip"}, "'\\*' given in"),
+    ],
+)
+def test_normalize_arguments_are_checked(normalize, match):
+    src = pl.DataFrame({"id": [1], "x": [1.25]})
+    with pytest.raises(ValueError, match=match):
+        compare(src, src, keys="id", normalize=normalize)
+
+
+def test_repeated_keys_and_columns_are_used_once():
+    src = pl.DataFrame({"id": [1, 2], "x": [1, 2]})
+    tgt = pl.DataFrame({"id": [1, 2], "x": [1, 3]})
+    cmp = compare(src, tgt, keys=["id", "id"], columns=["x", "x"])
+    assert cmp.keys == ["id"]
+    assert cmp.compared_columns == ["x"]
+    assert cmp.status_counts["changed"] == 1
