@@ -352,7 +352,7 @@ def test_col_summary_tbl_polars_categorical_column():
 
 
 def test_datascan_class_raises():
-    with pytest.raises(TypeError):
+    with pytest.raises(ValueError, match="isn't a table Pointblank can read"):
         DataScan(data="not a DataFrame or Ibis Table")
 
     with pytest.raises(TypeError):
