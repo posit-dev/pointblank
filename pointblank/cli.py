@@ -2468,6 +2468,11 @@ def _parse_compare_normalize(specs: tuple[str, ...]) -> dict[str, Any] | None:
         parsed: list[Any] = []
         for op in ops.split(","):
             name, _, arg = op.strip().partition(":")
+            if arg and not arg.strip().isdigit():
+                raise click.BadParameter(
+                    f"Expected a number of digits after {name}:, got {op.strip()!r}.",
+                    param_hint="--normalize",
+                )
             parsed.append({name: int(arg)} if arg else name)
         out[column.strip()] = parsed
     return out

@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import datetime
 import json
+import math
+import numbers
 import os
 import re
+import sys
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -28,9 +31,6 @@ _N_TARGET = "__pb_n_t"
 
 # Column name used for the row number in positional mode (matches Pointblank's extracts)
 _ROW_NUM_COL = "_row_num_"
-
-# Stand-in for null values when rows are compared as whole (stringified) values in multiset mode
-_NULL_SENTINEL = "\x00__pb_null__"
 
 # Name of the status column in `tbl_match()` data extracts
 _STATUS_OUT_COL = "_status_"
@@ -316,6 +316,8 @@ class _ColumnSpec:
     atol: Any = None
     rtol: float | None = None
     normalize: tuple[tuple[str, Any], ...] = ()
+    # Whether the backend has NaN checks (SQLite has none, and has no NaN values either)
+    nan: bool = True
 
 
 def compare(
@@ -398,12 +400,14 @@ def compare(
         columns, where values are equal if `|source - target| <= atol + rtol * |source|`. A dict
         mapping column names to either of the above sets per-column tolerances. Datetime
         tolerances are given as a `datetime.timedelta` or a string like `"1s"`, `"500ms"`, `"2m"`,
-        or `"1d"`, e.g., `tolerance={"updated_at": "1s"}`.
+        or `"1d"`, e.g., `tolerance={"updated_at": "1s"}`, and a duration on its own applies to
+        all date and time columns.
     normalize
         Per-column transformations applied to both sides before comparing, as a dict mapping a
         column name to a list of operations: `"strip"`, `"lower"`, `"upper"`,
         `"collapse_whitespace"`, or `{"round": n}`. The string operations only apply to string
-        columns and `round` only to numeric ones (other columns are left as they are). Reported
+        (and categorical) columns and `round` only to numeric ones (other columns are left as they
+        are). Reported
         values are always the original ones.
     null_equal
         Should a null in the source and a null in the target count as equal? By default, they do.
@@ -1043,21 +1047,35 @@ class Comparison:
         candidate = columns if columns is not None else [c for c in src_schema if c not in keys]
         tol_by_col = _parse_tolerance(tolerance)
         norm_by_col = _parse_normalize(normalize)
-        for col in list(tol_by_col) + list(norm_by_col):
-            if col != "*" and col not in src_schema:
+        for col in [c for c in tol_by_col if c != "*"] + list(norm_by_col):
+            if col not in src_schema:
                 raise ValueError(
                     f"Column {col!r} given in `tolerance=`/`normalize=` isn't in the source."
                 )
+        for col, (atol, _) in tol_by_col.items():
+            if col != "*":
+                _check_column_tolerance(col, atol, src_schema[col], is_key=col in keys)
+
+        # (SQLite can't check for NaN, and has no NaN values to check for)
+        nan = _has_nan_checks(src) and _has_nan_checks(tgt)
 
         specs: list[_ColumnSpec] = []
         for col in candidate:
             if col in keys or tgt_name(col) not in tgt_schema:
                 continue
             s_dtype, t_dtype = src_schema[col], tgt_schema[tgt_name(col)]
-            atol, rtol = tol_by_col.get(col, tol_by_col.get("*", (None, None)))
-            if col not in tol_by_col and not _is_numeric(s_dtype):
-                # A table-wide tolerance only applies to numeric columns
-                atol, rtol = None, None
+            if col in tol_by_col:
+                atol, rtol = tol_by_col[col]
+            else:
+                # A table-wide tolerance applies to the columns it fits: a number to numeric
+                # columns, and a duration to date and time columns
+                atol, rtol = tol_by_col.get("*", (None, None))
+                if isinstance(atol, datetime.timedelta):
+                    fits = _is_temporal(s_dtype) and _is_temporal(t_dtype)
+                else:
+                    fits = _is_numeric(s_dtype)
+                if not fits:
+                    atol, rtol = None, None
             specs.append(
                 _ColumnSpec(
                     source=col,
@@ -1067,6 +1085,7 @@ class Comparison:
                     atol=atol,
                     rtol=rtol,
                     normalize=tuple(norm_by_col.get(col, ())),
+                    nan=nan,
                 )
             )
         self._specs = specs
@@ -1819,8 +1838,12 @@ class Comparison:
         # status == "extra"
         tgt_key_names = set(self._display_tgt_keys)
         non_keys = [c for c in self._tgt_columns if c not in tgt_key_names]
+        # (The keys go by their source names, so a target column that has a key's source name, as
+        # when the key is mapped to another column, gets a suffix)
+        key_out_names = set(self._key_out_names())
+        out_names = [f"{c}_target" if c in key_out_names else c for c in non_keys]
         out = self._key_out_exprs(from_target=True) + [
-            nw.col(c + _TGT_SUFFIX).alias(c) for c in non_keys
+            nw.col(c + _TGT_SUFFIX).alias(name) for c, name in zip(non_keys, out_names)
         ]
         frame = _collect(_first_rows(filtered.select(*out), self._key_out_names(), limit))
         if self._n_null_tgt and len(frame) < limit:
@@ -1828,7 +1851,7 @@ class Comparison:
                 self._tgt.filter(_any_null(self._tgt_keys))
                 .select(
                     *[nw.col(tk).alias(k) for k, tk in zip(self.keys, self._display_tgt_keys)],
-                    *[nw.col(c) for c in non_keys],
+                    *[nw.col(c).alias(name) for c, name in zip(non_keys, out_names)],
                 )
                 .head(limit - len(frame))
             )
@@ -1978,24 +2001,27 @@ class Comparison:
     # ------------------------------------------------------------------------------------------
 
     def _multiset_values(self, frame: Any, side: str) -> Any:
-        """Each compared column as a normalized string (nulls as a sentinel), for grouping."""
+        """
+        Each compared column as a normalized string (nulls as empty strings), with a flag for
+        whether it's null, for grouping.
+        """
         exprs = []
         for i, spec in enumerate(self._specs):
             name = spec.source if side == "source" else spec.target
             dtype = spec.source_dtype if side == "source" else spec.target_dtype
             expr = nw.col(name)
-            if _is_float(dtype):
+            if _is_float(dtype) and spec.nan:
                 expr = expr.fill_nan(None)
-            if (
-                _is_numeric(spec.source_dtype)
-                and _is_numeric(spec.target_dtype)
-                and str(spec.source_dtype) != str(spec.target_dtype)
-            ):
-                # e.g., 1 (integer) and 1.0 (float) should be the same value
-                expr = expr.cast(nw.Float64)
-                dtype = nw.Float64
+            if str(spec.source_dtype) != str(spec.target_dtype):
+                # e.g., 1 (integer) and 1.0 (float) should be the same value, as should a time in
+                # microseconds and the same time in nanoseconds
+                common = _common_dtype(spec.source_dtype, spec.target_dtype)
+                if common != nw.String:
+                    expr = expr.cast(common)
+                    dtype = common
             expr = _normalized(expr, spec.normalize, dtype)
-            exprs.append(expr.cast(nw.String).fill_null(_NULL_SENTINEL).alias(f"__pb_m_{i}"))
+            exprs.append(expr.cast(nw.String).fill_null("").alias(f"__pb_m_{i}"))
+            exprs.append(expr.is_null().alias(f"__pb_mn_{i}"))
         return frame.select(*exprs)
 
     def _build_multiset(self, src: Any, tgt: Any) -> None:
@@ -2024,7 +2050,7 @@ class Comparison:
             self._joined = None
             return
 
-        m_cols = [f"__pb_m_{i}" for i in range(len(self._specs))]
+        m_cols = [f"__pb_m{x}_{i}" for i in range(len(self._specs)) for x in ("", "n")]
         gs = self._multiset_values(src, "source").group_by(m_cols).agg(nw.len().alias(_N_SOURCE))
         gt = (
             self._multiset_values(tgt, "target")
@@ -2068,7 +2094,7 @@ class Comparison:
             "match": (n_s > 0) & (n_t > 0),
         }.get(status, nw.lit(False))
         out = [
-            nw.when(nw.col(f"__pb_m_{i}") == nw.lit(_NULL_SENTINEL))
+            nw.when(nw.col(f"__pb_mn_{i}"))
             .then(nw.lit(None, dtype=nw.String))
             .otherwise(nw.col(f"__pb_m_{i}"))
             .alias(name)
@@ -2608,11 +2634,12 @@ class Comparison:
 
 
 def _as_list(x: str | list[str] | tuple[str, ...] | None) -> list[str] | None:
+    """A column name or names as a list (without repeats)."""
     if x is None:
         return None
     if isinstance(x, str):
         return [x]
-    return list(x)
+    return list(dict.fromkeys(x))
 
 
 def _flag_name(i: int) -> str:
@@ -2629,6 +2656,67 @@ def _is_float(dtype: Any) -> bool:
 
 def _is_temporal(dtype: Any) -> bool:
     return bool(dtype.is_temporal())
+
+
+def _is_text(dtype: Any) -> bool:
+    return dtype == nw.String or isinstance(dtype, (nw.Categorical, nw.Enum))
+
+
+def _has_nan_checks(frame: Any) -> bool:
+    """Whether a table's backend can check for NaN (all but some Ibis backends, like SQLite)."""
+    if frame.implementation != nw.Implementation.IBIS:
+        return True
+    from pointblank._interrogation import _ibis_backend_supports_is_nan
+
+    return _ibis_backend_supports_is_nan(frame.to_native())
+
+
+_TIME_UNITS = ("s", "ms", "us", "ns")
+
+
+def _common_dtype(s_dtype: Any, t_dtype: Any) -> Any:
+    """
+    The type that values of two different types are compared (and joined) as: an integer type for
+    two integer types (a float would make distinct values over 2**53 equal), a float for other
+    numbers, a datetime in the finer of the two time units for two datetimes (in UTC if their time
+    zones differ), and a string for anything else.
+    """
+    if s_dtype.is_integer() and t_dtype.is_integer():
+        unsigned = s_dtype.is_unsigned_integer() and t_dtype.is_unsigned_integer()
+        return nw.UInt64 if unsigned else nw.Int64
+    if _is_numeric(s_dtype) and _is_numeric(t_dtype):
+        return nw.Float64
+    if isinstance(s_dtype, nw.Datetime) and isinstance(t_dtype, nw.Datetime):
+        s_tz, t_tz = s_dtype.time_zone, t_dtype.time_zone
+        if (s_tz is None) == (t_tz is None):
+            unit = max(s_dtype.time_unit, t_dtype.time_unit, key=_TIME_UNITS.index)
+            return nw.Datetime(unit, s_tz if s_tz == t_tz else "UTC")
+    return nw.String
+
+
+def _check_column_tolerance(col: str, atol: Any, dtype: Any, is_key: bool) -> None:
+    """Check that a column's tolerance is the kind that fits it (raising an error if not)."""
+    if is_key:
+        raise ValueError(
+            f"Column {col!r} is a key, and keys are matched exactly, so it can't have a tolerance."
+        )
+    if isinstance(atol, datetime.timedelta):
+        if not _is_temporal(dtype):
+            raise ValueError(
+                f"The tolerance for column {col!r} is a duration, but the column is {dtype} "
+                "(durations are for date and time columns)."
+            )
+    elif _is_temporal(dtype):
+        raise ValueError(
+            f"The tolerance for column {col!r} is a number, but the column is {dtype}. Give the "
+            "tolerance for a date or time column as a duration (e.g., '1s' or "
+            "`datetime.timedelta(seconds=1)`)."
+        )
+    elif not _is_numeric(dtype):
+        raise ValueError(
+            f"Column {col!r} is {dtype}, so it can't have a tolerance (only numeric, date, and "
+            "time columns can)."
+        )
 
 
 def _any_null(cols: list[str]) -> Any:
@@ -2851,6 +2939,14 @@ def _bucket_filter(frame: Any, keys: list[str], partitions: int, i: int) -> Any:
         return nw.from_native(native.filter(bucket == i))
 
     if impl == nw.Implementation.IBIS:
+        import ibis.expr.operations as ops
+
+        backend = native.get_backend()
+        if not backend.has_operation(ops.Hash):
+            raise ValueError(
+                f"`partitions=` needs a hash function, which the {backend.name} backend doesn't "
+                "have. Compare the tables without `partitions=`."
+            )
         terms = [((native[k].hash() % partitions) + partitions) % partitions for k in keys]
         total = terms[0]
         for term in terms[1:]:
@@ -2899,7 +2995,7 @@ def _harmonize_key_dtypes(
         s_dtype, t_dtype = src_schema[k], tgt_schema[tk]
         if str(s_dtype) == str(t_dtype):
             continue
-        common = nw.Float64 if (_is_numeric(s_dtype) and _is_numeric(t_dtype)) else nw.String
+        common = _common_dtype(s_dtype, t_dtype)
         src_casts.append(nw.col(k).cast(common))
         tgt_casts.append(nw.col(tk).cast(common))
         casts[tk] = common
@@ -2958,8 +3054,11 @@ def _normalized(expr: Any, ops: tuple[tuple[str, Any], ...], dtype: Any) -> Any:
     only apply to string columns and `round` only to numeric ones (others are left as they are,
     e.g. a date column that's parsed as a date from one file and read as text from another).
     """
-    is_string = dtype == nw.String
+    is_string = _is_text(dtype)
     is_numeric = _is_numeric(dtype)
+    if is_string and dtype != nw.String and any(op in _STRING_NORMALIZERS for op, _ in ops):
+        # (A categorical column's values are normalized as strings)
+        expr = expr.cast(nw.String)
     for op, arg in ops:
         if op in _STRING_NORMALIZERS and not is_string:
             continue
@@ -2984,22 +3083,35 @@ def _differs_expr(spec: _ColumnSpec, null_equal: bool) -> Any:
     b = nw.col(spec.target + _TGT_SUFFIX)
 
     # NaN is treated as null
-    if _is_float(spec.source_dtype):
+    if _is_float(spec.source_dtype) and spec.nan:
         a = a.fill_nan(None)
-    if _is_float(spec.target_dtype):
+    if _is_float(spec.target_dtype) and spec.nan:
         b = b.fill_nan(None)
 
     s_num, t_num = _is_numeric(spec.source_dtype), _is_numeric(spec.target_dtype)
     s_tmp, t_tmp = _is_temporal(spec.source_dtype), _is_temporal(spec.target_dtype)
     comparable = (s_num and t_num) or (s_tmp and t_tmp) or (spec.source_dtype == spec.target_dtype)
+    common = None
+    if comparable and str(spec.source_dtype) != str(spec.target_dtype):
+        if (spec.source_dtype.is_integer() and spec.target_dtype.is_integer()) or (
+            isinstance(spec.source_dtype, nw.Datetime)
+            and isinstance(spec.target_dtype, nw.Datetime)
+        ):
+            # Two integer types are compared as integers (not as floats, which make distinct
+            # values over 2**53 equal), and two datetime types in one time unit and time zone (a
+            # datetime with a time zone and one without are compared as text)
+            common = _common_dtype(spec.source_dtype, spec.target_dtype)
+            comparable = common != nw.String
+    a_dtype = (common or spec.source_dtype) if comparable else nw.String
+    b_dtype = (common or spec.target_dtype) if comparable else nw.String
     if not comparable:
         # e.g., a column that's a string in one table and an integer in the other
         a = a.cast(nw.String)
         b = b.cast(nw.String)
         s_num = t_num = s_tmp = t_tmp = False
+    elif common is not None:
+        a, b = a.cast(common), b.cast(common)
 
-    a_dtype = spec.source_dtype if comparable else nw.String
-    b_dtype = spec.target_dtype if comparable else nw.String
     a = _normalized(a, spec.normalize, a_dtype)
     b = _normalized(b, spec.normalize, b_dtype)
 
@@ -3009,7 +3121,11 @@ def _differs_expr(spec: _ColumnSpec, null_equal: bool) -> Any:
             bound = nw.lit(float(spec.atol or 0.0))
             if spec.rtol:
                 bound = bound + nw.lit(float(spec.rtol)) * a.abs()
-            equal = equal | ((a - b).abs() <= bound).fill_null(False)
+            within = (a - b).abs() <= bound
+            if spec.rtol:
+                # (An infinite source value would make the bound infinite, matching any value)
+                within = within & (a.abs() <= nw.lit(sys.float_info.max))
+            equal = equal | within.fill_null(False)
         elif s_tmp and t_tmp and isinstance(spec.atol, datetime.timedelta):
             td = nw.lit(spec.atol)
             equal = equal | (((a - b) <= td) & ((b - a) <= td)).fill_null(False)
@@ -3066,6 +3182,8 @@ def _schema_diff(
 
 def _parse_duration(value: Any) -> datetime.timedelta:
     if isinstance(value, datetime.timedelta):
+        if value < datetime.timedelta(0):
+            raise ValueError(f"A tolerance can't be negative, but it's {value!r}.")
         return value
     match = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*(us|ms|s|m|h|d|w)\s*", str(value))
     if not match:
@@ -3085,20 +3203,42 @@ def _parse_tol_value(value: Any) -> tuple[Any, float | None]:
             raise ValueError(f"Unknown tolerance option(s): {sorted(unknown)}.")
         atol = value.get("atol")
         rtol = value.get("rtol")
-        if atol is not None and not isinstance(atol, (int, float)):
+        if atol is not None and _is_number(atol):
+            atol = _tolerance_number(atol, "atol")
+        elif atol is not None:
             atol = _parse_duration(atol)
-        return atol, (float(rtol) if rtol is not None else None)
+        if rtol is not None:
+            if isinstance(atol, datetime.timedelta):
+                raise ValueError(
+                    "A duration tolerance can't have an `rtol` (a relative tolerance is for "
+                    "numbers)."
+                )
+            if not _is_number(rtol):
+                raise ValueError(f"`rtol` must be a number, not {rtol!r}.")
+            rtol = _tolerance_number(rtol, "rtol")
+        return atol, rtol
     if isinstance(value, bool):
         raise ValueError("A tolerance must be a number, a duration, or a dict.")
-    if isinstance(value, (int, float)):
-        return float(value), None
+    if _is_number(value):
+        return _tolerance_number(value, "tolerance"), None
     return _parse_duration(value), None
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, numbers.Real) and not isinstance(value, bool)
+
+
+def _tolerance_number(value: Any, name: str) -> float:
+    value = float(value)
+    if math.isnan(value) or value < 0:
+        raise ValueError(f"A tolerance can't be negative or NaN, but `{name}` is {value!r}.")
+    return value
 
 
 def _parse_tolerance(tolerance: Any) -> dict[str, tuple[Any, float | None]]:
     """
     Parse `tolerance=` into a mapping of column -> `(atol, rtol)`. The key `"*"` holds a
-    table-wide tolerance (applied to numeric columns only).
+    table-wide tolerance (a number applies to numeric columns, a duration to date and time ones).
     """
     if tolerance is None:
         return {}
@@ -3131,9 +3271,12 @@ def _parse_normalize(normalize: dict[str, Any] | None) -> dict[str, list[tuple[s
                     f"Unknown normalization {name!r} for column {col!r}. Use one of "
                     f"{list(_NORMALIZERS)}."
                 )
-            if name == "round" and arg is None:
+            if name == "round" and (
+                isinstance(arg, bool) or not isinstance(arg, numbers.Integral) or arg < 0
+            ):
                 raise ValueError(
-                    "The 'round' normalization needs a number of digits, e.g. {'round': 2}."
+                    "The 'round' normalization needs a number of digits (a whole number, 0 or "
+                    f"more), e.g. {{'round': 2}}, not {arg!r}."
                 )
         out[col] = parsed
     return out

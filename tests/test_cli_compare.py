@@ -251,3 +251,17 @@ def test_duckdb_engine(files, tmp_path):
         data = json.loads(result.output)
         assert data["status_counts"] == polars_result["status_counts"]
     assert _run(src, "nope.csv", "-k", "id", "--engine", "duckdb").exit_code == 2
+
+
+def test_duration_tolerance_with_numeric_columns(tmp_path):
+    src, tgt = tmp_path / "source.csv", tmp_path / "target.csv"
+    src.write_text("id,x,t\n1,1.0,2024-01-01T00:00:00\n2,2.0,2024-01-01T00:00:00\n")
+    tgt.write_text("id,x,t\n1,1.0,2024-01-01T00:00:01\n2,2.5,2024-01-01T00:00:01\n")
+    result = _run(str(src), str(tgt), "--key", "id", "--tolerance", "1s", "--format", "json")
+    assert result.exit_code == 1, result.output
+    assert json.loads(result.output)["column_mismatches"] == {"x": 1, "t": 0}
+
+
+def test_normalize_round_needs_digits():
+    with pytest.raises(click.BadParameter, match="number of digits"):
+        _parse_compare_normalize(("x=round:two",))
