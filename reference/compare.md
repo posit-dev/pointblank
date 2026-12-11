@@ -4,7 +4,7 @@ Compare two tables row by row and report how they differ.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L321-L593)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L323-L597)
 
 ```python
 compare(
@@ -88,12 +88,14 @@ unit that thresholds and actions can respond to. On the command line, it's avail
     columns, where values are equal if `|source - target| <= atol + rtol * |source|`. A dict
     mapping column names to either of the above sets per-column tolerances. Datetime
     tolerances are given as a `datetime.timedelta` or a string like `"1s"`, `"500ms"`, `"2m"`,
-    or `"1d"`, e.g., `tolerance={"updated_at": "1s"}`.
+    or `"1d"`, e.g., `tolerance={"updated_at": "1s"}`, and a duration on its own applies to
+    all date and time columns.
 * `normalize: dict[str, Any] | None = None`
   - Per-column transformations applied to both sides before comparing, as a dict mapping a
     column name to a list of operations: `"strip"`, `"lower"`, `"upper"`,
     `"collapse_whitespace"`, or `{"round": n}`. The string operations only apply to string
-    columns and `round` only to numeric ones (other columns are left as they are). Reported
+    (and categorical) columns and `round` only to numeric ones (other columns are left as they
+    are). Reported
     values are always the original ones.
 * `null_equal: bool = True`
   - Should a null in the source and a null in the target count as equal? By default, they do.

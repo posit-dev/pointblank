@@ -38354,14 +38354,16 @@ unit that thresholds and actions can respond to. On the command line, it's avail
     columns, where values are equal if `|source - target| <= atol + rtol * |source|`. A dict
     mapping column names to either of the above sets per-column tolerances. Datetime
     tolerances are given as a `datetime.timedelta` or a string like `"1s"`, `"500ms"`, `"2m"`,
-    or `"1d"`, e.g., `tolerance={"updated_at": "1s"}`.
+    or `"1d"`, e.g., `tolerance={"updated_at": "1s"}`, and a duration on its own applies to
+    all date and time columns.
 
 `<code>`{=html}[normalize]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict\[str, Any\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   Per-column transformations applied to both sides before comparing, as a dict mapping a
     column name to a list of operations: `"strip"`, `"lower"`, `"upper"`,
     `"collapse_whitespace"`, or `{"round": n}`. The string operations only apply to string
-    columns and `round` only to numeric ones (other columns are left as they are). Reported
+    (and categorical) columns and `round` only to numeric ones (other columns are left as they
+    are). Reported
     values are always the original ones.
 
 `<code>`{=html}[null\_equal]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}

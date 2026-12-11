@@ -4,7 +4,7 @@ The result of comparing a source table with a target table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L792-L2602)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L796-L2628)
 
 ```python
 Comparison()

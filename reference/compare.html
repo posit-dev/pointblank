@@ -164,7 +164,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L321-L593" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L323-L597" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">compare</span>(</span>
@@ -256,14 +256,16 @@ to all numeric columns. A dict with <code>&quot;atol&quot;</code> and/or <code>&
 columns, where values are equal if <code>|source - target| &lt;= atol + rtol * |source|</code>. A dict
 mapping column names to either of the above sets per-column tolerances. Datetime
 tolerances are given as a <code>datetime.timedelta</code> or a string like <code>&quot;1s&quot;</code>, <code>&quot;500ms&quot;</code>, <code>&quot;2m&quot;</code>,
-or <code>&quot;1d&quot;</code>, e.g., <code>tolerance={&quot;updated_at&quot;: &quot;1s&quot;}</code>.
+or <code>&quot;1d&quot;</code>, e.g., <code>tolerance={&quot;updated_at&quot;: &quot;1s&quot;}</code>, and a duration on its own applies to
+all date and time columns.
 </dd>
 <dt><code><span class="doc-parameter-name">normalize</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">dict[str, Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 Per-column transformations applied to both sides before comparing, as a dict mapping a
 column name to a list of operations: <code>&quot;strip&quot;</code>, <code>&quot;lower&quot;</code>, <code>&quot;upper&quot;</code>,
 <code>&quot;collapse_whitespace&quot;</code>, or <code>{&quot;round&quot;: n}</code>. The string operations only apply to string
-columns and <code>round</code> only to numeric ones (other columns are left as they are). Reported
+(and categorical) columns and <code>round</code> only to numeric ones (other columns are left as they
+are). Reported
 values are always the original ones.
 </dd>
 <dt><code><span class="doc-parameter-name">null_equal</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
