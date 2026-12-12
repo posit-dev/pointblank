@@ -629,6 +629,35 @@ def config(
     -------
     PointblankConfig
         A `PointblankConfig` object with the specified configuration settings.
+
+    Examples
+    --------
+    The settings made with `config()` apply to every report made after it. Here, the timings in the
+    footer of the validation report are left out (as they are in many pages of the User Guide):
+
+    ```{python}
+    import pointblank as pb
+
+    pb.config(report_incl_footer_timings=False)
+
+    (
+        pb.Validate(data=pb.load_dataset("small_table"), tbl_name="small_table")
+        .col_vals_gt(columns="d", value=100)
+        .col_vals_not_null(columns="c")
+        .interrogate()
+    )
+    ```
+
+    Each call to `config()` sets every option, so any option that isn't given goes back to its
+    default. To change two options, give both in the same call:
+
+    ```{python}
+    pb.config(report_incl_footer_timings=False, report_incl_extracts=False)
+    ```
+
+    Calling `config()` with no arguments returns every option to its default. The report options
+    can also be set for a single report, with the `incl_*=` parameters of
+    [`get_tabular_report()`](`pointblank.Validate.get_tabular_report`) (e.g., `incl_footer=`).
     """
 
     global global_config

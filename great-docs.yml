@@ -123,7 +123,6 @@ funding:
 
 # API Discovery
 exclude:
-  - config
   - assistant.MODEL_PROVIDERS
 
 # Agent Skills
@@ -539,6 +538,7 @@ reference:
         - Standard.from_dict
         - name: StandardResult
           members: false
+        - StandardResult.passed
         - StandardResult.failing_tables
         - StandardResult.not_applicable_tables
         - name: StandardsRegistry
@@ -721,6 +721,7 @@ reference:
         - write_file
         - read_file
         - ref
+        - config
 
     - title: Test Data Generation
       desc: >
