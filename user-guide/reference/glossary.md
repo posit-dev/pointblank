@@ -459,7 +459,7 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     (the source), runs your transformation function, then checks the result (the target), all in
     one call to `run(data, transform)`. By default, if the incoming data fails, the transformation is
     skipped. The [PipelineResult](../../reference/PipelineResult.md#pointblank.PipelineResult) that comes back holds both validations and the transformed data,
-    and its [passed](../../reference/PipelineResult.md#pointblank.PipelineResult.passed) is `True` only if both checks passed. Checking data at these two points is
+    and its `passed` is `True` only if both checks passed. Checking data at these two points is
     sometimes called *boundary enforcement*. See also **source and target** and **violation
     handling**. [Learn more](../contracts-and-pipelines/pipelines.md).
 * Plan serialization

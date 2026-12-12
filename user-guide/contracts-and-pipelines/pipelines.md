@@ -179,7 +179,7 @@ The `result` is a [PipelineResult](../../reference/PipelineResult.md#pointblank.
 
 The [PipelineResult](../../reference/PipelineResult.md#pointblank.PipelineResult) is designed to give you full introspection. You can access the raw validation
 objects (which are standard Pointblank [Validate](../../reference/Validate.md#pointblank.Validate) instances), inspect the transformed data directly,
-or simply check the boolean [passed](../../reference/PipelineResult.md#pointblank.PipelineResult.passed) property for a quick go/no-go decision. Holding onto the result
+or simply check the boolean `passed` property for a quick go/no-go decision. Holding onto the result
 object also gives you the ability to generate reports or log details after the fact.
 
 # Inspecting Results

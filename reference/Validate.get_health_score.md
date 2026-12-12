@@ -4,7 +4,7 @@ Get the overall data quality health score from the validation results.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26512-L26600)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26541-L26629)
 
 ```python
 Validate.get_health_score(by=None)
@@ -17,7 +17,7 @@ test units. This means larger tables and steps operating over more rows contribu
 proportionally more to the score, so it tracks data volume rather than mere step count.
 
 Per-dimension weights can be set globally via
-`config(dimension_weights=...)` for organizations that consider some
+[`config(dimension_weights=...)`](config.md#pointblank.config) for organizations that consider some
 dimensions (e.g., completeness) more critical than others. A weight scales that dimension's
 test-unit contribution to the score (so a dimension's influence is its weight times its
 test-unit count); the returned score is always within `[0, 100]`.
@@ -86,7 +86,7 @@ validation.get_health_score()
 ```
 
 The completeness step now counts three times, so its 84.62 pass rate pulls the score up
-to 78.46. Note that each call to `config()` sets every option,
+to 78.46. Note that each call to [`config()`](config.md#pointblank.config) sets every option,
 so any other settings you rely on (such as those for the report) need to be included in
 the same call. Calling `pb.config()` with no arguments goes back to the defaults, with
 all dimensions weighted equally.

@@ -238,6 +238,7 @@
 - [Standard.to_dict](https://posit-dev.github.io/pointblank/reference/Standard.to_dict.html): Convert the standard to a dictionary
 - [Standard.from_dict](https://posit-dev.github.io/pointblank/reference/Standard.from_dict.html): Create a standard from a dictionary
 - [StandardResult](https://posit-dev.github.io/pointblank/reference/StandardResult.html): The results of applying a standard to the tables of a source
+- [StandardResult.passed](https://posit-dev.github.io/pointblank/reference/StandardResult.passed.html): Whether every table passed
 - [StandardResult.failing_tables](https://posit-dev.github.io/pointblank/reference/StandardResult.failing_tables.html): Get the names of the tables that didn't pass
 - [StandardResult.not_applicable_tables](https://posit-dev.github.io/pointblank/reference/StandardResult.not_applicable_tables.html): Get the names of the tables that none of the standard's steps apply to
 - [StandardsRegistry](https://posit-dev.github.io/pointblank/reference/StandardsRegistry.html): A directory of standards, kept as YAML files
@@ -393,6 +394,7 @@
 - [write_file](https://posit-dev.github.io/pointblank/reference/write_file.html): Write a Validate object to disk as a serialized file
 - [read_file](https://posit-dev.github.io/pointblank/reference/read_file.html): Read a Validate object from disk that was previously saved with `write_file()`
 - [ref](https://posit-dev.github.io/pointblank/reference/ref.html): Reference a column from the reference data for aggregate comparisons
+- [config](https://posit-dev.github.io/pointblank/reference/config.html): Configuration settings for the Pointblank library
 
 #### Test Data Generation
 > Generate synthetic test data based on schema definitions. Use `generate_dataset()` to create data from a Schema object, or `schema_from_tbl()` to infer a generation-ready schema from an existing table (Polars, Pandas, or Ibis/DuckDB).

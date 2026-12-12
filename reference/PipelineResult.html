@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="509" data-forks="42"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -246,7 +246,7 @@ A boundary passes when every test unit in every step passes (the same test as
 <a href="Validate.all_passed.html#pointblank.Validate.all_passed" class="gdls-link"><code>Validate.all_passed()</code></a>), so thresholds don’t affect it. A
 boundary that wasn’t validated counts as passing. That covers a pipeline without that
 contract, and also a target that was skipped because the source failed: in that case
-<a href="PipelineResult.html#pointblank.PipelineResult.target_passed" class="gdls-link gdls-code">target_passed</a> is <code>True</code>, but <a href="PipelineResult.html#pointblank.PipelineResult.passed" class="gdls-link gdls-code">passed</a> is still <code>False</code> because of the source. For a verdict
+<a href="PipelineResult.html#pointblank.PipelineResult.target_passed" class="gdls-link gdls-code">target_passed</a> is <code>True</code>, but <code>passed</code> is still <code>False</code> because of the source. For a verdict
 based on threshold levels instead, use the validations directly, for example with
 <a href="Validate.above_threshold.html#pointblank.Validate.above_threshold" class="gdls-link"><code>above_threshold()</code></a>.</p>
 </section>
@@ -287,7 +287,7 @@ temperatures in a plausible range.</p>
 </div>
 </div>
 <p>Printing the result shows which boundaries were validated and whether the run passed. In a
-scheduled job, <a href="PipelineResult.html#pointblank.PipelineResult.passed" class="gdls-link gdls-code">passed</a> is the natural thing to branch on:</p>
+scheduled job, <code>passed</code> is the natural thing to branch on:</p>
 <div class="cell">
 <div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">if</span> <span class="hl-variable">result</span>.<span class="hl-property">passed</span>:
     <span class="hl-function-builtin">print</span>(<span class="hl-variable">result</span>.<span class="hl-property">transform_output</span>)
@@ -519,7 +519,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 
 </div>
 </div>
-<p>All three converted readings pass the target’s single step, which is why <a href="PipelineResult.html#pointblank.PipelineResult.passed" class="gdls-link gdls-code">passed</a> is <code>True</code>.
+<p>All three converted readings pass the target’s single step, which is why <code>passed</code> is <code>True</code>.
 When a run fails, these reports show which steps failed and on which rows, and
 <a href="Validate.get_data_extracts.html#pointblank.Validate.get_data_extracts" class="gdls-link"><code>get_data_extracts()</code></a> pulls out the failing rows
 themselves.</p>

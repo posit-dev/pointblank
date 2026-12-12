@@ -18,7 +18,7 @@ StandardResult(
 A [StandardResult](StandardResult.md#pointblank.StandardResult) is what [`Standard.apply()`](Standard.apply.md#pointblank.Standard.apply) returns. It
 holds an interrogated [`Validate`](Validate.md#pointblank.Validate) object for each table that the
 standard was applied to, and answers the questions asked of a whole group of tables: did
-every table pass (`passed`), which ones failed
+every table pass ([`passed`](StandardResult.passed.md#pointblank.StandardResult.passed)), which ones failed
 ([`failing_tables()`](StandardResult.failing_tables.md#pointblank.StandardResult.failing_tables)), and which ones the
 standard didn't apply to
 ([`not_applicable_tables()`](StandardResult.not_applicable_tables.md#pointblank.StandardResult.not_applicable_tables)).

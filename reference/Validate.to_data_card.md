@@ -4,7 +4,7 @@ Write a data card for the table, with the evidence of the validation.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L25976-L26142)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26005-L26171)
 
 ```python
 Validate.to_data_card(
@@ -186,7 +186,7 @@ The data has 5 rows and 3 columns.
 
 ## Data Quality
 
-The data was validated with Pointblank 0.1.dev1+g9081b93b0 on 2026-12-11: 1 of 3 checks passed for every row (or other test unit).
+The data was validated with Pointblank 0.1.dev1+g76ca2b4a1 on 2026-12-12: 1 of 3 checks passed for every row (or other test unit).
 
 The health score (the share of the test units that passed, from 0 to 100) is **80.0**.
 
@@ -230,7 +230,7 @@ The validation found problems in 2 of 3 checks (see *Data Quality*): 1 test unit
 
 Data Team
 
-*This card was made with [Pointblank](https://posit-dev.github.io/pointblank/) 0.1.dev1+g9081b93b0.*
+*This card was made with [Pointblank](https://posit-dev.github.io/pointblank/) 0.1.dev1+g76ca2b4a1.*
 ```
 
 The card starts with the front matter of a Hugging Face card, then has the structure of

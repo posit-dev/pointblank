@@ -96,7 +96,7 @@ validation_override.get_dimension_scores()
 ```
 
 You can also remap dimensions globally (for every step of a given type) with
-`config()`:
+[`config()`](../../reference/config.md#pointblank.config):
 
 ```{.python .cell-code}
 pb.config(dimension_map={"col_vals_gt": "consistency"})

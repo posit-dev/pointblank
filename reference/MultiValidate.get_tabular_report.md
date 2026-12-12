@@ -179,35 +179,35 @@ which tables are failing now, and whether that's new.
 * `incl_header: bool | None = None`
   - For the long report, options for each run's report, as in
     [Validate.get\_tabular\_report()](Validate.get_tabular_report.md#pointblank.Validate.get_tabular_report). By default, they come from the global configuration
-    (see `config()`). The summary line of each run has its health
+    (see [`config()`](config.md#pointblank.config)). The summary line of each run has its health
     score either way. The wide report uses `incl_header=` (for its title) and
     `incl_footer=` (for its note on the runs left out), and the summary report uses
     `incl_header=` (for its title and tally).
 * `incl_footer: bool | None = None`
   - For the long report, options for each run's report, as in
     [Validate.get\_tabular\_report()](Validate.get_tabular_report.md#pointblank.Validate.get_tabular_report). By default, they come from the global configuration
-    (see `config()`). The summary line of each run has its health
+    (see [`config()`](config.md#pointblank.config)). The summary line of each run has its health
     score either way. The wide report uses `incl_header=` (for its title) and
     `incl_footer=` (for its note on the runs left out), and the summary report uses
     `incl_header=` (for its title and tally).
 * `incl_footer_timings: bool | None = None`
   - For the long report, options for each run's report, as in
     [Validate.get\_tabular\_report()](Validate.get_tabular_report.md#pointblank.Validate.get_tabular_report). By default, they come from the global configuration
-    (see `config()`). The summary line of each run has its health
+    (see [`config()`](config.md#pointblank.config)). The summary line of each run has its health
     score either way. The wide report uses `incl_header=` (for its title) and
     `incl_footer=` (for its note on the runs left out), and the summary report uses
     `incl_header=` (for its title and tally).
 * `incl_footer_notes: bool | None = None`
   - For the long report, options for each run's report, as in
     [Validate.get\_tabular\_report()](Validate.get_tabular_report.md#pointblank.Validate.get_tabular_report). By default, they come from the global configuration
-    (see `config()`). The summary line of each run has its health
+    (see [`config()`](config.md#pointblank.config)). The summary line of each run has its health
     score either way. The wide report uses `incl_header=` (for its title) and
     `incl_footer=` (for its note on the runs left out), and the summary report uses
     `incl_header=` (for its title and tally).
 * `incl_dimensions: bool | None = None`
   - For the long report, options for each run's report, as in
     [Validate.get\_tabular\_report()](Validate.get_tabular_report.md#pointblank.Validate.get_tabular_report). By default, they come from the global configuration
-    (see `config()`). The summary line of each run has its health
+    (see [`config()`](config.md#pointblank.config)). The summary line of each run has its health
     score either way. The wide report uses `incl_header=` (for its title) and
     `incl_footer=` (for its note on the runs left out), and the summary report uses
     `incl_header=` (for its title and tally).

@@ -35456,6 +35456,18 @@ result.get_health_score(by="tbl_name")
 
 A table with no applicable steps has no score, so `countries` isn't in the dictionary.
 
+passed: bool
+
+Whether every table passed.
+
+::: {.doc-text}
+
+This is `True` when every test unit of every applicable step passed in every table's
+validation (the test of [`Validate.all_passed()`](`pointblank.Validate.all_passed`)), and
+every table could be read. Thresholds don't affect it. Steps that don't apply to a table
+don't count, so a table that the standard doesn't apply to at all passes.
+:::
+
 failing_tables(self) -> list[str]
 
 Get the names of the tables that didn't pass.
@@ -46330,6 +46342,116 @@ though the sums aren't equal.
 [](`~col`) 
 
 :   Reference columns within the same table.
+
+config(report_incl_header: bool = True, report_incl_footer: bool = True, report_incl_footer_timings: bool = True, report_incl_footer_notes: bool = True, report_incl_dimensions: bool = False, report_incl_extracts: bool = True, preview_incl_header: bool = True, dimension_map: dict[str, str] | None = None, dimension_weights: dict[str, float] | None = None, dimension_thresholds: dict[str, float] | None = None) -> PointblankConfig
+
+Configuration settings for the Pointblank library.
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[report\_incl\_header]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   This controls whether the header should be present in the validation table report. The
+    header contains the table name, label information, and might contain global failure
+    threshold levels (if set).
+
+`<code>`{=html}[report\_incl\_footer]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Should the footer of the validation table report be displayed? The footer contains the
+    starting and ending times of the interrogation and any notes added to validation steps.
+
+`<code>`{=html}[report\_incl\_footer\_timings]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Controls whether the validation timing information (start time, duration, and end time)
+    should be displayed in the footer. Only applies when `report_incl_footer=True`.
+
+`<code>`{=html}[report\_incl\_footer\_notes]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Controls whether the notes from validation steps should be displayed in the footer. Only
+    applies when `report_incl_footer=True`.
+
+`<code>`{=html}[report\_incl\_dimensions]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Controls whether the data quality dimension display is included in the validation report by
+    default. When `True`, each step's report shows a color-coded dimension badge on the step
+    number and a health-score summary block in the footer. This is `False` by default (opt-in);
+    it can also be toggled per-report via `get_tabular_report(incl_dimensions=...)`.
+
+`<code>`{=html}[report\_incl\_extracts]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Controls whether the `EXT` column, with its buttons for downloading each step's extract of
+    failing rows as a CSV file, is included in the validation report. The buttons only work
+    in an interactive HTML page, so set this to `False` for reports rendered to a static
+    format such as PDF. It can also be toggled per-report via
+    `get_tabular_report(incl_extracts=...)`.
+
+`<code>`{=html}[preview\_incl\_header]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Whether the header should be present in any preview table (generated via the
+    [`preview()`](`pointblank.preview`) function).
+
+`<code>`{=html}[dimension\_map]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict\[str, str\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional mapping of `assertion_type` (e.g., `"col_vals_gt"`) to a data quality dimension
+    name (e.g., `"validity"`). This is merged on top of the built-in inference map, letting you
+    remap how validation steps are categorized for health scoring. Only affects steps where the
+    dimension is not set explicitly via a validation method's `dimension=` parameter.
+
+`<code>`{=html}[dimension\_weights]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict\[str, float\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional mapping of dimension name to a relative weight (a positive number) used when
+    computing the overall health score. A weight scales that dimension's *test-unit*
+    contribution to the overall score, so a dimension's influence is its weight multiplied by
+    its number of test units (a heavily-weighted dimension with few test units still
+    contributes modestly). Dimensions not present in the mapping default to a weight of `1.0`;
+    when omitted entirely, the overall score is a pure test-unit-weighted pass rate.
+
+`<code>`{=html}[dimension\_thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict\[str, float\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional mapping of dimension name to a minimum acceptable health score (`0`-`100`).
+    This is used as the default by
+    [`assert_dimension_scores()`](`pointblank.Validate.assert_dimension_scores`), which raises
+    an `AssertionError` when any dimension's score falls below its minimum (e.g., to fail a CI
+    run when the completeness score drops below `95`).
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [PointblankConfig]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A `PointblankConfig` object with the specified configuration settings.
+:::
+
+## Examples {.doc-examples}
+
+The settings made with `config()` apply to every report made after it. Here, the timings in the
+footer of the validation report are left out (as they are in many pages of the User Guide):
+
+```{python}
+import pointblank as pb
+
+pb.config(report_incl_footer_timings=False)
+
+(
+    pb.Validate(data=pb.load_dataset("small_table"), tbl_name="small_table")
+    .col_vals_gt(columns="d", value=100)
+    .col_vals_not_null(columns="c")
+    .interrogate()
+)
+```
+
+Each call to `config()` sets every option, so any option that isn't given goes back to its
+default. To change two options, give both in the same call:
+
+```{python}
+pb.config(report_incl_footer_timings=False, report_incl_extracts=False)
+```
+
+Calling `config()` with no arguments returns every option to its default. The report options
+can also be set for a single report, with the `incl_*=` parameters of
+[`get_tabular_report()`](`pointblank.Validate.get_tabular_report`) (e.g., `incl_footer=`).
 
 
 ## Test Data Generation

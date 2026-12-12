@@ -4,7 +4,7 @@ Get the target table with columns flagging the validation steps each row failed.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27382-L27638)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27411-L27667)
 
 ```python
 Validate.get_row_flags(
@@ -25,7 +25,7 @@ with these columns added:
   `<i>`, missing if the row wasn't scored
 * `pb_n_failed_`: the number of steps the row failed
 * `pb_row_score_`: the share of the row's checks that passed (from `0` to `1`), weighted
-  by the dimension weights set with `config(dimension_weights=...)`
+  by the dimension weights set with [`config(dimension_weights=...)`](config.md#pointblank.config)
   just as in [`get_health_score()`](Validate.get_health_score.md#pointblank.Validate.get_health_score)
 
 This is useful when removing every row that failed a check is too blunt. You can use the

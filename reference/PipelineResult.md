@@ -57,7 +57,7 @@ A boundary passes when every test unit in every step passes (the same test as
 [`Validate.all_passed()`](Validate.all_passed.md#pointblank.Validate.all_passed)), so thresholds don't affect it. A
 boundary that wasn't validated counts as passing. That covers a pipeline without that
 contract, and also a target that was skipped because the source failed: in that case
-[target\_passed](PipelineResult.md#pointblank.PipelineResult.target_passed) is `True`, but [passed](PipelineResult.md#pointblank.PipelineResult.passed) is still `False` because of the source. For a verdict
+[target\_passed](PipelineResult.md#pointblank.PipelineResult.target_passed) is `True`, but `passed` is still `False` because of the source. For a verdict
 based on threshold levels instead, use the validations directly, for example with
 [`above_threshold()`](Validate.above_threshold.md#pointblank.Validate.above_threshold).
 
@@ -101,7 +101,7 @@ PipelineResult(
 ```
 
 Printing the result shows which boundaries were validated and whether the run passed. In a
-scheduled job, [passed](PipelineResult.md#pointblank.PipelineResult.passed) is the natural thing to branch on:
+scheduled job, `passed` is the natural thing to branch on:
 
 ```{.python .cell-code}
 if result.passed:
@@ -158,7 +158,7 @@ result.target_validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-All three converted readings pass the target's single step, which is why [passed](PipelineResult.md#pointblank.PipelineResult.passed) is `True`.
+All three converted readings pass the target's single step, which is why `passed` is `True`.
 When a run fails, these reports show which steps failed and on which rows, and
 [`get_data_extracts()`](Validate.get_data_extracts.md#pointblank.Validate.get_data_extracts) pulls out the failing rows
 themselves.

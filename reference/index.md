@@ -451,6 +451,8 @@ Write a validation plan once and apply it to many tables with a [Standard](Stand
   - Create a standard from a dictionary.
 * [StandardResult](StandardResult.md#pointblank.StandardResult)
   - The results of applying a standard to the tables of a source.
+* [StandardResult.passed](StandardResult.passed.md#pointblank.StandardResult.passed)
+  - Whether every table passed.
 * [StandardResult.failing\_tables()](StandardResult.failing_tables.md#pointblank.StandardResult.failing_tables)
   - Get the names of the tables that didn't pass.
 * [StandardResult.not\_applicable\_tables()](StandardResult.not_applicable_tables.md#pointblank.StandardResult.not_applicable_tables)
@@ -755,6 +757,8 @@ Functions for accessing metadata about the target data and managing configuratio
   - Read a Validate object from disk that was previously saved with [write\_file()](write_file.md#pointblank.write_file).
 * [ref()](ref.md#pointblank.ref)
   - Reference a column from the reference data for aggregate comparisons.
+* [config()](config.md#pointblank.config)
+  - Configuration settings for the Pointblank library.
 
 :::
 

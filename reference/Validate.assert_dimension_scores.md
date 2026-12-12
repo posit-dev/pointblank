@@ -4,7 +4,7 @@ Raise an `AssertionError` if any dimension's health score falls below a minimum.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26602-L26727)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26631-L26756)
 
 ```python
 Validate.assert_dimension_scores(
@@ -25,7 +25,7 @@ fail the run when, say, the completeness score drops below `95`.
 
 * `thresholds: dict[str, float] | None = None`
   - A mapping of dimension name to a minimum acceptable score (`0`-`100`). If `None`, the
-    minimums set via `config(dimension_thresholds=...)` are used. A
+    minimums set via [`config(dimension_thresholds=...)`](config.md#pointblank.config) are used. A
     dimension present in the thresholds but absent from the validation is ignored.
 * `message: str | None = None`
   - Custom error message to use if the assertion fails. If `None`, a default message that
@@ -112,7 +112,7 @@ same minimums everywhere, set them once with `config(dimension_thresholds=...)` 
 
 * [get\_dimension\_scores()](Validate.get_dimension_scores.md#pointblank.Validate.get_dimension_scores)
   - Get the scores without raising.
-* `config`
+* [config()](config.md#pointblank.config)
   - Set default per-dimension thresholds globally.
 
 :::

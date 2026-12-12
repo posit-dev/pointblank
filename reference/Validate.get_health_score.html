@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="508" data-forks="42"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="509" data-forks="42"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -154,7 +154,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26512-L26600" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26541-L26629" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">get_health_score</span>(<span class="hl-variable">by</span><span class="hl-operator">=</span><span class="hl-constant">None</span>)</span></code></pre></div>
@@ -166,7 +166,7 @@ weighted pass rate: the total number of passing test units divided by the total 
 test units. This means larger tables and steps operating over more rows contribute
 proportionally more to the score, so it tracks data volume rather than mere step count.</p>
 <p>Per-dimension weights can be set globally via
-<code>config(dimension_weights=...)</code> for organizations that consider some
+<a href="config.html#pointblank.config" class="gdls-link"><code>config(dimension_weights=...)</code></a> for organizations that consider some
 dimensions (e.g., completeness) more critical than others. A weight scales that dimension’s
 test-unit contribution to the score (so a dimension’s influence is its weight times its
 test-unit count); the returned score is always within <code>[0, 100]</code>.</p>
@@ -233,7 +233,7 @@ weight:</p>
 </div>
 </div>
 <p>The completeness step now counts three times, so its 84.62 pass rate pulls the score up
-to 78.46. Note that each call to <code>config()</code> sets every option,
+to 78.46. Note that each call to <a href="config.html#pointblank.config" class="gdls-link"><code>config()</code></a> sets every option,
 so any other settings you rely on (such as those for the report) need to be included in
 the same call. Calling <code>pb.config()</code> with no arguments goes back to the defaults, with
 all dimensions weighted equally.</p>
