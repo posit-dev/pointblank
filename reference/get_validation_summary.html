@@ -154,7 +154,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L393-L526" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L399-L534" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">get_validation_summary</span>()</span></code></pre></div>
@@ -183,12 +183,14 @@ this function will return <code>None</code>.
 <ul>
 <li><code>n_steps</code> (<code>int</code>): The total number of validation steps.</li>
 <li><code>n_passing_steps</code> (<code>int</code>): The number of validation steps where all test units passed.</li>
-<li><code>n_failing_steps</code> (<code>int</code>): The number of validation steps that had some failing test units.</li>
+<li><code>n_failing_steps</code> (<code>int</code>): The number of validation steps that had some failing test units
+or couldn’t be evaluated. A step that was turned off (with <code>active=</code>) is neither passing nor
+failing.</li>
 <li><code>n_warning_steps</code> (<code>int</code>): The number of steps that exceeded a ‘warning’ threshold.</li>
 <li><code>n_error_steps</code> (<code>int</code>): The number of steps that exceeded an ‘error’ threshold.</li>
 <li><code>n_critical_steps</code> (<code>int</code>): The number of steps that exceeded a ‘critical’ threshold.</li>
 <li><code>list_passing_steps</code> (<code>list[int]</code>): List of step numbers where all test units passed.</li>
-<li><code>list_failing_steps</code> (<code>list[int]</code>): List of step numbers for steps having failing test units.</li>
+<li><code>list_failing_steps</code> (<code>list[int]</code>): List of step numbers for the failing steps.</li>
 <li><code>dict_n</code> (<code>dict</code>): The number of test units for each validation step.</li>
 <li><code>dict_n_passed</code> (<code>dict</code>): The number of test units that passed for each validation step.</li>
 <li><code>dict_n_failed</code> (<code>dict</code>): The number of test units that failed for each validation step.</li>

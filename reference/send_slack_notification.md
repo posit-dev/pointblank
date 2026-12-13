@@ -4,7 +4,7 @@ Create an action that sends a Slack notification about a validation.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/actions.py#L13-L347)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/actions.py#L13-L348)
 
 ```python
 send_slack_notification(
@@ -97,7 +97,8 @@ A `summary_msg=` template can use these variables:
 
 * `"{n_steps}"`: The total number of validation steps.
 * `"{n_passing_steps}"`: The number of validation steps where all test units passed.
-* `"{n_failing_steps}"`: The number of validation steps that had some failing test units.
+* `"{n_failing_steps}"`: The number of validation steps that had some failing test units or
+  couldn't be evaluated (a step turned off with `active=` is neither passing nor failing).
 * `"{n_warning_steps}"`: The number of steps that exceeded a 'warning' threshold.
 * `"{n_error_steps}"`: The number of steps that exceeded an 'error' threshold.
 * `"{n_critical_steps}"`: The number of steps that exceeded a 'critical' threshold.
@@ -158,7 +159,7 @@ Would send to Slack:
 • Level: critical
 • Step: 2
 • Column: amount
-• Time: 2026-12-12 02:27:25.362362
+• Time: 2026-12-13 05:07:34.958037
 ==============
 ```
 
@@ -190,7 +191,7 @@ Would send to Slack:
 • Highest Severity: critical
 • Total Steps: 2
 • Failed Steps: 2
-• Time: 2026-12-12 02:27:25.370305
+• Time: 2026-12-13 05:07:34.974637
 ==============
 ```
 

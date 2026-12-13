@@ -4,7 +4,7 @@ Save the report as an Excel workbook.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2213-L2384)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2218-L2389)
 
 ```python
 ConformanceReport.to_excel(path)

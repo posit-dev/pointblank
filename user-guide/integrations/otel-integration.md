@@ -48,20 +48,20 @@ debugging, and logs produce structured records for incident review.
 The metrics signal is the most detailed. Twelve instruments cover step-level and aggregate
 statistics, all sharing a configurable name prefix (default: `pb.validation`).
 
-| Metric Name                   | Kind      | Description                                   |
-| ----------------------------- | --------- | --------------------------------------------- |
-| `{prefix}.steps.total`        | Counter   | Total validation steps executed               |
-| `{prefix}.steps.passed`       | Counter   | Steps where all test units passed             |
-| `{prefix}.steps.failed`       | Counter   | Steps with at least one failure               |
-| `{prefix}.test_units.total`   | Counter   | Total test units evaluated                    |
-| `{prefix}.test_units.passed`  | Counter   | Test units that passed                        |
-| `{prefix}.test_units.failed`  | Counter   | Test units that failed                        |
-| `{prefix}.pass_rate`          | Gauge     | Overall pass fraction (0--1)                  |
-| `{prefix}.step.duration`      | Histogram | Per-step processing duration (seconds)        |
-| `{prefix}.duration`           | Gauge     | Total interrogation wall-clock time (seconds) |
-| `{prefix}.threshold.warning`  | Counter   | Steps exceeding warning threshold             |
-| `{prefix}.threshold.error`    | Counter   | Steps exceeding error threshold               |
-| `{prefix}.threshold.critical` | Counter   | Steps exceeding critical threshold            |
+| Metric Name                   | Kind      | Description                                                        |
+| ----------------------------- | --------- | ------------------------------------------------------------------ |
+| `{prefix}.steps.total`        | Counter   | Total validation steps (including steps turned off with `active=`) |
+| `{prefix}.steps.passed`       | Counter   | Steps where all test units passed                                  |
+| `{prefix}.steps.failed`       | Counter   | Steps with at least one failure, or that couldn't be evaluated     |
+| `{prefix}.test_units.total`   | Counter   | Total test units evaluated                                         |
+| `{prefix}.test_units.passed`  | Counter   | Test units that passed                                             |
+| `{prefix}.test_units.failed`  | Counter   | Test units that failed                                             |
+| `{prefix}.pass_rate`          | Gauge     | Overall pass fraction (0--1)                                       |
+| `{prefix}.step.duration`      | Histogram | Per-step processing duration (seconds)                             |
+| `{prefix}.duration`           | Gauge     | Total interrogation wall-clock time (seconds)                      |
+| `{prefix}.threshold.warning`  | Counter   | Steps exceeding warning threshold                                  |
+| `{prefix}.threshold.error`    | Counter   | Steps exceeding error threshold                                    |
+| `{prefix}.threshold.critical` | Counter   | Steps exceeding critical threshold                                 |
 
 Every metric carries attributes derived from the [Validate](../../reference/Validate.md#pointblank.Validate) object (`pb.tbl_name`, `pb.label`,
 `pb.owner`, `pb.version`) plus any `extra_attributes` you provide. Per-step metrics also include

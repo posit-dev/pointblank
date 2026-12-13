@@ -166,7 +166,7 @@ Methods
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L33-L668" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L33-L675" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-variable">integrations</span><span class="hl-operator">.</span><span class="hl-variable">otel</span><span class="hl-operator">.</span><span class="hl-variable">OTelExporter</span>(</span>
@@ -202,7 +202,9 @@ and of the steps that exceeded each threshold level (<code>{prefix}.threshold.wa
 <code>{prefix}.threshold.error</code> and <code>{prefix}.threshold.critical</code>). There are gauges of the overall
 pass rate (<code>{prefix}.pass_rate</code>) and of the interrogation time in seconds (<code>{prefix}.duration</code>),
 and a histogram of the step processing times (<code>{prefix}.step.duration</code>). Here <code>{prefix}</code> is the
-<code>metric_prefix=</code> value. Counters add up over exports, while a gauge keeps the latest value.</li>
+<code>metric_prefix=</code> value. Counters add up over exports, while a gauge keeps the latest value. A
+step that couldn’t be evaluated counts as failed, and a step that was turned off (with
+<code>active=</code>) counts in <code>{prefix}.steps.total</code> only.</li>
 <li><strong>Traces</strong> (<code>enable_tracing=True</code>). A <code>pb.validate</code> span covers the interrogation, with a
 <code>pb.validate.step</code> child span for each step. A step’s span has its test unit counts and
 fractions and the threshold levels it exceeded. The <code>pb.validate</code> span also has a
@@ -346,7 +348,7 @@ pb.validation.test_units.total 10
 pb.validation.test_units.passed 7
 pb.validation.test_units.failed 3
 pb.validation.pass_rate 0.7
-pb.validation.duration 0.006913
+pb.validation.duration 0.019521
 pb.validation.threshold.warning 2
 pb.validation.threshold.error 2
 pb.validation.threshold.critical 1
@@ -444,7 +446,7 @@ Run actions after an interrogation.
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L259-L381" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L261-L383" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">export</span>(<span class="hl-variable">validation</span>)</span></code></pre></div>

@@ -4,7 +4,7 @@ Validate whether column values aren't outliers.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11730-L12003)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11738-L12011)
 
 ```python
 Validate.col_vals_not_outlier(

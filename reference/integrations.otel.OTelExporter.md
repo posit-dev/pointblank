@@ -4,7 +4,7 @@ Export Pointblank validation results as OpenTelemetry signals.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L33-L668)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L33-L675)
 
 ```python
 integrations.otel.OTelExporter(
@@ -41,7 +41,9 @@ An export can produce three kinds of signal:
   `{prefix}.threshold.error` and `{prefix}.threshold.critical`). There are gauges of the overall
   pass rate (`{prefix}.pass_rate`) and of the interrogation time in seconds (`{prefix}.duration`),
   and a histogram of the step processing times (`{prefix}.step.duration`). Here `{prefix}` is the
-  `metric_prefix=` value. Counters add up over exports, while a gauge keeps the latest value.
+  `metric_prefix=` value. Counters add up over exports, while a gauge keeps the latest value. A
+  step that couldn't be evaluated counts as failed, and a step that was turned off (with
+  `active=`) counts in `{prefix}.steps.total` only.
 * **Traces** (`enable_tracing=True`). A `pb.validate` span covers the interrogation, with a
   `pb.validate.step` child span for each step. A step's span has its test unit counts and
   fractions and the threshold levels it exceeded. The `pb.validate` span also has a
@@ -166,7 +168,7 @@ pb.validation.test_units.total 10
 pb.validation.test_units.passed 7
 pb.validation.test_units.failed 3
 pb.validation.pass_rate 0.7
-pb.validation.duration 0.006913
+pb.validation.duration 0.019521
 pb.validation.threshold.warning 2
 pb.validation.threshold.error 2
 pb.validation.threshold.critical 1
@@ -246,7 +248,7 @@ Send the results of an interrogated validation as OTel signals.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L259-L381)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L261-L383)
 
 ```python
 export(validation)

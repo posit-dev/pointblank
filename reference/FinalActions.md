@@ -4,7 +4,7 @@ Define actions to be taken after validation is complete.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/thresholds.py#L798-L954)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/thresholds.py#L817-L973)
 
 ```python
 FinalActions(*actions)

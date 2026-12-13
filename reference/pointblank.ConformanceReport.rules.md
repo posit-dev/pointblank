@@ -4,7 +4,7 @@ Get the result of each rule.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2002-L2066)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L2007-L2071)
 
 ```python
 ConformanceReport.rules(status=None)

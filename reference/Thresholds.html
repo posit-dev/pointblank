@@ -154,7 +154,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/thresholds.py#L259-L477" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/thresholds.py#L259-L491" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">Thresholds</span>(</span>
@@ -179,17 +179,20 @@ that level (defined through the <a href="Actions.html#pointblank.Actions" class=
 <dt><code><span class="doc-parameter-name">warning</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int | float | bool | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 The threshold for the ‘warning’ level. This can be an absolute count or a fraction of the
-total. Using <code>True</code> will set this threshold value to <code>1</code>.
+total. Using <code>True</code> will set this threshold value to <code>1</code>, and <code>False</code> (like <code>None</code>) sets
+no threshold.
 </dd>
 <dt><code><span class="doc-parameter-name">error</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int | float | bool | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 The threshold for the ‘error’ level. This can be an absolute count or a fraction of the
-total. Using <code>True</code> will set this threshold value to <code>1</code>.
+total. Using <code>True</code> will set this threshold value to <code>1</code>, and <code>False</code> (like <code>None</code>) sets
+no threshold.
 </dd>
 <dt><code><span class="doc-parameter-name">critical</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int | float | bool | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 The threshold for the ‘critical’ level. This can be an absolute count or a fraction of the
-total. Using <code>True</code> will set this threshold value to <code>1</code>.
+total. Using <code>True</code> will set this threshold value to <code>1</code>, and <code>False</code> (like <code>None</code>) sets
+no threshold.
 </dd>
 <dt><code><span class="doc-parameter-name">trend</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Trend | dict | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>

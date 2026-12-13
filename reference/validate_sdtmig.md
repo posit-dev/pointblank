@@ -4,7 +4,7 @@ Check SDTM datasets with Pointblank's bundled SDTMIG conformance rules.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L3155-L3339)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L3160-L3344)
 
 ```python
 validate_sdtmig(

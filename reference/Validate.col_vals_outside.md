@@ -4,7 +4,7 @@ Do column data lie outside of two specified values or data in other columns?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L10160-L10519)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L10168-L10527)
 
 ```python
 Validate.col_vals_outside(

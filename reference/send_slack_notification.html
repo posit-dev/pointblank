@@ -164,7 +164,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/actions.py#L13-L347" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/actions.py#L13-L348" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">send_slack_notification</span>(</span>
@@ -266,7 +266,8 @@ dictionary, plus <code>&quot;{time}&quot;</code>.</p>
 <ul>
 <li><code>&quot;{n_steps}&quot;</code>: The total number of validation steps.</li>
 <li><code>&quot;{n_passing_steps}&quot;</code>: The number of validation steps where all test units passed.</li>
-<li><code>&quot;{n_failing_steps}&quot;</code>: The number of validation steps that had some failing test units.</li>
+<li><code>&quot;{n_failing_steps}&quot;</code>: The number of validation steps that had some failing test units or
+couldn’t be evaluated (a step turned off with <code>active=</code> is neither passing nor failing).</li>
 <li><code>&quot;{n_warning_steps}&quot;</code>: The number of steps that exceeded a ‘warning’ threshold.</li>
 <li><code>&quot;{n_error_steps}&quot;</code>: The number of steps that exceeded an ‘error’ threshold.</li>
 <li><code>&quot;{n_critical_steps}&quot;</code>: The number of steps that exceeded a ‘critical’ threshold.</li>
@@ -324,7 +325,7 @@ Would send to Slack:
 • Level: critical
 • Step: 2
 • Column: amount
-• Time: 2026-12-12 02:27:25.362362
+• Time: 2026-12-13 05:07:34.958037
 ==============</code></pre>
 </div>
 </div>
@@ -352,7 +353,7 @@ Would send to Slack:
 • Highest Severity: critical
 • Total Steps: 2
 • Failed Steps: 2
-• Time: 2026-12-12 02:27:25.370305
+• Time: 2026-12-13 05:07:34.974637
 ==============</code></pre>
 </div>
 </div>

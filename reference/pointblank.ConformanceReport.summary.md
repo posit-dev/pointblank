@@ -4,7 +4,7 @@ Summarize the results of the conformance check as a dict.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1723-L1814)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/metadata/_submission.py#L1723-L1819)
 
 ```python
 ConformanceReport.summary()

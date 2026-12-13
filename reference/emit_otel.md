@@ -4,7 +4,7 @@ Create a final action that sends a validation's results to OpenTelemetry.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L671-L897)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/integrations/otel.py#L678-L904)
 
 ```python
 emit_otel(
@@ -153,7 +153,7 @@ pb.validation.test_units.total 10
 pb.validation.test_units.passed 7
 pb.validation.test_units.failed 3
 pb.validation.pass_rate 0.7
-pb.validation.duration 0.008588
+pb.validation.duration 0.012755
 pb.validation.threshold.warning 2
 pb.validation.threshold.error 2
 pb.validation.threshold.critical 1
@@ -244,7 +244,7 @@ Would send to Slack:
 • Highest Severity: critical
 • Total Steps: 2
 • Failed Steps: 2
-• Time: 2026-12-12 02:27:50.128413
+• Time: 2026-12-13 05:10:22.325686
 ==============
 ```
 

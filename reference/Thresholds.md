@@ -4,7 +4,7 @@ Definition of threshold values.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/thresholds.py#L259-L477)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/thresholds.py#L259-L491)
 
 ```python
 Thresholds(
@@ -28,13 +28,16 @@ that level (defined through the [`Actions`](Actions.md#pointblank.Actions) class
 
 * `warning: int | float | bool | None = None`
   - The threshold for the 'warning' level. This can be an absolute count or a fraction of the
-    total. Using `True` will set this threshold value to `1`.
+    total. Using `True` will set this threshold value to `1`, and `False` (like `None`) sets
+    no threshold.
 * `error: int | float | bool | None = None`
   - The threshold for the 'error' level. This can be an absolute count or a fraction of the
-    total. Using `True` will set this threshold value to `1`.
+    total. Using `True` will set this threshold value to `1`, and `False` (like `None`) sets
+    no threshold.
 * `critical: int | float | bool | None = None`
   - The threshold for the 'critical' level. This can be an absolute count or a fraction of the
-    total. Using `True` will set this threshold value to `1`.
+    total. Using `True` will set this threshold value to `1`, and `False` (like `None`) sets
+    no threshold.
 * `trend: Trend | dict | None = None`
   - Rises in the fraction of failing test units that also reach the levels, made with
     [`trend()`](trend.md#pointblank.trend) (or a dictionary of its arguments): a step reaches a level

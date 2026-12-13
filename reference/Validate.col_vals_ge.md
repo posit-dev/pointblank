@@ -4,7 +4,7 @@ Are column data greater than or equal to a fixed value or data in another column
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L9135-L9465)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L9143-L9473)
 
 ```python
 Validate.col_vals_ge(

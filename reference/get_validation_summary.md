@@ -4,7 +4,7 @@ Access validation summary information when authoring final actions.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L393-L526)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L399-L534)
 
 ```python
 get_validation_summary()
@@ -31,12 +31,14 @@ The summary dictionary contains the following fields:
 
 * `n_steps` (`int`): The total number of validation steps.
 * `n_passing_steps` (`int`): The number of validation steps where all test units passed.
-* `n_failing_steps` (`int`): The number of validation steps that had some failing test units.
+* `n_failing_steps` (`int`): The number of validation steps that had some failing test units
+  or couldn't be evaluated. A step that was turned off (with `active=`) is neither passing nor
+  failing.
 * `n_warning_steps` (`int`): The number of steps that exceeded a 'warning' threshold.
 * `n_error_steps` (`int`): The number of steps that exceeded an 'error' threshold.
 * `n_critical_steps` (`int`): The number of steps that exceeded a 'critical' threshold.
 * `list_passing_steps` (`list[int]`): List of step numbers where all test units passed.
-* `list_failing_steps` (`list[int]`): List of step numbers for steps having failing test units.
+* `list_failing_steps` (`list[int]`): List of step numbers for the failing steps.
 * `dict_n` (`dict`): The number of test units for each validation step.
 * `dict_n_passed` (`dict`): The number of test units that passed for each validation step.
 * `dict_n_failed` (`dict`): The number of test units that failed for each validation step.
