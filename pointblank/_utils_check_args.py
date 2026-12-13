@@ -197,6 +197,37 @@ def _check_pre(pre: Callable | None) -> None:
         raise ValueError("`pre=` must be a callable function.")
 
 
+def _check_segments(segments: Any) -> None:
+    """
+    Check that input value of the `segments=` parameter is a column name, a `(column, value)`
+    tuple (where the value can be a list of values or a `seg_group()`), or a list of these.
+
+    Parameters
+    ----------
+    segments
+        The segments directive of a validation step.
+
+    Raises
+    ------
+    ValueError
+        When `segments` isn't one of these.
+    """
+
+    def is_segment(item: Any) -> bool:
+        return isinstance(item, str) or (
+            isinstance(item, tuple) and len(item) == 2 and isinstance(item[0], str)
+        )
+
+    if segments is None or is_segment(segments):
+        return
+    if isinstance(segments, list) and all(is_segment(item) for item in segments):
+        return
+    raise ValueError(
+        "`segments=` must be a column name, a `(column, value)` tuple, or a list of these, "
+        f"not {segments!r}."
+    )
+
+
 def _check_thresholds(thresholds: int | float | tuple | dict | Thresholds | None) -> None:
     """
     Check that input value of the `thresholds=` parameter is a valid threshold.
