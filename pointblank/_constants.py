@@ -309,6 +309,7 @@ VALIDATION_REPORT_FIELDS = [
     "brief",
     "dimension",
     "active",
+    "eval_error",
     "all_passed",
     "n",
     "n_passed",
