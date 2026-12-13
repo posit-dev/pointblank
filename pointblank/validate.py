@@ -623,8 +623,8 @@ def config(
         remap how validation steps are categorized for health scoring. Only affects steps where the
         dimension is not set explicitly via a validation method's `dimension=` parameter.
     dimension_weights
-        An optional mapping of dimension name to a relative weight (a positive number) used when
-        computing the overall health score. A weight scales that dimension's *test-unit*
+        An optional mapping of dimension name to a relative weight (a number, `0` or more, where
+        `0` leaves the dimension out) used when computing the overall health score. A weight scales that dimension's *test-unit*
         contribution to the overall score, so a dimension's influence is its weight multiplied by
         its number of test units (a heavily-weighted dimension with few test units still
         contributes modestly). Dimensions not present in the mapping default to a weight of `1.0`;
@@ -671,6 +671,9 @@ def config(
     [`get_tabular_report()`](`pointblank.Validate.get_tabular_report`) (e.g., `incl_footer=`).
     """
 
+    _check_dimension_values(dimension_weights, "dimension_weights")
+    _check_dimension_values(dimension_thresholds, "dimension_thresholds")
+
     global global_config
     global_config.report_incl_header = report_incl_header  # pragma: no cover
     global_config.report_incl_footer = report_incl_footer  # pragma: no cover
@@ -683,6 +686,41 @@ def config(
     global_config.dimension_weights = dimension_weights  # pragma: no cover
     global_config.dimension_thresholds = dimension_thresholds  # pragma: no cover
     return global_config  # pragma: no cover
+
+
+def _check_dimension_values(values: Any, param_name: str) -> None:
+    """
+    Check a mapping of dimension names to weights (`dimension_weights=`) or to minimum scores
+    (`dimension_thresholds=`, or the `thresholds=` of `assert_dimension_scores()`).
+
+    A weight has to be `0` or more, and a minimum score has to be from `0` to `100`.
+    """
+    if values is None:
+        return
+    if not isinstance(values, dict):
+        raise TypeError(
+            f"`{param_name}=` must be a dictionary of dimension names and numbers, "
+            f"not {type(values).__name__}."
+        )
+    is_weight = param_name == "dimension_weights"
+    for dimension, value in values.items():
+        if not isinstance(dimension, str):
+            raise TypeError(f"The keys of `{param_name}=` must be dimension names (strings).")
+        if not isinstance(value, numbers.Real) or isinstance(value, bool) or math.isnan(value):
+            raise TypeError(
+                f"The value for {dimension!r} in `{param_name}=` must be a number, not {value!r}."
+            )
+        number = float(value)
+        if is_weight and number < 0:
+            raise ValueError(
+                f"The weight for {dimension!r} in `{param_name}=` has to be `0` or more, "
+                f"not {value!r}."
+            )
+        if not is_weight and not 0 <= number <= 100:
+            raise ValueError(
+                f"The minimum score for {dimension!r} in `{param_name}=` has to be from `0` to "
+                f"`100`, not {value!r}."
+            )
 
 
 def _base_dimension_from_assertion_type(assertion_type: str | None) -> str | None:
