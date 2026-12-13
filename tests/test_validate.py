@@ -26438,3 +26438,121 @@ def test_missing_vals_tbl_pyspark_sectors_follow_row_order():
 
     assert sectors == _missing_vals_tbl_sectors(missing_vals_tbl(data))
     assert sectors["x"] == [100.0, 100.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+
+def test_agg_eval_error_has_one_test_unit():
+    # An aggregate step has one test unit (the aggregate) even when it can't be evaluated
+    tbl = pl.DataFrame({"a": [1, 2, 3, 4], "s": ["a", "b", "c", "d"]})
+    validation = Validate(tbl).col_sum_gt("s", 0).col_sum_gt("zz", 0).interrogate()
+
+    assert validation.n() == {1: 1, 2: 1}
+    assert [step["n"] for step in json.loads(validation.get_json_report())] == [1, 1]
+
+
+def test_get_sundered_data_checks_type():
+    validation = Validate(pl.DataFrame({"a": [1, 2, 3]})).col_vals_gt("a", 1).interrogate()
+
+    with pytest.raises(ValueError, match="must be either 'pass' or 'fail'"):
+        validation.get_sundered_data(type="bogus")
+    assert validation.get_sundered_data(type="fail")["a"].to_list() == [1]
+
+
+def test_step_accessors_before_interrogation():
+    validation = Validate(pl.DataFrame({"a": [1, 2, 3]})).col_vals_gt("a", 1).col_vals_lt("a", 9)
+
+    # Each step has its own key, numbered as in the plan
+    for accessor in ("n", "n_passed", "n_failed", "f_passed", "f_failed"):
+        assert getattr(validation, accessor)() == {1: None, 2: None}
+        assert getattr(validation, accessor)(i=2, scalar=True) is None
+    for accessor in ("warning", "error", "critical"):
+        assert getattr(validation, accessor)() == {1: None, 2: None}
+    assert validation.get_data_extracts() == {1: None, 2: None}
+    assert validation.get_data_extracts(i=1, frame=True) is None
+
+
+def test_step_accessors_check_step_numbers():
+    validation = (
+        Validate(pl.DataFrame({"a": [1, 2, 3]}))
+        .col_vals_gt("a", 1)
+        .col_vals_lt("a", 9)
+        .interrogate()
+    )
+
+    with pytest.raises(ValueError, match="There is no step 3 in the validation plan, which has 2"):
+        validation.n(i=3)
+    with pytest.raises(ValueError, match="There is no step 5 .* which has 2 steps"):
+        validation.n_passed(i=5, scalar=True)
+    with pytest.raises(ValueError, match="There are no steps 0, 4"):
+        validation.n_failed(i=[1, 0, 4])
+    with pytest.raises(ValueError, match="There is no step 3"):
+        validation.get_data_extracts(i=3, frame=True)
+    with pytest.raises(TypeError, match="must be a step number"):
+        validation.n(i="1")
+    with pytest.raises(TypeError, match="must be a step number"):
+        validation.n(i=True)
+
+    # A numpy integer is a step number
+    import numpy as np
+
+    assert validation.n(i=np.int64(2), scalar=True) == 3
+    assert validation.n_passed(i=[2]) == {2: 3}
+
+
+def test_get_step_report_checks_step_and_interrogation():
+    validation = Validate(pl.DataFrame({"a": [1, 2, 3]})).col_vals_gt("a", 1)
+
+    with pytest.raises(ValueError, match="no results yet"):
+        validation.get_step_report(i=1)
+
+    validation.interrogate()
+    for i in (1.0, "1", True):
+        with pytest.raises(TypeError, match="must be the number of a step"):
+            validation.get_step_report(i=i)
+    with pytest.raises(ValueError, match="does not exist"):
+        validation.get_step_report(i=2)
+
+
+def test_get_step_report_columns_subset_with_pre_column():
+    # A column made by `pre=` can be in `columns_subset=` of a failing step
+    validation = (
+        Validate(pl.DataFrame({"a": [1, 2, 3]}))
+        .col_vals_gt("a2", 3, pre=lambda df: df.with_columns(a2=pl.col("a") * 2))
+        .interrogate()
+    )
+    html = validation.get_step_report(i=1, columns_subset=["a2"]).as_raw_html()
+
+    assert "a2" in html
+    with pytest.raises(ValueError):
+        validation.get_step_report(i=1, columns_subset=["zz"])
+
+
+def test_json_report_has_eval_error():
+    validation = (
+        Validate(pl.DataFrame({"a": [1, 2, 3]}))
+        .col_vals_gt("zz", 0)
+        .col_vals_gt("a", 0, active=False)
+        .col_vals_gt("a", 0)
+    )
+    assert [step["eval_error"] for step in json.loads(validation.get_json_report())] == [None] * 3
+
+    report = json.loads(validation.interrogate().get_json_report())
+
+    # An eval-error step and a turned-off step are both inactive, `eval_error` tells them apart
+    assert [step["active"] for step in report] == [False, False, True]
+    assert [step["eval_error"] for step in report] == [True, False, False]
+
+
+def test_agg_autobrief_and_failure_text():
+    tbl = pl.DataFrame({"a": [1, 2, 3]})
+
+    validation = Validate(tbl).col_sum_gt("a", 0).col_avg_le("a", 5).interrogate()
+    assert [step.autobrief for step in validation.validation_info] == [
+        "Expect that SUM(`a`) should be > `0`.",
+        "Expect that AVG(`a`) should be <= `5`.",
+    ]
+
+    french = Validate(tbl, lang="fr").col_sd_gt("a", 0).interrogate()
+    assert french.validation_info[0].autobrief == "On s'attend à ce que SD(`a`) soit > `0`."
+
+    failing = Validate(tbl, thresholds=(1,)).col_sum_gt("a", 100).interrogate()
+    assert failing.validation_info[0].failure_text == "SUM(`a`) should have been > `100`."
