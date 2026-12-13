@@ -270,12 +270,18 @@ _action_context = threading.local()
 @contextlib.contextmanager
 def _action_context_manager(metadata):
     """Context manager for storing metadata during action execution."""
+    # Keep any metadata already set, so that an action that runs another validation (with actions
+    # of its own) gets its own metadata back afterwards
+    has_previous = hasattr(_action_context, "metadata")
+    previous = getattr(_action_context, "metadata", None)
     _action_context.metadata = metadata
     try:
         yield
     finally:
-        # Clean up after execution
-        if hasattr(_action_context, "metadata"):
+        # Clean up after execution, restoring the metadata of an enclosing action
+        if has_previous:
+            _action_context.metadata = previous
+        elif hasattr(_action_context, "metadata"):
             delattr(_action_context, "metadata")
 
 
@@ -410,12 +416,14 @@ def get_validation_summary() -> dict | None:
 
     - `n_steps` (`int`): The total number of validation steps.
     - `n_passing_steps` (`int`): The number of validation steps where all test units passed.
-    - `n_failing_steps` (`int`): The number of validation steps that had some failing test units.
+    - `n_failing_steps` (`int`): The number of validation steps that had some failing test units
+      or couldn't be evaluated. A step that was turned off (with `active=`) is neither passing nor
+      failing.
     - `n_warning_steps` (`int`): The number of steps that exceeded a 'warning' threshold.
     - `n_error_steps` (`int`): The number of steps that exceeded an 'error' threshold.
     - `n_critical_steps` (`int`): The number of steps that exceeded a 'critical' threshold.
     - `list_passing_steps` (`list[int]`): List of step numbers where all test units passed.
-    - `list_failing_steps` (`list[int]`): List of step numbers for steps having failing test units.
+    - `list_failing_steps` (`list[int]`): List of step numbers for the failing steps.
     - `dict_n` (`dict`): The number of test units for each validation step.
     - `dict_n_passed` (`dict`): The number of test units that passed for each validation step.
     - `dict_n_failed` (`dict`): The number of test units that failed for each validation step.
@@ -29833,16 +29841,19 @@ class Validate:
             self.time_end - self.time_start
         ).total_seconds()
 
+        # A step that was turned off is neither passing nor failing (as in `all_passed()`)
+        counted = [step for step in self.validation_info if _step_counts_toward_passing(step)]
+
         # Create a summary of validation results as a dictionary
         summary = {
             "n_steps": len(self.validation_info),
-            "n_passing_steps": sum(1 for step in self.validation_info if step.all_passed),
-            "n_failing_steps": sum(1 for step in self.validation_info if not step.all_passed),
+            "n_passing_steps": sum(1 for step in counted if step.all_passed),
+            "n_failing_steps": sum(1 for step in counted if not step.all_passed),
             "n_warning_steps": sum(1 for step in self.validation_info if step.warning),
             "n_error_steps": sum(1 for step in self.validation_info if step.error),
             "n_critical_steps": sum(1 for step in self.validation_info if step.critical),
-            "list_passing_steps": [step.i for step in self.validation_info if step.all_passed],
-            "list_failing_steps": [step.i for step in self.validation_info if not step.all_passed],
+            "list_passing_steps": [step.i for step in counted if step.all_passed],
+            "list_failing_steps": [step.i for step in counted if not step.all_passed],
             "dict_n": {step.i: step.n for step in self.validation_info},
             "dict_n_passed": {step.i: step.n_passed for step in self.validation_info},
             "dict_n_failed": {step.i: step.n_failed for step in self.validation_info},
@@ -30535,18 +30546,18 @@ def _process_brief(
     if brief is None:
         return None
 
-    # If the brief contains a placeholder for the step number then replace with `step`;
-    # placeholders are: {step} and {i}
-    brief = brief.replace("{step}", str(step))
-    brief = brief.replace("{i}", str(step))
-
-    # Replace a placeholder for the column name(s); placeholders are: {col} and {column}
     col_text = _placeholder_column(col, assertion_type=assertion_type, lang=lang)
-    brief = brief.replace("{col}", col_text)
-    brief = brief.replace("{column}", col_text)
 
-    # Replace a placeholder for the value(s), joining a list of them with commas
-    brief = brief.replace("{value}", _placeholder_value(values, assertion_type=assertion_type))
+    placeholders = {
+        # The step number: {step} and {i}
+        "step": str(step),
+        "i": str(step),
+        # The column name(s): {col} and {column}
+        "col": col_text,
+        "column": col_text,
+        # The value(s), joining a list of them with commas
+        "value": _placeholder_value(values, assertion_type=assertion_type),
+    }
 
     if thresholds is not None:
         # Get the string representation of thresholds in the form of:
@@ -30556,9 +30567,7 @@ def _process_brief(
         error_val = thresholds._get_threshold_value(level="error")
         critical_val = thresholds._get_threshold_value(level="critical")
 
-        thresholds_fmt = f"W: {warning_val} / E: {error_val} / C: {critical_val}"
-
-        brief = brief.replace("{thresholds}", thresholds_fmt)
+        placeholders["thresholds"] = f"W: {warning_val} / E: {error_val} / C: {critical_val}"
 
     if segment is not None:
         # The segment is always a tuple of the form ("{column}", "{value}")
@@ -30584,13 +30593,11 @@ def _process_brief(
             else:
                 segment_value_str = str(segment_value)
 
-        segment_fmt = f"{segment_column} / {segment_value_str}"
+        placeholders["segment"] = f"{segment_column} / {segment_value_str}"
+        placeholders["segment_column"] = segment_column
+        placeholders["segment_value"] = segment_value_str
 
-        brief = brief.replace("{segment}", segment_fmt)
-        brief = brief.replace("{segment_column}", segment_column)
-        brief = brief.replace("{segment_value}", segment_value_str)
-
-    return brief
+    return _fill_placeholders(brief, placeholders)
 
 
 def _plan_briefs(
@@ -31060,47 +31067,49 @@ def _process_action_str(
     n: int | None = None,
     lang: str = "en",
 ) -> str:
-    # If the action string contains a placeholder for the step number then replace with `step`;
-    # placeholders are: {step} and {i}
-    action_str = action_str.replace("{step}", str(step))
-    action_str = action_str.replace("{i}", str(step))
-
-    # Replace a placeholder for the column name(s); placeholders are: {col} and {column}
     col_text = _placeholder_column(col, assertion_type=type, lang=lang)
-    action_str = action_str.replace("{col}", col_text)
-    action_str = action_str.replace("{column}", col_text)
-
-    # Replace a placeholder for the value; placeholders are: {value} and {val}
     value_text = _placeholder_value(value, assertion_type=type)
-    action_str = action_str.replace("{value}", value_text)
-    action_str = action_str.replace("{val}", value_text)
 
-    # If the action string contains a `type` placeholder then replace with `type` either in
-    # lowercase or uppercase; placeholders for the lowercase form are {type} and {assertion}
-    # and for the uppercase form are {TYPE} and {ASSERTION}
-    action_str = action_str.replace("{type}", type)
-    action_str = action_str.replace("{assertion}", type)
-    action_str = action_str.replace("{TYPE}", type.upper())
-    action_str = action_str.replace("{ASSERTION}", type.upper())
+    return _fill_placeholders(
+        action_str,
+        {
+            # The step number: {step} and {i}
+            "step": str(step),
+            "i": str(step),
+            # The column name(s): {col} and {column}
+            "col": col_text,
+            "column": col_text,
+            # The value: {value} and {val}
+            "value": value_text,
+            "val": value_text,
+            # The assertion type, in lowercase ({type} and {assertion}) or uppercase ({TYPE} and
+            # {ASSERTION})
+            "type": type,
+            "assertion": type,
+            "TYPE": type.upper(),
+            "ASSERTION": type.upper(),
+            # The level, in lowercase ({level} and {severity}) or uppercase ({LEVEL} and
+            # {SEVERITY})
+            "level": level,
+            "severity": level,
+            "LEVEL": level.upper(),
+            "SEVERITY": level.upper(),
+            "time": time,
+            # The number of failing test units and the number of test units
+            "n_failed": "" if n_failed is None else str(n_failed),
+            "n": "" if n is None else str(n),
+        },
+    )
 
-    # If the action string contains a `level` placeholder then replace with `level` either in
-    # lowercase or uppercase; placeholders for the lowercase form are {level} and {severity}
-    # and for the uppercase form are {LEVEL} and {SEVERITY}
-    action_str = action_str.replace("{level}", level)
-    action_str = action_str.replace("{severity}", level)
-    action_str = action_str.replace("{LEVEL}", level.upper())
-    action_str = action_str.replace("{SEVERITY}", level.upper())
 
-    # If the action string contains a `time` placeholder then replace with `time`;
-    # placeholder for this is {time}
-    action_str = action_str.replace("{time}", time)
+def _fill_placeholders(template: str, values: dict[str, str]) -> str:
+    """
+    Replace the `{name}` placeholders of a template with their values, in one pass.
 
-    # Replace placeholders for the number of failing test units and the number of test units;
-    # placeholders for these are {n_failed} and {n}
-    action_str = action_str.replace("{n_failed}", "" if n_failed is None else str(n_failed))
-    action_str = action_str.replace("{n}", "" if n is None else str(n))
-
-    return action_str
+    The text put in for a placeholder isn't searched for placeholders itself (so a value of
+    `"{n}"`, say, stays as it is), and a placeholder without a value is left in the text.
+    """
+    return re.sub(r"\{(\w+)\}", lambda m: values.get(m.group(1), m.group(0)), template)
 
 
 def _create_autobrief_or_failure_text(
