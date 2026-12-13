@@ -28990,9 +28990,11 @@ in the [Pointblank issue tracker](https://github.com/posit-dev/pointblank/issues
 ## Returns {.doc-returns}
 
 ::: {.doc-definition-items}
-`<code>`{=html} [GT]{.doc-parameter-annotation}`</code>`{=html}
+`<code>`{=html} [GT | str]{.doc-parameter-annotation}`</code>`{=html}
 
-:   A GT table object that represents the detailed report for the validation step.
+:   A GT table object that represents the detailed report for the validation step. A step
+    that has no results to report gives a message (a string) instead: one that was
+    inactive, or one that couldn't be evaluated (the message has the reason).
 :::
 
 ## Types Of Step Reports {.doc-types-of-step-reports}
@@ -29196,7 +29198,11 @@ The JSON report can include any of the standard validation report fields, includ
 - `thresholds`: threshold level statement that was used for the validation step
 - `label`: custom label for the validation step
 - `brief`: a brief description of the validation step
+- `dimension`: the data quality dimension of the step (e.g., `"validity"`)
 - `active`: whether the validation step is active
+- `eval_error`: whether the step couldn't be evaluated (e.g., its column isn't in the
+table); such a step is also not `active`, so this tells it apart from a step that was
+turned off (is `null` before interrogation)
 - `all_passed`: whether all test units passed in the step
 - `n`: total number of test units
 - `n_passed`, `n_failed`: number of test units that passed and failed
@@ -31500,8 +31506,8 @@ The `n()` method is a good way to determine whether the mutation performed as ex
 In all of these examples, the `scalar=True` argument was used to return the value as a
 scalar integer value. If `scalar=False`, the method will return a dictionary with an entry
 for the validation step number (from the `i=` argument) and the number of test units.
-Futhermore, leaving out the `i=` argument altogether will return a dictionary with filled
-with the number of test units for each validation step. Here's what that looks like:
+Furthermore, leaving out the `i=` argument altogether will return a dictionary filled with
+the number of test units for each validation step. Here's what that looks like:
 
 ```{python}
 validation.n()
@@ -46420,8 +46426,8 @@ Configuration settings for the Pointblank library.
 
 `<code>`{=html}[dimension\_weights]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict\[str, float\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
-:   An optional mapping of dimension name to a relative weight (a positive number) used when
-    computing the overall health score. A weight scales that dimension's *test-unit*
+:   An optional mapping of dimension name to a relative weight (a number, `0` or more, where
+    `0` leaves the dimension out) used when computing the overall health score. A weight scales that dimension's *test-unit*
     contribution to the overall score, so a dimension's influence is its weight multiplied by
     its number of test units (a heavily-weighted dimension with few test units still
     contributes modestly). Dimensions not present in the mapping default to a weight of `1.0`;

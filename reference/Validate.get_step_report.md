@@ -4,7 +4,7 @@ Get a detailed report for a single validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28696-L29131)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28753-L29198)
 
 ```python
 Validate.get_step_report(
@@ -60,8 +60,10 @@ in the [Pointblank issue tracker](https://github.com/posit-dev/pointblank/issues
 
 ::: {.definition-list}
 
-* `GT`
-  - A GT table object that represents the detailed report for the validation step.
+* `GT | str`
+  - A GT table object that represents the detailed report for the validation step. A step
+    that has no results to report gives a message (a string) instead: one that was
+    inactive, or one that couldn't be evaluated (the message has the reason).
 
 :::
 

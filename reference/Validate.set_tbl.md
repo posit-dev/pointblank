@@ -4,7 +4,7 @@ Set or replace the table associated with the Validate object.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L7472-L7621)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L7510-L7659)
 
 ```python
 Validate.set_tbl(

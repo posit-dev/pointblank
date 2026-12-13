@@ -159,7 +159,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27012-L27199" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27057-L27253" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">get_json_report</span>(</span>
@@ -226,7 +226,11 @@ as an object in the report array.
 <li><code>thresholds</code>: threshold level statement that was used for the validation step</li>
 <li><code>label</code>: custom label for the validation step</li>
 <li><code>brief</code>: a brief description of the validation step</li>
+<li><code>dimension</code>: the data quality dimension of the step (e.g., <code>&quot;validity&quot;</code>)</li>
 <li><code>active</code>: whether the validation step is active</li>
+<li><code>eval_error</code>: whether the step couldn’t be evaluated (e.g., its column isn’t in the
+table); such a step is also not <code>active</code>, so this tells it apart from a step that was
+turned off (is <code>null</code> before interrogation)</li>
 <li><code>all_passed</code>: whether all test units passed in the step</li>
 <li><code>n</code>: total number of test units</li>
 <li><code>n_passed</code>, <code>n_failed</code>: number of test units that passed and failed</li>
@@ -280,6 +284,7 @@ results:</p>
         &quot;brief&quot;: null,
         &quot;dimension&quot;: &quot;validity&quot;,
         &quot;active&quot;: true,
+        &quot;eval_error&quot;: false,
         &quot;all_passed&quot;: false,
         &quot;n&quot;: 4,
         &quot;n_passed&quot;: 3,
@@ -289,8 +294,8 @@ results:</p>
         &quot;warning&quot;: null,
         &quot;error&quot;: null,
         &quot;critical&quot;: null,
-        &quot;time_processed&quot;: &quot;2026-12-13T17:24:51.604+00:00&quot;,
-        &quot;proc_duration_s&quot;: 0.007932
+        &quot;time_processed&quot;: &quot;2026-12-13T23:00:33.735+00:00&quot;,
+        &quot;proc_duration_s&quot;: 0.007858
     },
     {
         &quot;i&quot;: 2,
@@ -307,6 +312,7 @@ results:</p>
         &quot;brief&quot;: null,
         &quot;dimension&quot;: &quot;validity&quot;,
         &quot;active&quot;: true,
+        &quot;eval_error&quot;: false,
         &quot;all_passed&quot;: false,
         &quot;n&quot;: 4,
         &quot;n_passed&quot;: 3,
@@ -316,8 +322,8 @@ results:</p>
         &quot;warning&quot;: null,
         &quot;error&quot;: null,
         &quot;critical&quot;: null,
-        &quot;time_processed&quot;: &quot;2026-12-13T17:24:51.607+00:00&quot;,
-        &quot;proc_duration_s&quot;: 0.002766
+        &quot;time_processed&quot;: &quot;2026-12-13T23:00:33.739+00:00&quot;,
+        &quot;proc_duration_s&quot;: 0.003042
     }
 ]</code></pre>
 </div>
@@ -370,6 +376,7 @@ exclude:</p>
         &quot;assertion_type&quot;: &quot;col_vals_gt&quot;,
         &quot;column&quot;: &quot;a&quot;,
         &quot;dimension&quot;: &quot;validity&quot;,
+        &quot;eval_error&quot;: false,
         &quot;all_passed&quot;: false,
         &quot;n&quot;: 4,
         &quot;n_passed&quot;: 3,
@@ -385,6 +392,7 @@ exclude:</p>
         &quot;assertion_type&quot;: &quot;col_vals_lt&quot;,
         &quot;column&quot;: &quot;b&quot;,
         &quot;dimension&quot;: &quot;validity&quot;,
+        &quot;eval_error&quot;: false,
         &quot;all_passed&quot;: false,
         &quot;n&quot;: 4,
         &quot;n_passed&quot;: 3,

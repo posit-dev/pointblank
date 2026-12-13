@@ -4,7 +4,7 @@ Get a report of the validation results as a JSON-formatted string.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27012-L27199)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27057-L27253)
 
 ```python
 Validate.get_json_report(
@@ -66,7 +66,11 @@ The JSON report can include any of the standard validation report fields, includ
 * `thresholds`: threshold level statement that was used for the validation step
 * `label`: custom label for the validation step
 * `brief`: a brief description of the validation step
+* `dimension`: the data quality dimension of the step (e.g., `"validity"`)
 * `active`: whether the validation step is active
+* `eval_error`: whether the step couldn't be evaluated (e.g., its column isn't in the
+  table); such a step is also not `active`, so this tells it apart from a step that was
+  turned off (is `null` before interrogation)
 * `all_passed`: whether all test units passed in the step
 * `n`: total number of test units
 * `n_passed`, `n_failed`: number of test units that passed and failed
@@ -122,6 +126,7 @@ print(json_report)
         "brief": null,
         "dimension": "validity",
         "active": true,
+        "eval_error": false,
         "all_passed": false,
         "n": 4,
         "n_passed": 3,
@@ -131,8 +136,8 @@ print(json_report)
         "warning": null,
         "error": null,
         "critical": null,
-        "time_processed": "2026-12-13T17:24:51.604+00:00",
-        "proc_duration_s": 0.007932
+        "time_processed": "2026-12-13T23:00:33.735+00:00",
+        "proc_duration_s": 0.007858
     },
     {
         "i": 2,
@@ -149,6 +154,7 @@ print(json_report)
         "brief": null,
         "dimension": "validity",
         "active": true,
+        "eval_error": false,
         "all_passed": false,
         "n": 4,
         "n_passed": 3,
@@ -158,8 +164,8 @@ print(json_report)
         "warning": null,
         "error": null,
         "critical": null,
-        "time_processed": "2026-12-13T17:24:51.607+00:00",
-        "proc_duration_s": 0.002766
+        "time_processed": "2026-12-13T23:00:33.739+00:00",
+        "proc_duration_s": 0.003042
     }
 ]
 ```
@@ -219,6 +225,7 @@ print(json_report)
         "assertion_type": "col_vals_gt",
         "column": "a",
         "dimension": "validity",
+        "eval_error": false,
         "all_passed": false,
         "n": 4,
         "n_passed": 3,
@@ -234,6 +241,7 @@ print(json_report)
         "assertion_type": "col_vals_lt",
         "column": "b",
         "dimension": "validity",
+        "eval_error": false,
         "all_passed": false,
         "n": 4,
         "n_passed": 3,

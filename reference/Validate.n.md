@@ -4,7 +4,7 @@ Provides a dictionary of the number of test units for each validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L24432-L24549)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L24475-L24592)
 
 ```python
 Validate.n(
@@ -129,8 +129,8 @@ The `n()` method is a good way to determine whether the mutation performed as ex
 In all of these examples, the `scalar=True` argument was used to return the value as a
 scalar integer value. If `scalar=False`, the method will return a dictionary with an entry
 for the validation step number (from the `i=` argument) and the number of test units.
-Futhermore, leaving out the `i=` argument altogether will return a dictionary with filled
-with the number of test units for each validation step. Here's what that looks like:
+Furthermore, leaving out the `i=` argument altogether will return a dictionary filled with
+the number of test units for each validation step. Here's what that looks like:
 
 ```{.python .cell-code}
 validation.n()

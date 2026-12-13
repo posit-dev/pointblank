@@ -4,7 +4,7 @@ Do columns in the table (and their types) match a predefined schema?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19157-L19394)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19195-L19432)
 
 ```python
 Validate.col_schema_match(

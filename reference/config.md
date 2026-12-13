@@ -4,7 +4,7 @@ Configuration settings for the Pointblank library.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L576-L685)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L576-L688)
 
 ```python
 config(
@@ -58,8 +58,8 @@ config(
     remap how validation steps are categorized for health scoring. Only affects steps where the
     dimension is not set explicitly via a validation method's `dimension=` parameter.
 * `dimension_weights: dict[str, float] | None = None`
-  - An optional mapping of dimension name to a relative weight (a positive number) used when
-    computing the overall health score. A weight scales that dimension's *test-unit*
+  - An optional mapping of dimension name to a relative weight (a number, `0` or more, where
+    `0` leaves the dimension out) used when computing the overall health score. A weight scales that dimension's *test-unit*
     contribution to the overall score, so a dimension's influence is its weight multiplied by
     its number of test units (a heavily-weighted dimension with few test units still
     contributes modestly). Dimensions not present in the mapping default to a weight of `1.0`;
