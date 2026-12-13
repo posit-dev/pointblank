@@ -28945,6 +28945,9 @@ class Validate:
         """
         self._check_not_results_only("get_step_report")
 
+        if isinstance(i, bool) or not isinstance(i, int):
+            raise TypeError(f"`i=` must be the number of a step, not {i!r}.")
+
         # If the step number is `-99` then enter the debug mode
         debug_return_df = True if i == -99 else False
         i = 1 if debug_return_df else i
@@ -28952,6 +28955,10 @@ class Validate:
         # If the step number is not valid, raise an error
         if i <= 0 and not debug_return_df:
             raise ValueError("Step number must be an integer value greater than 0.")
+
+        # (steps are numbered at interrogation, when segmented steps are expanded)
+        if getattr(self, "time_start", None) is None:
+            raise ValueError("There are no results yet. Call `interrogate()` first.")
 
         # If the step number is not valid, raise an error
         if i not in self._get_validation_dict(i=None, attr="i") and not debug_return_df:
