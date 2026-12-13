@@ -26770,6 +26770,8 @@ class Validate:
         Validate.get_dimension_scores : Get the scores without raising.
         config : Set default per-dimension thresholds globally.
         """
+        _check_dimension_values(thresholds, "thresholds")
+
         if thresholds is None:
             thresholds = getattr(global_config, "dimension_thresholds", None) or {}
 
