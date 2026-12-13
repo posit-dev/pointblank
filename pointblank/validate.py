@@ -29893,15 +29893,39 @@ class Validate:
         dict[int, Any]
             A dictionary of the attribute values for each validation step.
         """
-        if isinstance(i, int):
-            i = [i]
 
-        # (every step is numbered when it's added, so `validation.i` is an int)
-        return {
-            cast(int, validation.i): getattr(validation, attr)
+        def is_step_number(value: Any) -> bool:
+            return isinstance(value, numbers.Integral) and not isinstance(value, bool)
+
+        if is_step_number(i):
+            i = [cast(int, i)]
+        elif i is not None and not (
+            isinstance(i, list) and all(is_step_number(step) for step in i)
+        ):
+            raise TypeError(f"`i=` must be a step number or a list of them, not {i!r}.")
+
+        # Steps are numbered at interrogation (when segmented steps are expanded), so before
+        # that a step has its number in the plan
+        values = {
+            cast(int, validation.i if validation.i is not None else validation.i_o): getattr(
+                validation, attr
+            )
             for validation in self.validation_info
-            if i is None or validation.i in i
         }
+
+        if i is None:
+            return values
+
+        missing = [step for step in i if step not in values]
+        if missing:
+            listed = ", ".join(str(step) for step in missing)
+            no_steps = f"is no step {listed}" if len(missing) == 1 else f"are no steps {listed}"
+            raise ValueError(
+                f"There {no_steps} in the validation plan, which has {len(values)} "
+                f"step{'' if len(values) == 1 else 's'}."
+            )
+
+        return {step: values[step] for step in values if step in i}
 
     def _execute_final_actions(self) -> None:
         """Execute any final actions after interrogation is complete."""
