@@ -400,3 +400,164 @@ def test_segments_no_segments_note_is_localized():
 
     note_text = validation.validation_info[0].notes["no_segments"]["text"]
     assert note_text.startswith("Aucun segment n'a été trouvé")
+
+
+def _datetime_segment_tbl(backend: str, time_zone: str | None = None):
+    import datetime
+
+    df = pl.DataFrame(
+        {
+            "x": [1, 2, 3],
+            "t": [
+                datetime.datetime(2024, 1, 1),
+                datetime.datetime(2024, 1, 2),
+                datetime.datetime(2024, 1, 2),
+            ],
+        }
+    )
+    if time_zone is not None:
+        df = df.with_columns(pl.col("t").dt.replace_time_zone(time_zone))
+    if backend == "pandas":
+        return df.to_pandas()
+    if backend == "pyarrow":
+        return df.to_arrow()
+    return df
+
+
+@pytest.mark.parametrize("backend", ["polars", "pandas", "pyarrow"])
+@pytest.mark.parametrize("time_zone", [None, "UTC", "America/New_York"])
+@pytest.mark.parametrize("kind", ["date", "datetime", "timestamp"])
+def test_segments_date_or_datetime_value_on_datetime_column(backend, time_zone, kind):
+    import datetime
+
+    value = {
+        "date": datetime.date(2024, 1, 2),
+        "datetime": datetime.datetime(2024, 1, 2),
+        "timestamp": pd.Timestamp("2024-01-02"),
+    }[kind]
+    validation = (
+        Validate(data=_datetime_segment_tbl(backend, time_zone))
+        .col_vals_gt("x", 0, segments=("t", value))
+        .interrogate()
+    )
+
+    # A value without a time zone is taken to be in the column's time zone
+    step = validation.validation_info[0]
+    assert step.eval_error is None
+    assert step.n == 2
+
+
+@pytest.mark.parametrize("backend", ["polars", "pandas", "pyarrow"])
+def test_segments_aware_value_on_naive_column_is_eval_error_with_note(backend):
+    import datetime
+
+    value = datetime.datetime(2024, 1, 2, tzinfo=datetime.timezone.utc)
+    validation = (
+        Validate(data=_datetime_segment_tbl(backend))
+        .col_vals_gt("x", 0, segments=("t", value))
+        .col_vals_gt("x", 0)
+        .interrogate()
+    )
+
+    step = validation.validation_info[0]
+    assert step.eval_error is True
+    assert "has no time zone" in step.notes["eval_error"]["text"]
+    assert validation.validation_info[1].all_passed is True
+
+
+@pytest.mark.parametrize("backend", ["polars", "pandas", "pyarrow"])
+def test_segments_utc_value_on_zoned_column(backend):
+    import datetime
+
+    value = datetime.datetime(2024, 1, 2, 5, tzinfo=datetime.timezone.utc)
+    validation = (
+        Validate(data=_datetime_segment_tbl(backend, "America/New_York"))
+        .col_vals_gt("x", 0, segments=("t", value))
+        .interrogate()
+    )
+
+    # 05:00 UTC is midnight in New York
+    assert validation.validation_info[0].n == 2
+
+
+def test_segments_date_value_on_pandas_datetime_column():
+    import datetime
+
+    tbl = pl.DataFrame({"x": [1, 2, 3], "d": [datetime.date(2024, 1, 1)] * 2 + [None]}).to_pandas()
+    validation = (
+        Validate(data=tbl)
+        .col_vals_gt("x", 0, segments=("d", datetime.date(2024, 1, 1)))
+        .interrogate()
+    )
+
+    assert validation.validation_info[0].n == 2
+
+
+@pytest.mark.parametrize("backend", ["polars", "polars-lazy", "pyarrow", "duckdb"])
+def test_segments_nan_is_a_segment_of_its_own(backend):
+    df = pl.DataFrame({"x": [1, 2, 3, 4, 5], "f": [2.0, 1.0, float("nan"), None, 1.0]})
+    if backend == "polars-lazy":
+        tbl = df.lazy()
+    elif backend == "pyarrow":
+        tbl = df.to_arrow()
+    elif backend == "duckdb":
+        ibis = pytest.importorskip("ibis")
+        tbl = ibis.duckdb.connect().create_table("t", df.to_arrow())
+    else:
+        tbl = df
+    validation = Validate(data=tbl).col_vals_gt("x", 0, segments="f").interrogate()
+
+    segments = [step.segments[1] for step in validation.validation_info]
+    assert segments[:2] == [1.0, 2.0]
+    assert segments[2] != segments[2]
+    assert segments[3] is None
+    assert [step.n for step in validation.validation_info] == [2, 1, 1, 1]
+    assert all(step.eval_error is None for step in validation.validation_info)
+
+
+@pytest.mark.parametrize("backend", ["polars", "pandas", "pyarrow"])
+@pytest.mark.parametrize("segments", ["zz", ("zz", "a"), ["g", ("zz", "a")]])
+def test_segments_missing_column_is_eval_error_with_note(backend, segments):
+    df = pl.DataFrame({"x": [1, 2, 3], "g": ["a", "b", "a"]})
+    tbl = {"polars": df, "pandas": df.to_pandas(), "pyarrow": df.to_arrow()}[backend]
+    validation = (
+        Validate(data=tbl).col_vals_gt("x", 0, segments=segments).col_vals_gt("x", 0).interrogate()
+    )
+
+    failed = [step for step in validation.validation_info if step.eval_error]
+    assert len(failed) == 1
+    assert failed[0].notes["eval_error"]["text"] == "The segments= column 'zz' isn't in the table."
+    assert validation.validation_info[-1].all_passed is True
+
+
+@pytest.mark.parametrize("backend", ["polars", "pyarrow"])
+def test_segments_value_of_wrong_type_is_eval_error_with_note(backend):
+    df = pl.DataFrame({"x": [1, 2, 3], "n": [1, 2, 1]})
+    tbl = df if backend == "polars" else df.to_arrow()
+    validation = Validate(data=tbl).col_vals_gt("x", 0, segments=("n", "a")).interrogate()
+
+    step = validation.validation_info[0]
+    assert step.eval_error is True
+    assert step.notes["eval_error"]["text"].startswith("The segments= filter couldn't be applied")
+
+
+@pytest.mark.parametrize("returned", [None, 5])
+def test_segments_with_pre_not_giving_a_table_has_note(returned):
+    df = pl.DataFrame({"x": [1, 2, 3], "g": ["a", "b", "a"]})
+    validation = (
+        Validate(data=df).col_vals_gt("x", 0, pre=lambda t: returned, segments="g").interrogate()
+    )
+
+    step = validation.validation_info[0]
+    assert step.eval_error is True
+    assert step.notes["eval_error"]["text"].startswith("The pre= function couldn't be applied")
+
+
+@pytest.mark.parametrize("segments", [5, ("g",), (1, "a"), ["g", 5], {"g": "a"}])
+def test_segments_invalid_value_is_rejected(segments):
+    df = pl.DataFrame({"x": [1, 2, 3], "g": ["a", "b", "a"]})
+
+    with pytest.raises(ValueError, match="`segments=` must be a column name"):
+        Validate(data=df).col_vals_gt("x", 0, segments=segments)
+    with pytest.raises(ValueError, match="`segments=` must be a column name"):
+        Validate(data=df).rows_distinct(segments=segments)

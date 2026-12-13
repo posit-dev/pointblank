@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import datetime
+import decimal
 import math
 import re
 from typing import TYPE_CHECKING, Any
@@ -13,6 +15,7 @@ from pointblank.field import (
     FloatField,
     IntField,
     StringField,
+    TimeField,
 )
 
 if TYPE_CHECKING:
@@ -446,33 +449,85 @@ def _infer_duration_field(
     return DurationField(**kwargs)
 
 
+def _infer_time_field(
+    values: list[Any],
+    null_count: int,
+    total_count: int,
+) -> TimeField:
+    """Infer a TimeField from observed time-of-day values."""
+    non_null = [v for v in values if v is not None]
+
+    kwargs: dict[str, Any] = {}
+
+    if non_null:
+        kwargs["min_time"] = min(non_null)
+        kwargs["max_time"] = max(non_null)
+
+    # Nullability
+    if null_count > 0:
+        kwargs["nullable"] = True
+        kwargs["null_probability"] = round(null_count / total_count, 4)
+
+    return TimeField(**kwargs)
+
+
 # ---------------------------------------------------------------------------
 # Dtype classification helpers
 # ---------------------------------------------------------------------------
 
-_INT_DTYPES = {"int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64"}
-_FLOAT_DTYPES = {"float32", "float64"}
-
 
 def _classify_dtype(dtype_str: str) -> str:
-    """Classify a dtype string into a category: int, float, string, bool, date, datetime, duration."""
-    d = dtype_str.lower()
+    """Classify a dtype string into a category: int, float, string, bool, date, datetime, duration,
+    or time.
 
-    if d in _INT_DTYPES or "int" in d:
+    The names are matched whole (or by their start), since a nested type's name includes the name
+    of its elements (e.g., `List(Int64)` or `struct<x: int64>`), and a type that isn't one of these
+    is a string.
+    """
+    # A pandas column with an Arrow type has a name like `int64[pyarrow]`
+    d = dtype_str.lower().removesuffix("[pyarrow]")
+
+    if re.fullmatch(r"u?int(8|16|32|64|128)?", d):
         return "int"
-    if d in _FLOAT_DTYPES or "float" in d or d == "double":
+    if re.fullmatch(r"float(16|32|64)?|double|halffloat", d) or d.startswith("decimal"):
         return "float"
     if d in ("bool", "boolean"):
         return "bool"
-    if "datetime" in d or "timestamp" in d:
+    if d.startswith(("datetime", "timestamp")):
         return "datetime"
-    if d == "date":
+    if d == "date" or d.startswith(("date32", "date64")):
         return "date"
-    if d == "time":
-        return "time"
-    if "duration" in d or "timedelta" in d:
+    if d.startswith(("duration", "timedelta")):
         return "duration"
+    if d == "time" or d.startswith(("time32", "time64")):
+        return "time"
     # Default to string
+    return "string"
+
+
+def _classify_values(values: list[Any]) -> str:
+    """Classify the values of a column whose dtype doesn't say what they are (a pandas `object`
+    column), in the categories of `_classify_dtype()`."""
+    non_null = [v for v in values if v is not None]
+    if not non_null:
+        return "string"
+    if all(isinstance(v, bool) for v in non_null):
+        return "bool"
+    if all(isinstance(v, int) and not isinstance(v, bool) for v in non_null):
+        return "int"
+    if all(
+        isinstance(v, (int, float, decimal.Decimal)) and not isinstance(v, bool) for v in non_null
+    ):
+        return "float"
+    # (a `datetime` is also a `date`, so it's checked first)
+    if all(isinstance(v, datetime.datetime) for v in non_null):
+        return "datetime"
+    if all(isinstance(v, datetime.date) for v in non_null):
+        return "date"
+    if all(isinstance(v, datetime.time) for v in non_null):
+        return "time"
+    if all(isinstance(v, datetime.timedelta) for v in non_null):
+        return "duration"
     return "string"
 
 
@@ -544,6 +599,8 @@ def infer_fields_from_table(
         values = [None if _is_nan(v) else v for v in col_values[i]]
         null_count = sum(1 for v in values if v is None)
         category = _classify_dtype(dtype_str)
+        if dtype_str == "object":
+            category = _classify_values(values)
 
         if category == "int":
             field_obj = _infer_int_field(
@@ -563,6 +620,8 @@ def infer_fields_from_table(
             field_obj = _infer_datetime_field(values, null_count, total_count)
         elif category == "duration":
             field_obj = _infer_duration_field(values, null_count, total_count)
+        elif category == "time":
+            field_obj = _infer_time_field(values, null_count, total_count)
         else:
             # Fallback: plain string
             field_obj = _infer_string_field(
@@ -636,13 +695,22 @@ def _extract_pandas(
 def _extract_ibis(
     tbl: Any, sample_size: int | None
 ) -> tuple[list[str], list[str], list[list[Any]]]:
-    """Extract column info from an Ibis table by executing to Pandas."""
+    """Extract column info from an Ibis table by executing it to a PyArrow table."""
+    import narwhals as nw
+
     if sample_size is not None:
         tbl = tbl.head(sample_size)
 
-    # Execute the Ibis expression to a Pandas DataFrame
-    pdf = tbl.to_pandas()
-    return _extract_pandas(pdf, None)
+    # (an interval column can't be given to PyArrow, so it's taken as text)
+    intervals = {
+        name: tbl[name].cast("string") for name, t in tbl.schema().items() if t.is_interval()
+    }
+    if intervals:
+        tbl = tbl.mutate(**intervals)
+
+    # PyArrow keeps the column types (through pandas, an integer or boolean column with nulls
+    # would become a float or object column, and a date column a datetime column)
+    return _extract_narwhals(nw.from_native(tbl.to_pyarrow()), None)
 
 
 def _extract_narwhals(

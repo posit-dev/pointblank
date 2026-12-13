@@ -12,6 +12,7 @@ from pointblank.field import (
     FloatField,
     IntField,
     StringField,
+    TimeField,
 )
 from pointblank.generate.inference import (
     infer_fields_from_table,
@@ -477,10 +478,160 @@ class TestDtypeClassification:
             ("Datetime", "datetime"),
             ("Duration", "duration"),
             ("object", "string"),
+            # Nested types name their elements, but aren't those elements
+            ("List(Int64)", "string"),
+            ("Array(Float64, shape=(2,))", "string"),
+            ("Struct({'x': Int64})", "string"),
+            ("list<item: int64>", "string"),
+            ("struct<x: int64>", "string"),
+            ("dictionary<values=string, indices=int8, ordered=0>", "string"),
+            ("Categorical", "string"),
+            ("Binary", "string"),
+            ("Decimal(precision=3, scale=2)", "float"),
+            ("decimal128(3, 2)", "float"),
+            ("Time", "time"),
+            ("time64[us]", "time"),
+            ("date32[day]", "date"),
+            ("timestamp[us, tz=UTC]", "datetime"),
+            ("duration[us]", "duration"),
+            ("double", "float"),
+            # pandas columns with Arrow types
+            ("int64[pyarrow]", "int"),
+            ("bool[pyarrow]", "bool"),
+            ("date32[day][pyarrow]", "date"),
+            ("dictionary<values=string, indices=int8, ordered=0>[pyarrow]", "string"),
         ],
     )
     def test_classification(self, dtype_str, expected):
         assert _classify_dtype(dtype_str) == expected
+
+
+def _nested_and_typed_polars_df() -> pl.DataFrame:
+    import datetime
+    import decimal
+
+    return pl.DataFrame(
+        {
+            "i": [1, None, 3],
+            "b": [True, False, None],
+            "d": [datetime.date(2024, 1, 1), datetime.date(2024, 1, 2), None],
+            "tm": [datetime.time(1, 2), datetime.time(3, 4), None],
+            "dec": [decimal.Decimal("1.10"), decimal.Decimal("2.20"), None],
+            "cat": pl.Series(["u", "v", "u"], dtype=pl.Categorical),
+            "l": [[1, 2], [3], None],
+            "st": [{"x": 1}, {"x": 2}, None],
+        }
+    )
+
+
+_EXPECTED_FIELD_TYPES = {
+    "i": IntField,
+    "b": BoolField,
+    "d": DateField,
+    "tm": TimeField,
+    "dec": FloatField,
+    "cat": StringField,
+    "l": StringField,
+    "st": StringField,
+}
+
+
+class TestTypesKeptAcrossTableTypes:
+    @pytest.mark.parametrize("table_type", ["polars", "pyarrow", "pandas-arrow", "duckdb"])
+    def test_field_types(self, table_type):
+        df = _nested_and_typed_polars_df()
+        if table_type == "pyarrow":
+            tbl = df.to_arrow()
+        elif table_type == "pandas-arrow":
+            tbl = df.to_pandas(types_mapper=pd.ArrowDtype)
+        elif table_type == "duckdb":
+            ibis = pytest.importorskip("ibis")
+            tbl = ibis.duckdb.connect().create_table("t", df.to_arrow())
+        else:
+            tbl = df
+        schema = schema_from_tbl(tbl)
+        for name, field_type in _EXPECTED_FIELD_TYPES.items():
+            assert isinstance(_get_field(schema, name), field_type), name
+
+    def test_ibis_nullable_int_and_bool_keep_their_types(self):
+        ibis = pytest.importorskip("ibis")
+        tbl = ibis.memtable(pl.DataFrame({"i": [1, None, 3], "b": [True, None, False]}).to_arrow())
+        schema = schema_from_tbl(tbl)
+        field_i = _get_field(schema, "i")
+        assert isinstance(field_i, IntField)
+        assert field_i.min_val == 1 and field_i.max_val == 3
+        assert isinstance(_get_field(schema, "b"), BoolField)
+
+    def test_ibis_interval_column_is_text(self):
+        import datetime
+
+        ibis = pytest.importorskip("ibis")
+        df = pl.DataFrame({"x": [1, 2], "du": [datetime.timedelta(days=1), None]})
+        tbl = ibis.duckdb.connect().create_table("t", df.to_arrow())
+        schema = schema_from_tbl(tbl)
+        assert isinstance(_get_field(schema, "x"), IntField)
+        assert isinstance(_get_field(schema, "du"), StringField)
+
+    def test_time_field_range(self):
+        import datetime
+
+        schema = schema_from_tbl(_nested_and_typed_polars_df())
+        field = _get_field(schema, "tm")
+        assert field.min_time == datetime.time(1, 2)
+        assert field.max_time == datetime.time(3, 4)
+        assert field.nullable is True
+
+    def test_decimal_field_range(self):
+        schema = schema_from_tbl(_nested_and_typed_polars_df())
+        field = _get_field(schema, "dec")
+        assert field.min_val == pytest.approx(1.1)
+        assert field.max_val == pytest.approx(2.2)
+
+    def test_inferred_schema_generates(self):
+        schema = schema_from_tbl(_nested_and_typed_polars_df().select("b", "d", "tm", "dec"))
+        df = schema.generate(n=5, seed=1)
+        assert df.schema == {
+            "b": pl.Boolean,
+            "d": pl.Date,
+            "tm": pl.Time,
+            "dec": pl.Float64,
+        }
+
+
+class TestPandasObjectColumns:
+    def test_object_columns_are_classified_by_their_values(self):
+        import datetime
+        import decimal
+
+        df = pd.DataFrame(
+            {
+                "b": pd.Series([True, False, None], dtype=object),
+                "i": pd.Series([1, 2, None], dtype=object),
+                "dec": [decimal.Decimal("1.5"), decimal.Decimal("2.5"), None],
+                "d": [datetime.date(2024, 1, 1), datetime.date(2024, 2, 1), None],
+                "dt": [datetime.datetime(2024, 1, 1, 5), datetime.datetime(2024, 1, 2), None],
+                "tm": [datetime.time(1), datetime.time(2), None],
+                "mixed": [1, "a", None],
+                "s": ["x", "y", None],
+            }
+        ).astype(object)
+        schema = schema_from_tbl(df)
+        expected = {
+            "b": BoolField,
+            "i": IntField,
+            "dec": FloatField,
+            "d": DateField,
+            "dt": DatetimeField,
+            "tm": TimeField,
+            "mixed": StringField,
+            "s": StringField,
+        }
+        for name, field_type in expected.items():
+            assert isinstance(_get_field(schema, name), field_type), name
+
+    def test_categorical_column_is_text(self):
+        df = pd.DataFrame({"cat": pd.Categorical(["u", "v", "u"])})
+        assert isinstance(_get_field(schema_from_tbl(df), "cat"), StringField)
 
 
 # ---------------------------------------------------------------------------

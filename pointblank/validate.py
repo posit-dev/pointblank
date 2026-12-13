@@ -86,6 +86,7 @@ from pointblank._interrogation import (
     _spec_blank_expr,
     _ibis_backend_supports_is_nan,
     _safe_is_nan_or_null_expr,
+    _safe_modify_datetime_compare_val,
     _sql_on_one_line,
     apply_missing_exclusion,
     col_count_match_details,
@@ -156,6 +157,7 @@ from pointblank._typing import SegmentSpec
 from pointblank._utils import (
     _check_any_df_lib,
     _check_invalid_fields,
+    _check_tolerance,
     _column_test_prep,
     _copy_dataframe,
     _count_validation_units,
@@ -187,6 +189,7 @@ from pointblank._utils_check_args import (
     _check_column,
     _check_not_reference_column,
     _check_pre,
+    _check_segments,
     _check_set_types,
     _check_thresholds,
 )
@@ -7422,13 +7425,23 @@ class Validate:
             columns, (str, Column, ColumnSelector, nw.selectors.Selector, ListColumn)
         ):
             columns = list(columns)
+        # (a number that's `NaN`, or one given as text, can't be compared with the aggregate)
+        if not isinstance(
+            value, (ColumnLiteral, ReferenceColumn, Baseline, Anomaly, decimal.Decimal, type(None))
+        ) and not (isinstance(value, numbers.Real) and not math.isnan(value)):
+            raise ValueError(
+                f"`value=` in {assertion_type}() must be a number, `col()`, `ref()`, "
+                f"`baseline()` or `anomaly()`, not {value!r}."
+            )
         _check_column(column=columns)
         if isinstance(value, Anomaly):
             _check_anomaly_step(assertion_type, tol=tol)
+        else:
+            _check_tolerance(tol)
 
         for column in cast("Collection[Column] | Collection[str]", _resolve_columns(columns)):
             # If value is None, default to referencing the same column from reference data
-            resolved_value = value
+            resolved_value: Any = value
             if value is None:
                 if self.reference is None:
                     raise ValueError(
@@ -8106,8 +8119,6 @@ class Validate:
         _check_column(column=columns)
         # _check_value_float_int(value=value)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
         _check_active_input(param=active, param_name="active")
@@ -8431,8 +8442,6 @@ class Validate:
         _check_column(column=columns)
         # _check_value_float_int(value=value)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
         _check_active_input(param=active, param_name="active")
@@ -8761,8 +8770,6 @@ class Validate:
         _check_column(column=columns)
         # _check_value_float_int(value=value)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
         _check_active_input(param=active, param_name="active")
@@ -9090,8 +9097,6 @@ class Validate:
         _check_column(column=columns)
         # _check_value_float_int(value=value)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
         _check_active_input(param=active, param_name="active")
@@ -9423,8 +9428,6 @@ class Validate:
         _check_column(column=columns)
         # _check_value_float_int(value=value)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
         _check_active_input(param=active, param_name="active")
@@ -9755,8 +9758,6 @@ class Validate:
         _check_column(column=columns)
         # _check_value_float_int(value=value)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
         _check_active_input(param=active, param_name="active")
@@ -10110,8 +10111,6 @@ class Validate:
         # _check_value_float_int(value=left)
         # _check_value_float_int(value=right)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
         _check_active_input(param=active, param_name="active")
@@ -10471,8 +10470,6 @@ class Validate:
         # _check_value_float_int(value=left)
         # _check_value_float_int(value=right)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
         _check_active_input(param=active, param_name="active")
@@ -10849,8 +10846,6 @@ class Validate:
                 raise ValueError("`set=` must be a list of floats, integers, or strings.")
 
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
 
@@ -11185,8 +11180,6 @@ class Validate:
         _check_set_types(set=set)
         _check_boolean_input(param=na_pass, param_name="na_pass")
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
 
@@ -12609,8 +12602,6 @@ class Validate:
 
         _check_column(column=columns)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
 
@@ -12885,8 +12876,6 @@ class Validate:
 
         _check_column(column=columns)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
 
@@ -13161,8 +13150,6 @@ class Validate:
 
         _check_column(column=columns)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
         _check_active_input(param=active, param_name="active")
@@ -13449,8 +13436,6 @@ class Validate:
 
         _check_column(column=columns)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
         _check_active_input(param=active, param_name="active")
@@ -13746,8 +13731,6 @@ class Validate:
 
         _check_column(column=columns)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
         _check_boolean_input(param=inverse, param_name="inverse")
@@ -14061,8 +14044,6 @@ class Validate:
 
         _check_column(column=columns)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_boolean_input(param=na_pass, param_name="na_pass")
         _check_active_input(param=active, param_name="active")
@@ -14556,8 +14537,6 @@ class Validate:
         # TODO: Add a check for the expression to ensure it's a valid expression object
         # _check_expr(expr=expr)
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
 
@@ -15397,6 +15376,8 @@ class Validate:
 
         if isinstance(p, Anomaly):
             _check_anomaly_step("col_pct_null", tol=tol)
+        else:
+            _check_tolerance(tol)
         bound_finder: Callable[[int], AbsoluteBounds] = partial(_derive_bounds, tol=tol)
 
         # Iterate over the columns and create a validation step for each
@@ -16275,8 +16256,6 @@ class Validate:
         assertion_type = _get_fn_name()
 
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
 
@@ -16570,8 +16549,6 @@ class Validate:
         assertion_type = _get_fn_name()
 
         _check_pre(pre=pre)
-        # TODO: add check for segments
-        # _check_segments(segments=segments)
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
         _check_boolean_input(param=blank_is_null, param_name="blank_is_null")
@@ -22389,9 +22366,26 @@ class Validate:
             # Determine whether any segmentation directives are to be applied to the table
 
             if validation.segments is not None:
-                data_tbl_step = _apply_segments(
-                    data_tbl=data_tbl_step, segments_expr=validation.segments
-                )
+                try:
+                    data_tbl_step = _apply_segments(
+                        data_tbl=data_tbl_step, segments_expr=validation.segments
+                    )
+                except Exception as e:
+                    # A segment that can't be taken from the table (e.g., a value that can't be
+                    # compared with the column) makes the step an eval_error, with a note on why
+                    if isinstance(e, StepEvaluationError):
+                        note = str(e)
+                    else:
+                        note = f"The segments= filter couldn't be applied ({_first_line(e)})."
+                    validation._add_note(
+                        key="eval_error", markdown=html_module.escape(note), text=note
+                    )
+                    validation.eval_error = True
+                    end_time = datetime.datetime.now(datetime.timezone.utc)
+                    validation.proc_duration_s = (end_time - start_time).total_seconds()
+                    validation.time_processed = end_time.isoformat(timespec="milliseconds")
+                    validation.active = False
+                    continue
 
             # The row numbers added for a row-preserving `pre=` function are kept as a table that
             # matches the rows to be checked to the target table's rows (for `get_row_flags()`
@@ -22475,7 +22469,12 @@ class Validate:
                 "tbl_reconcile",
             ]
 
-            if validation.n == 0 and assertion_type not in table_level_assertions:
+            # (an aggregate step has one test unit too, and the sum of no values is `0`)
+            if (
+                validation.n == 0
+                and assertion_type not in table_level_assertions
+                and not is_valid_agg(assertion_type)
+            ):
                 # Mark the validation as having an eval_error
                 validation.eval_error = True
                 end_time = datetime.datetime.now(datetime.timezone.utc)
@@ -29519,6 +29518,7 @@ class Validate:
         validation_info.i_o = max_i_o + 1
 
         _check_list_column(validation_info)
+        _check_segments(validation_info.segments)
 
         # Automatically infer the data quality dimension from the assertion type if it was not
         # set explicitly via the `dimension=` parameter on the validation method
@@ -29703,6 +29703,7 @@ class Validate:
 
             # Evaluate the segments expression
             seg_tuples: Any = []
+            table = None
 
             try:
                 # Get the table for this step, it can either be:
@@ -29712,7 +29713,10 @@ class Validate:
                 if validation.pre is None:
                     table = self.data
                 else:
-                    table = _apply_pre_to_target(validation.pre, self.data)
+                    pre_table = _apply_pre_to_target(validation.pre, self.data)
+                    # (this raises if the function didn't give a table)
+                    _get_tbl_type(data=pre_table)
+                    table = pre_table
 
                 # If the `segments` expression is a string, that string is taken as a column name
                 # for which segmentation should occur across unique values in the column
@@ -29747,7 +29751,18 @@ class Validate:
                                 "Must be either string or tuple."
                             )
 
-            except Exception:  # pragma: no cover
+            except Exception as e:
+                # The step can't be evaluated, and a note says why (whether it was the `pre=`
+                # function or the segments that couldn't be had)
+                if isinstance(e, StepEvaluationError):
+                    note = str(e)
+                elif table is None:
+                    note = f"The pre= function couldn't be applied ({_first_line(e)})."
+                else:
+                    note = (
+                        f"The segments= values couldn't be read from the table ({_first_line(e)})."
+                    )
+                validation._add_note(key="eval_error", markdown=html_module.escape(note), text=note)
                 validation.eval_error = True
                 expanded_validation_info.append(validation)
                 continue
@@ -32346,6 +32361,9 @@ def _seg_expr_from_string(data_tbl: Any, segments_expr: str) -> list[tuple[str, 
     # Determine if the table is a DataFrame or a DB table
     tbl_type = _get_tbl_type(data=data_tbl)
 
+    if segments_expr not in _get_column_names_safe(data_tbl):
+        raise StepEvaluationError(f"The segments= column '{segments_expr}' isn't in the table.")
+
     # Obtain the segmentation categories from the table column given as `segments_expr`; missing
     # values are tracked separately since Pandas represents them as `nan` or `pd.NA` rather than
     # `None`, which can't be sorted alongside the other values and wouldn't match the `is_null()`
@@ -32371,9 +32389,9 @@ def _seg_expr_from_string(data_tbl: Any, segments_expr: str) -> list[tuple[str, 
     else:  # pragma: no cover
         raise ValueError(f"Unsupported table type: {tbl_type}")
 
-    # Ensure that the categories are sorted, placing a single `None` segment last if the column has
-    # missing values
-    seg_categories.sort()
+    # Ensure that the categories are sorted (with `NaN` last, since it can't be sorted), placing a
+    # single `None` segment last if the column has missing values
+    seg_categories.sort(key=lambda x: (isinstance(x, float) and math.isnan(x), x))
     if has_missing:
         seg_categories.append(None)
 
@@ -32576,13 +32594,28 @@ def _apply_segments(data_tbl: Any, segments_expr: tuple[str, str]) -> Any:
             if parsed_value is not None:
                 segment = parsed_value
 
+        schema = data_tbl_nw.collect_schema()
+        if column not in schema:
+            raise StepEvaluationError(f"The segments= column '{column}' isn't in the table.")
+
+        # A date or a datetime is put in the column's type and time zone, as a value compared with
+        # the column is (e.g., a date is midnight for a datetime column)
+        if isinstance(segment, list):
+            segment = [
+                _safe_modify_datetime_compare_val(data_tbl_nw, column, seg) for seg in segment
+            ]
+        elif segment is not None:
+            segment = _safe_modify_datetime_compare_val(data_tbl_nw, column, segment)
+
         # Filter the data table based on the column name and segment
         if segment is None:
             data_tbl_nw = data_tbl_nw.filter(nw.col(column).is_null())
         elif isinstance(segment, list):
             # Check if the segment is a segment group
-            dtype = data_tbl_nw.collect_schema()[column]
-            data_tbl_nw = data_tbl_nw.filter(_is_in(column, segment, dtype))
+            data_tbl_nw = data_tbl_nw.filter(_is_in(column, segment, schema[column]))
+        elif isinstance(segment, float) and math.isnan(segment):
+            # (`NaN` isn't equal to itself on every backend)
+            data_tbl_nw = data_tbl_nw.filter(nw.col(column).is_nan())
         else:
             data_tbl_nw = data_tbl_nw.filter(nw.col(column) == segment)
 
@@ -32591,6 +32624,8 @@ def _apply_segments(data_tbl: Any, segments_expr: tuple[str, str]) -> Any:
 
     elif tbl_type in IBIS_BACKENDS:
         # If the table is an Ibis backend table, perform the filtering operation directly
+        if column not in data_tbl.columns:
+            raise StepEvaluationError(f"The segments= column '{column}' isn't in the table.")
 
         # Filter the data table based on the column name and segment
         # Use the new Ibis API methods to avoid deprecation warnings
@@ -38147,11 +38182,11 @@ def _generate_agg_docstring(name: str) -> str:
 
     missing_text = {
         "sum": "Missing values are left out of the sum, so a column with no non-missing values "
-        "sums to `0`.",
+        "(or a table with no rows) sums to `0`.",
         "avg": "Missing values are left out of the average, so a column with no non-missing "
-        "values has no average.",
+        "values (or a table with no rows) has no average.",
         "sd": "Missing values are left out of the standard deviation, so a column with fewer than "
-        "two non-missing values has none.",
+        "two non-missing values (or a table with no rows) has none.",
     }[agg_type]
 
     docstring = f"""
@@ -38202,8 +38237,9 @@ def _generate_agg_docstring(name: str) -> str:
         The tolerance around the target. The default is `0`, an exact comparison. A value below
         `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
         is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-        `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-        the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+        `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+        each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+        tolerance applies to each comparison.
     thresholds
         Failure threshold levels for the step. They override any thresholds set in
         `Validate(thresholds=)`. Because the step has a single test unit, every level that's set

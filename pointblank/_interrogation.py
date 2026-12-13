@@ -586,12 +586,11 @@ def _modify_datetime_compare_val(tgt_column: Any, compare_val: Any) -> Any:
     if compare_val is isinstance(compare_val, Column):  # pragma: no cover
         return compare_val
 
-    # Get the type of `compare_expr` and convert, if necessary, to the type of the column
-    compare_type_str = str(type(compare_val)).lower()
-
-    if "datetime.datetime" in compare_type_str:
+    # Get the type of `compare_expr` and convert, if necessary, to the type of the column (a
+    # `pd.Timestamp` is a `datetime.datetime`)
+    if isinstance(compare_val, datetime.datetime):
         compare_type = "datetime"
-    elif "datetime.date" in compare_type_str:
+    elif isinstance(compare_val, datetime.date):
         compare_type = "date"
     else:
         compare_type = "other"
