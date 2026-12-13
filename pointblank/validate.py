@@ -27407,6 +27407,9 @@ class Validate:
         """
         self._check_not_results_only("get_sundered_data")
 
+        if type not in ("pass", "fail"):
+            raise ValueError(f"`type=` must be either 'pass' or 'fail', not {type!r}.")
+
         order_by = _check_duplicates_policy(
             duplicates,
             duplicates_order_by,
