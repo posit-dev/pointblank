@@ -24572,7 +24572,7 @@ class Validate:
         In all of these examples, the `scalar=True` argument was used to return the value as a
         scalar integer value. If `scalar=False`, the method will return a dictionary with an entry
         for the validation step number (from the `i=` argument) and the number of test units.
-        Futhermore, leaving out the `i=` argument altogether will return a dictionary with filled
+        Furthermore, leaving out the `i=` argument altogether will return a dictionary with filled
         with the number of test units for each validation step. Here's what that looks like:
 
         ```{python}
