@@ -31824,11 +31824,12 @@ def _create_text_agg(
     agg_type, comp_type = split_agg_name(assertion_type)
 
     # this is covered by the test `test_brief_auto_all_agg_methods` to make sure we don't
-    # create any weird secret agg constants.
+    # create any weird secret agg constants. (the aggregate is written as `SUM(column)`, as in the
+    # brief of an aggregate step with `anomaly()`, which reads the same in every language)
     agg_display_names: dict[str, str] = {
-        "sum": "sum",
-        "avg": "average",
-        "sd": "standard deviation",
+        "sum": "SUM",
+        "avg": "AVG",
+        "sd": "SD",
     }
     try:
         agg_display: str = agg_display_names[agg_type]
