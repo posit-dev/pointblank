@@ -177,6 +177,11 @@ class _PythonSource:
 
     __str__ = __repr__
 
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        # It stands in for a function (e.g., an action, which `Actions` checks is callable), but
+        # it's never run
+        raise TypeError(f"The Python code `{self.code}` from a YAML config is kept as text only.")
+
 
 def _eval_declarative_node(node: ast.AST) -> Any:
     """Evaluate an expression node from the declarative subset, or raise `_NotDeclarative`."""
@@ -1039,7 +1044,12 @@ class YAMLValidator:
         if isinstance(parameters.get("scorer"), dict):
             parameters["scorer"] = self._parse_scorer_spec(parameters["scorer"])
         if isinstance(parameters.get("actions"), dict):
-            parameters["actions"] = Actions(**parameters["actions"])
+            try:
+                parameters["actions"] = Actions(**parameters["actions"])
+            except TypeError as e:
+                raise YAMLValidationError(
+                    f"The 'actions' of the `{bundle}` step bundle aren't valid: {e}"
+                ) from e
         if "segments" in parameters:
             parameters["segments"] = self._parse_segments_spec(parameters["segments"])
 
@@ -1250,7 +1260,13 @@ class YAMLValidator:
         # Convert `actions=` if present (ensure it's an Actions object)
         if "actions" in parameters:
             if isinstance(parameters["actions"], dict):
-                parameters["actions"] = Actions(**parameters["actions"])
+                try:
+                    parameters["actions"] = Actions(**parameters["actions"])
+                except TypeError as e:
+                    # (e.g., a number or a boolean, which wouldn't be run as an action)
+                    raise YAMLValidationError(
+                        f"The 'actions' of the '{method_name}' step aren't valid: {e}"
+                    ) from e
 
         # Handle `inclusive=` parameter for `col_vals_[inside|outside]()` (convert list to tuple)
         if "inclusive" in parameters and isinstance(parameters["inclusive"], list):
