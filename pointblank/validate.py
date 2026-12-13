@@ -27217,6 +27217,7 @@ class Validate:
             fields = [field for field in fields if field not in exclude_fields]
 
         report = []
+        interrogated = getattr(self, "time_start", None) is not None
 
         for validation_info in self.validation_info:
             report_entry = {
