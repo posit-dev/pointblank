@@ -27103,7 +27103,11 @@ class Validate:
         - `thresholds`: threshold level statement that was used for the validation step
         - `label`: custom label for the validation step
         - `brief`: a brief description of the validation step
+        - `dimension`: the data quality dimension of the step (e.g., `"validity"`)
         - `active`: whether the validation step is active
+        - `eval_error`: whether the step couldn't be evaluated (e.g., its column isn't in the
+        table); such a step is also not `active`, so this tells it apart from a step that was
+        turned off (is `null` before interrogation)
         - `all_passed`: whether all test units passed in the step
         - `n`: total number of test units
         - `n_passed`, `n_failed`: number of test units that passed and failed
