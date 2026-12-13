@@ -92,7 +92,8 @@ def send_slack_notification(
 
     - `"{n_steps}"`: The total number of validation steps.
     - `"{n_passing_steps}"`: The number of validation steps where all test units passed.
-    - `"{n_failing_steps}"`: The number of validation steps that had some failing test units.
+    - `"{n_failing_steps}"`: The number of validation steps that had some failing test units or
+      couldn't be evaluated (a step turned off with `active=` is neither passing nor failing).
     - `"{n_warning_steps}"`: The number of steps that exceeded a 'warning' threshold.
     - `"{n_error_steps}"`: The number of steps that exceeded an 'error' threshold.
     - `"{n_critical_steps}"`: The number of steps that exceeded a 'critical' threshold.
