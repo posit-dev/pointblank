@@ -395,3 +395,47 @@ def test_actions_list_inputs():
     assert a.error[0] == "stopping string"
     assert a.error[1]() == "stopping function"
     assert a.critical[0]() == "notifying function"
+
+
+@pytest.mark.parametrize("level", ["warning", "error", "critical"])
+def test_thresholds_false_sets_no_threshold(level):
+    # `False` turns the level off (it's not a threshold of zero, which every step reaches)
+    t = Thresholds(**{level: False})
+
+    assert t == Thresholds()
+    assert getattr(t, level) is None
+    assert t._get_threshold_value(level=level) is None
+    assert _normalize_thresholds_creation(False) == Thresholds()
+
+
+@pytest.mark.parametrize("level", ["warning", "error", "critical"])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf"), "0.1", [1]])
+def test_thresholds_raises_on_values_that_are_not_finite_numbers(level, value):
+    with pytest.raises(ValueError, match=f"`{level}=` must be a count or a fraction"):
+        Thresholds(**{level: value})
+
+
+def test_thresholds_numpy_numbers():
+    np = pytest.importorskip("numpy")
+
+    assert Thresholds(warning=np.int64(3)).warning_count == 3
+    assert Thresholds(warning=np.float64(0.2)).warning_fraction == 0.2
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"warning": ("msg", "other msg")},
+        {"error": 5},
+        {"critical": ["msg", 3]},
+        {"default": {"msg": 1}},
+    ],
+)
+def test_actions_raises_on_values_that_cannot_run(kwargs):
+    # Only strings and callables are run, so anything else would be skipped without a word
+    with pytest.raises(TypeError, match="Actions must be strings, callables, or lists"):
+        Actions(**kwargs)
+
+
+def test_actions_empty_list():
+    assert Actions(warning=[]).warning == []
