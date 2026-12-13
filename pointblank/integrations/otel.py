@@ -51,7 +51,9 @@ class OTelExporter:
     `{prefix}.threshold.error` and `{prefix}.threshold.critical`). There are gauges of the overall
     pass rate (`{prefix}.pass_rate`) and of the interrogation time in seconds (`{prefix}.duration`),
     and a histogram of the step processing times (`{prefix}.step.duration`). Here `{prefix}` is the
-    `metric_prefix=` value. Counters add up over exports, while a gauge keeps the latest value.
+    `metric_prefix=` value. Counters add up over exports, while a gauge keeps the latest value. A
+    step that couldn't be evaluated counts as failed, and a step that was turned off (with
+    `active=`) counts in `{prefix}.steps.total` only.
     - **Traces** (`enable_tracing=True`). A `pb.validate` span covers the interrogation, with a
     `pb.validate.step` child span for each step. A step's span has its test unit counts and
     fractions and the threshold levels it exceeded. The `pb.validate` span also has a
@@ -486,11 +488,16 @@ class OTelExporter:
         meter = self._get_meter()
         self._ensure_instruments(meter)
 
+        from pointblank.validate import _step_counts_toward_passing
+
         vi_list = validation.validation_info
 
+        # A step that was turned off is neither passed nor failed (as in `all_passed()`)
+        counted = [v for v in vi_list if _step_counts_toward_passing(v)]
+
         steps_total = len(vi_list)
-        steps_passed = sum(1 for v in vi_list if v.all_passed)
-        steps_failed = steps_total - steps_passed
+        steps_passed = sum(1 for v in counted if v.all_passed)
+        steps_failed = len(counted) - steps_passed
         units_passed = sum(v.n_passed or 0 for v in vi_list)
         units_failed = sum(v.n_failed or 0 for v in vi_list)
         units_total = units_passed + units_failed
