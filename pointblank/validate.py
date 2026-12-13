@@ -29018,9 +29018,10 @@ class Validate:
             column_position = None
 
         # Create a table with a sample of ten rows, highlighting the column of interest (only the
-        # row-based reports use it)
+        # report of a row-based step that passed uses it; that of a failing step shows its extract,
+        # which can have a column made by `pre=`)
         tbl_preview = None
-        if assertion_type in ROW_BASED_VALIDATION_TYPES + [
+        if all_passed and assertion_type in ROW_BASED_VALIDATION_TYPES + [
             "rows_complete",
             "col_missing_consistent",
             "rows_distinct",
