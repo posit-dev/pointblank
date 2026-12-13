@@ -59,13 +59,22 @@ def _derive_single_bound(ref: int | float, tol: int | float, integer: bool = Tru
     a whole number and the relative bound is taken from the size of `ref` so it works for negative
     targets too.
     """
-    if not isinstance(tol, float | int):
-        raise TypeError("Tolerance must be a number or a tuple of numbers.")
-    if tol < 0:
-        raise ValueError("Tolerance must be non-negative.")
+    _check_tolerance(tol)
     if not integer:
-        return tol * abs(ref) if tol < 1 else tol
+        # (no tolerance is no allowance, even around an infinite target)
+        return tol * abs(ref) if 0 < tol < 1 else tol
     return int(tol * ref) if tol < 1 else int(tol)
+
+
+def _check_tolerance(tol: Any) -> None:
+    """Check a `tol=` value: a number of `0` or more, or a tuple of two (below and above)."""
+    parts = tol if isinstance(tol, tuple) else (tol,)
+    if (isinstance(tol, tuple) and len(tol) != 2) or not all(
+        isinstance(x, numbers.Real) for x in parts
+    ):
+        raise TypeError("Tolerance must be a number or a tuple of numbers.")
+    if any(math.isnan(x) or x < 0 for x in parts):
+        raise ValueError(f"Tolerance must be non-negative (a number of 0 or more), not {tol!r}.")
 
 
 # TODO: doctest
