@@ -1853,3 +1853,84 @@ def test_missing_reference_aggregate_is_eval_error():
         "The average of column 'a' is missing" in v.validation_info[0].notes["eval_error"]["text"]
     )
     assert v.validation_info[1].all_passed is True
+
+
+def _empty_aggregate_table(backend: str):
+    df = pl.DataFrame({"x": pl.Series([], dtype=pl.Float64)})
+    if backend == "polars-lazy":
+        return df.lazy()
+    if backend == "pandas":
+        return df.to_pandas()
+    if backend == "pyarrow":
+        return df.to_arrow()
+    if backend == "duckdb":
+        ibis = pytest.importorskip("ibis")
+        return ibis.duckdb.connect().create_table("t", df.to_arrow())
+    return df
+
+
+@pytest.mark.parametrize("backend", ["polars", "polars-lazy", "pandas", "pyarrow", "duckdb"])
+def test_aggregates_on_empty_table(backend: str):
+    v = (
+        Validate(_empty_aggregate_table(backend))
+        .col_sum_eq("x", 0)
+        .col_sum_gt("x", 0)
+        .col_avg_eq("x", 0)
+        .interrogate()
+    )
+    steps = v.validation_info
+
+    # The sum of no values is `0`, and an aggregate step has one test unit, even on no rows
+    assert steps[0].all_passed is True
+    assert steps[0].n == 1
+    assert steps[1].all_passed is False
+    assert steps[1].n == 1
+    # There's no average of no values
+    assert steps[2].eval_error is True
+    assert "eval_error" in steps[2].notes
+
+
+@pytest.mark.parametrize("tol", [-1, -0.5, float("nan"), (0, -1), (float("nan"), 0)])
+def test_aggregate_negative_or_nan_tolerance_is_rejected(tol):
+    with pytest.raises(ValueError, match="Tolerance must be non-negative"):
+        Validate(pl.DataFrame({"x": [1]})).col_sum_eq("x", 1, tol=tol)
+
+
+@pytest.mark.parametrize("tol", ["1", (1, 2, 3), [0, 1], None])
+def test_aggregate_tolerance_of_wrong_type_is_rejected(tol):
+    with pytest.raises(TypeError, match="Tolerance must be a number or a tuple of numbers"):
+        Validate(pl.DataFrame({"x": [1]})).col_sum_eq("x", 1, tol=tol)
+
+
+@pytest.mark.parametrize("tol", [-1, float("nan"), "1"])
+def test_col_pct_null_tolerance_is_checked(tol):
+    with pytest.raises((TypeError, ValueError), match="Tolerance must be"):
+        Validate(pl.DataFrame({"x": [1, None]})).col_pct_null("x", p=0.5, tol=tol)
+
+
+@pytest.mark.parametrize("value", ["3", float("nan"), [3]])
+def test_aggregate_value_that_isnt_a_number_is_rejected(value):
+    with pytest.raises(ValueError, match="must be a number"):
+        Validate(pl.DataFrame({"x": [1, 2]})).col_sum_eq("x", value)
+
+
+@pytest.mark.parametrize("value", [3, 3.0, Decimal("3")])
+def test_aggregate_number_values_are_accepted(value):
+    v = Validate(pl.DataFrame({"x": [1, 2]})).col_sum_eq("x", value).interrogate()
+
+    assert v.validation_info[0].all_passed is True
+
+
+def test_aggregate_infinite_target():
+    inf = float("inf")
+    v = (
+        Validate(pl.DataFrame({"x": [1.0, 2.0]}))
+        .col_sum_le("x", inf)
+        .col_sum_lt("x", inf)
+        .col_sum_ge("x", -inf)
+        .col_sum_eq("x", inf)
+        .interrogate()
+    )
+
+    assert [step.all_passed for step in v.validation_info] == [True, True, True, False]
+    assert all(step.eval_error is None for step in v.validation_info)
