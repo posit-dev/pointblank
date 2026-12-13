@@ -31848,11 +31848,11 @@ def _create_text_agg(
     value = _agg_target_value(values, column)
     values_text = _prep_values_text(values=str(value), lang=lang, limit=3)
 
-    # "Expect that the {agg} of {column} should be {operator} {value}."
-    agg_expectation_text = EXPECT_FAIL_TEXT[f"compare_{type_}_text"][lang]
+    # "Expect that SUM(`column`) should be {operator} {value}."
+    entry = EXPECT_FAIL_TEXT[f"agg_compare_{type_}_text"]
 
-    return agg_expectation_text.format(
-        column_text=f"the {agg_display} of {column_text}",
+    return entry.get(lang, entry["en"]).format(
+        agg_text=f"{agg_display}({column_text})",
         operator=operator,
         values_text=values_text,
     )
