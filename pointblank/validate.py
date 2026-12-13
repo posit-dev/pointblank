@@ -28797,8 +28797,10 @@ class Validate:
 
         Returns
         -------
-        GT
-            A GT table object that represents the detailed report for the validation step.
+        GT | str
+            A GT table object that represents the detailed report for the validation step. A step
+            that has no results to report gives a message (a string) instead: one that was
+            inactive, or one that couldn't be evaluated (the message has the reason).
 
         Types of Step Reports
         ---------------------
