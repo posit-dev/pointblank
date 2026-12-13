@@ -15802,6 +15802,119 @@ def test_get_action_metadata_no_context() -> None:
     assert result is None
 
 
+def test_get_action_metadata_after_nested_validation() -> None:
+    # An action that runs another validation (with actions of its own) gets its own metadata back
+    tbl = pl.DataFrame({"a": [1, None], "b": [None, 2]})
+    seen = []
+
+    def inner_action() -> None:
+        seen.append(("inner", get_action_metadata()["column"]))
+
+    def outer_action() -> None:
+        seen.append(("outer before", get_action_metadata()["column"]))
+        (
+            Validate(tbl, thresholds=1, actions=Actions(warning=inner_action))
+            .col_vals_not_null(columns="b")
+            .interrogate()
+        )
+        seen.append(("outer after", get_action_metadata()["column"]))
+
+    Validate(tbl, thresholds=1, actions=Actions(warning=outer_action)).col_vals_not_null(
+        columns="a"
+    ).interrogate()
+
+    assert seen == [("outer before", "a"), ("inner", "b"), ("outer after", "a")]
+    assert get_action_metadata() is None
+
+
+def test_thresholds_false_level_not_reached() -> None:
+    # `False` sets no threshold (it used to act as a threshold of zero, reached by every step)
+    validation = (
+        Validate(pl.DataFrame({"a": [1, 2, 3]}), thresholds=Thresholds(warning=False, error=0))
+        .col_vals_gt(columns="a", value=0)
+        .interrogate()
+    )
+
+    assert validation.validation_info[0].warning is None
+    assert validation.validation_info[0].error is True
+
+    validation = (
+        Validate(pl.DataFrame({"a": [1, 2, 3]}), thresholds=False)
+        .col_vals_gt(columns="a", value=0)
+        .interrogate()
+    )
+
+    assert validation.validation_info[0].warning is None
+
+
+def test_placeholders_not_filled_in_inserted_text(capsys) -> None:
+    # The text put in for a placeholder (here, the values of the set) isn't searched for
+    # placeholders itself
+    datetime_val = str(datetime.datetime(2025, 1, 1, 0, 0, 0, 0))
+
+    assert (
+        _process_action_str(
+            action_str="{step}: {col} in {value} ({n_failed}/{n}) {unknown}",
+            step=1,
+            col="x",
+            value=["{n}", "{level}"],
+            type="col_vals_in_set",
+            level="warning",
+            time=datetime_val,
+            n_failed=2,
+            n=5,
+        )
+        == "1: x in {n}, {level} (2/5) {unknown}"
+    )
+    assert (
+        _process_brief(
+            brief="{segment} {value}",
+            step=1,
+            col="x",
+            values=["{segment_value}"],
+            thresholds=None,
+            segment=("g", "a"),
+        )
+        == "g / a {segment_value}"
+    )
+
+    (
+        Validate(
+            pl.DataFrame({"g": ["x", "y"]}),
+            thresholds=1,
+            actions=Actions(warning="Step {step}: {n_failed} not in {value}"),
+        )
+        .col_vals_in_set(columns="g", set=["{step}", "{n}"])
+        .interrogate()
+    )
+
+    assert "Step 1: 2 not in {step}, {n}" in capsys.readouterr().out
+
+
+def test_validation_summary_step_counts_leave_out_inactive_steps() -> None:
+    summary = {}
+
+    validation = (
+        Validate(
+            pl.DataFrame({"a": [1, 2, 3]}),
+            final_actions=FinalActions(lambda: summary.update(get_validation_summary())),
+        )
+        .col_vals_gt(columns="a", value=0)
+        .col_vals_gt(columns="a", value=100, active=False)
+        .col_vals_gt(columns="not_there", value=0)
+        .interrogate()
+    )
+
+    # The step that was turned off is neither passing nor failing, as in `all_passed()`; the step
+    # that couldn't be evaluated is failing
+    assert summary["n_steps"] == 3
+    assert summary["n_passing_steps"] == 1
+    assert summary["n_failing_steps"] == 1
+    assert summary["list_passing_steps"] == [1]
+    assert summary["list_failing_steps"] == [3]
+    assert validation.all_passed() is False
+
+
 def test_get_validation_summary_no_context() -> None:
     # This should return None when no context is active
     result = get_validation_summary()

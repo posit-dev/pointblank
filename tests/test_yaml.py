@@ -3901,10 +3901,11 @@ def test_yaml_to_python_step_actions_dict_complex_values():
           error: true
     """
 
-    result = yaml_to_python(yaml_content)
-    assert 'warning="123"' in result  # Numbers get converted to strings in Actions
-    assert 'error="True"' in result  # Booleans get converted to strings in Actions
-    assert "pb.Actions(" in result
+    # A number or a boolean isn't run as an action, so it's an error (as in the global `actions:`)
+    with pytest.raises(YAMLValidationError, match="The 'actions' of the 'col_exists' step"):
+        yaml_to_python(yaml_content)
+    with pytest.raises(YAMLValidationError, match="The 'actions' of the 'col_exists' step"):
+        yaml_interrogate(yaml_content)
 
 
 def test_yaml_to_python_step_actions_non_dict():
@@ -3931,8 +3932,8 @@ def test_yaml_to_python_step_actions_dict_with_complex_structure():
         value: 0
         actions:
           warning: "warning_func"
-          error: 42
-          critical: true
+          error: "42"
+          critical: "True"
           highest_only: false
     """
 

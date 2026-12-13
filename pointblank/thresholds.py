@@ -272,13 +272,16 @@ class Thresholds:
     ----------
     warning
         The threshold for the 'warning' level. This can be an absolute count or a fraction of the
-        total. Using `True` will set this threshold value to `1`.
+        total. Using `True` will set this threshold value to `1`, and `False` (like `None`) sets
+        no threshold.
     error
         The threshold for the 'error' level. This can be an absolute count or a fraction of the
-        total. Using `True` will set this threshold value to `1`.
+        total. Using `True` will set this threshold value to `1`, and `False` (like `None`) sets
+        no threshold.
     critical
         The threshold for the 'critical' level. This can be an absolute count or a fraction of the
-        total. Using `True` will set this threshold value to `1`.
+        total. Using `True` will set this threshold value to `1`, and `False` (like `None`) sets
+        no threshold.
     trend
         Rises in the fraction of failing test units that also reach the levels, made with
         [`trend()`](`pointblank.trend`) (or a dictionary of its arguments): a step reaches a level
@@ -391,6 +394,17 @@ class Thresholds:
 
     def _process_threshold(self, attribute_name: str, base_name: str) -> None:
         value = getattr(self, attribute_name)
+        if value is False:
+            # `False` turns the level off, as `None` does (it isn't a threshold of zero, which every
+            # step reaches)
+            setattr(self, attribute_name, None)
+            return
+        if value is not None and (not isinstance(value, numbers.Real) or not math.isfinite(value)):
+            raise ValueError(
+                f"`{attribute_name}=` must be a count or a fraction of the test units (a number "
+                f"of 0 or more), not {value!r}."
+            )
+        value = cast("float | None", value)
         if value is not None:
             if value == 0:
                 setattr(self, f"{base_name}_fraction", 0)
@@ -781,9 +795,14 @@ class Actions:
     ) -> list[str | Callable] | None:
         if value is None:
             return None
-        if isinstance(value, list):
-            return cast(list[str | Callable], value)
-        return [value]
+        items = value if isinstance(value, list) else [value]
+        # Only strings and callables are run (anything else would be skipped without a word)
+        if not all(isinstance(item, str) or callable(item) for item in items):
+            raise TypeError(
+                "Actions must be strings, callables, or lists of strings/callables. Got "
+                f"{value!r} instead."
+            )
+        return cast(list[str | Callable], items)
 
     def __repr__(self) -> str:
         return f"Actions(warning={self.warning}, error={self.error}, critical={self.critical})"

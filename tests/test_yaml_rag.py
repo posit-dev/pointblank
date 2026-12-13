@@ -139,6 +139,21 @@ def test_corpus_checks_cutoff_relative_to_run(files):
     assert before - datetime.timedelta(days=2) <= cutoff <= after - datetime.timedelta(days=2)
 
 
+def test_corpus_checks_actions_that_cannot_run(files):
+    # A number isn't run as an action, so it's an error (as for a single step)
+    with pytest.raises(YAMLValidationError, match="The 'actions' of the `rag.corpus_checks`"):
+        pb.yaml_interrogate(
+            f"""
+            tbl: {files["chunks"]}
+            steps:
+              - rag.corpus_checks:
+                  text: text
+                  actions:
+                    warning: 5
+            """
+        )
+
+
 def test_corpus_checks_shared_settings(files):
     validation = pb.yaml_interrogate(
         f"""

@@ -73,6 +73,25 @@ def test_steps_failed_with_failures(otel_metric_reader, validation_with_failures
     assert get_counter_value(reader, "pb.validation.steps.failed") == 2
 
 
+def test_steps_turned_off_neither_passed_nor_failed(otel_metric_reader):
+    pl = pytest.importorskip("polars")
+    reader, provider = otel_metric_reader
+    validation = (
+        pb.Validate(data=pl.DataFrame({"x": [1, 2, 3]}))
+        .col_vals_gt(columns="x", value=0)
+        .col_vals_gt(columns="x", value=100, active=False)
+        .col_vals_gt(columns="not_there", value=0)
+        .interrogate()
+    )
+    OTelExporter(meter_provider=provider).export(validation)
+
+    # As in `all_passed()`, the step that couldn't be evaluated failed, and the step that was
+    # turned off is in the total only
+    assert get_counter_value(reader, "pb.validation.steps.total") == 3
+    assert get_counter_value(reader, "pb.validation.steps.passed") == 1
+    assert get_counter_value(reader, "pb.validation.steps.failed") == 1
+
+
 def test_test_units_match_validation_info(otel_metric_reader, validation_with_failures):
     """Counter values must exactly match sum of validation_info n_passed/n_failed."""
     reader, provider = otel_metric_reader

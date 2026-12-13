@@ -97,6 +97,20 @@ def test_conformance_clean_passes():
     assert summ["DM"]["n_steps"] > 0
 
 
+def test_conformance_summary_step_turned_off_is_not_failed():
+    study = SubmissionPackage(datasets={"DM": _dm(), "AE": _ae(["S1-001", "S1-002"])})
+    report = study.validate_conformance(engine="validate")
+
+    # A step turned off with `active=` is left with no results, as by `interrogate()`
+    step = report.validations["DM"].validation_info[0]
+    step.active = False
+    step.all_passed = None
+
+    summ = report.summary()
+    assert summ["DM"]["n_steps_failed"] == 0
+    assert summ["DM"]["all_passed"] is True
+
+
 # ── Conformance: USUBJID referential integrity ───────────────────────────────
 
 

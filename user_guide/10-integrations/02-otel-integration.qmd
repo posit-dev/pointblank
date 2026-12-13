@@ -61,9 +61,9 @@ statistics, all sharing a configurable name prefix (default: `pb.validation`).
 
 | Metric Name | Kind | Description |
 |-------------|------|-------------|
-| `{prefix}.steps.total` | Counter | Total validation steps executed |
+| `{prefix}.steps.total` | Counter | Total validation steps (including steps turned off with `active=`) |
 | `{prefix}.steps.passed` | Counter | Steps where all test units passed |
-| `{prefix}.steps.failed` | Counter | Steps with at least one failure |
+| `{prefix}.steps.failed` | Counter | Steps with at least one failure, or that couldn't be evaluated |
 | `{prefix}.test_units.total` | Counter | Total test units evaluated |
 | `{prefix}.test_units.passed` | Counter | Test units that passed |
 | `{prefix}.test_units.failed` | Counter | Test units that failed |

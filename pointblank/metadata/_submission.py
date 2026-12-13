@@ -1799,11 +1799,16 @@ class ConformanceReport:
                 "all_passed": nr.all_passed,
             }
 
+        from pointblank.validate import _step_counts_toward_passing
+
         out: dict[str, dict] = {}
         for name, v in self.validations.items():
             steps = v.validation_info
             n_steps = len(steps)
-            n_steps_failed = sum(1 for s in steps if not s.all_passed)
+            # A step that was turned off isn't failed (as in `all_passed()`)
+            n_steps_failed = sum(
+                1 for s in steps if _step_counts_toward_passing(s) and not s.all_passed
+            )
             n_failed = sum(int(s.n_failed or 0) for s in steps)
             out[name] = {
                 "n_steps": n_steps,
