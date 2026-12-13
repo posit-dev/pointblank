@@ -229,8 +229,9 @@ shorthand for <a href="ref.html#pointblank.ref" class="gdls-link gdls-code">ref(
 The tolerance around the target. The default is <code>0</code>, an exact comparison. A value below
 <code>1</code> is a fraction of the target’s size (<code>tol=0.05</code> allows 5%), and a value of <code>1</code> or more
 is an absolute amount (<code>tol=2</code> allows <code>2</code> either way). A tuple of two values,
-<code>(lower, upper)</code>, sets the two sides separately, with each value read the same way. See
-the <em>Understanding Tolerance</em> section for how the tolerance applies to each comparison.
+<code>(lower, upper)</code>, sets the two sides separately, with each value read the same way (and
+each value has to be <code>0</code> or more). See the <em>Understanding Tolerance</em> section for how the
+tolerance applies to each comparison.
 </dd>
 <dt><code><span class="doc-parameter-name">thresholds</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float | bool | tuple | dict | Thresholds | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
@@ -309,7 +310,7 @@ isn’t used. For <a href="Validate.col_sd_ge.html#pointblank.Validate.col_sd_ge
 </section>
 <section id="missing-values-and-decimal-columns" class="section level2 doc-missing-values-and-decimal-columns">
 <h2 class="doc-missing-values-and-decimal-columns anchored" data-anchor-id="missing-values-and-decimal-columns">Missing Values And Decimal Columns</h2>
-<p>Missing values are left out of the standard deviation, so a column with fewer than two non-missing values has none. When the standard deviation is missing or <code>NaN</code> (on Polars, for instance, <code>NaN</code>
+<p>Missing values are left out of the standard deviation, so a column with fewer than two non-missing values (or a table with no rows) has none. When the standard deviation is missing or <code>NaN</code> (on Polars, for instance, <code>NaN</code>
 values make it <code>NaN</code>), or the column isn’t numeric, the step can’t be evaluated. It’s reported
 as an evaluation error, with a note saying why, rather than as passing or failing.</p>
 <p>The standard deviation of a <code>Decimal</code> column is compared as a <code>float</code>, and <code>value=</code> can be given as a

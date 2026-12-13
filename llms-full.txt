@@ -21310,8 +21310,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -21386,7 +21387,7 @@ isn't used. For `col_sum_gt()`, the step passes when `sum(column) > target - low
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the sum, so a column with no non-missing values sums to `0`. When the sum is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the sum, so a column with no non-missing values (or a table with no rows) sums to `0`. When the sum is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -21586,8 +21587,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -21662,7 +21664,7 @@ isn't used. For `col_sum_lt()`, the step passes when `sum(column) < target + upp
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the sum, so a column with no non-missing values sums to `0`. When the sum is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the sum, so a column with no non-missing values (or a table with no rows) sums to `0`. When the sum is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -21862,8 +21864,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -21938,7 +21941,7 @@ isn't used. For `col_sum_ge()`, the step passes when `sum(column) >= target - lo
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the sum, so a column with no non-missing values sums to `0`. When the sum is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the sum, so a column with no non-missing values (or a table with no rows) sums to `0`. When the sum is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -22138,8 +22141,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -22214,7 +22218,7 @@ isn't used. For `col_sum_le()`, the step passes when `sum(column) <= target + up
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the sum, so a column with no non-missing values sums to `0`. When the sum is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the sum, so a column with no non-missing values (or a table with no rows) sums to `0`. When the sum is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -22414,8 +22418,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -22490,7 +22495,7 @@ isn't used. For `col_sum_eq()`, the step passes when `target - lower <= sum(colu
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the sum, so a column with no non-missing values sums to `0`. When the sum is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the sum, so a column with no non-missing values (or a table with no rows) sums to `0`. When the sum is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -22690,8 +22695,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -22766,7 +22772,7 @@ isn't used. For `col_avg_gt()`, the step passes when `average(column) > target -
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the average, so a column with no non-missing values has no average. When the average is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the average, so a column with no non-missing values (or a table with no rows) has no average. When the average is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -22966,8 +22972,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -23042,7 +23049,7 @@ isn't used. For `col_avg_lt()`, the step passes when `average(column) < target +
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the average, so a column with no non-missing values has no average. When the average is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the average, so a column with no non-missing values (or a table with no rows) has no average. When the average is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -23242,8 +23249,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -23318,7 +23326,7 @@ isn't used. For `col_avg_ge()`, the step passes when `average(column) >= target 
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the average, so a column with no non-missing values has no average. When the average is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the average, so a column with no non-missing values (or a table with no rows) has no average. When the average is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -23518,8 +23526,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -23594,7 +23603,7 @@ isn't used. For `col_avg_le()`, the step passes when `average(column) <= target 
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the average, so a column with no non-missing values has no average. When the average is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the average, so a column with no non-missing values (or a table with no rows) has no average. When the average is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -23794,8 +23803,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -23870,7 +23880,7 @@ isn't used. For `col_avg_eq()`, the step passes when `target - lower <= average(
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the average, so a column with no non-missing values has no average. When the average is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the average, so a column with no non-missing values (or a table with no rows) has no average. When the average is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -24070,8 +24080,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -24146,7 +24157,7 @@ isn't used. For `col_sd_gt()`, the step passes when `standard deviation(column) 
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the standard deviation, so a column with fewer than two non-missing values has none. When the standard deviation is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the standard deviation, so a column with fewer than two non-missing values (or a table with no rows) has none. When the standard deviation is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -24346,8 +24357,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -24422,7 +24434,7 @@ isn't used. For `col_sd_lt()`, the step passes when `standard deviation(column) 
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the standard deviation, so a column with fewer than two non-missing values has none. When the standard deviation is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the standard deviation, so a column with fewer than two non-missing values (or a table with no rows) has none. When the standard deviation is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -24622,8 +24634,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -24698,7 +24711,7 @@ isn't used. For `col_sd_ge()`, the step passes when `standard deviation(column) 
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the standard deviation, so a column with fewer than two non-missing values has none. When the standard deviation is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the standard deviation, so a column with fewer than two non-missing values (or a table with no rows) has none. When the standard deviation is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -24898,8 +24911,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -24974,7 +24988,7 @@ isn't used. For `col_sd_le()`, the step passes when `standard deviation(column) 
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the standard deviation, so a column with fewer than two non-missing values has none. When the standard deviation is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the standard deviation, so a column with fewer than two non-missing values (or a table with no rows) has none. When the standard deviation is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
@@ -25174,8 +25188,9 @@ subset.
 :   The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 
 `<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float | bool | tuple | dict | Thresholds | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -25250,7 +25265,7 @@ isn't used. For `col_sd_eq()`, the step passes when `target - lower <= standard 
 
 ## Missing Values And Decimal Columns {.doc-missing-values-and-decimal-columns}
 
-Missing values are left out of the standard deviation, so a column with fewer than two non-missing values has none. When the standard deviation is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the standard deviation, so a column with fewer than two non-missing values (or a table with no rows) has none. When the standard deviation is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 

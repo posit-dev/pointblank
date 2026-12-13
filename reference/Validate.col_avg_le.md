@@ -66,8 +66,9 @@ subset.
   - The tolerance around the target. The default is `0`, an exact comparison. A value below
     `1` is a fraction of the target's size (`tol=0.05` allows 5%), and a value of `1` or more
     is an absolute amount (`tol=2` allows `2` either way). A tuple of two values,
-    `(lower, upper)`, sets the two sides separately, with each value read the same way. See
-    the *Understanding Tolerance* section for how the tolerance applies to each comparison.
+    `(lower, upper)`, sets the two sides separately, with each value read the same way (and
+    each value has to be `0` or more). See the *Understanding Tolerance* section for how the
+    tolerance applies to each comparison.
 * `thresholds: float | bool | tuple | dict | Thresholds | None = None`
   - Failure threshold levels for the step. They override any thresholds set in
     `Validate(thresholds=)`. Because the step has a single test unit, every level that's set
@@ -134,7 +135,7 @@ isn't used. For [col\_avg\_le()](Validate.col_avg_le.md#pointblank.Validate.col_
 
 ## Missing Values And Decimal Columns
 
-Missing values are left out of the average, so a column with no non-missing values has no average. When the average is missing or `NaN` (on Polars, for instance, `NaN`
+Missing values are left out of the average, so a column with no non-missing values (or a table with no rows) has no average. When the average is missing or `NaN` (on Polars, for instance, `NaN`
 values make it `NaN`), or the column isn't numeric, the step can't be evaluated. It's reported
 as an evaluation error, with a note saying why, rather than as passing or failing.
 
