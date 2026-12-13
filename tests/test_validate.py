@@ -22746,6 +22746,24 @@ def test_col_vals_le_timezone_datetime_pandas(timezone_datetime_pandas) -> None:
     assert validation.n_failed(i=1, scalar=True) == 0
 
 
+@pytest.mark.parametrize("backend", ["polars", "pandas"])
+def test_pd_timestamp_value_on_zoned_datetime_column(backend) -> None:
+    # A `pd.Timestamp` is a datetime, so one without a time zone is taken to be in the column's
+    df = pl.DataFrame(
+        {"t": [datetime.datetime(2024, 1, 1), datetime.datetime(2024, 1, 2)]}
+    ).with_columns(pl.col("t").dt.replace_time_zone("America/New_York"))
+    tbl = df.to_pandas() if backend == "pandas" else df
+    validation = (
+        Validate(data=tbl)
+        .col_vals_ge(columns="t", value=pd.Timestamp("2024-01-02"))
+        .col_vals_lt(columns="t", value=pd.Timestamp("2024-01-02 05:00", tz="UTC"))
+        .interrogate()
+    )
+
+    assert [step.n_passed for step in validation.validation_info] == [1, 1]
+    assert all(step.eval_error is None for step in validation.validation_info)
+
+
 def test_timezone_datetime_same_timezone_polars() -> None:
     """Test timezone datetime comparisons with same timezone in Polars."""
     # Create DataFrame with same timezone datetimes but different times
