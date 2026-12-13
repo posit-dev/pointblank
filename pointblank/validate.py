@@ -22489,9 +22489,14 @@ class Validate:
             # Set the number of test units
             # ------------------------------------------------
 
-            validation.n = NumberOfTestUnits(
-                df=data_tbl_step, column=cast(Any, column)
-            ).get_test_units(tbl_type=tbl_type)
+            # (an aggregate step has a single test unit, the aggregate, even if it can't be
+            # evaluated)
+            if is_valid_agg(assertion_type):
+                validation.n = 1
+            else:
+                validation.n = NumberOfTestUnits(
+                    df=data_tbl_step, column=cast(Any, column)
+                ).get_test_units(tbl_type=tbl_type)
 
             # Check if preprocessing or segmentation resulted in zero rows
             # Only apply this check to row-based validations, not table-level validations
