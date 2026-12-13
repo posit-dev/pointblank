@@ -24587,7 +24587,7 @@ class Validate:
         arguments.
         """
         result = self._get_validation_dict(i, "n")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return result[i]
         return result
 
@@ -24671,7 +24671,7 @@ class Validate:
         The returned value of `4` is the number of passing test units for the first validation step.
         """
         result = self._get_validation_dict(i, "n_passed")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return result[i]
         return result
 
@@ -24754,7 +24754,7 @@ class Validate:
         The returned value of `1` is the number of failing test units for the first validation step.
         """
         result = self._get_validation_dict(i, "n_failed")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return result[i]
         return result
 
@@ -24839,7 +24839,7 @@ class Validate:
         (5 passing test units out of 7 total test units).
         """
         result = self._get_validation_dict(i, "f_passed")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return result[i]
         return cast(dict[int, float] | float, result)
 
@@ -24924,7 +24924,7 @@ class Validate:
         (2 failing test units out of 7 total test units).
         """
         result = self._get_validation_dict(i, "f_failed")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return result[i]
         return cast(dict[int, float] | float, result)
 
@@ -25029,7 +25029,7 @@ class Validate:
         'warning' threshold.
         """
         result = self._get_validation_dict(i, "warning")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return cast(bool | dict[int, bool], result[i])
         return cast(bool | dict[int, bool], result)
 
@@ -25135,7 +25135,7 @@ class Validate:
         threshold met.
         """
         result = self._get_validation_dict(i, "error")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return cast(bool | dict[int, bool], result[i])
         return cast(bool | dict[int, bool], result)
 
@@ -25241,7 +25241,7 @@ class Validate:
         threshold met.
         """
         result = self._get_validation_dict(i, "critical")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return cast(bool | dict[int, bool], result[i])
         return cast(bool | dict[int, bool], result)
 
@@ -25566,7 +25566,7 @@ class Validate:
         self._check_not_results_only("get_data_extracts")
 
         result = self._get_validation_dict(i, "extract")
-        if frame and isinstance(i, int):
+        if frame and isinstance(i, numbers.Integral):
             return result[i]
         return result
 
