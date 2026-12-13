@@ -27224,6 +27224,10 @@ class Validate:
                 field: getattr(validation_info, field) for field in VALIDATION_REPORT_FIELDS
             }
 
+            # Whether a step couldn't be evaluated is `true` or `false` once there are results
+            if interrogated:
+                report_entry["eval_error"] = bool(report_entry["eval_error"])
+
             # If preprocessing functions are included in the report, convert them to strings
             if "pre" in fields:
                 report_entry["pre"] = _pre_processing_funcs_to_str(report_entry["pre"])
