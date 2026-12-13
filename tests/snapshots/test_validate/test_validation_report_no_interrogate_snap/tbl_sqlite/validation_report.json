@@ -14,6 +14,7 @@
         "brief": null,
         "dimension": "validity",
         "active": true,
+        "eval_error": null,
         "all_passed": null,
         "n": null,
         "n_passed": null,

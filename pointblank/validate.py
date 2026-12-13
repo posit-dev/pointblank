@@ -623,8 +623,8 @@ def config(
         remap how validation steps are categorized for health scoring. Only affects steps where the
         dimension is not set explicitly via a validation method's `dimension=` parameter.
     dimension_weights
-        An optional mapping of dimension name to a relative weight (a positive number) used when
-        computing the overall health score. A weight scales that dimension's *test-unit*
+        An optional mapping of dimension name to a relative weight (a number, `0` or more, where
+        `0` leaves the dimension out) used when computing the overall health score. A weight scales that dimension's *test-unit*
         contribution to the overall score, so a dimension's influence is its weight multiplied by
         its number of test units (a heavily-weighted dimension with few test units still
         contributes modestly). Dimensions not present in the mapping default to a weight of `1.0`;
@@ -671,6 +671,9 @@ def config(
     [`get_tabular_report()`](`pointblank.Validate.get_tabular_report`) (e.g., `incl_footer=`).
     """
 
+    _check_dimension_values(dimension_weights, "dimension_weights")
+    _check_dimension_values(dimension_thresholds, "dimension_thresholds")
+
     global global_config
     global_config.report_incl_header = report_incl_header  # pragma: no cover
     global_config.report_incl_footer = report_incl_footer  # pragma: no cover
@@ -683,6 +686,41 @@ def config(
     global_config.dimension_weights = dimension_weights  # pragma: no cover
     global_config.dimension_thresholds = dimension_thresholds  # pragma: no cover
     return global_config  # pragma: no cover
+
+
+def _check_dimension_values(values: Any, param_name: str) -> None:
+    """
+    Check a mapping of dimension names to weights (`dimension_weights=`) or to minimum scores
+    (`dimension_thresholds=`, or the `thresholds=` of `assert_dimension_scores()`).
+
+    A weight has to be `0` or more, and a minimum score has to be from `0` to `100`.
+    """
+    if values is None:
+        return
+    if not isinstance(values, dict):
+        raise TypeError(
+            f"`{param_name}=` must be a dictionary of dimension names and numbers, "
+            f"not {type(values).__name__}."
+        )
+    is_weight = param_name == "dimension_weights"
+    for dimension, value in values.items():
+        if not isinstance(dimension, str):
+            raise TypeError(f"The keys of `{param_name}=` must be dimension names (strings).")
+        if not isinstance(value, numbers.Real) or isinstance(value, bool) or math.isnan(value):
+            raise TypeError(
+                f"The value for {dimension!r} in `{param_name}=` must be a number, not {value!r}."
+            )
+        number = float(value)
+        if is_weight and number < 0:
+            raise ValueError(
+                f"The weight for {dimension!r} in `{param_name}=` has to be `0` or more, "
+                f"not {value!r}."
+            )
+        if not is_weight and not 0 <= number <= 100:
+            raise ValueError(
+                f"The minimum score for {dimension!r} in `{param_name}=` has to be from `0` to "
+                f"`100`, not {value!r}."
+            )
 
 
 def _base_dimension_from_assertion_type(assertion_type: str | None) -> str | None:
@@ -22451,9 +22489,14 @@ class Validate:
             # Set the number of test units
             # ------------------------------------------------
 
-            validation.n = NumberOfTestUnits(
-                df=data_tbl_step, column=cast(Any, column)
-            ).get_test_units(tbl_type=tbl_type)
+            # (an aggregate step has a single test unit, the aggregate, even if it can't be
+            # evaluated)
+            if is_valid_agg(assertion_type):
+                validation.n = 1
+            else:
+                validation.n = NumberOfTestUnits(
+                    df=data_tbl_step, column=cast(Any, column)
+                ).get_test_units(tbl_type=tbl_type)
 
             # Check if preprocessing or segmentation resulted in zero rows
             # Only apply this check to row-based validations, not table-level validations
@@ -24529,8 +24572,8 @@ class Validate:
         In all of these examples, the `scalar=True` argument was used to return the value as a
         scalar integer value. If `scalar=False`, the method will return a dictionary with an entry
         for the validation step number (from the `i=` argument) and the number of test units.
-        Futhermore, leaving out the `i=` argument altogether will return a dictionary with filled
-        with the number of test units for each validation step. Here's what that looks like:
+        Furthermore, leaving out the `i=` argument altogether will return a dictionary filled with
+        the number of test units for each validation step. Here's what that looks like:
 
         ```{python}
         validation.n()
@@ -24544,7 +24587,7 @@ class Validate:
         arguments.
         """
         result = self._get_validation_dict(i, "n")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return result[i]
         return result
 
@@ -24628,7 +24671,7 @@ class Validate:
         The returned value of `4` is the number of passing test units for the first validation step.
         """
         result = self._get_validation_dict(i, "n_passed")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return result[i]
         return result
 
@@ -24711,7 +24754,7 @@ class Validate:
         The returned value of `1` is the number of failing test units for the first validation step.
         """
         result = self._get_validation_dict(i, "n_failed")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return result[i]
         return result
 
@@ -24796,7 +24839,7 @@ class Validate:
         (5 passing test units out of 7 total test units).
         """
         result = self._get_validation_dict(i, "f_passed")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return result[i]
         return cast(dict[int, float] | float, result)
 
@@ -24881,7 +24924,7 @@ class Validate:
         (2 failing test units out of 7 total test units).
         """
         result = self._get_validation_dict(i, "f_failed")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return result[i]
         return cast(dict[int, float] | float, result)
 
@@ -24986,7 +25029,7 @@ class Validate:
         'warning' threshold.
         """
         result = self._get_validation_dict(i, "warning")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return cast(bool | dict[int, bool], result[i])
         return cast(bool | dict[int, bool], result)
 
@@ -25092,7 +25135,7 @@ class Validate:
         threshold met.
         """
         result = self._get_validation_dict(i, "error")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return cast(bool | dict[int, bool], result[i])
         return cast(bool | dict[int, bool], result)
 
@@ -25198,7 +25241,7 @@ class Validate:
         threshold met.
         """
         result = self._get_validation_dict(i, "critical")
-        if scalar and isinstance(i, int):
+        if scalar and isinstance(i, numbers.Integral):
             return cast(bool | dict[int, bool], result[i])
         return cast(bool | dict[int, bool], result)
 
@@ -25523,7 +25566,7 @@ class Validate:
         self._check_not_results_only("get_data_extracts")
 
         result = self._get_validation_dict(i, "extract")
-        if frame and isinstance(i, int):
+        if frame and isinstance(i, numbers.Integral):
             return result[i]
         return result
 
@@ -26727,6 +26770,8 @@ class Validate:
         Validate.get_dimension_scores : Get the scores without raising.
         config : Set default per-dimension thresholds globally.
         """
+        _check_dimension_values(thresholds, "thresholds")
+
         if thresholds is None:
             thresholds = getattr(global_config, "dimension_thresholds", None) or {}
 
@@ -27060,7 +27105,11 @@ class Validate:
         - `thresholds`: threshold level statement that was used for the validation step
         - `label`: custom label for the validation step
         - `brief`: a brief description of the validation step
+        - `dimension`: the data quality dimension of the step (e.g., `"validity"`)
         - `active`: whether the validation step is active
+        - `eval_error`: whether the step couldn't be evaluated (e.g., its column isn't in the
+        table); such a step is also not `active`, so this tells it apart from a step that was
+        turned off (is `null` before interrogation)
         - `all_passed`: whether all test units passed in the step
         - `n`: total number of test units
         - `n_passed`, `n_failed`: number of test units that passed and failed
@@ -27168,11 +27217,16 @@ class Validate:
             fields = [field for field in fields if field not in exclude_fields]
 
         report = []
+        interrogated = getattr(self, "time_start", None) is not None
 
         for validation_info in self.validation_info:
             report_entry = {
                 field: getattr(validation_info, field) for field in VALIDATION_REPORT_FIELDS
             }
+
+            # Whether a step couldn't be evaluated is `true` or `false` once there are results
+            if interrogated:
+                report_entry["eval_error"] = bool(report_entry["eval_error"])
 
             # If preprocessing functions are included in the report, convert them to strings
             if "pre" in fields:
@@ -27352,6 +27406,9 @@ class Validate:
         Validate.get_data_extracts : Get the rows that failed each validation step.
         """
         self._check_not_results_only("get_sundered_data")
+
+        if type not in ("pass", "fail"):
+            raise ValueError(f"`type=` must be either 'pass' or 'fail', not {type!r}.")
 
         order_by = _check_duplicates_policy(
             duplicates,
@@ -28740,8 +28797,10 @@ class Validate:
 
         Returns
         -------
-        GT
-            A GT table object that represents the detailed report for the validation step.
+        GT | str
+            A GT table object that represents the detailed report for the validation step. A step
+            that has no results to report gives a message (a string) instead: one that was
+            inactive, or one that couldn't be evaluated (the message has the reason).
 
         Types of Step Reports
         ---------------------
@@ -28886,6 +28945,9 @@ class Validate:
         """
         self._check_not_results_only("get_step_report")
 
+        if isinstance(i, bool) or not isinstance(i, int):
+            raise TypeError(f"`i=` must be the number of a step, not {i!r}.")
+
         # If the step number is `-99` then enter the debug mode
         debug_return_df = True if i == -99 else False
         i = 1 if debug_return_df else i
@@ -28893,6 +28955,10 @@ class Validate:
         # If the step number is not valid, raise an error
         if i <= 0 and not debug_return_df:
             raise ValueError("Step number must be an integer value greater than 0.")
+
+        # (steps are numbered at interrogation, when segmented steps are expanded)
+        if getattr(self, "time_start", None) is None:
+            raise ValueError("There are no results yet. Call `interrogate()` first.")
 
         # If the step number is not valid, raise an error
         if i not in self._get_validation_dict(i=None, attr="i") and not debug_return_df:
@@ -28952,9 +29018,10 @@ class Validate:
             column_position = None
 
         # Create a table with a sample of ten rows, highlighting the column of interest (only the
-        # row-based reports use it)
+        # report of a row-based step that passed uses it; that of a failing step shows its extract,
+        # which can have a column made by `pre=`)
         tbl_preview = None
-        if assertion_type in ROW_BASED_VALIDATION_TYPES + [
+        if all_passed and assertion_type in ROW_BASED_VALIDATION_TYPES + [
             "rows_complete",
             "col_missing_consistent",
             "rows_distinct",
@@ -29826,15 +29893,39 @@ class Validate:
         dict[int, Any]
             A dictionary of the attribute values for each validation step.
         """
-        if isinstance(i, int):
-            i = [i]
 
-        # (every step is numbered when it's added, so `validation.i` is an int)
-        return {
-            cast(int, validation.i): getattr(validation, attr)
+        def is_step_number(value: Any) -> bool:
+            return isinstance(value, numbers.Integral) and not isinstance(value, bool)
+
+        if is_step_number(i):
+            i = [cast(int, i)]
+        elif i is not None and not (
+            isinstance(i, list) and all(is_step_number(step) for step in i)
+        ):
+            raise TypeError(f"`i=` must be a step number or a list of them, not {i!r}.")
+
+        # Steps are numbered at interrogation (when segmented steps are expanded), so before
+        # that a step has its number in the plan
+        values = {
+            cast(int, validation.i if validation.i is not None else validation.i_o): getattr(
+                validation, attr
+            )
             for validation in self.validation_info
-            if i is None or validation.i in i
         }
+
+        if i is None:
+            return values
+
+        missing = [step for step in i if step not in values]
+        if missing:
+            listed = ", ".join(str(step) for step in missing)
+            no_steps = f"is no step {listed}" if len(missing) == 1 else f"are no steps {listed}"
+            raise ValueError(
+                f"There {no_steps} in the validation plan, which has {len(values)} "
+                f"step{'' if len(values) == 1 else 's'}."
+            )
+
+        return {step: values[step] for step in values if step in i}
 
     def _execute_final_actions(self) -> None:
         """Execute any final actions after interrogation is complete."""
@@ -31733,11 +31824,12 @@ def _create_text_agg(
     agg_type, comp_type = split_agg_name(assertion_type)
 
     # this is covered by the test `test_brief_auto_all_agg_methods` to make sure we don't
-    # create any weird secret agg constants.
+    # create any weird secret agg constants. (the aggregate is written as `SUM(column)`, as in the
+    # brief of an aggregate step with `anomaly()`, which reads the same in every language)
     agg_display_names: dict[str, str] = {
-        "sum": "sum",
-        "avg": "average",
-        "sd": "standard deviation",
+        "sum": "SUM",
+        "avg": "AVG",
+        "sd": "SD",
     }
     try:
         agg_display: str = agg_display_names[agg_type]
@@ -31756,11 +31848,11 @@ def _create_text_agg(
     value = _agg_target_value(values, column)
     values_text = _prep_values_text(values=str(value), lang=lang, limit=3)
 
-    # "Expect that the {agg} of {column} should be {operator} {value}."
-    agg_expectation_text = EXPECT_FAIL_TEXT[f"compare_{type_}_text"][lang]
+    # "Expect that SUM(`column`) should be {operator} {value}."
+    entry = EXPECT_FAIL_TEXT[f"agg_compare_{type_}_text"]
 
-    return agg_expectation_text.format(
-        column_text=f"the {agg_display} of {column_text}",
+    return entry.get(lang, entry["en"]).format(
+        agg_text=f"{agg_display}({column_text})",
         operator=operator,
         values_text=values_text,
     )

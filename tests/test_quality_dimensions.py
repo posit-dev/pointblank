@@ -780,3 +780,40 @@ def test_scorecard_by_segment():
     french = Validate(data=_pl_frame(), lang="fr")
     french = french.col_vals_not_null(columns="text", segments="lang").interrogate()
     assert "SCORE DE SANTÉ" in french.get_scorecard(by="lang").as_raw_html()
+
+
+@pytest.mark.parametrize(
+    "kwargs,error,match",
+    [
+        ({"dimension_weights": ["validity"]}, TypeError, "must be a dictionary"),
+        ({"dimension_weights": {"validity": "2"}}, TypeError, "must be a number"),
+        ({"dimension_weights": {"validity": True}}, TypeError, "must be a number"),
+        ({"dimension_weights": {"validity": float("nan")}}, TypeError, "must be a number"),
+        ({"dimension_weights": {1: 2}}, TypeError, "dimension names"),
+        ({"dimension_weights": {"validity": -1}}, ValueError, "`0` or more"),
+        ({"dimension_thresholds": {"validity": 101}}, ValueError, "from `0` to `100`"),
+        ({"dimension_thresholds": {"validity": -5}}, ValueError, "from `0` to `100`"),
+    ],
+)
+def test_config_checks_dimension_values(kwargs, error, match):
+    with pytest.raises(error, match=match):
+        pb.config(**kwargs)
+
+    # The config is left as it was
+    assert global_config.dimension_weights is None
+    assert global_config.dimension_thresholds is None
+
+
+def test_assert_dimension_scores_checks_thresholds(simple_df):
+    validation = Validate(data=simple_df).col_vals_gt(columns="b", value=0).interrogate()
+
+    with pytest.raises(ValueError, match="from `0` to `100`"):
+        validation.assert_dimension_scores(thresholds={"validity": 150})
+    with pytest.raises(TypeError, match="must be a number"):
+        validation.assert_dimension_scores(thresholds={"validity": "50"})
+    with pytest.raises(TypeError, match="must be a dictionary"):
+        validation.assert_dimension_scores(thresholds=50)
+
+    # Integer and float scores are both fine
+    validation.assert_dimension_scores(thresholds={"validity": 50})
+    validation.assert_dimension_scores(thresholds={"validity": 59.5})

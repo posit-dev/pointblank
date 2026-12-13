@@ -1223,7 +1223,7 @@ def test_brief_mixed():
     assert custom_brief_1 in html
     # Auto brief should mention the column and aggregation type
     assert "value_b" in html
-    assert "average" in html.lower()
+    assert "AVG(" in html
 
 
 @pytest.mark.parametrize("method", load_validation_method_grid())
@@ -1251,10 +1251,10 @@ def test_brief_auto_all_agg_methods(method: str):
     # Extract agg type from method name to verify it appears in report
     # e.g., "col_sum_eq" -> agg_type="sum"
     agg_type, _ = split_agg_name(method)
-    agg_display_map = {"sum": "sum", "avg": "average", "sd": "standard deviation"}
+    agg_display_map = {"sum": "SUM", "avg": "AVG", "sd": "SD"}
     agg_display = agg_display_map.get(agg_type, agg_type)
 
-    assert agg_display.lower() in html.lower()
+    assert f"{agg_display}(" in html
 
 
 @pytest.mark.parametrize(
