@@ -103,7 +103,19 @@ def _load_data_source(data_source: str) -> Any:
     # Otherwise, use the centralized _process_data() function for all other data sources
     from pointblank.validate import _process_data
 
-    return _process_data(data_source)
+    data = _process_data(data_source)
+
+    # A string that isn't any of these comes back unchanged, so it's an error here rather than
+    # a later and unclear one about the type of the table
+    if isinstance(data, (str, Path)):
+        raise ValueError(
+            f"{data_source!r} isn't a data source Pointblank can read. It can be the path "
+            "of a CSV or Parquet file (or a directory or glob pattern of Parquet files), a GitHub "
+            "URL of a CSV or Parquet file, a database connection string (e.g., "
+            "'duckdb:///file.ddb::table'), or the name of a built-in dataset (see 'pb datasets')."
+        )
+
+    return data
 
 
 def _is_piped_data_source(data_source: str) -> bool:
@@ -1522,7 +1534,8 @@ def scan(
                 Path(output_html).write_text(html_content, encoding="utf-8")
                 console.print(f"[green]✓[/green] Data scan report saved to: {output_html}")
             except Exception as e:
-                console.print(f"[yellow]Warning: Could not save HTML report: {e}[/yellow]")
+                console.print(f"[red]Error:[/red] Could not save HTML report: {e}")
+                sys.exit(1)
         else:
             # Display rich scan table in terminal
             console.print(f"[green]✓[/green] Data scan completed in {scan_time:.2f}s")
@@ -1713,7 +1726,10 @@ def missing(data_source: str | None, output_html: str | None) -> None:
     "--write-extract", type=str, help="Save failing rows to folder. Provide base name for folder."
 )
 @click.option(
-    "--limit", default=500, help="Maximum number of failing rows to save to CSV (default: 500)"
+    "--limit",
+    default=500,
+    type=click.IntRange(min=1),
+    help="Maximum number of failing rows to save to CSV (default: 500)",
 )
 @click.option("--exit-code", is_flag=True, help="Exit with non-zero code if validation fails")
 @click.pass_context
@@ -1896,6 +1912,33 @@ def validate(
             checks_list, columns_list, sets_list, values_list
         )
 
+        # Each --column, --set, and --value goes to the next check that uses one, so one that's
+        # left over is an error rather than an option that's quietly not used (e.g., the 'y' of
+        # `--set x --set y` for a single col-vals-in-set check)
+        option_uses = {
+            "--column": (columns_list, _COLUMN_CHECKS),
+            "--set": (sets_list, ("col-vals-in-set",)),
+            "--value": (values_list, tuple(_COMPARISON_OPERATORS)),
+        }
+        for option, (given, used_by) in option_uses.items():
+            n_used = sum(check in used_by for check in checks_list)
+            if len(given) > n_used:
+                uses = (
+                    "none of the checks uses one"
+                    if n_used == 0
+                    else f"only {n_used:,} of the checks {'uses' if n_used == 1 else 'use'} one"
+                )
+                console.print(
+                    f"[red]Error:[/red] {_count(len(given), option + ' option')} "
+                    f"{'was' if len(given) == 1 else 'were'} given, but {uses}"
+                )
+                if option == "--set":
+                    console.print(
+                        "Give the allowed values of a set as one comma-separated --set "
+                        "(e.g., --set 'active,inactive')"
+                    )
+                sys.exit(1)
+
         # Validate required parameters for different check types
         # Check parameters for each check in the list using mapped parameters
         for i, check in enumerate(checks_list):
@@ -1904,48 +1947,43 @@ def validate(
             set_val = mapped_sets[i] if i < len(mapped_sets) else None
             value = mapped_values[i] if i < len(mapped_values) else None
 
-            if check == "col-vals-not-null" and not column:
-                console.print(f"[red]Error:[/red] --column is required for {check} check")
+            if check in _COLUMN_CHECKS and not column:
+                missing = "--column"
+            elif check == "col-vals-in-set" and not set_val:
+                missing = "--set"
+            elif check in _COMPARISON_OPERATORS and value is None:
+                missing = "--value"
+            else:
+                continue
+
+            console.print(f"[red]Error:[/red] {missing} is required for {check} check")
+
+            # With an option given for some of the checks, it's the matching in order that
+            # left this one without it
+            given, used_by = option_uses[missing]
+            n_used = sum(c in used_by for c in checks_list)
+            if given:
+                console.print(
+                    f"{missing} options go to the checks that use one in order, and "
+                    f"{len(given):,} {'was' if len(given) == 1 else 'were'} given for "
+                    f"{n_used:,} checks"
+                )
+
+            if check == "col-vals-not-null":
                 console.print(
                     "Example: pb validate data.csv --check col-vals-not-null --column email"
                 )
-                sys.exit(1)
-
-            if check == "col-exists" and not column:
-                console.print(f"[red]Error:[/red] --column is required for {check} check")
+            elif check == "col-exists":
                 console.print("Example: pb validate data.csv --check col-exists --column price")
-                sys.exit(1)
-
-            if check == "col-vals-in-set" and not column:
-                console.print(f"[red]Error:[/red] --column is required for {check} check")
+            elif check == "col-vals-in-set":
                 console.print(
                     "Example: pb validate data.csv --check col-vals-in-set --column status --set 'active,inactive'"
                 )
-                sys.exit(1)
-
-            if check == "col-vals-in-set" and not set_val:
-                console.print(f"[red]Error:[/red] --set is required for {check} check")
-                console.print(
-                    "Example: pb validate data.csv --check col-vals-in-set --column status --set 'active,inactive'"
-                )
-                sys.exit(1)
-
-            if check in ["col-vals-gt", "col-vals-ge", "col-vals-lt", "col-vals-le"] and not column:
-                console.print(f"[red]Error:[/red] --column is required for {check} check")
+            else:
                 console.print(
                     f"Example: pb validate data.csv --check {check} --column score --value 50"
                 )
-                sys.exit(1)
-
-            if (
-                check in ["col-vals-gt", "col-vals-ge", "col-vals-lt", "col-vals-le"]
-                and value is None
-            ):
-                console.print(f"[red]Error:[/red] --value is required for {check} check")
-                console.print(
-                    f"Example: pb validate data.csv --check {check} --column score --value 50"
-                )
-                sys.exit(1)
+            sys.exit(1)
 
         with console.status("[bold green]Loading data..."):
             # Load the data source using the centralized function
@@ -3486,6 +3524,83 @@ def _not_evaluated_message(check: str, source: str) -> str:
     )
 
 
+_COMPARISON_OPERATORS = {
+    "col-vals-gt": ">",
+    "col-vals-ge": ">=",
+    "col-vals-lt": "<",
+    "col-vals-le": "<=",
+}
+
+_COLUMN_CHECKS = ("col-vals-not-null", "col-exists", "col-vals-in-set", *_COMPARISON_OPERATORS)
+
+
+def _count(n: int, noun: str) -> str:
+    """The number and the noun, which is plural unless the number is 1 (e.g., '1 null value')."""
+    return f"{n:,} {noun}{'' if n == 1 else 's'}"
+
+
+def _failure_text(check: str, n_failed: int, column: str | None, value: Any, source: str) -> str:
+    """What failed in a `pb validate` check (e.g., "2 values not > 1.0 found in column 'a' ...")."""
+    if check == "rows-distinct":
+        return f"{_count(n_failed, 'duplicate row')} found in {source}"
+    if check == "col-vals-not-null":
+        return f"{_count(n_failed, 'null value')} found in column '{column}' in {source}"
+    if check == "rows-complete":
+        return f"{_count(n_failed, 'incomplete row')} found in {source}"
+    if check == "col-exists":
+        return f"Column '{column}' does not exist in {source}"
+    if check == "col-vals-in-set":
+        return f"{_count(n_failed, 'invalid value')} found in column '{column}' in {source}"
+    if check in _COMPARISON_OPERATORS:
+        # A failing value is one that isn't in the range, which includes a null, so the count is
+        # of values 'not > 1' rather than of values '<= 1'
+        return (
+            f"{_count(n_failed, 'value')} not {_COMPARISON_OPERATORS[check]} {value} found in "
+            f"column '{column}' in {source}"
+        )
+    return f"{_count(n_failed, 'failing row')} found in {source}"
+
+
+def _extract_heading(check: str, column: str | None, value: Any) -> tuple[str, str, str]:
+    """
+    The heading of the extract of a `pb validate` check's failing rows, and the noun and the rest
+    of the phrase for counting the rows (e.g., 'row' and ' with null values').
+    """
+    if check == "rows-distinct":
+        return "[yellow]Extract of failing rows (duplicates):[/yellow]", "duplicate row", ""
+    if check == "rows-complete":
+        return "[yellow]Extract of failing rows (incomplete rows):[/yellow]", "incomplete row", ""
+    if check == "col-exists":
+        return f"[yellow]Column '{column}' does not exist in the dataset[/yellow]", "column", ""
+    if check == "col-vals-not-null":
+        return (
+            f"[yellow]Extract of failing rows (null values in '{column}'):[/yellow]",
+            "row",
+            " with null values",
+        )
+    if check == "col-vals-in-set":
+        return (
+            f"[yellow]Extract of failing rows (invalid values in '{column}'):[/yellow]",
+            "row",
+            " with invalid values",
+        )
+    if check in _COMPARISON_OPERATORS:
+        comparison = f"not {_COMPARISON_OPERATORS[check]} {value}"
+        return (
+            f"[yellow]Extract of failing rows (values in '{column}' {comparison}):[/yellow]",
+            "row",
+            f" with values {comparison}",
+        )
+    return "[yellow]Extract of failing rows:[/yellow]", "failing row", ""
+
+
+def _showing_rows_text(n: int, display_limit: int, noun: str, rest: str) -> str:
+    """How many of the failing rows the extract shows (e.g., 'Showing all 2 duplicate rows')."""
+    if n > display_limit:
+        return f"[dim]Showing first {display_limit} of {_count(n, noun)}{rest}[/dim]"
+    return f"[dim]Showing {'the' if n == 1 else 'all'} {_count(n, noun)}{rest}[/dim]"
+
+
 def _display_validation_result(
     validation: Any,
     checks_list: list[str],
@@ -3674,21 +3789,12 @@ def _display_validation_result(
                 result_table.add_row("Column Status", "[red]Column does not exist[/red]")
             elif check == "col-vals-in-set":
                 result_table.add_row("Invalid Values", f"[red]{step_info.n_failed:,} found[/red]")
-            elif check == "col-vals-gt":
+            elif check in _COMPARISON_OPERATORS:
+                # A null value fails too, so these are the values that aren't in the range
                 result_table.add_row(
-                    "Invalid Values", f"[red]{step_info.n_failed:,} values <= {value}[/red]"
-                )
-            elif check == "col-vals-ge":
-                result_table.add_row(
-                    "Invalid Values", f"[red]{step_info.n_failed:,} values < {value}[/red]"
-                )
-            elif check == "col-vals-lt":
-                result_table.add_row(
-                    "Invalid Values", f"[red]{step_info.n_failed:,} values >= {value}[/red]"
-                )
-            elif check == "col-vals-le":
-                result_table.add_row(
-                    "Invalid Values", f"[red]{step_info.n_failed:,} values > {value}[/red]"
+                    "Invalid Values",
+                    f"[red]{_count(step_info.n_failed, 'value')} not "
+                    f"{_COMPARISON_OPERATORS[check]} {value}[/red]",
                 )
 
     console.print()
@@ -3754,26 +3860,10 @@ def _display_validation_result(
                 )
             else:
                 # Create failure message for this step (without tip)
-                if check == "rows-distinct":
-                    failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} duplicate rows found in {data_source}[/red]"
-                elif check == "col-vals-not-null":
-                    failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} null values found in column '{column}' in {data_source}[/red]"
-                elif check == "rows-complete":
-                    failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} incomplete rows found in {data_source}[/red]"
-                elif check == "col-exists":
-                    failure_message = f"[red]✗ Validation FAILED: Column '{column}' does not exist in {data_source}[/red]"
-                elif check == "col-vals-in-set":
-                    failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} invalid values found in column '{column}' in {data_source}[/red]"
-                elif check == "col-vals-gt":
-                    failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} values <= {value} found in column '{column}' in {data_source}[/red]"
-                elif check == "col-vals-ge":
-                    failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} values < {value} found in column '{column}' in {data_source}[/red]"
-                elif check == "col-vals-lt":
-                    failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} values >= {value} found in column '{column}' in {data_source}[/red]"
-                elif check == "col-vals-le":
-                    failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} values > {value} found in column '{column}' in {data_source}[/red]"
-                else:
-                    failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} failing rows found in {data_source}[/red]"
+                failure_message = (
+                    "[red]✗ Validation FAILED: "
+                    f"{_failure_text(check, step_info.n_failed, column, value, data_source)}[/red]"
+                )
 
                 console.print(
                     Panel(
@@ -3815,46 +3905,7 @@ def _show_extract_for_multi_check(
 ) -> None:
     """Show extract for a single validation step in multiple checks scenario."""
     # Dynamic message based on check type
-    if check == "rows-distinct":
-        extract_message = "[yellow]Extract of failing rows (duplicates):[/yellow]"
-        row_type = "duplicate rows"
-    elif check == "rows-complete":
-        extract_message = "[yellow]Extract of failing rows (incomplete rows):[/yellow]"
-        row_type = "incomplete rows"
-    elif check == "col-exists":
-        extract_message = f"[yellow]Column '{column}' does not exist in the dataset[/yellow]"
-        row_type = "missing column"
-    elif check == "col-vals-not-null":
-        extract_message = f"[yellow]Extract of failing rows (null values in '{column}'):[/yellow]"
-        row_type = "rows with null values"
-    elif check == "col-vals-in-set":
-        extract_message = (
-            f"[yellow]Extract of failing rows (invalid values in '{column}'):[/yellow]"
-        )
-        row_type = "rows with invalid values"
-    elif check == "col-vals-gt":
-        extract_message = (
-            f"[yellow]Extract of failing rows (values in '{column}' <= {value}):[/yellow]"
-        )
-        row_type = f"rows with values <= {value}"
-    elif check == "col-vals-ge":
-        extract_message = (
-            f"[yellow]Extract of failing rows (values in '{column}' < {value}):[/yellow]"
-        )
-        row_type = f"rows with values < {value}"
-    elif check == "col-vals-lt":
-        extract_message = (
-            f"[yellow]Extract of failing rows (values in '{column}' >= {value}):[/yellow]"
-        )
-        row_type = f"rows with values >= {value}"
-    elif check == "col-vals-le":
-        extract_message = (
-            f"[yellow]Extract of failing rows (values in '{column}' > {value}):[/yellow]"
-        )
-        row_type = f"rows with values > {value}"
-    else:
-        extract_message = "[yellow]Extract of failing rows:[/yellow]"
-        row_type = "failing rows"
+    extract_message, row_noun, row_rest = _extract_heading(check, column, value)
 
     if show_extract:
         console.print()
@@ -3880,12 +3931,11 @@ def _show_extract_for_multi_check(
                     display_limit = 10
                     if len(failing_rows) > display_limit:
                         display_rows = failing_rows.head(display_limit)
-                        console.print(
-                            f"[dim]Showing first {display_limit} of {len(failing_rows)} {row_type}[/dim]"
-                        )
                     else:
                         display_rows = failing_rows
-                        console.print(f"[dim]Showing all {len(failing_rows)} {row_type}[/dim]")
+                    console.print(
+                        _showing_rows_text(len(failing_rows), display_limit, row_noun, row_rest)
+                    )
 
                     # Create a preview table using pointblank's preview function
                     import pointblank as pb
@@ -3999,48 +4049,7 @@ def _show_extract_and_summary(
         console.print()
 
         # Dynamic message based on check type
-        if check == "rows-distinct":
-            extract_message = "[yellow]Extract of failing rows (duplicates):[/yellow]"
-            row_type = "duplicate rows"
-        elif check == "rows-complete":
-            extract_message = "[yellow]Extract of failing rows (incomplete rows):[/yellow]"
-            row_type = "incomplete rows"
-        elif check == "col-exists":
-            extract_message = f"[yellow]Column '{column}' does not exist in the dataset[/yellow]"
-            row_type = "missing column"
-        elif check == "col-vals-not-null":
-            extract_message = (
-                f"[yellow]Extract of failing rows (null values in '{column}'):[/yellow]"
-            )
-            row_type = "rows with null values"
-        elif check == "col-vals-in-set":
-            extract_message = (
-                f"[yellow]Extract of failing rows (invalid values in '{column}'):[/yellow]"
-            )
-            row_type = "rows with invalid values"
-        elif check == "col-vals-gt":
-            extract_message = (
-                f"[yellow]Extract of failing rows (values in '{column}' <= {value}):[/yellow]"
-            )
-            row_type = f"rows with values <= {value}"
-        elif check == "col-vals-ge":
-            extract_message = (
-                f"[yellow]Extract of failing rows (values in '{column}' < {value}):[/yellow]"
-            )
-            row_type = f"rows with values < {value}"
-        elif check == "col-vals-lt":
-            extract_message = (
-                f"[yellow]Extract of failing rows (values in '{column}' >= {value}):[/yellow]"
-            )
-            row_type = f"rows with values >= {value}"
-        elif check == "col-vals-le":
-            extract_message = (
-                f"[yellow]Extract of failing rows (values in '{column}' > {value}):[/yellow]"
-            )
-            row_type = f"rows with values > {value}"
-        else:
-            extract_message = "[yellow]Extract of failing rows:[/yellow]"
-            row_type = "failing rows"
+        extract_message, row_noun, row_rest = _extract_heading(check, column, value)
 
         if show_extract:
             console.print(extract_message)
@@ -4065,12 +4074,11 @@ def _show_extract_and_summary(
                         display_limit = 10
                         if len(failing_rows) > display_limit:
                             display_rows = failing_rows.head(display_limit)
-                            console.print(
-                                f"[dim]Showing first {display_limit} of {len(failing_rows)} {row_type}[/dim]"
-                            )
                         else:
                             display_rows = failing_rows
-                            console.print(f"[dim]Showing all {len(failing_rows)} {row_type}[/dim]")
+                        console.print(
+                            _showing_rows_text(len(failing_rows), display_limit, row_noun, row_rest)
+                        )
 
                         # Create a preview table using pointblank's preview function
                         import pointblank as pb
@@ -4175,26 +4183,10 @@ def _show_extract_and_summary(
         console.print(Panel(success_message, border_style="green", expand=False))
     else:
         if step_info:
-            if check == "rows-distinct":
-                failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} duplicate rows found in {display_source}[/red]"
-            elif check == "col-vals-not-null":
-                failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} null values found in column '{column}' in {display_source}[/red]"
-            elif check == "rows-complete":
-                failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} incomplete rows found in {display_source}[/red]"
-            elif check == "col-exists":
-                failure_message = f"[red]✗ Validation FAILED: Column '{column}' does not exist in {display_source}[/red]"
-            elif check == "col-vals-in-set":
-                failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} invalid values found in column '{column}' in {display_source}[/red]"
-            elif check == "col-vals-gt":
-                failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} values <= {value} found in column '{column}' in {display_source}[/red]"
-            elif check == "col-vals-ge":
-                failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} values < {value} found in column '{column}' in {display_source}[/red]"
-            elif check == "col-vals-lt":
-                failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} values >= {value} found in column '{column}' in {display_source}[/red]"
-            elif check == "col-vals-le":
-                failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} values > {value} found in column '{column}' in {display_source}[/red]"
-            else:
-                failure_message = f"[red]✗ Validation FAILED: {step_info.n_failed:,} failing rows found in {display_source}[/red]"
+            failure_message = (
+                "[red]✗ Validation FAILED: "
+                f"{_failure_text(check, step_info.n_failed, column, value, display_source)}[/red]"
+            )
 
             # Add hint about --show-extract if not already used (except for col-exists which has no rows to show)
             if not show_extract and check != "col-exists":
@@ -4224,7 +4216,8 @@ def _show_extract_and_summary(
 
 @cli.command()
 @click.argument("output_file", type=click.Path(), required=False)
-def make_template(output_file: str | None) -> None:
+@click.option("--overwrite", is_flag=True, help="Replace OUTPUT_FILE if it already exists")
+def make_template(output_file: str | None, overwrite: bool) -> None:
     """
     Create a validation script or YAML configuration template.
 
@@ -4235,7 +4228,8 @@ def make_template(output_file: str | None) -> None:
 
     Edit the template to add your own data loading and validation rules, then run it with 'pb run'.
 
-    OUTPUT_FILE is the path where the template will be created.
+    OUTPUT_FILE is the path where the template will be created. A file that's already there
+    isn't replaced unless you use --overwrite.
 
     Examples:
 
@@ -4243,6 +4237,7 @@ def make_template(output_file: str | None) -> None:
     pb make-template my_validation.py        # Creates Python script template
     pb make-template my_validation.yaml      # Creates YAML config template
     pb make-template validation_template.yml # Creates YAML config template
+    pb make-template my_validation.py --overwrite  # Replaces the file
     """
     # Handle missing output_file with concise help
     if output_file is None:
@@ -4251,6 +4246,18 @@ def make_template(output_file: str | None) -> None:
 
     # Detect file type based on extension
     file_path = Path(output_file)
+
+    # The file may be a validation that's been written, so it isn't replaced unless asked
+    if file_path.is_dir():
+        console.print(f"[red]Error:[/red] {escape(output_file)} is a directory", highlight=False)
+        sys.exit(1)
+    if file_path.exists() and not overwrite:
+        console.print(
+            f"[red]Error:[/red] {escape(output_file)} already exists (use --overwrite to replace it)",
+            highlight=False,
+        )
+        sys.exit(1)
+    file_path.parent.mkdir(parents=True, exist_ok=True)
     file_extension = file_path.suffix.lower()
 
     is_yaml_file = file_extension in [".yaml", ".yml"]
@@ -4280,7 +4287,7 @@ tbl: small_table  # Replace with your data source
 # Optional: DataFrame library ("polars", "pandas", "duckdb")
 # df_library: polars
 
-# Optional: Table name for reporting (defaults to filename if not specified)
+# Optional: Table name for reporting
 tbl_name: "Example Validation"
 
 # Optional: Label for this validation run
@@ -4323,11 +4330,11 @@ steps:
   # Check string patterns (uncomment and modify as needed)
   # - col_vals_regex:
   #     columns: email
-  #     pattern: "^[\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}$"
+  #     pattern: '^[\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}$'
 
   # Check for unique values (uncomment and modify as needed)
-  # - col_vals_unique:
-  #     columns: id
+  # - rows_distinct:
+  #     columns_subset: [id]
 
   # Check values are in allowed set (uncomment and modify as needed)
   # - col_vals_in_set:
@@ -4340,15 +4347,14 @@ steps:
   #     value: 0
   #     brief: "Total revenue is positive"
 
-  # - col_avg_between:
+  # - col_avg_ge:
   #     columns: rating
-  #     left: 1
-  #     right: 5
+  #     value: 1
 
   # Check null percentage (uncomment and modify as needed)
   # - col_pct_null:
   #     columns: [email, phone]
-  #     value: 0.05
+  #     p: 0.05
 
   # Data freshness check (uncomment and modify as needed)
   # - data_freshness:
@@ -4359,7 +4365,7 @@ steps:
 # See the Pointblank documentation for the full list of available validation functions
 """
 
-        Path(output_file).write_text(example_yaml)
+        file_path.write_text(example_yaml, encoding="utf-8")
         console.print(f"[green]✓[/green] YAML validation template created: {output_file}")
         console.print("\nEdit the template to add your data source and validation rules, then run:")
         console.print(f"[cyan]pb run {output_file}[/cyan]")
@@ -4383,10 +4389,10 @@ import pointblank as pb
 
 # Load your data (replace this with your actual data source)
 # You can load from various sources:
-# data = pb.load_dataset("small_table")  # Built-in dataset
-# data = pd.read_csv("your_data.csv")    # CSV file
-# data = pl.read_parquet("data.parquet") # Parquet file
-# data = pb.load_data("database://connection") # Database
+# data = pb.load_dataset("small_table")         # Built-in dataset
+# data = "your_data.csv"                         # CSV file (Validate reads it)
+# data = "data.parquet"                          # Parquet file
+# data = "duckdb:///path/to/file.ddb::my_table"  # Database table
 
 data = pb.load_dataset("small_table")  # Example with built-in dataset
 
@@ -4415,14 +4421,14 @@ validation = (
     # .col_vals_regex(columns="email", pattern=r"^[\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}$")
 
     # Check unique values
-    # .col_vals_unique(columns="id")
+    # .rows_distinct(columns_subset="id")
 
     # Finalize the validation
     .interrogate()
 )
 '''
 
-        Path(output_file).write_text(example_script)
+        file_path.write_text(example_script, encoding="utf-8")
         console.print(f"[green]✓[/green] Python validation template created: {output_file}")
         console.print(
             "\nEdit the template to add your data loading and validation rules, then run:"
@@ -4501,7 +4507,10 @@ def _has_defaults_list(yaml_file: str) -> bool:
     help="Save failing rows to folders (one CSV per step). Provide base name for folder.",
 )
 @click.option(
-    "--limit", default=500, help="Maximum number of failing rows to save to CSV (default: 500)"
+    "--limit",
+    default=500,
+    type=click.IntRange(min=1),
+    help="Maximum number of failing rows to save to CSV (default: 500)",
 )
 @click.option(
     "--fail-on",
@@ -4726,16 +4735,15 @@ def run(
                 if "validation" in namespace:
                     validations.append(namespace["validation"])
 
-                # Also look for any other validation objects
+                # Also look for any other validation objects (an object bound to more than one
+                # name, as with `validation = v`, is still one validation)
                 for key, value in namespace.items():
-                    if (
-                        key != "validation"
-                        and hasattr(value, "interrogate")
-                        and hasattr(value, "validation_info")
-                    ):
+                    if key == "validation" or any(value is v for v in validations):
+                        continue
+                    if hasattr(value, "interrogate") and hasattr(value, "validation_info"):
                         validations.append(value)
                     # Also check if it's a Validate object that has been interrogated
-                    elif key != "validation" and str(type(value)).find("Validate") != -1:
+                    elif str(type(value)).find("Validate") != -1:
                         validations.append(value)
 
                 if not validations:
@@ -4784,6 +4792,12 @@ def run(
                     # as they were defined, so no results from the original data remain)
                     console.print("[cyan]Re-interrogating with new data...[/cyan]")
                     validation.interrogate()
+
+        # A validation that the script didn't interrogate has no results to report, so it's
+        # interrogated here
+        for validation in validations:
+            if hasattr(validation, "time_start") and validation.time_start is None:
+                validation.interrogate()
 
         # Process each validation
         overall_failed = False
@@ -4969,7 +4983,9 @@ def run(
                             f"[yellow]Warning: Could not save failing rows to CSV: {e}[/yellow]"
                         )
 
-        # Save HTML and JSON outputs (combine multiple validations if needed)
+        # Save HTML and JSON outputs (combine multiple validations if needed); an output that
+        # can't be saved makes the run exit with an error, after the other outputs are saved
+        output_failed = False
         if output_html:
             try:
                 if len(validations) == 1:
@@ -4992,7 +5008,8 @@ def run(
 
                 console.print(f"[green]✓[/green] HTML report saved to: {output_html}")
             except Exception as e:
-                console.print(f"[yellow]Warning: Could not save HTML report: {e}[/yellow]")
+                console.print(f"[red]Error:[/red] Could not save HTML report: {e}")
+                output_failed = True
 
         if output_json:
             try:
@@ -5017,7 +5034,8 @@ def run(
 
                 console.print(f"[green]✓[/green] JSON summary saved to: {output_json}")
             except Exception as e:
-                console.print(f"[yellow]Warning: Could not save JSON report: {e}[/yellow]")
+                console.print(f"[red]Error:[/red] Could not save JSON report: {e}")
+                output_failed = True
 
         if write_results:
             _write_run_results(validations, write_results)
@@ -5048,6 +5066,9 @@ def run(
             if should_exit:
                 console.print(f"[red]Exiting with error due to {exit_reason}[/red]")
                 sys.exit(1)
+
+        if output_failed:
+            sys.exit(1)
 
     except Exception as e:
         console.print(f"[red]Error:[/red] {e}")
