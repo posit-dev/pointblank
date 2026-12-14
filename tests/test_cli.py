@@ -893,7 +893,7 @@ def test_cli_commands_basic_functionality():
 
     # Test make-template command
     with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
-        result = runner.invoke(make_template, [f.name])
+        result = runner.invoke(make_template, [f.name, "--overwrite"])
         script_path = f.name
 
     try:
@@ -1223,20 +1223,27 @@ def test_write_run_results_names(tmp_path):
     assert all(after[name] == text for name, text in before.items())
 
 
-def test_run_command_write_results_skips_uninterrogated(runner, tmp_path):
-    """Test that `--write-results` warns about a validation that wasn't interrogated."""
+def test_run_command_interrogates_validation_script_left_uninterrogated(runner, tmp_path):
+    """Test that `pb run` interrogates a validation the script didn't, so it has results."""
     script_file = tmp_path / "validation.py"
     script_file.write_text(
         """
 import polars as pl
 from pointblank.validate import Validate
 
-validation = Validate(data=pl.DataFrame({"a": [1]})).col_vals_gt(columns="a", value=0)
+validation = Validate(data=pl.DataFrame({"a": [1, 0]})).col_vals_gt(columns="a", value=0)
 """
     )
-    result = runner.invoke(run, [str(script_file), "--write-results", str(tmp_path / "results")])
-    assert "No results file was written" in result.output
-    assert not (tmp_path / "results").exists()
+    result = runner.invoke(
+        run, [str(script_file), "--write-results", str(tmp_path / "results"), "--fail-on", "any"]
+    )
+
+    # Before, the step had no results, so the report had it as passing (with a panel saying
+    # that some steps had failing test units) and --fail-on any didn't fail
+    assert result.exit_code == 1
+    assert "1/0.50" in result.output
+    assert "No results file was written" not in result.output
+    assert len(list((tmp_path / "results").iterdir())) == 1
 
 
 @pytest.mark.parametrize(
