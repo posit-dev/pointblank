@@ -7872,65 +7872,92 @@ class Validate:
         if not steps:
             raise ValueError("At least one Steps or Validate object must be provided.")
 
-        exclude_set: set[str] = set()
-        exclude_indices: set[int] = set()
-        if exclude is not None:
-            for item in exclude:
-                if isinstance(item, str):
-                    exclude_set.add(item)
-                elif isinstance(item, int):
-                    exclude_indices.add(item)
-                else:
-                    raise TypeError(
-                        f"Items in `exclude=` must be strings (method names) or integers "
-                        f"(1-based step indices), got {type(item).__name__}."
-                    )
-
+        # Every collection is checked before any step is added
+        step_lists = []
         for step_source in steps:
             if isinstance(step_source, Steps):
-                step_list = step_source._steps
+                step_lists.append(step_source._steps)
             elif isinstance(step_source, Validate):
-                step_list = _extract_steps_from_validate(step_source)
+                step_lists.append(_extract_steps_from_validate(step_source))
             else:
                 raise TypeError(
                     f"`add_steps()` accepts Steps or Validate objects, "
                     f"got {type(step_source).__name__}."
                 )
 
-            for i, step in enumerate(step_list, start=1):
-                if step.method in exclude_set or i in exclude_indices:
-                    continue
-
-                kwargs = dict(step.kwargs)
-
-                if active is not None:
-                    kwargs["active"] = active
-                if thresholds is not None:
-                    kwargs["thresholds"] = thresholds
-                if columns_map is not None:
-                    for param in ("columns", "column", "columns_subset", "expected_column"):
-                        if param in kwargs and kwargs[param] is not None:
-                            val = kwargs[param]
-                            if isinstance(val, str) and val in columns_map:
-                                kwargs[param] = columns_map[val]
-                            elif isinstance(val, list):
-                                kwargs[param] = [
-                                    columns_map.get(c, c) if isinstance(c, str) else c for c in val
-                                ]
-
-                method = getattr(self, step.method, None)
-                if method is None:
-                    raise AttributeError(
-                        f"Validate has no method '{step.method}'. "
-                        f"Check that the step definitions are compatible with this version."
+        exclude_set: set[str] = set()
+        exclude_indices: set[int] = set()
+        if exclude is not None:
+            # (a string is a sequence of letters, not of method names)
+            if not isinstance(exclude, (list, tuple)):
+                raise TypeError(
+                    "`exclude=` must be a list of method names or 1-based step positions (e.g., "
+                    f'["col_vals_regex"] or [2]), got {type(exclude).__name__}.'
+                )
+            n_longest = max(len(step_list) for step_list in step_lists)
+            for item in exclude:
+                if isinstance(item, str):
+                    if item.startswith("_") or not callable(getattr(Validate, item, None)):
+                        raise ValueError(
+                            f"`exclude=` has {item!r}, which isn't the name of a validation method."
+                        )
+                    exclude_set.add(item)
+                elif isinstance(item, numbers.Integral) and not isinstance(item, bool):
+                    if not 1 <= item <= n_longest:
+                        raise ValueError(
+                            f"`exclude=` has the position {item}, but positions count from 1 "
+                            f"and the longest collection has {n_longest} "
+                            f"step{'' if n_longest == 1 else 's'}."
+                        )
+                    exclude_indices.add(int(item))
+                else:
+                    raise TypeError(
+                        f"Items in `exclude=` must be strings (method names) or integers "
+                        f"(1-based step positions), got {type(item).__name__}."
                     )
 
-                # conjointly uses *exprs positionally
-                if step.method == "conjointly" and "exprs" in kwargs:
-                    exprs = kwargs.pop("exprs")
-                    method(*exprs, **kwargs)
-                else:
-                    method(**kwargs)
+        if columns_map is not None and (
+            not isinstance(columns_map, dict)
+            or not all(isinstance(k, str) and isinstance(v, str) for k, v in columns_map.items())
+        ):
+            raise TypeError(
+                "`columns_map=` must be a dictionary of column names (e.g., "
+                '{"customer_id": "cust_id"}).'
+            )
+
+        # A step that can't be added takes the steps added before it out again
+        n_steps = len(self.validation_info)
+        try:
+            for step_list in step_lists:
+                for i, step in enumerate(step_list, start=1):
+                    if step.method in exclude_set or i in exclude_indices:
+                        continue
+
+                    kwargs = dict(step.kwargs)
+
+                    if active is not None:
+                        kwargs["active"] = active
+                    if thresholds is not None:
+                        kwargs["thresholds"] = thresholds
+                    if columns_map:
+                        _map_step_columns(step.method, kwargs, columns_map)
+
+                    method = getattr(self, step.method, None)
+                    if method is None:
+                        raise AttributeError(
+                            f"Validate has no method '{step.method}'. "
+                            f"Check that the step definitions are compatible with this version."
+                        )
+
+                    # conjointly uses *exprs positionally
+                    if step.method == "conjointly" and "exprs" in kwargs:
+                        exprs = kwargs.pop("exprs")
+                        method(*exprs, **kwargs)
+                    else:
+                        method(**kwargs)
+        except BaseException:
+            del self.validation_info[n_steps:]
+            raise
 
         return self
 
