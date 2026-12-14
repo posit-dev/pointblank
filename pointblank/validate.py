@@ -7753,12 +7753,21 @@ class Validate:
             Steps to leave out, as a list of method names (e.g., `["col_vals_regex"]` skips every
             regex step) or of 1-based positions (e.g., `[2]` skips the second step). Positions
             count within each collection, so `[2]` skips the second step of every collection given.
+            A name that isn't a method, or a position past the end of the longest collection, is
+            an error.
         columns_map
             A dictionary that renames columns in the added steps, mapping the column names used in
             the collection to the names in this table (e.g., `{"customer_id": "cust_id"}`). It
-            applies to column names given as strings or lists of strings in a step's `columns=`,
-            `column=`, `columns_subset=`, or `expected_column=` argument. Column selectors such as
-            [`starts_with()`](`pointblank.starts_with`) are left as they are.
+            applies to the columns of the table in a step's `columns=`, `column=`,
+            `columns_subset=`, `expected_column=`, `order_by=`, and `segments=` arguments (and
+            `keys=` of [`col_vals_within_runs()`](`pointblank.Validate.col_vals_within_runs`)),
+            whether given as names, as [`col()`](`pointblank.col`) of a name, or as list columns
+            (e.g., `pb.elements("tags")`), and to a column given with `col()` in `value=`,
+            `left=`, or `right=`. Column selectors such as
+            [`starts_with()`](`pointblank.starts_with`) are left as they are, and so are the
+            arguments of [`tbl_match()`](`pointblank.Validate.tbl_match`) and
+            [`tbl_reconcile()`](`pointblank.Validate.tbl_reconcile`), which also name the columns
+            of the other table.
 
         Returns
         -------
@@ -7768,11 +7777,13 @@ class Validate:
         Raises
         ------
         ValueError
-            If no `Steps` or `Validate` objects are given.
+            If no `Steps` or `Validate` objects are given, or if `exclude=` has a name that isn't
+            a method or a position past the end of the longest collection.
         TypeError
-            If an argument in `*steps` isn't a `Steps` or `Validate` object, if an item in
-            `exclude=` isn't a string or an integer, or if a step's arguments don't fit its
-            validation method.
+            If an argument in `*steps` isn't a `Steps` or `Validate` object, if `exclude=` isn't a
+            list (or tuple) of strings and integers, if `columns_map=` isn't a dictionary of
+            column names, or if a step's arguments don't fit its validation method. When a step
+            can't be added, none of the steps are, so the validation is as it was.
 
         Examples
         --------
