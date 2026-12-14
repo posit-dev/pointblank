@@ -5,6 +5,13 @@ from pathlib import Path
 from typing import Any
 
 from pointblank.adapters._base import ContractAdapter, ContractImport, MappedConstraint
+from pointblank.adapters._common import (
+    _dtype_kind,
+    _exportable_kwargs,
+    _step_columns,
+    _validate_step_kwargs,
+    _with_nulls_allowed,
+)
 from pointblank.adapters._registry import register_adapter
 
 # Mapping from JSON Schema types to Pointblank/Narwhals dtype strings
@@ -23,6 +30,35 @@ _JSON_SCHEMA_FORMAT_MAP: dict[str, str] = {
     "ipv4": "ipv4",
     "ipv6": "ipv6",
 }
+
+# The keywords of a property's schema that are read (the ones mapped to checks, and annotations
+# that don't constrain values); any other keyword produces a warning
+_JSON_SCHEMA_READ_KEYWORDS = frozenset(
+    {
+        "type",
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+        "enum",
+        "pattern",
+        "format",
+        "const",
+        "title",
+        "description",
+        "default",
+        "examples",
+        "deprecated",
+        "readOnly",
+        "writeOnly",
+        "$comment",
+        "$id",
+        "$anchor",
+        "$schema",
+        "contentMediaType",
+        "contentEncoding",
+    }
+)
 
 
 @register_adapter("json_schema")
@@ -156,79 +192,81 @@ class JSONSchemaAdapter(ContractAdapter):
         total_constraints = 0
 
         for prop_name, prop_schema in properties.items():
+            # A property's schema can be `true` (any value) or `false` (no value at all)
+            if not isinstance(prop_schema, dict):
+                columns.append((prop_name, None))
+                if prop_schema is False:
+                    total_constraints += 1
+                    warnings.append(
+                        f"Column '{prop_name}': the schema `false` (no value is valid) has no "
+                        f"Pointblank equivalent — skipped."
+                    )
+                if prop_name in required_fields:
+                    total_constraints += 1
+                    constraints.append(_required_constraint(prop_name))
+                continue
+
+            prop_schema, nullable = _unwrap_nullable(prop_schema)
+
             # Determine dtype from type
             prop_type = prop_schema.get("type")
             dtype = None
             if isinstance(prop_type, str):
                 dtype = _JSON_SCHEMA_TYPE_MAP.get(prop_type)
+                nullable = nullable or prop_type == "null"
             elif isinstance(prop_type, list):
                 # Union type like ["string", "null"] — use the non-null type
                 non_null = [t for t in prop_type if t != "null"]
                 if non_null:
                     dtype = _JSON_SCHEMA_TYPE_MAP.get(non_null[0])
+                nullable = nullable or "null" in prop_type
 
             columns.append((prop_name, dtype))
 
-            # Required fields -> col_vals_not_null
-            if prop_name in required_fields:
+            # Required fields -> col_vals_not_null (a required property can still be null if its
+            # type allows it)
+            if prop_name in required_fields and not nullable:
                 total_constraints += 1
-                constraints.append(
-                    MappedConstraint(
-                        method="col_vals_not_null",
-                        kwargs={"columns": prop_name},
-                        source_description=f"required field: {prop_name}",
-                    )
-                )
+                constraints.append(_required_constraint(prop_name))
 
-            # minimum -> col_vals_ge
-            if "minimum" in prop_schema:
-                total_constraints += 1
-                constraints.append(
-                    MappedConstraint(
-                        method="col_vals_ge",
-                        kwargs={"columns": prop_name, "value": prop_schema["minimum"]},
-                        source_description=f"minimum: {prop_schema['minimum']}",
-                    )
-                )
+            # The other keywords don't apply when there's no value, so the checks made from them
+            # let nulls pass (a null is caught by the `required` check, if there is one)
 
-            # maximum -> col_vals_le
-            if "maximum" in prop_schema:
-                total_constraints += 1
-                constraints.append(
-                    MappedConstraint(
-                        method="col_vals_le",
-                        kwargs={"columns": prop_name, "value": prop_schema["maximum"]},
-                        source_description=f"maximum: {prop_schema['maximum']}",
+            # minimum -> col_vals_ge, or col_vals_gt with a draft-4 `exclusiveMinimum: true`
+            # (and the same for maximum)
+            for bound, inclusive_method, exclusive_method in (
+                ("minimum", "col_vals_ge", "col_vals_gt"),
+                ("maximum", "col_vals_le", "col_vals_lt"),
+            ):
+                exclusive_key = f"exclusive{bound.capitalize()}"
+                exclusive = prop_schema.get(exclusive_key)
+                if bound in prop_schema:
+                    total_constraints += 1
+                    method = exclusive_method if exclusive is True else inclusive_method
+                    description = f"{bound}: {prop_schema[bound]}"
+                    if exclusive is True:
+                        description += f" ({exclusive_key}: true)"
+                    constraints.append(
+                        MappedConstraint(
+                            method=method,
+                            kwargs={
+                                "columns": prop_name,
+                                "value": prop_schema[bound],
+                                "na_pass": True,
+                            },
+                            source_description=description,
+                        )
                     )
-                )
-
-            # exclusiveMinimum -> col_vals_gt
-            if "exclusiveMinimum" in prop_schema:
-                total_constraints += 1
-                constraints.append(
-                    MappedConstraint(
-                        method="col_vals_gt",
-                        kwargs={
-                            "columns": prop_name,
-                            "value": prop_schema["exclusiveMinimum"],
-                        },
-                        source_description=f"exclusiveMinimum: {prop_schema['exclusiveMinimum']}",
+                # exclusiveMinimum -> col_vals_gt, exclusiveMaximum -> col_vals_lt
+                if exclusive_key in prop_schema and not isinstance(exclusive, bool):
+                    total_constraints += 1
+                    constraints.append(
+                        MappedConstraint(
+                            method=exclusive_method,
+                            kwargs={"columns": prop_name, "value": exclusive, "na_pass": True},
+                            source_description=f"{exclusive_key}: {exclusive}",
+                        )
                     )
-                )
-
-            # exclusiveMaximum -> col_vals_lt
-            if "exclusiveMaximum" in prop_schema:
-                total_constraints += 1
-                constraints.append(
-                    MappedConstraint(
-                        method="col_vals_lt",
-                        kwargs={
-                            "columns": prop_name,
-                            "value": prop_schema["exclusiveMaximum"],
-                        },
-                        source_description=f"exclusiveMaximum: {prop_schema['exclusiveMaximum']}",
-                    )
-                )
 
             # enum -> col_vals_in_set
             if "enum" in prop_schema:
@@ -236,7 +274,10 @@ class JSONSchemaAdapter(ContractAdapter):
                 constraints.append(
                     MappedConstraint(
                         method="col_vals_in_set",
-                        kwargs={"columns": prop_name, "set": prop_schema["enum"]},
+                        kwargs={
+                            "columns": prop_name,
+                            "set": _with_nulls_allowed(list(prop_schema["enum"])),
+                        },
                         source_description=f"enum: {prop_schema['enum']}",
                     )
                 )
@@ -247,7 +288,11 @@ class JSONSchemaAdapter(ContractAdapter):
                 constraints.append(
                     MappedConstraint(
                         method="col_vals_regex",
-                        kwargs={"columns": prop_name, "pattern": prop_schema["pattern"]},
+                        kwargs={
+                            "columns": prop_name,
+                            "pattern": prop_schema["pattern"],
+                            "na_pass": True,
+                        },
                         source_description=f"pattern: {prop_schema['pattern']}",
                     )
                 )
@@ -261,7 +306,7 @@ class JSONSchemaAdapter(ContractAdapter):
                     constraints.append(
                         MappedConstraint(
                             method="col_vals_within_spec",
-                            kwargs={"columns": prop_name, "spec": spec},
+                            kwargs={"columns": prop_name, "spec": spec, "na_pass": True},
                             source_description=f"format: {fmt}",
                         )
                     )
@@ -278,10 +323,23 @@ class JSONSchemaAdapter(ContractAdapter):
                 constraints.append(
                     MappedConstraint(
                         method="col_vals_eq",
-                        kwargs={"columns": prop_name, "value": prop_schema["const"]},
+                        kwargs={
+                            "columns": prop_name,
+                            "value": prop_schema["const"],
+                            "na_pass": True,
+                        },
                         source_description=f"const: {prop_schema['const']}",
                     )
                 )
+
+            # Any other keyword that constrains values (such as `minLength` or `multipleOf`)
+            for keyword in prop_schema:
+                if keyword not in _JSON_SCHEMA_READ_KEYWORDS:
+                    total_constraints += 1
+                    warnings.append(
+                        f"Column '{prop_name}': JSON Schema keyword '{keyword}' has no "
+                        f"Pointblank equivalent — skipped."
+                    )
 
         # Calculate coverage
         coverage = 1.0
@@ -327,7 +385,9 @@ class JSONSchemaAdapter(ContractAdapter):
 
         # From the contract's Steps
         for step in contract.steps:
-            _apply_step_to_properties(step.method, step.kwargs, properties, required)
+            kwargs = _exportable_kwargs(step.method, step.kwargs)
+            if kwargs is not None:
+                _apply_step_to_properties(step.method, kwargs, properties, required)
 
         if properties:
             schema_doc["properties"] = properties
@@ -356,8 +416,9 @@ class JSONSchemaAdapter(ContractAdapter):
         # Walk through validation steps
         for step in validation.validation_info:
             method = step.assertion_type
-            kwargs = _extract_step_kwargs_from_info(step)
-            _apply_step_to_properties(method, kwargs, properties, required)
+            kwargs = _exportable_kwargs(method, _validate_step_kwargs(step))
+            if kwargs is not None:
+                _apply_step_to_properties(method, kwargs, properties, required)
 
         if properties:
             schema_doc["properties"] = properties
@@ -367,18 +428,36 @@ class JSONSchemaAdapter(ContractAdapter):
         return schema_doc
 
 
+def _required_constraint(prop_name: str) -> MappedConstraint:
+    return MappedConstraint(
+        method="col_vals_not_null",
+        kwargs={"columns": prop_name},
+        source_description=f"required field: {prop_name}",
+    )
+
+
+def _unwrap_nullable(prop_schema: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    """A property's schema without an `anyOf`/`oneOf` that only allows null besides it.
+
+    Such a schema (as for an optional field, e.g., `{"anyOf": [{"type": "integer"}, {"type":
+    "null"}]}`) is returned as the schema of the values that aren't null, and whether null is
+    allowed.
+    """
+    for keyword in ("anyOf", "oneOf"):
+        options = prop_schema.get(keyword)
+        if not isinstance(options, list) or not all(isinstance(o, dict) for o in options):
+            continue
+        values = [o for o in options if o != {"type": "null"}]
+        if len(values) == 1 and len(options) > 1:
+            rest = {key: value for key, value in prop_schema.items() if key != keyword}
+            return {**values[0], **rest}, True
+    return prop_schema, False
+
+
 def _pb_dtype_to_json_type(dtype: str) -> str | None:
     """Map a Pointblank/Narwhals dtype string to a JSON Schema type."""
-    dtype_lower = dtype.lower()
-    if "int" in dtype_lower:
-        return "integer"
-    if "float" in dtype_lower or "double" in dtype_lower or "decimal" in dtype_lower:
-        return "number"
-    if "str" in dtype_lower or "utf8" in dtype_lower or "object" in dtype_lower:
-        return "string"
-    if "bool" in dtype_lower:
-        return "boolean"
-    return None
+    kind = _dtype_kind(dtype)
+    return kind if kind in ("integer", "number", "string", "boolean") else None
 
 
 def _apply_step_to_properties(
@@ -388,16 +467,8 @@ def _apply_step_to_properties(
     required: list[str],
 ) -> None:
     """Apply a validation step's information to the JSON Schema properties dict."""
-    columns = kwargs.get("columns", kwargs.get("column", kwargs.get("columns_subset")))
-    if columns is None:
-        return
-
-    # Normalize to list
-    if isinstance(columns, str):
-        col_list = [columns]
-    elif isinstance(columns, list):
-        col_list = columns
-    else:
+    col_list = _step_columns(kwargs)
+    if col_list is None:
         return
 
     for col in col_list:
@@ -413,18 +484,12 @@ def _apply_step_to_properties(
             properties[col].setdefault("pattern", "\\S")
             if not kwargs.get("na_pass") and col not in required:
                 required.append(col)
-        elif method == "col_vals_ge":
-            properties[col]["minimum"] = kwargs.get("value")
-        elif method == "col_vals_le":
-            properties[col]["maximum"] = kwargs.get("value")
-        elif method == "col_vals_gt":
-            properties[col]["exclusiveMinimum"] = kwargs.get("value")
-        elif method == "col_vals_lt":
-            properties[col]["exclusiveMaximum"] = kwargs.get("value")
-        elif method == "col_vals_in_set":
-            properties[col]["enum"] = kwargs.get("set")
-        elif method == "col_vals_regex":
-            properties[col]["pattern"] = kwargs.get("pattern")
+        elif method in _BOUND_KEYWORDS and "value" in kwargs:
+            properties[col][_BOUND_KEYWORDS[method]] = kwargs["value"]
+        elif method == "col_vals_in_set" and "set" in kwargs:
+            properties[col]["enum"] = kwargs["set"]
+        elif method == "col_vals_regex" and "pattern" in kwargs:
+            properties[col]["pattern"] = kwargs["pattern"]
         elif method == "col_vals_within_spec":
             spec = kwargs.get("spec", "")
             # Reverse map
@@ -433,53 +498,22 @@ def _apply_step_to_properties(
                     properties[col]["format"] = json_fmt
                     break
         elif method == "col_vals_between":
-            left = kwargs.get("left")
-            right = kwargs.get("right")
-            if left is not None:
-                properties[col]["minimum"] = left
-            if right is not None:
-                properties[col]["maximum"] = right
-        elif method == "col_vals_eq":
-            properties[col]["const"] = kwargs.get("value")
+            # A bound that isn't inclusive is an exclusive one
+            include_left, include_right = kwargs.get("inclusive", (True, True))
+            if "left" in kwargs:
+                properties[col]["minimum" if include_left else "exclusiveMinimum"] = kwargs["left"]
+            if "right" in kwargs:
+                properties[col]["maximum" if include_right else "exclusiveMaximum"] = kwargs[
+                    "right"
+                ]
+        elif method == "col_vals_eq" and "value" in kwargs:
+            properties[col]["const"] = kwargs["value"]
 
 
-def _extract_step_kwargs_from_info(step_info: Any) -> dict[str, Any]:
-    """Extract kwargs-like dict from a `_ValidationInfo` object."""
-    kwargs: dict[str, Any] = {}
-
-    if hasattr(step_info, "column") and step_info.column:
-        kwargs["columns"] = step_info.column
-
-    if getattr(step_info, "na_pass", False):
-        kwargs["na_pass"] = True
-
-    assertion_type = getattr(step_info, "assertion_type", "")
-
-    if hasattr(step_info, "values") and step_info.values is not None:
-        val = step_info.values
-        if isinstance(val, dict):
-            if "pattern" in val:
-                kwargs["pattern"] = val["pattern"]
-            if "left" in val and "right" in val:
-                kwargs["left"] = val["left"]
-                kwargs["right"] = val["right"]
-        elif isinstance(val, (list, tuple)) and assertion_type in (
-            "col_vals_between",
-            "col_vals_outside",
-        ):
-            if len(val) >= 2:
-                kwargs["left"] = val[0]
-                kwargs["right"] = val[1]
-        elif isinstance(val, (list, tuple)):
-            kwargs["set"] = list(val)
-        else:
-            kwargs["value"] = val
-
-    # Check val_info for spec
-    if hasattr(step_info, "val_info") and step_info.val_info:
-        val_info = step_info.val_info
-        if isinstance(val_info, dict):
-            if "spec" in val_info:
-                kwargs["spec"] = val_info["spec"]
-
-    return kwargs
+# The keyword for the bound of each comparison
+_BOUND_KEYWORDS = {
+    "col_vals_ge": "minimum",
+    "col_vals_le": "maximum",
+    "col_vals_gt": "exclusiveMinimum",
+    "col_vals_lt": "exclusiveMaximum",
+}

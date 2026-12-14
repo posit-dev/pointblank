@@ -6,6 +6,14 @@ from typing import Any
 import yaml
 
 from pointblank.adapters._base import ContractAdapter, ContractImport, MappedConstraint
+from pointblank.adapters._common import (
+    _deduplicated,
+    _dtype_kind,
+    _exportable_kwargs,
+    _step_columns,
+    _validate_step_kwargs,
+    _with_nulls_allowed,
+)
 from pointblank.adapters._registry import register_adapter
 
 _DBT_TYPE_MAP: dict[str, str] = {
@@ -37,6 +45,18 @@ _DBT_TYPE_MAP: dict[str, str] = {
 
 
 _NOT_EMPTY_STRING = "dbt_utils.not_empty_string"
+_UNIQUE_COMBINATION = "dbt_utils.unique_combination_of_columns"
+
+# The dbt types for the kinds of values
+_DBT_TYPES = {
+    "integer": "integer",
+    "number": "float",
+    "string": "string",
+    "boolean": "boolean",
+    "datetime": "timestamp",
+    "date": "date",
+    "time": "time",
+}
 
 
 def _normalize_dbt_type(raw_type: str) -> str | None:
@@ -53,7 +73,8 @@ class DbtAdapter(ContractAdapter):
     Supports import from dbt `schema.yml` files (or equivalent dicts), and export of Pointblank
     validations back to dbt schema.yml format.
 
-    Handles both the legacy `tests` key and the newer `data_tests` key for column-level tests.
+    Handles both the legacy `tests` key and the newer `data_tests` key for column-level tests, with
+    a test's arguments given directly or under `arguments:` (dbt 1.10+).
     """
 
     format_name = "dbt"
@@ -244,7 +265,7 @@ class DbtAdapter(ContractAdapter):
             source_path=source_path,
             source_version=str(model_def.get("version", "")),
             columns=columns,
-            constraints=constraints,
+            constraints=_deduplicated(constraints),
             metadata=metadata,
             warnings=warnings,
             coverage=coverage,
@@ -287,6 +308,15 @@ class DbtAdapter(ContractAdapter):
         constraints: list[MappedConstraint],
         warnings: list[str],
     ) -> None:
+        test_name = next(iter(test), "unknown")
+        args, where = _test_settings(test.get(test_name))
+        if where is not None:
+            warnings.append(
+                f"Column '{col_name}': dbt test '{test_name}' has a `where` condition "
+                f"({where!r}), so it checks only some rows — skipped."
+            )
+            return
+
         if "not_null" in test:
             constraints.append(
                 MappedConstraint(
@@ -308,19 +338,23 @@ class DbtAdapter(ContractAdapter):
                 _not_empty_string_constraint(col_name, test[_NOT_EMPTY_STRING] or {})
             )
         elif "accepted_values" in test:
-            config = test["accepted_values"]
-            values = config.get("values", [])
+            values = args.get("values")
+            if not isinstance(values, list) or not values:
+                warnings.append(
+                    f"Column '{col_name}': dbt test 'accepted_values' has no `values` — skipped."
+                )
+                return
+            # dbt's test lets nulls pass
             constraints.append(
                 MappedConstraint(
                     method="col_vals_in_set",
-                    kwargs={"columns": col_name, "set": values},
+                    kwargs={"columns": col_name, "set": _with_nulls_allowed(values)},
                     source_description=f"test: accepted_values {values} on {col_name}",
                 )
             )
         elif "relationships" in test:
-            config = test["relationships"]
-            ref_model = config.get("to", "?")
-            ref_field = config.get("field", "?")
+            ref_model = args.get("to", "?")
+            ref_field = args.get("field", "?")
             warnings.append(
                 f"Column '{col_name}': relationship test ({col_name} → {ref_model}.{ref_field}) "
                 f"skipped (cross-table validation not supported)."
@@ -337,9 +371,15 @@ class DbtAdapter(ContractAdapter):
         constraints: list[MappedConstraint],
         warnings: list[str],
     ) -> None:
-        if "unique" in test:
-            config = test["unique"]
-            combo = config.get("combination_of_columns") or config.get("columns", [])
+        test_name = next(iter(test), "unknown")
+        args, where = _test_settings(test.get(test_name))
+        if where is not None:
+            warnings.append(
+                f"Model-level test '{test_name}' has a `where` condition ({where!r}), so it "
+                f"checks only some rows — skipped."
+            )
+        elif "unique" in test or _UNIQUE_COMBINATION in test:
+            combo = args.get("combination_of_columns") or args.get("columns", [])
             if combo:
                 constraints.append(
                     MappedConstraint(
@@ -358,46 +398,66 @@ class DbtAdapter(ContractAdapter):
 
     def _export_from_contract(self, contract: Any) -> dict[str, Any]:
         columns: list[dict[str, Any]] = []
+        model_tests: list[Any] = []
 
         if contract.schema is not None and contract.schema.columns is not None:
             for col_name, col_dtype in contract.schema.columns:
                 col_def: dict[str, Any] = {"name": col_name}
-                if col_dtype:
-                    col_def["data_type"] = _pb_dtype_to_dbt_type(str(col_dtype))
+                dbt_type = _pb_dtype_to_dbt_type(str(col_dtype)) if col_dtype else None
+                if dbt_type:
+                    col_def["data_type"] = dbt_type
                 columns.append(col_def)
 
         col_map = {c["name"]: c for c in columns}
 
         for step in contract.steps:
-            _apply_step_to_dbt_columns(step.method, step.kwargs, col_map, columns)
+            kwargs = _exportable_kwargs(step.method, step.kwargs)
+            if kwargs is not None:
+                _apply_step_to_dbt_columns(step.method, kwargs, col_map, columns, model_tests)
 
         model: dict[str, Any] = {"name": contract.name}
         if contract.description:
             model["description"] = contract.description
         model["columns"] = columns
+        if model_tests:
+            model["data_tests"] = model_tests
 
         return {"version": 2, "models": [model]}
 
     def _export_from_validate(self, validation: Any) -> dict[str, Any]:
         columns: list[dict[str, Any]] = []
         col_map: dict[str, dict[str, Any]] = {}
+        model_tests: list[Any] = []
 
         for step in validation.validation_info:
-            col = step.column
-            if col and col not in col_map:
-                col_def: dict[str, Any] = {"name": col}
-                columns.append(col_def)
-                col_map[col] = col_def
-
-            kwargs = _extract_validate_step_kwargs(step)
-            _apply_step_to_dbt_columns(step.assertion_type, kwargs, col_map, columns)
+            method = step.assertion_type
+            kwargs = _exportable_kwargs(method, _validate_step_kwargs(step))
+            if kwargs is not None:
+                _apply_step_to_dbt_columns(method, kwargs, col_map, columns, model_tests)
 
         model_name = ""
         if hasattr(validation, "_tbl_name") and validation._tbl_name:
             model_name = validation._tbl_name
 
         model: dict[str, Any] = {"name": model_name, "columns": columns}
+        if model_tests:
+            model["data_tests"] = model_tests
         return {"version": 2, "models": [model]}
+
+
+def _test_settings(config: Any) -> tuple[dict[str, Any], Any]:
+    """The arguments of a dbt test, and its `where` condition (`None` if it has none).
+
+    From dbt 1.10 on, a test's arguments are under `arguments:` and its settings (such as `where:`)
+    are under `config:`; before that, both could be given directly.
+    """
+    config = config if isinstance(config, dict) else {}
+    args = config.get("arguments", config)
+    test_config = config.get("config")
+    where = test_config.get("where") if isinstance(test_config, dict) else None
+    if where is None:
+        where = config.get("where")
+    return (args if isinstance(args, dict) else {}), where
 
 
 def _not_empty_string_constraint(col_name: str, config: dict[str, Any]) -> MappedConstraint:
@@ -429,23 +489,9 @@ def _is_dbt_schema(data: dict[str, Any]) -> bool:
     return False
 
 
-def _pb_dtype_to_dbt_type(dtype: str) -> str:
-    dtype_lower = dtype.lower()
-    if "int" in dtype_lower:
-        return "integer"
-    if "float" in dtype_lower or "double" in dtype_lower or "decimal" in dtype_lower:
-        return "float"
-    if "str" in dtype_lower or "utf8" in dtype_lower or "object" in dtype_lower:
-        return "string"
-    if "bool" in dtype_lower:
-        return "boolean"
-    if "datetime" in dtype_lower or "timestamp" in dtype_lower:
-        return "timestamp"
-    if "date" in dtype_lower:
-        return "date"
-    if "time" in dtype_lower:
-        return "time"
-    return "string"
+def _pb_dtype_to_dbt_type(dtype: str) -> str | None:
+    kind = _dtype_kind(dtype)
+    return _DBT_TYPES.get(kind) if kind is not None else None
 
 
 def _apply_step_to_dbt_columns(
@@ -453,16 +499,17 @@ def _apply_step_to_dbt_columns(
     kwargs: dict[str, Any],
     col_map: dict[str, dict[str, Any]],
     columns: list[dict[str, Any]],
+    model_tests: list[Any] | None = None,
 ) -> None:
-    target_columns = kwargs.get("columns", kwargs.get("column", kwargs.get("columns_subset")))
-    if target_columns is None:
+    col_list = _step_columns(kwargs)
+    if col_list is None:
         return
 
-    if isinstance(target_columns, str):
-        col_list = [target_columns]
-    elif isinstance(target_columns, list):
-        col_list = target_columns
-    else:
+    # Values of several columns that are distinct together are checked by a test of the model
+    if method == "rows_distinct" and len(col_list) > 1:
+        test = {_UNIQUE_COMBINATION: {"combination_of_columns": col_list}}
+        if model_tests is not None and test not in model_tests:
+            model_tests.append(test)
         return
 
     for col in col_list:
@@ -483,9 +530,8 @@ def _apply_step_to_dbt_columns(
         elif method == "rows_distinct":
             if "unique" not in tests:
                 tests.append("unique")
-        elif method == "col_vals_in_set":
-            values = kwargs.get("set", [])
-            tests.append({"accepted_values": {"values": values}})
+        elif method == "col_vals_in_set" and "set" in kwargs:
+            tests.append({"accepted_values": {"values": kwargs["set"]}})
         elif method == "col_vals_not_blank" or (
             method == "col_vals_ne" and kwargs.get("value") == ""
         ):
@@ -496,18 +542,3 @@ def _apply_step_to_dbt_columns(
                 tests.append(_NOT_EMPTY_STRING)
             else:
                 tests.append({_NOT_EMPTY_STRING: {"trim_whitespace": False}})
-
-
-def _extract_validate_step_kwargs(step_info: Any) -> dict[str, Any]:
-    kwargs: dict[str, Any] = {}
-    if hasattr(step_info, "column") and step_info.column:
-        kwargs["columns"] = step_info.column
-    if hasattr(step_info, "values") and step_info.values is not None:
-        val = step_info.values
-        if isinstance(val, (list, tuple)):
-            kwargs["set"] = list(val)
-        else:
-            kwargs["value"] = val
-    if getattr(step_info, "na_pass", None) is not None:
-        kwargs["na_pass"] = step_info.na_pass
-    return kwargs

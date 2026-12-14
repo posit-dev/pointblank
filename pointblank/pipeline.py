@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any, Callable, cast
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -371,6 +371,11 @@ class ContractViolationError(RuntimeError):
         self.validation = validation
         self.result = result
 
+    def __reduce__(self) -> tuple[Any, ...]:
+        # An exception is pickled with its `args` (here only the message) by default, which can't
+        # be used to make it again (as when it's sent back from a worker process)
+        return (type(self), (str(self), self.contract, self.validation, self.result))
+
 
 @dataclass
 class Pipeline:
@@ -407,7 +412,9 @@ class Pipeline:
         contracts be applied more or less strictly in different settings. Thresholds set on
         individual steps still take precedence. Thresholds determine the warning, error, and
         critical levels shown in the reports and the [`Actions`](`pointblank.Actions`) they
-        trigger, but not whether a boundary passes (see *Passing and Failing* below).
+        trigger, but not whether a boundary passes (see *Passing and Failing* below). The
+        shorthand forms that `Validate(thresholds=)` takes (a number for the 'warning' level, a
+        tuple of levels, or a dictionary) can be used too.
     actions
         [`Actions`](`pointblank.Actions`) to take when a step in either boundary validation reaches
         a threshold level. The same actions are used for both boundaries.
@@ -435,9 +442,12 @@ class Pipeline:
     Raises
     ------
     TypeError
-        If `source=` or `target=` is given and isn't a `Contract`.
+        If `source=` or `target=` is given and isn't a `Contract`, if `actions=` or
+        `final_actions=` isn't an `Actions` or `FinalActions` object, if `label=` isn't a string,
+        or if `short_circuit=` isn't `True` or `False`.
     ValueError
-        If neither `source=` nor `target=` is given.
+        If neither `source=` nor `target=` is given, or if `thresholds=` isn't a valid
+        thresholds value.
 
     How a Pipeline Runs
     -------------------
@@ -642,6 +652,34 @@ class Pipeline:
             )
         if self.source is None and self.target is None:
             raise ValueError("Pipeline must have at least one of 'source' or 'target' contracts.")
+
+        from pointblank.thresholds import (
+            Actions,
+            FinalActions,
+            Thresholds,
+            _normalize_thresholds_creation,
+        )
+
+        # The thresholds can be given in any of the forms that `Validate(thresholds=)` takes, and
+        # are kept as a `Thresholds` object (so that the pipeline can be written out)
+        if self.thresholds is not None and not isinstance(self.thresholds, Thresholds):
+            self.thresholds = _normalize_thresholds_creation(cast(Any, self.thresholds))
+        if self.actions is not None and not isinstance(self.actions, Actions):
+            raise TypeError(
+                f"Pipeline 'actions' must be an Actions object, got {type(self.actions).__name__}."
+            )
+        if self.final_actions is not None and not isinstance(self.final_actions, FinalActions):
+            raise TypeError(
+                "Pipeline 'final_actions' must be a FinalActions object, got "
+                f"{type(self.final_actions).__name__}."
+            )
+        if self.label is not None and not isinstance(self.label, str):
+            raise TypeError(f"Pipeline 'label' must be a string, got {self.label!r}.")
+        # (a string such as "false" would be taken as true)
+        if not isinstance(self.short_circuit, bool):
+            raise TypeError(
+                f"Pipeline 'short_circuit' must be True or False, got {self.short_circuit!r}."
+            )
 
     def validate_source(self, data: IntoDataFrame) -> Validate:
         """Check incoming data against the source contract.
@@ -907,6 +945,9 @@ class Pipeline:
             If a boundary fails and its contract has `on_violation="raise"`. If both boundaries
             fail that way (possible with `short_circuit=False`), the error is for the source
             contract. Either way, the error's `result` attribute holds the `PipelineResult`.
+        TypeError
+            If the pipeline has a target contract and `transform` returns `None` instead of the
+            transformed table.
 
         Examples
         --------
@@ -1035,6 +1076,12 @@ class Pipeline:
 
         # Step 3: Validate target if a target contract is defined
         if self.target is not None:
+            if transformed_data is None:
+                raise TypeError(
+                    "The transform returned `None`, so there's no table to check against the "
+                    "target contract. The transform must return the transformed table (a function "
+                    "that only changes a table in place returns `None`)."
+                )
             target_validation = self._build_validation(self.target, transformed_data)
             target_validation = target_validation.interrogate()
             result.target_validation = target_validation
@@ -1231,7 +1278,8 @@ class Pipeline:
         [`from_yaml()`](`pointblank.Pipeline.from_yaml`).
 
         The dictionary can have a `"pipeline"` entry with any of `"label"`, `"thresholds"` (a
-        mapping of `"warning"`, `"error"`, and `"critical"` to values), and `"short_circuit"`.
+        mapping of `"warning"`, `"error"`, and `"critical"` to values, or a number for the warning
+        level or a list of the levels), and `"short_circuit"`.
         Settings that are missing get their defaults. The contracts go under `"source"` and
         `"target"` in the form read by [`Contract.from_dict()`](`pointblank.Contract.from_dict`).
         A contract without a `"direction"` key is given the direction that matches its position,
@@ -1253,8 +1301,12 @@ class Pipeline:
         Raises
         ------
         ValueError
-            If the dictionary has neither a `"source"` nor a `"target"` contract, or if a contract
-            is invalid (see [`Contract.from_dict()`](`pointblank.Contract.from_dict`)).
+            If the dictionary has neither a `"source"` nor a `"target"` contract, if it or its
+            `"pipeline"` entry has a key that isn't one of those listed above, or if a contract is
+            invalid (see [`Contract.from_dict()`](`pointblank.Contract.from_dict`)).
+        TypeError
+            If `data`, its `"pipeline"` entry, or a contract isn't a dictionary, or if a setting has
+            the wrong type (such as a `"short_circuit"` that isn't `True` or `False`).
 
         Examples
         --------
@@ -1309,33 +1361,49 @@ class Pipeline:
         """
         from pointblank.contract import Contract, _dict_to_thresholds
 
-        pipeline_meta = data.get("pipeline", {})
+        if not isinstance(data, dict):
+            raise TypeError(f"A pipeline must be a dictionary, not a {type(data).__name__} object.")
+        _check_fields(data, ("pipeline", "source", "target"), "pipeline definition")
+
+        # (an empty `pipeline:` in YAML is read as `None`)
+        pipeline_meta = data.get("pipeline") or {}
+        if not isinstance(pipeline_meta, dict):
+            raise TypeError(
+                "The 'pipeline' entry must be a mapping of the pipeline's settings, got "
+                f"{pipeline_meta!r}."
+            )
+        _check_fields(pipeline_meta, ("label", "thresholds", "short_circuit"), "'pipeline' entry")
         label = pipeline_meta.get("label")
         short_circuit = pipeline_meta.get("short_circuit", True)
 
-        # Parse thresholds
-        thresholds = None
-        thresholds_data = pipeline_meta.get("thresholds")
-        if thresholds_data is not None:
-            thresholds = _dict_to_thresholds(thresholds_data)
+        # The thresholds can also be given in a shorthand of `Validate(thresholds=)`, such as a
+        # number (the 'warning' level) or a list of the levels
+        thresholds = pipeline_meta.get("thresholds")
+        if isinstance(thresholds, dict):
+            thresholds = _dict_to_thresholds(thresholds)
+        elif isinstance(thresholds, list):
+            thresholds = tuple(thresholds)
 
-        # Parse source contract
-        source = None
-        source_data = data.get("source")
-        if source_data is not None:
+        contracts = {}
+        for side in ("source", "target"):
+            contract_data = data.get(side)
+            if contract_data is None:
+                contracts[side] = None
+                continue
+            if not isinstance(contract_data, dict):
+                raise TypeError(
+                    f"The '{side}' contract must be a mapping of the contract's fields, got "
+                    f"{contract_data!r}."
+                )
             # (a copy is given the direction, so that the dictionary passed in isn't changed)
-            source = Contract.from_dict({"direction": "source", **source_data})
-
-        # Parse target contract
-        target = None
-        target_data = data.get("target")
-        if target_data is not None:
-            target = Contract.from_dict({"direction": "target", **target_data})
+            contracts[side] = Contract.from_dict({"direction": side, **contract_data})
+        source, target = contracts["source"], contracts["target"]
 
         return cls(
             source=source,
             target=target,
-            thresholds=thresholds,
+            # (a shorthand is normalized when the object is created)
+            thresholds=cast(Any, thresholds),
             label=label,
             short_circuit=short_circuit,
         )
@@ -1407,7 +1475,8 @@ class Pipeline:
         FileNotFoundError
             If no file exists at `path`.
         ValueError
-            If the file is empty, if it has neither a `source` nor a `target` contract, or if a
+            If the file is empty or isn't a mapping, if it has neither a `source` nor a `target`
+            contract, if it or its `pipeline` entry has a field that pipelines don't have, or if a
             contract is invalid (see [`Contract.from_dict()`](`pointblank.Contract.from_dict`)).
 
         Examples
@@ -1489,6 +1558,11 @@ class Pipeline:
 
         if data is None:
             raise ValueError(f"YAML file is empty: {path}")
+        if not isinstance(data, dict):
+            raise ValueError(
+                f"A pipeline file must be a YAML mapping (with `pipeline:`, `source:`, and "
+                f"`target:` entries), but {path} holds a {type(data).__name__}."
+            )
 
         if "defaults" in data:
             from pointblank.hydra import _compose_pipeline
@@ -1593,3 +1667,13 @@ class Pipeline:
         parts.append(f"  short_circuit={self.short_circuit}")
         parts.append(")")
         return "\n".join(parts)
+
+
+def _check_fields(data: dict[str, Any], fields: tuple[str, ...], what: str) -> None:
+    """Raise an error for the keys of `data` that aren't in `fields` (e.g., a misspelled key)."""
+    unknown = [key for key in data if key not in fields]
+    if unknown:
+        raise ValueError(
+            f"The {what} has unknown fields: {', '.join(repr(key) for key in unknown)}. "
+            f"Its fields are: {', '.join(fields)}."
+        )

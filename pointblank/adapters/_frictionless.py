@@ -5,6 +5,14 @@ from pathlib import Path
 from typing import Any
 
 from pointblank.adapters._base import ContractAdapter, ContractImport, MappedConstraint
+from pointblank.adapters._common import (
+    _deduplicated,
+    _dtype_kind,
+    _exportable_kwargs,
+    _step_columns,
+    _validate_step_kwargs,
+    _with_nulls_allowed,
+)
 from pointblank.adapters._registry import register_adapter
 
 # Mapping from Frictionless field types to Pointblank/Narwhals dtype strings
@@ -25,6 +33,19 @@ _FRICTIONLESS_TYPE_MAP: dict[str, str | None] = {
     "geojson": "String",
     "any": None,
 }
+
+# The bounds among the field constraints, and their checks
+_FRICTIONLESS_BOUNDS = {
+    "minimum": "col_vals_ge",
+    "maximum": "col_vals_le",
+    "exclusiveMinimum": "col_vals_gt",
+    "exclusiveMaximum": "col_vals_lt",
+}
+
+# The field constraints that are read; any other one produces a warning
+_FRICTIONLESS_READ_CONSTRAINTS = frozenset(
+    {"required", "unique", "enum", "pattern", *_FRICTIONLESS_BOUNDS}
+)
 
 
 @register_adapter("frictionless")
@@ -226,7 +247,8 @@ class FrictionlessAdapter(ContractAdapter):
 
             columns.append((field_name, dtype))
 
-            # Constraints
+            # Constraints (other than `required`, they don't apply to a missing value, so the
+            # checks made from them let nulls pass)
             field_constraints = field_def.get("constraints", {})
 
             # required
@@ -251,27 +273,21 @@ class FrictionlessAdapter(ContractAdapter):
                     )
                 )
 
-            # minimum
-            if "minimum" in field_constraints:
-                total_constraints += 1
-                constraints.append(
-                    MappedConstraint(
-                        method="col_vals_ge",
-                        kwargs={"columns": field_name, "value": field_constraints["minimum"]},
-                        source_description=f"constraints.minimum: {field_constraints['minimum']}",
+            # minimum, maximum, exclusiveMinimum, exclusiveMaximum
+            for key, method in _FRICTIONLESS_BOUNDS.items():
+                if key in field_constraints:
+                    total_constraints += 1
+                    constraints.append(
+                        MappedConstraint(
+                            method=method,
+                            kwargs={
+                                "columns": field_name,
+                                "value": field_constraints[key],
+                                "na_pass": True,
+                            },
+                            source_description=f"constraints.{key}: {field_constraints[key]}",
+                        )
                     )
-                )
-
-            # maximum
-            if "maximum" in field_constraints:
-                total_constraints += 1
-                constraints.append(
-                    MappedConstraint(
-                        method="col_vals_le",
-                        kwargs={"columns": field_name, "value": field_constraints["maximum"]},
-                        source_description=f"constraints.maximum: {field_constraints['maximum']}",
-                    )
-                )
 
             # enum
             if "enum" in field_constraints:
@@ -279,7 +295,10 @@ class FrictionlessAdapter(ContractAdapter):
                 constraints.append(
                     MappedConstraint(
                         method="col_vals_in_set",
-                        kwargs={"columns": field_name, "set": field_constraints["enum"]},
+                        kwargs={
+                            "columns": field_name,
+                            "set": _with_nulls_allowed(list(field_constraints["enum"])),
+                        },
                         source_description=f"constraints.enum: {field_constraints['enum']}",
                     )
                 )
@@ -290,10 +309,23 @@ class FrictionlessAdapter(ContractAdapter):
                 constraints.append(
                     MappedConstraint(
                         method="col_vals_regex",
-                        kwargs={"columns": field_name, "pattern": field_constraints["pattern"]},
+                        kwargs={
+                            "columns": field_name,
+                            "pattern": field_constraints["pattern"],
+                            "na_pass": True,
+                        },
                         source_description=f"constraints.pattern: {field_constraints['pattern']}",
                     )
                 )
+
+            # Any other constraint (such as `minLength`)
+            for key in field_constraints:
+                if key not in _FRICTIONLESS_READ_CONSTRAINTS:
+                    total_constraints += 1
+                    warnings.append(
+                        f"Column '{field_name}': Frictionless constraint '{key}' has no "
+                        f"Pointblank equivalent — skipped."
+                    )
 
         # Primary key -> not_null + distinct
         if primary_key:
@@ -345,7 +377,7 @@ class FrictionlessAdapter(ContractAdapter):
             source_path=source_path,
             source_version=None,
             columns=columns,
-            constraints=constraints,
+            constraints=_deduplicated(constraints),
             metadata=metadata,
             warnings=warnings,
             coverage=coverage,
@@ -368,7 +400,9 @@ class FrictionlessAdapter(ContractAdapter):
         # Apply step constraints
         field_map = {f["name"]: f for f in fields}
         for step in contract.steps:
-            _apply_step_to_fields(step.method, step.kwargs, field_map, fields)
+            kwargs = _exportable_kwargs(step.method, step.kwargs)
+            if kwargs is not None:
+                _apply_step_to_fields(step.method, kwargs, field_map, fields)
 
         table_schema: dict[str, Any] = {"fields": fields}
         return table_schema
@@ -380,38 +414,17 @@ class FrictionlessAdapter(ContractAdapter):
 
         for step in validation.validation_info:
             method = step.assertion_type
-            col = step.column
-            if col and col not in field_map:
-                field_def: dict[str, Any] = {"name": col}
-                fields.append(field_def)
-                field_map[col] = field_def
-
-            kwargs = _extract_validate_step_kwargs_from_info(step)
-            _apply_step_to_fields(method, kwargs, field_map, fields)
+            kwargs = _exportable_kwargs(method, _validate_step_kwargs(step))
+            if kwargs is not None:
+                _apply_step_to_fields(method, kwargs, field_map, fields)
 
         return {"fields": fields}
 
 
 def _pb_dtype_to_frictionless_type(dtype: str) -> str | None:
     """Map a Pointblank/Narwhals dtype to a Frictionless field type."""
-    dtype_lower = dtype.lower()
-    if "int" in dtype_lower:
-        return "integer"
-    if "float" in dtype_lower or "double" in dtype_lower or "decimal" in dtype_lower:
-        return "number"
-    if "str" in dtype_lower or "utf8" in dtype_lower or "object" in dtype_lower:
-        return "string"
-    if "bool" in dtype_lower:
-        return "boolean"
-    if "datetime" in dtype_lower or "timestamp" in dtype_lower:
-        return "datetime"
-    if "date" in dtype_lower:
-        return "date"
-    if "time" in dtype_lower:
-        return "time"
-    if "duration" in dtype_lower:
-        return "duration"
-    return None
+    # Each kind of value has a Frictionless type of the same name
+    return _dtype_kind(dtype)
 
 
 def _apply_step_to_fields(
@@ -421,15 +434,8 @@ def _apply_step_to_fields(
     fields: list[dict[str, Any]],
 ) -> None:
     """Apply a validation step to Frictionless field definitions."""
-    columns = kwargs.get("columns", kwargs.get("column", kwargs.get("columns_subset")))
-    if columns is None:
-        return
-
-    if isinstance(columns, str):
-        col_list = [columns]
-    elif isinstance(columns, list):
-        col_list = columns
-    else:
+    col_list = _step_columns(kwargs)
+    if col_list is None:
         return
 
     for col in col_list:
@@ -447,31 +453,23 @@ def _apply_step_to_fields(
         if method == "col_vals_not_null":
             constraints["required"] = True
         elif method == "rows_distinct":
-            constraints["unique"] = True
-        elif method == "col_vals_ge":
-            constraints["minimum"] = kwargs.get("value")
-        elif method == "col_vals_le":
-            constraints["maximum"] = kwargs.get("value")
-        elif method == "col_vals_in_set":
-            constraints["enum"] = kwargs.get("set")
-        elif method == "col_vals_regex":
-            constraints["pattern"] = kwargs.get("pattern")
+            # Values of several columns that are distinct together aren't each unique
+            if len(col_list) == 1:
+                constraints["unique"] = True
+        elif method in _EXPORT_BOUNDS and "value" in kwargs:
+            constraints[_EXPORT_BOUNDS[method]] = kwargs["value"]
+        elif method == "col_vals_between":
+            # A bound that isn't inclusive is an exclusive one (as in Table Schema v2)
+            include_left, include_right = kwargs.get("inclusive", (True, True))
+            if "left" in kwargs:
+                constraints["minimum" if include_left else "exclusiveMinimum"] = kwargs["left"]
+            if "right" in kwargs:
+                constraints["maximum" if include_right else "exclusiveMaximum"] = kwargs["right"]
+        elif method == "col_vals_in_set" and "set" in kwargs:
+            constraints["enum"] = kwargs["set"]
+        elif method == "col_vals_regex" and "pattern" in kwargs:
+            constraints["pattern"] = kwargs["pattern"]
 
 
-def _extract_validate_step_kwargs_from_info(step_info: Any) -> dict[str, Any]:
-    """Extract kwargs from a _ValidationInfo object."""
-    kwargs: dict[str, Any] = {}
-    if hasattr(step_info, "column") and step_info.column:
-        kwargs["columns"] = step_info.column
-    if hasattr(step_info, "values") and step_info.values is not None:
-        val = step_info.values
-        if isinstance(val, (list, tuple)):
-            kwargs["set"] = list(val)
-        else:
-            kwargs["value"] = val
-    if hasattr(step_info, "val_info") and step_info.val_info:
-        val_info = step_info.val_info
-        if isinstance(val_info, dict):
-            if "pattern" in val_info:
-                kwargs["pattern"] = val_info["pattern"]
-    return kwargs
+# The constraint for the bound of each comparison
+_EXPORT_BOUNDS = {method: key for key, method in _FRICTIONLESS_BOUNDS.items()}

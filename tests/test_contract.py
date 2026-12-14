@@ -990,3 +990,50 @@ class TestContractYamlSafety:
         source = Contract(name="src", steps=[Step("col_vals_gt", columns=pb.col("a"), value=0)])
         with pytest.raises(ValueError, match=r"source\.steps\[0\]\.col_vals_gt\.columns"):
             pb.Pipeline(source=source).to_yaml()
+
+
+class TestContractFieldsAreChecked:
+    def test_threshold_shorthands(self):
+        assert Contract(name="c", thresholds=0.1).thresholds == pb.Thresholds(warning=0.1)
+        assert Contract(name="c", thresholds=(1, 2)).thresholds == pb.Thresholds(warning=1, error=2)
+        contract = Contract.from_dict({"name": "c", "thresholds": [0.1, 0.2, 0.3]})
+        assert contract.thresholds == pb.Thresholds(warning=0.1, error=0.2, critical=0.3)
+        assert Contract.from_dict({"name": "c", "thresholds": 3}).thresholds == pb.Thresholds(
+            warning=3
+        )
+
+        # The contract can be written out and read back
+        assert Contract.from_dict(contract.to_dict()).thresholds == contract.thresholds
+
+    def test_bad_thresholds_raise(self):
+        with pytest.raises(ValueError):
+            Contract.from_dict({"name": "c", "thresholds": {"warn": 0.1}})
+        with pytest.raises(ValueError):
+            Contract(name="c", thresholds="high")
+
+    def test_unknown_fields_raise(self):
+        with pytest.raises(ValueError, match="unknown fields: 'step'"):
+            Contract.from_dict({"name": "c", "step": [{"col_vals_not_null": {"columns": "a"}}]})
+
+    def test_field_types(self):
+        with pytest.raises(TypeError, match="must be a dictionary"):
+            Contract.from_dict(["name", "c"])
+        with pytest.raises(TypeError, match="'schema' must be a mapping"):
+            Contract.from_dict({"name": "c", "schema": ["a", "b"]})
+        with pytest.raises(TypeError, match="Schema object"):
+            Contract(name="c", schema={"a": "Int64"})
+        with pytest.raises(TypeError, match="owner must be a string"):
+            Contract(name="c", owner=["team"])
+        with pytest.raises(TypeError, match="consumers must be"):
+            Contract(name="c", consumers=[1, 2])
+        # A version that YAML reads as a decimal number can't be taken back to its text
+        with pytest.raises(TypeError, match="in quotes"):
+            Contract.from_dict({"name": "c", "version": 1.10})
+
+        assert Contract.from_dict({"name": "c", "version": 2}).version == "2"
+
+    def test_yaml_that_isnt_a_mapping_raises(self, tmp_path):
+        path = tmp_path / "c.yaml"
+        path.write_text("- name: c\n")
+        with pytest.raises(ValueError, match="must be a YAML mapping"):
+            Contract.from_yaml(path)
