@@ -7,6 +7,15 @@ from typing import Any
 import yaml
 
 from pointblank.adapters._base import ContractAdapter, ContractImport, MappedConstraint
+from pointblank.adapters._common import (
+    _deduplicated,
+    _dtype_kind,
+    _exportable_kwargs,
+    _is_number,
+    _step_columns,
+    _validate_step_kwargs,
+    _with_nulls_allowed,
+)
 from pointblank.adapters._registry import register_adapter
 
 _ODCS_TYPE_MAP: dict[str, str] = {
@@ -34,6 +43,27 @@ _ODCS_TYPE_MAP: dict[str, str] = {
     "time": "Time",
 }
 
+# The ODCS v3.0 logical types for the kinds of values (v3.0 has no logical type for times)
+_ODCS_LOGICAL_TYPES = {
+    "integer": "integer",
+    "number": "number",
+    "string": "string",
+    "boolean": "boolean",
+    "date": "date",
+    "datetime": "date",
+}
+
+# The `logicalTypeOptions` that are read, and those that aren't rules for the values
+_ODCS_READ_OPTIONS = frozenset(
+    {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "pattern"}
+)
+_ODCS_NON_RULE_OPTIONS = frozenset({"timezone", "defaultTimezone"})
+
+# The library quality rules that are read (v3.0 names first, then the v3.1 metric names)
+_ODCS_VALID_VALUES_RULES = frozenset({"validValues", "invalidValues"})
+_ODCS_NULL_RULES = frozenset({"nullCheck", "nullValues"})
+_ODCS_DUPLICATE_RULES = frozenset({"duplicateCount", "duplicateValues"})
+
 
 def _normalize_odcs_type(raw_type: str) -> str | None:
     raw_lower = raw_type.lower().strip()
@@ -45,8 +75,9 @@ def _normalize_odcs_type(raw_type: str) -> str | None:
 class ODCSAdapter(ContractAdapter):
     """Adapter for the Open Data Contract Standard (ODCS).
 
-    Supports import from ODCS v2.x and v3.x YAML/JSON documents, and export of Pointblank
-    validations back to ODCS v3 format.
+    Supports import from ODCS v3.x YAML/JSON documents (a `schema` list of objects with
+    `properties`) and from the older v2.x structure (a `dataset` list of tables with `columns`),
+    and export of Pointblank validations to ODCS v3.0.2.
 
     See https://github.com/bitol-io/open-data-contract-standard for the specification.
     """
@@ -84,8 +115,8 @@ class ODCSAdapter(ContractAdapter):
         source
             A file path (str) to a YAML/JSON file, or a dict with the contract content.
         table
-            For contracts with multiple tables/datasets, the name of the table to import. If `None`,
-            the first table is used.
+            For contracts with multiple tables (schema objects, or datasets in v2), the name (or
+            physical name) of the table to import. If `None`, the first table is used.
         **kwargs
             Additional options.
 
@@ -124,7 +155,7 @@ class ODCSAdapter(ContractAdapter):
         destination: str | None = None,
         **kwargs: Any,
     ) -> str | dict[str, Any]:
-        """Export a Validate or Contract to ODCS v3 format.
+        """Export a Validate or Contract to ODCS v3.0.2.
 
         Parameters
         ----------
@@ -175,19 +206,26 @@ class ODCSAdapter(ContractAdapter):
         metadata: dict[str, Any] = {}
         api_version = doc.get("apiVersion", "")
 
-        # Extract metadata from top-level or info block
-        info = doc.get("info", {})
-        title = info.get("title") or doc.get("datasetName") or doc.get("title", "")
-        description = info.get("description") or doc.get("description", "")
+        version, table_def = self._extract_table(doc, **kwargs)
+
+        # The title and description: v2 has them in an `info` block, v3 at the top level (with
+        # the description as an object of `purpose`, `limitations`, and `usage`)
+        info = doc.get("info") if isinstance(doc.get("info"), dict) else {}
+        description = info.get("description") or doc.get("description") or ""
+        if isinstance(description, dict):
+            description = description.get("purpose") or ""
+        title = info.get("title") or doc.get("datasetName") or doc.get("title") or doc.get("name")
+        if not title and version == "v3":
+            title = table_def.get("name")
         if title:
             metadata["title"] = title
-        if description:
+        if description and isinstance(description, str):
             metadata["description"] = description
 
-        # Find the dataset/schema entries — supports both v2 and v3 structures
-        table_def = self._extract_table(doc, **kwargs)
-
-        columns, constraints, warnings, total_constraints = self._parse_table(table_def)
+        if version == "v3":
+            columns, constraints, warnings, total_constraints = self._parse_schema_object(table_def)
+        else:
+            columns, constraints, warnings, total_constraints = self._parse_table(table_def)
 
         coverage = 1.0
         if total_constraints > 0:
@@ -199,38 +237,125 @@ class ODCSAdapter(ContractAdapter):
             source_path=source_path,
             source_version=api_version or None,
             columns=columns,
-            constraints=constraints,
+            constraints=_deduplicated(constraints),
             metadata=metadata,
             warnings=warnings,
             coverage=coverage,
         )
 
-    def _extract_table(self, doc: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
+    def _extract_table(self, doc: dict[str, Any], **kwargs: Any) -> tuple[str, dict[str, Any]]:
+        """The table to import, and whether it's a v3 schema object (`"v3"`) or not (`"v2"`)."""
         table_name = kwargs.get("table")
-        dataset = doc.get("dataset", [])
+        dataset = doc.get("dataset") or []
+        schema = doc.get("schema") or []
 
-        # v3: "schema" as a list of column dicts at top level (flat)
-        schema = doc.get("schema", [])
         if isinstance(schema, list) and schema and not dataset:
+            # An early v3 form: `schema` as a flat list of columns
             if isinstance(schema[0], dict) and "column" in schema[0]:
-                return {"columns": schema}
+                return "v2", {"columns": schema}
+            # v3: `schema` as a list of objects (tables), each with its `properties` (columns)
+            objects = [obj for obj in schema if isinstance(obj, dict)]
+            if objects:
+                return "v3", _select_table(objects, table_name, ("name", "physicalName"))
 
         if not dataset:
             raise ValueError(
-                "No 'dataset' section found in this ODCS document. "
-                "Expected a list of table definitions under 'dataset'."
+                "No tables found in this ODCS document. Expected a list of schema objects with "
+                "`properties` under 'schema' (v3), or a list of tables under 'dataset' (v2)."
             )
 
-        if table_name is None:
-            return dataset[0]
+        return "v2", _select_table(dataset, table_name, ("table", "name"))
 
-        for table in dataset:
-            tname = table.get("table") or table.get("name", "")
-            if tname == table_name:
-                return table
+    def _parse_schema_object(
+        self, obj: dict[str, Any]
+    ) -> tuple[
+        list[tuple[str, str | None]],
+        list[MappedConstraint],
+        list[str],
+        int,
+    ]:
+        columns: list[tuple[str, str | None]] = []
+        constraints: list[MappedConstraint] = []
+        warnings: list[str] = []
+        total_constraints = 0
+        primary_key: list[tuple[Any, int, str]] = []
 
-        available = [t.get("table") or t.get("name", "<unnamed>") for t in dataset]
-        raise ValueError(f"Table '{table_name}' not found. Available: {available}")
+        for index, prop in enumerate(obj.get("properties") or []):
+            if not isinstance(prop, dict):
+                total_constraints += 1
+                warnings.append(f"Property {prop!r} isn't a mapping — skipped.")
+                continue
+
+            col_name = prop.get("name", "")
+            physical_type = prop.get("physicalType")
+            logical_type = prop.get("logicalType")
+            dtype = _normalize_odcs_type(physical_type) if isinstance(physical_type, str) else None
+            if dtype is None and isinstance(logical_type, str):
+                dtype = _normalize_odcs_type(logical_type)
+            columns.append((col_name, dtype))
+
+            if prop.get("required") is True:
+                total_constraints += 1
+                constraints.append(
+                    MappedConstraint(
+                        method="col_vals_not_null",
+                        kwargs={"columns": col_name},
+                        source_description=f"required: true on {col_name}",
+                    )
+                )
+
+            if prop.get("unique") is True:
+                total_constraints += 1
+                constraints.append(
+                    MappedConstraint(
+                        method="rows_distinct",
+                        kwargs={"columns_subset": col_name},
+                        source_description=f"unique: true on {col_name}",
+                    )
+                )
+
+            if prop.get("primaryKey") is True:
+                position = prop.get("primaryKeyPosition")
+                primary_key.append(
+                    (position if _is_number(position) else float("inf"), index, col_name)
+                )
+
+            options = prop.get("logicalTypeOptions")
+            if isinstance(options, dict):
+                total_constraints += _map_type_options(col_name, options, constraints, warnings)
+
+            for item in _quality_items(prop):
+                total_constraints += 1
+                _map_property_quality(col_name, item, constraints, warnings)
+
+        # A primary key: each of its columns has values, and their values are distinct together
+        if primary_key:
+            key_columns = [name for _, _, name in sorted(primary_key)]
+            for col_name in key_columns:
+                total_constraints += 1
+                constraints.append(
+                    MappedConstraint(
+                        method="col_vals_not_null",
+                        kwargs={"columns": col_name},
+                        source_description=f"primaryKey: true on {col_name} (not null)",
+                    )
+                )
+            total_constraints += 1
+            constraints.append(
+                MappedConstraint(
+                    method="rows_distinct",
+                    kwargs={
+                        "columns_subset": key_columns[0] if len(key_columns) == 1 else key_columns
+                    },
+                    source_description=f"primaryKey: {key_columns} (unique)",
+                )
+            )
+
+        for item in _quality_items(obj):
+            total_constraints += 1
+            _map_table_quality(item, constraints, warnings)
+
+        return columns, constraints, warnings, total_constraints
 
     def _parse_table(
         self, table_def: dict[str, Any]
@@ -244,6 +369,7 @@ class ODCSAdapter(ContractAdapter):
         constraints: list[MappedConstraint] = []
         warnings: list[str] = []
         total_constraints = 0
+        primary_key: list[str] = []
 
         col_defs = table_def.get("columns", [])
 
@@ -277,69 +403,43 @@ class ODCSAdapter(ContractAdapter):
                     )
                 )
 
-            # isPrimaryKey: true → not_null + distinct
-            is_pk = col_def.get("isPrimaryKey")
-            if is_pk is True:
-                total_constraints += 1
-                constraints.append(
-                    MappedConstraint(
-                        method="col_vals_not_null",
-                        kwargs={"columns": col_name},
-                        source_description=f"isPrimaryKey: true on {col_name} (not null)",
-                    )
-                )
-                total_constraints += 1
-                constraints.append(
-                    MappedConstraint(
-                        method="rows_distinct",
-                        kwargs={"columns_subset": col_name},
-                        source_description=f"isPrimaryKey: true on {col_name} (unique)",
-                    )
-                )
+            # isPrimaryKey: true → not null, and distinct together with the other key columns
+            if col_def.get("isPrimaryKey") is True:
+                primary_key.append(col_name)
 
-            # enum / values list
+            # The rules for values let nulls pass (a null is ruled out by `isNullable: false`)
             enum_values = col_def.get("enum") or col_def.get("values")
             if enum_values and isinstance(enum_values, list):
                 total_constraints += 1
                 constraints.append(
                     MappedConstraint(
                         method="col_vals_in_set",
-                        kwargs={"columns": col_name, "set": enum_values},
+                        kwargs={"columns": col_name, "set": _with_nulls_allowed(enum_values)},
                         source_description=f"enum: {enum_values} on {col_name}",
                     )
                 )
 
-            # pattern
             pattern = col_def.get("pattern")
             if pattern:
                 total_constraints += 1
                 constraints.append(
                     MappedConstraint(
                         method="col_vals_regex",
-                        kwargs={"columns": col_name, "pattern": pattern},
+                        kwargs={"columns": col_name, "pattern": pattern, "na_pass": True},
                         source_description=f"pattern: {pattern} on {col_name}",
                     )
                 )
 
-            # minimum / maximum (numeric range)
-            if "minimum" in col_def:
-                total_constraints += 1
-                constraints.append(
-                    MappedConstraint(
-                        method="col_vals_ge",
-                        kwargs={"columns": col_name, "value": col_def["minimum"]},
-                        source_description=f"minimum: {col_def['minimum']} on {col_name}",
+            for key, method in (("minimum", "col_vals_ge"), ("maximum", "col_vals_le")):
+                if key in col_def:
+                    total_constraints += 1
+                    constraints.append(
+                        MappedConstraint(
+                            method=method,
+                            kwargs={"columns": col_name, "value": col_def[key], "na_pass": True},
+                            source_description=f"{key}: {col_def[key]} on {col_name}",
+                        )
                     )
-                )
-            if "maximum" in col_def:
-                total_constraints += 1
-                constraints.append(
-                    MappedConstraint(
-                        method="col_vals_le",
-                        kwargs={"columns": col_name, "value": col_def["maximum"]},
-                        source_description=f"maximum: {col_def['maximum']} on {col_name}",
-                    )
-                )
 
             # minLength / maxLength → warnings (no direct Pointblank equivalent yet)
             if "minLength" in col_def or "maxLength" in col_def:
@@ -359,73 +459,75 @@ class ODCSAdapter(ContractAdapter):
                         f"(no automatic mapping)."
                     )
 
+        if primary_key:
+            for col_name in primary_key:
+                total_constraints += 1
+                constraints.append(
+                    MappedConstraint(
+                        method="col_vals_not_null",
+                        kwargs={"columns": col_name},
+                        source_description=f"isPrimaryKey: true on {col_name} (not null)",
+                    )
+                )
+            total_constraints += 1
+            constraints.append(
+                MappedConstraint(
+                    method="rows_distinct",
+                    kwargs={
+                        "columns_subset": primary_key[0] if len(primary_key) == 1 else primary_key
+                    },
+                    source_description=f"isPrimaryKey: true on {primary_key} (unique)",
+                )
+            )
+
         return columns, constraints, warnings, total_constraints
 
     # ── export ───────────────────────────────────────────────────────────
 
     def _export_from_contract(self, contract: Any) -> dict[str, Any]:
-        col_defs: list[dict[str, Any]] = []
+        properties: list[dict[str, Any]] = []
 
         if contract.schema is not None and contract.schema.columns is not None:
             for col_name, col_dtype in contract.schema.columns:
-                col_def: dict[str, Any] = {"column": col_name}
+                prop: dict[str, Any] = {"name": col_name}
                 if col_dtype:
-                    col_def["logicalType"] = _pb_dtype_to_odcs_type(str(col_dtype))
-                col_defs.append(col_def)
+                    logical_type = _pb_dtype_to_odcs_type(str(col_dtype))
+                    if logical_type is not None:
+                        prop["logicalType"] = logical_type
+                    prop["physicalType"] = str(col_dtype)
+                properties.append(prop)
 
-        col_map = {c["column"]: c for c in col_defs}
+        prop_map = {p["name"]: p for p in properties}
 
         for step in contract.steps:
-            _apply_step_to_odcs_columns(step.method, step.kwargs, col_map, col_defs)
+            kwargs = _exportable_kwargs(step.method, step.kwargs)
+            if kwargs is not None:
+                _apply_step_to_odcs_properties(step.method, kwargs, prop_map, properties)
 
-        doc: dict[str, Any] = {
-            "kind": "DataContract",
-            "apiVersion": "v3.0.0",
-            "info": {
-                "title": contract.name,
-            },
-            "dataset": [
-                {
-                    "table": contract.name,
-                    "columns": col_defs,
-                }
-            ],
-        }
-
-        if contract.description:
-            doc["info"]["description"] = contract.description
-
-        return doc
+        return _odcs_document(
+            name=contract.name or "contract",
+            version=contract.version,
+            description=contract.description,
+            properties=properties,
+        )
 
     def _export_from_validate(self, validation: Any) -> dict[str, Any]:
-        col_defs: list[dict[str, Any]] = []
-        col_map: dict[str, dict[str, Any]] = {}
+        properties: list[dict[str, Any]] = []
+        prop_map: dict[str, dict[str, Any]] = {}
 
         for step in validation.validation_info:
-            col = step.column
-            if col and col not in col_map:
-                col_def: dict[str, Any] = {"column": col}
-                col_defs.append(col_def)
-                col_map[col] = col_def
+            method = step.assertion_type
+            kwargs = _exportable_kwargs(method, _validate_step_kwargs(step))
+            if kwargs is not None:
+                _apply_step_to_odcs_properties(method, kwargs, prop_map, properties)
 
-            kwargs = _extract_validate_step_kwargs(step)
-            _apply_step_to_odcs_columns(step.assertion_type, kwargs, col_map, col_defs)
-
-        title = ""
+        name = ""
         if hasattr(validation, "_tbl_name") and validation._tbl_name:
-            title = validation._tbl_name
+            name = validation._tbl_name
 
-        return {
-            "kind": "DataContract",
-            "apiVersion": "v3.0.0",
-            "info": {"title": title},
-            "dataset": [
-                {
-                    "table": title,
-                    "columns": col_defs,
-                }
-            ],
-        }
+        return _odcs_document(
+            name=name or "validation", version=None, description=None, properties=properties
+        )
 
 
 def _is_odcs(data: dict[str, Any]) -> bool:
@@ -436,72 +538,247 @@ def _is_odcs(data: dict[str, Any]) -> bool:
     return False
 
 
-def _pb_dtype_to_odcs_type(dtype: str) -> str:
-    dtype_lower = dtype.lower()
-    if "int" in dtype_lower:
-        return "integer"
-    if "float" in dtype_lower or "double" in dtype_lower or "decimal" in dtype_lower:
-        return "number"
-    if "str" in dtype_lower or "utf8" in dtype_lower or "object" in dtype_lower:
-        return "string"
-    if "bool" in dtype_lower:
-        return "boolean"
-    if "datetime" in dtype_lower or "timestamp" in dtype_lower:
-        return "timestamp"
-    if "date" in dtype_lower:
-        return "date"
-    if "time" in dtype_lower:
-        return "time"
-    return "string"
+def _select_table(
+    tables: list[dict[str, Any]], table_name: str | None, name_keys: tuple[str, ...]
+) -> dict[str, Any]:
+    if table_name is None:
+        return tables[0]
+
+    for table in tables:
+        if any(table.get(key) == table_name for key in name_keys):
+            return table
+
+    available = [
+        next((table[key] for key in name_keys if table.get(key)), "<unnamed>") for table in tables
+    ]
+    raise ValueError(f"Table '{table_name}' not found. Available: {available}")
 
 
-def _apply_step_to_odcs_columns(
-    method: str,
-    kwargs: dict[str, Any],
-    col_map: dict[str, dict[str, Any]],
-    col_defs: list[dict[str, Any]],
+def _quality_items(definition: dict[str, Any]) -> list[Any]:
+    quality = definition.get("quality")
+    return quality if isinstance(quality, list) else []
+
+
+def _map_type_options(
+    col_name: str,
+    options: dict[str, Any],
+    constraints: list[MappedConstraint],
+    warnings: list[str],
+) -> int:
+    """Map the `logicalTypeOptions` of a property, and return the number of rules among them."""
+    total = 0
+
+    # In v3.0, `exclusiveMinimum` and `exclusiveMaximum` are booleans that make `minimum` and
+    # `maximum` exclusive; in v3.1, they're bounds of their own
+    for bound, exclusive_key, method, exclusive_method in (
+        ("minimum", "exclusiveMinimum", "col_vals_ge", "col_vals_gt"),
+        ("maximum", "exclusiveMaximum", "col_vals_le", "col_vals_lt"),
+    ):
+        exclusive = options.get(exclusive_key)
+        if bound in options:
+            total += 1
+            key = method if exclusive is not True else exclusive_method
+            constraints.append(
+                MappedConstraint(
+                    method=key,
+                    kwargs={"columns": col_name, "value": options[bound], "na_pass": True},
+                    source_description=f"{bound}: {options[bound]} on {col_name}",
+                )
+            )
+        if exclusive is not None and not isinstance(exclusive, bool):
+            total += 1
+            constraints.append(
+                MappedConstraint(
+                    method=exclusive_method,
+                    kwargs={"columns": col_name, "value": exclusive, "na_pass": True},
+                    source_description=f"{exclusive_key}: {exclusive} on {col_name}",
+                )
+            )
+
+    pattern = options.get("pattern")
+    if pattern:
+        total += 1
+        constraints.append(
+            MappedConstraint(
+                method="col_vals_regex",
+                kwargs={"columns": col_name, "pattern": pattern, "na_pass": True},
+                source_description=f"pattern: {pattern} on {col_name}",
+            )
+        )
+
+    for key in options:
+        if key not in _ODCS_READ_OPTIONS and key not in _ODCS_NON_RULE_OPTIONS:
+            total += 1
+            warnings.append(
+                f"Column '{col_name}': ODCS logicalTypeOptions '{key}' has no Pointblank "
+                f"equivalent — skipped."
+            )
+
+    return total
+
+
+def _allows_none(item: dict[str, Any]) -> bool:
+    """Whether a quality rule has no operator, or one that lets no values be counted."""
+    operators = {key: value for key, value in item.items() if key.startswith("must")}
+    if not operators:
+        return True
+    if len(operators) > 1:
+        return False
+    ((operator, value),) = operators.items()
+    if not _is_number(value):
+        return False
+    if operator in ("mustBe", "mustBeLessOrEqualTo"):
+        return value == 0
+    # Fewer than 1 is none for a count, but not for a percentage
+    return operator == "mustBeLessThan" and value == 1 and item.get("unit") != "percent"
+
+
+def _quality_rule(item: Any) -> str | None:
+    """The name of a library quality rule (`rule:` in v3.0, `metric:` in v3.1), if it is one."""
+    if not isinstance(item, dict) or item.get("type", "library") != "library":
+        return None
+    rule = item.get("rule") or item.get("metric")
+    return rule if isinstance(rule, str) else None
+
+
+def _map_property_quality(
+    col_name: str, item: Any, constraints: list[MappedConstraint], warnings: list[str]
 ) -> None:
-    target_columns = kwargs.get("columns", kwargs.get("column", kwargs.get("columns_subset")))
-    if target_columns is None:
+    rule = _quality_rule(item)
+    if rule is not None and _allows_none(item):
+        arguments = item.get("arguments") if isinstance(item.get("arguments"), dict) else {}
+        values = item.get("validValues", arguments.get("validValues"))
+
+        if rule in _ODCS_VALID_VALUES_RULES and isinstance(values, list) and values:
+            # The rule is for the values that are there, so nulls pass
+            constraints.append(
+                MappedConstraint(
+                    method="col_vals_in_set",
+                    kwargs={"columns": col_name, "set": _with_nulls_allowed(values)},
+                    source_description=f"quality: {rule} {values} on {col_name}",
+                )
+            )
+            return
+        if rule in _ODCS_NULL_RULES:
+            constraints.append(
+                MappedConstraint(
+                    method="col_vals_not_null",
+                    kwargs={"columns": col_name},
+                    source_description=f"quality: {rule} on {col_name}",
+                )
+            )
+            return
+        if rule in _ODCS_DUPLICATE_RULES:
+            constraints.append(
+                MappedConstraint(
+                    method="rows_distinct",
+                    kwargs={"columns_subset": col_name},
+                    source_description=f"quality: {rule} on {col_name}",
+                )
+            )
+            return
+
+    warnings.append(
+        f"Column '{col_name}': ODCS quality rule {item!r} has no Pointblank equivalent — skipped."
+    )
+
+
+def _map_table_quality(item: Any, constraints: list[MappedConstraint], warnings: list[str]) -> None:
+    rule = _quality_rule(item)
+    if rule in _ODCS_DUPLICATE_RULES and _allows_none(item):
+        arguments = item.get("arguments") if isinstance(item.get("arguments"), dict) else {}
+        subset = arguments.get("properties")
+        if isinstance(subset, list) and subset and all(isinstance(c, str) for c in subset):
+            kwargs: dict[str, Any] = {"columns_subset": subset}
+        else:
+            kwargs = {}
+        constraints.append(
+            MappedConstraint(
+                method="rows_distinct",
+                kwargs=kwargs,
+                source_description=f"quality: {rule} on the table",
+            )
+        )
         return
 
-    if isinstance(target_columns, str):
-        col_list = [target_columns]
-    elif isinstance(target_columns, list):
-        col_list = target_columns
-    else:
+    warnings.append(
+        f"ODCS quality rule {item!r} for the table has no Pointblank equivalent — skipped."
+    )
+
+
+def _odcs_document(
+    name: str, version: str | None, description: str | None, properties: list[dict[str, Any]]
+) -> dict[str, Any]:
+    doc: dict[str, Any] = {
+        "apiVersion": "v3.0.2",
+        "kind": "DataContract",
+        "id": name,
+        "name": name,
+        "version": version or "1.0.0",
+        "status": "active",
+    }
+    if description:
+        doc["description"] = {"purpose": description}
+    doc["schema"] = [{"name": name, "logicalType": "object", "properties": properties}]
+    return doc
+
+
+def _pb_dtype_to_odcs_type(dtype: str) -> str | None:
+    kind = _dtype_kind(dtype)
+    return _ODCS_LOGICAL_TYPES.get(kind) if kind is not None else None
+
+
+def _apply_step_to_odcs_properties(
+    method: str,
+    kwargs: dict[str, Any],
+    prop_map: dict[str, dict[str, Any]],
+    properties: list[dict[str, Any]],
+) -> None:
+    col_list = _step_columns(kwargs)
+    # ODCS v3.0 has no rule for the values of several columns being distinct together
+    if col_list is None or (method == "rows_distinct" and len(col_list) > 1):
         return
 
     for col in col_list:
-        if col not in col_map:
-            col_def: dict[str, Any] = {"column": col}
-            col_defs.append(col_def)
-            col_map[col] = col_def
+        if col not in prop_map:
+            prop: dict[str, Any] = {"name": col}
+            properties.append(prop)
+            prop_map[col] = prop
 
-        col_def = col_map[col]
+        prop = prop_map[col]
+        options: dict[str, Any] = prop.get("logicalTypeOptions", {})
 
         if method == "col_vals_not_null":
-            col_def["isNullable"] = False
+            prop["required"] = True
         elif method == "rows_distinct":
-            col_def["isUnique"] = True
-        elif method == "col_vals_in_set":
-            col_def["enum"] = kwargs.get("set", [])
-        elif method == "col_vals_regex":
-            col_def["pattern"] = kwargs.get("pattern", "")
-        elif method == "col_vals_ge":
-            col_def["minimum"] = kwargs.get("value")
-        elif method == "col_vals_le":
-            col_def["maximum"] = kwargs.get("value")
+            prop["unique"] = True
+        elif method == "col_vals_in_set" and "set" in kwargs:
+            prop.setdefault("quality", []).append(
+                {"type": "library", "rule": "validValues", "validValues": kwargs["set"]}
+            )
+        elif method == "col_vals_regex" and "pattern" in kwargs:
+            options["pattern"] = kwargs["pattern"]
+        elif method in ("col_vals_ge", "col_vals_gt") and "value" in kwargs:
+            options["minimum"] = kwargs["value"]
+            options.pop("exclusiveMinimum", None)
+            if method == "col_vals_gt":
+                options["exclusiveMinimum"] = True
+        elif method in ("col_vals_le", "col_vals_lt") and "value" in kwargs:
+            options["maximum"] = kwargs["value"]
+            options.pop("exclusiveMaximum", None)
+            if method == "col_vals_lt":
+                options["exclusiveMaximum"] = True
+        elif method == "col_vals_between" and "left" in kwargs and "right" in kwargs:
+            left_inclusive, right_inclusive = kwargs.get("inclusive", (True, True))
+            options["minimum"] = kwargs["left"]
+            options["maximum"] = kwargs["right"]
+            for key, inclusive in (
+                ("exclusiveMinimum", left_inclusive),
+                ("exclusiveMaximum", right_inclusive),
+            ):
+                options.pop(key, None)
+                if not inclusive:
+                    options[key] = True
 
-
-def _extract_validate_step_kwargs(step_info: Any) -> dict[str, Any]:
-    kwargs: dict[str, Any] = {}
-    if hasattr(step_info, "column") and step_info.column:
-        kwargs["columns"] = step_info.column
-    if hasattr(step_info, "values") and step_info.values is not None:
-        val = step_info.values
-        if isinstance(val, (list, tuple)):
-            kwargs["set"] = list(val)
-        else:
-            kwargs["value"] = val
-    return kwargs
+        if options:
+            prop["logicalTypeOptions"] = options
