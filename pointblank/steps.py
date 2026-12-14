@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import inspect
 from typing import TYPE_CHECKING, Any, Callable, Literal
 
 from pointblank.contract import Step
@@ -189,6 +190,13 @@ class Steps:
     """
 
     def __init__(self, steps: list[Step] | None = None) -> None:
+        if steps is not None and (
+            not isinstance(steps, (list, tuple)) or not all(isinstance(s, Step) for s in steps)
+        ):
+            raise TypeError(
+                "`steps=` must be a list of `Step` objects (e.g., "
+                '[pb.Step("col_vals_not_null", columns="id")]).'
+            )
         self._steps: list[Step] = list(steps) if steps is not None else []
 
     def _add(self, method: str, /, **kwargs: Any) -> Steps:
@@ -200,68 +208,25 @@ class Steps:
 
     @staticmethod
     def _is_default(key: str, value: Any, method: str | None = None) -> bool:
-        # The defaults of the settings of particular methods (where `None` isn't a default, and
-        # a default can differ from that of the other methods)
-        _METHOD_DEFAULTS = {
-            "col_vals_text_quality": {
-                "min_words": 50,
-                "max_words": 100_000,
-                "min_mean_word_length": 3,
-                "max_mean_word_length": 10,
-                "max_symbol_ratio": 0.1,
-                "max_bullet_lines": 0.9,
-                "max_ellipsis_lines": 0.3,
-                "min_alpha_words": 0.8,
-                "min_stop_words": 2,
-                "max_repeated_lines": 0.3,
-                "na_pass": True,
-            },
-            "col_vals_in_language": {"min_confidence": 0.5, "backend": "langid"},
-            "col_vals_no_pii": {"entities": ("email", "phone", "credit_card"), "na_pass": True},
-            "col_vals_not_outlier": {"method": "mad"},
-            "col_vals_within_runs": {"method": "zscore", "atol": 0, "rtol": 0, "min_runs": 2},
-        }
-        _DEFAULTS = {
-            "na_pass": False,
-            "inverse": False,
-            "active": True,
-            "allow_stationary": False,
-            "allow_tz_mismatch": False,
-            "allow_future": False,
-            "complete": True,
-            "in_order": True,
-            "case_sensitive_colnames": True,
-            "case_sensitive_dtypes": True,
-            "full_match_dtypes": True,
-            "inclusive": (True, True),
-            # `tbl_match()` comparison settings
-            "null_equal": True,
-            "dup_keys": "flag",
-            "agg": "sum",
-            # `col_vals_scored()` settings
-            "cache": True,
-            "keep_scores": True,
-            # `rows_near_distinct()`, `rows_not_contaminated()`, and `col_vals_chat_format()`
-            # settings
-            "num_perm": 128,
-            "roles": ("system", "user", "assistant"),
-            "alternate": True,
-            "allow_empty": False,
-            "role_key": "role",
-            "content_key": "content",
-            # `rows_complete()` settings
-            "blank_is_null": False,
-        }
-        if method is not None and key in _METHOD_DEFAULTS.get(method, {}):
-            return value == _METHOD_DEFAULTS[method][key]
-        if value is None:
+        # The default is that of the `Validate` method (a step can also be of a method that
+        # `Steps` doesn't have, given as a `Step`)
+        from pointblank.validate import Validate
+
+        validate_method = getattr(Validate, method, None) if method is not None else None
+        parameter = (
+            inspect.signature(validate_method).parameters.get(key)
+            if callable(validate_method)
+            else None
+        )
+        if parameter is None or parameter.default is inspect.Parameter.empty:
+            return value is None
+        if value is parameter.default:
             return True
-        if key == "schema" and value == "strict":
-            # (`col_schema_match()` also has a `schema=` argument, but never a string value)
-            return True
-        if key in _DEFAULTS:
-            return value == _DEFAULTS[key]
-        return False
+        try:
+            return bool(value == parameter.default)
+        except Exception:
+            # (e.g., a table, whose `==` isn't one value)
+            return False
 
     def __repr__(self) -> str:
         lines = []
