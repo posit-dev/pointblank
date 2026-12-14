@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 import narwhals as nw
 from narwhals.dependencies import (
+    is_ibis_table,
     is_narwhals_dataframe,
     is_narwhals_lazyframe,
     is_pandas_dataframe,
@@ -2099,7 +2100,7 @@ def interrogate_within_spec(
     # For specifications requiring checksums or complex logic:
     # Auto-detect Ibis tables and use database-native validation when available
     native_tbl = nw_tbl.to_native()
-    is_ibis = hasattr(native_tbl, "execute")
+    is_ibis = nw_tbl.implementation.is_ibis()
 
     # Use database-native validation for VIN and credit_card when using Ibis
     if is_ibis and spec_lower == "vin":  # pragma: no cover
@@ -2126,7 +2127,7 @@ def interrogate_within_spec(
     else:  # pragma: no cover  # For Ibis tables, we need to execute the query first
         try:
             # Try to execute if it's an Ibis table
-            if hasattr(col_data, "execute"):
+            if is_ibis:
                 col_data_exec = col_data.execute()  # type: ignore[operator]
                 if hasattr(col_data_exec, "to_list"):  # Polars result
                     col_list = col_data_exec[column].to_list()
@@ -2161,8 +2162,8 @@ def interrogate_within_spec(
     # Create result table with validation results
     # For Ibis tables, execute to get a materialized dataframe first
     native_tbl = nw_tbl.to_native()
-    if hasattr(native_tbl, "execute"):  # pragma: no cover
-        native_tbl = native_tbl.execute()
+    if is_ibis:  # pragma: no cover
+        native_tbl = cast(Any, native_tbl).execute()
 
     # Add validation column: convert native table to Series, then back through Narwhals
     if is_polars_dataframe(native_tbl):
@@ -2233,7 +2234,7 @@ def interrogate_within_spec_db(  # pragma: no cover
     if is_narwhals_dataframe(tbl) or is_narwhals_lazyframe(tbl):
         native_tbl = tbl.to_native()
 
-    is_ibis = hasattr(native_tbl, "execute")
+    is_ibis = is_ibis_table(native_tbl)
 
     if not is_ibis:
         # Fall back to regular implementation for non-Ibis tables
@@ -2400,7 +2401,7 @@ def interrogate_credit_card_db(  # pragma: no cover
     if hasattr(tbl, "to_native"):
         native_tbl = tbl.to_native() if callable(tbl.to_native) else tbl  # type: ignore[operator]
 
-    is_ibis = hasattr(native_tbl, "execute")
+    is_ibis = is_ibis_table(native_tbl)
 
     if not is_ibis:
         # Fall back to regular implementation for non-Ibis tables
