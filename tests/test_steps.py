@@ -526,3 +526,174 @@ class TestStepsExport:
         from pointblank import Steps as S
 
         assert S is Steps
+
+
+# ---------------------------------------------------------------------------
+# Renaming columns, excluding steps, and adding steps all or none
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def billing_df():
+    # The collections below name these columns `amount`, `low`, `high`, `region`, and `time`
+    return pd.DataFrame(
+        {
+            "amt": [1, 5, 9],
+            "lo": [0, 6, 1],
+            "hi": [2, 9, 10],
+            "reg": ["a", "b", "a"],
+            "t": [1, 2, 3],
+        }
+    )
+
+
+COLUMNS_MAP = {"amount": "amt", "low": "lo", "high": "hi", "region": "reg", "time": "t"}
+
+
+def _added(steps, data, **kwargs):
+    validation = pb.Validate(data=data).add_steps(steps, **kwargs).interrogate()
+    return [(info.column, info.n_failed, info.eval_error) for info in validation.validation_info]
+
+
+@pytest.mark.parametrize(
+    ("steps", "expected"),
+    [
+        (Steps().col_vals_gt(columns=pb.col("amount"), value=0), [("amt", 0, None)]),
+        (Steps().col_vals_gt(columns="amount", value=pb.col("low")), [("amt", 1, None)]),
+        (
+            Steps().col_vals_between(columns="amount", left=pb.col("low"), right=pb.col("high")),
+            [("amt", 1, None)],
+        ),
+        (
+            Steps().col_vals_gt(columns="amount", value=0, segments="region"),
+            [("amt", 0, None), ("amt", 0, None)],
+        ),
+        (
+            Steps().col_vals_gt(columns="amount", value=0, segments=[("region", ["a"])]),
+            [("amt", 0, None)],
+        ),
+        (Steps().col_vals_increasing(columns="amount", order_by="time"), [("amt", 0, None)]),
+        (
+            Steps().col_vals_not_outlier(columns="amount", window=2, order_by=["time"]),
+            [("amt", 0, None)],
+        ),
+    ],
+)
+def test_columns_map_renames_every_column_of_the_table(billing_df, steps, expected):
+    # Before, a `col()` of a name, `segments=`, and `order_by=` kept the collection's names, so
+    # the steps couldn't be evaluated
+    assert _added(steps, billing_df, columns_map=COLUMNS_MAP) == expected
+
+
+def test_columns_map_renames_list_columns_and_within_runs_keys():
+    import polars as pl
+
+    carts = pl.DataFrame({"items": [[1, 2], [3]]})
+    steps = Steps().col_vals_gt(columns=pb.elements("products"), value=0)
+    added = pb.Validate(data=carts).add_steps(steps, columns_map={"products": "items"})
+    assert added.validation_info[0].column == pb.elements("items")
+    assert added.interrogate().all_passed()
+
+    run = pl.DataFrame({"step": [1, 2], "loss": [1.0, 0.5]})
+    runs = [run, run.with_columns(pl.col("loss") + 0.01)]
+    steps = Steps().col_vals_within_runs(columns="value", runs=runs, keys="epoch")
+    added = pb.Validate(data=run).add_steps(steps, columns_map={"epoch": "step", "value": "loss"})
+    info = added.validation_info[0]
+    assert (info.column, info.values["keys"]) == ("loss", ["step"])
+    assert added.interrogate().all_passed()
+
+
+def test_columns_map_leaves_values_and_other_tables():
+    # A string `value=` is a value (not a column), and the arguments of `tbl_match()` also name
+    # the columns of the other table
+    data = pd.DataFrame({"when": pd.to_datetime(["2024-01-02"]), "amt": [1]})
+    steps = (
+        Steps()
+        .col_vals_gt(columns="when", value="2024-01-01")
+        .tbl_match(tbl_compare=data, keys="when")
+    )
+    columns_map = {"2024-01-01": "amt", "when": "w"}
+    added = pb.Validate(data=data).add_steps(steps, columns_map=columns_map)
+    assert added.validation_info[0].column == "w"
+    assert str(added.validation_info[0].values).startswith("2024-01-01")
+    assert added.validation_info[1].values["keys"] in ("when", ["when"])
+
+
+@pytest.mark.parametrize(
+    ("exclude", "error", "message"),
+    [
+        ("col_vals_gt", TypeError, "must be a list of method names"),
+        ([True], TypeError, "got bool"),
+        ([0], ValueError, "the position 0, but positions count from 1"),
+        ([3], ValueError, "the longest collection has 2 steps"),
+        (["col_vals_gtt"], ValueError, "'col_vals_gtt', which isn't the name of a validation"),
+    ],
+)
+def test_exclude_that_matches_no_step_is_an_error(sample_df, exclude, error, message):
+    # Before, each of these was silently ignored (and `True` was taken for the first step)
+    steps = Steps().col_vals_gt(columns="amount", value=0).col_vals_lt(columns="amount", value=99)
+    with pytest.raises(error, match=message):
+        pb.Validate(data=sample_df).add_steps(steps, exclude=exclude)
+
+
+def test_exclude_takes_tuples_and_numpy_integers(sample_df):
+    import numpy as np
+
+    steps = Steps().col_vals_gt(columns="amount", value=0).col_vals_lt(columns="amount", value=99)
+    for exclude in [(1,), [np.int64(1)]]:
+        added = pb.Validate(data=sample_df).add_steps(steps, exclude=exclude)
+        assert [info.assertion_type for info in added.validation_info] == ["col_vals_lt"]
+
+
+@pytest.mark.parametrize("columns_map", [[("amount", "amt")], {"amount": 1}])
+def test_columns_map_must_be_a_dict_of_names(sample_df, columns_map):
+    with pytest.raises(TypeError, match="must be a dictionary of column names"):
+        pb.Validate(data=sample_df).add_steps(
+            Steps().col_exists(columns="amount"), columns_map=columns_map
+        )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "not steps",
+        Steps([Step("col_vals_gt", columns="amount", vale=0)]),
+        Steps([Step("col_vals_gtt", columns="amount", value=0)]),
+    ],
+)
+def test_add_steps_that_fails_adds_none_of_the_steps(sample_df, bad):
+    # Before, the steps added before the failing one were left in the validation
+    validation = pb.Validate(data=sample_df).col_exists(columns="id")
+    with pytest.raises((TypeError, AttributeError)):
+        validation.add_steps(Steps().col_vals_not_null(columns="id"), bad)
+    assert [info.assertion_type for info in validation.validation_info] == ["col_exists"]
+
+
+@pytest.mark.parametrize("steps", [[{"method": "col_exists"}], [Steps()], Step("col_exists")])
+def test_steps_must_be_a_list_of_step_objects(steps):
+    # Before, these were taken, and only failed in `add_steps()` (with an `AttributeError`)
+    with pytest.raises(TypeError, match="must be a list of `Step` objects"):
+        Steps(steps)
+
+
+def test_repr_leaves_out_every_default():
+    # Before, `tol=0`, and the `method=`, `threshold=`, and `ngram=` of the near-duplicate
+    # checks were listed, though they're the defaults
+    steps = (
+        Steps()
+        .col_pct_null(columns="a", p=0.1)
+        .row_count_match(count=3)
+        .rows_near_distinct(columns="s")
+        .rows_not_contaminated(columns="s", reference=pd.DataFrame({"s": ["x"]}))
+    )
+    text = repr(steps)
+    assert "1. col_pct_null(columns='a', p=0.1)\n" in text
+    assert "2. row_count_match(count=3)\n" in text
+    assert "3. rows_near_distinct(columns='s')\n" in text
+    assert "tol=" not in text and "method=" not in text and "threshold=" not in text
+    assert "tol=" not in steps._repr_html_()
+
+    # A step given as a `Step`, of a method that `Steps` doesn't have
+    assert repr(Steps([Step("col_sum_gt", columns="a", value=1, tol=0)])).endswith(
+        "1. col_sum_gt(columns='a', value=1)"
+    )
