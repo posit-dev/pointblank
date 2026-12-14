@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -383,6 +383,20 @@ _VALID_VALIDATION_METHODS = frozenset(
     }
 )
 
+# The keys of a contract's dictionary (in the order `to_dict()` writes them)
+_CONTRACT_FIELDS = (
+    "name",
+    "direction",
+    "version",
+    "owner",
+    "consumers",
+    "description",
+    "on_violation",
+    "schema",
+    "steps",
+    "thresholds",
+)
+
 
 @dataclass
 class Contract:
@@ -451,7 +465,9 @@ class Contract:
         Default [`Thresholds`](`pointblank.Thresholds`) for the validation built from this contract.
         These set when a failing step is considered a 'warning', 'error', or 'critical' issue. If
         the contract is used in a `Pipeline` that has its own thresholds, the pipeline's thresholds
-        take precedence.
+        take precedence. The shorthand forms that `Validate(thresholds=)` takes (a number for the
+        'warning' level, a tuple of levels, or a dictionary) can be used too, and are made into a
+        `Thresholds` object.
     on_violation
         What a [`Pipeline`](`pointblank.Pipeline`) should do when data fails this contract:
         `"warn"` (the default) issues a `UserWarning`, `"raise"` raises a
@@ -469,6 +485,16 @@ class Contract:
         [`validate()`](`pointblank.Contract.validate`), or with
         [`to_validate()`](`pointblank.Contract.to_validate`) when you want to add more steps before
         interrogating.
+
+    Raises
+    ------
+    ValueError
+        If `name=` is empty, if `direction=`, `on_violation=`, or `thresholds=` has an invalid
+        value, or if a step names a step bundle or a method that contracts don't support.
+    TypeError
+        If `schema=` isn't a `Schema`, if `steps=` isn't a list of `Step` objects, or if
+        `version=`, `owner=`, `description=`, or `consumers=` isn't a string (or, for
+        `consumers=`, a list of strings).
 
     How a Contract Becomes a Validation
     -----------------------------------
@@ -712,6 +738,44 @@ class Contract:
         # Validate name
         if not self.name or not isinstance(self.name, str):
             raise ValueError("Contract name must be a non-empty string.")
+
+        from pointblank.schema import Schema
+        from pointblank.thresholds import Thresholds, _normalize_thresholds_creation
+
+        if self.schema is not None and not isinstance(self.schema, Schema):
+            raise TypeError(
+                "Contract schema must be a Schema object (e.g., `pb.Schema(columns=[...])`), "
+                f"not a {type(self.schema).__name__} object."
+            )
+
+        for param in ("version", "owner", "description"):
+            value = getattr(self, param)
+            if value is not None and not isinstance(value, str):
+                hint = (
+                    ' (in YAML, put a version in quotes, as in `version: "1.10"`, so that it '
+                    "isn't read as a number)"
+                    if param == "version" and isinstance(value, (int, float))
+                    else ""
+                )
+                raise TypeError(
+                    f"Contract {param} must be a string, got {type(value).__name__} "
+                    f"{value!r}{hint}."
+                )
+        if self.consumers is not None and not (
+            isinstance(self.consumers, str)
+            or (
+                isinstance(self.consumers, list)
+                and all(isinstance(consumer, str) for consumer in self.consumers)
+            )
+        ):
+            raise TypeError(
+                f"Contract consumers must be a string or a list of strings, got {self.consumers!r}."
+            )
+
+        # The thresholds can be given in any of the forms that `Validate(thresholds=)` takes, and
+        # are kept as a `Thresholds` object (so that the contract can be written out)
+        if self.thresholds is not None and not isinstance(self.thresholds, Thresholds):
+            self.thresholds = _normalize_thresholds_creation(cast(Any, self.thresholds))
 
         # Validate steps
         from pointblank.yaml import _STEP_BUNDLES
@@ -1047,11 +1111,14 @@ class Contract:
         database record, or a dictionary built in code. To read a YAML file directly, use
         [`from_yaml()`](`pointblank.Contract.from_yaml`).
 
-        The dictionary uses the contract's parameter names as keys. Only `"name"` is required.
-        `"schema"` should map column names to type strings, `"steps"` should be a list of
-        single-key mappings from method name to arguments, and `"thresholds"` should map any of
-        `"warning"`, `"error"`, and `"critical"` to a value. The parsed contract is checked as
-        usual, so an invalid `direction`, `on_violation`, or step method raises an error.
+        The dictionary uses the contract's parameter names as keys. Only `"name"` is required, and
+        a key that isn't one of the parameter names is an error, so a misspelled field (such as
+        `"step"` for `"steps"`) doesn't go unnoticed. `"schema"` should map column names to type
+        strings, `"steps"` should be a list of single-key mappings from method name to arguments,
+        and `"thresholds"` should map any of `"warning"`, `"error"`, and `"critical"` to a value
+        (a number for the warning level or a list of the levels works too). A whole-number
+        `"version"` is taken as a string. The parsed contract is checked as usual, so an invalid
+        `direction`, `on_violation`, or step method raises an error.
 
         Parameters
         ----------
@@ -1067,10 +1134,14 @@ class Contract:
         Raises
         ------
         ValueError
-            If `"name"` is missing or empty, if `"direction"` or `"on_violation"` has an invalid
-            value, or if a step names a method that contracts don't support.
+            If the dictionary has a key that isn't a contract field, if `"name"` is missing or
+            empty, if `"direction"`, `"on_violation"`, or `"thresholds"` has an invalid value, or if
+            a step names a method that contracts don't support.
         TypeError
-            If `"steps"` isn't a list, or if a step's arguments aren't a dictionary.
+            If `data` isn't a dictionary, if `"schema"` isn't a mapping, if `"steps"` isn't a list,
+            if a step's arguments aren't a dictionary, or if `"version"`, `"owner"`,
+            `"description"`, or `"consumers"` isn't a string (or, for `"consumers"`, a list of
+            strings).
 
         Examples
         --------
@@ -1123,12 +1194,24 @@ class Contract:
         weighing 1250 kg.
         """
 
+        if not isinstance(data, dict):
+            raise TypeError(f"A contract must be a dictionary, not a {type(data).__name__} object.")
+        unknown = [key for key in data if key not in _CONTRACT_FIELDS]
+        if unknown:
+            raise ValueError(
+                f"The contract has unknown fields: {', '.join(repr(key) for key in unknown)}. "
+                f"Its fields are: {', '.join(_CONTRACT_FIELDS)}."
+            )
+
         name = data.get("name")
         if not name:
             raise ValueError("Contract dictionary must include a 'name' key.")
 
         direction = data.get("direction", "source")
         version = data.get("version")
+        # A whole number (as in `version: 2` in YAML) is taken as the version string it stands for
+        if isinstance(version, int) and not isinstance(version, bool):
+            version = str(version)
         owner = data.get("owner")
         consumers = data.get("consumers")
         description = data.get("description")
@@ -1138,6 +1221,11 @@ class Contract:
         schema = None
         schema_data = data.get("schema")
         if schema_data is not None:
+            if not isinstance(schema_data, dict):
+                raise TypeError(
+                    "Contract 'schema' must be a mapping of column names to dtypes, got "
+                    f"{schema_data!r}."
+                )
             schema = _dict_to_schema(schema_data)
 
         # Parse steps
@@ -1149,11 +1237,13 @@ class Contract:
             for step_data in steps_data:
                 steps.append(Step.from_dict(step_data))
 
-        # Parse thresholds
-        thresholds = None
-        thresholds_data = data.get("thresholds")
-        if thresholds_data is not None:
-            thresholds = _dict_to_thresholds(thresholds_data)
+        # The thresholds can also be given in a shorthand of `Validate(thresholds=)`, such as a
+        # number (the 'warning' level) or a list of the levels
+        thresholds = data.get("thresholds")
+        if isinstance(thresholds, dict):
+            thresholds = _dict_to_thresholds(thresholds)
+        elif isinstance(thresholds, list):
+            thresholds = tuple(thresholds)
 
         return cls(
             name=name,
@@ -1164,7 +1254,8 @@ class Contract:
             owner=owner,
             consumers=consumers,
             description=description,
-            thresholds=thresholds,
+            # (a shorthand is normalized when the object is created)
+            thresholds=cast(Any, thresholds),
             on_violation=on_violation,
         )
 
@@ -1238,8 +1329,9 @@ class Contract:
         FileNotFoundError
             If no file exists at `path`.
         ValueError
-            If the file is empty, if it has no contract `name`, or if a field has an invalid value
-            (see [`from_dict()`](`pointblank.Contract.from_dict`)).
+            If the file is empty or isn't a mapping, if it has no contract `name`, if it has a
+            field that contracts don't have, or if a field has an invalid value (see
+            [`from_dict()`](`pointblank.Contract.from_dict`)).
 
         Examples
         --------
@@ -1310,6 +1402,11 @@ class Contract:
 
         if data is None:
             raise ValueError(f"YAML file is empty: {path}")
+        if not isinstance(data, dict):
+            raise ValueError(
+                f"A contract file must be a YAML mapping of the contract's fields, but {path} "
+                f"holds a {type(data).__name__}."
+            )
 
         if "defaults" in data:
             from pointblank.hydra import _compose_contract
@@ -1488,15 +1585,10 @@ def _thresholds_to_dict(thresholds: Thresholds) -> dict[str, Any]:
 
 
 def _dict_to_thresholds(data: dict[str, Any]) -> Thresholds:
-    """Convert a dictionary to a Thresholds object."""
-    from pointblank.thresholds import Thresholds
+    """Convert a dictionary to a Thresholds object (a key that isn't a level raises an error)."""
+    from pointblank.thresholds import _normalize_thresholds_creation
 
-    return Thresholds(
-        warning=data.get("warning"),
-        error=data.get("error"),
-        critical=data.get("critical"),
-        trend=data.get("trend"),
-    )
+    return _normalize_thresholds_creation(data)
 
 
 def _segments_to_data(segments: Any) -> Any:
