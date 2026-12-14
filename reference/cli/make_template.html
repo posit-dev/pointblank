@@ -117,6 +117,11 @@ Arguments
 </a>
 </li>
 <li>
+<a href="#options" class="nav-link" data-scroll-target="#options">
+Options
+</a>
+</li>
+<li>
 <a href="#examples" class="nav-link" data-scroll-target="#examples">
 Examples
 </a>
@@ -141,7 +146,7 @@ Examples
 <p>Create a validation script or YAML configuration template.</p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> make-template [OUTPUT_FILE]</code></pre></div>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> make-template [OPTIONS] [OUTPUT_FILE]</code></pre></div>
 </div>
 <div class="doc-text">
 <ul>
@@ -151,7 +156,8 @@ Examples
 <li>.yaml/.yml files create YAML configuration templates</li>
 </ul>
 <p>Edit the template to add your own data loading and validation rules, then run it with <code>pb run</code>.</p>
-<p>OUTPUT_FILE is the path where the template will be created.</p>
+<p>OUTPUT_FILE is the path where the template will be created. A file that’s already there
+isn’t replaced unless you use <code>--overwrite</code>.</p>
 </div>
 <details class="gd-details">
 <summary class="gd-details-summary"><span class="gd-details-chevron" aria-hidden="true"></span><span class="gd-details-title">Full <code>--help</code> output</span></summary>
@@ -169,16 +175,19 @@ Examples
   Edit the template to add your own data loading and validation rules, then
   run it with &#39;pb run&#39;.
 
-  OUTPUT_FILE is the path where the template will be created.
+  OUTPUT_FILE is the path where the template will be created. A file that&#39;s
+  already there isn&#39;t replaced unless you use --overwrite.
 
   Examples:
 
   pb make-template my_validation.py        # Creates Python script template
   pb make-template my_validation.yaml      # Creates YAML config template
   pb make-template validation_template.yml # Creates YAML config template
+  pb make-template my_validation.py --overwrite  # Replaces the file
 
 Options:
-  --help  Show this message and exit.</code></pre>
+  --overwrite  Replace OUTPUT_FILE if it already exists
+  --help       Show this message and exit.</code></pre>
 </div>
 </div>
 </details>
@@ -193,12 +202,24 @@ Optional.
 </dl>
 </div>
 </section>
+<section id="options" class="section level2 doc-parameters">
+<h2 class="doc-parameters anchored" data-anchor-id="options">Options</h2>
+<div class="doc-definition-items">
+<dl>
+<dt><code><span class="doc-parameter-name">&#45;&#45;overwrite</span></code></dt>
+<dd>
+Replace OUTPUT_FILE if it already exists
+</dd>
+</dl>
+</div>
+</section>
 <section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash">
 <span class="hl-function">pb</span> make-template my_validation.py        <span class="hl-comment"># Creates Python script template</span>
 <span class="hl-function">pb</span> make-template my_validation.yaml      <span class="hl-comment"># Creates YAML config template</span>
-<span class="hl-function">pb</span> make-template validation_template.yml <span class="hl-comment"># Creates YAML config template</span></code></pre></div>
+<span class="hl-function">pb</span> make-template validation_template.yml <span class="hl-comment"># Creates YAML config template</span>
+<span class="hl-function">pb</span> make-template my_validation.py <span class="hl-constant">--overwrite</span>  <span class="hl-comment"># Replaces the file</span></code></pre></div>
 </section>
 
 </main>

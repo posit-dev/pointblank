@@ -126,7 +126,8 @@ validations defined in a `pb validate` command.
 
 * use `--exit-code` to make the command exit with a non-zero code if any check fails; useful for
   CI/CD pipelines
-* use `--limit` to control how many failing rows are shown or saved
+* use `--limit` to control how many failing rows are saved with `--write-extract` (the terminal
+  always shows up to 10)
 * use `--list-checks` to see all available validation checks and their options
 
 ```bash
@@ -154,6 +155,9 @@ pb make-template my_validation.py
 ```
 
 ![](../../assets/pb-make-template.png){.img-fluid style="width:100%"}
+
+The command won't replace a file that's already there unless you add `--overwrite`, and it creates
+any folders in the path that don't exist yet.
 
 But for our example, we'll elect to make our own `worldcities_validation.py` file from scratch. It
 will:

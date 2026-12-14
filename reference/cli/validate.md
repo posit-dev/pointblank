@@ -102,21 +102,21 @@ Usage: pb validate [OPTIONS] [DATA_SOURCE]
   distinct --check rows-complete
 
 Options:
-  --list-checks         List available validation checks and exit
-  --check CHECK_TYPE    Type of validation check to perform. Can be used
-                        multiple times for multiple checks.
-  --column TEXT         Column name or integer position as #N (1-based index)
-                        for validation.
-  --set TEXT            Comma-separated allowed values for col-vals-in-set
-                        checks.
-  --value FLOAT         Numeric value for comparison checks.
-  --show-extract        Show extract of failing rows if validation fails
-  --write-extract TEXT  Save failing rows to folder. Provide base name for
-                        folder.
-  --limit INTEGER       Maximum number of failing rows to save to CSV
-                        (default: 500)
-  --exit-code           Exit with non-zero code if validation fails
-  --help                Show this message and exit.
+  --list-checks          List available validation checks and exit
+  --check CHECK_TYPE     Type of validation check to perform. Can be used
+                         multiple times for multiple checks.
+  --column TEXT          Column name or integer position as #N (1-based index)
+                         for validation.
+  --set TEXT             Comma-separated allowed values for col-vals-in-set
+                         checks.
+  --value FLOAT          Numeric value for comparison checks.
+  --show-extract         Show extract of failing rows if validation fails
+  --write-extract TEXT   Save failing rows to folder. Provide base name for
+                         folder.
+  --limit INTEGER RANGE  Maximum number of failing rows to save to CSV
+                         (default: 500)  [x>=1]
+  --exit-code            Exit with non-zero code if validation fails
+  --help                 Show this message and exit.
 ```
 
 ## Arguments
@@ -146,7 +146,7 @@ Options:
   - Show extract of failing rows if validation fails
 * `--write-extract: TEXT`
   - Save failing rows to folder. Provide base name for folder.
-* `--limit: INTEGER = 500`
+* `--limit: INTEGER RANGE = 500`
   - Maximum number of failing rows to save to CSV (default: 500)
 * `--exit-code`
   - Exit with non-zero code if validation fails

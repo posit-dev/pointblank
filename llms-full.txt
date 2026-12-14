@@ -55017,21 +55017,21 @@ Usage: pb validate [OPTIONS] [DATA_SOURCE]
   distinct --check rows-complete
 
 Options:
-  --list-checks         List available validation checks and exit
-  --check CHECK_TYPE    Type of validation check to perform. Can be used
-                        multiple times for multiple checks.
-  --column TEXT         Column name or integer position as #N (1-based index)
-                        for validation.
-  --set TEXT            Comma-separated allowed values for col-vals-in-set
-                        checks.
-  --value FLOAT         Numeric value for comparison checks.
-  --show-extract        Show extract of failing rows if validation fails
-  --write-extract TEXT  Save failing rows to folder. Provide base name for
-                        folder.
-  --limit INTEGER       Maximum number of failing rows to save to CSV
-                        (default: 500)
-  --exit-code           Exit with non-zero code if validation fails
-  --help                Show this message and exit.
+  --list-checks          List available validation checks and exit
+  --check CHECK_TYPE     Type of validation check to perform. Can be used
+                         multiple times for multiple checks.
+  --column TEXT          Column name or integer position as #N (1-based index)
+                         for validation.
+  --set TEXT             Comma-separated allowed values for col-vals-in-set
+                         checks.
+  --value FLOAT          Numeric value for comparison checks.
+  --show-extract         Show extract of failing rows if validation fails
+  --write-extract TEXT   Save failing rows to folder. Provide base name for
+                         folder.
+  --limit INTEGER RANGE  Maximum number of failing rows to save to CSV
+                         (default: 500)  [x>=1]
+  --exit-code            Exit with non-zero code if validation fails
+  --help                 Show this message and exit.
 ```
 
 ### pb compare
@@ -55134,16 +55134,19 @@ Usage: pb make-template [OPTIONS] [OUTPUT_FILE]
   Edit the template to add your own data loading and validation rules, then
   run it with 'pb run'.
 
-  OUTPUT_FILE is the path where the template will be created.
+  OUTPUT_FILE is the path where the template will be created. A file that's
+  already there isn't replaced unless you use --overwrite.
 
   Examples:
 
   pb make-template my_validation.py        # Creates Python script template
   pb make-template my_validation.yaml      # Creates YAML config template
   pb make-template validation_template.yml # Creates YAML config template
+  pb make-template my_validation.py --overwrite  # Replaces the file
 
 Options:
-  --help  Show this message and exit.
+  --overwrite  Replace OUTPUT_FILE if it already exists
+  --help       Show this message and exit.
 ```
 
 ### pb run
@@ -55217,8 +55220,8 @@ Options:
                                   fails
   --write-extract TEXT            Save failing rows to folders (one CSV per
                                   step). Provide base name for folder.
-  --limit INTEGER                 Maximum number of failing rows to save to
-                                  CSV (default: 500)
+  --limit INTEGER RANGE           Maximum number of failing rows to save to
+                                  CSV (default: 500)  [x>=1]
   --fail-on [critical|error|warning|any]
                                   Exit with non-zero code when validation
                                   reaches this threshold level ('any' also
@@ -78313,7 +78316,8 @@ validations defined in a `pb validate` command.
 
 - use `--exit-code` to make the command exit with a non-zero code if any check fails; useful for
 CI/CD pipelines
-- use `--limit` to control how many failing rows are shown or saved
+- use `--limit` to control how many failing rows are saved with `--write-extract` (the terminal
+always shows up to 10)
 - use `--list-checks` to see all available validation checks and their options
 
 ```bash
@@ -78341,6 +78345,9 @@ pb make-template my_validation.py
 ```
 
 ![](/assets/pb-make-template.png){width=100%}
+
+The command won't replace a file that's already there unless you add `--overwrite`, and it creates
+any folders in the path that don't exist yet.
 
 But for our example, we'll elect to make our own `worldcities_validation.py` file from scratch. It
 will:

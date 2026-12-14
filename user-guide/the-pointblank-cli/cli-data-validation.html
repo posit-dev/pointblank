@@ -674,7 +674,8 @@ validations defined in a <code>pb validate</code> command.</p>
 <ul>
 <li>use <code>--exit-code</code> to make the command exit with a non-zero code if any check fails; useful for
 CI/CD pipelines</li>
-<li>use <code>--limit</code> to control how many failing rows are shown or saved</li>
+<li>use <code>--limit</code> to control how many failing rows are saved with <code>--write-extract</code> (the terminal
+always shows up to 10)</li>
 <li>use <code>--list-checks</code> to see all available validation checks and their options</li>
 </ul>
 <div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> validate worldcities.csv <span class="hl-constant">--check</span> col-vals-not-null <span class="hl-constant">--column</span> city_name <span class="hl-constant">--exit-code</span></code></pre></div>
@@ -694,6 +695,8 @@ overrides after the file name (see
 <p>You can always scaffold a template script using the <code>pb make-template</code> command:</p>
 <div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">pb</span> make-template my_validation.py</code></pre></div>
 <p><img src="../../assets/pb-make-template.png" alt="" class="img-fluid" style="width:100%" /></p>
+<p>The command won’t replace a file that’s already there unless you add <code>--overwrite</code>, and it creates
+any folders in the path that don’t exist yet.</p>
 <p>But for our example, we’ll elect to make our own <code>worldcities_validation.py</code> file from scratch. It
 will:</p>
 <ul>

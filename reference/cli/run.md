@@ -110,8 +110,8 @@ Options:
                                   fails
   --write-extract TEXT            Save failing rows to folders (one CSV per
                                   step). Provide base name for folder.
-  --limit INTEGER                 Maximum number of failing rows to save to
-                                  CSV (default: 500)
+  --limit INTEGER RANGE           Maximum number of failing rows to save to
+                                  CSV (default: 500)  [x>=1]
   --fail-on [critical|error|warning|any]
                                   Exit with non-zero code when validation
                                   reaches this threshold level ('any' also
@@ -154,7 +154,7 @@ Options:
   - Show extract of failing rows if validation fails
 * `--write-extract: TEXT`
   - Save failing rows to folders (one CSV per step). Provide base name for folder.
-* `--limit: INTEGER = 500`
+* `--limit: INTEGER RANGE = 500`
   - Maximum number of failing rows to save to CSV (default: 500)
 * `--fail-on: [critical|error|warning|any]`
   - Exit with non-zero code when validation reaches this threshold level ('any' also counts failing test units and steps that couldn't be evaluated)

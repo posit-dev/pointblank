@@ -246,21 +246,21 @@ is <code>rows-distinct</code> which checks for duplicate rows.</p>
   distinct --check rows-complete
 
 Options:
-  --list-checks         List available validation checks and exit
-  --check CHECK_TYPE    Type of validation check to perform. Can be used
-                        multiple times for multiple checks.
-  --column TEXT         Column name or integer position as #N (1-based index)
-                        for validation.
-  --set TEXT            Comma-separated allowed values for col-vals-in-set
-                        checks.
-  --value FLOAT         Numeric value for comparison checks.
-  --show-extract        Show extract of failing rows if validation fails
-  --write-extract TEXT  Save failing rows to folder. Provide base name for
-                        folder.
-  --limit INTEGER       Maximum number of failing rows to save to CSV
-                        (default: 500)
-  --exit-code           Exit with non-zero code if validation fails
-  --help                Show this message and exit.</code></pre>
+  --list-checks          List available validation checks and exit
+  --check CHECK_TYPE     Type of validation check to perform. Can be used
+                         multiple times for multiple checks.
+  --column TEXT          Column name or integer position as #N (1-based index)
+                         for validation.
+  --set TEXT             Comma-separated allowed values for col-vals-in-set
+                         checks.
+  --value FLOAT          Numeric value for comparison checks.
+  --show-extract         Show extract of failing rows if validation fails
+  --write-extract TEXT   Save failing rows to folder. Provide base name for
+                         folder.
+  --limit INTEGER RANGE  Maximum number of failing rows to save to CSV
+                         (default: 500)  [x&gt;=1]
+  --exit-code            Exit with non-zero code if validation fails
+  --help                 Show this message and exit.</code></pre>
 </div>
 </div>
 </details>
@@ -307,7 +307,7 @@ Show extract of failing rows if validation fails
 <dd>
 Save failing rows to folder. Provide base name for folder.
 </dd>
-<dt><code><span class="doc-parameter-name">&#45;&#45;limit</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">INTEGER</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">500</span></code></dt>
+<dt><code><span class="doc-parameter-name">&#45;&#45;limit</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">INTEGER RANGE</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">500</span></code></dt>
 <dd>
 Maximum number of failing rows to save to CSV (default: 500)
 </dd>
