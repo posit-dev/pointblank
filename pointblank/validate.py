@@ -6547,6 +6547,54 @@ def _extract_collect_backend() -> str | None:
     return None  # pragma: no cover
 
 
+# The arguments naming columns of the table that `add_steps(columns_map=)` renames (`keys=` only
+# names them in `col_vals_within_runs()`; the arguments of `tbl_match()` and `tbl_reconcile()` also
+# name columns of the other table, so they're left as they are)
+_MAPPED_COLUMN_ARGS = ("columns", "column", "columns_subset", "expected_column", "order_by")
+_UNMAPPED_COLUMN_METHODS = ("tbl_match", "tbl_reconcile")
+
+
+def _map_column_name(column: Any, columns_map: dict[str, str]) -> Any:
+    """A column (a name, a `col()` of a name, or a list column) renamed by `columns_map`."""
+    if isinstance(column, str):
+        return columns_map.get(column, column)
+    if isinstance(column, ColumnLiteral):
+        return ColumnLiteral(columns_map.get(column.exprs, column.exprs))
+    if isinstance(column, ListColumn) and column.column in columns_map:
+        return type(column)(columns_map[column.column], *column._args()[1:])
+    # Column selectors are left as they are
+    return column
+
+
+def _map_segment(segment: Any, columns_map: dict[str, str]) -> Any:
+    """A `segments=` item (a column name, or a tuple of one and its values) renamed."""
+    if isinstance(segment, tuple) and segment and isinstance(segment[0], str):
+        return (columns_map.get(segment[0], segment[0]), *segment[1:])
+    return _map_column_name(segment, columns_map)
+
+
+def _map_step_columns(method: str, kwargs: dict[str, Any], columns_map: dict[str, str]) -> None:
+    """Rename the columns of the table in the arguments of a step, for `add_steps()`."""
+    if method in _UNMAPPED_COLUMN_METHODS:
+        return
+    args = _MAPPED_COLUMN_ARGS + (("keys",) if method == "col_vals_within_runs" else ())
+    for arg in args:
+        value = kwargs.get(arg)
+        if isinstance(value, list):
+            kwargs[arg] = [_map_column_name(item, columns_map) for item in value]
+        elif value is not None:
+            kwargs[arg] = _map_column_name(value, columns_map)
+    # A `value=`, `left=` or `right=` names a column only in `col()` (a string is a value)
+    for arg in ("value", "left", "right"):
+        if isinstance(kwargs.get(arg), ColumnLiteral):
+            kwargs[arg] = _map_column_name(kwargs[arg], columns_map)
+    segments = kwargs.get("segments")
+    if isinstance(segments, list):
+        kwargs["segments"] = [_map_segment(segment, columns_map) for segment in segments]
+    elif segments is not None:
+        kwargs["segments"] = _map_segment(segments, columns_map)
+
+
 def _extract_steps_from_validate(validation: Validate) -> list:
     """Get the steps of a validation plan as `Step` objects, for `add_steps()`.
 
@@ -7705,12 +7753,21 @@ class Validate:
             Steps to leave out, as a list of method names (e.g., `["col_vals_regex"]` skips every
             regex step) or of 1-based positions (e.g., `[2]` skips the second step). Positions
             count within each collection, so `[2]` skips the second step of every collection given.
+            A name that isn't a method, or a position past the end of the longest collection, is
+            an error.
         columns_map
             A dictionary that renames columns in the added steps, mapping the column names used in
             the collection to the names in this table (e.g., `{"customer_id": "cust_id"}`). It
-            applies to column names given as strings or lists of strings in a step's `columns=`,
-            `column=`, `columns_subset=`, or `expected_column=` argument. Column selectors such as
-            [`starts_with()`](`pointblank.starts_with`) are left as they are.
+            applies to the columns of the table in a step's `columns=`, `column=`,
+            `columns_subset=`, `expected_column=`, `order_by=`, and `segments=` arguments (and
+            `keys=` of [`col_vals_within_runs()`](`pointblank.Validate.col_vals_within_runs`)),
+            whether given as names, as [`col()`](`pointblank.col`) of a name, or as list columns
+            (e.g., `pb.elements("tags")`), and to a column given with `col()` in `value=`,
+            `left=`, or `right=`. Column selectors such as
+            [`starts_with()`](`pointblank.starts_with`) are left as they are, and so are the
+            arguments of [`tbl_match()`](`pointblank.Validate.tbl_match`) and
+            [`tbl_reconcile()`](`pointblank.Validate.tbl_reconcile`), which also name the columns
+            of the other table.
 
         Returns
         -------
@@ -7720,11 +7777,13 @@ class Validate:
         Raises
         ------
         ValueError
-            If no `Steps` or `Validate` objects are given.
+            If no `Steps` or `Validate` objects are given, or if `exclude=` has a name that isn't
+            a method or a position past the end of the longest collection.
         TypeError
-            If an argument in `*steps` isn't a `Steps` or `Validate` object, if an item in
-            `exclude=` isn't a string or an integer, or if a step's arguments don't fit its
-            validation method.
+            If an argument in `*steps` isn't a `Steps` or `Validate` object, if `exclude=` isn't a
+            list (or tuple) of strings and integers, if `columns_map=` isn't a dictionary of
+            column names, or if a step's arguments don't fit its validation method. When a step
+            can't be added, none of the steps are, so the validation is as it was.
 
         Examples
         --------
@@ -7813,65 +7872,92 @@ class Validate:
         if not steps:
             raise ValueError("At least one Steps or Validate object must be provided.")
 
-        exclude_set: set[str] = set()
-        exclude_indices: set[int] = set()
-        if exclude is not None:
-            for item in exclude:
-                if isinstance(item, str):
-                    exclude_set.add(item)
-                elif isinstance(item, int):
-                    exclude_indices.add(item)
-                else:
-                    raise TypeError(
-                        f"Items in `exclude=` must be strings (method names) or integers "
-                        f"(1-based step indices), got {type(item).__name__}."
-                    )
-
+        # Every collection is checked before any step is added
+        step_lists = []
         for step_source in steps:
             if isinstance(step_source, Steps):
-                step_list = step_source._steps
+                step_lists.append(step_source._steps)
             elif isinstance(step_source, Validate):
-                step_list = _extract_steps_from_validate(step_source)
+                step_lists.append(_extract_steps_from_validate(step_source))
             else:
                 raise TypeError(
                     f"`add_steps()` accepts Steps or Validate objects, "
                     f"got {type(step_source).__name__}."
                 )
 
-            for i, step in enumerate(step_list, start=1):
-                if step.method in exclude_set or i in exclude_indices:
-                    continue
-
-                kwargs = dict(step.kwargs)
-
-                if active is not None:
-                    kwargs["active"] = active
-                if thresholds is not None:
-                    kwargs["thresholds"] = thresholds
-                if columns_map is not None:
-                    for param in ("columns", "column", "columns_subset", "expected_column"):
-                        if param in kwargs and kwargs[param] is not None:
-                            val = kwargs[param]
-                            if isinstance(val, str) and val in columns_map:
-                                kwargs[param] = columns_map[val]
-                            elif isinstance(val, list):
-                                kwargs[param] = [
-                                    columns_map.get(c, c) if isinstance(c, str) else c for c in val
-                                ]
-
-                method = getattr(self, step.method, None)
-                if method is None:
-                    raise AttributeError(
-                        f"Validate has no method '{step.method}'. "
-                        f"Check that the step definitions are compatible with this version."
+        exclude_set: set[str] = set()
+        exclude_indices: set[int] = set()
+        if exclude is not None:
+            # (a string is a sequence of letters, not of method names)
+            if not isinstance(exclude, (list, tuple)):
+                raise TypeError(
+                    "`exclude=` must be a list of method names or 1-based step positions (e.g., "
+                    f'["col_vals_regex"] or [2]), got {type(exclude).__name__}.'
+                )
+            n_longest = max(len(step_list) for step_list in step_lists)
+            for item in exclude:
+                if isinstance(item, str):
+                    if item.startswith("_") or not callable(getattr(Validate, item, None)):
+                        raise ValueError(
+                            f"`exclude=` has {item!r}, which isn't the name of a validation method."
+                        )
+                    exclude_set.add(item)
+                elif isinstance(item, numbers.Integral) and not isinstance(item, bool):
+                    if not 1 <= item <= n_longest:
+                        raise ValueError(
+                            f"`exclude=` has the position {item}, but positions count from 1 "
+                            f"and the longest collection has {n_longest} "
+                            f"step{'' if n_longest == 1 else 's'}."
+                        )
+                    exclude_indices.add(int(item))
+                else:
+                    raise TypeError(
+                        f"Items in `exclude=` must be strings (method names) or integers "
+                        f"(1-based step positions), got {type(item).__name__}."
                     )
 
-                # conjointly uses *exprs positionally
-                if step.method == "conjointly" and "exprs" in kwargs:
-                    exprs = kwargs.pop("exprs")
-                    method(*exprs, **kwargs)
-                else:
-                    method(**kwargs)
+        if columns_map is not None and (
+            not isinstance(columns_map, dict)
+            or not all(isinstance(k, str) and isinstance(v, str) for k, v in columns_map.items())
+        ):
+            raise TypeError(
+                "`columns_map=` must be a dictionary of column names (e.g., "
+                '{"customer_id": "cust_id"}).'
+            )
+
+        # A step that can't be added takes the steps added before it out again
+        n_steps = len(self.validation_info)
+        try:
+            for step_list in step_lists:
+                for i, step in enumerate(step_list, start=1):
+                    if step.method in exclude_set or i in exclude_indices:
+                        continue
+
+                    kwargs = dict(step.kwargs)
+
+                    if active is not None:
+                        kwargs["active"] = active
+                    if thresholds is not None:
+                        kwargs["thresholds"] = thresholds
+                    if columns_map:
+                        _map_step_columns(step.method, kwargs, columns_map)
+
+                    method = getattr(self, step.method, None)
+                    if method is None:
+                        raise AttributeError(
+                            f"Validate has no method '{step.method}'. "
+                            f"Check that the step definitions are compatible with this version."
+                        )
+
+                    # conjointly uses *exprs positionally
+                    if step.method == "conjointly" and "exprs" in kwargs:
+                        exprs = kwargs.pop("exprs")
+                        method(*exprs, **kwargs)
+                    else:
+                        method(**kwargs)
+        except BaseException:
+            del self.validation_info[n_steps:]
+            raise
 
         return self
 
