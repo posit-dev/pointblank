@@ -1094,3 +1094,52 @@ class TestAppendValidationSummaryBranches:
         _append_validation_summary(lines, PartialValidation())  # type: ignore
         assert any("Steps: 2" in line for line in lines)
         assert any("Test units passed: 15" in line for line in lines)
+
+
+class TestPipelineFieldsAreChecked:
+    def test_threshold_shorthands(self, source_contract):
+        pipeline = Pipeline(source=source_contract, thresholds=0.1)
+        assert pipeline.thresholds == pb.Thresholds(warning=0.1)
+
+        pipeline = Pipeline.from_dict(
+            {"pipeline": {"thresholds": [1, 2]}, "source": source_contract.to_dict()}
+        )
+        assert pipeline.thresholds == pb.Thresholds(warning=1, error=2)
+
+    def test_setting_types(self, source_contract):
+        with pytest.raises(TypeError, match="short_circuit"):
+            Pipeline(source=source_contract, short_circuit="false")
+        with pytest.raises(TypeError, match="label"):
+            Pipeline(source=source_contract, label=3)
+        with pytest.raises(TypeError, match="actions"):
+            Pipeline(source=source_contract, actions={"warning": print})
+
+    def test_unknown_fields_raise(self, source_contract):
+        with pytest.raises(ValueError, match="'sources'"):
+            Pipeline.from_dict({"sources": source_contract.to_dict()})
+        with pytest.raises(ValueError, match="'short-circuit'"):
+            Pipeline.from_dict(
+                {"pipeline": {"short-circuit": False}, "source": source_contract.to_dict()}
+            )
+
+    def test_empty_pipeline_entry(self, source_contract):
+        text = yaml.safe_dump({"source": source_contract.to_dict()})
+        pipeline = Pipeline.from_dict(yaml.safe_load("pipeline:\n" + text))
+        assert pipeline.short_circuit is True
+
+    def test_transform_that_returns_none(self, source_contract, target_contract, raw_data):
+        pipeline = Pipeline(source=source_contract, target=target_contract)
+        with pytest.raises(TypeError, match="returned `None`"):
+            pipeline.run(raw_data, transform=lambda df: None)
+
+    def test_violation_error_can_be_pickled(self, raw_data_with_issues, source_contract):
+        import pickle
+
+        pipeline = Pipeline(source=_strict(source_contract))
+        with pytest.raises(ContractViolationError) as info:
+            pipeline.run(raw_data_with_issues, transform=lambda df: df)
+
+        error = pickle.loads(pickle.dumps(info.value))
+        assert str(error) == str(info.value)
+        assert error.contract.name == source_contract.name
+        assert error.result.source_passed is False
