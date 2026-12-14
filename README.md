@@ -6,7 +6,7 @@
 <br>
 
 <!-- BOOK_PROGRESS_BEGIN -->
-Overall: **31%** complete &mdash; 14 of 37 chapters have content
+Overall: **49%** complete &mdash; 23 of 37 chapters have content
 
 **Foundations**<br>
 Intro: `███████████████` 100%<br>
@@ -26,22 +26,22 @@ Advanced Validation: `████████████░░░` 78%<br>
 
 **Responding to Results**<br>
 Thresholds & Actions: `███████████████` 100%<br>
-Reports & Extracts: `█░░░░░░░░░░░░░░` 9%<br>
-Quality Scoring: `░░░░░░░░░░░░░░░` 0%<br>
-Notifications & Observability: `░░░░░░░░░░░░░░░` 0%<br>
+Reports & Extracts: `████████████░░░` 81%<br>
+Quality Scoring: `███████████░░░░` 75%<br>
+Notifications & Observability: `███████████░░░░` 73%<br>
 
 **AI-Assisted Validation**<br>
-Semantic Validation: `░░░░░░░░░░░░░░░` 1%<br>
-AI Authoring: `░░░░░░░░░░░░░░░` 1%<br>
+Semantic Validation: `████████████░░░` 80%<br>
+AI Authoring: `███████████░░░░` 76%<br>
 
 **Data Sources, Interfaces & Automation**<br>
-Data Sources: `░░░░░░░░░░░░░░░` 1%<br>
-YAML Workflows: `░░░░░░░░░░░░░░░` 1%<br>
-Command Line: `░░░░░░░░░░░░░░░` 1%<br>
-MCP Server: `░░░░░░░░░░░░░░░` 1%<br>
+Data Sources: `████████████░░░` 81%<br>
+YAML Workflows: `█████████████░░` 83%<br>
+Command Line: `█████████░░░░░░` 62%<br>
+MCP Server: `█████░░░░░░░░░░` 34%<br>
 
 **Data Contracts & Pipelines**<br>
-Data Contracts: `░░░░░░░░░░░░░░░` 1%<br>
+Data Contracts: `███░░░░░░░░░░░░` 22%<br>
 Pipelines: `░░░░░░░░░░░░░░░` 1%<br>
 
 **Test Data Generation**<br>
