@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="509" data-forks="41"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="556" data-forks="41"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -164,7 +164,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L280-L460" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L296-L486" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">export_contract</span>(</span>
@@ -255,33 +255,43 @@ column to <code>required</code>;
 <a href="Validate.col_vals_ge.html#pointblank.Validate.col_vals_ge" class="gdls-link gdls-code">col_vals_ge()</a>/<a href="Validate.col_vals_le.html#pointblank.Validate.col_vals_le" class="gdls-link gdls-code">col_vals_le()</a> become
 <code>minimum</code>/<code>maximum</code>, <a href="Validate.col_vals_gt.html#pointblank.Validate.col_vals_gt" class="gdls-link gdls-code">col_vals_gt()</a>/<a href="Validate.col_vals_lt.html#pointblank.Validate.col_vals_lt" class="gdls-link gdls-code">col_vals_lt()</a>
 become <code>exclusiveMinimum</code>/<code>exclusiveMaximum</code>, and <a href="Validate.col_vals_between.html#pointblank.Validate.col_vals_between" class="gdls-link gdls-code">col_vals_between()</a>
-sets both <code>minimum</code> and <code>maximum</code>. <a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> becomes <code>enum</code>,
+sets both bounds (as exclusive ones where <code>inclusive=</code> says so).
+<a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> becomes <code>enum</code>,
 <a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a> becomes <code>pattern</code>,
 <a href="Validate.col_vals_eq.html#pointblank.Validate.col_vals_eq" class="gdls-link gdls-code">col_vals_eq()</a> becomes <code>const</code>, and
 <a href="Validate.col_vals_within_spec.html#pointblank.Validate.col_vals_within_spec" class="gdls-link gdls-code">col_vals_within_spec()</a> becomes a <code>format</code> for the <code>email</code>, <code>url</code>,
 <code>ipv4</code>, and <code>ipv6</code> specs.</li>
 <li><strong>Frictionless Table Schema</strong> (<code>&quot;frictionless&quot;</code>): a <code>fields</code> list with field constraints.
 <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> becomes <code>required</code>,
-<a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> becomes <code>unique</code>,
-<a href="Validate.col_vals_ge.html#pointblank.Validate.col_vals_ge" class="gdls-link gdls-code">col_vals_ge()</a>/<a href="Validate.col_vals_le.html#pointblank.Validate.col_vals_le" class="gdls-link gdls-code">col_vals_le()</a> become
-<code>minimum</code>/<code>maximum</code>, <a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> becomes <code>enum</code>, and
-<a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a> becomes <code>pattern</code>.</li>
+<a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> on one column becomes <code>unique</code>, the comparison steps
+and <a href="Validate.col_vals_between.html#pointblank.Validate.col_vals_between" class="gdls-link gdls-code">col_vals_between()</a> become <code>minimum</code>/<code>maximum</code> and
+<code>exclusiveMinimum</code>/<code>exclusiveMaximum</code>, <a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> becomes
+<code>enum</code>, and <a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a> becomes <code>pattern</code>.</li>
 <li><strong>dbt</strong> (<code>&quot;dbt&quot;</code>): a <code>version: 2</code> document with one model named after the contract.
 <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a>, <a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a>, and
 <a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> become the generic tests <code>not_null</code>, <code>unique</code>, and
 <code>accepted_values</code>. <a href="Validate.col_vals_not_blank.html#pointblank.Validate.col_vals_not_blank" class="gdls-link gdls-code">col_vals_not_blank()</a> becomes the dbt-utils test
 <code>not_empty_string</code> (and <a href="Validate.col_vals_ne.html#pointblank.Validate.col_vals_ne" class="gdls-link gdls-code">col_vals_ne()</a> with <code>value=&quot;&quot;</code> becomes that
 test with <code>trim_whitespace: false</code>). Since dbt’s test lets nulls pass, a <code>not_null</code> test is
-added unless the step has <code>na_pass=True</code>.</li>
-<li><strong>Open Data Contract Standard</strong> (<code>&quot;odcs&quot;</code>): a <code>DataContract</code> document with an <code>info</code> block
-and one dataset table. <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> sets <code>isNullable: false</code>,
-<a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> sets <code>isUnique</code>,
-<a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> becomes <code>enum</code>,
-<a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a> becomes <code>pattern</code>, and
-<a href="Validate.col_vals_ge.html#pointblank.Validate.col_vals_ge" class="gdls-link gdls-code">col_vals_ge()</a>/<a href="Validate.col_vals_le.html#pointblank.Validate.col_vals_le" class="gdls-link gdls-code">col_vals_le()</a> become
-<code>minimum</code>/<code>maximum</code>.</li>
+added unless the step has <code>na_pass=True</code>. A <a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> step on
+several columns becomes the model-level dbt-utils test <code>unique_combination_of_columns</code>.</li>
+<li><strong>Open Data Contract Standard</strong> (<code>&quot;odcs&quot;</code>): an ODCS v3.0.2 <code>DataContract</code> document with one
+schema object named after the contract, holding a property for each column (with a
+<code>logicalType</code> and the Pointblank type as its <code>physicalType</code>). The document’s <code>version</code> is the
+contract’s version (or <code>&quot;1.0.0&quot;</code>), and its <code>status</code> is <code>&quot;active&quot;</code>.
+<a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> sets <code>required</code>,
+<a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> on one column sets <code>unique</code>,
+<a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> becomes a <code>validValues</code> quality rule,
+<a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a> becomes the <code>pattern</code> option, and the comparison steps
+and <a href="Validate.col_vals_between.html#pointblank.Validate.col_vals_between" class="gdls-link gdls-code">col_vals_between()</a> become the <code>minimum</code>/<code>maximum</code> options (with
+<code>exclusiveMinimum</code>/<code>exclusiveMaximum</code> set for a bound that isn’t inclusive).</li>
 </ul>
-<p>Any other step, along with thresholds, actions, and owner information, isn’t exported.</p>
+<p>Any other step, along with thresholds, actions, and owner information, isn’t exported. Neither
+is a step that doesn’t check the table’s values as they are: one with <code>pre=</code>, <code>segments=</code>, or
+<code>missing=</code>, one that isn’t active, a <a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a> step with
+<code>inverse=True</code>, a step whose bound isn’t a number (such as a date, or another column given
+with <a href="col.html#pointblank.col" class="gdls-link gdls-code">col()</a>), or one whose value or set of values isn’t made of numbers, strings, and
+booleans. When a column has several steps that set the same rule, the last one is used.</p>
 <p>When <code>destination=</code> is given, the JSON Schema and Frictionless documents are written as JSON
 and the dbt document as YAML. ODCS documents are written as JSON if the path ends in <code>.json</code>
 and as YAML otherwise.</p>

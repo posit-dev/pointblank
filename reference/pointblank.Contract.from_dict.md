@@ -4,7 +4,7 @@ Create a contract from a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1041-L1169)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1105-L1260)
 
 ```python
 Contract.from_dict(data)
@@ -15,11 +15,14 @@ contract comes from somewhere other than a YAML file: a JSON document, an API re
 database record, or a dictionary built in code. To read a YAML file directly, use
 [`from_yaml()`](pointblank.Contract.from_yaml.md).
 
-The dictionary uses the contract's parameter names as keys. Only `"name"` is required.
-`"schema"` should map column names to type strings, `"steps"` should be a list of
-single-key mappings from method name to arguments, and `"thresholds"` should map any of
-`"warning"`, `"error"`, and `"critical"` to a value. The parsed contract is checked as
-usual, so an invalid `direction`, `on_violation`, or step method raises an error.
+The dictionary uses the contract's parameter names as keys. Only `"name"` is required, and
+a key that isn't one of the parameter names is an error, so a misspelled field (such as
+`"step"` for `"steps"`) doesn't go unnoticed. `"schema"` should map column names to type
+strings, `"steps"` should be a list of single-key mappings from method name to arguments,
+and `"thresholds"` should map any of `"warning"`, `"error"`, and `"critical"` to a value
+(a number for the warning level or a list of the levels works too). A whole-number
+`"version"` is taken as a string. The parsed contract is checked as usual, so an invalid
+`direction`, `on_violation`, or step method raises an error.
 
 ## Parameters
 
@@ -45,10 +48,14 @@ usual, so an invalid `direction`, `on_violation`, or step method raises an error
 ::: {.definition-list}
 
 * `ValueError`
-  - If `"name"` is missing or empty, if `"direction"` or `"on_violation"` has an invalid
-    value, or if a step names a method that contracts don't support.
+  - If the dictionary has a key that isn't a contract field, if `"name"` is missing or
+    empty, if `"direction"`, `"on_violation"`, or `"thresholds"` has an invalid value, or if
+    a step names a method that contracts don't support.
 * `TypeError`
-  - If `"steps"` isn't a list, or if a step's arguments aren't a dictionary.
+  - If `data` isn't a dictionary, if `"schema"` isn't a mapping, if `"steps"` isn't a list,
+    if a step's arguments aren't a dictionary, or if `"version"`, `"owner"`,
+    `"description"`, or `"consumers"` isn't a string (or, for `"consumers"`, a list of
+    strings).
 
 :::
 

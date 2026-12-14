@@ -4,7 +4,7 @@ Write the pipeline as YAML.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1506-L1583)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1580-L1657)
 
 ```python
 Pipeline.to_yaml(path=None)

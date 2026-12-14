@@ -4,7 +4,7 @@ The result of importing a contract or schema from another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L103-L727)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L105-L743)
 
 ```python
 ContractImport(
@@ -146,8 +146,8 @@ for c in readings.constraints:
 ```
 
 ```
-MappedConstraint('col_vals_ge', columns='temp_c', value=-90)
-MappedConstraint('col_vals_le', columns='temp_c', value=60)
+MappedConstraint('col_vals_ge', columns='temp_c', value=-90, na_pass=True)
+MappedConstraint('col_vals_le', columns='temp_c', value=60, na_pass=True)
 MappedConstraint('col_vals_not_null', columns='station_id')
 MappedConstraint('col_vals_not_null', columns='reading_no')
 MappedConstraint('rows_distinct', columns_subset=['station_id', 'reading_no'])
@@ -220,7 +220,7 @@ Build a validation plan for a table from the imported rules.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L273-L392)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L275-L395)
 
 ```python
 to_validate(
@@ -337,7 +337,7 @@ Turn the imported rules into a reusable contract.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L394-L501)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L397-L504)
 
 ```python
 to_contract(
@@ -441,7 +441,7 @@ Write the imported rules as Pointblank Python code.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L503-L583)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L506-L599)
 
 ```python
 to_python()
@@ -510,7 +510,7 @@ validation = (
     .col_schema_match(schema=pb.Schema(customer_id="Int64", tier="String"))
     .col_vals_not_null(columns='customer_id')
     .rows_distinct(columns_subset='customer_id')
-    .col_vals_in_set(columns='tier', set=['bronze', 'silver', 'gold'])
+    .col_vals_in_set(columns='tier', set=['bronze', 'silver', 'gold', None])
 )
 
 validation.interrogate()
@@ -525,7 +525,7 @@ List the imported validation steps as YAML.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L585-L650)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L601-L666)
 
 ```python
 to_yaml()
@@ -585,6 +585,7 @@ validation:
   - col_vals_le:
       columns: score
       value: 100
+      na_pass: true
 ```
 
 The column types appear under the schema step, and each constraint has become a step with
@@ -596,7 +597,7 @@ Describe what was imported and what was left out.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L652-L719)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L668-L735)
 
 ```python
 summary()

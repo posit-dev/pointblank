@@ -4,7 +4,7 @@ Create a pipeline from a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1224-L1341)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1271-L1409)
 
 ```python
 Pipeline.from_dict(data)
@@ -16,7 +16,8 @@ a configuration service. To read a YAML file directly, use
 [`from_yaml()`](pointblank.Pipeline.from_yaml.md).
 
 The dictionary can have a `"pipeline"` entry with any of `"label"`, `"thresholds"` (a
-mapping of `"warning"`, `"error"`, and `"critical"` to values), and `"short_circuit"`.
+mapping of `"warning"`, `"error"`, and `"critical"` to values, or a number for the warning
+level or a list of the levels), and `"short_circuit"`.
 Settings that are missing get their defaults. The contracts go under `"source"` and
 `"target"` in the form read by [`Contract.from_dict()`](pointblank.Contract.from_dict.md).
 A contract without a `"direction"` key is given the direction that matches its position,
@@ -48,8 +49,12 @@ parsed contracts and settings plus your actions.
 ::: {.definition-list}
 
 * `ValueError`
-  - If the dictionary has neither a `"source"` nor a `"target"` contract, or if a contract
-    is invalid (see [`Contract.from_dict()`](pointblank.Contract.from_dict.md)).
+  - If the dictionary has neither a `"source"` nor a `"target"` contract, if it or its
+    `"pipeline"` entry has a key that isn't one of those listed above, or if a contract is
+    invalid (see [`Contract.from_dict()`](pointblank.Contract.from_dict.md)).
+* `TypeError`
+  - If `data`, its `"pipeline"` entry, or a contract isn't a dictionary, or if a setting has
+    the wrong type (such as a `"short_circuit"` that isn't `True` or `False`).
 
 :::
 

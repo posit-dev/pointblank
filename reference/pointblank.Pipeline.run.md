@@ -4,7 +4,7 @@ Validate the input, transform it, and validate the output.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L855-L1052)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L893-L1099)
 
 ```python
 Pipeline.run(
@@ -71,6 +71,9 @@ fails.
   - If a boundary fails and its contract has `on_violation="raise"`. If both boundaries
     fail that way (possible with `short_circuit=False`), the error is for the source
     contract. Either way, the error's `result` attribute holds the [PipelineResult](PipelineResult.md#pointblank.PipelineResult).
+* `TypeError`
+  - If the pipeline has a target contract and `transform` returns `None` instead of the
+    transformed table.
 
 :::
 

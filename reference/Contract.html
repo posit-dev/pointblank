@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="509" data-forks="41"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="556" data-forks="41"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -119,6 +119,11 @@ Parameters
 <li>
 <a href="#returns" class="nav-link" data-scroll-target="#returns">
 Returns
+</a>
+</li>
+<li>
+<a href="#raises" class="nav-link" data-scroll-target="#raises">
+Raises
 </a>
 </li>
 <li>
@@ -179,7 +184,7 @@ Functions
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L387-L1436" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L401-L1533" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">Contract</span>(</span>
@@ -275,7 +280,9 @@ serialized with it, but doesn’t appear in validation reports.
 Default <a href="Thresholds.html#pointblank.Thresholds" class="gdls-link"><code>Thresholds</code></a> for the validation built from this contract.
 These set when a failing step is considered a ‘warning’, ‘error’, or ‘critical’ issue. If
 the contract is used in a <a href="Pipeline.html#pointblank.Pipeline" class="gdls-link gdls-code">Pipeline</a> that has its own thresholds, the pipeline’s thresholds
-take precedence.
+take precedence. The shorthand forms that <code>Validate(thresholds=)</code> takes (a number for the
+‘warning’ level, a tuple of levels, or a dictionary) can be used too, and are made into a
+<a href="Thresholds.html#pointblank.Thresholds" class="gdls-link gdls-code">Thresholds</a> object.
 </dd>
 <dt><code><span class="doc-parameter-name">on_violation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">&quot;warn&quot;</span>, <span class="st">&quot;raise&quot;</span>, <span class="st">&quot;log&quot;</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;warn&quot;</span></span></code></dt>
 <dd>
@@ -301,6 +308,24 @@ A <a href="Contract.html#pointblank.Contract" class="gdls-link gdls-code">Contra
 <a href="pointblank.Contract.validate.html" class="gdls-link"><code>validate()</code></a>, or with
 <a href="pointblank.Contract.to_validate.html" class="gdls-link"><code>to_validate()</code></a> when you want to add more steps before
 interrogating.
+</dd>
+</dl>
+</div>
+</section>
+<section id="raises" class="section level2 doc-raises">
+<h2 class="doc-raises anchored" data-anchor-id="raises">Raises</h2>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If <code>name=</code> is empty, if <code>direction=</code>, <code>on_violation=</code>, or <code>thresholds=</code> has an invalid
+value, or if a step names a step bundle or a method that contracts don’t support.
+</dd>
+<dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
+<dd>
+If <code>schema=</code> isn’t a <a href="Schema.html#pointblank.Schema" class="gdls-link gdls-code">Schema</a>, if <code>steps=</code> isn’t a list of <a href="Step.html#pointblank.Step" class="gdls-link gdls-code">Step</a> objects, or if
+<code>version=</code>, <code>owner=</code>, <code>description=</code>, or <code>consumers=</code> isn’t a string (or, for
+<code>consumers=</code>, a list of strings).
 </dd>
 </dl>
 </div>

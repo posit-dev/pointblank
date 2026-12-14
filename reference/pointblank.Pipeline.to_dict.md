@@ -4,7 +4,7 @@ Convert the pipeline to a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1152-L1222)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1199-L1269)
 
 ```python
 Pipeline.to_dict()

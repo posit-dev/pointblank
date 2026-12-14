@@ -4,7 +4,7 @@ Enforce data contracts at both ends of a data transformation.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L375-L1595)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L380-L1669)
 
 ```python
 Pipeline(
@@ -51,7 +51,9 @@ can also act as an ingestion guard (source only) or an output guard (target only
     contracts be applied more or less strictly in different settings. Thresholds set on
     individual steps still take precedence. Thresholds determine the warning, error, and
     critical levels shown in the reports and the [`Actions`](Actions.md#pointblank.Actions) they
-    trigger, but not whether a boundary passes (see *Passing and Failing* below).
+    trigger, but not whether a boundary passes (see *Passing and Failing* below). The
+    shorthand forms that `Validate(thresholds=)` takes (a number for the 'warning' level, a
+    tuple of levels, or a dictionary) can be used too.
 * `actions: Actions | None = None`
   - [`Actions`](Actions.md#pointblank.Actions) to take when a step in either boundary validation reaches
     a threshold level. The same actions are used for both boundaries.
@@ -87,9 +89,12 @@ can also act as an ingestion guard (source only) or an output guard (target only
 ::: {.definition-list}
 
 * `TypeError`
-  - If `source=` or `target=` is given and isn't a [Contract](Contract.md#pointblank.Contract).
+  - If `source=` or `target=` is given and isn't a [Contract](Contract.md#pointblank.Contract), if `actions=` or
+    `final_actions=` isn't an [Actions](Actions.md#pointblank.Actions) or [FinalActions](FinalActions.md#pointblank.FinalActions) object, if `label=` isn't a string,
+    or if `short_circuit=` isn't `True` or `False`.
 * `ValueError`
-  - If neither `source=` nor `target=` is given.
+  - If neither `source=` nor `target=` is given, or if `thresholds=` isn't a valid
+    thresholds value.
 
 :::
 

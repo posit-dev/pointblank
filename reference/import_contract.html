@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="509" data-forks="41"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="556" data-forks="41"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -174,7 +174,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L277" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L293" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">import_contract</span>(</span>
@@ -230,7 +230,8 @@ format is detected from the file name or the content (see the <em>Format Detecti
 <dd>
 Options for the adapter. The Frictionless adapter takes <code>resource=</code> (the name or position
 of the resource to use in a Data Package), the dbt adapter takes <code>model=</code> (the name of a
-model or source table), and the ODCS adapter takes <code>table=</code> (the name of a dataset table).
+model or source table), and the ODCS adapter takes <code>table=</code> (the name or physical name of a
+schema object, or the name of a v2 dataset table).
 Each defaults to the first entry in the document. The JSON Schema adapter takes no
 options. Options that an adapter doesn’t recognize are ignored.
 </dd>
@@ -269,35 +270,49 @@ If <code>source</code> is a path to a file that doesn’t exist.
 </section>
 <section id="supported-formats" class="section level2 doc-supported-formats">
 <h2 class="doc-supported-formats anchored" data-anchor-id="supported-formats">Supported Formats</h2>
-<p>Each built-in adapter reads the column names and types and the following rules:</p>
+<p>Each built-in adapter reads the column names and types and the following rules. In all of these
+formats a rule for the values (such as a minimum or a set of allowed values) doesn’t apply to
+nulls, which only a required or not-null rule rules out. So the steps made from them let nulls
+pass: the comparison and pattern steps have <code>na_pass=True</code>, and <code>None</code> is added to the set of
+a <a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a> step.</p>
 <ul>
 <li><strong>JSON Schema</strong> (<code>&quot;json_schema&quot;</code>): the <code>properties</code> of an object schema become the columns.
-<code>required</code> maps to <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a>, <code>minimum</code>/<code>maximum</code> to
+<code>required</code> maps to <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> (unless the property’s type
+allows <code>null</code>), <code>minimum</code>/<code>maximum</code> to
 <a href="Validate.col_vals_ge.html#pointblank.Validate.col_vals_ge" class="gdls-link gdls-code">col_vals_ge()</a>/ <a href="Validate.col_vals_le.html#pointblank.Validate.col_vals_le" class="gdls-link gdls-code">col_vals_le()</a>,
 <code>exclusiveMinimum</code>/<code>exclusiveMaximum</code> to
-<a href="Validate.col_vals_gt.html#pointblank.Validate.col_vals_gt" class="gdls-link gdls-code">col_vals_gt()</a>/<a href="Validate.col_vals_lt.html#pointblank.Validate.col_vals_lt" class="gdls-link gdls-code">col_vals_lt()</a>, <code>enum</code> to
+<a href="Validate.col_vals_gt.html#pointblank.Validate.col_vals_gt" class="gdls-link gdls-code">col_vals_gt()</a>/<a href="Validate.col_vals_lt.html#pointblank.Validate.col_vals_lt" class="gdls-link gdls-code">col_vals_lt()</a> (in draft 4, where
+they’re <code>true</code> or <code>false</code>, they make <code>minimum</code>/<code>maximum</code> exclusive), <code>enum</code> to
 <a href="Validate.col_vals_in_set.html#pointblank.Validate.col_vals_in_set" class="gdls-link gdls-code">col_vals_in_set()</a>, <code>pattern</code> to
 <a href="Validate.col_vals_regex.html#pointblank.Validate.col_vals_regex" class="gdls-link gdls-code">col_vals_regex()</a>, and <code>const</code> to <a href="Validate.col_vals_eq.html#pointblank.Validate.col_vals_eq" class="gdls-link gdls-code">col_vals_eq()</a>.
 The <code>format</code> values <code>email</code>, <code>uri</code>, <code>uri-reference</code>, <code>ipv4</code>, and <code>ipv6</code> map to
 <a href="Validate.col_vals_within_spec.html#pointblank.Validate.col_vals_within_spec" class="gdls-link gdls-code">col_vals_within_spec()</a>; other formats (such as <code>date</code>) produce a
-warning. The <code>title</code> and <code>description</code> keywords are kept as metadata and <code>$schema</code> is recorded
-as the source version.</li>
+warning. A property given as <code>anyOf</code> (or <code>oneOf</code>) of a schema and <code>{&quot;type&quot;: &quot;null&quot;}</code> is read as
+that schema with nulls allowed. The <code>title</code> and <code>description</code> keywords are kept as metadata and
+<code>$schema</code> is recorded as the source version.</li>
 <li><strong>Frictionless Table Schema</strong> (<code>&quot;frictionless&quot;</code>): a standalone Table Schema (with <code>fields</code>)
 or a Data Package (with <code>resources</code>). The field constraints <code>required</code>, <code>unique</code>, <code>minimum</code>,
-<code>maximum</code>, <code>enum</code>, and <code>pattern</code> are mapped, and a <code>primaryKey</code> becomes
-<a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> on each key column plus
+<code>maximum</code>, <code>exclusiveMinimum</code>, <code>exclusiveMaximum</code>, <code>enum</code>, and <code>pattern</code> are mapped, and a
+<code>primaryKey</code> becomes <a href="Validate.col_vals_not_null.html#pointblank.Validate.col_vals_not_null" class="gdls-link gdls-code">col_vals_not_null()</a> on each key column plus
 <a href="Validate.rows_distinct.html#pointblank.Validate.rows_distinct" class="gdls-link gdls-code">rows_distinct()</a> over all of them. Foreign keys produce a warning.</li>
 <li><strong>dbt</strong> (<code>&quot;dbt&quot;</code>): the models and source tables of a <code>schema.yml</code> file. The column tests
 <code>not_null</code>, <code>unique</code>, and <code>accepted_values</code> are mapped (from either <code>data_tests:</code> or the older
-<code>tests:</code> key), as is a model-level <code>unique</code> test with <code>combination_of_columns</code>. The dbt-utils
-test <code>not_empty_string</code> becomes <a href="Validate.col_vals_not_blank.html#pointblank.Validate.col_vals_not_blank" class="gdls-link gdls-code">col_vals_not_blank()</a> with
+<code>tests:</code> key, with their arguments given directly or under <code>arguments:</code>), as is a model-level
+<code>unique</code> or <code>dbt_utils.unique_combination_of_columns</code> test with <code>combination_of_columns</code>. The
+dbt-utils test <code>not_empty_string</code> becomes <a href="Validate.col_vals_not_blank.html#pointblank.Validate.col_vals_not_blank" class="gdls-link gdls-code">col_vals_not_blank()</a> with
 <code>na_pass=True</code> (dbt’s test lets nulls pass), or, with <code>trim_whitespace: false</code>,
-<a href="Validate.col_vals_ne.html#pointblank.Validate.col_vals_ne" class="gdls-link gdls-code">col_vals_ne()</a> with <code>value=&quot;&quot;</code>. <code>relationships</code> and any other tests
-produce a warning. The model name becomes the title.</li>
-<li><strong>Open Data Contract Standard</strong> (<code>&quot;odcs&quot;</code>): documents with a <code>dataset:</code> list of tables and
-their columns. <code>isNullable: false</code>, <code>isUnique</code>, <code>isPrimaryKey</code>, <code>enum</code> (or <a href="MetadataPackage.html#pointblank.MetadataPackage.values" class="gdls-link gdls-code">values</a>),
-<code>pattern</code>, and <code>minimum</code>/<code>maximum</code> are mapped. Length limits and <code>checks</code>/<code>quality</code> entries
-produce a warning.</li>
+<a href="Validate.col_vals_ne.html#pointblank.Validate.col_vals_ne" class="gdls-link gdls-code">col_vals_ne()</a> with <code>value=&quot;&quot;</code>. A test with a <a href="where.html#pointblank.where" class="gdls-link gdls-code">where</a> condition checks
+only some of the rows, so it produces a warning, as do <code>relationships</code> and any other tests. The
+model name becomes the title.</li>
+<li><strong>Open Data Contract Standard</strong> (<code>&quot;odcs&quot;</code>): ODCS v3 documents, with a <code>schema:</code> list of
+objects (tables) and their <code>properties</code> (columns), and the older v2 documents, with a
+<code>dataset:</code> list of tables and their <code>columns</code>. In v3, <code>required</code>, <code>unique</code>, <code>primaryKey</code> (in
+the order of <code>primaryKeyPosition</code>), and the <code>logicalTypeOptions</code> <code>minimum</code>, <code>maximum</code>,
+<code>exclusiveMinimum</code>, <code>exclusiveMaximum</code>, and <code>pattern</code> are mapped, as are the library quality
+rules for valid values, nulls, and duplicates that allow none; the column type comes from
+<code>physicalType</code> (or <code>logicalType</code>). In v2, <code>isNullable: false</code>, <code>isUnique</code>, <code>isPrimaryKey</code>,
+<code>enum</code> (or <a href="MetadataPackage.html#pointblank.MetadataPackage.values" class="gdls-link gdls-code">values</a>), <code>pattern</code>, and <code>minimum</code>/<code>maximum</code> are mapped. Other options and quality
+rules (such as SQL rules) produce a warning.</li>
 </ul>
 </section>
 <section id="format-detection" class="section level2 doc-format-detection">
@@ -313,13 +328,13 @@ registered formats and their extensions.</p>
 </section>
 <section id="coverage-and-warnings" class="section level2 doc-coverage-and-warnings">
 <h2 class="doc-coverage-and-warnings anchored" data-anchor-id="coverage-and-warnings">Coverage And Warnings</h2>
-<p>Not every rule in an external format can be expressed as a Pointblank validation step. When the
-adapter recognizes a rule but can’t translate it, it adds a message to <code>warnings</code> and leaves the
-rule out. The <code>coverage</code> value is the share of recognized rules that were translated, so
-<code>1.0</code> means nothing recognized was dropped. Keywords that an adapter doesn’t look at all (such
-as <code>minLength</code> in a JSON Schema) are skipped without a warning and don’t count toward coverage,
-so it’s worth checking <a href="ContractImport.html#pointblank.ContractImport.summary" class="gdls-link"><code>summary()</code></a> against the source
-when importing a definition for the first time.</p>
+<p>Not every rule in an external format can be expressed as a Pointblank validation step. When an
+adapter finds a rule it can’t translate (such as <code>minLength</code> in a JSON Schema), it adds a
+message to <code>warnings</code> and leaves the rule out. The <code>coverage</code> value is the share of the rules
+that were translated, so <code>1.0</code> means nothing was dropped. Parts of a document that aren’t rules
+for the data (such as a description or examples) are skipped without a warning. A rule that
+appears more than once (such as a column that’s both required and part of a primary key)
+becomes a single step.</p>
 </section>
 <section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
@@ -726,12 +741,12 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </svg></td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">4</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">2<br />0.50</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">2<br />0.50</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">3<br />0.75</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">1<br />0.25</td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
-    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLHVzZXJfaWQsZW1haWwsY291bnRyeSxwbGFuCjIsMixiZW5AZXhhbXBsZSxDQSxwcm8KNCwwLCxERSx0ZWFtCg==" download="extract_0005.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLHVzZXJfaWQsZW1haWwsY291bnRyeSxwbGFuCjIsMixiZW5AZXhhbXBsZSxDQSxwcm8K" download="extract_0005.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
   </tr>
   <tr>
     <td style="height: 40px; background-color: #4CA64C66; color: transparent;font-size: 0px;" headers="pb_tbl-status_color" class="gt_row gt_left">#4CA64C66</td>
@@ -799,7 +814,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
         
         </td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">plan</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">free, pro, team</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">free, pro, team, None</td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
     <g id="pb_tbl-tbl-6-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-tbl-6-unchanged" transform="translate(0.500000, 0.570147)">
@@ -1003,8 +1018,9 @@ color-scheme: light;
 </div>
 <p>The table has the right columns and types, so the schema check passes. The remaining failures
 come straight from the JSON Schema rules: a <code>user_id</code> of <code>0</code> (below the minimum of <code>1</code>), a
-missing email (which fails both the <code>required</code> check and the <code>email</code> format check), an email
-without a valid domain, a lowercase country code, and a plan that isn’t in the <code>enum</code>.</p>
+missing email (which fails the <code>required</code> check, while the <code>email</code> format check lets it pass,
+as JSON Schema does), an email without a valid domain, a lowercase country code, and a plan
+that isn’t in the <code>enum</code>.</p>
 <p>Files work the same way. In this next example a dbt <code>schema.yml</code> file with two models is
 written to the working directory. The <code>.yml</code> extension identifies it as a dbt file, and
 <code>model=</code> picks the model to import (without it, the first model would be used).</p>
@@ -1087,7 +1103,8 @@ description were all carried over.</p>
       set:
       - placed
       - shipped
-      - returned</code></pre>
+      - returned
+      - null</code></pre>
 </div>
 </div>
 <p>The contract now has a name and an owner, and the dbt model’s four translated tests are its

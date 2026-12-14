@@ -4,7 +4,7 @@ The base class for adapters that translate contracts to and from other formats.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L730-L1173)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L746-L1189)
 
 ```python
 ContractAdapter()
@@ -255,7 +255,7 @@ Decide whether a source is in this adapter's format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L928-L990)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L944-L1006)
 
 ```python
 detect(source)
@@ -333,7 +333,7 @@ Read a source in this format and translate it into Pointblank terms.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L992-L1079)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L1008-L1095)
 
 ```python
 import_contract(
@@ -436,7 +436,7 @@ Translate a Pointblank contract or validation into this format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L1081-L1173)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L1097-L1189)
 
 ```python
 export_contract(

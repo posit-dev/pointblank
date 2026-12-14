@@ -4,7 +4,7 @@ Compile the contract into a validation plan for a table, without running it.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L739-L856)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L803-L920)
 
 ```python
 Contract.to_validate(data)

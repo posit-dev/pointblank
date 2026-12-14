@@ -4,7 +4,7 @@ A rule from an external format, translated into a Pointblank validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L11-L100)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L13-L102)
 
 ```python
 adapters.MappedConstraint(
@@ -85,7 +85,7 @@ for c in imported.constraints:
 
 ```
 col_vals_not_null  {'columns': 'age'}  (from 'required field: age')
-col_vals_ge        {'columns': 'age', 'value': 0}  (from 'minimum: 0')
+col_vals_ge        {'columns': 'age', 'value': 0, 'na_pass': True}  (from 'minimum: 0')
 ```
 
 Each JSON Schema keyword became one constraint: the `required` entry gave a not-null check

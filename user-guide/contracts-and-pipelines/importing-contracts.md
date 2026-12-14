@@ -61,7 +61,8 @@ dedicated validation check: `minimum` becomes [col\_vals\_ge()](../../reference/
 becomes [col\_vals\_le()](../../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le), `enum` becomes
 [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set), and so on. The schema's `required` array generates
 [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) steps for each listed field, ensuring that null values
-are caught at validation time.
+are caught at validation time. The other steps let nulls pass, since in JSON Schema only `required`
+rules out a missing value.
 
 # How It Works
 
@@ -170,6 +171,11 @@ pb.list_adapters()
   'supports_export': True}}
 ```
 
+In all four formats, a rule for the values (such as a minimum, a pattern, or a set of allowed
+values) doesn't apply to nulls: only a required or not-null rule rules them out. The imported steps
+work the same way. The comparison and pattern steps have `na_pass=True`, and `None` is added to the
+set of a [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) step, so a null fails only the not-null check.
+
 ## JSON Schema
 
 [JSON Schema](https://json-schema.org/) is a widely used format for describing the structure of JSON
@@ -178,20 +184,26 @@ natural fit for defining column-level constraints.
 
 **Constraint mapping:**
 
-| JSON Schema Keyword                                       | Pointblank Method                                                                                             |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `type: "integer"` / `"number"` / `"string"` / `"boolean"` | Schema dtype check                                                                                            |
-| `minimum`                                                 | [col\_vals\_ge()](../../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)                    |
-| `maximum`                                                 | [col\_vals\_le()](../../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le)                    |
-| `exclusiveMinimum`                                        | [col\_vals\_gt()](../../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)                    |
-| `exclusiveMaximum`                                        | [col\_vals\_lt()](../../reference/Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt)                    |
-| `enum`                                                    | [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)       |
-| `pattern`                                                 | [col\_vals\_regex()](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)           |
-| `format: "email"`                                         | `col_vals_within_spec(spec="email")`                                                                          |
-| `format: "uri"`                                           | `col_vals_within_spec(spec="url")`                                                                            |
-| `format: "ipv4"` / `"ipv6"`                               | `col_vals_within_spec(spec="ipv4"/"ipv6")`                                                                    |
-| `const`                                                   | [col\_vals\_eq()](../../reference/Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq)                    |
-| `required` (array of field names)                         | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) |
+| JSON Schema Keyword                                           | Pointblank Method                                                                                             |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `type: "integer"` / `"number"` / `"string"` / `"boolean"`     | Schema dtype check                                                                                            |
+| `minimum`                                                     | [col\_vals\_ge()](../../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)                    |
+| `maximum`                                                     | [col\_vals\_le()](../../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le)                    |
+| `exclusiveMinimum`                                            | [col\_vals\_gt()](../../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)                    |
+| `exclusiveMaximum`                                            | [col\_vals\_lt()](../../reference/Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt)                    |
+| `exclusiveMinimum: true` / `exclusiveMaximum: true` (draft 4) | Makes `minimum` / `maximum` exclusive                                                                         |
+| `enum`                                                        | [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)       |
+| `pattern`                                                     | [col\_vals\_regex()](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)           |
+| `format: "email"`                                             | `col_vals_within_spec(spec="email")`                                                                          |
+| `format: "uri"` / `"uri-reference"`                           | `col_vals_within_spec(spec="url")`                                                                            |
+| `format: "ipv4"` / `"ipv6"`                                   | `col_vals_within_spec(spec="ipv4"/"ipv6")`                                                                    |
+| `const`                                                       | [col\_vals\_eq()](../../reference/Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq)                    |
+| `required` (array of field names)                             | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) |
+| Other keywords (`minLength`, `format: "date"`, ...)           | ⚠ Warning                                                                                                     |
+
+A `required` property whose type allows `null` (such as `"type": ["string", "null"]`) doesn't get a
+not-null step, and a property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is
+read as that schema with nulls allowed.
 
 **Importing from a file:**
 
@@ -226,11 +238,11 @@ for c in result.constraints:
 
 ```
   col_vals_not_null({'columns': 'sku'})
-  col_vals_regex({'columns': 'sku', 'pattern': '^[A-Z]{3}-[0-9]{4}$'})
+  col_vals_regex({'columns': 'sku', 'pattern': '^[A-Z]{3}-[0-9]{4}$', 'na_pass': True})
   col_vals_not_null({'columns': 'price'})
-  col_vals_gt({'columns': 'price', 'value': 0})
+  col_vals_gt({'columns': 'price', 'value': 0, 'na_pass': True})
   col_vals_not_null({'columns': 'category'})
-  col_vals_in_set({'columns': 'category', 'set': ['electronics', 'clothing', 'food', 'other']})
+  col_vals_in_set({'columns': 'category', 'set': ['electronics', 'clothing', 'food', 'other', None]})
 ```
 
 Each constraint from the JSON Schema has been translated into the corresponding Pointblank method
@@ -248,16 +260,17 @@ with explicit support for column types, constraints, and primary/foreign keys.
 
 **Constraint mapping:**
 
-| Frictionless Feature              | Pointblank Method                                                                                                                                                                                               |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`                            | Schema dtype check                                                                                                                                                                                              |
-| `constraints.required: true`      | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)                                                                                                   |
-| `constraints.unique: true`        | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                                                                                                                 |
-| `constraints.minimum` / `maximum` | [col\_vals\_ge()](../../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge) / [col\_vals\_le()](../../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le)                         |
-| `constraints.enum`                | [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)                                                                                                         |
-| `constraints.pattern`             | [col\_vals\_regex()](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)                                                                                                             |
-| `primaryKey`                      | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) + [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) |
-| `foreignKeys`                     | ⚠ Warning (cross-table not yet supported)                                                                                                                                                                       |
+| Frictionless Feature                                | Pointblank Method                                                                                                                                                                                                                                   |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`                                              | Schema dtype check                                                                                                                                                                                                                                  |
+| `constraints.required: true`                        | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)                                                                                                                                       |
+| `constraints.unique: true`                          | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                                                                                                                                                     |
+| `constraints.minimum` / `maximum`                   | [col\_vals\_ge()](../../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge) / [col\_vals\_le()](../../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le)                                                             |
+| `constraints.exclusiveMinimum` / `exclusiveMaximum` | [col\_vals\_gt()](../../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt) / [col\_vals\_lt()](../../reference/Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt)                                                             |
+| `constraints.enum`                                  | [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)                                                                                                                                             |
+| `constraints.pattern`                               | [col\_vals\_regex()](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)                                                                                                                                                 |
+| `primaryKey`                                        | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) on each key column + [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over all of them |
+| `foreignKeys`                                       | ⚠ Warning (cross-table not yet supported)                                                                                                                                                                                                           |
 
 **Importing a standalone Table Schema:**
 
@@ -280,14 +293,16 @@ print(result.summary())
 Contract Import Summary
   Format: frictionless
   Columns detected: 4
-  Constraints mapped: 7
+  Constraints mapped: 5
   Coverage: 100%
 ```
 
 Notice how the `primaryKey` field generates both a not-null check and a uniqueness check for
 `item_id`. This is the correct semantic interpretation: a primary key must always be present and
 must uniquely identify each row. The field-level `constraints.required` and `constraints.unique`
-also contribute their own checks, so the adapter deduplicates where appropriate.
+ask for the same checks, and a check that's asked for more than once becomes a single step. With a
+primary key of several fields, it's the combination of their values that must be unique, so a
+single [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) step checks all of the key columns together.
 
 **Importing from a Data Package:**
 
@@ -344,17 +359,20 @@ can import these definitions directly.
 
 **Constraint mapping:**
 
-| dbt Feature                                                     | Pointblank Method                                                                                                                    |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `data_type`                                                     | Schema dtype check                                                                                                                   |
-| `not_null` test                                                 | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)                        |
-| `unique` test                                                   | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                                      |
-| `accepted_values` test                                          | [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)                              |
-| `dbt_utils.not_empty_string` test                               | [col\_vals\_not\_blank()](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) with `na_pass=True` |
-| `dbt_utils.not_empty_string` test with `trim_whitespace: false` | [col\_vals\_ne()](../../reference/Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne) with `value=""` and `na_pass=True`        |
-| `relationships` test                                            | Warning (cross-table not yet supported)                                                                                              |
+| dbt Feature                                                                | Pointblank Method                                                                                                                    |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `data_type`                                                                | Schema dtype check                                                                                                                   |
+| `not_null` test                                                            | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)                        |
+| `unique` test                                                              | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                                      |
+| `accepted_values` test                                                     | [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)                              |
+| Model-level `unique` or `dbt_utils.unique_combination_of_columns` test     | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over the columns                     |
+| `dbt_utils.not_empty_string` test                                          | [col\_vals\_not\_blank()](../../reference/Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) with `na_pass=True` |
+| `dbt_utils.not_empty_string` test with `trim_whitespace: false`            | [col\_vals\_ne()](../../reference/Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne) with `value=""` and `na_pass=True`        |
+| `relationships` test                                                       | Warning (cross-table not yet supported)                                                                                              |
+| A test with a [where](../../reference/where.md#pointblank.where) condition | Warning (it checks only some rows)                                                                                                   |
 
-Both the newer `data_tests` key (dbt v1.8+) and the legacy `tests` key are supported.
+Both the newer `data_tests` key (dbt v1.8+) and the legacy `tests` key are supported, and a test's
+arguments can be given directly or under `arguments:` (as dbt v1.10+ asks for).
 
 The dbt-utils test `not_empty_string` lets nulls pass and, by default, trims the values before
 checking that they aren't `""`, so it finds the same strings as
@@ -446,57 +464,78 @@ result = pb.import_contract("sources.yml", format="dbt", model="raw_events")
 
 The [Open Data Contract Standard](https://github.com/bitol-io/open-data-contract-standard) (ODCS)
 is a vendor-neutral format for defining data contracts between producers and consumers. Pointblank
-supports both ODCS v2.x and v3.x documents.
+reads ODCS v3 documents, where the `schema` key holds a list of objects (tables) and each object has
+a list of `properties` (columns), and also the older v2 documents, where the `dataset` key holds a
+list of tables and each table has a list of `columns`.
 
-**Constraint mapping:**
+**Constraint mapping (v3):**
 
-| ODCS Feature                                                                            | Pointblank Method                                                                                                                                                                                               |
-| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `logicalType`                                                                           | Schema dtype check                                                                                                                                                                                              |
-| `isNullable: false`                                                                     | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)                                                                                                   |
-| `isUnique: true`                                                                        | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                                                                                                                 |
-| `isPrimaryKey: true`                                                                    | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) + [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) |
-| `enum` / [values](../../reference/MetadataPackage.md#pointblank.MetadataPackage.values) | [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)                                                                                                         |
-| `pattern`                                                                               | [col\_vals\_regex()](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)                                                                                                             |
-| `minimum` / `maximum`                                                                   | [col\_vals\_ge()](../../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge) / [col\_vals\_le()](../../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le)                         |
-| `minLength` / `maxLength`                                                               | Warning (no direct equivalent)                                                                                                                                                                                  |
-| Custom checks / SodaCL                                                                  | Warning (no automatic mapping)                                                                                                                                                                                  |
+| ODCS Feature                                                  | Pointblank Method                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `physicalType` (or `logicalType`)                             | Schema dtype check                                                                                                                                                                                                                                                                         |
+| `required: true`                                              | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)                                                                                                                                                                              |
+| `unique: true`                                                | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                                                                                                                                                                                            |
+| `primaryKey: true`                                            | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) on each key column + [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over all of them (in the order of `primaryKeyPosition`) |
+| `logicalTypeOptions.minimum` / `maximum`                      | [col\_vals\_ge()](../../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge) / [col\_vals\_le()](../../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le)                                                                                                    |
+| `logicalTypeOptions.exclusiveMinimum` / `exclusiveMaximum`    | [col\_vals\_gt()](../../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt) / [col\_vals\_lt()](../../reference/Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt)                                                                                                    |
+| `logicalTypeOptions.pattern`                                  | [col\_vals\_regex()](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)                                                                                                                                                                                        |
+| Library quality rule `validValues`                            | [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)                                                                                                                                                                                    |
+| Library quality rule `nullValues` (allowing none)             | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)                                                                                                                                                                              |
+| Library quality rule `duplicateCount` (allowing none)         | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                                                                                                                                                                                            |
+| Other options and quality rules (`maxLength`, SQL rules, ...) | ⚠ Warning                                                                                                                                                                                                                                                                                  |
+
+**Constraint mapping (v2):**
+
+| ODCS Feature                                                                            | Pointblank Method                                                                                                                                                                                                                                   |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `logicalType`                                                                           | Schema dtype check                                                                                                                                                                                                                                  |
+| `isNullable: false`                                                                     | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null)                                                                                                                                       |
+| `isUnique: true`                                                                        | [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct)                                                                                                                                                     |
+| `isPrimaryKey: true`                                                                    | [col\_vals\_not\_null()](../../reference/Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) on each key column + [rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over all of them |
+| `enum` / [values](../../reference/MetadataPackage.md#pointblank.MetadataPackage.values) | [col\_vals\_in\_set()](../../reference/Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set)                                                                                                                                             |
+| `pattern`                                                                               | [col\_vals\_regex()](../../reference/Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex)                                                                                                                                                 |
+| `minimum` / `maximum`                                                                   | [col\_vals\_ge()](../../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge) / [col\_vals\_le()](../../reference/Validate.col_vals_le.md#pointblank.Validate.col_vals_le)                                                             |
+| `minLength` / `maxLength`                                                               | ⚠ Warning (no direct equivalent)                                                                                                                                                                                                                    |
+| Custom checks / SodaCL                                                                  | ⚠ Warning (no automatic mapping)                                                                                                                                                                                                                    |
 
 **Importing an ODCS v3 contract:**
 
 ```{.python .cell-code}
 odcs_contract = {
+    "apiVersion": "v3.0.2",
     "kind": "DataContract",
-    "apiVersion": "v3.0.0",
-    "info": {
-        "title": "Customer Data",
-        "description": "Contract for customer records",
-    },
-    "dataset": [
+    "id": "customer-data",
+    "version": "1.0.0",
+    "status": "active",
+    "name": "Customer Data",
+    "description": {"purpose": "Contract for customer records"},
+    "schema": [
         {
-            "table": "customers",
-            "columns": [
+            "name": "customers",
+            "logicalType": "object",
+            "properties": [
+                {"name": "customer_id", "logicalType": "integer", "primaryKey": True},
                 {
-                    "column": "customer_id",
-                    "logicalType": "integer",
-                    "isNullable": False,
-                    "isUnique": True,
-                },
-                {
-                    "column": "email",
+                    "name": "email",
                     "logicalType": "string",
-                    "isNullable": False,
-                    "pattern": r"^[^@]+@[^@]+\.[^@]+$",
+                    "required": True,
+                    "logicalTypeOptions": {"pattern": r"^[^@]+@[^@]+\.[^@]+$"},
                 },
                 {
-                    "column": "tier",
+                    "name": "tier",
                     "logicalType": "string",
-                    "enum": ["free", "pro", "enterprise"],
+                    "quality": [
+                        {
+                            "type": "library",
+                            "rule": "validValues",
+                            "validValues": ["free", "pro", "enterprise"],
+                        }
+                    ],
                 },
                 {
-                    "column": "lifetime_value",
-                    "logicalType": "float",
-                    "minimum": 0,
+                    "name": "lifetime_value",
+                    "logicalType": "number",
+                    "logicalTypeOptions": {"minimum": 0},
                 },
             ],
         }
@@ -510,15 +549,20 @@ print(result.summary())
 ```
 Contract Import Summary
   Format: odcs
-  Format version: v3.0.0
+  Format version: v3.0.2
   Columns detected: 4
   Constraints mapped: 6
   Coverage: 100%
 ```
 
+The primary key on `customer_id` gives both a not-null check and a uniqueness check, the
+`logicalTypeOptions` give the pattern and the lower bound, and the `validValues` quality rule gives
+the set of allowed tiers.
+
 **Selecting a specific table:**
 
-For contracts with multiple dataset tables, use `table=`:
+For contracts with several tables (schema objects in v3, dataset tables in v2), use `table=` with
+the name of the table:
 
 ```python
 result = pb.import_contract("contract.odcs.yml", format="odcs", table="orders")
@@ -600,7 +644,7 @@ print(contract)
 ```
 
 ```
-Contract(name='inventory_check', direction='source', version='1.0.0', schema=<defined>, steps=7)
+Contract(name='inventory_check', direction='source', version='1.0.0', schema=<defined>, steps=5)
 ```
 
 The resulting [Contract](../../reference/Contract.md#pointblank.Contract) can be serialized to YAML, used in [Pipeline](../../reference/Pipeline.md#pointblank.Pipeline), or shared with other teams.
@@ -626,10 +670,10 @@ validation = (
     .col_schema_match(schema=pb.Schema(user_id="Int64", email="String", age="Int64", status="String"))
     .col_vals_not_null(columns='user_id')
     .col_vals_not_null(columns='email')
-    .col_vals_within_spec(columns='email', spec='email')
-    .col_vals_ge(columns='age', value=0)
-    .col_vals_le(columns='age', value=150)
-    .col_vals_in_set(columns='status', set=['active', 'inactive', 'pending'])
+    .col_vals_within_spec(columns='email', spec='email', na_pass=True)
+    .col_vals_ge(columns='age', value=0, na_pass=True)
+    .col_vals_le(columns='age', value=150, na_pass=True)
+    .col_vals_in_set(columns='status', set=['active', 'inactive', 'pending', None])
 )
 
 validation.interrogate()
@@ -673,18 +717,22 @@ validation:
   - col_vals_within_spec:
       columns: email
       spec: email
+      na_pass: true
   - col_vals_ge:
       columns: age
       value: 0
+      na_pass: true
   - col_vals_le:
       columns: age
       value: 150
+      na_pass: true
   - col_vals_in_set:
       columns: status
       set:
       - active
       - inactive
       - pending
+      - null
 ```
 
 The YAML output follows Pointblank's validation YAML format, with each constraint appearing as a
@@ -769,29 +817,46 @@ odcs_doc
 ```
 
 ```
-{'kind': 'DataContract',
- 'apiVersion': 'v3.0.0',
- 'info': {'title': 'sensor_data'},
- 'dataset': [{'table': 'sensor_data',
-   'columns': [{'column': 'temperature',
+{'apiVersion': 'v3.0.2',
+ 'kind': 'DataContract',
+ 'id': 'sensor_data',
+ 'name': 'sensor_data',
+ 'version': '1.0.0',
+ 'status': 'active',
+ 'schema': [{'name': 'sensor_data',
+   'logicalType': 'object',
+   'properties': [{'name': 'temperature',
      'logicalType': 'number',
-     'minimum': -50,
-     'maximum': 60,
-     'isNullable': False},
-    {'column': 'humidity',
+     'physicalType': 'Float64',
+     'logicalTypeOptions': {'minimum': -50, 'maximum': 60},
+     'required': True},
+    {'name': 'humidity',
      'logicalType': 'number',
-     'minimum': 0,
-     'maximum': 100,
-     'isNullable': False},
-    {'column': 'station_id', 'logicalType': 'string', 'isNullable': False}]}]}
+     'physicalType': 'Float64',
+     'logicalTypeOptions': {'minimum': 0, 'maximum': 100},
+     'required': True},
+    {'name': 'station_id',
+     'logicalType': 'string',
+     'physicalType': 'String',
+     'required': True}]}]}
 ```
 
 Each format produces the output structure that is native to that standard. JSON Schema export
 creates a valid `$schema`-annotated document with `properties`, `type`, and `required` fields.
 Frictionless export creates a Table Schema with `fields` and `constraints` entries. dbt export
-creates a `version: 2` document with models and column-level `data_tests`. ODCS export creates a
-`kind: DataContract` document with typed columns and constraint properties. All formats can be fed
-directly into tools that consume those standards.
+creates a `version: 2` document with models and column-level `data_tests` (and a
+`dbt_utils.unique_combination_of_columns` test on the model for a
+[rows\_distinct()](../../reference/Validate.rows_distinct.md#pointblank.Validate.rows_distinct) step over several columns). ODCS export creates a v3.0.2
+document with the table as a `schema` object whose `properties` hold the column types, `required`
+and `unique` flags, `logicalTypeOptions` for bounds and patterns, and `validValues` quality rules
+for sets. All formats can be fed directly into tools that consume those standards.
+
+Only the steps that each format can express are exported, and the others are left out. A step with
+`pre=`, `segments=`, or `missing=`, or one that isn't active, doesn't check the values of the table
+as they are, so it isn't written as a rule. The same goes for a regex step with `inverse=True`, a
+bound that isn't a number (such as a date or a [col()](../../reference/col.md#pointblank.col) reference), and a value or a set that holds
+something other than strings, numbers, and booleans. When several steps set the same rule for a
+column (two minimums, say), the last one is used.
 
 You can also write directly to a file:
 
@@ -875,8 +940,8 @@ print(f"Detected: {result.source_format}")
 
 # ODCS: detected by "kind": "DataContract"
 result = pb.import_contract({
-    "kind": "DataContract", "apiVersion": "v3.0.0", "info": {"title": "x"},
-    "dataset": [{"table": "t", "columns": []}],
+    "kind": "DataContract", "apiVersion": "v3.0.2",
+    "schema": [{"name": "t", "properties": [{"name": "x", "logicalType": "integer"}]}],
 })
 print(f"Detected: {result.source_format}")
 ```

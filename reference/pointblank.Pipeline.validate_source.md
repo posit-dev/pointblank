@@ -4,7 +4,7 @@ Check incoming data against the source contract.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L646-L746)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L684-L784)
 
 ```python
 Pipeline.validate_source(data)

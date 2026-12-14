@@ -4,7 +4,7 @@ Check transformed data against the target contract.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L748-L853)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L786-L891)
 
 ```python
 Pipeline.validate_target(data)

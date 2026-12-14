@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="509" data-forks="41"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="556" data-forks="41"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -131,7 +131,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1041-L1169" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1105-L1260" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Contract</span><span class="hl-operator">.</span><span class="hl-function">from_dict</span>(<span class="hl-variable">data</span>)</span></code></pre></div>
@@ -141,11 +141,14 @@ Examples
 contract comes from somewhere other than a YAML file: a JSON document, an API response, a
 database record, or a dictionary built in code. To read a YAML file directly, use
 <a href="pointblank.Contract.from_yaml.html" class="gdls-link"><code>from_yaml()</code></a>.</p>
-<p>The dictionary uses the contract’s parameter names as keys. Only <code>&quot;name&quot;</code> is required.
-<code>&quot;schema&quot;</code> should map column names to type strings, <code>&quot;steps&quot;</code> should be a list of
-single-key mappings from method name to arguments, and <code>&quot;thresholds&quot;</code> should map any of
-<code>&quot;warning&quot;</code>, <code>&quot;error&quot;</code>, and <code>&quot;critical&quot;</code> to a value. The parsed contract is checked as
-usual, so an invalid <code>direction</code>, <code>on_violation</code>, or step method raises an error.</p>
+<p>The dictionary uses the contract’s parameter names as keys. Only <code>&quot;name&quot;</code> is required, and
+a key that isn’t one of the parameter names is an error, so a misspelled field (such as
+<code>&quot;step&quot;</code> for <code>&quot;steps&quot;</code>) doesn’t go unnoticed. <code>&quot;schema&quot;</code> should map column names to type
+strings, <code>&quot;steps&quot;</code> should be a list of single-key mappings from method name to arguments,
+and <code>&quot;thresholds&quot;</code> should map any of <code>&quot;warning&quot;</code>, <code>&quot;error&quot;</code>, and <code>&quot;critical&quot;</code> to a value
+(a number for the warning level or a list of the levels works too). A whole-number
+<code>&quot;version&quot;</code> is taken as a string. The parsed contract is checked as usual, so an invalid
+<code>direction</code>, <code>on_violation</code>, or step method raises an error.</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -176,12 +179,16 @@ A new <a href="Contract.html#pointblank.Contract" class="gdls-link gdls-code">Co
 <dl>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-If <code>&quot;name&quot;</code> is missing or empty, if <code>&quot;direction&quot;</code> or <code>&quot;on_violation&quot;</code> has an invalid
-value, or if a step names a method that contracts don’t support.
+If the dictionary has a key that isn’t a contract field, if <code>&quot;name&quot;</code> is missing or
+empty, if <code>&quot;direction&quot;</code>, <code>&quot;on_violation&quot;</code>, or <code>&quot;thresholds&quot;</code> has an invalid value, or if
+a step names a method that contracts don’t support.
 </dd>
 <dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
 <dd>
-If <code>&quot;steps&quot;</code> isn’t a list, or if a step’s arguments aren’t a dictionary.
+If <code>data</code> isn’t a dictionary, if <code>&quot;schema&quot;</code> isn’t a mapping, if <code>&quot;steps&quot;</code> isn’t a list,
+if a step’s arguments aren’t a dictionary, or if <code>&quot;version&quot;</code>, <code>&quot;owner&quot;</code>,
+<code>&quot;description&quot;</code>, or <code>&quot;consumers&quot;</code> isn’t a string (or, for <code>&quot;consumers&quot;</code>, a list of
+strings).
 </dd>
 </dl>
 </div>

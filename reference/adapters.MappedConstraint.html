@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="509" data-forks="41"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="556" data-forks="41"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -149,7 +149,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L11-L100" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_base.py#L13-L102" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">adapters</span><span class="hl-operator">.</span><span class="hl-function">MappedConstraint</span>(</span>
@@ -228,7 +228,7 @@ its <code>constraints</code> list.</p>
     <span class="hl-function-builtin">print</span>(<span class="hl-string">f&quot;</span><span class="hl-punctuation-special">{</span><span class="hl-variable">c</span><span class="hl-embedded">.</span><span class="hl-property">method</span><span class="hl-embedded">:&lt;18</span><span class="hl-punctuation-special">}</span><span class="hl-string"> </span><span class="hl-punctuation-special">{</span><span class="hl-variable">c</span><span class="hl-embedded">.</span><span class="hl-property">kwargs</span><span class="hl-punctuation-special">}</span><span class="hl-string">  (from </span><span class="hl-punctuation-special">{</span><span class="hl-variable">c</span><span class="hl-embedded">.</span><span class="hl-property">source_description</span><span class="hl-embedded">!r</span><span class="hl-punctuation-special">}</span><span class="hl-string">)&quot;</span>)</code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>col_vals_not_null  {&#39;columns&#39;: &#39;age&#39;}  (from &#39;required field: age&#39;)
-col_vals_ge        {&#39;columns&#39;: &#39;age&#39;, &#39;value&#39;: 0}  (from &#39;minimum: 0&#39;)</code></pre>
+col_vals_ge        {&#39;columns&#39;: &#39;age&#39;, &#39;value&#39;: 0, &#39;na_pass&#39;: True}  (from &#39;minimum: 0&#39;)</code></pre>
 </div>
 </div>
 <p>Each JSON Schema keyword became one constraint: the <code>required</code> entry gave a not-null check

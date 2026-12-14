@@ -4,7 +4,7 @@ A declarative boundary contract for pipeline data.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L387-L1436)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L401-L1533)
 
 ```python
 Contract(
@@ -86,7 +86,9 @@ means everything you already use with validations works here: the tabular report
   - Default [`Thresholds`](Thresholds.md#pointblank.Thresholds) for the validation built from this contract.
     These set when a failing step is considered a 'warning', 'error', or 'critical' issue. If
     the contract is used in a [Pipeline](Pipeline.md#pointblank.Pipeline) that has its own thresholds, the pipeline's thresholds
-    take precedence.
+    take precedence. The shorthand forms that `Validate(thresholds=)` takes (a number for the
+    'warning' level, a tuple of levels, or a dictionary) can be used too, and are made into a
+    [Thresholds](Thresholds.md#pointblank.Thresholds) object.
 * `on_violation: Literal["warn", "raise", "log"] = "warn"`
   - What a [`Pipeline`](Pipeline.md#pointblank.Pipeline) should do when data fails this contract:
     `"warn"` (the default) issues a `UserWarning`, `"raise"` raises a
@@ -108,6 +110,20 @@ means everything you already use with validations works here: the tabular report
     [`validate()`](pointblank.Contract.validate.md), or with
     [`to_validate()`](pointblank.Contract.to_validate.md) when you want to add more steps before
     interrogating.
+
+:::
+
+## Raises
+
+::: {.definition-list}
+
+* `ValueError`
+  - If `name=` is empty, if `direction=`, `on_violation=`, or `thresholds=` has an invalid
+    value, or if a step names a step bundle or a method that contracts don't support.
+* `TypeError`
+  - If `schema=` isn't a [Schema](Schema.md#pointblank.Schema), if `steps=` isn't a list of [Step](Step.md#pointblank.Step) objects, or if
+    `version=`, `owner=`, `description=`, or `consumers=` isn't a string (or, for
+    `consumers=`, a list of strings).
 
 :::
 

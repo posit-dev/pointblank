@@ -4,7 +4,7 @@ Export a Pointblank validation or contract to another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L280-L460)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L296-L486)
 
 ```python
 export_contract(
@@ -82,33 +82,43 @@ checks:
   [col\_vals\_ge()](Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)/[col\_vals\_le()](Validate.col_vals_le.md#pointblank.Validate.col_vals_le) become
   `minimum`/`maximum`, [col\_vals\_gt()](Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)/[col\_vals\_lt()](Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt)
   become `exclusiveMinimum`/`exclusiveMaximum`, and [col\_vals\_between()](Validate.col_vals_between.md#pointblank.Validate.col_vals_between)
-  sets both `minimum` and `maximum`. [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes `enum`,
+  sets both bounds (as exclusive ones where `inclusive=` says so).
+  [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes `enum`,
   [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes `pattern`,
   [col\_vals\_eq()](Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq) becomes `const`, and
   [col\_vals\_within\_spec()](Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec) becomes a `format` for the `email`, `url`,
   `ipv4`, and `ipv6` specs.
 * **Frictionless Table Schema** (`"frictionless"`): a `fields` list with field constraints.
   [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) becomes `required`,
-  [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) becomes `unique`,
-  [col\_vals\_ge()](Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)/[col\_vals\_le()](Validate.col_vals_le.md#pointblank.Validate.col_vals_le) become
-  `minimum`/`maximum`, [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes `enum`, and
-  [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes `pattern`.
+  [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) on one column becomes `unique`, the comparison steps
+  and [col\_vals\_between()](Validate.col_vals_between.md#pointblank.Validate.col_vals_between) become `minimum`/`maximum` and
+  `exclusiveMinimum`/`exclusiveMaximum`, [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes
+  `enum`, and [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes `pattern`.
 * **dbt** (`"dbt"`): a `version: 2` document with one model named after the contract.
   [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null), [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct), and
   [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) become the generic tests `not_null`, `unique`, and
   `accepted_values`. [col\_vals\_not\_blank()](Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) becomes the dbt-utils test
   `not_empty_string` (and [col\_vals\_ne()](Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne) with `value=""` becomes that
   test with `trim_whitespace: false`). Since dbt's test lets nulls pass, a `not_null` test is
-  added unless the step has `na_pass=True`.
-* **Open Data Contract Standard** (`"odcs"`): a `DataContract` document with an `info` block
-  and one dataset table. [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) sets `isNullable: false`,
-  [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) sets `isUnique`,
-  [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes `enum`,
-  [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes `pattern`, and
-  [col\_vals\_ge()](Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)/[col\_vals\_le()](Validate.col_vals_le.md#pointblank.Validate.col_vals_le) become
-  `minimum`/`maximum`.
+  added unless the step has `na_pass=True`. A [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) step on
+  several columns becomes the model-level dbt-utils test `unique_combination_of_columns`.
+* **Open Data Contract Standard** (`"odcs"`): an ODCS v3.0.2 `DataContract` document with one
+  schema object named after the contract, holding a property for each column (with a
+  `logicalType` and the Pointblank type as its `physicalType`). The document's `version` is the
+  contract's version (or `"1.0.0"`), and its `status` is `"active"`.
+  [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) sets `required`,
+  [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) on one column sets `unique`,
+  [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) becomes a `validValues` quality rule,
+  [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) becomes the `pattern` option, and the comparison steps
+  and [col\_vals\_between()](Validate.col_vals_between.md#pointblank.Validate.col_vals_between) become the `minimum`/`maximum` options (with
+  `exclusiveMinimum`/`exclusiveMaximum` set for a bound that isn't inclusive).
 
-Any other step, along with thresholds, actions, and owner information, isn't exported.
+Any other step, along with thresholds, actions, and owner information, isn't exported. Neither
+is a step that doesn't check the table's values as they are: one with `pre=`, `segments=`, or
+`missing=`, one that isn't active, a [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex) step with
+`inverse=True`, a step whose bound isn't a number (such as a date, or another column given
+with [col()](col.md#pointblank.col)), or one whose value or set of values isn't made of numbers, strings, and
+booleans. When a column has several steps that set the same rule, the last one is used.
 
 When `destination=` is given, the JSON Schema and Frictionless documents are written as JSON
 and the dbt document as YAML. ODCS documents are written as JSON if the path ends in `.json`

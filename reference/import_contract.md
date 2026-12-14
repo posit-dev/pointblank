@@ -4,7 +4,7 @@ Import a contract or schema written in another format.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L277)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/adapters/_api.py#L9-L293)
 
 ```python
 import_contract(
@@ -56,7 +56,8 @@ Support for further formats can be added with
 * `**kwargs: Any`
   - Options for the adapter. The Frictionless adapter takes `resource=` (the name or position
     of the resource to use in a Data Package), the dbt adapter takes `model=` (the name of a
-    model or source table), and the ODCS adapter takes `table=` (the name of a dataset table).
+    model or source table), and the ODCS adapter takes `table=` (the name or physical name of a
+    schema object, or the name of a v2 dataset table).
     Each defaults to the first entry in the document. The JSON Schema adapter takes no
     options. Options that an adapter doesn't recognize are ignored.
 
@@ -88,35 +89,49 @@ Support for further formats can be added with
 
 ## Supported Formats
 
-Each built-in adapter reads the column names and types and the following rules:
+Each built-in adapter reads the column names and types and the following rules. In all of these
+formats a rule for the values (such as a minimum or a set of allowed values) doesn't apply to
+nulls, which only a required or not-null rule rules out. So the steps made from them let nulls
+pass: the comparison and pattern steps have `na_pass=True`, and `None` is added to the set of
+a [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set) step.
 
 * **JSON Schema** (`"json_schema"`): the `properties` of an object schema become the columns.
-  `required` maps to [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null), `minimum`/`maximum` to
+  `required` maps to [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) (unless the property's type
+  allows `null`), `minimum`/`maximum` to
   [col\_vals\_ge()](Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge)/ [col\_vals\_le()](Validate.col_vals_le.md#pointblank.Validate.col_vals_le),
   `exclusiveMinimum`/`exclusiveMaximum` to
-  [col\_vals\_gt()](Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)/[col\_vals\_lt()](Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt), `enum` to
+  [col\_vals\_gt()](Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)/[col\_vals\_lt()](Validate.col_vals_lt.md#pointblank.Validate.col_vals_lt) (in draft 4, where
+  they're `true` or `false`, they make `minimum`/`maximum` exclusive), `enum` to
   [col\_vals\_in\_set()](Validate.col_vals_in_set.md#pointblank.Validate.col_vals_in_set), `pattern` to
   [col\_vals\_regex()](Validate.col_vals_regex.md#pointblank.Validate.col_vals_regex), and `const` to [col\_vals\_eq()](Validate.col_vals_eq.md#pointblank.Validate.col_vals_eq).
   The `format` values `email`, `uri`, `uri-reference`, `ipv4`, and `ipv6` map to
   [col\_vals\_within\_spec()](Validate.col_vals_within_spec.md#pointblank.Validate.col_vals_within_spec); other formats (such as `date`) produce a
-  warning. The `title` and `description` keywords are kept as metadata and `$schema` is recorded
-  as the source version.
+  warning. A property given as `anyOf` (or `oneOf`) of a schema and `{"type": "null"}` is read as
+  that schema with nulls allowed. The `title` and `description` keywords are kept as metadata and
+  `$schema` is recorded as the source version.
 * **Frictionless Table Schema** (`"frictionless"`): a standalone Table Schema (with `fields`)
   or a Data Package (with `resources`). The field constraints `required`, `unique`, `minimum`,
-  `maximum`, `enum`, and `pattern` are mapped, and a `primaryKey` becomes
-  [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) on each key column plus
+  `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `enum`, and `pattern` are mapped, and a
+  `primaryKey` becomes [col\_vals\_not\_null()](Validate.col_vals_not_null.md#pointblank.Validate.col_vals_not_null) on each key column plus
   [rows\_distinct()](Validate.rows_distinct.md#pointblank.Validate.rows_distinct) over all of them. Foreign keys produce a warning.
 * **dbt** (`"dbt"`): the models and source tables of a `schema.yml` file. The column tests
   `not_null`, `unique`, and `accepted_values` are mapped (from either `data_tests:` or the older
-  `tests:` key), as is a model-level `unique` test with `combination_of_columns`. The dbt-utils
-  test `not_empty_string` becomes [col\_vals\_not\_blank()](Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) with
+  `tests:` key, with their arguments given directly or under `arguments:`), as is a model-level
+  `unique` or `dbt_utils.unique_combination_of_columns` test with `combination_of_columns`. The
+  dbt-utils test `not_empty_string` becomes [col\_vals\_not\_blank()](Validate.col_vals_not_blank.md#pointblank.Validate.col_vals_not_blank) with
   `na_pass=True` (dbt's test lets nulls pass), or, with `trim_whitespace: false`,
-  [col\_vals\_ne()](Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne) with `value=""`. `relationships` and any other tests
-  produce a warning. The model name becomes the title.
-* **Open Data Contract Standard** (`"odcs"`): documents with a `dataset:` list of tables and
-  their columns. `isNullable: false`, `isUnique`, `isPrimaryKey`, `enum` (or [values](MetadataPackage.md#pointblank.MetadataPackage.values)),
-  `pattern`, and `minimum`/`maximum` are mapped. Length limits and `checks`/`quality` entries
-  produce a warning.
+  [col\_vals\_ne()](Validate.col_vals_ne.md#pointblank.Validate.col_vals_ne) with `value=""`. A test with a [where](where.md#pointblank.where) condition checks
+  only some of the rows, so it produces a warning, as do `relationships` and any other tests. The
+  model name becomes the title.
+* **Open Data Contract Standard** (`"odcs"`): ODCS v3 documents, with a `schema:` list of
+  objects (tables) and their `properties` (columns), and the older v2 documents, with a
+  `dataset:` list of tables and their `columns`. In v3, `required`, `unique`, `primaryKey` (in
+  the order of `primaryKeyPosition`), and the `logicalTypeOptions` `minimum`, `maximum`,
+  `exclusiveMinimum`, `exclusiveMaximum`, and `pattern` are mapped, as are the library quality
+  rules for valid values, nulls, and duplicates that allow none; the column type comes from
+  `physicalType` (or `logicalType`). In v2, `isNullable: false`, `isUnique`, `isPrimaryKey`,
+  `enum` (or [values](MetadataPackage.md#pointblank.MetadataPackage.values)), `pattern`, and `minimum`/`maximum` are mapped. Other options and quality
+  rules (such as SQL rules) produce a warning.
 
 ## Format Detection
 
@@ -131,13 +146,13 @@ registered formats and their extensions.
 
 ## Coverage And Warnings
 
-Not every rule in an external format can be expressed as a Pointblank validation step. When the
-adapter recognizes a rule but can't translate it, it adds a message to `warnings` and leaves the
-rule out. The `coverage` value is the share of recognized rules that were translated, so
-`1.0` means nothing recognized was dropped. Keywords that an adapter doesn't look at all (such
-as `minLength` in a JSON Schema) are skipped without a warning and don't count toward coverage,
-so it's worth checking [`summary()`](ContractImport.md#pointblank.ContractImport.summary) against the source
-when importing a definition for the first time.
+Not every rule in an external format can be expressed as a Pointblank validation step. When an
+adapter finds a rule it can't translate (such as `minLength` in a JSON Schema), it adds a
+message to `warnings` and leaves the rule out. The `coverage` value is the share of the rules
+that were translated, so `1.0` means nothing was dropped. Parts of a document that aren't rules
+for the data (such as a description or examples) are skipped without a warning. A rule that
+appears more than once (such as a column that's both required and part of a primary key)
+becomes a single step.
 
 ## Examples
 
@@ -211,8 +226,9 @@ imported.to_validate(users, tbl_name="users", label="Checks from user_profile").
 
 The table has the right columns and types, so the schema check passes. The remaining failures
 come straight from the JSON Schema rules: a `user_id` of `0` (below the minimum of `1`), a
-missing email (which fails both the `required` check and the `email` format check), an email
-without a valid domain, a lowercase country code, and a plan that isn't in the `enum`.
+missing email (which fails the `required` check, while the `email` format check lets it pass,
+as JSON Schema does), an email without a valid domain, a lowercase country code, and a plan
+that isn't in the `enum`.
 
 Files work the same way. In this next example a dbt `schema.yml` file with two models is
 written to the working directory. The `.yml` extension identifies it as a dbt file, and
@@ -304,6 +320,7 @@ contract:
       - placed
       - shipped
       - returned
+      - null
 ```
 
 The contract now has a name and an owner, and the dbt model's four translated tests are its

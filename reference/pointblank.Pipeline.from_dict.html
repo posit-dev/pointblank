@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="509" data-forks="41"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="556" data-forks="41"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -131,7 +131,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1224-L1341" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1271-L1409" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Pipeline</span><span class="hl-operator">.</span><span class="hl-function">from_dict</span>(<span class="hl-variable">data</span>)</span></code></pre></div>
@@ -142,7 +142,8 @@ pipeline definition comes from somewhere other than a YAML file, such as a JSON 
 a configuration service. To read a YAML file directly, use
 <a href="pointblank.Pipeline.from_yaml.html" class="gdls-link"><code>from_yaml()</code></a>.</p>
 <p>The dictionary can have a <code>&quot;pipeline&quot;</code> entry with any of <code>&quot;label&quot;</code>, <code>&quot;thresholds&quot;</code> (a
-mapping of <code>&quot;warning&quot;</code>, <code>&quot;error&quot;</code>, and <code>&quot;critical&quot;</code> to values), and <code>&quot;short_circuit&quot;</code>.
+mapping of <code>&quot;warning&quot;</code>, <code>&quot;error&quot;</code>, and <code>&quot;critical&quot;</code> to values, or a number for the warning
+level or a list of the levels), and <code>&quot;short_circuit&quot;</code>.
 Settings that are missing get their defaults. The contracts go under <code>&quot;source&quot;</code> and
 <code>&quot;target&quot;</code> in the form read by <a href="pointblank.Contract.from_dict.html" class="gdls-link"><code>Contract.from_dict()</code></a>.
 A contract without a <code>&quot;direction&quot;</code> key is given the direction that matches its position,
@@ -179,8 +180,14 @@ A new <a href="Pipeline.html#pointblank.Pipeline" class="gdls-link gdls-code">Pi
 <dl>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-If the dictionary has neither a <code>&quot;source&quot;</code> nor a <code>&quot;target&quot;</code> contract, or if a contract
-is invalid (see <a href="pointblank.Contract.from_dict.html" class="gdls-link"><code>Contract.from_dict()</code></a>).
+If the dictionary has neither a <code>&quot;source&quot;</code> nor a <code>&quot;target&quot;</code> contract, if it or its
+<code>&quot;pipeline&quot;</code> entry has a key that isn’t one of those listed above, or if a contract is
+invalid (see <a href="pointblank.Contract.from_dict.html" class="gdls-link"><code>Contract.from_dict()</code></a>).
+</dd>
+<dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
+<dd>
+If <code>data</code>, its <code>&quot;pipeline&quot;</code> entry, or a contract isn’t a dictionary, or if a setting has
+the wrong type (such as a <code>&quot;short_circuit&quot;</code> that isn’t <code>True</code> or <code>False</code>).
 </dd>
 </dl>
 </div>

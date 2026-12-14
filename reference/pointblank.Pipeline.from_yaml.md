@@ -4,7 +4,7 @@ Read a pipeline from a YAML file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1343-L1504)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/pipeline.py#L1411-L1578)
 
 ```python
 Pipeline.from_yaml(
@@ -82,7 +82,8 @@ how a file is composed.
 * `FileNotFoundError`
   - If no file exists at `path`.
 * `ValueError`
-  - If the file is empty, if it has neither a `source` nor a `target` contract, or if a
+  - If the file is empty or isn't a mapping, if it has neither a `source` nor a `target`
+    contract, if it or its `pipeline` entry has a field that pipelines don't have, or if a
     contract is invalid (see [`Contract.from_dict()`](pointblank.Contract.from_dict.md)).
 
 :::

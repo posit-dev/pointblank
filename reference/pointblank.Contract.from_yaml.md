@@ -4,7 +4,7 @@ Read a contract from a YAML file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1171-L1329)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/contract.py#L1262-L1426)
 
 ```python
 Contract.from_yaml(
@@ -85,8 +85,9 @@ its steps from check collections and its thresholds from a preset (this needs th
 * `FileNotFoundError`
   - If no file exists at `path`.
 * `ValueError`
-  - If the file is empty, if it has no contract `name`, or if a field has an invalid value
-    (see [`from_dict()`](pointblank.Contract.from_dict.md)).
+  - If the file is empty or isn't a mapping, if it has no contract `name`, if it has a
+    field that contracts don't have, or if a field has an invalid value (see
+    [`from_dict()`](pointblank.Contract.from_dict.md)).
 
 :::
 
