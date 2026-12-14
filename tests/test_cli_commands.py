@@ -1,0 +1,330 @@
+from __future__ import annotations
+
+import datetime
+import re
+
+import polars as pl
+import pytest
+from click.testing import CliRunner
+
+from pointblank.cli import cli, console
+from pointblank.yaml import yaml_interrogate
+
+
+@pytest.fixture(autouse=True)
+def wide_console(monkeypatch):
+    # The tables and panels fit without being squeezed
+    monkeypatch.setattr(console, "_width", 200)
+
+
+@pytest.fixture
+def data_csv(tmp_path):
+    # Column `a` has a null and `b` has a value that isn't > 5 (besides its nulls)
+    path = tmp_path / "data.csv"
+    pl.DataFrame(
+        {"a": [1, 2, 2, None], "b": [10, None, None, 5], "s": ["x", "y", "y", "z"]}
+    ).write_csv(path)
+    return path
+
+
+def _invoke(*args):
+    return CliRunner().invoke(cli, [str(arg) for arg in args])
+
+
+def _text(result):
+    # Panel borders are dropped along with Rich's line wrapping
+    return " ".join(result.output.replace("│", " ").split())
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["validate"],
+        ["info"],
+        ["preview"],
+        ["scan"],
+        ["missing"],
+        ["validate", "--check", "col-exists", "--column", "a"],
+    ],
+)
+def test_unreadable_data_source_is_an_error_where_it_is_loaded(command):
+    result = _invoke(*command[:1], "not_a_table", *command[1:])
+
+    assert result.exit_code == 1
+    output = _text(result)
+    assert "'not_a_table' isn't a data source Pointblank can read" in output
+    assert "the name of a built-in dataset (see 'pb datasets')" in output
+
+    # Before, the string was 'loaded' and the error came later (for `pb info`, one about the
+    # type of the table)
+    assert "Loaded data source" not in output
+    assert "not a DataFrame or Ibis Table" not in output
+
+
+def test_unreadable_run_data_is_an_error_where_it_is_loaded(tmp_path, data_csv):
+    config = tmp_path / "config.yaml"
+    config.write_text(f"tbl: {data_csv}\nsteps:\n  - rows_distinct\n")
+
+    result = _invoke("run", config, "--data", "not_a_table")
+
+    assert result.exit_code == 1
+    output = _text(result)
+    assert "'not_a_table' isn't a data source Pointblank can read" in output
+    assert "Loaded data override" not in output
+
+
+def test_validate_comparison_failures_include_nulls(data_csv):
+    result = _invoke("validate", data_csv, "--check", "col-vals-gt", "--column", "a", "--value", 1)
+    output = _text(result)
+
+    # One of the two failing values is a null, so they're values 'not > 1.0' (not '<= 1.0')
+    assert "Invalid Values 2 values not > 1.0" in output
+    assert "2 values not > 1.0 found in column 'a'" in output
+    assert "<=" not in output
+
+    result = _invoke(
+        "validate",
+        data_csv,
+        *["--check", "rows-distinct", "--check", "col-vals-le", "--column", "b", "--value", 5],
+        "--show-extract",
+    )
+    output = _text(result)
+    assert "3 values not <= 5.0 found in column 'b'" in output
+    assert "Extract of failing rows (values in 'b' not <= 5.0):" in output
+    assert "Showing all 3 rows with values not <= 5.0" in output
+
+
+@pytest.mark.parametrize("several", [False, True])
+def test_validate_counts_of_one_are_singular(data_csv, several):
+    checks = ["--check", "col-vals-not-null", "--column", "a"]
+    if several:
+        checks = ["--check", "rows-complete", *checks]
+
+    result = _invoke("validate", data_csv, *checks, "--show-extract")
+    output = _text(result)
+
+    assert "1 null value found in column 'a'" in output
+    assert "Showing the 1 row with null values" in output
+    assert "1 null values" not in output and "1 rows" not in output
+
+    result = _invoke("validate", data_csv, "--check", "col-vals-ge", "--column", "b", "--value", 6)
+    assert "3 values not >= 6.0" in _text(result)
+
+    result = _invoke(
+        "validate", data_csv, "--check", "col-vals-in-set", "--column", "s", "--set", "x,y"
+    )
+    assert "1 invalid value found in column 's'" in _text(result)
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        (
+            ["--check", "rows-distinct", "--column", "a"],
+            "1 --column option was given, but none of the checks uses one",
+        ),
+        (
+            ["--check", "col-vals-gt", "--column", "a", "--value", 1, "--value", 5],
+            "2 --value options were given, but only 1 of the checks uses one",
+        ),
+        (
+            ["--check", "col-vals-in-set", "--column", "s", "--set", "x", "--set", "y"],
+            "2 --set options were given, but only 1 of the checks uses one Give the allowed "
+            "values of a set as one comma-separated --set",
+        ),
+        (
+            [
+                *["--check", "col-exists", "--check", "col-vals-not-null"],
+                *["--column", "a", "--column", "b", "--column", "s"],
+            ],
+            "3 --column options were given, but only 2 of the checks use one",
+        ),
+    ],
+)
+def test_validate_options_left_over_are_errors(data_csv, options, message):
+    # Before, an option that no check used was quietly left out (so `--set x --set y` checked
+    # the values against the set {x})
+    result = _invoke("validate", data_csv, *options)
+
+    assert result.exit_code == 1
+    assert f"Error: {message}" in _text(result)
+    assert "validation completed" not in result.output
+
+
+def test_validate_missing_option_explains_the_matching_in_order(data_csv):
+    result = _invoke(
+        "validate",
+        data_csv,
+        *["--check", "col-vals-not-null", "--check", "col-vals-gt", "--column", "a"],
+        *["--value", 0],
+    )
+
+    assert result.exit_code == 1
+    output = _text(result)
+    assert "Error: --column is required for col-vals-gt check" in output
+    assert (
+        "--column options go to the checks that use one in order, and 1 was given for 2 checks"
+        in output
+    )
+
+    # With no --column at all, there's nothing to explain
+    result = _invoke("validate", data_csv, "--check", "col-vals-not-null")
+    assert result.exit_code == 1
+    assert "go to the checks" not in _text(result)
+
+
+@pytest.mark.parametrize("limit", [0, -1])
+def test_limit_must_be_positive(tmp_path, data_csv, limit):
+    # Before, `--limit -1` wrote all of the failing rows but the last one
+    result = _invoke(
+        "validate",
+        data_csv,
+        *["--check", "col-vals-gt", "--column", "a", "--value", 1],
+        *["--write-extract", tmp_path / "extracts", "--limit", limit],
+    )
+    assert result.exit_code == 2
+    assert "Invalid value for '--limit'" in result.output
+    assert not (tmp_path / "extracts").exists()
+
+    config = tmp_path / "config.yaml"
+    config.write_text(f"tbl: {data_csv}\nsteps:\n  - rows_distinct\n")
+    result = _invoke("run", config, "--write-extract", tmp_path / "extracts", "--limit", limit)
+    assert result.exit_code == 2
+    assert "Invalid value for '--limit'" in result.output
+
+
+def test_run_counts_a_validation_bound_to_two_names_once(tmp_path, data_csv):
+    script = tmp_path / "validation.py"
+    script.write_text(
+        "import pointblank as pb\n"
+        f"v = pb.Validate({str(data_csv)!r}).rows_distinct().interrogate()\n"
+        "validation = v\n"
+    )
+
+    result = _invoke("run", script)
+    assert result.exit_code == 0, result.output
+    assert "Found 1 validation object(s)" in result.output
+    assert "Validation 2" not in result.output
+
+    # Before, --data refused to replace the data, since it found two validations
+    result = _invoke("run", script, "--data", data_csv)
+    assert result.exit_code == 0, result.output
+    assert "Re-interrogating with new data" in result.output
+
+
+def test_run_output_that_cannot_be_saved_is_an_error(tmp_path, data_csv):
+    config = tmp_path / "config.yaml"
+    config.write_text(f"tbl: {data_csv}\nsteps:\n  - rows_distinct\n")
+
+    result = _invoke(
+        "run",
+        config,
+        *["--output-html", tmp_path / "missing" / "report.html"],
+        *["--output-json", tmp_path / "report.json"],
+    )
+
+    # Before, the HTML report was a warning and the run exited with 0
+    assert result.exit_code == 1
+    output = _text(result)
+    assert "Error: Could not save HTML report" in output
+
+    # The other output is still saved
+    assert "JSON summary saved to" in output
+    assert (tmp_path / "report.json").exists()
+
+
+def test_scan_output_that_cannot_be_saved_is_an_error(tmp_path, data_csv):
+    result = _invoke("scan", data_csv, "--output-html", tmp_path / "missing" / "scan.html")
+
+    assert result.exit_code == 1
+    assert "Error: Could not save HTML report" in _text(result)
+
+
+@pytest.mark.parametrize("suffix", [".py", ".yaml"])
+def test_make_template_keeps_a_file_that_exists(tmp_path, suffix):
+    path = tmp_path / f"validation{suffix}"
+    path.write_text("my validation\n")
+
+    # Before, the file was replaced without a word
+    result = _invoke("make-template", path)
+    assert result.exit_code == 1
+    assert "already exists (use --overwrite to replace it)" in _text(result)
+    assert path.read_text() == "my validation\n"
+
+    result = _invoke("make-template", path, "--overwrite")
+    assert result.exit_code == 0, result.output
+    assert "import pointblank as pb" in path.read_text() or "steps:" in path.read_text()
+
+
+def test_make_template_folders(tmp_path):
+    # Before, a folder that didn't exist gave a FileNotFoundError traceback
+    path = tmp_path / "plans" / "orders" / "validation.yaml"
+    result = _invoke("make-template", path)
+    assert result.exit_code == 0, result.output
+    assert path.exists()
+
+    result = _invoke("make-template", tmp_path / "plans")
+    assert result.exit_code == 1
+    assert "is a directory" in _text(result)
+
+
+@pytest.fixture
+def template_data(tmp_path):
+    # A table with every column the templates' examples use
+    path = tmp_path / "template_data.csv"
+    pl.DataFrame(
+        {
+            "column1": [1],
+            "column2": [1],
+            "important_column": [1],
+            "amount": [1],
+            "score": [50],
+            "email": ["ana@example.com"],
+            "id": [1],
+            "status": ["active"],
+            "revenue": [1],
+            "rating": [3],
+            "phone": ["555-0100"],
+            "event_date": [datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")],
+        }
+    ).write_csv(path)
+    return path
+
+
+def test_make_template_yaml_examples_run(tmp_path, template_data):
+    path = tmp_path / "validation.yaml"
+    _invoke("make-template", path)
+
+    # Every example step (and the thresholds) uncommented
+    text = path.read_text()
+    text = re.sub(r"^  # (- |    )", r"  \1", text, flags=re.M)
+    text = re.sub(r"^# (thresholds:|  warning|  error|  critical)", r"\1", text, flags=re.M)
+    text = text.replace("tbl: small_table", f"tbl: {template_data}")
+    path.write_text(text)
+
+    # Before, the regex example wasn't valid YAML, `col_vals_unique` and `col_avg_between`
+    # aren't validation methods, and `col_pct_null` has no `value=`
+    validation = yaml_interrogate(path)
+    steps = [step.assertion_type for step in validation.validation_info]
+    assert "col_vals_regex" in steps and "col_avg_ge" in steps and "col_pct_null" in steps
+    assert steps.count("rows_distinct") == 2
+    assert all(not step.eval_error for step in validation.validation_info)
+    assert validation.all_passed()
+
+
+def test_make_template_python_examples_run(tmp_path, template_data):
+    path = tmp_path / "validation.py"
+    _invoke("make-template", path)
+
+    # Every example rule uncommented, on a table with the columns they use
+    text = re.sub(r"^    # \.", "    .", path.read_text(), flags=re.M)
+    text = text.replace(
+        'data = pb.load_dataset("small_table")  # Example with built-in dataset',
+        f"data = {str(template_data)!r}",
+    )
+    assert "col_vals_unique" not in text and "pb.load_data(" not in text
+    path.write_text(text)
+
+    result = _invoke("run", path, "--fail-on", "any")
+    assert result.exit_code == 0, result.output
+    assert "All validations passed" in result.output
