@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import keyword
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -376,16 +378,17 @@ class ContractImport:
         validation = Validate(data=data, **kwargs)
 
         # Add schema check if columns with types were detected
-        schema_cols = {name: dtype for name, dtype in self.columns if dtype is not None}
+        schema_cols = _schema_columns(self.columns)
         if schema_cols:
-            schema = Schema(**schema_cols)
-            validation = validation.col_schema_match(schema=schema)
+            validation = validation.col_schema_match(schema=Schema(columns=schema_cols))
 
         # Add each mapped constraint as a validation step
         for constraint in self.constraints:
             method = getattr(validation, constraint.method, None)
             if method is None:
-                self.warnings.append(f"Validate has no method '{constraint.method}' — skipped.")
+                warning = f"Validate has no method '{constraint.method}' — skipped."
+                if warning not in self.warnings:
+                    self.warnings.append(warning)
                 continue
             validation = method(**constraint.kwargs)
 
@@ -481,9 +484,9 @@ class ContractImport:
 
         # Build schema from columns
         schema = None
-        schema_cols = {col_name: dtype for col_name, dtype in self.columns if dtype is not None}
+        schema_cols = _schema_columns(self.columns)
         if schema_cols:
-            schema = Schema(**schema_cols)
+            schema = Schema(columns=schema_cols)
 
         # Build steps from constraints
         steps = [Step(c.method, **c.kwargs) for c in self.constraints]
@@ -567,9 +570,22 @@ class ContractImport:
         lines = ["import pointblank as pb", "", "validation = (", "    pb.Validate(data=data)"]
 
         # Schema step
-        schema_cols = {name: dtype for name, dtype in self.columns if dtype is not None}
+        schema_cols = _schema_columns(self.columns)
         if schema_cols:
-            schema_args = ", ".join(f'{name}="{dtype}"' for name, dtype in schema_cols.items())
+            if all(len(column) == 2 and _is_keyword_name(column[0]) for column in schema_cols):
+                schema_args = ", ".join(
+                    f"{column[0]}={json.dumps(column[-1])}" for column in schema_cols
+                )
+            else:
+                # A name that can't be a keyword argument, or a column of any type, is given in a
+                # list of columns
+                columns = ", ".join(
+                    f"({', '.join(json.dumps(part) for part in column)},)"
+                    if len(column) == 1
+                    else f"({', '.join(json.dumps(part) for part in column)})"
+                    for column in schema_cols
+                )
+                schema_args = f"columns=[{columns}]"
             lines.append(f"    .col_schema_match(schema=pb.Schema({schema_args}))")
 
         # Constraint steps
@@ -1171,3 +1187,24 @@ class ContractAdapter:
         `pb.export_contract(contract, format="column_rules")`.
         """
         raise NotImplementedError
+
+
+def _is_keyword_name(name: Any) -> bool:
+    """Whether a column name can be given to `Schema()` as a keyword argument."""
+    return (
+        isinstance(name, str)
+        and name.isidentifier()
+        and not keyword.iskeyword(name)
+        and name not in ("columns", "tbl")
+    )
+
+
+def _schema_columns(columns: list[tuple[str, str | None]]) -> list[tuple[str] | tuple[str, str]]:
+    """The columns for a schema check, or an empty list if no column has a type.
+
+    A column without a type is in the schema by its name alone, so it's still one of the table's
+    columns (a schema check of only the typed columns fails for a table with all of them).
+    """
+    if all(dtype is None for _, dtype in columns):
+        return []
+    return [(name,) if dtype is None else (name, dtype) for name, dtype in columns]
