@@ -404,7 +404,7 @@ def test_steps_rows_complete():
     steps = Steps().rows_complete(blank_is_null=True).rows_complete()
 
     assert steps._steps[0].kwargs["blank_is_null"] is True
-    assert Steps._is_default("blank_is_null", False)
+    assert "1. rows_complete(blank_is_null=True)\n  2. rows_complete()" in repr(steps)
 
     validation = pb.Validate(data=pl.DataFrame(COLUMNS)).add_steps(steps).interrogate()
     assert [s.n_failed for s in validation.validation_info] == [5, 1]
