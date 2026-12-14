@@ -4,7 +4,7 @@ Add a `col_vals_outside()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L606-L653)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L571-L618)
 
 ```python
 Steps.col_vals_outside(

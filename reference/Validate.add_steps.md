@@ -4,7 +4,7 @@ Add the steps from one or more [Steps](Steps.md#pointblank.Steps) collections to
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L7664-L7876)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L7712-L7962)
 
 ```python
 Validate.add_steps(
@@ -51,12 +51,21 @@ columns, `thresholds=` and `active=` replace those settings on every added step,
   - Steps to leave out, as a list of method names (e.g., `["col_vals_regex"]` skips every
     regex step) or of 1-based positions (e.g., `[2]` skips the second step). Positions
     count within each collection, so `[2]` skips the second step of every collection given.
+    A name that isn't a method, or a position past the end of the longest collection, is
+    an error.
 * `columns_map: dict[str, str] | None = None`
   - A dictionary that renames columns in the added steps, mapping the column names used in
     the collection to the names in this table (e.g., `{"customer_id": "cust_id"}`). It
-    applies to column names given as strings or lists of strings in a step's `columns=`,
-    `column=`, `columns_subset=`, or `expected_column=` argument. Column selectors such as
-    [`starts_with()`](starts_with.md#pointblank.starts_with) are left as they are.
+    applies to the columns of the table in a step's `columns=`, `column=`,
+    `columns_subset=`, `expected_column=`, `order_by=`, and `segments=` arguments (and
+    `keys=` of [`col_vals_within_runs()`](Validate.col_vals_within_runs.md#pointblank.Validate.col_vals_within_runs)),
+    whether given as names, as [`col()`](col.md#pointblank.col) of a name, or as list columns
+    (e.g., `pb.elements("tags")`), and to a column given with [col()](col.md#pointblank.col) in `value=`,
+    `left=`, or `right=`. Column selectors such as
+    [`starts_with()`](starts_with.md#pointblank.starts_with) are left as they are, and so are the
+    arguments of [`tbl_match()`](Validate.tbl_match.md#pointblank.Validate.tbl_match) and
+    [`tbl_reconcile()`](Validate.tbl_reconcile.md#pointblank.Validate.tbl_reconcile), which also name the columns
+    of the other table.
 
 :::
 
@@ -74,11 +83,13 @@ columns, `thresholds=` and `active=` replace those settings on every added step,
 ::: {.definition-list}
 
 * `ValueError`
-  - If no [Steps](Steps.md#pointblank.Steps) or [Validate](Validate.md#pointblank.Validate) objects are given.
+  - If no [Steps](Steps.md#pointblank.Steps) or [Validate](Validate.md#pointblank.Validate) objects are given, or if `exclude=` has a name that isn't
+    a method or a position past the end of the longest collection.
 * `TypeError`
-  - If an argument in `*steps` isn't a [Steps](Steps.md#pointblank.Steps) or [Validate](Validate.md#pointblank.Validate) object, if an item in
-    `exclude=` isn't a string or an integer, or if a step's arguments don't fit its
-    validation method.
+  - If an argument in `*steps` isn't a [Steps](Steps.md#pointblank.Steps) or [Validate](Validate.md#pointblank.Validate) object, if `exclude=` isn't a
+    list (or tuple) of strings and integers, if `columns_map=` isn't a dictionary of
+    column names, or if a step's arguments don't fit its validation method. When a step
+    can't be added, none of the steps are, so the validation is as it was.
 
 :::
 

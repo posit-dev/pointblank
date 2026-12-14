@@ -282,7 +282,9 @@ full_checks = (
 *\[Rich HTML output --- view on the documentation site\]*
 
 Excluding by method name removes *all* steps with that method name from the source. Excluding by
-index removes only the step at that position (1-based) within the source.
+index removes only the step at that position (1-based) within the source. A name that isn't a
+validation method, or a position past the end of every source, is an error, so a misspelled
+exclusion doesn't go unnoticed.
 
 ## Column Remapping with `columns_map=`
 
@@ -316,9 +318,12 @@ transactions = pl.DataFrame(
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The remapping applies to the `columns=`, `column=`, and `columns_subset=` parameters. Column
-selectors (like [starts\_with()](../../reference/starts_with.md#pointblank.starts_with)) pass through unchanged since they resolve dynamically against the
-target table.
+The remapping applies to the columns of the table wherever a step names them: `columns=`,
+`column=`, `columns_subset=`, `order_by=`, and `segments=`, and a column given with [col()](../../reference/col.md#pointblank.col) in
+`value=`, `left=`, or `right=` (a column-to-column comparison). Column selectors (like
+[starts\_with()](../../reference/starts_with.md#pointblank.starts_with)) pass through unchanged since they resolve dynamically against the target table.
+The arguments of `tbl_match()` and `tbl_reconcile()` are also left as they are, since they name the
+columns of the other table too.
 
 # Importing Steps from a `Validate` Object
 

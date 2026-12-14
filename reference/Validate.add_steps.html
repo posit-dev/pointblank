@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="509" data-forks="42"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="509" data-forks="41"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -154,7 +154,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L7664-L7876" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L7712-L7962" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">add_steps</span>(</span>
@@ -207,14 +207,23 @@ Accepts the same values as the <code>thresholds=</code> argument of <a href="Val
 Steps to leave out, as a list of method names (e.g., <code>[&quot;col_vals_regex&quot;]</code> skips every
 regex step) or of 1-based positions (e.g., <code>[2]</code> skips the second step). Positions
 count within each collection, so <code>[2]</code> skips the second step of every collection given.
+A name that isn’t a method, or a position past the end of the longest collection, is
+an error.
 </dd>
 <dt><code><span class="doc-parameter-name">columns_map</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">dict[str, str] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 A dictionary that renames columns in the added steps, mapping the column names used in
 the collection to the names in this table (e.g., <code>{&quot;customer_id&quot;: &quot;cust_id&quot;}</code>). It
-applies to column names given as strings or lists of strings in a step’s <code>columns=</code>,
-<code>column=</code>, <code>columns_subset=</code>, or <code>expected_column=</code> argument. Column selectors such as
-<a href="starts_with.html#pointblank.starts_with" class="gdls-link"><code>starts_with()</code></a> are left as they are.
+applies to the columns of the table in a step’s <code>columns=</code>, <code>column=</code>,
+<code>columns_subset=</code>, <code>expected_column=</code>, <code>order_by=</code>, and <code>segments=</code> arguments (and
+<code>keys=</code> of <a href="Validate.col_vals_within_runs.html#pointblank.Validate.col_vals_within_runs" class="gdls-link"><code>col_vals_within_runs()</code></a>),
+whether given as names, as <a href="col.html#pointblank.col" class="gdls-link"><code>col()</code></a> of a name, or as list columns
+(e.g., <code>pb.elements(&quot;tags&quot;)</code>), and to a column given with <a href="col.html#pointblank.col" class="gdls-link gdls-code">col()</a> in <code>value=</code>,
+<code>left=</code>, or <code>right=</code>. Column selectors such as
+<a href="starts_with.html#pointblank.starts_with" class="gdls-link"><code>starts_with()</code></a> are left as they are, and so are the
+arguments of <a href="Validate.tbl_match.html#pointblank.Validate.tbl_match" class="gdls-link"><code>tbl_match()</code></a> and
+<a href="Validate.tbl_reconcile.html#pointblank.Validate.tbl_reconcile" class="gdls-link"><code>tbl_reconcile()</code></a>, which also name the columns
+of the other table.
 </dd>
 </dl>
 </div>
@@ -236,13 +245,15 @@ The <a href="Validate.html#pointblank.Validate" class="gdls-link gdls-code">Vali
 <dl>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-If no <a href="Steps.html#pointblank.Steps" class="gdls-link gdls-code">Steps</a> or <a href="Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a> objects are given.
+If no <a href="Steps.html#pointblank.Steps" class="gdls-link gdls-code">Steps</a> or <a href="Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a> objects are given, or if <code>exclude=</code> has a name that isn’t
+a method or a position past the end of the longest collection.
 </dd>
 <dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
 <dd>
-If an argument in <code>*steps</code> isn’t a <a href="Steps.html#pointblank.Steps" class="gdls-link gdls-code">Steps</a> or <a href="Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a> object, if an item in
-<code>exclude=</code> isn’t a string or an integer, or if a step’s arguments don’t fit its
-validation method.
+If an argument in <code>*steps</code> isn’t a <a href="Steps.html#pointblank.Steps" class="gdls-link gdls-code">Steps</a> or <a href="Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a> object, if <code>exclude=</code> isn’t a
+list (or tuple) of strings and integers, if <code>columns_map=</code> isn’t a dictionary of
+column names, or if a step’s arguments don’t fit its validation method. When a step
+can’t be added, none of the steps are, so the validation is as it was.
 </dd>
 </dl>
 </div>
@@ -402,7 +413,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
     <td colspan="14" class="gt_heading gt_title gt_font_normal" id="pb_tbl-title" style="color: #444444; color: light-dark(#444444, color-mix(in srgb, #444444 35%, currentcolor));font-size: 28px;text-align: left;font-weight: bold; text-align: left;">Pointblank Validation</td>
   </tr>
   <tr class="gt_heading">
-    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style='text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;'>2026-12-14|01:48:27</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style='background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;'>Polars</span><span style='background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;'>orders</span></div></div></td>
+    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style='text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;'>2026-12-14|03:43:30</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style='background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;'>Polars</span><span style='background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;'>orders</span></div></div></td>
   </tr>
 <tr class="gt_col_headings">
   <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-status_color"></th>
@@ -778,7 +789,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
     <td colspan="14" class="gt_heading gt_title gt_font_normal" id="pb_tbl-title" style="color: #444444; color: light-dark(#444444, color-mix(in srgb, #444444 35%, currentcolor));font-size: 28px;text-align: left;font-weight: bold; text-align: left;">Pointblank Validation</td>
   </tr>
   <tr class="gt_heading">
-    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style='text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;'>2026-12-14|01:48:27</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style='background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;'>Polars</span><span style='background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;'>refunds</span></div></div></td>
+    <td colspan="14" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="pb_tbl-subtitle" style="text-align: left;"><div><span style='text-decoration-style: solid; text-decoration-color: #ADD8E6; text-decoration-line: underline; text-underline-position: under; color: #333333; font-variant-numeric: tabular-nums; padding-left: 4px; margin-right: 5px; padding-right: 2px;'>2026-12-14|03:43:31</span><div style="padding-top: 10px; padding-bottom: 5px;"><span style='background-color: #0075FF; color: #FFFFFF; padding: 0.5em 0.5em; position: inherit; text-transform: uppercase; margin: 5px 0px 5px 0px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;'>Polars</span><span style='background-color: none; color: #222222; padding: 0.5em 0.5em; position: inherit; margin: 5px 10px 5px -4px; border: solid 1px #0075FF; font-weight: bold; padding: 2px 15px 2px 15px; font-size: 10px;'>refunds</span></div></div></td>
   </tr>
 <tr class="gt_col_headings">
   <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-status_color"></th>

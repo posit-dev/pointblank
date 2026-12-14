@@ -4,7 +4,7 @@ Add a `rows_distinct()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1847-L1884)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1812-L1849)
 
 ```python
 Steps.rows_distinct(

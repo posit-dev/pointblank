@@ -4,7 +4,7 @@ Add a `col_vals_not_outlier()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L841-L889)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L806-L854)
 
 ```python
 Steps.col_vals_not_outlier(

@@ -4,7 +4,7 @@ Validate that related columns share a consistent missingness pattern for a given
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L16624-L16833)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L16710-L16919)
 
 ```python
 Validate.col_missing_consistent(

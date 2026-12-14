@@ -4,7 +4,7 @@ Are column data not equal to a fixed value or data in another column?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L8859-L9184)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L8945-L9270)
 
 ```python
 Validate.col_vals_ne(

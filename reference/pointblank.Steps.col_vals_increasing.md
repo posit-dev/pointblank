@@ -4,7 +4,7 @@ Add a `col_vals_increasing()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L743-L790)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L708-L755)
 
 ```python
 Steps.col_vals_increasing(
