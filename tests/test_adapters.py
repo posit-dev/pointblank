@@ -287,16 +287,16 @@ class TestJSONSchemaImport:
         methods = [(c.method, c.kwargs) for c in result.constraints]
 
         # age has minimum=0, maximum=150
-        assert ("col_vals_ge", {"columns": "age", "value": 0}) in methods
-        assert ("col_vals_le", {"columns": "age", "value": 150}) in methods
+        assert ("col_vals_ge", {"columns": "age", "value": 0, "na_pass": True}) in methods
+        assert ("col_vals_le", {"columns": "age", "value": 150, "na_pass": True}) in methods
 
     def test_import_constraints_exclusive(self, json_schema_dict):
         result = import_contract(json_schema_dict, format="json_schema")
         methods = [(c.method, c.kwargs) for c in result.constraints]
 
         # score has exclusiveMinimum=0, exclusiveMaximum=100
-        assert ("col_vals_gt", {"columns": "score", "value": 0}) in methods
-        assert ("col_vals_lt", {"columns": "score", "value": 100}) in methods
+        assert ("col_vals_gt", {"columns": "score", "value": 0, "na_pass": True}) in methods
+        assert ("col_vals_lt", {"columns": "score", "value": 100, "na_pass": True}) in methods
 
     def test_import_constraints_enum(self, json_schema_dict):
         result = import_contract(json_schema_dict, format="json_schema")
@@ -304,7 +304,7 @@ class TestJSONSchemaImport:
 
         assert (
             "col_vals_in_set",
-            {"columns": "status", "set": ["active", "inactive", "pending"]},
+            {"columns": "status", "set": ["active", "inactive", "pending", None]},
         ) in methods
 
     def test_import_constraints_required(self, json_schema_dict):
@@ -318,13 +318,19 @@ class TestJSONSchemaImport:
         result = import_contract(json_schema_dict, format="json_schema")
         methods = [(c.method, c.kwargs) for c in result.constraints]
 
-        assert ("col_vals_regex", {"columns": "name", "pattern": "^[A-Za-z ]+$"}) in methods
+        assert (
+            "col_vals_regex",
+            {"columns": "name", "pattern": "^[A-Za-z ]+$", "na_pass": True},
+        ) in methods
 
     def test_import_constraints_format_email(self, json_schema_dict):
         result = import_contract(json_schema_dict, format="json_schema")
         methods = [(c.method, c.kwargs) for c in result.constraints]
 
-        assert ("col_vals_within_spec", {"columns": "email", "spec": "email"}) in methods
+        assert (
+            "col_vals_within_spec",
+            {"columns": "email", "spec": "email", "na_pass": True},
+        ) in methods
 
     def test_import_from_file(self, json_schema_dict):
         with tempfile.NamedTemporaryFile(mode="w", suffix=".schema.json", delete=False) as f:
@@ -364,7 +370,7 @@ class TestJSONSchemaImport:
         }
         result = import_contract(schema, format="json_schema")
         methods = [(c.method, c.kwargs) for c in result.constraints]
-        assert ("col_vals_eq", {"columns": "version", "value": "v2"}) in methods
+        assert ("col_vals_eq", {"columns": "version", "value": "v2", "na_pass": True}) in methods
 
     def test_nullable_union_type(self):
         schema = {
@@ -448,8 +454,8 @@ class TestFrictionlessImport:
         result = import_contract(frictionless_schema_dict, format="frictionless")
         methods = [(c.method, c.kwargs) for c in result.constraints]
 
-        assert ("col_vals_ge", {"columns": "age", "value": 0}) in methods
-        assert ("col_vals_le", {"columns": "age", "value": 150}) in methods
+        assert ("col_vals_ge", {"columns": "age", "value": 0, "na_pass": True}) in methods
+        assert ("col_vals_le", {"columns": "age", "value": 150, "na_pass": True}) in methods
 
     def test_import_constraints_enum(self, frictionless_schema_dict):
         result = import_contract(frictionless_schema_dict, format="frictionless")
@@ -457,7 +463,7 @@ class TestFrictionlessImport:
 
         assert (
             "col_vals_in_set",
-            {"columns": "status", "set": ["active", "inactive"]},
+            {"columns": "status", "set": ["active", "inactive", None]},
         ) in methods
 
     def test_import_constraints_pattern(self, frictionless_schema_dict):
@@ -466,7 +472,7 @@ class TestFrictionlessImport:
 
         assert (
             "col_vals_regex",
-            {"columns": "email", "pattern": r"^[^@]+@[^@]+\.[^@]+$"},
+            {"columns": "email", "pattern": r"^[^@]+@[^@]+\.[^@]+$", "na_pass": True},
         ) in methods
 
     def test_import_primary_key(self, frictionless_schema_dict):
@@ -803,7 +809,7 @@ class TestDbtImport:
         methods = [(c.method, c.kwargs) for c in result.constraints]
         assert (
             "col_vals_in_set",
-            {"columns": "status", "set": ["active", "inactive", "pending"]},
+            {"columns": "status", "set": ["active", "inactive", "pending", None]},
         ) in methods
 
     def test_import_legacy_tests_key(self, dbt_schema_legacy_tests):
@@ -980,9 +986,10 @@ class TestDbtNotEmptyString:
             format="dbt",
         )
 
+        # The same test given in different forms is one constraint
         assert [(c.method, c.kwargs) for c in result.constraints] == [
-            *[("col_vals_not_blank", {"columns": "s", "na_pass": True})] * 3,
-            *[("col_vals_ne", {"columns": "s", "value": "", "na_pass": True})] * 2,
+            ("col_vals_not_blank", {"columns": "s", "na_pass": True}),
+            ("col_vals_ne", {"columns": "s", "value": "", "na_pass": True}),
         ]
         assert result.warnings == []
         assert result.coverage == 1.0
@@ -1169,15 +1176,15 @@ class TestODCSImport:
     def test_import_min_max(self, odcs_v3_dict):
         result = import_contract(odcs_v3_dict, format="odcs")
         methods = [(c.method, c.kwargs) for c in result.constraints]
-        assert ("col_vals_ge", {"columns": "age", "value": 0}) in methods
-        assert ("col_vals_le", {"columns": "age", "value": 150}) in methods
+        assert ("col_vals_ge", {"columns": "age", "value": 0, "na_pass": True}) in methods
+        assert ("col_vals_le", {"columns": "age", "value": 150, "na_pass": True}) in methods
 
     def test_import_enum(self, odcs_v3_dict):
         result = import_contract(odcs_v3_dict, format="odcs")
         methods = [(c.method, c.kwargs) for c in result.constraints]
         assert (
             "col_vals_in_set",
-            {"columns": "status", "set": ["active", "inactive", "pending"]},
+            {"columns": "status", "set": ["active", "inactive", "pending", None]},
         ) in methods
 
     def test_import_pattern(self, odcs_v3_dict):
@@ -1185,7 +1192,7 @@ class TestODCSImport:
         methods = [(c.method, c.kwargs) for c in result.constraints]
         assert (
             "col_vals_regex",
-            {"columns": "email", "pattern": r"^[^@]+@[^@]+\.[^@]+$"},
+            {"columns": "email", "pattern": r"^[^@]+@[^@]+\.[^@]+$", "na_pass": True},
         ) in methods
 
     def test_import_v2(self, odcs_v2_dict):
@@ -1254,7 +1261,7 @@ class TestODCSImport:
         validation.interrogate()
 
     def test_no_dataset_raises(self):
-        with pytest.raises(ValueError, match="No 'dataset' section"):
+        with pytest.raises(ValueError, match="No tables found"):
             import_contract({"kind": "DataContract", "apiVersion": "v3.0.0"}, format="odcs")
 
     def test_minlength_warning(self):
@@ -1289,16 +1296,19 @@ class TestODCSExport:
         result = export_contract(contract, format="odcs")
 
         assert result["kind"] == "DataContract"
-        assert result["apiVersion"] == "v3.0.0"
-        assert result["info"]["title"] == "test_contract"
-        assert result["info"]["description"] == "A test contract"
+        assert result["apiVersion"] == "v3.0.2"
+        assert (result["id"], result["name"]) == ("test_contract", "test_contract")
+        assert (result["version"], result["status"]) == ("1.0.0", "active")
+        assert result["description"] == {"purpose": "A test contract"}
 
-        table = result["dataset"][0]
-        col_map = {c["column"]: c for c in table["columns"]}
-        assert col_map["id"]["isNullable"] is False
-        assert col_map["id"]["isUnique"] is True
+        table = result["schema"][0]
+        assert (table["name"], table["logicalType"]) == ("test_contract", "object")
+        col_map = {c["name"]: c for c in table["properties"]}
+        assert col_map["id"]["required"] is True
+        assert col_map["id"]["unique"] is True
         assert col_map["id"]["logicalType"] == "integer"
-        assert col_map["age"]["minimum"] == 0
+        assert col_map["id"]["physicalType"] == "Int64"
+        assert col_map["age"]["logicalTypeOptions"] == {"minimum": 0}
 
     def test_export_to_file_yaml(self):
         import yaml as _yaml
@@ -1904,59 +1914,26 @@ class TestFrictionlessAdditional:
         )
         assert fields[0]["constraints"]["pattern"] == r"\S+@\S+"
 
-    def test_extract_validate_step_kwargs_list_values(self):
-        from pointblank.adapters._frictionless import _extract_validate_step_kwargs_from_info
+    def test_validate_step_kwargs(self):
+        from pointblank.adapters._common import _validate_step_kwargs
 
-        class FakeStep:
-            column = "status"
-            values = ["a", "b", "c"]
-            val_info = None
+        validation = (
+            pb.Validate(data=pl.DataFrame({"x": [1], "s": ["a"]}))
+            .col_vals_in_set(columns="s", set=["a", "b"])
+            .col_vals_gt(columns="x", value=10, na_pass=True)
+            .col_vals_regex(columns="s", pattern=r"\S+", inverse=True)
+            .col_vals_between(columns="x", left=1, right=2, inclusive=(True, False))
+            .col_vals_within_spec(columns="s", spec="email")
+            .col_vals_not_null(columns="x", active=False)
+        )
+        steps = [_validate_step_kwargs(step) for step in validation.validation_info]
 
-        kwargs = _extract_validate_step_kwargs_from_info(FakeStep())
-        assert kwargs["columns"] == "status"
-        assert kwargs["set"] == ["a", "b", "c"]
-
-    def test_extract_validate_step_kwargs_scalar_value(self):
-        from pointblank.adapters._frictionless import _extract_validate_step_kwargs_from_info
-
-        class FakeStep:
-            column = "age"
-            values = 10
-            val_info = None
-
-        kwargs = _extract_validate_step_kwargs_from_info(FakeStep())
-        assert kwargs["value"] == 10
-
-    def test_extract_validate_step_kwargs_pattern(self):
-        from pointblank.adapters._frictionless import _extract_validate_step_kwargs_from_info
-
-        class FakeStep:
-            column = "email"
-            values = None
-            val_info = {"pattern": r"\S+@\S+"}
-
-        kwargs = _extract_validate_step_kwargs_from_info(FakeStep())
-        assert kwargs["pattern"] == r"\S+@\S+"
-
-    def test_extract_validate_step_kwargs_no_attrs(self):
-        from pointblank.adapters._frictionless import _extract_validate_step_kwargs_from_info
-
-        class FakeStep:
-            pass
-
-        kwargs = _extract_validate_step_kwargs_from_info(FakeStep())
-        assert kwargs == {}
-
-    def test_extract_validate_step_kwargs_tuple_values(self):
-        from pointblank.adapters._frictionless import _extract_validate_step_kwargs_from_info
-
-        class FakeStep:
-            column = "x"
-            values = (1, 2)
-            val_info = {}
-
-        kwargs = _extract_validate_step_kwargs_from_info(FakeStep())
-        assert kwargs["set"] == [1, 2]
+        assert steps[0]["columns"] == "s" and steps[0]["set"] == ["a", "b"]
+        assert steps[1]["value"] == 10 and steps[1]["na_pass"] is True
+        assert (steps[2]["pattern"], steps[2]["inverse"]) == (r"\S+", True)
+        assert (steps[3]["left"], steps[3]["right"], steps[3]["inclusive"]) == (1, 2, (True, False))
+        assert steps[4]["spec"] == "email"
+        assert steps[5]["active"] is False and "value" not in steps[5]
 
 
 # ---------------------------------------------------------------------------
@@ -2042,7 +2019,7 @@ class TestODCSAdditional:
         }
         result = import_contract(doc, format="odcs")
         methods = [(c.method, c.kwargs) for c in result.constraints]
-        assert ("col_vals_in_set", {"columns": "status", "set": ["a", "b", "c"]}) in methods
+        assert ("col_vals_in_set", {"columns": "status", "set": ["a", "b", "c", None]}) in methods
 
     def test_import_checks_warning(self):
         doc = {
@@ -2109,9 +2086,11 @@ class TestODCSAdditional:
         v.interrogate()
         result = export_contract(v, format="odcs")
         assert result["kind"] == "DataContract"
-        table = result["dataset"][0]
-        col_map = {c["column"]: c for c in table["columns"]}
-        assert col_map["id"]["isNullable"] is False
+        assert result["id"] == "validation"
+        table = result["schema"][0]
+        col_map = {c["name"]: c for c in table["properties"]}
+        assert col_map["id"]["required"] is True
+        assert col_map["age"]["logicalTypeOptions"] == {"minimum": 0}
 
     def test_export_from_validate_in_set(self, simple_df):
         v = pb.Validate(data=simple_df)
@@ -2133,123 +2112,54 @@ class TestODCSAdditional:
         assert _pb_dtype_to_odcs_type("Utf8") == "string"
         assert _pb_dtype_to_odcs_type("Object") == "string"
         assert _pb_dtype_to_odcs_type("Boolean") == "boolean"
-        assert _pb_dtype_to_odcs_type("Datetime") == "timestamp"
-        assert _pb_dtype_to_odcs_type("Timestamp") == "timestamp"
+        # ODCS v3.0 has the logical type `date` for dates and timestamps, and none for times
+        assert _pb_dtype_to_odcs_type("Datetime") == "date"
+        assert _pb_dtype_to_odcs_type("Timestamp") == "date"
         assert _pb_dtype_to_odcs_type("Date") == "date"
-        assert _pb_dtype_to_odcs_type("Time") == "time"
-        assert _pb_dtype_to_odcs_type("UnknownType") == "string"
+        assert _pb_dtype_to_odcs_type("Time") is None
+        assert _pb_dtype_to_odcs_type("List(Int64)") is None
+        assert _pb_dtype_to_odcs_type("UnknownType") is None
 
-    def test_apply_step_to_odcs_columns_not_null(self):
-        from pointblank.adapters._odcs import _apply_step_to_odcs_columns
+    def test_apply_step_to_odcs_properties(self):
+        from pointblank.adapters._odcs import _apply_step_to_odcs_properties
 
-        col_defs = []
-        col_map = {}
-        _apply_step_to_odcs_columns("col_vals_not_null", {"columns": "a"}, col_map, col_defs)
-        assert col_map["a"]["isNullable"] is False
+        properties = []
+        prop_map = {}
+        for method, kwargs in [
+            ("col_vals_not_null", {"columns": ["a"]}),
+            ("rows_distinct", {"columns": ["a"]}),
+            ("col_vals_in_set", {"columns": ["b"], "set": ["x", "y"]}),
+            ("col_vals_regex", {"columns": ["c"], "pattern": r"\d+"}),
+            ("col_vals_gt", {"columns": ["d"], "value": 0}),
+            ("col_vals_le", {"columns": ["d"], "value": 100}),
+            (
+                "col_vals_between",
+                {"columns": ["e"], "left": 1, "right": 2, "inclusive": (True, False)},
+            ),
+            ("col_vals_not_null", {"columns": ["f", "g"]}),
+            ("col_vals_not_null", {}),
+            # ODCS v3.0 has no rule for the values of several columns being distinct together
+            ("rows_distinct", {"columns": ["a", "b"]}),
+        ]:
+            _apply_step_to_odcs_properties(method, kwargs, prop_map, properties)
 
-    def test_apply_step_to_odcs_columns_distinct(self):
-        from pointblank.adapters._odcs import _apply_step_to_odcs_columns
-
-        col_defs = []
-        col_map = {}
-        _apply_step_to_odcs_columns("rows_distinct", {"columns_subset": "a"}, col_map, col_defs)
-        assert col_map["a"]["isUnique"] is True
-
-    def test_apply_step_to_odcs_columns_in_set(self):
-        from pointblank.adapters._odcs import _apply_step_to_odcs_columns
-
-        col_defs = []
-        col_map = {}
-        _apply_step_to_odcs_columns(
-            "col_vals_in_set", {"columns": "b", "set": ["x", "y"]}, col_map, col_defs
-        )
-        assert col_map["b"]["enum"] == ["x", "y"]
-
-    def test_apply_step_to_odcs_columns_regex(self):
-        from pointblank.adapters._odcs import _apply_step_to_odcs_columns
-
-        col_defs = []
-        col_map = {}
-        _apply_step_to_odcs_columns(
-            "col_vals_regex", {"columns": "c", "pattern": r"\d+"}, col_map, col_defs
-        )
-        assert col_map["c"]["pattern"] == r"\d+"
-
-    def test_apply_step_to_odcs_columns_ge_le(self):
-        from pointblank.adapters._odcs import _apply_step_to_odcs_columns
-
-        col_defs = []
-        col_map = {}
-        _apply_step_to_odcs_columns("col_vals_ge", {"columns": "d", "value": 0}, col_map, col_defs)
-        assert col_map["d"]["minimum"] == 0
-        _apply_step_to_odcs_columns(
-            "col_vals_le", {"columns": "d", "value": 100}, col_map, col_defs
-        )
-        assert col_map["d"]["maximum"] == 100
-
-    def test_apply_step_no_columns(self):
-        from pointblank.adapters._odcs import _apply_step_to_odcs_columns
-
-        col_defs = []
-        col_map = {}
-        _apply_step_to_odcs_columns("col_vals_not_null", {}, col_map, col_defs)
-        assert len(col_defs) == 0
-
-    def test_apply_step_list_columns(self):
-        from pointblank.adapters._odcs import _apply_step_to_odcs_columns
-
-        col_defs = []
-        col_map = {}
-        _apply_step_to_odcs_columns("col_vals_not_null", {"columns": ["a", "b"]}, col_map, col_defs)
-        assert len(col_defs) == 2
-
-    def test_apply_step_invalid_column_type(self):
-        from pointblank.adapters._odcs import _apply_step_to_odcs_columns
-
-        col_defs = []
-        col_map = {}
-        _apply_step_to_odcs_columns("col_vals_not_null", {"columns": 42}, col_map, col_defs)
-        assert len(col_defs) == 0
-
-    def test_extract_validate_step_kwargs_list(self):
-        from pointblank.adapters._odcs import _extract_validate_step_kwargs
-
-        class FakeStep:
-            column = "status"
-            values = ["a", "b"]
-
-        kwargs = _extract_validate_step_kwargs(FakeStep())
-        assert kwargs["columns"] == "status"
-        assert kwargs["set"] == ["a", "b"]
-
-    def test_extract_validate_step_kwargs_tuple(self):
-        from pointblank.adapters._odcs import _extract_validate_step_kwargs
-
-        class FakeStep:
-            column = "x"
-            values = ("p", "q")
-
-        kwargs = _extract_validate_step_kwargs(FakeStep())
-        assert kwargs["set"] == ["p", "q"]
-
-    def test_extract_validate_step_kwargs_scalar(self):
-        from pointblank.adapters._odcs import _extract_validate_step_kwargs
-
-        class FakeStep:
-            column = "age"
-            values = 10
-
-        kwargs = _extract_validate_step_kwargs(FakeStep())
-        assert kwargs["value"] == 10
-
-    def test_extract_validate_step_kwargs_no_attrs(self):
-        from pointblank.adapters._odcs import _extract_validate_step_kwargs
-
-        class FakeStep:
-            pass
-
-        kwargs = _extract_validate_step_kwargs(FakeStep())
-        assert kwargs == {}
+        assert [p["name"] for p in properties] == ["a", "b", "c", "d", "e", "f", "g"]
+        assert prop_map["a"] == {"name": "a", "required": True, "unique": True}
+        assert prop_map["b"]["quality"] == [
+            {"type": "library", "rule": "validValues", "validValues": ["x", "y"]}
+        ]
+        assert prop_map["c"]["logicalTypeOptions"] == {"pattern": r"\d+"}
+        assert prop_map["d"]["logicalTypeOptions"] == {
+            "minimum": 0,
+            "exclusiveMinimum": True,
+            "maximum": 100,
+        }
+        assert prop_map["e"]["logicalTypeOptions"] == {
+            "minimum": 1,
+            "maximum": 2,
+            "exclusiveMaximum": True,
+        }
+        assert "unique" not in prop_map["b"]
 
 
 # ---------------------------------------------------------------------------
@@ -2475,7 +2385,10 @@ class TestDbtAdditional:
         assert _pb_dtype_to_dbt_type("Timestamp") == "timestamp"
         assert _pb_dtype_to_dbt_type("Date") == "date"
         assert _pb_dtype_to_dbt_type("Time") == "time"
-        assert _pb_dtype_to_dbt_type("UnknownType") == "string"
+        # A dtype of another kind has no dbt type (rather than being called a string)
+        assert _pb_dtype_to_dbt_type("Duration") is None
+        assert _pb_dtype_to_dbt_type("List(Int64)") is None
+        assert _pb_dtype_to_dbt_type("UnknownType") is None
 
     def test_apply_step_to_dbt_columns_not_null(self):
         from pointblank.adapters._dbt import _apply_step_to_dbt_columns
@@ -2546,42 +2459,584 @@ class TestDbtAdditional:
         _apply_step_to_dbt_columns("rows_distinct", {"columns_subset": "a"}, col_map, columns)
         assert col_map["a"]["data_tests"].count("unique") == 1
 
-    def test_extract_validate_step_kwargs_list(self):
-        from pointblank.adapters._dbt import _extract_validate_step_kwargs
+    def test_apply_step_multi_column_distinct_is_a_model_test(self):
+        from pointblank.adapters._dbt import _apply_step_to_dbt_columns
 
-        class FakeStep:
-            column = "status"
-            values = ["a", "b"]
+        columns = []
+        col_map = {}
+        model_tests = []
+        for _ in range(2):
+            _apply_step_to_dbt_columns(
+                "rows_distinct", {"columns": ["a", "b"]}, col_map, columns, model_tests
+            )
+        assert columns == []
+        assert model_tests == [
+            {"dbt_utils.unique_combination_of_columns": {"combination_of_columns": ["a", "b"]}}
+        ]
 
-        kwargs = _extract_validate_step_kwargs(FakeStep())
-        assert kwargs["columns"] == "status"
-        assert kwargs["set"] == ["a", "b"]
 
-    def test_extract_validate_step_kwargs_tuple(self):
-        from pointblank.adapters._dbt import _extract_validate_step_kwargs
+# ---------------------------------------------------------------------------
+# Rules that are exported and imported as they are
+# ---------------------------------------------------------------------------
 
-        class FakeStep:
-            column = "x"
-            values = ("p", "q")
+EXPORT_FORMATS = ["json_schema", "frictionless", "dbt", "odcs"]
 
-        kwargs = _extract_validate_step_kwargs(FakeStep())
-        assert kwargs["set"] == ["p", "q"]
 
-    def test_extract_validate_step_kwargs_scalar(self):
-        from pointblank.adapters._dbt import _extract_validate_step_kwargs
+def _json_props(doc):
+    return doc["properties"]
 
-        class FakeStep:
-            column = "age"
-            values = 5
 
-        kwargs = _extract_validate_step_kwargs(FakeStep())
-        assert kwargs["value"] == 5
+def _frictionless_fields(doc):
+    return {f["name"]: f.get("constraints", {}) for f in doc["fields"]}
 
-    def test_extract_validate_step_kwargs_no_attrs(self):
-        from pointblank.adapters._dbt import _extract_validate_step_kwargs
 
-        class FakeStep:
-            pass
+def _odcs_props(doc):
+    return {p["name"]: p for p in doc["schema"][0]["properties"]}
 
-        kwargs = _extract_validate_step_kwargs(FakeStep())
-        assert kwargs == {}
+
+def _dbt_columns(doc):
+    return {c["name"]: c.get("data_tests", []) for c in doc["models"][0]["columns"]}
+
+
+def _import_methods(source, fmt, **kwargs):
+    result = import_contract(source, format=fmt, **kwargs)
+    return [(c.method, c.kwargs) for c in result.constraints], result
+
+
+class TestExportedRules:
+    def test_exclusive_bounds_of_between(self):
+        contract = pb.Contract(
+            name="t",
+            steps=[
+                pb.Step("col_vals_between", columns="x", left=0, right=10, inclusive=(False, True)),
+                pb.Step("col_vals_between", columns="y", left=0, right=10, inclusive=(True, False)),
+                pb.Step("col_vals_gt", columns="z", value=0),
+            ],
+        )
+
+        props = _json_props(export_contract(contract, format="json_schema"))
+        assert props["x"] == {"exclusiveMinimum": 0, "maximum": 10}
+        assert props["y"] == {"minimum": 0, "exclusiveMaximum": 10}
+
+        fields = _frictionless_fields(export_contract(contract, format="frictionless"))
+        assert fields["x"] == {"exclusiveMinimum": 0, "maximum": 10}
+        assert fields["z"] == {"exclusiveMinimum": 0}
+
+        props = _odcs_props(export_contract(contract, format="odcs"))
+        assert props["x"]["logicalTypeOptions"] == {
+            "minimum": 0,
+            "maximum": 10,
+            "exclusiveMinimum": True,
+        }
+
+    @pytest.mark.parametrize("fmt", EXPORT_FORMATS)
+    def test_steps_that_dont_check_the_values_as_they_are_are_left_out(self, fmt):
+        tbl = pl.DataFrame({"x": [1, 2], "g": ["a", "b"], "s": ["a", "b"]})
+        validation = (
+            pb.Validate(data=tbl, tbl_name="t")
+            .col_vals_not_null(columns="x", pre=lambda df: df)
+            .col_vals_not_null(columns="x", segments="g")
+            .col_vals_not_null(columns="x", active=False)
+            .col_vals_gt(columns="x", value=0, missing=pb.MissingSpec(reasons={-99: "refused"}))
+            # A pattern that the values must not match, and a bound that's another column
+            .col_vals_regex(columns="s", pattern="^a", inverse=True)
+            .col_vals_gt(columns="x", value=pb.col("g"))
+        )
+        contract = pb.Contract(
+            name="t",
+            steps=[
+                pb.Step("col_vals_not_null", columns="x", pre=lambda df: df),
+                pb.Step("col_vals_not_null", columns="x", segments="g"),
+                pb.Step("col_vals_not_null", columns="x", active=False),
+                pb.Step("col_vals_regex", columns="s", pattern="^a", inverse=True),
+                pb.Step("col_vals_gt", columns="x", value=pb.col("g")),
+            ],
+        )
+
+        for source in (validation, contract):
+            doc = export_contract(source, format=fmt)
+            if fmt == "json_schema":
+                assert doc.get("required", []) == []
+                assert all(prop == {} for prop in doc["properties"].values())
+            elif fmt == "frictionless":
+                assert all(not c for c in _frictionless_fields(doc).values())
+            elif fmt == "dbt":
+                assert all(not tests for tests in _dbt_columns(doc).values())
+            else:
+                assert all(set(p) == {"name"} for p in _odcs_props(doc).values())
+
+    @pytest.mark.parametrize("fmt", EXPORT_FORMATS)
+    def test_validate_with_rows_distinct_and_a_pattern(self, fmt):
+        tbl = pl.DataFrame({"a": [1, 2], "b": [1, 2], "s": ["x", "y"]})
+        validation = (
+            pb.Validate(data=tbl, tbl_name="t")
+            .rows_distinct()
+            .rows_distinct(columns_subset=["a", "b"])
+            .rows_distinct(columns_subset="a")
+            .col_vals_regex(columns="s", pattern="^[xy]$")
+        )
+
+        doc = export_contract(validation, format=fmt)
+
+        if fmt == "json_schema":
+            assert doc["properties"]["s"] == {"pattern": "^[xy]$"}
+        elif fmt == "frictionless":
+            fields = _frictionless_fields(doc)
+            assert fields["a"] == {"unique": True}
+            assert fields["s"] == {"pattern": "^[xy]$"}
+            assert "unique" not in fields.get("b", {})
+        elif fmt == "dbt":
+            model = doc["models"][0]
+            assert _dbt_columns(doc)["a"] == ["unique"]
+            assert model["data_tests"] == [
+                {"dbt_utils.unique_combination_of_columns": {"combination_of_columns": ["a", "b"]}}
+            ]
+        else:
+            props = _odcs_props(doc)
+            assert props["a"]["unique"] is True
+            assert "unique" not in props.get("b", {})
+            assert props["s"]["logicalTypeOptions"] == {"pattern": "^[xy]$"}
+
+    @pytest.mark.parametrize("fmt", EXPORT_FORMATS)
+    def test_sets_are_written_as_lists(self, fmt, tmp_path):
+        import yaml as _yaml
+
+        contract = pb.Contract(
+            name="t",
+            steps=[
+                pb.Step("col_vals_in_set", columns="s", set=("a", "b")),
+                pb.Step("col_vals_in_set", columns="u", set={"b", "a"}),
+            ],
+        )
+        path = tmp_path / "contract.yml"
+        export_contract(contract, str(path), format=fmt)
+
+        # Plain YAML, without Python tags
+        text = path.read_text()
+        assert "!!python" not in text
+        doc = _yaml.safe_load(text)
+
+        reimported = import_contract(doc, format=fmt)
+        sets = [c.kwargs["set"] for c in reimported.constraints if c.method == "col_vals_in_set"]
+        assert sets == [["a", "b", None], ["a", "b", None]]
+
+    def test_dbt_dtypes(self):
+        contract = pb.Contract(
+            name="t",
+            schema=pb.Schema(
+                columns=[("a", "Int64"), ("b", "List(Int64)"), ("c", "Datetime(time_unit='us')")]
+            ),
+        )
+        columns = export_contract(contract, format="dbt")["models"][0]["columns"]
+
+        assert columns == [
+            {"name": "a", "data_type": "integer"},
+            {"name": "b"},
+            {"name": "c", "data_type": "timestamp"},
+        ]
+
+    def test_odcs_document(self):
+        contract = pb.Contract(
+            name="orders",
+            version="2.1.0",
+            schema=pb.Schema(columns=[("id", "Int64"), ("tags", "List(String)")]),
+            steps=[
+                pb.Step("col_vals_not_null", columns="id"),
+                pb.Step("col_vals_in_set", columns="tags", set=["a"]),
+            ],
+        )
+        doc = export_contract(contract, format="odcs")
+
+        assert {k: doc[k] for k in ("apiVersion", "kind", "id", "version", "status")} == {
+            "apiVersion": "v3.0.2",
+            "kind": "DataContract",
+            "id": "orders",
+            "version": "2.1.0",
+            "status": "active",
+        }
+        assert doc["schema"][0]["properties"] == [
+            {"name": "id", "logicalType": "integer", "physicalType": "Int64", "required": True},
+            {
+                "name": "tags",
+                "physicalType": "List(String)",
+                "quality": [{"type": "library", "rule": "validValues", "validValues": ["a"]}],
+            },
+        ]
+
+    @pytest.mark.parametrize("fmt", ["json_schema", "frictionless", "odcs"])
+    def test_round_trip(self, fmt):
+        contract = pb.Contract(
+            name="t",
+            schema=pb.Schema(columns=[("x", "Int64"), ("s", "String")]),
+            steps=[
+                pb.Step("col_vals_not_null", columns="x"),
+                pb.Step("col_vals_gt", columns="x", value=0),
+                pb.Step("col_vals_le", columns="x", value=10),
+                pb.Step("col_vals_in_set", columns="s", set=["a", "b"]),
+                pb.Step("col_vals_regex", columns="s", pattern="^[ab]$"),
+            ],
+        )
+
+        methods, result = _import_methods(export_contract(contract, format=fmt), fmt)
+
+        assert result.warnings == []
+        assert sorted(methods, key=repr) == sorted(
+            [
+                ("col_vals_not_null", {"columns": "x"}),
+                ("col_vals_gt", {"columns": "x", "value": 0, "na_pass": True}),
+                ("col_vals_le", {"columns": "x", "value": 10, "na_pass": True}),
+                ("col_vals_in_set", {"columns": "s", "set": ["a", "b", None]}),
+                ("col_vals_regex", {"columns": "s", "pattern": "^[ab]$", "na_pass": True}),
+            ],
+            key=repr,
+        )
+
+
+@pytest.mark.parametrize(
+    ("dtype", "kind"),
+    [
+        ("Int64", "integer"),
+        ("UInt8", "integer"),
+        ("bigint", "integer"),
+        ("LongType()", "integer"),
+        ("Float64", "number"),
+        ("decimal(10, 2)", "number"),
+        ("String", "string"),
+        ("varchar(255)", "string"),
+        ("Categorical(ordering='physical')", "string"),
+        ("Boolean", "boolean"),
+        ("Datetime(time_unit='us', time_zone=None)", "datetime"),
+        ("datetime64[ns]", "datetime"),
+        ("timestamp with time zone", "datetime"),
+        ("Date", "date"),
+        ("Time", "time"),
+        ("Duration(time_unit='us')", "duration"),
+        ("interval", "duration"),
+        ("List(Int64)", None),
+        ("Struct({'a': Int64})", None),
+        ("Array(Int64, shape=(2,))", None),
+        ("Binary", None),
+        ("Null", None),
+        ("pointstring", None),
+    ],
+)
+def test_dtype_kinds(dtype, kind):
+    from pointblank.adapters._common import _dtype_kind
+
+    assert _dtype_kind(dtype) == kind
+
+
+class TestImportedRules:
+    def test_json_schema_rules_let_nulls_pass(self):
+        schema = {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+                "id": {"type": "integer"},
+                "age": {"type": "integer", "minimum": 0},
+                "status": {"enum": ["a", "b"]},
+                "email": {"type": "string", "format": "email", "pattern": "@"},
+            },
+        }
+        tbl = pl.DataFrame(
+            {"id": [1, 2], "age": [5, None], "status": ["a", None], "email": ["x@y.io", None]}
+        )
+
+        validation = import_contract(schema, format="json_schema").to_validate(tbl).interrogate()
+
+        assert validation.all_passed()
+
+    def test_json_schema_draft_4_exclusive_bounds(self):
+        schema = {
+            "type": "object",
+            "properties": {
+                "x": {"minimum": 0, "exclusiveMinimum": True, "maximum": 9},
+                "y": {"maximum": 9, "exclusiveMaximum": True},
+                "z": {"minimum": 0, "exclusiveMinimum": False},
+            },
+        }
+
+        methods, result = _import_methods(schema, "json_schema")
+
+        assert methods == [
+            ("col_vals_gt", {"columns": "x", "value": 0, "na_pass": True}),
+            ("col_vals_le", {"columns": "x", "value": 9, "na_pass": True}),
+            ("col_vals_lt", {"columns": "y", "value": 9, "na_pass": True}),
+            ("col_vals_ge", {"columns": "z", "value": 0, "na_pass": True}),
+        ]
+        assert result.warnings == []
+
+    def test_json_schema_boolean_and_nullable_properties(self):
+        schema = {
+            "type": "object",
+            "required": ["any", "maybe", "opt", "never"],
+            "properties": {
+                "any": True,
+                "never": False,
+                "maybe": {"type": ["string", "null"]},
+                "opt": {"anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
+            },
+        }
+
+        methods, result = _import_methods(schema, "json_schema")
+
+        assert result.columns == [
+            ("any", None),
+            ("never", None),
+            ("maybe", "String"),
+            ("opt", "Int64"),
+        ]
+        # A property that may be null isn't made not-null by `required`
+        assert methods == [
+            ("col_vals_not_null", {"columns": "any"}),
+            ("col_vals_not_null", {"columns": "never"}),
+            ("col_vals_ge", {"columns": "opt", "value": 0, "na_pass": True}),
+        ]
+        assert any("'never'" in w for w in result.warnings)
+
+    def test_unread_keywords_are_warnings(self):
+        schema = {
+            "type": "object",
+            "properties": {"s": {"type": "string", "minLength": 1, "description": "a string"}},
+        }
+        _, result = _import_methods(schema, "json_schema")
+        assert result.warnings == [
+            "Column 's': JSON Schema keyword 'minLength' has no Pointblank equivalent — skipped."
+        ]
+        assert result.coverage < 1.0
+
+        frictionless = {
+            "fields": [{"name": "s", "type": "string", "constraints": {"maxLength": 9}}]
+        }
+        _, result = _import_methods(frictionless, "frictionless")
+        assert any("'maxLength'" in w for w in result.warnings)
+        assert result.coverage < 1.0
+
+    def test_frictionless_exclusive_bounds_and_primary_key(self):
+        schema = {
+            "fields": [
+                {
+                    "name": "id",
+                    "type": "integer",
+                    "constraints": {"required": True, "exclusiveMinimum": 0},
+                },
+                {"name": "x", "type": "number", "constraints": {"exclusiveMaximum": 1.5}},
+            ],
+            "primaryKey": ["id"],
+        }
+
+        methods, result = _import_methods(schema, "frictionless")
+
+        # `required` and the primary key give one not-null check, not two
+        assert methods.count(("col_vals_not_null", {"columns": "id"})) == 1
+        assert ("col_vals_gt", {"columns": "id", "value": 0, "na_pass": True}) in methods
+        assert ("col_vals_lt", {"columns": "x", "value": 1.5, "na_pass": True}) in methods
+        assert result.warnings == []
+
+    def test_dbt_arguments_and_where(self):
+        schema = {
+            "version": 2,
+            "models": [
+                {
+                    "name": "m",
+                    "columns": [
+                        {
+                            "name": "status",
+                            "data_tests": [
+                                {"accepted_values": {"arguments": {"values": ["a", "b"]}}},
+                                {
+                                    "not_null": {"config": {"where": "status_date > '2020-01-01'"}},
+                                },
+                                {"unique": {"where": "is_current"}},
+                                {
+                                    "relationships": {
+                                        "arguments": {"to": "ref('other')", "field": "id"}
+                                    }
+                                },
+                            ],
+                        }
+                    ],
+                    "data_tests": [
+                        {
+                            "dbt_utils.unique_combination_of_columns": {
+                                "arguments": {"combination_of_columns": ["a", "b"]}
+                            }
+                        },
+                        {
+                            "dbt_utils.unique_combination_of_columns": {
+                                "combination_of_columns": ["c", "d"],
+                                "config": {"where": "c > 0"},
+                            }
+                        },
+                    ],
+                }
+            ],
+        }
+
+        methods, result = _import_methods(schema, "dbt")
+
+        assert methods == [
+            ("col_vals_in_set", {"columns": "status", "set": ["a", "b", None]}),
+            ("rows_distinct", {"columns_subset": ["a", "b"]}),
+        ]
+        assert sum("`where` condition" in w for w in result.warnings) == 3
+        assert any("ref('other').id" in w for w in result.warnings)
+
+    def test_odcs_v3(self):
+        doc = {
+            "apiVersion": "v3.0.2",
+            "kind": "DataContract",
+            "id": "c1",
+            "name": "Orders contract",
+            "version": "1.0.0",
+            "status": "active",
+            "description": {"purpose": "Orders placed online"},
+            "schema": [
+                {"name": "customers", "properties": [{"name": "c", "logicalType": "string"}]},
+                {
+                    "name": "orders",
+                    "physicalName": "tbl_orders",
+                    "logicalType": "object",
+                    "properties": [
+                        {
+                            "name": "line",
+                            "logicalType": "integer",
+                            "physicalType": "bigint",
+                            "primaryKey": True,
+                            "primaryKeyPosition": 2,
+                        },
+                        {
+                            "name": "order_id",
+                            "logicalType": "string",
+                            "primaryKey": True,
+                            "primaryKeyPosition": 1,
+                            "logicalTypeOptions": {"pattern": "^O-", "maxLength": 9},
+                        },
+                        {
+                            "name": "amount",
+                            "logicalType": "number",
+                            "required": True,
+                            "logicalTypeOptions": {"minimum": 0, "exclusiveMinimum": True},
+                        },
+                        {
+                            "name": "qty",
+                            "logicalType": "integer",
+                            "logicalTypeOptions": {"exclusiveMaximum": 100},
+                        },
+                        {
+                            "name": "status",
+                            "logicalType": "string",
+                            "unique": True,
+                            "quality": [
+                                {"type": "library", "rule": "validValues", "validValues": ["a"]},
+                                {"rule": "nullCheck", "mustBe": 0},
+                                {"rule": "duplicateCount", "mustBeGreaterThan": 5},
+                                {"type": "sql", "query": "SELECT 1", "mustBe": 0},
+                            ],
+                        },
+                        {"name": "placed", "logicalType": "date"},
+                        {"name": "items", "logicalType": "array"},
+                    ],
+                    "quality": [{"rule": "duplicateCount", "mustBe": 0}, {"rule": "rowCount"}],
+                },
+            ],
+        }
+
+        methods, result = _import_methods(doc, "odcs", table="tbl_orders")
+
+        assert result.metadata == {
+            "title": "Orders contract",
+            "description": "Orders placed online",
+        }
+        assert result.columns == [
+            ("line", "Int64"),
+            ("order_id", "String"),
+            ("amount", "Float64"),
+            ("qty", "Int64"),
+            ("status", "String"),
+            ("placed", "Date"),
+            ("items", None),
+        ]
+        assert methods == [
+            ("col_vals_regex", {"columns": "order_id", "pattern": "^O-", "na_pass": True}),
+            ("col_vals_not_null", {"columns": "amount"}),
+            ("col_vals_gt", {"columns": "amount", "value": 0, "na_pass": True}),
+            ("col_vals_lt", {"columns": "qty", "value": 100, "na_pass": True}),
+            ("rows_distinct", {"columns_subset": "status"}),
+            ("col_vals_in_set", {"columns": "status", "set": ["a", None]}),
+            ("col_vals_not_null", {"columns": "status"}),
+            # The primary key, with its columns in the order of their positions
+            ("col_vals_not_null", {"columns": "order_id"}),
+            ("col_vals_not_null", {"columns": "line"}),
+            ("rows_distinct", {"columns_subset": ["order_id", "line"]}),
+            ("rows_distinct", {}),
+        ]
+        assert len(result.warnings) == 4
+        assert result.coverage < 1.0
+
+        # The first table, by default
+        _, result = _import_methods(doc, "odcs")
+        assert result.columns == [("c", "String")]
+
+    def test_odcs_v2_composite_primary_key(self):
+        doc = {
+            "kind": "DataContract",
+            "apiVersion": "v2.2.2",
+            "dataset": [
+                {
+                    "table": "t",
+                    "columns": [
+                        {"column": "a", "isPrimaryKey": True, "isNullable": False},
+                        {"column": "b", "isPrimaryKey": True},
+                    ],
+                }
+            ],
+        }
+
+        methods, _ = _import_methods(doc, "odcs")
+
+        assert methods == [
+            ("col_vals_not_null", {"columns": "a"}),
+            ("col_vals_not_null", {"columns": "b"}),
+            ("rows_distinct", {"columns_subset": ["a", "b"]}),
+        ]
+
+    def test_to_validate_and_to_python_with_any_column_names(self):
+        schema = {
+            "type": "object",
+            "properties": {
+                "first name": {"type": "string"},
+                "class": {"type": "integer"},
+                "tbl": {"type": "integer"},
+                # A column of any type
+                "x": {"enum": [1]},
+            },
+        }
+        data = pl.DataFrame({"first name": ["a"], "class": [1], "tbl": [2], "x": [1]})
+        result = import_contract(schema, format="json_schema")
+
+        assert result.to_validate(data).interrogate().all_passed()
+        assert result.to_contract().validate(data).all_passed()
+
+        namespace = {"data": data}
+        exec(result.to_python(), namespace)
+        assert namespace["validation"].interrogate().all_passed()
+
+    def test_to_validate_warns_once(self):
+        from pointblank.adapters._base import ContractImport, MappedConstraint
+
+        result = ContractImport(
+            source_format="x",
+            source_path=None,
+            source_version=None,
+            columns=[("a", None)],
+            constraints=[MappedConstraint(method="nope", kwargs={}, source_description="")],
+            metadata={},
+            warnings=[],
+            coverage=1.0,
+        )
+        data = pl.DataFrame({"a": [1]})
+        result.to_validate(data)
+        result.to_validate(data)
+
+        assert result.warnings == ["Validate has no method 'nope' — skipped."]
