@@ -6547,6 +6547,54 @@ def _extract_collect_backend() -> str | None:
     return None  # pragma: no cover
 
 
+# The arguments naming columns of the table that `add_steps(columns_map=)` renames (`keys=` only
+# names them in `col_vals_within_runs()`; the arguments of `tbl_match()` and `tbl_reconcile()` also
+# name columns of the other table, so they're left as they are)
+_MAPPED_COLUMN_ARGS = ("columns", "column", "columns_subset", "expected_column", "order_by")
+_UNMAPPED_COLUMN_METHODS = ("tbl_match", "tbl_reconcile")
+
+
+def _map_column_name(column: Any, columns_map: dict[str, str]) -> Any:
+    """A column (a name, a `col()` of a name, or a list column) renamed by `columns_map`."""
+    if isinstance(column, str):
+        return columns_map.get(column, column)
+    if isinstance(column, ColumnLiteral):
+        return ColumnLiteral(columns_map.get(column.exprs, column.exprs))
+    if isinstance(column, ListColumn) and column.column in columns_map:
+        return type(column)(columns_map[column.column], *column._args()[1:])
+    # Column selectors are left as they are
+    return column
+
+
+def _map_segment(segment: Any, columns_map: dict[str, str]) -> Any:
+    """A `segments=` item (a column name, or a tuple of one and its values) renamed."""
+    if isinstance(segment, tuple) and segment and isinstance(segment[0], str):
+        return (columns_map.get(segment[0], segment[0]), *segment[1:])
+    return _map_column_name(segment, columns_map)
+
+
+def _map_step_columns(method: str, kwargs: dict[str, Any], columns_map: dict[str, str]) -> None:
+    """Rename the columns of the table in the arguments of a step, for `add_steps()`."""
+    if method in _UNMAPPED_COLUMN_METHODS:
+        return
+    args = _MAPPED_COLUMN_ARGS + (("keys",) if method == "col_vals_within_runs" else ())
+    for arg in args:
+        value = kwargs.get(arg)
+        if isinstance(value, list):
+            kwargs[arg] = [_map_column_name(item, columns_map) for item in value]
+        elif value is not None:
+            kwargs[arg] = _map_column_name(value, columns_map)
+    # A `value=`, `left=` or `right=` names a column only in `col()` (a string is a value)
+    for arg in ("value", "left", "right"):
+        if isinstance(kwargs.get(arg), ColumnLiteral):
+            kwargs[arg] = _map_column_name(kwargs[arg], columns_map)
+    segments = kwargs.get("segments")
+    if isinstance(segments, list):
+        kwargs["segments"] = [_map_segment(segment, columns_map) for segment in segments]
+    elif segments is not None:
+        kwargs["segments"] = _map_segment(segments, columns_map)
+
+
 def _extract_steps_from_validate(validation: Validate) -> list:
     """Get the steps of a validation plan as `Step` objects, for `add_steps()`.
 
