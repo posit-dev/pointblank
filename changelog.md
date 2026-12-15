@@ -3,6 +3,101 @@
 This changelog is generated automatically from
 [GitHub Releases](https://github.com/posit-dev/pointblank/releases).
 
+# v1.4.0
+
+*2026-12-14* · [GitHub](https://github.com/posit-dev/pointblank/releases/tag/v1.4.0)
+
+Pointblank `v1.4.0` adds tools for tracking data quality across many validation runs. `MultiValidate` reports on many runs together, `write_results()` saves a run as a portable JSON results file, and `history=`, `pb.baseline()` and `trend()` compare a run with the runs before it. `Standard` applies one validation plan to many tables. There are also new checks: row conditions written in SQL, nested struct and list columns, blank strings, and the metrics of ML training runs. YAML configs can now be composed with Hydra. Many fixes make NaN handling, PyArrow and other backends, and the table comparison reports more reliable.
+
+### New Features
+
+* **`MultiValidate`** --- Collects interrogated validations (given directly, from pipelines, or read from files) and reports on them together. The long report puts each run in a collapsible section. The wide report has a row for each step and a column for each run, with a trend chart. The summary report lists the runs that need attention first. `get_dataframe()` gives the same data as a table, and `filter()` picks out runs by table, label or metadata. ([\#605](https://github.com/posit-dev/pointblank/issues/605), [\#607](https://github.com/posit-dev/pointblank/issues/607), [\#610](https://github.com/posit-dev/pointblank/issues/610), [\#611](https://github.com/posit-dev/pointblank/issues/611))
+* **Dimension scores over time** --- `MultiValidate.get_dimension_scores(by=)` and `get_scorecard()` follow a table's data quality dimension scores across runs, with trends and the change from the previous run. ([\#618](https://github.com/posit-dev/pointblank/issues/618))
+* **Portable results files** --- `pb.write_results()` and `pb.read_results()` save a run's results as a small, versioned, plain JSON file and load it back. The files are safe to read from any source, unlike pickles. They record what count, null-fraction and aggregate steps measured, and `pb run --write-results DIR` writes them from the CLI. ([\#608](https://github.com/posit-dev/pointblank/issues/608), [\#611](https://github.com/posit-dev/pointblank/issues/611), [\#635](https://github.com/posit-dev/pointblank/issues/635))
+* **`pb report` CLI command** --- Reads results files and prints the summary, wide or long report in the terminal. It can also save the HTML report with `-o` and exit with an error with `--fail-on`. ([\#610](https://github.com/posit-dev/pointblank/issues/610), [\#636](https://github.com/posit-dev/pointblank/issues/636))
+* **Stable step keys** --- Each step gets a key that identifies it across runs and sessions. Changing thresholds, actions, briefs or labels doesn't change the key, so a step keeps its identity in multi-run reports even when its step number changes. ([\#606](https://github.com/posit-dev/pointblank/issues/606))
+* **Comparing with earlier runs** --- With `Validate(history=)` and `pb.baseline()`, `row_count_match()`, `col_count_match()`, `col_pct_null()` and the aggregate methods can compare a measure with its value in earlier runs (the last value, or the mean, median, lowest or highest value over a window) instead of a fixed value. ([\#612](https://github.com/posit-dev/pointblank/issues/612))
+* **Trend thresholds** --- `pb.Thresholds(trend=pb.trend(...))` sets a threshold level for a step when its failure rate rises by a given number of points above its usual value in earlier runs. ([\#617](https://github.com/posit-dev/pointblank/issues/617))
+* **Data standards** --- `Standard` applies one validation plan to every matching table in a source, using table selectors such as `tbl_starts_with()` and `in_schema()`. A database, a directory or a dict of tables can be the source. Standards can be saved to YAML, kept in a `StandardsRegistry`, and run with `pb standard apply`. The validation report header also now shows a pass/fail verdict. ([\#620](https://github.com/posit-dev/pointblank/issues/620), [\#621](https://github.com/posit-dev/pointblank/issues/621))
+* **Hydra composition for YAML configs** --- With the new `hydra` extra, a YAML config with a `defaults:` list is composed from parts kept in separate files, so shared checks and thresholds are written once. `hydra_ablation()` sets up data ablation experiments from Hydra-composed configs. ([\#566](https://github.com/posit-dev/pointblank/issues/566), [\#623](https://github.com/posit-dev/pointblank/issues/623), [\#640](https://github.com/posit-dev/pointblank/issues/640), [@timkpaine](https://github.com/timkpaine))
+* **`col_vals_sql()`** --- Checks each row against a SQL condition (e.g., `"end_date >= start_date OR end_date IS NULL"`) in the SQL of the table's own backend. ([\#627](https://github.com/posit-dev/pointblank/issues/627))
+* **`pb.where()`** --- Makes a `pre=` function that keeps the rows where a SQL condition is true, e.g., `pre=pb.where("status = 'paid'")`. It works in YAML without `allow_python`. ([\#628](https://github.com/posit-dev/pointblank/issues/628))
+* **Checks on nested data** --- A struct field can be named by its path (e.g., `"address.country"`) wherever a column name goes. The new `pb.list_len()` and `pb.elements()` check the lengths and elements of list columns. ([\#629](https://github.com/posit-dev/pointblank/issues/629))
+* **Blank string checks** --- `col_vals_not_blank()` and `col_vals_blank()` check for strings that are empty or only whitespace. `MissingSpec(blank_is_missing=True)` and `rows_complete(blank_is_null=True)` can also count blank strings as missing. ([\#632](https://github.com/posit-dev/pointblank/issues/632))
+* **Checks for ML training runs** --- `col_vals_not_outlier()` fails values outside a column's normal range, over the whole column or against a rolling window. `col_vals_within_runs()` compares a run with reference runs. They come with a new `training_runs` dataset. ([\#634](https://github.com/posit-dev/pointblank/issues/634))
+* **RAG step bundles in YAML** --- `rag.corpus_checks:` and `rag.eval_checks:` can be used as step entries in YAML validation configs. ([\#633](https://github.com/posit-dev/pointblank/issues/633))
+* **Reference files for `DraftValidation`** --- The new `attachments=` argument takes images or PDFs (a data dictionary, a schema diagram, a specification), and the drafted plan follows the expectations they describe. ([\#603](https://github.com/posit-dev/pointblank/issues/603))
+* **Databricks provider** --- A `databricks` provider is available for the AI features, and the `openai` provider now uses `OPENAI_BASE_URL`, so OpenAI-compatible servers can be used. ([\#604](https://github.com/posit-dev/pointblank/issues/604))
+
+### Enhancements
+
+* The EXT column of the validation report can be left out with `get_tabular_report(incl_extracts=False)` or `pb.config(report_incl_extracts=False)`, for reports rendered to static formats such as PDF. ([\#650](https://github.com/posit-dev/pointblank/issues/650), [@timkpaine](https://github.com/timkpaine))
+* Pointblank now requires Great Tables 1.3.0 or later (and Narwhals 2.11 or later). A string that can't be read as a table is now rejected where it's given rather than failing at interrogation. ([\#653](https://github.com/posit-dev/pointblank/issues/653))
+* The table comparison reports now show changed values more clearly, align their row samples, label the key column, and reflect how different the tables are. Table comparison also handles tolerances, mixed types and more backends better. ([\#585](https://github.com/posit-dev/pointblank/issues/585), [\#588](https://github.com/posit-dev/pointblank/issues/588), [\#589](https://github.com/posit-dev/pointblank/issues/589), [\#651](https://github.com/posit-dev/pointblank/issues/651))
+
+### Bug Fixes
+
+* NaN is now counted as missing in schema inference, `missing_vals_tbl()`, `DataScan` and `col_summary_tbl()` on every backend. On a DuckDB column with NaN or inf, `col_sd_*()` now reports an evaluation error. ([\#562](https://github.com/posit-dev/pointblank/issues/562), [@SAMARTHJAISWAL](https://github.com/SAMARTHJAISWAL); [\#572](https://github.com/posit-dev/pointblank/issues/572), [\#574](https://github.com/posit-dev/pointblank/issues/574), [\#614](https://github.com/posit-dev/pointblank/issues/614), [\#616](https://github.com/posit-dev/pointblank/issues/616), [@DG47](https://github.com/DG47); [\#579](https://github.com/posit-dev/pointblank/issues/579))
+
+* The `P5` statistic in `col_summary_tbl()` and `DataScan` is now the 5th percentile. ([\#576](https://github.com/posit-dev/pointblank/issues/576), [@DG47](https://github.com/DG47))
+
+* PyArrow tables now work in `schema_from_tbl()`, `preview()`, `Schema`, `col_schema_match()`, and with `segments=` and `pre=`. They're also detected when Ibis isn't installed. ([\#564](https://github.com/posit-dev/pointblank/issues/564), [\#586](https://github.com/posit-dev/pointblank/issues/586), [@draarivpatel-ui](https://github.com/draarivpatel-ui); [\#593](https://github.com/posit-dev/pointblank/issues/593), [@tushar-mahalya](https://github.com/tushar-mahalya); [\#599](https://github.com/posit-dev/pointblank/issues/599), [\#622](https://github.com/posit-dev/pointblank/issues/622), [@Jefferyjia](https://github.com/Jefferyjia))
+
+* `schema_from_tbl()` now supports Polars LazyFrames and PySpark DataFrames, and checksum specs (such as `isbn`, `vin` and `credit_card`) now run on Polars LazyFrames. ([\#564](https://github.com/posit-dev/pointblank/issues/564), [\#662](https://github.com/posit-dev/pointblank/issues/662), [@DG47](https://github.com/DG47))
+
+* `Schema` now gives Ibis tables Ibis's dtype names on every backend. ([\#602](https://github.com/posit-dev/pointblank/issues/602))
+
+* The MCP server's output export now works for Polars data. ([\#587](https://github.com/posit-dev/pointblank/issues/587), [@draarivpatel-ui](https://github.com/draarivpatel-ui))
+
+* NumPy nanosecond datetimes are now kept as datetimes in exports. ([\#631](https://github.com/posit-dev/pointblank/issues/631), [@DG47](https://github.com/DG47))
+
+* Positional and multiset table comparisons with no columns in common no longer pass. `tbl_match()` and `tbl_reconcile()` steps that can't be set up now end with an error note, and `columns_subset=` accepts tuples. ([\#580](https://github.com/posit-dev/pointblank/issues/580), [\#600](https://github.com/posit-dev/pointblank/issues/600))
+
+* The aggregate methods now accept `col()` and column selectors. ([\#601](https://github.com/posit-dev/pointblank/issues/601))
+
+* A one-country `country=` list or dict in `generate_dataset()` is now treated like a plain country code. ([\#590](https://github.com/posit-dev/pointblank/issues/590))
+
+* Several validation report problems were fixed:
+
+  * Briefs are now filled in before interrogation, and the `segments=` spec is shown in the SEGMENT label.
+  * The header no longer shows an empty label.
+  * Two set translations were corrected.
+  * The column summary report was tidied up.
+  * Report pages now keep their language and have their own ids.
+  * Edge-case numbers are now formatted correctly.
+
+  ([\#569](https://github.com/posit-dev/pointblank/issues/569), [\#570](https://github.com/posit-dev/pointblank/issues/570), [\#577](https://github.com/posit-dev/pointblank/issues/577), [\#594](https://github.com/posit-dev/pointblank/issues/594), [\#641](https://github.com/posit-dev/pointblank/issues/641), [\#643](https://github.com/posit-dev/pointblank/issues/643))
+
+* Dates and datetimes can now be compared with time-zone-aware datetime columns. ([\#643](https://github.com/posit-dev/pointblank/issues/643))
+
+* Many edge cases found while hardening the release were fixed:
+
+  * Results files, history reading and the new validation methods.
+  * Comparison tables, extracts and SQL comments in reports.
+  * Set checks on mismatched types, and selection by column names in different letter cases.
+  * The data inspection functions, thresholds, actions and step counts.
+  * Aggregates, schema inference and segments.
+  * Post-interrogation outputs, CLI commands, and `add_steps()`.
+  * Contract and pipeline fields, and the contract adapters.
+
+  ([\#624](https://github.com/posit-dev/pointblank/issues/624), [\#625](https://github.com/posit-dev/pointblank/issues/625), [\#635](https://github.com/posit-dev/pointblank/issues/635), [\#636](https://github.com/posit-dev/pointblank/issues/636), [\#637](https://github.com/posit-dev/pointblank/issues/637), [\#644](https://github.com/posit-dev/pointblank/issues/644), [\#645](https://github.com/posit-dev/pointblank/issues/645), [\#646](https://github.com/posit-dev/pointblank/issues/646), [\#652](https://github.com/posit-dev/pointblank/issues/652), [\#655](https://github.com/posit-dev/pointblank/issues/655), [\#656](https://github.com/posit-dev/pointblank/issues/656), [\#657](https://github.com/posit-dev/pointblank/issues/657), [\#658](https://github.com/posit-dev/pointblank/issues/658), [\#659](https://github.com/posit-dev/pointblank/issues/659), [\#660](https://github.com/posit-dev/pointblank/issues/660))
+
+### Documentation
+
+* The Quickstart guide was rewritten and the project homepage was improved. ([\#563](https://github.com/posit-dev/pointblank/issues/563), [\#568](https://github.com/posit-dev/pointblank/issues/568))
+* The docs are now built with Quarto 2. ([\#648](https://github.com/posit-dev/pointblank/issues/648), [\#649](https://github.com/posit-dev/pointblank/issues/649))
+* The YAML and Hydra composition docs were expanded. ([\#623](https://github.com/posit-dev/pointblank/issues/623))
+* `config()` now has a reference page. ([\#654](https://github.com/posit-dev/pointblank/issues/654))
+* The old blog posts now redirect to the Posit Open Source blog. ([\#595](https://github.com/posit-dev/pointblank/issues/595))
+
+### Maintenance
+
+* pyrefly type checks were added to CI. ([\#581](https://github.com/posit-dev/pointblank/issues/581), [@tylerriccio33](https://github.com/tylerriccio33))
+* The test suite now runs faster. ([\#609](https://github.com/posit-dev/pointblank/issues/609), [@FBruzzesi](https://github.com/FBruzzesi))
+* The CI configuration was cleaned up. ([\#578](https://github.com/posit-dev/pointblank/issues/578), [@tylerriccio33](https://github.com/tylerriccio33))
+* The HTML report snapshots no longer depend on Great Tables releases. ([\#565](https://github.com/posit-dev/pointblank/issues/565), [@FBruzzesi](https://github.com/FBruzzesi); [\#647](https://github.com/posit-dev/pointblank/issues/647))
+* Coverage's sysmon fallback warning is now silenced on Python 3.10 and 3.11. ([\#638](https://github.com/posit-dev/pointblank/issues/638), [\#639](https://github.com/posit-dev/pointblank/issues/639))
+
 # v1.3.0
 
 *2026-11-12* · [GitHub](https://github.com/posit-dev/pointblank/releases/tag/v1.3.0)
@@ -992,24 +1087,3 @@ Full Changelog: [v0.23.0...v0.24.0](https://github.com/posit-dev/pointblank/comp
 * Refined translations for the `zh-Hant` lang, by [@jrycw](https://github.com/jrycw) in https://github.com/posit-dev/pointblank/pull/143
 
 **Full Changelog**: [https://github.com/posit-dev/pointblank/compare/v0.8.0...v0.8.1](https://github.com/posit-dev/pointblank/compare/v0.8.0...v0.8.1)
-
-# v0.8.0
-
-*2025-04-03* · [GitHub](https://github.com/posit-dev/pointblank/releases/tag/v0.8.0)
-
-## New Features
-
-* Added `highest_level=` and `default=` parameters to the `Actions` class, by [@rich-iannone](https://github.com/rich-iannone) (https://github.com/posit-dev/pointblank/pull/124, https://github.com/posit-dev/pointblank/pull/126)
-* The `brief=` text now appears in the validation report table, plus we enabled more templating features for `brief=`, by [@rich-iannone](https://github.com/rich-iannone) in https://github.com/posit-dev/pointblank/pull/127
-* Add the global setting option for `brief=` in `Validate`, by [@rich-iannone](https://github.com/rich-iannone) in https://github.com/posit-dev/pointblank/pull/128
-* We now allow for flexible validations using dates or datetimes, by [@rich-iannone](https://github.com/rich-iannone) (https://github.com/posit-dev/pointblank/pull/134, https://github.com/posit-dev/pointblank/pull/135, https://github.com/posit-dev/pointblank/pull/136)
-* The `lang=` value in `Validate` now translates the validation report table to `lang=`\'s spoken language, and several more language translations were added, by [@rich-iannone](https://github.com/rich-iannone) (https://github.com/posit-dev/pointblank/pull/131, https://github.com/posit-dev/pointblank/pull/138, https://github.com/posit-dev/pointblank/pull/139)
-* We can now better customize the header in step reports through `.get_step_report(header=...)`, by [@rich-iannone](https://github.com/rich-iannone) in https://github.com/posit-dev/pointblank/pull/142
-
-## Fixes and Documentation
-
-* There's now a configurable limit (with set default) on extract rows (no matter which scheme was used for their collection), by [@rich-iannone](https://github.com/rich-iannone) in https://github.com/posit-dev/pointblank/pull/130
-* Renamed internal references to threshold levels, by [@rich-iannone](https://github.com/rich-iannone) in https://github.com/posit-dev/pointblank/pull/140
-* Enhanced the docs for `Validate` and the validation methods, by [@rich-iannone](https://github.com/rich-iannone) in https://github.com/posit-dev/pointblank/pull/137
-
-**Full Changelog**: [https://github.com/posit-dev/pointblank/compare/v0.7.3...v0.8.0](https://github.com/posit-dev/pointblank/compare/v0.7.3...v0.8.0)
