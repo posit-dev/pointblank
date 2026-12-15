@@ -732,33 +732,49 @@ def _nested_value_as_json(value: Any) -> Any:
     return value
 
 
-def _nested_columns_as_text(frame: nw.DataFrame[Any]) -> nw.DataFrame[Any]:
-    """
-    Write the values of struct and list columns as JSON text.
+def _is_binary_value(value: Any) -> bool:
+    return isinstance(value, (bytes, bytearray, memoryview))
 
-    Great Tables and CSV writers can't take nested values, so tables are displayed and written
-    with these columns as text (e.g., `{"x": 1, "y": null}` and `["a", "b"]`). A null value stays
-    null. A pandas `object` column is used if it has dicts or lists in it (as PySpark tables have
-    once they're converted to pandas).
-    """
+
+def _value_as_text(value: Any) -> str:
     import json
 
+    if _is_binary_value(value):
+        return bytes(value).hex()
+    if _is_nested_value(value):
+        return json.dumps(_nested_value_as_json(value), default=str, ensure_ascii=False)
+    return str(value)
+
+
+def _nested_columns_as_text(frame: nw.DataFrame[Any]) -> nw.DataFrame[Any]:
+    """
+    Write the values of struct, list, and binary columns as text.
+
+    Great Tables and CSV writers can't take nested values or bytes (which may not be valid UTF-8),
+    so tables are displayed and written with these columns as text: nested values as JSON (e.g.,
+    `{"x": 1, "y": null}` and `["a", "b"]`), and bytes as hex (e.g., `0102ff`). A column of an
+    extension type (such as GeoParquet's `geoarrow.wkb`) is written from its values. A null value
+    stays null. A pandas `object` column is used if it has dicts, lists, or bytes in it (as PySpark
+    tables have once they're converted to pandas).
+    """
     pandas_like = frame.implementation.is_pandas_like()
     text_columns = []
     for name, dtype in frame.schema.items():
-        nested = dtype.is_nested()
-        if not nested and not (pandas_like and isinstance(dtype, (nw.Object, nw.String))):
+        always = (
+            dtype.is_nested()
+            or isinstance(dtype, nw.Binary)
+            or (isinstance(dtype, nw.Unknown) and not pandas_like)
+        )
+        if not always and not (pandas_like and isinstance(dtype, (nw.Object, nw.String))):
             continue
         values = frame[name].to_list()
-        if not nested and not any(_is_nested_value(value) for value in values):
+        if not always and not any(
+            _is_nested_value(value) or _is_binary_value(value) for value in values
+        ):
             continue
         missing = frame[name].is_null().to_list()
         text = [
-            None
-            if is_missing
-            else json.dumps(_nested_value_as_json(value), default=str, ensure_ascii=False)
-            if _is_nested_value(value)
-            else str(value)
+            None if is_missing else _value_as_text(value)
             for value, is_missing in zip(values, missing)
         ]
         text_columns.append(nw.new_series(name, text, nw.String(), backend=frame.implementation))
