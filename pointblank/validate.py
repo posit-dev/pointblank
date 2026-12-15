@@ -3039,7 +3039,11 @@ def _generate_display_table(
     input_tbl_type = tbl_type
     if is_pyarrow_table(data):
         df_lib = _select_df_lib(preference="polars")
-        data = df_lib.from_arrow(data) if df_lib.__name__ == "polars" else data.to_pandas()
+        data = (
+            df_lib.from_arrow(_arrow_without_extension_types(data))
+            if df_lib.__name__ == "polars"
+            else data.to_pandas()
+        )
 
     # Does the data table already have a leading row number column? (Column names of lazy tables
     # are read from the schema, which avoids resolving the full query)
@@ -3158,7 +3162,9 @@ def _generate_display_table(
             if row_number_list is None:
                 row_number_list = list(row_numbers_head) + list(row_numbers_tail)
 
-        # Convert either to Polars or Pandas depending on the available library
+        # Convert either to Polars or Pandas depending on the available library (with geometry
+        # columns as WKB, since Polars before 2.0 can't take Ibis's extension type for them)
+        data_subset = _ibis_geometry_as_wkb(data_subset)
         if df_lib_name_gt == "polars":
             data = data_subset.to_polars()
         else:
@@ -3902,7 +3908,11 @@ def missing_vals_tbl(
         data = data.collect()
     elif is_pyarrow_table(data):
         df_lib = _select_df_lib(preference="polars")
-        data = df_lib.from_arrow(data) if df_lib.__name__ == "polars" else data.to_pandas()
+        data = (
+            df_lib.from_arrow(_arrow_without_extension_types(data))
+            if df_lib.__name__ == "polars"
+            else data.to_pandas()
+        )
 
     # Get the number of rows in the table
     n_rows = get_row_count(data)
@@ -6545,6 +6555,21 @@ def _extract_collect_backend() -> str | None:
         if _is_lib_present(lib):
             return lib
     return None  # pragma: no cover
+
+
+def _collect_extract(frame: Any) -> Any:
+    """
+    Collect the rows of an extract from a lazy table, into a DataFrame of the library that
+    `_extract_collect_backend()` gives.
+
+    The geometry columns of a database table are collected as WKB (binary): Ibis would give them
+    as the `geoarrow.wkb` extension type, which Polars before 2.0 can't take.
+    """
+    if frame.implementation == nw.Implementation.IBIS:
+        frame = nw.from_native(_ibis_geometry_as_wkb(frame.to_native()))
+    return frame.collect(
+        backend=cast(Literal["polars", "pandas"] | None, _extract_collect_backend())
+    )
 
 
 # The arguments naming columns of the table that `add_steps(columns_map=)` renames (`keys=` only
