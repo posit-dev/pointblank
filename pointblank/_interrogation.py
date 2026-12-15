@@ -40,6 +40,7 @@ from pointblank._utils import (
     _is_in,
     _is_lazy_frame,
     _is_lib_present,
+    _arrow_without_extension_types,
     _nested_columns_as_text,
     _with_row_index,
 )
@@ -945,7 +946,7 @@ def _apply_sql_condition_ibis(data_tbl: Any, condition: str, name: str = "pb_is_
     backend = ibis.get_backend(data_tbl)
     dialect = getattr(backend, "dialect", None) or backend.name
     sql_condition = _parse_sql_condition(condition, dialect=dialect).sql(dialect=dialect)
-    query = f"SELECT *, ({sql_condition}) AS {name} FROM pb_tbl_"
+    query = f"SELECT *, ({sql_condition}) AS {name} FROM {_ibis_sql_source(data_tbl, backend)}"
 
     try:
         result = data_tbl.alias("pb_tbl_").sql(query)
@@ -1005,7 +1006,7 @@ def _apply_sql_condition(data_tbl: Any, condition: str, name: str = "pb_is_good_
             ) from e
 
         # (`with_columns()` gives a condition without columns, like `TRUE`, a value for each row)
-        result = pl.DataFrame(data_tbl).with_columns(
+        result = pl.DataFrame(_arrow_without_extension_types(data_tbl)).with_columns(
             pl.sql_expr(_wrap_sql_condition(condition)).alias(name)
         )
         return data_tbl.append_column(name, result.to_arrow()[name])
