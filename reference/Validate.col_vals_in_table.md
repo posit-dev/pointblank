@@ -4,7 +4,7 @@ Validate that column values exist in a reference table (referential integrity).
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20457-L20649)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20485-L20677)
 
 ```python
 Validate.col_vals_in_table(

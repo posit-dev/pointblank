@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/Ablation.html">
 <title>Ablation | Pointblank</title>
 <link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
-<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-072a74c080b95b35.css">
 <meta name="quarto:offset" content="../">
 <script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
 <script src="../site_libs/anchor/anchor.min.js"></script>
@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="560" data-forks="42"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="569" data-forks="42"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -218,7 +218,7 @@ writes out the versions of the table to train on, and
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">validation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Validate</span></code></dt>
+<dt><code><span class="doc-parameter-name">validation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation"><a href="Validate.html#pointblank.Validate" class="gdls-link gd-type-link">Validate</a></span></code></dt>
 <dd>
 An interrogated validation (a <a href="Validate.html#pointblank.Validate" class="gdls-link"><code>Validate</code></a> object). Its target table
 is the training table, and its row-level steps (the same ones that
@@ -263,7 +263,7 @@ The seed of the first repeat: repeat <code>r</code> (counting from <code>0</code
 <code>evaluate=</code>. The random rows removed by the controls also depend on it, so a run can be
 reproduced exactly.
 </dd>
-<dt><code><span class="doc-parameter-name">control</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | Stratified | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;size_matched&quot;</span></span></code></dt>
+<dt><code><span class="doc-parameter-name">control</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | <a href="ablation.Stratified.html#pointblank.ablation.Stratified" class="gdls-link gd-type-link">Stratified</a> | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;size_matched&quot;</span></span></code></dt>
 <dd>
 The control that variants are compared to. With <code>&quot;size_matched&quot;</code> (the default), each
 variant is compared to the full table with the same number of rows removed at random
@@ -360,7 +360,7 @@ with <a href="ablation.sklearn_evaluator.html#pointblank.ablation.sklearn_evalua
 <h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code> <span class="doc-parameter-annotation">Ablation</span></code></dt>
+<dt><code> <span class="doc-parameter-annotation"><a href="Ablation.html#pointblank.Ablation" class="gdls-link gd-type-link">Ablation</a></span></code></dt>
 <dd>
 An <a href="Ablation.html#pointblank.Ablation" class="gdls-link gdls-code">Ablation</a> object, with no variants yet.
 </dd>

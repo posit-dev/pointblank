@@ -4,7 +4,7 @@ Export this validation plan as a JSON Schema document.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26030-L26139)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26051-L26160)
 
 ```python
 Validate.to_json_schema(path=None)

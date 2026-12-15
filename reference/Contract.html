@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/Contract.html">
 <title>Contract | Pointblank</title>
 <link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
-<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-072a74c080b95b35.css">
 <meta name="quarto:offset" content="../">
 <script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
 <script src="../site_libs/anchor/anchor.min.js"></script>
@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="560" data-forks="42"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="569" data-forks="42"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -239,7 +239,7 @@ flowing in, or <code>&quot;target&quot;</code> for the data product flowing out.
 metadata that appears in violation messages from
 <a href="Pipeline.html#pointblank.Pipeline" class="gdls-link"><code>Pipeline</code></a>. It doesn’t change what gets checked.
 </dd>
-<dt><code><span class="doc-parameter-name">schema</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Schema | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">schema</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation"><a href="Schema.html#pointblank.Schema" class="gdls-link gd-type-link">Schema</a> | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 An optional <a href="Schema.html#pointblank.Schema" class="gdls-link"><code>Schema</code></a> giving the expected column names and data types.
 When a schema is given, it’s checked first, with
@@ -247,7 +247,7 @@ When a schema is given, it’s checked first, with
 These defaults are strict: the table must have exactly the schema’s columns, in the same
 order, with matching types.
 </dd>
-<dt><code><span class="doc-parameter-name">steps</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list[Step]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">list()</span></code></dt>
+<dt><code><span class="doc-parameter-name">steps</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">list[<a href="Step.html#pointblank.Step" class="gdls-link gd-type-link">Step</a>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">list()</span></code></dt>
 <dd>
 A list of <a href="Step.html#pointblank.Step" class="gdls-link"><code>Step</code></a> objects, each naming a validation method and its
 arguments (e.g., <code>pb.Step(&quot;col_vals_gt&quot;, columns=&quot;amount&quot;, value=0)</code>). They run in list
@@ -275,7 +275,7 @@ in the report’s governance metadata.
 An optional longer description of the contract’s purpose. It’s kept with the contract and
 serialized with it, but doesn’t appear in validation reports.
 </dd>
-<dt><code><span class="doc-parameter-name">thresholds</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Thresholds | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">thresholds</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation"><a href="Thresholds.html#pointblank.Thresholds" class="gdls-link gd-type-link">Thresholds</a> | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 Default <a href="Thresholds.html#pointblank.Thresholds" class="gdls-link"><code>Thresholds</code></a> for the validation built from this contract.
 These set when a failing step is considered a ‘warning’, ‘error’, or ‘critical’ issue. If
@@ -302,7 +302,7 @@ without warning or raising, so check the result yourself (e.g., with
 <h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code> <span class="doc-parameter-annotation">Contract</span></code></dt>
+<dt><code> <span class="doc-parameter-annotation"><a href="Contract.html#pointblank.Contract" class="gdls-link gd-type-link">Contract</a></span></code></dt>
 <dd>
 A <a href="Contract.html#pointblank.Contract" class="gdls-link gdls-code">Contract</a> object. Apply it to data with
 <a href="pointblank.Contract.validate.html" class="gdls-link"><code>validate()</code></a>, or with
