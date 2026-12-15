@@ -14,7 +14,7 @@ from click.testing import CliRunner
 
 import pointblank as pb
 import pointblank.hydra as pb_hydra
-from pointblank import hydra_compose, hydra_interrogate, yaml_interrogate
+from pointblank import hydra_compose, hydra_interrogate, hydra_validate, yaml_interrogate
 from pointblank.cli import compose, run
 from pointblank.yaml import YAMLValidationError
 from tests.hydra_helpers import lerna_unusable_reason
@@ -680,6 +680,27 @@ def test_set_tbl_replaces_the_composed_table(config_dir):
     )
 
     assert validation.validation_info[0].n_failed == 1
+
+
+def test_validate_builds_without_interrogating(config_dir):
+    import polars as pl
+
+    tbl = pl.DataFrame({"a": [1, 2, None], "b": ["x", "y", "z"]})
+    validation = hydra_validate(
+        config_dir / "orders.yaml", overrides=["pointblank/checks=[ids]"], set_tbl=tbl
+    )
+
+    assert validation.time_start is None
+    assert [step.assertion_type for step in validation.validation_info] == [
+        "col_vals_not_null",
+        "rows_distinct",
+        "col_exists",
+        "col_exists",
+    ]
+
+    # The plan can be extended before it's run
+    validation = validation.col_vals_in_set(columns="b", set=["x", "y"]).interrogate()
+    assert [step.n_failed for step in validation.validation_info] == [1, 0, 0, 0, 1]
 
 
 def test_file_must_exist(config_dir):

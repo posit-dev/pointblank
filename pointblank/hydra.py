@@ -27,11 +27,11 @@ from pointblank.yaml import (
 if TYPE_CHECKING:
     from pointblank.ablation import Ablation
 
-__all__ = ["hydra_ablation", "hydra_compose", "hydra_interrogate", "hydra_steps"]
+__all__ = ["hydra_ablation", "hydra_compose", "hydra_interrogate", "hydra_steps", "hydra_validate"]
 
 _BACKEND_ENV_VAR = "POINTBLANK_CONFIG_BACKEND"
 
-# The config tree that ships with Pointblank; `base.yaml` in it is the primary config
+# The config tree that ships with Pointblank; `pointblank.yaml` in it is the primary config
 _CONF_DIR = Path(__file__).parent / "conf"
 
 # The config group a user's file is stored in so that it can be selected into the base config
@@ -110,7 +110,9 @@ def _check_collection_packages(defaults: Iterable[Any]) -> None:
 @cache
 def _groups() -> tuple[str, ...]:
     """The config groups that the base config has an entry for (e.g., `pointblank/thresholds`)."""
-    defaults = yaml.safe_load((_CONF_DIR / "base.yaml").read_text(encoding="utf-8"))["defaults"]
+    defaults = yaml.safe_load((_CONF_DIR / "pointblank.yaml").read_text(encoding="utf-8"))[
+        "defaults"
+    ]
     return tuple(name for entry in defaults if isinstance(entry, dict) for name in entry)
 
 
@@ -313,12 +315,12 @@ def _compose(
             with backend.initialize_config_dir(config_dir=str(_CONF_DIR), **kwargs):
                 config_loader = global_hydra.instance().config_loader()
                 defaults = config_loader.compute_defaults_list(
-                    "base", overrides=overrides, run_mode=run_mode
+                    "pointblank", overrides=overrides, run_mode=run_mode
                 )
                 _check_collection_packages(defaults.defaults)
                 if backend.__name__ == "lerna":
                     _check_lerna_keys(config_loader.get_sources(), search_path, defaults.defaults)
-                composed = backend.compose("base", overrides=overrides)
+                composed = backend.compose("pointblank", overrides=overrides)
         finally:
             if outer is not None:
                 global_hydra.instance().initialize(outer)
@@ -697,18 +699,107 @@ def hydra_interrogate(
     Column `c` has two missing values, so the first step now fails for two of the 13 test units,
     which is enough to reach all three levels of the `strict` thresholds.
     """
+    return hydra_validate(
+        config,
+        overrides=overrides,
+        config_dir=config_dir,
+        set_tbl=set_tbl,
+        namespaces=namespaces,
+        allow_python=allow_python,
+    ).interrogate()
+
+
+def hydra_validate(
+    config: str | Path | None = None,
+    overrides: Iterable[str] | None = None,
+    config_dir: str | Path | None = None,
+    set_tbl: Any = None,
+    namespaces: Iterable[str] | Mapping[str, str] | None = None,
+    allow_python: bool = False,
+) -> Validate:
+    """Compose a validation configuration with Hydra and build it, without running it.
+
+    This does what [`hydra_interrogate()`](`pointblank.hydra_interrogate`) does, up to the
+    interrogation: the result is a validation with the steps of the configuration that hasn't
+    been interrogated. Steps can be added to it before `interrogate()` is called.
+
+    Parameters
+    ----------
+    config
+        The path to a YAML file to compose (see `hydra_compose()`).
+    overrides
+        Hydra overrides (see `hydra_compose()`).
+    config_dir
+        A directory to add to the search path.
+    set_tbl
+        A table to validate in place of the one in the configuration.
+    namespaces
+        Modules to make available to Python code in the configuration, as a mapping of aliases
+        to module names or a list of module names. This only has an effect with
+        `allow_python=True`.
+    allow_python
+        Whether to run the Python code in the configuration (see `hydra_interrogate()`). Only set
+        it for configurations that you trust.
+
+    Returns
+    -------
+    Validate
+        The validation, not yet interrogated.
+
+    Raises
+    ------
+    ImportError
+        If neither `hydra-core` nor `lerna` is installed.
+    YAMLValidationError
+        If the configuration can't be composed, isn't valid, or can't be built.
+
+    Examples
+    --------
+    ```{python}
+    #| echo: false
+    #| output: false
+    import pointblank as pb
+    pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+    ```
+
+    Let's write a configuration that selects the `small_table` dataset, which comes with
+    Pointblank, to a temporary directory.
+
+    ```{python}
+    import pointblank as pb
+    import tempfile
+    from pathlib import Path
+
+    config_dir = Path(tempfile.mkdtemp())
+
+    (config_dir / "small_table.yaml").write_text('''
+    defaults:
+    - override /pointblank/tbl: small_table
+    - _self_
+
+    steps:
+    - rows_distinct
+    ''')
+
+    validation = pb.hydra_validate(config_dir / "small_table.yaml")
+    ```
+
+    The validation has the step of the configuration but hasn't been run, so a step can be added
+    to it first:
+
+    ```{python}
+    validation.col_vals_gt(columns="d", value=100).interrogate()
+    ```
+    """
     composed = hydra_compose(config, overrides=overrides, config_dir=config_dir)
 
-    validator = YAMLValidator()
     if set_tbl is not None:
         # The config's table isn't used, so a target that would load it is left alone
-        composed = _instantiate_targets({**composed, "tbl": None}, allow_python)
-        validation = validator.build_validation(
-            composed, namespaces=namespaces, tbl=set_tbl, allow_python=allow_python
-        )
-        return validation.interrogate()
+        composed = {**composed, "tbl": None}
     composed = _instantiate_targets(composed, allow_python)
-    return validator.execute_workflow(composed, namespaces=namespaces, allow_python=allow_python)
+    return YAMLValidator().build_validation(
+        composed, namespaces=namespaces, tbl=set_tbl, allow_python=allow_python
+    )
 
 
 def hydra_ablation(

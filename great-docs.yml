@@ -707,6 +707,7 @@ reference:
         - yaml_ablation
         - hydra_compose
         - hydra_interrogate
+        - hydra_validate
         - hydra_ablation
         - hydra_steps
 
