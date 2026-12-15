@@ -732,38 +732,150 @@ def _nested_value_as_json(value: Any) -> Any:
     return value
 
 
-def _nested_columns_as_text(frame: nw.DataFrame[Any]) -> nw.DataFrame[Any]:
-    """
-    Write the values of struct and list columns as JSON text.
+def _is_binary_value(value: Any) -> bool:
+    return isinstance(value, (bytes, bytearray, memoryview))
 
-    Great Tables and CSV writers can't take nested values, so tables are displayed and written
-    with these columns as text (e.g., `{"x": 1, "y": null}` and `["a", "b"]`). A null value stays
-    null. A pandas `object` column is used if it has dicts or lists in it (as PySpark tables have
-    once they're converted to pandas).
-    """
+
+def _value_as_text(value: Any) -> str:
     import json
 
+    if _is_binary_value(value):
+        return bytes(value).hex()
+    if _is_nested_value(value):
+        return json.dumps(_nested_value_as_json(value), default=str, ensure_ascii=False)
+    return str(value)
+
+
+def _nested_columns_as_text(frame: nw.DataFrame[Any]) -> nw.DataFrame[Any]:
+    """
+    Write the values of struct, list, and binary columns as text.
+
+    Great Tables and CSV writers can't take nested values or bytes (which may not be valid UTF-8),
+    so tables are displayed and written with these columns as text: nested values as JSON (e.g.,
+    `{"x": 1, "y": null}` and `["a", "b"]`), and bytes as hex (e.g., `0102ff`). A column of an
+    extension type (such as GeoParquet's `geoarrow.wkb`) is written from its values. A null value
+    stays null. A pandas `object` column is used if it has dicts, lists, or bytes in it (as PySpark
+    tables have once they're converted to pandas).
+    """
     pandas_like = frame.implementation.is_pandas_like()
     text_columns = []
     for name, dtype in frame.schema.items():
-        nested = dtype.is_nested()
-        if not nested and not (pandas_like and isinstance(dtype, (nw.Object, nw.String))):
+        always = (
+            dtype.is_nested()
+            or isinstance(dtype, nw.Binary)
+            or (isinstance(dtype, nw.Unknown) and not pandas_like)
+        )
+        if not always and not (pandas_like and isinstance(dtype, (nw.Object, nw.String))):
             continue
         values = frame[name].to_list()
-        if not nested and not any(_is_nested_value(value) for value in values):
+        if not always and not any(
+            _is_nested_value(value) or _is_binary_value(value) for value in values
+        ):
             continue
         missing = frame[name].is_null().to_list()
         text = [
-            None
-            if is_missing
-            else json.dumps(_nested_value_as_json(value), default=str, ensure_ascii=False)
-            if _is_nested_value(value)
-            else str(value)
+            None if is_missing else _value_as_text(value)
             for value, is_missing in zip(values, missing)
         ]
         text_columns.append(nw.new_series(name, text, nw.String(), backend=frame.implementation))
 
     return frame.with_columns(*text_columns) if text_columns else frame
+
+
+def _arrow_without_extension_types(table: Any) -> Any:
+    """
+    A PyArrow table with the columns of extension types as their storage (e.g., GeoParquet's
+    `geoarrow.wkb` as `binary`), for reading into Polars.
+
+    Polars before 2.0 can't take extension types, either as the type of a column or as the
+    `ARROW:extension:` metadata of its field (as a table read from a GeoParquet file has when
+    the extension type isn't registered).
+    """
+    import pyarrow as pa
+
+    def is_extension_key(key: bytes) -> bool:
+        return key.startswith(b"ARROW:extension:")
+
+    columns, fields = [], []
+    changed = False
+    for column, field in zip(table.columns, table.schema):
+        metadata = field.metadata or {}
+        if isinstance(field.type, pa.ExtensionType):
+            # pyrefly: ignore[no-matching-overload]  # the stubs don't take a list of chunks with `type=`
+            column = pa.chunked_array(
+                [chunk.storage for chunk in column.chunks], type=field.type.storage_type
+            )
+        elif not any(is_extension_key(key) for key in metadata):
+            columns.append(column)
+            fields.append(field)
+            continue
+        changed = True
+        metadata = {key: value for key, value in metadata.items() if not is_extension_key(key)}
+        columns.append(column)
+        fields.append(pa.field(field.name, column.type, field.nullable, metadata or None))
+
+    if not changed:
+        return table
+    return pa.Table.from_arrays(columns, schema=pa.schema(fields, metadata=table.schema.metadata))
+
+
+def _ibis_geometry_as_wkb(table: Any) -> Any:
+    """
+    An Ibis table with its geometry columns as WKB (binary), for collecting its rows.
+
+    On DuckDB, that's done with `ST_AsWKB()`, since a cast to `BLOB` gives DuckDB's own geometry
+    format before version 1.5.
+    """
+    import ibis
+
+    geometry_columns = table.schema().geospatial
+    if not geometry_columns:
+        return table
+
+    if ibis.get_backend(table).name == "duckdb":
+        import ibis.expr.datatypes as dt
+
+        # pyrefly: ignore[no-matching-overload]  # the overloads don't cover `signature=`
+        as_wkb = ibis.udf.scalar.builtin(
+            lambda geom: None, name="ST_AsWKB", signature=((dt.geometry,), dt.binary)
+        )
+    else:
+
+        def as_wkb(column: Any) -> Any:
+            return column.cast("binary")
+
+    return table.mutate(**{name: as_wkb(table[name]) for name in geometry_columns})
+
+
+def _as_geodataframe(native: Any, like: Any = None) -> Any:
+    """
+    A pandas table with geometry columns as a geopandas `GeoDataFrame`.
+
+    Narwhals gives back a pandas `DataFrame` when it adds or drops columns of a `GeoDataFrame`, so
+    the rows that Pointblank gives back from one (e.g., the data extracts) would lose the class. The
+    geometry columns keep their CRS, so it's enough to wrap the table again. The active geometry is
+    that of `like` (the validated table) if the table has that column, and otherwise its first
+    geometry column. Any other table is given back as is.
+    """
+    gpd = sys.modules.get("geopandas")
+    pd = sys.modules.get("pandas")
+    if gpd is None or pd is None:
+        return native
+    if not isinstance(native, pd.DataFrame) or isinstance(native, gpd.GeoDataFrame):
+        return native
+
+    geometry_columns = [
+        name for name, dtype in native.dtypes.items() if isinstance(dtype, gpd.array.GeometryDtype)
+    ]
+    if not geometry_columns:
+        return native
+
+    active = (
+        getattr(like, "_geometry_column_name", None) if isinstance(like, gpd.GeoDataFrame) else None
+    )
+    return gpd.GeoDataFrame(
+        native, geometry=active if active in geometry_columns else geometry_columns[0]
+    )
 
 
 def _get_column_dtype(

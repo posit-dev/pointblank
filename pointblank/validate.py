@@ -175,6 +175,9 @@ from pointblank._utils import (
     _is_lib_present,
     _is_narwhals_table,
     _is_value_a_df,
+    _arrow_without_extension_types,
+    _as_geodataframe,
+    _ibis_geometry_as_wkb,
     _nested_columns_as_text,
     _PBUnresolvedColumn,
     _resolve_columns,
@@ -3039,7 +3042,11 @@ def _generate_display_table(
     input_tbl_type = tbl_type
     if is_pyarrow_table(data):
         df_lib = _select_df_lib(preference="polars")
-        data = df_lib.from_arrow(data) if df_lib.__name__ == "polars" else data.to_pandas()
+        data = (
+            df_lib.from_arrow(_arrow_without_extension_types(data))
+            if df_lib.__name__ == "polars"
+            else data.to_pandas()
+        )
 
     # Does the data table already have a leading row number column? (Column names of lazy tables
     # are read from the schema, which avoids resolving the full query)
@@ -3158,7 +3165,9 @@ def _generate_display_table(
             if row_number_list is None:
                 row_number_list = list(row_numbers_head) + list(row_numbers_tail)
 
-        # Convert either to Polars or Pandas depending on the available library
+        # Convert either to Polars or Pandas depending on the available library (with geometry
+        # columns as WKB, since Polars before 2.0 can't take Ibis's extension type for them)
+        data_subset = _ibis_geometry_as_wkb(data_subset)
         if df_lib_name_gt == "polars":
             data = data_subset.to_polars()
         else:
@@ -3902,7 +3911,11 @@ def missing_vals_tbl(
         data = data.collect()
     elif is_pyarrow_table(data):
         df_lib = _select_df_lib(preference="polars")
-        data = df_lib.from_arrow(data) if df_lib.__name__ == "polars" else data.to_pandas()
+        data = (
+            df_lib.from_arrow(_arrow_without_extension_types(data))
+            if df_lib.__name__ == "polars"
+            else data.to_pandas()
+        )
 
     # Get the number of rows in the table
     n_rows = get_row_count(data)
@@ -6545,6 +6558,21 @@ def _extract_collect_backend() -> str | None:
         if _is_lib_present(lib):
             return lib
     return None  # pragma: no cover
+
+
+def _collect_extract(frame: Any) -> Any:
+    """
+    Collect the rows of an extract from a lazy table, into a DataFrame of the library that
+    `_extract_collect_backend()` gives.
+
+    The geometry columns of a database table are collected as WKB (binary): Ibis would give them
+    as the `geoarrow.wkb` extension type, which Polars before 2.0 can't take.
+    """
+    if frame.implementation == nw.Implementation.IBIS:
+        frame = nw.from_native(_ibis_geometry_as_wkb(frame.to_native()))
+    return frame.collect(
+        backend=cast(Literal["polars", "pandas"] | None, _extract_collect_backend())
+    )
 
 
 # The arguments naming columns of the table that `add_steps(columns_map=)` renames (`keys=` only
@@ -24020,12 +24048,7 @@ class Validate:
                         text_names = {c: f"__pb_text_{c}__" for c in nested_names}
                         if nested_names:
                             if is_narwhals_lazyframe(validation_extract_nw):
-                                validation_extract_nw = validation_extract_nw.collect(
-                                    backend=cast(
-                                        Literal["polars", "pandas"] | None,
-                                        _extract_collect_backend(),
-                                    )
-                                )
+                                validation_extract_nw = _collect_extract(validation_extract_nw)
                             nested_text = _nested_columns_as_text(
                                 validation_extract_nw.select(nested_names)
                             )
@@ -24063,11 +24086,7 @@ class Validate:
                     # database tables and PySpark are collected to a DataFrame (Narwhals would give a
                     # PyArrow table by default)
                     if is_narwhals_lazyframe(validation_extract_nw):
-                        validation_extract_nw = validation_extract_nw.collect(
-                            backend=cast(
-                                Literal["polars", "pandas"] | None, _extract_collect_backend()
-                            )
-                        )
+                        validation_extract_nw = _collect_extract(validation_extract_nw)
                     # The columns of the fields that were checked are named by their paths
                     if validation.field_columns:
                         validation_extract_nw = validation_extract_nw.rename(
@@ -24077,7 +24096,9 @@ class Validate:
                                 if internal in validation_extract_nw.columns
                             }
                         )
-                    validation.extract = nw.to_native(validation_extract_nw)
+                    validation.extract = _as_geodataframe(
+                        nw.to_native(validation_extract_nw), like=self.data
+                    )
                 except Exception as e:
                     # The extract is collected from the table as `pre=` left it, which can fail
                     # where the counting didn't (on a lazy table, a cast in `pre=` of a column that
@@ -27556,7 +27577,7 @@ class Validate:
             .to_native()
         )
 
-        return sundered_tbl
+        return _as_geodataframe(sundered_tbl, like=self.data)
 
     def get_row_flags(
         self,
@@ -27698,10 +27719,13 @@ class Validate:
             )
 
         if not steps:
-            return data_nw.with_columns(
-                pb_n_failed_=nw.lit(0, dtype=nw.Int64),
-                pb_row_score_=nw.lit(None, dtype=nw.Float64),
-            ).to_native()
+            return _as_geodataframe(
+                data_nw.with_columns(
+                    pb_n_failed_=nw.lit(0, dtype=nw.Int64),
+                    pb_row_score_=nw.lit(None, dtype=nw.Float64),
+                ).to_native(),
+                like=self.data,
+            )
 
         index_name = "pb_index_"
 
@@ -27814,7 +27838,7 @@ class Validate:
             at = columns.index("pb_n_failed_")
             flags_tbl = flags_tbl.select(*columns[:at], *score_columns, *columns[at:])
 
-        return flags_tbl.to_native()
+        return _as_geodataframe(flags_tbl.to_native(), like=self.data)
 
     def get_notes(
         self, i: int, format: str = "dict"

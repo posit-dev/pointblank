@@ -40,6 +40,7 @@ from pointblank._utils import (
     _is_in,
     _is_lazy_frame,
     _is_lib_present,
+    _arrow_without_extension_types,
     _nested_columns_as_text,
     _with_row_index,
 )
@@ -911,6 +912,32 @@ def _parse_sql_condition(condition: str, dialect: Any) -> Any:
 _SQL_BACKENDS_WITHOUT_BOOLEANS = frozenset({"sqlite", "mysql", "mssql", "oracle"})
 
 
+def _ibis_sql_source(data_tbl: Any, backend: Any) -> str:
+    """
+    The table that a SQL condition on an Ibis table is evaluated against (`pb_tbl_`).
+
+    In the SQL that Ibis writes for a DuckDB table, geometry columns are given as WKB (`BLOB`) when
+    it finds the result's types, but not when it runs the query, so a condition like
+    `ST_IsValid(geom)` would fail with one or the other; they're made geometries again first. The
+    cast to `WKB_BLOB` gives a geometry's WKB and leaves WKB as it is, and the cast back to
+    `GEOMETRY` works from it (but not from `BLOB`) in every DuckDB version from 1.2.
+    """
+    geometry_columns = data_tbl.schema().geospatial
+    if backend.name != "duckdb" or not geometry_columns:
+        return "pb_tbl_"
+
+    import sqlglot as sg
+
+    columns = ", ".join(
+        f"CAST(CAST({quoted} AS WKB_BLOB) AS GEOMETRY) AS {quoted}"
+        if column in geometry_columns
+        else quoted
+        for column in data_tbl.columns
+        for quoted in [sg.to_identifier(column, quoted=True).sql(dialect="duckdb")]
+    )
+    return f"(SELECT {columns} FROM pb_tbl_) AS pb_tbl_"
+
+
 def _apply_sql_condition_ibis(data_tbl: Any, condition: str, name: str = "pb_is_good_") -> Any:
     """Add the result of a SQL condition to an Ibis table as column `name`, in the backend's SQL."""
     import ibis
@@ -919,7 +946,7 @@ def _apply_sql_condition_ibis(data_tbl: Any, condition: str, name: str = "pb_is_
     backend = ibis.get_backend(data_tbl)
     dialect = getattr(backend, "dialect", None) or backend.name
     sql_condition = _parse_sql_condition(condition, dialect=dialect).sql(dialect=dialect)
-    query = f"SELECT *, ({sql_condition}) AS {name} FROM pb_tbl_"
+    query = f"SELECT *, ({sql_condition}) AS {name} FROM {_ibis_sql_source(data_tbl, backend)}"
 
     try:
         result = data_tbl.alias("pb_tbl_").sql(query)
@@ -979,7 +1006,7 @@ def _apply_sql_condition(data_tbl: Any, condition: str, name: str = "pb_is_good_
             ) from e
 
         # (`with_columns()` gives a condition without columns, like `TRUE`, a value for each row)
-        result = pl.DataFrame(data_tbl).with_columns(
+        result = pl.DataFrame(_arrow_without_extension_types(data_tbl)).with_columns(
             pl.sql_expr(_wrap_sql_condition(condition)).alias(name)
         )
         return data_tbl.append_column(name, result.to_arrow()[name])
