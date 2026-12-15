@@ -175,6 +175,9 @@ from pointblank._utils import (
     _is_lib_present,
     _is_narwhals_table,
     _is_value_a_df,
+    _arrow_without_extension_types,
+    _as_geodataframe,
+    _ibis_geometry_as_wkb,
     _nested_columns_as_text,
     _PBUnresolvedColumn,
     _resolve_columns,
@@ -24045,12 +24048,7 @@ class Validate:
                         text_names = {c: f"__pb_text_{c}__" for c in nested_names}
                         if nested_names:
                             if is_narwhals_lazyframe(validation_extract_nw):
-                                validation_extract_nw = validation_extract_nw.collect(
-                                    backend=cast(
-                                        Literal["polars", "pandas"] | None,
-                                        _extract_collect_backend(),
-                                    )
-                                )
+                                validation_extract_nw = _collect_extract(validation_extract_nw)
                             nested_text = _nested_columns_as_text(
                                 validation_extract_nw.select(nested_names)
                             )
@@ -24088,11 +24086,7 @@ class Validate:
                     # database tables and PySpark are collected to a DataFrame (Narwhals would give a
                     # PyArrow table by default)
                     if is_narwhals_lazyframe(validation_extract_nw):
-                        validation_extract_nw = validation_extract_nw.collect(
-                            backend=cast(
-                                Literal["polars", "pandas"] | None, _extract_collect_backend()
-                            )
-                        )
+                        validation_extract_nw = _collect_extract(validation_extract_nw)
                     # The columns of the fields that were checked are named by their paths
                     if validation.field_columns:
                         validation_extract_nw = validation_extract_nw.rename(
@@ -24102,7 +24096,9 @@ class Validate:
                                 if internal in validation_extract_nw.columns
                             }
                         )
-                    validation.extract = nw.to_native(validation_extract_nw)
+                    validation.extract = _as_geodataframe(
+                        nw.to_native(validation_extract_nw), like=self.data
+                    )
                 except Exception as e:
                     # The extract is collected from the table as `pre=` left it, which can fail
                     # where the counting didn't (on a lazy table, a cast in `pre=` of a column that
@@ -27581,7 +27577,7 @@ class Validate:
             .to_native()
         )
 
-        return sundered_tbl
+        return _as_geodataframe(sundered_tbl, like=self.data)
 
     def get_row_flags(
         self,
@@ -27723,10 +27719,13 @@ class Validate:
             )
 
         if not steps:
-            return data_nw.with_columns(
-                pb_n_failed_=nw.lit(0, dtype=nw.Int64),
-                pb_row_score_=nw.lit(None, dtype=nw.Float64),
-            ).to_native()
+            return _as_geodataframe(
+                data_nw.with_columns(
+                    pb_n_failed_=nw.lit(0, dtype=nw.Int64),
+                    pb_row_score_=nw.lit(None, dtype=nw.Float64),
+                ).to_native(),
+                like=self.data,
+            )
 
         index_name = "pb_index_"
 
@@ -27839,7 +27838,7 @@ class Validate:
             at = columns.index("pb_n_failed_")
             flags_tbl = flags_tbl.select(*columns[:at], *score_columns, *columns[at:])
 
-        return flags_tbl.to_native()
+        return _as_geodataframe(flags_tbl.to_native(), like=self.data)
 
     def get_notes(
         self, i: int, format: str = "dict"
