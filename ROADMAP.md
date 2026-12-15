@@ -4,6 +4,20 @@
 
 High-priority features that build on existing infrastructure.
 
+### Geospatial Validation
+
+Checks for location data, which can be wrong while passing range checks (a city with its latitude
+and longitude swapped still has a valid coordinate).
+
+- Support for the geometry columns of GeoPandas and GeoPolars, and for plain latitude and longitude
+  columns
+- Point-in-region checks: a point is on land, or inside the country or region named in its row
+- Geometry validity: no self-intersecting boundaries, empty geometries, or unclosed rings
+- A consistent coordinate reference system (CRS) across a table, with coordinates that fit it
+  (degrees rather than meters, for instance)
+- Detection of likely swapped coordinates and lost signs
+- Maps of the failing rows in step reports
+
 ### Distribution and Correlation Checks
 
 Smaller checks on the shape of a column, and on how two columns relate.
