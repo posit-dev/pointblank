@@ -349,11 +349,17 @@ def add_field_columns(
     step has neither, in which case the table is left as it is), and the tables that the results
     of a `pb.elements()` step are combined with (or `None`).
     """
+    from pointblank.geo import GeoPoint
+
     names = [column] if not isinstance(column, list) else column
     # (an aggregate step has its column in a list)
     helper = next((name for name in names if isinstance(name, ListColumn)), None)
+    # (the columns of a `pb.geo.point()` can be paths to fields)
+    point_columns = column.columns if isinstance(column, GeoPoint) else []
     names = [
-        name for name in [*names, *column_refs(value)] if isinstance(name, str) and "." in name
+        name
+        for name in [*names, *point_columns, *column_refs(value)]
+        if isinstance(name, str) and "." in name
     ]
     if not names and helper is None:
         return tbl, column, value, None, None
@@ -389,6 +395,10 @@ def add_field_columns(
 
     if isinstance(column, list):
         column = [internal.get(str(name), name) for name in column]
+    elif isinstance(column, GeoPoint):
+        column = GeoPoint(
+            lon=internal.get(column.lon, column.lon), lat=internal.get(column.lat, column.lat)
+        )
     elif isinstance(column, (str, ListColumn)):
         column = internal.get(str(column), column)
 
