@@ -4,19 +4,21 @@
 
 High-priority features that build on existing infrastructure.
 
-### Geospatial Validation
+### Geospatial Validation Follow-Ons
 
-Checks for location data, which can be wrong while passing range checks (a city with its latitude
-and longitude swapped still has a valid coordinate).
+Points and geometries can be checked for validity, for being inside a region (a bounding box, a
+country, a polygon, or a table of polygons), for their type, and for the CRS of their column, on
+GeoPandas, Polars, pandas, pyarrow, GeoParquet files, and DuckDB and PostGIS tables. Swapped
+coordinates are counted in the notes. What's left builds on these checks.
 
-- Support for the geometry columns of GeoPandas and GeoPolars, and for plain latitude and longitude
-  columns
-- Point-in-region checks: a point is on land, or inside the country or region named in its row
-- Geometry validity: no self-intersecting boundaries, empty geometries, or unclosed rings
-- A consistent coordinate reference system (CRS) across a table, with coordinates that fit it
-  (degrees rather than meters, for instance)
-- Detection of likely swapped coordinates and lost signs
+- A region given in each row (e.g., the country named in a row's address), and on-land checks
+- Detection of lost signs (a longitude that should be negative)
+- Checks across rows: overlapping polygons and near-duplicate geometries
+- Geodesic areas and lengths, in metres without projecting first
 - Maps of the failing rows in step reports
+- Checks that run in Spark (rather than on the distinct values collected from it), and BigQuery
+  `GEOGRAPHY` columns
+- Geometry columns in `DataScan`, `col_summary_tbl()`, and `generate_dataset()`
 
 ### Distribution and Correlation Checks
 
