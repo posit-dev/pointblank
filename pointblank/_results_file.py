@@ -247,8 +247,10 @@ def _encode(value: Any, depth: int = 0) -> Any:
     Get a value as JSON data, with a tag (a `"$type"` key) for those that JSON has no type for.
     """
     from pointblank._baseline import Anomaly, Baseline
+    from pointblank._geo_region import Region
     from pointblank._nested import ListElements, ListLength
     from pointblank.column import Column, ColumnLiteral, ColumnSelector, ReferenceColumn
+    from pointblank.geo import GeoPoint
     from pointblank.schema import Schema
     from pointblank.segments import Segment
     from pointblank.thresholds import Thresholds
@@ -334,6 +336,10 @@ def _encode(value: Any, depth: int = 0) -> Any:
         return {_TYPE: "list_len", "column": value.column}
     if isinstance(value, ListElements):
         return {_TYPE: "elements", "column": value.column, "how": value.how}
+    if isinstance(value, GeoPoint):
+        return {_TYPE: "geo_point", "lon": value.lon, "lat": value.lat}
+    if isinstance(value, Region):
+        return _region_record(value, depth)
     if isinstance(value, Thresholds):
         return {_TYPE: "thresholds", **(_thresholds_record(value) or {})}
     if isinstance(value, Segment):
@@ -392,6 +398,7 @@ def _decode(value: Any) -> Any:
     from pointblank._baseline import Anomaly, Baseline
     from pointblank._nested import ListElements, ListLength
     from pointblank.column import ReferenceColumn, col
+    from pointblank.geo import GeoPoint
     from pointblank.preprocessing import _SqlFilter
     from pointblank.schema import Schema
     from pointblank.segments import Segment
@@ -451,6 +458,10 @@ def _decode(value: Any) -> Any:
         return Segment(segments=_decode(value["segments"]))
     if kind == "sql_filter":
         return _SqlFilter(value["condition"])
+    if kind == "geo_point":
+        return GeoPoint(lon=value["lon"], lat=value["lat"])
+    if kind == "geo_region":
+        return _region_from_record(value)
     if kind == "list_len":
         return ListLength(value["column"])
     if kind == "elements":
@@ -469,6 +480,62 @@ def _decode(value: Any) -> Any:
     # Functions, expressions, tables, other objects, and kinds of values from a later version of
     # the format are kept as their description
     return StoredValue(value)
+
+
+def _region_record(region: Any, depth: int) -> dict[str, Any]:
+    """
+    Get the region of a `col_vals_geo_in_region()` step as JSON data. A geometry region keeps its
+    WKT (or, if shapely wasn't installed to read it, the text it was given as), and a table region
+    keeps only its name and counts, since the union of its polygons could be large.
+    """
+    record: dict[str, Any] = {
+        _TYPE: "geo_region",
+        "kind": region.kind,
+        "bbox": None if region.bbox is None else list(region.bbox),
+        "code": region.code,
+        "table_name": region.table_name,
+        "n_polygons": region.n_polygons,
+        "excluded": dict(region.excluded),
+    }
+    if region.kind == "geometry":
+        source = region.source
+        record["source"] = (
+            None if type(source).__module__.startswith("shapely") else _encode(source, depth + 1)
+        )
+        if region._geometry is not None:
+            record["geometry"] = ["wkt", region._geometry.wkt]
+        elif region._unread is not None:
+            record["geometry"] = list(region._unread)
+    return record
+
+
+def _region_from_record(value: dict[str, Any]) -> Any:
+    from pointblank._geo import _shapely_or_none
+    from pointblank._geo_region import Region, _geojson_geometry, _wkt_geometry
+
+    bbox = value.get("bbox")
+    region = Region(
+        value["kind"],
+        _decode(value.get("source")),
+        bbox=None if bbox is None else tuple(bbox),
+        code=value.get("code"),
+        table_name=value.get("table_name"),
+    )
+    region.n_polygons = value.get("n_polygons")
+    region.excluded = dict(value.get("excluded") or {})
+    geometry = value.get("geometry")
+    if region.kind == "geometry" and geometry is not None:
+        how, text = geometry
+        if _shapely_or_none() is None:
+            region._unread = (how, text)
+        elif how == "wkt":
+            region._geometry = _wkt_geometry(text)
+        else:
+            region._geometry = _geojson_geometry(text, region.source)
+        if region.source is None:
+            # (a shapely geometry, which is kept as its WKT)
+            region.source = region._geometry if region._geometry is not None else text
+    return region
 
 
 def _step_record(step: Any) -> dict[str, Any]:
