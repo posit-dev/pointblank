@@ -339,12 +339,14 @@ def _encode(value: Any, depth: int = 0) -> Any:
     if isinstance(value, GeoPoint):
         return {_TYPE: "geo_point", "lon": value.lon, "lat": value.lat}
     if isinstance(value, GeoMeasure):
-        return {
+        record = {
             _TYPE: "geo_measure",
             "measure": value._measure,
             "column": value.column,
             "format": value.format,
         }
+        # (only an area or a length can be geodesic)
+        return {**record, "geodesic": True} if value.geodesic else record
     if isinstance(value, Region):
         return _region_record(value, depth)
     if isinstance(value, Thresholds):
@@ -470,7 +472,10 @@ def _decode(value: Any) -> Any:
     if kind == "geo_measure":
         from pointblank import geo
 
-        return getattr(geo, value["measure"])(value["column"], format=value.get("format"))
+        geodesic = {"geodesic": True} if value.get("geodesic") else {}
+        return getattr(geo, value["measure"])(
+            value["column"], format=value.get("format"), **geodesic
+        )
     if kind == "geo_region":
         return _region_from_record(value)
     if kind == "list_len":
