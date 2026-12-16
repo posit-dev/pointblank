@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.51">
+<meta name="description" content="Add a col_geo_crs_match() step to the collection.">
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/pointblank.Steps.col_geo_crs_match.html">
+<title>Steps.col_geo_crs_match() | Pointblank</title>
+<link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-649f9aed5afa9096.css">
+<meta name="quarto:offset" content="../">
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../site_libs/anchor/anchor.min.js"></script>
+<script src="../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../site_libs/quarto/code-annotations.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../site_libs/quarto/tabsets.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer src="../gd-lightbox-annotate.js"></script>
+<meta name="gd-logo-dark" content="pointblank_logo_small.dark.svg">
+<link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/pointblank/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/pointblank/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="https://posit-dev.github.io/pointblank/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://posit-dev.github.io/pointblank/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://posit-dev.github.io/pointblank/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
+<script src="../theme-init.js"></script>
+<script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
+<script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
+<meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.4.0&lt;/code&gt;&lt;br&gt;Released 2026-12-14">
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<meta property="og:title" content="Steps.col_geo_crs_match() | Pointblank">
+<meta property="og:description" content="Add a col_geo_crs_match() step to the collection.">
+<meta property="og:site_name" content="Pointblank">
+<meta name="twitter:title" content="Steps.col_geo_crs_match() | Pointblank">
+<meta name="twitter:description" content="Add a col_geo_crs_match() step to the collection.">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "pointblank.Steps.col_geo_crs_match - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/pointblank.Steps.col_geo_crs_match.html"}]</script>
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/pointblank.Steps.col_geo_crs_match.html">
+<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/pointblank.Steps.col_geo_crs_match.html">
+<link rel="alternate" type="text/markdown" href="pointblank.Steps.col_geo_crs_match.md">
+</head>
+<body class="doc-api-page doc-py-api-page nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<div id="quarto-search-results"></div>
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../" class="navbar-brand navbar-brand-logo"><img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content"><img src="../pointblank_logo_small.dark.svg" alt="Pointblank" class="navbar-logo dark-content"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="../user-guide/getting-started/quickstart.html" class="nav-link"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="index.html" class="nav-link"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../examples/index.html" class="nav-link"><span class="menu-text">Demos</span></a></li>
+    <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="591" data-forks="43"></span></span></a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+</header>
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li>
+<a href="#returns" class="nav-link active" data-scroll-target="#returns">
+Returns
+</a>
+</li>
+</ul>
+</nav>
+</div>
+
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span class="doc-object-name doc-function doc-label doc-label-method">Steps.col_geo_crs_match()</span></h1>
+</div>
+<div class="quarto-title-meta">
+</div>
+
+</header>
+
+
+<div id="pointblank.Steps.col_geo_crs_match">
+</div>
+<div class="doc-subject">
+<p>Add a <code>col_geo_crs_match()</code> step to the collection.</p>
+</div>
+<div class="doc-usage-source">
+<p>Usage</p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1459-L1498" target="_blank" rel="noopener">Source</a></p>
+</div>
+<div class="doc-signature doc-function">
+<div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Steps</span><span class="hl-operator">.</span><span class="hl-function">col_geo_crs_match</span>(</span>
+<span class="hl-signature-line">    <span class="hl-variable">columns</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">crs</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">exact</span><span class="hl-operator">=</span><span class="hl-boolean">False</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">pre</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">thresholds</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">actions</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">brief</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">active</span><span class="hl-operator">=</span><span class="hl-boolean">True</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">dimension</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">)</span></code></pre></div>
+</div>
+<div class="doc-text">
+<p>The step records a call to
+<a href="Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link"><code>Validate.col_geo_crs_match()</code></a>, which checks whether the CRS of a
+geometry column is the expected one. It takes the same arguments as that method, so see
+its reference page for what each one does. Nothing is checked when the step is recorded:
+it runs when the collection is added to a validation with
+<a href="Validate.add_steps.html#pointblank.Validate.add_steps" class="gdls-link"><code>Validate.add_steps()</code></a> and the validation is
+interrogated.</p>
+</div>
+<section id="returns" class="section level2 doc-returns">
+<h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation"><a href="Steps.html#pointblank.Steps" class="gdls-link gd-type-link">Steps</a></span></code></dt>
+<dd>
+This same <a href="Steps.html#pointblank.Steps" class="gdls-link gdls-code">Steps</a> object, with the new step added at the end, so that calls
+can be chained.
+</dd>
+</dl>
+</div>
+</section>
+
+</main>
+</div>
+<script src="../repository-widget.js"></script>
+<script src="../copy-page.js"></script>
+<script src="../sidebar-wrap.js"></script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
+<script src="../sidebar-filter.js"></script>
+<script src="../dark-mode-toggle.js"></script>
+<script src="../back-to-top.js"></script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
+<script src="../keyboard-nav.js"></script>
+<script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
+<script src="../details.js"></script>
+<script src="../mermaid-renderer.js"></script>
+<script src="../reference-switcher.js"></script>
+<script src="../tooltips.js"></script>
+<script src="../color-swatch.js"></script>
+<script src="../responsive-tables.js"></script>
+<script src="../video-embed.js"></script>
+<script src="../navbar-widgets.js"></script>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

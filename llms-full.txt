@@ -5037,6 +5037,54 @@ interrogated.
     can be chained.
 :::
 
+col_vals_geo_type(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, types: str | list[str], format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+
+Add a `col_vals_geo_type()` step to the collection.
+
+::: {.doc-text}
+
+The step records a call to
+[`Validate.col_vals_geo_type()`](`pointblank.Validate.col_vals_geo_type`), which checks whether each geometry is of
+the given types. It takes the same arguments as that method, so see its reference page
+for what each one does. Nothing is checked when the step is recorded: it runs when the
+collection is added to a validation with
+[`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+interrogated.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Steps](`pointblank.steps.Steps`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   This same `Steps` object, with the new step added at the end, so that calls
+    can be chained.
+:::
+
+col_geo_crs_match(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, crs: Any, exact: bool = False, pre: Callable | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+
+Add a `col_geo_crs_match()` step to the collection.
+
+::: {.doc-text}
+
+The step records a call to
+[`Validate.col_geo_crs_match()`](`pointblank.Validate.col_geo_crs_match`), which checks whether the CRS of a
+geometry column is the expected one. It takes the same arguments as that method, so see
+its reference page for what each one does. Nothing is checked when the step is recorded:
+it runs when the collection is added to a validation with
+[`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+interrogated.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Steps](`pointblank.steps.Steps`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   This same `Steps` object, with the new step added at the end, so that calls
+    can be chained.
+:::
+
 col_vals_text_quality(self, columns: str | list[str], min_words: int | None = 50, max_words: int | None = 100000, min_mean_word_length: float | None = 3, max_mean_word_length: float | None = 10, max_symbol_ratio: float | None = 0.1, max_bullet_lines: float | None = 0.9, max_ellipsis_lines: float | None = 0.3, min_alpha_words: float | None = 0.8, min_stop_words: int | None = 2, max_repeated_lines: float | None = 0.3, stop_words: Sequence[str] | None = None, na_pass: bool = True, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_text_quality()` step to the collection.
@@ -21376,7 +21424,7 @@ phone number in step 2, and the card number in step 3.
 
 ## Geospatial
 
-These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with `geo.point()`: whether each is valid, and whether it's inside a region (a bounding box, a country, or any polygon).
+These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with `geo.point()`: whether each is valid, whether it's inside a region (a bounding box, a country, or any polygon), whether it's of the expected types, and whether the column is in the expected CRS. The measures of geometries (`geo.area()`, `geo.length()`, `geo.n_points()`, `geo.x()`, and `geo.y()`) can be checked with the comparison methods.
 
 
 
@@ -21784,6 +21832,353 @@ validation
 
 Toronto and Montréal are in the box, while Vancouver and Halifax are outside it.
 
+col_vals_geo_type(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, types: str | list[str], format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+
+Validate whether geometries are of the given types.
+
+::: {.doc-text}
+
+The `col_vals_geo_type()` validation method checks that the type of each geometry of a
+column is one of `types=`: that a column of parcels holds only polygons, say, or that a
+column of stores holds only points. Each row is a test unit. The types are
+`"Point"`, `"LineString"`, `"Polygon"`, `"MultiPoint"`, `"MultiLineString"`,
+`"MultiPolygon"`, and `"GeometryCollection"`, in any case. A type doesn't include its multi
+type: list both `"Polygon"` and `"MultiPolygon"` when both are allowed, as they often are
+(a country with islands is a multipolygon).
+
+An empty geometry, or a value that can't be decoded as one, is treated as missing, so it
+passes or fails as `na_pass=` says. The step's note says how many geometries have each
+type that isn't allowed.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | [Column](`pointblank.column.Column`){.gd-type-link} | [ColumnSelector](`pointblank.column.ColumnSelector`){.gd-type-link} | [ColumnSelectorNarwhals](`pointblank.column.ColumnSelectorNarwhals`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A single column or a list of columns to validate. Can also use
+    [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+    multiple columns are supplied or resolved, there will be a separate validation step
+    generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
+    WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
+    spatial type of a DuckDB or PostGIS table.
+
+`<code>`{=html}[types]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\]]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The allowed type, or a list of them (e.g., `["Polygon", "MultiPolygon"]`).
+
+`<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   How the geometries of a column of text or binary values are written: `"wkt"` for
+    text (which is required, since a text column isn't taken to hold geometries
+    otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+    the column's type.
+
+`<code>`{=html}[na\_pass]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Should a missing value pass? An empty geometry, or a value that can't be decoded as
+    one, is treated as missing. The default is `False`.
+
+`<code>`{=html}[pre]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Callable](`typing.Callable`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional preprocessing function or lambda to apply to the data table during
+    interrogation. This function should take a table as input and return a modified table.
+
+`<code>`{=html}[segments]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SegmentSpec](`pointblank._typing.SegmentSpec`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional directive on segmentation, which serves to split a validation step into
+    multiple (one step per segment). Can be a single column name, a tuple that specifies a
+    column name and its corresponding values to segment on, or a combination of both
+    (provided as a list).
+
+`<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[int](`int`){.gd-type-link} | [float](`float`){.gd-type-link} | [bool](`bool`){.gd-type-link} | [tuple](`tuple`){.gd-type-link} | [dict](`dict`){.gd-type-link} | [Thresholds](`pointblank.thresholds.Thresholds`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Set threshold failure levels for reporting and reacting to exceedences of the levels.
+    The thresholds are set at the step level and will override any global thresholds set in
+    `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+    be set locally and global thresholds (if any) will take effect.
+
+`<code>`{=html}[actions]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Actions](`pointblank.thresholds.Actions`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Optional actions to take when the validation step meets or exceeds any set threshold
+    levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+    define the actions.
+
+`<code>`{=html}[brief]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [bool](`bool`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional brief description of the validation step that will be displayed in the
+    reporting table. You can use the templating elements like `"{step}"` to insert
+    the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+    the entire brief will be automatically generated. If `None` (the default) then there
+    won't be a brief.
+
+`<code>`{=html}[active]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link} | [Callable](`typing.Callable`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   A boolean value or callable that determines whether the validation step should be
+    active. Using `False` will make the validation step inactive (still reporting its
+    presence and keeping indexes for the steps unchanged). A callable can also be
+    provided; it will receive the data table as its single argument and must return a
+    boolean value. The callable is evaluated *before* any `pre=` processing.
+
+`<code>`{=html}[dimension]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional data quality dimension to categorize this validation step for health
+    scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+    `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+    dimension is `"validity"`. This label appears in the validation report and feeds the
+    overall and per-dimension health scores.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Validate](`pointblank.validate.Validate`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The `Validate` object with the added validation step.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[ValueError](`ValueError`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   If `types=` is empty or has a type that isn't one of the geometry types, if `format=`
+    isn't `None`, `"wkt"`, or `"wkb"`, or if a column is a
+    [`geo.point()`](`pointblank.geo.point`), which is always a point.
+
+`<code>`{=html} [Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).]{.doc-parameter-annotation}`</code>`{=html}
+
+:   
+
+`<code>`{=html} [The geometry column of a DuckDB or PostGIS table is checked in the database (with]{.doc-parameter-annotation}`</code>`{=html}
+
+:   
+
+`<code>`{=html} [`ST_GeometryType()`), and its binary or text columns have their distinct values decoded]{.doc-parameter-annotation}`</code>`{=html}
+
+:   
+
+`<code>`{=html} [and checked.]{.doc-parameter-annotation}`</code>`{=html}
+
+:   
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+For the examples here, we'll use a small table of parks, with their outlines as WKT text.
+One of them was drawn as a line instead of a polygon.
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+parks = pl.DataFrame(
+    {
+        "park": ["Riverside", "Harbour Islands", "Hilltop"],
+        "outline": [
+            "POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))",
+            "MULTIPOLYGON (((5 5, 6 5, 6 6, 5 5)), ((7 7, 8 7, 8 8, 7 7)))",
+            "LINESTRING (3 3, 4 3, 4 4, 3 4)",
+        ],
+    }
+)
+```
+
+Let's validate that each outline is a polygon or a multipolygon:
+
+```{python}
+validation = (
+    pb.Validate(data=parks)
+    .col_vals_geo_type(
+        columns="outline", types=["Polygon", "MultiPolygon"], format="wkt"
+    )
+    .interrogate()
+)
+
+validation
+```
+
+The Hilltop park fails, and the step's note says that its outline is a LineString. With
+`types="Polygon"` alone, the Harbour Islands park would fail too.
+
+col_geo_crs_match(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, crs: Any, exact: bool = False, pre: Callable | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+
+Validate whether the CRS of a geometry column is the expected one.
+
+::: {.doc-text}
+
+The `col_geo_crs_match()` validation method checks the coordinate reference system (CRS)
+of a geometry column: the system its coordinates are in, such as longitude and latitude in
+WGS 84 (EPSG:4326), or metres in Web Mercator (EPSG:3857). Coordinates in the wrong CRS
+look like valid numbers, so a mismatch is easy to miss and puts every geometry in the
+wrong place. The step has a single test unit, which passes if the column's CRS matches
+`crs=`. A column with no CRS fails, and the step's note says why it has none.
+
+By default, two CRSs match if they have the same authority code, and EPSG:4326 matches
+OGC:CRS84, which differ only in the order of their axes (latitude first for EPSG:4326, as
+its definition has it, but longitude first in nearly all data). With `exact=True`, the
+CRSs must be the same in every respect, as pyproj's `CRS.equals()` says, so the order of
+the axes matters too.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | [Column](`pointblank.column.Column`){.gd-type-link} | [ColumnSelector](`pointblank.column.ColumnSelector`){.gd-type-link} | [ColumnSelectorNarwhals](`pointblank.column.ColumnSelectorNarwhals`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A single column or a list of columns to validate. Can also use
+    [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+    multiple columns are supplied or resolved, there will be a separate validation step
+    generated for each column.
+
+`<code>`{=html}[crs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Any](`typing.Any`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The expected CRS: its authority code as text (e.g., `"EPSG:4326"` or `"OGC:CRS84"`),
+    an EPSG code as an integer (e.g., `4326`), PROJJSON (as text or a dictionary), or a
+    pyproj `CRS`.
+
+`<code>`{=html}[exact]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Must the CRSs be the same in every respect (including the order of their axes)? The
+    default is `False`, with which the same authority code is enough. `True` needs pyproj
+    (`pip install "pointblank[geo]"`).
+
+`<code>`{=html}[pre]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Callable](`typing.Callable`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional preprocessing function or lambda to apply to the data table during
+    interrogation. This function should take a table as input and return a modified table.
+
+`<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[int](`int`){.gd-type-link} | [float](`float`){.gd-type-link} | [bool](`bool`){.gd-type-link} | [tuple](`tuple`){.gd-type-link} | [dict](`dict`){.gd-type-link} | [Thresholds](`pointblank.thresholds.Thresholds`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Set threshold failure levels for reporting and reacting to exceedences of the levels.
+    The thresholds are set at the step level and will override any global thresholds set in
+    `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+    be set locally and global thresholds (if any) will take effect.
+
+`<code>`{=html}[actions]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Actions](`pointblank.thresholds.Actions`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Optional actions to take when the validation step meets or exceeds any set threshold
+    levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+    define the actions.
+
+`<code>`{=html}[brief]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [bool](`bool`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional brief description of the validation step that will be displayed in the
+    reporting table. You can use the templating elements like `"{step}"` to insert
+    the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+    the entire brief will be automatically generated. If `None` (the default) then there
+    won't be a brief.
+
+`<code>`{=html}[active]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link} | [Callable](`typing.Callable`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   A boolean value or callable that determines whether the validation step should be
+    active. Using `False` will make the validation step inactive (still reporting its
+    presence and keeping indexes for the steps unchanged). A callable can also be
+    provided; it will receive the data table as its single argument and must return a
+    boolean value. The callable is evaluated *before* any `pre=` processing.
+
+`<code>`{=html}[dimension]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional data quality dimension to categorize this validation step for health
+    scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+    `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+    dimension is `"consistency"`. This label appears in the validation report and feeds the
+    overall and per-dimension health scores.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Validate](`pointblank.validate.Validate`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The `Validate` object with the added validation step.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[ValueError](`ValueError`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   If `crs=` is empty, or (with pyproj installed) isn't a CRS that pyproj knows, or if a
+    column is a [`geo.point()`](`pointblank.geo.point`), whose CRS is WGS 84 by definition.
+
+`<code>`{=html} [[TypeError](`TypeError`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   If `crs=` isn't text, an integer, a dictionary, or a pyproj `CRS`.
+:::
+
+## Where The Crs Comes From {.doc-where-the-crs-comes-from}
+
+The CRS is read from the column's type or the table's metadata, which needs nothing
+installed:
+
+- a GeoPandas `GeoSeries`: its `crs`
+- Polars 2 and PyArrow: the CRS of a `geoarrow.*` extension type
+- a table read from a GeoParquet file: the file's `geo` metadata
+- a PostGIS table: the SRID of the column's type, or else of its geometries
+  (`ST_SRID()`); a `GEOGRAPHY` column is WGS 84 unless it says otherwise
+
+A column of plain WKB or WKT has no CRS, and neither does a DuckDB `GEOMETRY` column read
+through Ibis. Comparing CRSs that have no authority code (such as a custom PROJJSON),
+or with `exact=True`, needs pyproj.
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+For the examples here, we'll use a PyArrow table of stores, with their locations as WKB
+in a `geoarrow.wkb` column whose CRS is OGC:CRS84 (longitude and latitude in WGS 84), as
+a GeoParquet file has it.
+
+```{python}
+import pointblank as pb
+import pyarrow as pa
+import shapely
+
+location = pa.field(
+    "location",
+    pa.binary(),
+    metadata={
+        "ARROW:extension:name": "geoarrow.wkb",
+        "ARROW:extension:metadata": '{"crs": "OGC:CRS84"}',
+    },
+)
+stores = pa.Table.from_arrays(
+    [
+        pa.array(["Toronto", "Ottawa"]),
+        pa.array([shapely.Point(-79.38, 43.65).wkb, shapely.Point(-75.70, 45.42).wkb]),
+    ],
+    schema=pa.schema([pa.field("store", pa.string()), location]),
+)
+```
+
+Let's validate that the locations are in WGS 84:
+
+```{python}
+validation = (
+    pb.Validate(data=stores)
+    .col_geo_crs_match(columns="location", crs="EPSG:4326")
+    .interrogate()
+)
+
+validation
+```
+
+The step passes, since OGC:CRS84 matches EPSG:4326, and its note says so. A check that
+the locations are in Web Mercator (`crs="EPSG:3857"`) would fail.
+
 point(*, lon: str, lat: str) -> GeoPoint
 
 Make a point from a longitude and a latitude column, as the column of a validation step.
@@ -21868,6 +22263,457 @@ validation
 ```
 
 The point at (0, 0) and the point with a latitude of 91 failed, and the step's note says why.
+
+area(column: str, *, format: str | None = None) -> GeoArea
+
+Get the area of each geometry of a column, as the column of a validation step.
+
+::: {.doc-text}
+
+Given to the `columns=` argument of a comparison method (e.g.,
+[`Validate.col_vals_gt()`](`pointblank.Validate.col_vals_gt`) or
+[`Validate.col_vals_between()`](`pointblank.Validate.col_vals_between`)),
+`pb.geo.area("geometry")` makes the step check the area of each row's geometry: that every
+parcel has some area, say, or that none is implausibly large. A point or a line has an area of
+0.
+
+The area is in the units of the column's CRS, squared: square metres for most projected CRSs,
+but square degrees for a geographic one (such as WGS 84), which aren't the same size
+everywhere. The step's note says so when the CRS is geographic; project the geometries first
+(e.g., with `to_crs()` in a `pre=` function) to get areas in metres.
+
+The measure is computed from the geometries of the column when the step is interrogated, and
+the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+note says how many there were. Geometry columns in memory are measured with shapely
+(`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
+database.
+
+The step is shown as `area(geometry)` in the reports.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[column]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+    GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+    DuckDB or PostGIS table.
+
+`<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   How the geometries of a column of text or binary values are written: `"wkt"` for text
+    (which is required, since a text column isn't taken to hold geometries otherwise) or
+    `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[GeoArea](`pointblank.geo.GeoArea`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The areas, for the `columns=` argument of a comparison method.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Here's a table of parcels, with their outlines as WKT text in metres. One of them is a
+sliver, with almost no area:
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+parcels = pl.DataFrame(
+    {
+        "parcel": ["A", "B", "C"],
+        "outline": [
+            "POLYGON ((0 0, 40 0, 40 25, 0 25, 0 0))",
+            "POLYGON ((40 0, 70 0, 70 30, 40 30, 40 0))",
+            "POLYGON ((0 25, 40 25, 40 25.1, 0 25.1, 0 25))",
+        ],
+    }
+)
+```
+
+Let's check that each parcel has an area of at least 100 square metres:
+
+```{python}
+validation = (
+    pb.Validate(data=parcels)
+    .col_vals_ge(columns=pb.geo.area("outline", format="wkt"), value=100)
+    .interrogate()
+)
+
+validation
+```
+
+The sliver, with an area of 4 square metres, is the one row that fails.
+
+length(column: str, *, format: str | None = None) -> GeoLength
+
+Get the length of each geometry of a column, as the column of a validation step.
+
+::: {.doc-text}
+
+Given to the `columns=` argument of a comparison method (e.g.,
+[`Validate.col_vals_between()`](`pointblank.Validate.col_vals_between`)),
+`pb.geo.length("route")` makes the step check the length of each row's geometry: that no road
+segment is longer than it can be, say. The length of a polygon is its perimeter, and a point
+has a length of 0 (as shapely has it, and as `ST_Length()` and `ST_Perimeter()` together give
+in a database).
+
+The length is in the units of the column's CRS: metres for most projected CRSs, but degrees
+for a geographic one (such as WGS 84), which aren't the same length everywhere. The step's note
+says so when the CRS is geographic; project the geometries first (e.g., with `to_crs()` in a
+`pre=` function) to get lengths in metres.
+
+The measure is computed from the geometries of the column when the step is interrogated, and
+the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+note says how many there were. Geometry columns in memory are measured with shapely
+(`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
+database.
+
+The step is shown as `length(route)` in the reports.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[column]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+    GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+    DuckDB or PostGIS table.
+
+`<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   How the geometries of a column of text or binary values are written: `"wkt"` for text
+    (which is required, since a text column isn't taken to hold geometries otherwise) or
+    `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[GeoLength](`pointblank.geo.GeoLength`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The lengths, for the `columns=` argument of a comparison method.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Here's a table of road segments, with their routes as WKT text in metres:
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+roads = pl.DataFrame(
+    {
+        "segment": [1, 2, 3],
+        "route": [
+            "LINESTRING (0 0, 300 400)",
+            "LINESTRING (300 400, 300 900, 600 900)",
+            "LINESTRING (600 900, 600 900.5)",
+        ],
+    }
+)
+```
+
+Let's check that each segment is between 1 and 1,000 metres long:
+
+```{python}
+validation = (
+    pb.Validate(data=roads)
+    .col_vals_between(columns=pb.geo.length("route", format="wkt"), left=1, right=1000)
+    .interrogate()
+)
+
+validation
+```
+
+The first segment is 500 metres long and the second 800, but the last, at half a metre, is
+too short.
+
+n_points(column: str, *, format: str | None = None) -> GeoNPoints
+
+Get the number of points of each geometry of a column, as the column of a validation step.
+
+::: {.doc-text}
+
+Given to the `columns=` argument of a comparison method (e.g.,
+[`Validate.col_vals_le()`](`pointblank.Validate.col_vals_le`)), `pb.geo.n_points("outline")`
+makes the step check the number of points (vertices) of each row's geometry: that no outline
+is too detailed to draw quickly, say, or that a route has at least two points. The points are
+counted as shapely's `get_num_coordinates()` and the database's `ST_NPoints()` count them, so
+the point that closes a ring is counted (a square has 5).
+
+The measure is computed from the geometries of the column when the step is interrogated, and
+the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+note says how many there were. Geometry columns in memory are measured with shapely
+(`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
+database.
+
+The step is shown as `n_points(outline)` in the reports.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[column]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+    GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+    DuckDB or PostGIS table.
+
+`<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   How the geometries of a column of text or binary values are written: `"wkt"` for text
+    (which is required, since a text column isn't taken to hold geometries otherwise) or
+    `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[GeoNPoints](`pointblank.geo.GeoNPoints`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The numbers of points, for the `columns=` argument of a comparison method.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Here's a table of zones, with their outlines as WKT text:
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+zones = pl.DataFrame(
+    {
+        "zone": ["north", "south"],
+        "outline": [
+            "POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0))",
+            "POLYGON ((0 -4, 1 -5, 2 -4.5, 3 -5, 4 -4, 4 0, 0 0, 0 -4))",
+        ],
+    }
+)
+```
+
+Let's check that no outline has more than 6 points:
+
+```{python}
+validation = (
+    pb.Validate(data=zones)
+    .col_vals_le(columns=pb.geo.n_points("outline", format="wkt"), value=6)
+    .interrogate()
+)
+
+validation
+```
+
+The north zone's square has 5 points (with the one that closes it), and passes, while the
+south zone's outline has 8, and fails.
+
+x(column: str, *, format: str | None = None) -> GeoX
+
+Get the x coordinate (the longitude) of each point of a column, as the column of a validation step.
+
+::: {.doc-text}
+
+Given to the `columns=` argument of a comparison method (e.g.,
+[`Validate.col_vals_between()`](`pointblank.Validate.col_vals_between`)), `pb.geo.x("site")`
+makes the step check the x coordinate of each row's point, which in a geographic CRS (such as
+WGS 84) is its longitude. A geometry that isn't a point has no x coordinate, so it passes or
+fails as `na_pass=` says, and the step's note says how many there were.
+
+For the points of two numeric columns, check the longitude column itself. To check that points
+are in an area, [`Validate.col_vals_geo_in_region()`](`pointblank.Validate.col_vals_geo_in_region`)
+checks both coordinates at once, and says which points have them swapped.
+
+The measure is computed from the geometries of the column when the step is interrogated, and
+the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+note says how many there were. Geometry columns in memory are measured with shapely
+(`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
+database.
+
+The step is shown as `x(site)` in the reports.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[column]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+    GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+    DuckDB or PostGIS table.
+
+`<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   How the geometries of a column of text or binary values are written: `"wkt"` for text
+    (which is required, since a text column isn't taken to hold geometries otherwise) or
+    `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[GeoX](`pointblank.geo.GeoX`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The x coordinates, for the `columns=` argument of a comparison method.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Here's a table of weather stations, with their sites as WKT points of longitude and latitude:
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+stations = pl.DataFrame(
+    {
+        "station": ["Oslo", "Bergen", "Tromsø"],
+        "site": ["POINT (10.75 59.91)", "POINT (5.32 60.39)", "POINT (69.65 18.96)"],
+    }
+)
+```
+
+Let's check that each station's longitude is in Norway's range, from 4 to 32 degrees east:
+
+```{python}
+validation = (
+    pb.Validate(data=stations)
+    .col_vals_between(columns=pb.geo.x("site", format="wkt"), left=4, right=32)
+    .interrogate()
+)
+
+validation
+```
+
+The Tromsø station fails, as its coordinates are in the wrong order.
+
+y(column: str, *, format: str | None = None) -> GeoY
+
+Get the y coordinate (the latitude) of each point of a column, as the column of a validation step.
+
+::: {.doc-text}
+
+Given to the `columns=` argument of a comparison method (e.g.,
+[`Validate.col_vals_between()`](`pointblank.Validate.col_vals_between`)), `pb.geo.y("site")`
+makes the step check the y coordinate of each row's point, which in a geographic CRS (such as
+WGS 84) is its latitude. A geometry that isn't a point has no y coordinate, so it passes or
+fails as `na_pass=` says, and the step's note says how many there were.
+
+For the points of two numeric columns, check the latitude column itself. To check that points
+are in an area, [`Validate.col_vals_geo_in_region()`](`pointblank.Validate.col_vals_geo_in_region`)
+checks both coordinates at once, and says which points have them swapped.
+
+The measure is computed from the geometries of the column when the step is interrogated, and
+the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+note says how many there were. Geometry columns in memory are measured with shapely
+(`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
+database.
+
+The step is shown as `y(site)` in the reports.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[column]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+    GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+    DuckDB or PostGIS table.
+
+`<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   How the geometries of a column of text or binary values are written: `"wkt"` for text
+    (which is required, since a text column isn't taken to hold geometries otherwise) or
+    `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[GeoY](`pointblank.geo.GeoY`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The y coordinates, for the `columns=` argument of a comparison method.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Here's a table of weather stations in Norway, with their sites as WKT points of longitude and
+latitude:
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+stations = pl.DataFrame(
+    {
+        "station": ["Oslo", "Bergen", "Tromsø"],
+        "site": ["POINT (10.75 59.91)", "POINT (5.32 60.39)", "POINT (18.96 96.65)"],
+    }
+)
+```
+
+Let's check that each station's latitude is between 57 and 72 degrees north:
+
+```{python}
+validation = (
+    pb.Validate(data=stations)
+    .col_vals_between(columns=pb.geo.y("site", format="wkt"), left=57, right=72)
+    .interrogate()
+)
+
+validation
+```
+
+The Tromsø station fails, with a latitude of 96.65 that's a typo for 69.65.
 
 
 ## Aggregation Steps

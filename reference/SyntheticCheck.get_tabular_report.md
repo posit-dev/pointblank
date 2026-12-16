@@ -58,5 +58,5 @@ pb.check_synthetic(synthetic, seed).get_tabular_report()
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The synthetic values of `x` are all small, so the synthetic rows repeat each other, and
+The synthetic values of [x](geo.x.md#pointblank.geo.x) are all small, so the synthetic rows repeat each other, and
 every one of them is a copy of a seed row.

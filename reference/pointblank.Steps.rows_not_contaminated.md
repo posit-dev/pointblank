@@ -4,7 +4,7 @@ Add a `rows_not_contaminated()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1993-L2042)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2079-L2128)
 
 ```python
 Steps.rows_not_contaminated(

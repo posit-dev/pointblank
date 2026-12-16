@@ -233,7 +233,7 @@ We can also compare values between columns by using [col()](../../reference/col.
 ...
 ```
 
-This checks that each value in column `a` is greater than the corresponding value in column `x`.
+This checks that each value in column `a` is greater than the corresponding value in column [x](../../reference/geo.x.md#pointblank.geo.x).
 Here's a concrete example:
 
 ```{.python .cell-code}

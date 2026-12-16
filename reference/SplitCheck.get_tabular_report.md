@@ -59,4 +59,4 @@ pb.check_splits(train=train, test=test, label="y").get_tabular_report()
 *\[Rich HTML output --- view on the documentation site\]*
 
 Each row of the test split is also in the training split, the test split has none of the
-label `"b"`, and its values of `x` are larger.
+label `"b"`, and its values of [x](geo.x.md#pointblank.geo.x) are larger.

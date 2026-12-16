@@ -4,7 +4,7 @@ Make a point from a longitude and a latitude column, as the column of a validati
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L72-L146)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L77-L151)
 
 ```python
 geo.point(

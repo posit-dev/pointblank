@@ -98,12 +98,19 @@
 - [Validate.col_vals_no_pii](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_no_pii.html): Validate whether text has no personal information
 
 #### Geospatial
-> These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with `geo.point()`: whether each is valid, and whether it's inside a region (a bounding box, a country, or any polygon).
+> These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with `geo.point()`: whether each is valid, whether it's inside a region (a bounding box, a country, or any polygon), whether it's of the expected types, and whether the column is in the expected CRS. The measures of geometries (`geo.area()`, `geo.length()`, `geo.n_points()`, `geo.x()`, and `geo.y()`) can be checked with the comparison methods.
 
 
 - [Validate.col_vals_geo_valid](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_valid.html): Validate whether geometries (or points) are valid
 - [Validate.col_vals_geo_in_region](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_in_region.html): Validate whether geometries (or points) are inside a region
+- [Validate.col_vals_geo_type](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_type.html): Validate whether geometries are of the given types
+- [Validate.col_geo_crs_match](https://posit-dev.github.io/pointblank/reference/Validate.col_geo_crs_match.html): Validate whether the CRS of a geometry column is the expected one
 - [geo.point](https://posit-dev.github.io/pointblank/reference/geo.point.html): Make a point from a longitude and a latitude column, as the column of a validation step
+- [geo.area](https://posit-dev.github.io/pointblank/reference/geo.area.html): Get the area of each geometry of a column, as the column of a validation step
+- [geo.length](https://posit-dev.github.io/pointblank/reference/geo.length.html): Get the length of each geometry of a column, as the column of a validation step
+- [geo.n_points](https://posit-dev.github.io/pointblank/reference/geo.n_points.html): Get the number of points of each geometry of a column, as the column of a validation step
+- [geo.x](https://posit-dev.github.io/pointblank/reference/geo.x.html): Get the x coordinate (the longitude) of each point of a column, as the column of a validation step
+- [geo.y](https://posit-dev.github.io/pointblank/reference/geo.y.html): Get the y coordinate (the latitude) of each point of a column, as the column of a validation step
 
 #### Aggregation Steps
 > These validation methods check aggregated column values (sums, averages, standard deviations) against fixed values or column references.

@@ -4,7 +4,7 @@ Workflow for defining a set of validations on a table and interrogating for resu
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L6731-L30672)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L6744-L31127)
 
 ```python
 Validate(

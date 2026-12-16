@@ -93,8 +93,8 @@ validation
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The first step is active because both `a` and `b` exist. The second step is skipped because `x`
-and `y` are missing.
+The first step is active because both `a` and `b` exist. The second step is skipped because [x](geo.x.md#pointblank.geo.x)
+and [y](geo.y.md#pointblank.geo.y) are missing.
 
 Column names can also be provided as a list:
 

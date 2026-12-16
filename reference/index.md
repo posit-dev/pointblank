@@ -180,7 +180,7 @@ Validation steps are sequential validations on the target data. Call [Validate](
 
 ## Geospatial
 
-These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with [geo.point()](geo.point.md#pointblank.geo.point): whether each is valid, and whether it's inside a region (a bounding box, a country, or any polygon).
+These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with [geo.point()](geo.point.md#pointblank.geo.point): whether each is valid, whether it's inside a region (a bounding box, a country, or any polygon), whether it's of the expected types, and whether the column is in the expected CRS. The measures of geometries ([geo.area()](geo.area.md#pointblank.geo.area), [geo.length()](geo.length.md#pointblank.geo.length), [geo.n\_points()](geo.n_points.md#pointblank.geo.n_points), [geo.x()](geo.x.md#pointblank.geo.x), and [geo.y()](geo.y.md#pointblank.geo.y)) can be checked with the comparison methods.
 
 ::: {.definition-list}
 
@@ -188,8 +188,22 @@ These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, 
   - Validate whether geometries (or points) are valid.
 * [Validate.col\_vals\_geo\_in\_region()](Validate.col_vals_geo_in_region.md#pointblank.Validate.col_vals_geo_in_region)
   - Validate whether geometries (or points) are inside a region.
+* [Validate.col\_vals\_geo\_type()](Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type)
+  - Validate whether geometries are of the given types.
+* [Validate.col\_geo\_crs\_match()](Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match)
+  - Validate whether the CRS of a geometry column is the expected one.
 * [geo.point()](geo.point.md#pointblank.geo.point)
   - Make a point from a longitude and a latitude column, as the column of a validation step.
+* [geo.area()](geo.area.md#pointblank.geo.area)
+  - Get the area of each geometry of a column, as the column of a validation step.
+* [geo.length()](geo.length.md#pointblank.geo.length)
+  - Get the length of each geometry of a column, as the column of a validation step.
+* [geo.n\_points()](geo.n_points.md#pointblank.geo.n_points)
+  - Get the number of points of each geometry of a column, as the column of a validation step.
+* [geo.x()](geo.x.md#pointblank.geo.x)
+  - Get the x coordinate (the longitude) of each point of a column, as the column of a validation step.
+* [geo.y()](geo.y.md#pointblank.geo.y)
+  - Get the y coordinate (the latitude) of each point of a column, as the column of a validation step.
 
 :::
 

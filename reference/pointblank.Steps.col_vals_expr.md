@@ -4,7 +4,7 @@ Add a `col_vals_expr()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1624-L1661)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1710-L1747)
 
 ```python
 Steps.col_vals_expr(
