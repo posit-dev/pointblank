@@ -158,15 +158,15 @@ class GeoMeasure(ListColumn):
 
     It's a `ListColumn`, like `pb.list_len()`, so that the methods that take a computed column
     take it too. It's written out as `pb.geo.area("geometry")`, and shown as `area(geometry)` in
-    the report.
+    the report (or `area(geometry, geodesic)` for a geodesic area or length).
     """
 
-    __slots__ = ("format",)
+    __slots__ = ("format", "geodesic")
 
     # The measure (e.g., `area`)
     _measure: ClassVar[str]
 
-    def __init__(self, column: str, format: str | None = None) -> None:
+    def __init__(self, column: str, format: str | None = None, geodesic: bool = False) -> None:
         if not isinstance(column, str) or not column:
             raise ValueError(
                 f"`pb.{self._name}()` needs the name of a geometry column, not {column!r}."
@@ -175,21 +175,34 @@ class GeoMeasure(ListColumn):
             raise ValueError(
                 f'`format=` in `pb.{self._name}()` must be None, "wkt", or "wkb", not {format!r}.'
             )
+        if not isinstance(geodesic, bool):
+            raise ValueError(
+                f"`geodesic=` in `pb.{self._name}()` must be True or False, not {geodesic!r}."
+            )
         self.column = column
         self.format = format
+        self.geodesic = geodesic
 
     def _args(self) -> tuple[Any, ...]:
-        return (self.column, self.format)
+        return (self.column, self.format, self.geodesic)
 
     def _code_args(self) -> list[str]:
         args = [json.dumps(self.column, ensure_ascii=False)]
-        return args if self.format is None else [*args, f'format="{self.format}"']
+        if self.format is not None:
+            args.append(f'format="{self.format}"')
+        if self.geodesic:
+            args.append("geodesic=True")
+        return args
 
     def __str__(self) -> str:
+        if self.geodesic:
+            return f"{self._measure}({self.column}, geodesic)"
         return f"{self._measure}({self.column})"
 
     def __setstate__(self, state: tuple[Any, ...]) -> None:
-        self.column, self.format = state
+        # (a measure pickled before `geodesic=` has only a column and a format)
+        self.column, self.format, *geodesic = state
+        self.geodesic = bool(geodesic and geodesic[0])
 
 
 class GeoArea(GeoMeasure):
@@ -232,7 +245,7 @@ class GeoY(GeoMeasure):
     _measure = "y"
 
 
-def area(column: str, *, format: str | None = None) -> GeoArea:
+def area(column: str, *, format: str | None = None, geodesic: bool = False) -> GeoArea:
     """
     Get the area of each geometry of a column, as the column of a validation step.
 
@@ -245,8 +258,17 @@ def area(column: str, *, format: str | None = None) -> GeoArea:
 
     The area is in the units of the column's CRS, squared: square metres for most projected CRSs,
     but square degrees for a geographic one (such as WGS 84), which aren't the same size
-    everywhere. The step's note says so when the CRS is geographic; project the geometries first
-    (e.g., with `to_crs()` in a `pre=` function) to get areas in metres.
+    everywhere. The step's note says so when the CRS is geographic. For areas in square metres,
+    project the geometries first (e.g., with `to_crs()` in a `pre=` function), or use
+    `geodesic=True`.
+
+    With `geodesic=True`, the area of geometries in longitude and latitude is measured on the
+    ellipsoid of their CRS, in square metres, with each edge taken as the shortest path between
+    its two points (a geodesic). A column with no CRS is taken to be in WGS 84, and the step's note
+    says so; a column in a projected CRS is an error. A geometry with a coordinate out of the range
+    of longitudes and latitudes has no area. Geodesic areas are measured with pyproj in memory, and
+    by the database for a DuckDB table (on the WGS 84 ellipsoid) or a PostGIS one (as a
+    `geography`).
 
     The measure is computed from the geometries of the column when the step is interrogated, and
     the step checks it as a numeric column. A missing geometry has no measure, and neither does an
@@ -255,7 +277,7 @@ def area(column: str, *, format: str | None = None) -> GeoArea:
     (`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
     database.
 
-    The step is shown as `area(geometry)` in the reports.
+    The step is shown as `area(geometry)` in the reports, or `area(geometry, geodesic)`.
 
     Parameters
     ----------
@@ -267,6 +289,9 @@ def area(column: str, *, format: str | None = None) -> GeoArea:
         How the geometries of a column of text or binary values are written: `"wkt"` for text
         (which is required, since a text column isn't taken to hold geometries otherwise) or
         `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+    geodesic
+        Whether to measure the area on the ellipsoid, in square metres, for geometries in
+        longitude and latitude. The default, `False`, gives it in the units of the column's CRS.
 
     Returns
     -------
@@ -314,11 +339,45 @@ def area(column: str, *, format: str | None = None) -> GeoArea:
     ```
 
     The sliver, with an area of 4 square metres, is the one row that fails.
+
+    Fields mapped from a GPS are in longitude and latitude, where a square degree isn't a fixed
+    area. Here are three fields near Cambridge, England:
+
+    ```{python}
+    fields = pl.DataFrame(
+        {
+            "field": ["Long Meadow", "Brook Field", "Paddock"],
+            "outline": [
+                "POLYGON ((0.1 52.2, 0.103 52.2, 0.103 52.202, 0.1 52.202, 0.1 52.2))",
+                "POLYGON ((0.103 52.2, 0.106 52.2, 0.106 52.201, 0.103 52.201, 0.103 52.2))",
+                "POLYGON ((0.106 52.2, 0.107 52.2, 0.107 52.201, 0.106 52.201, 0.106 52.2))",
+            ],
+        }
+    )
+    ```
+
+    With `geodesic=True`, their areas are in square metres. Let's check that each field is at
+    least a hectare (10,000 square metres):
+
+    ```{python}
+    validation = (
+        pb.Validate(data=fields)
+        .col_vals_ge(
+            columns=pb.geo.area("outline", format="wkt", geodesic=True), value=10_000
+        )
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    The paddock, at about 7,600 square metres, fails. The outlines are WKT text with no CRS, so
+    the step's note says that they were taken to be in WGS 84.
     """
-    return GeoArea(column, format=format)
+    return GeoArea(column, format=format, geodesic=geodesic)
 
 
-def length(column: str, *, format: str | None = None) -> GeoLength:
+def length(column: str, *, format: str | None = None, geodesic: bool = False) -> GeoLength:
     """
     Get the length of each geometry of a column, as the column of a validation step.
 
@@ -331,8 +390,16 @@ def length(column: str, *, format: str | None = None) -> GeoLength:
 
     The length is in the units of the column's CRS: metres for most projected CRSs, but degrees
     for a geographic one (such as WGS 84), which aren't the same length everywhere. The step's note
-    says so when the CRS is geographic; project the geometries first (e.g., with `to_crs()` in a
-    `pre=` function) to get lengths in metres.
+    says so when the CRS is geographic. For lengths in metres, project the geometries first (e.g.,
+    with `to_crs()` in a `pre=` function), or use `geodesic=True`.
+
+    With `geodesic=True`, the length of geometries in longitude and latitude is measured on the
+    ellipsoid of their CRS, in metres, with each segment taken as the shortest path between its
+    two points (a geodesic). A column with no CRS is taken to be in WGS 84, and the step's note
+    says so; a column in a projected CRS is an error. A geometry with a coordinate out of the range
+    of longitudes and latitudes has no length. Geodesic lengths are measured with pyproj in memory,
+    and by the database for a DuckDB table (on the WGS 84 ellipsoid) or a PostGIS one (as a
+    `geography`).
 
     The measure is computed from the geometries of the column when the step is interrogated, and
     the step checks it as a numeric column. A missing geometry has no measure, and neither does an
@@ -341,7 +408,7 @@ def length(column: str, *, format: str | None = None) -> GeoLength:
     (`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
     database.
 
-    The step is shown as `length(route)` in the reports.
+    The step is shown as `length(route)` in the reports, or `length(route, geodesic)`.
 
     Parameters
     ----------
@@ -353,6 +420,9 @@ def length(column: str, *, format: str | None = None) -> GeoLength:
         How the geometries of a column of text or binary values are written: `"wkt"` for text
         (which is required, since a text column isn't taken to hold geometries otherwise) or
         `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+    geodesic
+        Whether to measure the length on the ellipsoid, in metres, for geometries in longitude and
+        latitude. The default, `False`, gives it in the units of the column's CRS.
 
     Returns
     -------
@@ -400,8 +470,45 @@ def length(column: str, *, format: str | None = None) -> GeoLength:
 
     The first segment is 500 metres long and the second 800, but the last, at half a metre, is
     too short.
+
+    Routes recorded by a GPS are in longitude and latitude. Here are three stages of a walk in
+    the Lake District, as a GeoPandas `GeoDataFrame` in WGS 84:
+
+    ```{python}
+    import geopandas as gpd
+    import shapely
+
+    stages = gpd.GeoDataFrame(
+        {
+            "stage": [1, 2, 3],
+            "route": [
+                shapely.LineString([(-3.21, 54.45), (-3.20, 54.46), (-3.18, 54.47)]),
+                shapely.LineString([(-3.18, 54.47), (-3.05, 54.55), (-2.95, 54.60)]),
+                shapely.LineString([(-2.95, 54.60), (-2.95, 54.601)]),
+            ],
+        },
+        geometry="route",
+        crs="EPSG:4326",
+    )
+    ```
+
+    With `geodesic=True`, their lengths are in metres. Let's check that no stage is longer than
+    10 km:
+
+    ```{python}
+    validation = (
+        pb.Validate(data=stages)
+        .col_vals_le(columns=pb.geo.length("route", geodesic=True), value=10_000)
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    The second stage, at about 20.8 km, fails. The first is about 3 km long, and the last about
+    110 metres.
     """
-    return GeoLength(column, format=format)
+    return GeoLength(column, format=format, geodesic=geodesic)
 
 
 def n_points(column: str, *, format: str | None = None) -> GeoNPoints:
