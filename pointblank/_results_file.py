@@ -250,7 +250,7 @@ def _encode(value: Any, depth: int = 0) -> Any:
     from pointblank._geo_region import Region
     from pointblank._nested import ListElements, ListLength
     from pointblank.column import Column, ColumnLiteral, ColumnSelector, ReferenceColumn
-    from pointblank.geo import GeoPoint
+    from pointblank.geo import GeoMeasure, GeoPoint
     from pointblank.schema import Schema
     from pointblank.segments import Segment
     from pointblank.thresholds import Thresholds
@@ -338,6 +338,13 @@ def _encode(value: Any, depth: int = 0) -> Any:
         return {_TYPE: "elements", "column": value.column, "how": value.how}
     if isinstance(value, GeoPoint):
         return {_TYPE: "geo_point", "lon": value.lon, "lat": value.lat}
+    if isinstance(value, GeoMeasure):
+        return {
+            _TYPE: "geo_measure",
+            "measure": value._measure,
+            "column": value.column,
+            "format": value.format,
+        }
     if isinstance(value, Region):
         return _region_record(value, depth)
     if isinstance(value, Thresholds):
@@ -460,6 +467,10 @@ def _decode(value: Any) -> Any:
         return _SqlFilter(value["condition"])
     if kind == "geo_point":
         return GeoPoint(lon=value["lon"], lat=value["lat"])
+    if kind == "geo_measure":
+        from pointblank import geo
+
+        return getattr(geo, value["measure"])(value["column"], format=value.get("format"))
     if kind == "geo_region":
         return _region_from_record(value)
     if kind == "list_len":
