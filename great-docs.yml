@@ -246,6 +246,8 @@ reference:
             - col_vals_chat_format
             - col_vals_geo_valid
             - col_vals_geo_in_region
+            - col_vals_geo_type
+            - col_geo_crs_match
             - col_vals_text_quality
             - col_vals_in_language
             - col_vals_token_len
@@ -371,12 +373,21 @@ reference:
       desc: >
         These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the
         spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns
-        with `geo.point()`: whether each is valid, and whether it's inside a region (a bounding
-        box, a country, or any polygon).
+        with `geo.point()`: whether each is valid, whether it's inside a region (a bounding box, a
+        country, or any polygon), whether it's of the expected types, and whether the column is in
+        the expected CRS. The measures of geometries (`geo.area()`, `geo.length()`,
+        `geo.n_points()`, `geo.x()`, and `geo.y()`) can be checked with the comparison methods.
       contents:
         - Validate.col_vals_geo_valid
         - Validate.col_vals_geo_in_region
+        - Validate.col_vals_geo_type
+        - Validate.col_geo_crs_match
         - geo.point
+        - geo.area
+        - geo.length
+        - geo.n_points
+        - geo.x
+        - geo.y
 
     - title: Aggregation Steps
       desc: >

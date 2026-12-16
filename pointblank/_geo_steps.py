@@ -1,5 +1,6 @@
 """
-The checks of `col_vals_geo_valid()` and `col_vals_geo_in_region()`.
+The checks of `col_vals_geo_valid()`, `col_vals_geo_type()`, `col_vals_geo_in_region()`, and
+`col_geo_crs_match()`, and the measures of `pb.geo.area()` and the other `pb.geo` measures.
 
 The column of a step is a geometry column (see `pointblank._geo`) or a `pb.geo.point()` of two
 numeric columns. The checks of points that need no geometry (the range, the (0, 0) check, and a
@@ -663,3 +664,442 @@ def interrogate_geo_in_region(
     }
     results = results.drop(STATUS_COLUMN)
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
+
+
+# ---------------------------------------------------------------------------------------------
+# `col_vals_geo_type()`
+# ---------------------------------------------------------------------------------------------
+
+# The geometry types, as `types=` takes them (and as the note gives them)
+GEO_TYPES = (
+    "Point",
+    "LineString",
+    "Polygon",
+    "MultiPoint",
+    "MultiLineString",
+    "MultiPolygon",
+    "GeometryCollection",
+)
+
+# The names of the types by their lowercase names (shapely gives `Polygon`, DuckDB `POLYGON`, and
+# PostGIS `ST_Polygon`; all are compared in lowercase, without the `ST_`)
+_TYPE_NAMES = {name.lower(): name for name in (*GEO_TYPES, "LinearRing")}
+
+# The column of the results of a `col_vals_geo_type()` step with each geometry's lowercase type (or
+# `empty` or `undecodable`); it's taken off once the step's counts are made
+TYPE_COLUMN = "pb_geo_type_"
+
+# The lowercase names of the types by shapely's type ids
+_SHAPELY_TYPES = (
+    "point",
+    "linestring",
+    "linearring",
+    "polygon",
+    "multipoint",
+    "multilinestring",
+    "multipolygon",
+    "geometrycollection",
+)
+
+
+def type_name(name: str) -> str:
+    """The name of a geometry type, as `types=` takes it, from its lowercase name."""
+    return _TYPE_NAMES.get(name, name.upper())
+
+
+def _geometry_types(geometries: Geometries) -> Any:
+    """The lowercase type of each geometry (`empty` or `undecodable` instead), with shapely."""
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    names = np.array(_SHAPELY_TYPES, dtype=object)
+    values = geometries.values
+    types = np.full(len(values), None, dtype=object)
+    present = np.array([value is not None for value in values], dtype=bool)
+    geoms = values[present]
+    if len(geoms):
+        found = names[shapely.get_type_id(geoms)]
+        found[shapely.is_empty(geoms)] = "empty"
+        types[present] = found
+    types[geometries.undecodable] = "undecodable"
+    return types
+
+
+def _sql_geometry_type(expr: Any, backend: str) -> Any:
+    import ibis
+
+    geometry = _sql_geometry(expr, backend)
+    is_empty = sql_function(backend, "is_empty", "boolean")(geometry)
+    return ibis.cases((is_empty, ibis.literal("empty")), else_=_sql_type_name(geometry, backend))
+
+
+def _sql_type_name(geometry: Any, backend: str) -> Any:
+    import ibis
+
+    # (DuckDB gives `POLYGON`, as an enum that Ibis takes for text, so text functions fail on it and
+    # a cast is dropped; it can only be compared to the enum's own names. PostGIS gives
+    # `ST_Polygon`. Other types, like PostGIS's curves, are `unknown`)
+    found = geometry.geometry_type()
+    cases = [
+        (found == (f"ST_{name}" if backend == "postgres" else name.upper()), name.lower())
+        for name in GEO_TYPES
+    ]
+    return ibis.cases(*cases, (found.notnull(), ibis.literal("unknown")))
+
+
+def interrogate_geo_type(
+    tbl: Any, column: str, types: list[str], format: str | None, na_pass: bool
+) -> tuple[Any, dict[str, Any]]:
+    """
+    Check that the type of each geometry of a column is one of `types` (names in `GEO_TYPES`). An
+    empty geometry, or one that can't be decoded, is treated as missing, so `na_pass` decides.
+
+    Returns the results table and, for the step's note, the number of geometries of each type
+    (lowercase, with `empty` and `undecodable`).
+    """
+    step = "col_vals_geo_type"
+    nw_tbl = nw.from_native(tbl)
+    was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
+    _check_step_columns(nw_tbl, [column], step, TYPE_COLUMN)
+
+    results = with_geo_values(
+        nw_tbl,
+        column,
+        step=step,
+        added={TYPE_COLUMN: "string"},
+        compute=lambda geometries: {TYPE_COLUMN: _geometry_types(geometries)},
+        compute_sql=lambda expr, backend: {TYPE_COLUMN: _sql_geometry_type(expr, backend)},
+        format=format,
+    )
+    type_col = nw.col(TYPE_COLUMN)
+    results = results.with_columns(
+        pb_is_good_=nw.when(type_col.is_null() | type_col.is_in(["empty", "undecodable"]))
+        .then(nw.lit(na_pass))
+        .otherwise(type_col.is_in([name.lower() for name in types]))
+    )
+    counts = _value_counts(results, TYPE_COLUMN)
+    info = {
+        "types": {name: n for name, n in counts.items() if name is not None},
+        "n_missing": counts.get(None, 0),
+        "allowed": [name.lower() for name in types],
+    }
+    results = results.drop(TYPE_COLUMN)
+    return _lazy_if_needed(results, was_polars_lazy).to_native(), info
+
+
+# ---------------------------------------------------------------------------------------------
+# `col_geo_crs_match()`
+# ---------------------------------------------------------------------------------------------
+
+# The OGC CRSs that are an EPSG CRS with the axes in the other order (longitude first)
+_OGC_EQUIVALENTS = {"OGC:CRS84": "EPSG:4326", "OGC:CRS83": "EPSG:4269", "OGC:CRS27": "EPSG:4267"}
+
+
+def _pyproj_or_none() -> Any:
+    try:
+        # pyrefly: ignore[missing-import]  # optional dependency
+        import pyproj
+    except ImportError:
+        return None
+    return pyproj
+
+
+def _pyproj_crs(pyproj: Any, crs: Any) -> Any:
+    import json
+
+    if isinstance(crs, pyproj.CRS):
+        return crs
+    return pyproj.CRS.from_user_input(json.dumps(crs) if isinstance(crs, dict) else crs)
+
+
+def normalize_crs(crs: Any) -> str | dict[str, Any]:
+    """
+    The `crs=` of a `col_geo_crs_match()` step as text or a PROJJSON dict (so that it can be
+    written out): an integer is an EPSG code, and a pyproj `CRS` is its authority code or its
+    PROJJSON. With pyproj installed, the CRS is also checked to be one that it knows.
+    """
+    if isinstance(crs, bool) or not (
+        isinstance(crs, (str, int, dict)) or hasattr(crs, "to_json_dict")
+    ):
+        raise TypeError(
+            '`crs=` must be a CRS as text (e.g., "EPSG:4326"), an EPSG code, a PROJJSON '
+            f"dictionary, or a pyproj `CRS`, not {type(crs).__name__}."
+        )
+    if isinstance(crs, int):
+        if crs <= 0:
+            raise ValueError(f"`crs=` must be a positive EPSG code, not {crs}.")
+        crs = f"EPSG:{crs}"
+    elif isinstance(crs, str):
+        crs = crs.strip()
+        if not crs:
+            raise ValueError("`crs=` can't be empty.")
+    elif hasattr(crs, "to_json_dict"):
+        authority = crs.to_authority()
+        return ":".join(authority) if authority else crs.to_json_dict()
+
+    pyproj = _pyproj_or_none()
+    if pyproj is not None:
+        try:
+            _pyproj_crs(pyproj, crs)
+        except Exception as e:
+            raise ValueError(f"`crs=` isn't a CRS that pyproj knows ({e}).") from None
+    return crs
+
+
+def _authority_code(crs: Any, pyproj: Any) -> str | None:
+    """The authority code of a CRS (e.g., `EPSG:4326`, for OGC:CRS84 too), or `None`."""
+    label = crs_label(crs)
+    if label is None or ":" not in label or " " in label:
+        if pyproj is None:
+            return None
+        try:
+            authority = _pyproj_crs(pyproj, crs).to_authority()
+        except Exception:
+            return None
+        if not authority:
+            return None
+        label = ":".join(authority)
+    label = label.upper()
+    return _OGC_EQUIVALENTS.get(label, label)
+
+
+def _crs_matches(actual: Any, expected: Any, exact: bool, step: str) -> bool:
+    pyproj = _pyproj_or_none()
+    if exact:
+        if pyproj is None:
+            raise StepEvaluationError(
+                f"{step}() needs pyproj to compare CRSs with `exact=True`: install it with "
+                "`pip install pyproj`."
+            )
+        return bool(_pyproj_crs(pyproj, actual).equals(_pyproj_crs(pyproj, expected)))
+    actual_code, expected_code = _authority_code(actual, pyproj), _authority_code(expected, pyproj)
+    if actual_code is not None and expected_code is not None:
+        return actual_code == expected_code
+    if pyproj is None:
+        raise StepEvaluationError(
+            f"{step}() needs pyproj to compare a CRS that has no authority code (such as "
+            "EPSG:4326): install it with `pip install pyproj`."
+        )
+    return bool(
+        _pyproj_crs(pyproj, actual).equals(_pyproj_crs(pyproj, expected), ignore_axis_order=True)
+    )
+
+
+def _database_crs(native: Any, column: str, backend: str) -> tuple[list[Any], str]:
+    """
+    The distinct CRSs of the geometries of an Ibis column, from the database (PostGIS's
+    `ST_SRID()`, or DuckDB's `ST_CRS()`), with the function's name. A database that can't say
+    gives none.
+    """
+    import ibis.expr.datatypes as dt
+
+    if backend == "postgres":
+        name, output = "ST_SRID", dt.int32
+    else:
+        name, output = "ST_CRS", dt.string
+    function = _st(name, (dt.geometry,), output)
+    try:
+        found = (
+            native.select(pb_crs_=function(_sql_geometry(native[column], backend)))
+            .filter(lambda t: t.pb_crs_.notnull())
+            .distinct()
+            .limit(5)
+            .to_pyarrow()
+            .column("pb_crs_")
+            .to_pylist()
+        )
+    except Exception:
+        return [], name
+    if backend == "postgres":
+        # (an SRID of 0 is no SRID)
+        return sorted(f"EPSG:{srid}" for srid in found if srid), name
+    return sorted(found), name
+
+
+def interrogate_geo_crs(tbl: Any, column: str, crs: Any, exact: bool) -> dict[str, Any]:
+    """
+    Check that the CRS of a geometry column is `crs`: with `exact=False`, a CRS with the same
+    authority code matches (and EPSG:4326 matches OGC:CRS84), and with `exact=True`, pyproj's
+    `CRS.equals()` decides. A column with no CRS fails.
+
+    Returns the details for the step's note and report: `passed`, the column's CRS (`actual`, a
+    label), and why it has none (`missing`), or the CRSs of its geometries if they differ
+    (`mixed`).
+    """
+    from pointblank._geo import _native_kind
+
+    step = "col_geo_crs_match"
+    nw_tbl = nw.from_native(tbl)
+    if column not in nw_tbl.collect_schema().names():
+        raise StepEvaluationError(f"The column {column!r} of the {step}() step isn't in the table.")
+    kind = _native_kind(nw_tbl, column)
+    if kind is None:
+        dtype = nw_tbl.collect_schema()[column]
+        raise StepEvaluationError(
+            f"The column {column!r} of the {step}() step isn't a geometry column (it's {dtype})."
+        )
+
+    info: dict[str, Any] = {
+        "passed": False,
+        "actual": None,
+        "expected": crs_label(crs),
+        "exact": exact,
+        "missing": None,
+        "mixed": None,
+        "source": None,
+    }
+    actual = column_crs(nw_tbl, column)
+    missing = kind
+    if actual is None and kind == SQL:
+        import ibis
+
+        native = nw_tbl.to_native()
+        missing = ibis.get_backend(native).name
+        if missing == "postgres" and native.schema()[column].geotype == "geography":
+            actual = "EPSG:4326"
+        elif missing in SQL_BACKENDS:
+            found, function = _database_crs(native, column, missing)
+            if len(found) > 1:
+                info["mixed"] = found
+                return info
+            if found:
+                actual, info["source"] = found[0], function
+    if actual is None:
+        info["missing"] = missing
+        return info
+
+    info["actual"] = crs_label(actual)
+    info["passed"] = _crs_matches(actual, crs, exact, step)
+    if exact and not info["passed"]:
+        # (whether it would match without `exact=True`, which the note says)
+        try:
+            info["loose"] = _crs_matches(actual, crs, False, step)
+        except StepEvaluationError:  # pragma: no cover
+            info["loose"] = False
+    return info
+
+
+# ---------------------------------------------------------------------------------------------
+# `pb.geo.area()`, `length()`, `n_points()`, `x()`, and `y()`
+# ---------------------------------------------------------------------------------------------
+
+# The type of the values of each measure
+MEASURE_TYPES = {
+    "area": "float64",
+    "length": "float64",
+    "n_points": "int64",
+    "x": "float64",
+    "y": "float64",
+}
+
+# The column with why a geometry has no measure (`empty`, `undecodable`, or `not_point` for `x()`
+# and `y()`); it's taken off once it's counted
+_MEASURE_FLAG = "pb_geo_flag_"
+
+
+def _measures(geometries: Geometries, measure: str) -> tuple[Any, Any]:
+    """The measure of each geometry, and why it has none (`None` if missing), with shapely."""
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    functions = {
+        "area": shapely.area,
+        "length": shapely.length,
+        "n_points": shapely.get_num_coordinates,
+        "x": shapely.get_x,
+        "y": shapely.get_y,
+    }
+    values = geometries.values
+    measured = np.full(len(values), None, dtype=object)
+    flags = np.full(len(values), None, dtype=object)
+    present = np.array([value is not None for value in values], dtype=bool)
+    geoms = values[present]
+    if len(geoms):
+        found = np.full(len(geoms), None, dtype=object)
+        flag = np.full(len(geoms), None, dtype=object)
+        empty = shapely.is_empty(geoms)
+        usable = ~empty
+        if measure in ("x", "y"):
+            point = shapely.get_type_id(geoms) == 0
+            flag[usable & ~point] = "not_point"
+            usable &= point
+        flag[empty] = "empty"
+        if usable.any():
+            found[usable] = functions[measure](geoms[usable]).tolist()
+        measured[present] = found
+        flags[present] = flag
+    flags[geometries.undecodable] = "undecodable"
+    return measured, flags
+
+
+def _sql_measures(expr: Any, backend: str, measure: str) -> tuple[Any, Any]:
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    geometry = _sql_geometry(expr, backend)
+    is_empty = sql_function(backend, "is_empty", "boolean")(geometry)
+    output = MEASURE_TYPES[measure]
+    none = ibis.literal(None, type=output)
+    cases = [(is_empty, ibis.literal("empty"))]
+    if measure in ("x", "y"):
+        is_point = _sql_type_name(geometry, backend) == "point"
+        cases.append((~is_point, ibis.literal("not_point")))
+        # (`ST_X()` fails on a geometry that isn't a point, so it's only given points)
+        value = ibis.ifelse(
+            ~is_empty & is_point, geometry.x() if measure == "x" else geometry.y(), none
+        )
+    elif measure == "length":
+        # (`ST_Length()` of a polygon is 0, and its perimeter is shapely's length)
+        perimeter = _st("ST_Perimeter", (dt.geometry,), dt.float64)(geometry)
+        value = ibis.ifelse(is_empty, none, geometry.length() + perimeter)
+    else:
+        value = ibis.ifelse(
+            is_empty, none, geometry.area() if measure == "area" else geometry.n_points()
+        )
+    flag = ibis.cases(*cases, else_=ibis.literal(None, type="string"))
+    return value.cast(output), flag
+
+
+def with_geo_measure(tbl: Any, measure: Any, name: str) -> tuple[Any, dict[str, Any]]:
+    """
+    Add the measure of a `pb.geo.area()` (or `length()`, ...) column to a table, as `name`.
+
+    Returns the table (as Narwhals) and, for the step's note, the numbers of geometries with no
+    measure by why (`empty`, `undecodable`, `not_point`), and whether the column's CRS is
+    geographic (for an area or a length).
+    """
+    kind = measure._measure
+    step = f"pb.{measure._name}"
+    nw_tbl = nw.from_native(tbl)
+    crs = column_crs(nw_tbl, measure.column)
+
+    def compute(geometries: Geometries) -> dict[str, Any]:
+        values, flags = _measures(geometries, kind)
+        return {name: values, _MEASURE_FLAG: flags}
+
+    def compute_sql(expr: Any, backend: str) -> dict[str, Any]:
+        value, flag = _sql_measures(expr, backend, kind)
+        return {name: value, _MEASURE_FLAG: flag}
+
+    results = with_geo_values(
+        nw_tbl,
+        measure.column,
+        step=step,
+        added={name: MEASURE_TYPES[kind], _MEASURE_FLAG: "string"},
+        compute=compute,
+        compute_sql=compute_sql,
+        format=measure.format,
+    )
+    counts = _value_counts(results, _MEASURE_FLAG)
+    info = {
+        "measure": kind,
+        "column": measure.column,
+        "flags": {flag: n for flag, n in counts.items() if flag is not None},
+        "geographic": kind in ("area", "length") and is_geographic(crs),
+        "crs": crs_label(crs),
+    }
+    return results.drop(_MEASURE_FLAG), info

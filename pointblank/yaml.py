@@ -77,9 +77,11 @@ _COLUMN_REF_PATTERN = re.compile(r"\s*pb\.(col|ref)\(.*\)\s*", re.DOTALL)
 # `count: pb.baseline()` or `count: pb.anomaly()`)
 _BASELINE_PATTERN = re.compile(r"\s*pb\.(baseline|anomaly)\(.*\)\s*", re.DOTALL)
 
-# The `pb.list_len()`, `pb.elements()` and `pb.geo.point()` columns, which can be written directly
-# as `columns:` (e.g., `columns: pb.list_len("items")`)
-_LIST_COLUMN_PATTERN = re.compile(r"\s*pb\.(list_len|elements|geo\.point)\(.*\)\s*", re.DOTALL)
+# The `pb.list_len()`, `pb.elements()`, `pb.geo.point()` and `pb.geo` measure columns, which can be
+# written directly as `columns:` (e.g., `columns: pb.list_len("items")`)
+_LIST_COLUMN_PATTERN = re.compile(
+    r"\s*pb\.(list_len|elements|geo\.(point|area|length|n_points|x|y))\(.*\)\s*", re.DOTALL
+)
 
 # The step bundles that a YAML step can name, each with the module and the function that makes
 # its `Steps` collection (e.g., `rag.corpus_checks:` for `pb.rag.corpus_checks()`)
@@ -136,6 +138,11 @@ _DECLARATIVE_PB_FUNCTIONS = frozenset(
         "list_len",
         "elements",
         "geo.point",
+        "geo.area",
+        "geo.length",
+        "geo.n_points",
+        "geo.x",
+        "geo.y",
     }
 )
 
@@ -508,6 +515,8 @@ class YAMLValidator:
         "col_vals_chat_format": "col_vals_chat_format",
         "col_vals_geo_valid": "col_vals_geo_valid",
         "col_vals_geo_in_region": "col_vals_geo_in_region",
+        "col_vals_geo_type": "col_vals_geo_type",
+        "col_geo_crs_match": "col_geo_crs_match",
         "col_vals_text_quality": "col_vals_text_quality",
         "col_vals_in_language": "col_vals_in_language",
         "col_vals_token_len": "col_vals_token_len",

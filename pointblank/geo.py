@@ -3,15 +3,20 @@ Helpers for the geospatial validation methods.
 
 `point()` makes a point from two numeric columns, for the `columns=` argument of
 [`Validate.col_vals_geo_valid()`](`pointblank.Validate.col_vals_geo_valid`) and
-[`Validate.col_vals_geo_in_region()`](`pointblank.Validate.col_vals_geo_in_region`).
+[`Validate.col_vals_geo_in_region()`](`pointblank.Validate.col_vals_geo_in_region`). `area()`,
+`length()`, `n_points()`, `x()`, and `y()` make a measure of each geometry of a column, for the
+`columns=` argument of the comparison methods (e.g.,
+[`Validate.col_vals_gt()`](`pointblank.Validate.col_vals_gt`)).
 """
 
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, ClassVar
 
-__all__ = ["point"]
+from pointblank._nested import ListColumn
+
+__all__ = ["point", "area", "length", "n_points", "x", "y"]
 
 
 class GeoPoint:
@@ -144,3 +149,497 @@ def point(*, lon: str, lat: str) -> GeoPoint:
     The point at (0, 0) and the point with a latitude of 91 failed, and the step's note says why.
     """
     return GeoPoint(lon=lon, lat=lat)
+
+
+class GeoMeasure(ListColumn):
+    """
+    A measure of each geometry of a column (see `area()`, `length()`, `n_points()`, `x()`, and
+    `y()`), which a step checks as a numeric column.
+
+    It's a `ListColumn`, like `pb.list_len()`, so that the methods that take a computed column
+    take it too. It's written out as `pb.geo.area("geometry")`, and shown as `area(geometry)` in
+    the report.
+    """
+
+    __slots__ = ("format",)
+
+    # The measure (e.g., `area`)
+    _measure: ClassVar[str]
+
+    def __init__(self, column: str, format: str | None = None) -> None:
+        if not isinstance(column, str) or not column:
+            raise ValueError(
+                f"`pb.{self._name}()` needs the name of a geometry column, not {column!r}."
+            )
+        if format is not None and format not in ("wkt", "wkb"):
+            raise ValueError(
+                f'`format=` in `pb.{self._name}()` must be None, "wkt", or "wkb", not {format!r}.'
+            )
+        self.column = column
+        self.format = format
+
+    def _args(self) -> tuple[Any, ...]:
+        return (self.column, self.format)
+
+    def _code_args(self) -> list[str]:
+        args = [json.dumps(self.column, ensure_ascii=False)]
+        return args if self.format is None else [*args, f'format="{self.format}"']
+
+    def __str__(self) -> str:
+        return f"{self._measure}({self.column})"
+
+    def __setstate__(self, state: tuple[Any, ...]) -> None:
+        self.column, self.format = state
+
+
+class GeoArea(GeoMeasure):
+    """The area of each geometry (see `area()`)."""
+
+    __slots__ = ()
+    _name = "geo.area"
+    _measure = "area"
+
+
+class GeoLength(GeoMeasure):
+    """The length of each geometry (see `length()`)."""
+
+    __slots__ = ()
+    _name = "geo.length"
+    _measure = "length"
+
+
+class GeoNPoints(GeoMeasure):
+    """The number of points of each geometry (see `n_points()`)."""
+
+    __slots__ = ()
+    _name = "geo.n_points"
+    _measure = "n_points"
+
+
+class GeoX(GeoMeasure):
+    """The x coordinate of each point (see `x()`)."""
+
+    __slots__ = ()
+    _name = "geo.x"
+    _measure = "x"
+
+
+class GeoY(GeoMeasure):
+    """The y coordinate of each point (see `y()`)."""
+
+    __slots__ = ()
+    _name = "geo.y"
+    _measure = "y"
+
+
+def area(column: str, *, format: str | None = None) -> GeoArea:
+    """
+    Get the area of each geometry of a column, as the column of a validation step.
+
+    Given to the `columns=` argument of a comparison method (e.g.,
+    [`Validate.col_vals_gt()`](`pointblank.Validate.col_vals_gt`) or
+    [`Validate.col_vals_between()`](`pointblank.Validate.col_vals_between`)),
+    `pb.geo.area("geometry")` makes the step check the area of each row's geometry: that every
+    parcel has some area, say, or that none is implausibly large. A point or a line has an area of
+    0.
+
+    The area is in the units of the column's CRS, squared: square metres for most projected CRSs,
+    but square degrees for a geographic one (such as WGS 84), which aren't the same size
+    everywhere. The step's note says so when the CRS is geographic; project the geometries first
+    (e.g., with `to_crs()` in a `pre=` function) to get areas in metres.
+
+    The measure is computed from the geometries of the column when the step is interrogated, and
+    the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+    empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+    note says how many there were. Geometry columns in memory are measured with shapely
+    (`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
+    database.
+
+    The step is shown as `area(geometry)` in the reports.
+
+    Parameters
+    ----------
+    column
+        The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+        GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+        DuckDB or PostGIS table.
+    format
+        How the geometries of a column of text or binary values are written: `"wkt"` for text
+        (which is required, since a text column isn't taken to hold geometries otherwise) or
+        `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+
+    Returns
+    -------
+    GeoArea
+        The areas, for the `columns=` argument of a comparison method.
+
+    Examples
+    --------
+    ```{python}
+    #| echo: false
+    #| output: false
+    import pointblank as pb
+    pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+    ```
+
+    Here's a table of parcels, with their outlines as WKT text in metres. One of them is a
+    sliver, with almost no area:
+
+    ```{python}
+    import pointblank as pb
+    import polars as pl
+
+    parcels = pl.DataFrame(
+        {
+            "parcel": ["A", "B", "C"],
+            "outline": [
+                "POLYGON ((0 0, 40 0, 40 25, 0 25, 0 0))",
+                "POLYGON ((40 0, 70 0, 70 30, 40 30, 40 0))",
+                "POLYGON ((0 25, 40 25, 40 25.1, 0 25.1, 0 25))",
+            ],
+        }
+    )
+    ```
+
+    Let's check that each parcel has an area of at least 100 square metres:
+
+    ```{python}
+    validation = (
+        pb.Validate(data=parcels)
+        .col_vals_ge(columns=pb.geo.area("outline", format="wkt"), value=100)
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    The sliver, with an area of 4 square metres, is the one row that fails.
+    """
+    return GeoArea(column, format=format)
+
+
+def length(column: str, *, format: str | None = None) -> GeoLength:
+    """
+    Get the length of each geometry of a column, as the column of a validation step.
+
+    Given to the `columns=` argument of a comparison method (e.g.,
+    [`Validate.col_vals_between()`](`pointblank.Validate.col_vals_between`)),
+    `pb.geo.length("route")` makes the step check the length of each row's geometry: that no road
+    segment is longer than it can be, say. The length of a polygon is its perimeter, and a point
+    has a length of 0 (as shapely has it, and as `ST_Length()` and `ST_Perimeter()` together give
+    in a database).
+
+    The length is in the units of the column's CRS: metres for most projected CRSs, but degrees
+    for a geographic one (such as WGS 84), which aren't the same length everywhere. The step's note
+    says so when the CRS is geographic; project the geometries first (e.g., with `to_crs()` in a
+    `pre=` function) to get lengths in metres.
+
+    The measure is computed from the geometries of the column when the step is interrogated, and
+    the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+    empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+    note says how many there were. Geometry columns in memory are measured with shapely
+    (`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
+    database.
+
+    The step is shown as `length(route)` in the reports.
+
+    Parameters
+    ----------
+    column
+        The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+        GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+        DuckDB or PostGIS table.
+    format
+        How the geometries of a column of text or binary values are written: `"wkt"` for text
+        (which is required, since a text column isn't taken to hold geometries otherwise) or
+        `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+
+    Returns
+    -------
+    GeoLength
+        The lengths, for the `columns=` argument of a comparison method.
+
+    Examples
+    --------
+    ```{python}
+    #| echo: false
+    #| output: false
+    import pointblank as pb
+    pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+    ```
+
+    Here's a table of road segments, with their routes as WKT text in metres:
+
+    ```{python}
+    import pointblank as pb
+    import polars as pl
+
+    roads = pl.DataFrame(
+        {
+            "segment": [1, 2, 3],
+            "route": [
+                "LINESTRING (0 0, 300 400)",
+                "LINESTRING (300 400, 300 900, 600 900)",
+                "LINESTRING (600 900, 600 900.5)",
+            ],
+        }
+    )
+    ```
+
+    Let's check that each segment is between 1 and 1,000 metres long:
+
+    ```{python}
+    validation = (
+        pb.Validate(data=roads)
+        .col_vals_between(columns=pb.geo.length("route", format="wkt"), left=1, right=1000)
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    The first segment is 500 metres long and the second 800, but the last, at half a metre, is
+    too short.
+    """
+    return GeoLength(column, format=format)
+
+
+def n_points(column: str, *, format: str | None = None) -> GeoNPoints:
+    """
+    Get the number of points of each geometry of a column, as the column of a validation step.
+
+    Given to the `columns=` argument of a comparison method (e.g.,
+    [`Validate.col_vals_le()`](`pointblank.Validate.col_vals_le`)), `pb.geo.n_points("outline")`
+    makes the step check the number of points (vertices) of each row's geometry: that no outline
+    is too detailed to draw quickly, say, or that a route has at least two points. The points are
+    counted as shapely's `get_num_coordinates()` and the database's `ST_NPoints()` count them, so
+    the point that closes a ring is counted (a square has 5).
+
+    The measure is computed from the geometries of the column when the step is interrogated, and
+    the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+    empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+    note says how many there were. Geometry columns in memory are measured with shapely
+    (`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
+    database.
+
+    The step is shown as `n_points(outline)` in the reports.
+
+    Parameters
+    ----------
+    column
+        The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+        GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+        DuckDB or PostGIS table.
+    format
+        How the geometries of a column of text or binary values are written: `"wkt"` for text
+        (which is required, since a text column isn't taken to hold geometries otherwise) or
+        `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+
+    Returns
+    -------
+    GeoNPoints
+        The numbers of points, for the `columns=` argument of a comparison method.
+
+    Examples
+    --------
+    ```{python}
+    #| echo: false
+    #| output: false
+    import pointblank as pb
+    pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+    ```
+
+    Here's a table of zones, with their outlines as WKT text:
+
+    ```{python}
+    import pointblank as pb
+    import polars as pl
+
+    zones = pl.DataFrame(
+        {
+            "zone": ["north", "south"],
+            "outline": [
+                "POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0))",
+                "POLYGON ((0 -4, 1 -5, 2 -4.5, 3 -5, 4 -4, 4 0, 0 0, 0 -4))",
+            ],
+        }
+    )
+    ```
+
+    Let's check that no outline has more than 6 points:
+
+    ```{python}
+    validation = (
+        pb.Validate(data=zones)
+        .col_vals_le(columns=pb.geo.n_points("outline", format="wkt"), value=6)
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    The north zone's square has 5 points (with the one that closes it), and passes, while the
+    south zone's outline has 8, and fails.
+    """
+    return GeoNPoints(column, format=format)
+
+
+def x(column: str, *, format: str | None = None) -> GeoX:
+    """
+    Get the x coordinate (the longitude) of each point of a column, as the column of a validation
+    step.
+
+    Given to the `columns=` argument of a comparison method (e.g.,
+    [`Validate.col_vals_between()`](`pointblank.Validate.col_vals_between`)), `pb.geo.x("site")`
+    makes the step check the x coordinate of each row's point, which in a geographic CRS (such as
+    WGS 84) is its longitude. A geometry that isn't a point has no x coordinate, so it passes or
+    fails as `na_pass=` says, and the step's note says how many there were.
+
+    For the points of two numeric columns, check the longitude column itself. To check that points
+    are in an area, [`Validate.col_vals_geo_in_region()`](`pointblank.Validate.col_vals_geo_in_region`)
+    checks both coordinates at once, and says which points have them swapped.
+
+    The measure is computed from the geometries of the column when the step is interrogated, and
+    the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+    empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+    note says how many there were. Geometry columns in memory are measured with shapely
+    (`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
+    database.
+
+    The step is shown as `x(site)` in the reports.
+
+    Parameters
+    ----------
+    column
+        The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+        GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+        DuckDB or PostGIS table.
+    format
+        How the geometries of a column of text or binary values are written: `"wkt"` for text
+        (which is required, since a text column isn't taken to hold geometries otherwise) or
+        `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+
+    Returns
+    -------
+    GeoX
+        The x coordinates, for the `columns=` argument of a comparison method.
+
+    Examples
+    --------
+    ```{python}
+    #| echo: false
+    #| output: false
+    import pointblank as pb
+    pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+    ```
+
+    Here's a table of weather stations, with their sites as WKT points of longitude and latitude:
+
+    ```{python}
+    import pointblank as pb
+    import polars as pl
+
+    stations = pl.DataFrame(
+        {
+            "station": ["Oslo", "Bergen", "Tromsø"],
+            "site": ["POINT (10.75 59.91)", "POINT (5.32 60.39)", "POINT (69.65 18.96)"],
+        }
+    )
+    ```
+
+    Let's check that each station's longitude is in Norway's range, from 4 to 32 degrees east:
+
+    ```{python}
+    validation = (
+        pb.Validate(data=stations)
+        .col_vals_between(columns=pb.geo.x("site", format="wkt"), left=4, right=32)
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    The Tromsø station fails, as its coordinates are in the wrong order.
+    """
+    return GeoX(column, format=format)
+
+
+def y(column: str, *, format: str | None = None) -> GeoY:
+    """
+    Get the y coordinate (the latitude) of each point of a column, as the column of a validation
+    step.
+
+    Given to the `columns=` argument of a comparison method (e.g.,
+    [`Validate.col_vals_between()`](`pointblank.Validate.col_vals_between`)), `pb.geo.y("site")`
+    makes the step check the y coordinate of each row's point, which in a geographic CRS (such as
+    WGS 84) is its latitude. A geometry that isn't a point has no y coordinate, so it passes or
+    fails as `na_pass=` says, and the step's note says how many there were.
+
+    For the points of two numeric columns, check the latitude column itself. To check that points
+    are in an area, [`Validate.col_vals_geo_in_region()`](`pointblank.Validate.col_vals_geo_in_region`)
+    checks both coordinates at once, and says which points have them swapped.
+
+    The measure is computed from the geometries of the column when the step is interrogated, and
+    the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+    empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+    note says how many there were. Geometry columns in memory are measured with shapely
+    (`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
+    database.
+
+    The step is shown as `y(site)` in the reports.
+
+    Parameters
+    ----------
+    column
+        The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+        GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+        DuckDB or PostGIS table.
+    format
+        How the geometries of a column of text or binary values are written: `"wkt"` for text
+        (which is required, since a text column isn't taken to hold geometries otherwise) or
+        `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+
+    Returns
+    -------
+    GeoY
+        The y coordinates, for the `columns=` argument of a comparison method.
+
+    Examples
+    --------
+    ```{python}
+    #| echo: false
+    #| output: false
+    import pointblank as pb
+    pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+    ```
+
+    Here's a table of weather stations in Norway, with their sites as WKT points of longitude and
+    latitude:
+
+    ```{python}
+    import pointblank as pb
+    import polars as pl
+
+    stations = pl.DataFrame(
+        {
+            "station": ["Oslo", "Bergen", "Tromsø"],
+            "site": ["POINT (10.75 59.91)", "POINT (5.32 60.39)", "POINT (18.96 96.65)"],
+        }
+    )
+    ```
+
+    Let's check that each station's latitude is between 57 and 72 degrees north:
+
+    ```{python}
+    validation = (
+        pb.Validate(data=stations)
+        .col_vals_between(columns=pb.geo.y("site", format="wkt"), left=57, right=72)
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    The Tromsø station fails, with a latitude of 96.65 that's a typo for 69.65.
+    """
+    return GeoY(column, format=format)

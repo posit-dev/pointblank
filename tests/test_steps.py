@@ -149,6 +149,8 @@ class TestStepsMethodCoverage:
         "col_vals_chat_format",
         "col_vals_geo_valid",
         "col_vals_geo_in_region",
+        "col_vals_geo_type",
+        "col_geo_crs_match",
         "col_vals_text_quality",
         "col_vals_in_language",
         "col_vals_token_len",

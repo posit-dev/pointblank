@@ -151,6 +151,8 @@ def _get_api_text() -> str:
         "Validate.col_vals_chat_format",
         "Validate.col_vals_geo_valid",
         "Validate.col_vals_geo_in_region",
+        "Validate.col_vals_geo_type",
+        "Validate.col_geo_crs_match",
         "Validate.col_vals_text_quality",
         "Validate.col_vals_in_language",
         "Validate.col_vals_token_len",
@@ -170,6 +172,11 @@ def _get_api_text() -> str:
         "list_len",
         "elements",
         "geo.point",
+        "geo.area",
+        "geo.length",
+        "geo.n_points",
+        "geo.x",
+        "geo.y",
     ]
 
     segments_exported = [

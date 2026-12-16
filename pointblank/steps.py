@@ -1411,6 +1411,92 @@ class Steps:
             dimension=dimension,
         )
 
+    def col_vals_geo_type(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        types: str | list[str],
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Steps:
+        """Add a `col_vals_geo_type()` step to the collection.
+
+        The step records a call to
+        [`Validate.col_vals_geo_type()`](`pointblank.Validate.col_vals_geo_type`), which checks whether each geometry is of
+        the given types. It takes the same arguments as that method, so see its reference page
+        for what each one does. Nothing is checked when the step is recorded: it runs when the
+        collection is added to a validation with
+        [`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+        interrogated.
+
+        Returns
+        -------
+        Steps
+            This same `Steps` object, with the new step added at the end, so that calls
+            can be chained.
+        """
+        return self._add(
+            "col_vals_geo_type",
+            columns=columns,
+            types=types,
+            format=format,
+            na_pass=na_pass,
+            pre=pre,
+            segments=segments,
+            thresholds=thresholds,
+            actions=actions,
+            brief=brief,
+            active=active,
+            dimension=dimension,
+        )
+
+    def col_geo_crs_match(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        crs: Any,
+        exact: bool = False,
+        pre: Callable | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Steps:
+        """Add a `col_geo_crs_match()` step to the collection.
+
+        The step records a call to
+        [`Validate.col_geo_crs_match()`](`pointblank.Validate.col_geo_crs_match`), which checks whether the CRS of a
+        geometry column is the expected one. It takes the same arguments as that method, so see
+        its reference page for what each one does. Nothing is checked when the step is recorded:
+        it runs when the collection is added to a validation with
+        [`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+        interrogated.
+
+        Returns
+        -------
+        Steps
+            This same `Steps` object, with the new step added at the end, so that calls
+            can be chained.
+        """
+        return self._add(
+            "col_geo_crs_match",
+            columns=columns,
+            crs=crs,
+            exact=exact,
+            pre=pre,
+            thresholds=thresholds,
+            actions=actions,
+            brief=brief,
+            active=active,
+            dimension=dimension,
+        )
+
     def col_vals_text_quality(
         self,
         columns: str | list[str],
