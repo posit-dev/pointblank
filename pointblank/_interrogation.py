@@ -912,30 +912,36 @@ def _parse_sql_condition(condition: str, dialect: Any) -> Any:
 _SQL_BACKENDS_WITHOUT_BOOLEANS = frozenset({"sqlite", "mysql", "mssql", "oracle"})
 
 
-def _ibis_sql_source(data_tbl: Any, backend: Any) -> str:
+def _ibis_sql_source(data_tbl: Any, backend: Any) -> tuple[Any, str]:
     """
-    The table that a SQL condition on an Ibis table is evaluated against (`pb_tbl_`).
+    The table that a SQL condition on an Ibis table is evaluated against (`pb_tbl_`), and the
+    SQL that selects from it.
 
     In the SQL that Ibis writes for a DuckDB table, geometry columns are given as WKB (`BLOB`) when
     it finds the result's types, but not when it runs the query, so a condition like
-    `ST_IsValid(geom)` would fail with one or the other; they're made geometries again first. The
-    cast to `WKB_BLOB` gives a geometry's WKB and leaves WKB as it is, and the cast back to
-    `GEOMETRY` works from it (but not from `BLOB`) in every DuckDB version from 1.2.
+    `ST_IsValid(geom)` would fail with one or the other. So they're made WKB with `ST_AsWKB()` in
+    Ibis first (as both), and geometries again in the SQL with `ST_GeomFromWKB()`, which takes a
+    `BLOB` in every DuckDB version from 1.2. (Ibis's `as_binary()` isn't compiled for DuckDB, and
+    the sqlglot that Ibis parses the query with knows no `WKB_BLOB` type before version 25 or so.)
     """
     geometry_columns = data_tbl.schema().geospatial
     if backend.name != "duckdb" or not geometry_columns:
-        return "pb_tbl_"
+        return data_tbl, "pb_tbl_"
 
+    import ibis
+    import ibis.expr.datatypes as dt
     import sqlglot as sg
 
+    @ibis.udf.scalar.builtin(name="ST_AsWKB", signature=((dt.geometry,), dt.binary))
+    def as_wkb(geometry): ...  # pragma: no cover
+
     columns = ", ".join(
-        f"CAST(CAST({quoted} AS WKB_BLOB) AS GEOMETRY) AS {quoted}"
-        if column in geometry_columns
-        else quoted
+        f"ST_GeomFromWKB({quoted}) AS {quoted}" if column in geometry_columns else quoted
         for column in data_tbl.columns
         for quoted in [sg.to_identifier(column, quoted=True).sql(dialect="duckdb")]
     )
-    return f"(SELECT {columns} FROM pb_tbl_) AS pb_tbl_"
+    wkb_tbl = data_tbl.mutate(**{column: as_wkb(data_tbl[column]) for column in geometry_columns})
+    return wkb_tbl, f"(SELECT {columns} FROM pb_tbl_) AS pb_tbl_"
 
 
 def _apply_sql_condition_ibis(data_tbl: Any, condition: str, name: str = "pb_is_good_") -> Any:
@@ -946,16 +952,17 @@ def _apply_sql_condition_ibis(data_tbl: Any, condition: str, name: str = "pb_is_
     backend = ibis.get_backend(data_tbl)
     dialect = getattr(backend, "dialect", None) or backend.name
     sql_condition = _parse_sql_condition(condition, dialect=dialect).sql(dialect=dialect)
-    query = f"SELECT *, ({sql_condition}) AS {name} FROM {_ibis_sql_source(data_tbl, backend)}"
+    source_tbl, source = _ibis_sql_source(data_tbl, backend)
+    query = f"SELECT *, ({sql_condition}) AS {name} FROM {source}"
 
     try:
-        result = data_tbl.alias("pb_tbl_").sql(query)
+        result = source_tbl.alias("pb_tbl_").sql(query)
     except IbisError:
         # A memtable (or a table made from one) isn't in any backend until it's executed, so it's
         # put in a view of the default backend for the query; the result is small enough to keep
         # in memory, as the table was
         view_name = ibis.util.gen_name("pb_sql")
-        view = backend.create_view(view_name, data_tbl)
+        view = backend.create_view(view_name, source_tbl)
         try:
             result = ibis.memtable(view.alias("pb_tbl_").sql(query).to_pyarrow())
         finally:
@@ -3410,7 +3417,7 @@ def _value_lookup(
     lazy table (an Ibis table or a PySpark DataFrame), to join to it.
 
     `values` maps each new column to its values (one for each row) and its type (`"float64"`,
-    `"int64"`, or `"string"`).
+    `"int64"`, `"string"`, or `"boolean"`).
     """
     native = nw_tbl.to_native()
 
@@ -3426,9 +3433,21 @@ def _value_lookup(
         return nw.from_native(ibis.memtable(data, schema=ibis.schema(schema)))
 
     if nw_tbl.implementation.is_pyspark() or nw_tbl.implementation.is_pyspark_connect():
-        from pyspark.sql.types import DoubleType, LongType, StringType, StructField, StructType
+        from pyspark.sql.types import (
+            BooleanType,
+            DoubleType,
+            LongType,
+            StringType,
+            StructField,
+            StructType,
+        )
 
-        spark_types = {"float64": DoubleType, "int64": LongType, "string": StringType}
+        spark_types = {
+            "float64": DoubleType,
+            "int64": LongType,
+            "string": StringType,
+            "boolean": BooleanType,
+        }
         fields = {field.name: field for field in native.schema.fields}
         schema = StructType(
             [fields[c] for c in columns]
@@ -3640,7 +3659,12 @@ def _with_eager_columns(nw_tbl: Any, values: dict[str, tuple[list, str]]) -> Any
     if is_polars_dataframe(native):
         import polars as pl
 
-        types = {"float64": pl.Float64, "int64": pl.Int64, "string": pl.String}
+        types = {
+            "float64": pl.Float64,
+            "int64": pl.Int64,
+            "string": pl.String,
+            "boolean": pl.Boolean,
+        }
         native = native.with_columns(
             [pl.Series(name, v, dtype=types[dtype]) for name, (v, dtype) in values.items()]
         )
@@ -3648,15 +3672,21 @@ def _with_eager_columns(nw_tbl: Any, values: dict[str, tuple[list, str]]) -> Any
         import pandas as pd
 
         # Align by position: the frame's index need not be 0..n-1
-        types = {"float64": "float64", "int64": "Int64", "string": "object"}
+        types = {"float64": "float64", "int64": "Int64", "string": "object", "boolean": "boolean"}
         native = native.assign(
             **{
                 name: pd.Series(v, dtype=types[dtype], index=native.index)
                 for name, (v, dtype) in values.items()
             }
         )
-    else:  # pragma: no cover
-        types = {"float64": nw.Float64(), "int64": nw.Int64(), "string": nw.String()}
+    else:
+        # A PyArrow table
+        types = {
+            "float64": nw.Float64(),
+            "int64": nw.Int64(),
+            "string": nw.String(),
+            "boolean": nw.Boolean(),
+        }
         native = nw_tbl.with_columns(
             *[
                 nw.new_series(name, v, types[dtype], backend=nw_tbl.implementation)

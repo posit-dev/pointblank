@@ -138,10 +138,12 @@ def test_duckdb_geometry_in_extracts_and_reports(places_duckdb):
     )
     assert not validation.validation_info[0].notes
 
+    # The preview shows the geometries as WKT (written by the database)
     validation.get_tabular_report().as_raw_html()
-    assert "0101000000000000000000f03f0000000000000040" in _cells(
-        validation.get_step_report(i=1).as_raw_html()
-    )
-    assert "0101000000000000000000f03f0000000000000040" in _cells(
-        pb.preview(places_duckdb).as_raw_html()
-    )
+    preview_cells = _cells(pb.preview(places_duckdb).as_raw_html())
+    assert "POINT (1 2)" in preview_cells
+    assert "POLYGON EMPTY" in preview_cells
+
+    # And so does the step report, whose extract's WKB is decoded with shapely
+    pytest.importorskip("shapely")
+    assert "POINT (1 2)" in _cells(validation.get_step_report(i=1).as_raw_html())
