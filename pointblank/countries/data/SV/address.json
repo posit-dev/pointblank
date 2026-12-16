@@ -67,7 +67,7 @@
       {"city": "La Palma", "state": "Chalatenango", "state_abbr": "CH", "postcode_prefix": "11", "lat_min": 14.30, "lat_max": 14.32, "lon_min": -89.17, "lon_max": -89.15},
       {"city": "Tacuba", "state": "Ahuachapán", "state_abbr": "AH", "postcode_prefix": "08", "lat_min": 13.90, "lat_max": 13.92, "lon_min": -89.93, "lon_max": -89.91},
       {"city": "Alegría", "state": "Usulután", "state_abbr": "US", "postcode_prefix": "06", "lat_min": 13.50, "lat_max": 13.52, "lon_min": -88.49, "lon_max": -88.47},
-      {"city": "Corinto", "state": "Morazán", "state_abbr": "MO", "postcode_prefix": "13", "lat_min": 13.93, "lat_max": 13.95, "lon_min": -87.97, "lon_max": -87.95},
+      {"city": "Corinto", "state": "Morazán", "state_abbr": "MO", "postcode_prefix": "13", "lat_min": 13.80, "lat_max": 13.82, "lon_min": -87.98, "lon_max": -87.96},
       {"city": "Guatajiagua", "state": "Morazán", "state_abbr": "MO", "postcode_prefix": "13", "lat_min": 13.67, "lat_max": 13.69, "lon_min": -88.20, "lon_max": -88.18},
       {"city": "Dulce Nombre de María", "state": "Chalatenango", "state_abbr": "CH", "postcode_prefix": "11", "lat_min": 14.08, "lat_max": 14.10, "lon_min": -88.83, "lon_max": -88.81},
       {"city": "Tejutla", "state": "Chalatenango", "state_abbr": "CH", "postcode_prefix": "11", "lat_min": 14.12, "lat_max": 14.14, "lon_min": -89.10, "lon_max": -89.08},

@@ -1,7 +1,7 @@
 {
   "locations": {
     "very_common": [
-      {"city": "Kigali", "state": "Kigali", "state_abbr": "KG", "postcode_prefix": "00", "lat_min": -1.97, "lat_max": -1.93, "lon_min": 29.85, "lon_max": 29.90},
+      {"city": "Kigali", "state": "Kigali", "state_abbr": "KG", "postcode_prefix": "00", "lat_min": -1.99, "lat_max": -1.92, "lon_min": 30.04, "lon_max": 30.14},
       {"city": "Butare", "state": "Southern", "state_abbr": "SO", "postcode_prefix": "01", "lat_min": -2.60, "lat_max": -2.58, "lon_min": 29.73, "lon_max": 29.75},
       {"city": "Gitarama", "state": "Southern", "state_abbr": "SO", "postcode_prefix": "01", "lat_min": -2.07, "lat_max": -2.05, "lon_min": 29.75, "lon_max": 29.77},
       {"city": "Ruhengeri", "state": "Northern", "state_abbr": "NO", "postcode_prefix": "02", "lat_min": -1.50, "lat_max": -1.48, "lon_min": 29.63, "lon_max": 29.65},

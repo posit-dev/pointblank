@@ -60,7 +60,7 @@
       {"city": "Fuerte Olimpo", "state": "Alto Paraguay", "state_abbr": "AY", "postcode_prefix": "95", "lat_min": -21.05, "lat_max": -21.03, "lon_min": -57.87, "lon_max": -57.85},
       {"city": "Mariscal Estigarribia", "state": "Boquerón", "state_abbr": "BQ", "postcode_prefix": "93", "lat_min": -22.03, "lat_max": -22.01, "lon_min": -60.60, "lon_max": -60.58},
       {"city": "Bahía Negra", "state": "Alto Paraguay", "state_abbr": "AY", "postcode_prefix": "96", "lat_min": -20.23, "lat_max": -20.21, "lon_min": -58.17, "lon_max": -58.15},
-      {"city": "Vallemi", "state": "Concepción", "state_abbr": "CN", "postcode_prefix": "32", "lat_min": -22.15, "lat_max": -22.13, "lon_min": -56.87, "lon_max": -56.85},
+      {"city": "Vallemi", "state": "Concepción", "state_abbr": "CN", "postcode_prefix": "32", "lat_min": -22.12, "lat_max": -22.10, "lon_min": -57.97, "lon_max": -57.95},
       {"city": "San Ignacio", "state": "Misiones", "state_abbr": "MI", "postcode_prefix": "82", "lat_min": -26.88, "lat_max": -26.86, "lon_min": -57.02, "lon_max": -57.00},
       {"city": "Trinidad", "state": "Itapúa", "state_abbr": "IP", "postcode_prefix": "65", "lat_min": -27.13, "lat_max": -27.11, "lon_min": -55.73, "lon_max": -55.71},
       {"city": "Jesús", "state": "Itapúa", "state_abbr": "IP", "postcode_prefix": "66", "lat_min": -27.11, "lat_max": -27.09, "lon_min": -55.73, "lon_max": -55.71},

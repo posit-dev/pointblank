@@ -60,7 +60,7 @@
       {"city": "Atlántida", "state": "Canelones", "state_abbr": "CA", "postcode_prefix": "15", "lat_min": -34.77, "lat_max": -34.76, "lon_min": -55.77, "lon_max": -55.76},
       {"city": "José Ignacio", "state": "Maldonado", "state_abbr": "MA", "postcode_prefix": "20", "lat_min": -34.82, "lat_max": -34.81, "lon_min": -54.65, "lon_max": -54.64},
       {"city": "La Paloma", "state": "Rocha", "state_abbr": "RO", "postcode_prefix": "27", "lat_min": -34.66, "lat_max": -34.65, "lon_min": -54.17, "lon_max": -54.16},
-      {"city": "La Pedrera", "state": "Rocha", "state_abbr": "RO", "postcode_prefix": "27", "lat_min": -34.59, "lat_max": -34.58, "lon_min": -53.88, "lon_max": -53.87},
+      {"city": "La Pedrera", "state": "Rocha", "state_abbr": "RO", "postcode_prefix": "27", "lat_min": -34.60, "lat_max": -34.58, "lon_min": -54.14, "lon_max": -54.12},
       {"city": "Cabo Polonio", "state": "Rocha", "state_abbr": "RO", "postcode_prefix": "27", "lat_min": -34.40, "lat_max": -34.39, "lon_min": -53.79, "lon_max": -53.78},
       {"city": "Ombúes de Lavalle", "state": "Colonia", "state_abbr": "CO", "postcode_prefix": "70", "lat_min": -33.97, "lat_max": -33.96, "lon_min": -57.81, "lon_max": -57.80},
       {"city": "Conchillas", "state": "Colonia", "state_abbr": "CO", "postcode_prefix": "70", "lat_min": -34.22, "lat_max": -34.21, "lon_min": -58.00, "lon_max": -57.99},
