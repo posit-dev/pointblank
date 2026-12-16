@@ -108,6 +108,8 @@ ASSERTION_TYPE_METHOD_MAP: dict[str, str] = {
     "rows_near_distinct": "rows_near_distinct",
     "rows_not_contaminated": "rows_not_contaminated",
     "col_vals_chat_format": "chat_format",
+    "col_vals_geo_valid": "geo_valid",
+    "col_vals_geo_in_region": "geo_in_region",
     "col_vals_not_outlier": "not_outlier",
     "col_vals_within_runs": "within_runs",
     "col_schema_match": "col_schema_match",
@@ -179,6 +181,8 @@ ASSERTION_TYPE_TO_DIMENSION: dict[str, str] = {
     "col_vals_scored": "validity",
     "rows_not_contaminated": "validity",
     "col_vals_chat_format": "validity",
+    "col_vals_geo_valid": "validity",
+    "col_vals_geo_in_region": "validity",
     "col_vals_not_outlier": "validity",
     "col_vals_within_runs": "consistency",
     "specially": "validity",
@@ -265,6 +269,8 @@ ROW_BASED_VALIDATION_TYPES = [
     "rows_near_distinct",
     "rows_not_contaminated",
     "col_vals_chat_format",
+    "col_vals_geo_valid",
+    "col_vals_geo_in_region",
     "col_vals_not_outlier",
     "col_vals_within_runs",
 ]
@@ -1141,6 +1147,30 @@ SVG_ICONS_FOR_ASSERTION_TYPES: dict[str, str] = {
             </g>
             <path d="M16,19 L36,19 M16,25 L30,25" id="lines_user" stroke="#000000" stroke-width="2" stroke-linecap="round"></path>
             <path d="M31,37 L51,37 M31,43 L45,43" id="lines_assistant" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"></path>
+        </g>
+    </g>
+</svg>""",
+    "col_vals_geo_valid": """<?xml version="1.0" encoding="UTF-8"?>
+<svg width="67px" height="67px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_geo_valid</title>
+    <g id="Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="col_vals_geo_valid" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M33.5,56 C33.5,56 17,39 17,27 C17,17.9 24.4,10.5 33.5,10.5 C42.6,10.5 50,17.9 50,27 C50,39 33.5,56 33.5,56 Z" id="pin" stroke="#000000" stroke-width="2" fill="#000000" stroke-linejoin="round"></path>
+            <path d="M26,27 L31.5,32.5 L41.5,21.5" id="check" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+        </g>
+    </g>
+</svg>""",
+    "col_vals_geo_in_region": """<?xml version="1.0" encoding="UTF-8"?>
+<svg width="67px" height="67px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_geo_in_region</title>
+    <g id="Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="col_vals_geo_in_region" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M14,20 L27,11 L42,16 L54,12 L56,33 L47,49 L30,56 L17,46 L11,32 Z" id="region" stroke="#000000" stroke-width="2" stroke-dasharray="4,2" fill="#FFFFFF" stroke-linejoin="round"></path>
+            <circle id="point_1" fill="#000000" cx="25" cy="28" r="3.5"></circle>
+            <circle id="point_2" fill="#000000" cx="40" cy="25" r="3.5"></circle>
+            <circle id="point_3" fill="#000000" cx="33" cy="42" r="3.5"></circle>
         </g>
     </g>
 </svg>""",
