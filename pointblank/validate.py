@@ -186,6 +186,15 @@ from pointblank._utils import (
     _with_row_index,
     _with_text_column_names,
 )
+from pointblank._geo import (
+    abbreviate_ibis_geometry,
+    geometry_columns_as_text,
+    ibis_geometry_as_text,
+    keep_parquet_crs,
+    parquet_needs_arrow,
+    read_parquet_with_arrow,
+    remember_parquet_crs,
+)
 from pointblank._utils_check_args import (
     _check_active_input,
     _check_boolean_input,
@@ -2630,23 +2639,29 @@ def _process_parquet_input(data: Any, lazy: bool = False) -> Any:
 
         # Check if it's a directory
         elif path_obj.is_dir():
+            # A file of the dataset, for its metadata (e.g., the CRS of a GeoParquet dataset)
+            first_file = next(iter(sorted(path_obj.rglob("*.parquet"))), None)
+
             # First, try to read as a partitioned parquet dataset; This handles datasets where
             # Parquet files are in subdirectories with partition columns encoded in paths
             try:
                 # Both Polars and Pandas can handle partitioned datasets natively
-                if lazy and _is_lib_present(lib_name="polars"):
+                if first_file is not None and parquet_needs_arrow([first_file]):
+                    tbl = read_parquet_with_arrow(str(path_obj), lazy=lazy)
+                    return remember_parquet_crs(tbl, first_file)
+                elif lazy and _is_lib_present(lib_name="polars"):
                     import polars as pl
 
                     lazy_df = pl.scan_parquet(str(path_obj))
                     # Resolve the schema now so that unreadable directories fall through
                     lazy_df.collect_schema()
-                    return lazy_df
+                    return remember_parquet_crs(lazy_df, first_file) if first_file else lazy_df
                 elif _is_lib_present(lib_name="polars"):
                     import polars as pl
 
                     # Try reading as partitioned dataset first
                     df = pl.read_parquet(str(path_obj))
-                    return df
+                    return remember_parquet_crs(df, first_file) if first_file else df
                 elif _is_lib_present(lib_name="pandas"):
                     import pandas as pd
 
@@ -2689,6 +2704,18 @@ def _process_parquet_input(data: Any, lazy: bool = False) -> Any:
     if not parquet_paths:
         return data
 
+    # A GeoParquet file keeps the CRS of its geometry columns (from its `geo` metadata); Polars
+    # before 2.0 can't read the Arrow extension types that geopandas writes, so such a file is read
+    # through PyArrow
+    if parquet_needs_arrow(parquet_paths):
+        tbl = read_parquet_with_arrow(list(parquet_paths), lazy=lazy)
+    else:
+        tbl = _read_parquet_paths(parquet_paths, lazy=lazy)
+    return remember_parquet_crs(tbl, parquet_paths[0])
+
+
+def _read_parquet_paths(parquet_paths: list[Any], lazy: bool = False) -> Any:
+    """Read Parquet files with Polars, or pandas if Polars isn't installed (or can't read them)."""
     if lazy:
         lazy_tbl = _scan_parquet_lazy(parquet_paths)
         if lazy_tbl is not None:
@@ -3165,13 +3192,19 @@ def _generate_display_table(
             if row_number_list is None:
                 row_number_list = list(row_numbers_head) + list(row_numbers_tail)
 
-        # Convert either to Polars or Pandas depending on the available library (with geometry
-        # columns as WKB, since Polars before 2.0 can't take Ibis's extension type for them)
-        data_subset = _ibis_geometry_as_wkb(data_subset)
-        if df_lib_name_gt == "polars":
-            data = data_subset.to_polars()
-        else:
-            data = data_subset.to_pandas()
+        # Convert either to Polars or Pandas depending on the available library, with geometry
+        # columns as abbreviated WKT computed in the database (or as WKB if the backend can't
+        # give the text, since Polars before 2.0 can't take Ibis's extension type for them)
+        def to_frame(table: Any) -> Any:
+            return table.to_polars() if df_lib_name_gt == "polars" else table.to_pandas()
+
+        text_subset, points_columns = ibis_geometry_as_text(data_subset)
+        try:
+            data = abbreviate_ibis_geometry(to_frame(text_subset), points_columns)
+        except Exception:
+            if not points_columns:
+                raise
+            data = to_frame(_ibis_geometry_as_wkb(data_subset))
 
     # From a DataFrame:
     # - get the row count
@@ -3335,8 +3368,11 @@ def _generate_display_table(
             for c in duration_cols:  # pragma: no cover
                 data[c] = data[c].astype(str)  # pragma: no cover
 
-    # Show struct and list values as JSON text, since Great Tables can't format them
-    data = _nested_columns_as_text(nw.from_native(data, eager_only=True)).to_native()
+    # Show geometries as abbreviated WKT, and struct and list values as JSON text, since Great
+    # Tables can't format them
+    data = _nested_columns_as_text(
+        geometry_columns_as_text(nw.from_native(data, eager_only=True))
+    ).to_native()
 
     # Import Great Tables to get preliminary renders of the columns
     import great_tables as gt
@@ -22372,7 +22408,7 @@ class Validate:
             # This prevents modifications from one validation step affecting others
             try:
                 # TODO: This copying should be scrutinized further
-                data_tbl_step: IntoDataFrame = _copy_dataframe(data_tbl)
+                data_tbl_step: IntoDataFrame = keep_parquet_crs(data_tbl, _copy_dataframe(data_tbl))
             except Exception as e:  # pragma: no cover
                 data_tbl_step: IntoDataFrame = data_tbl  # pragma: no cover
 
@@ -28513,7 +28549,10 @@ class Validate:
             # Write the CSV text (ensure LazyFrames are collected first)
             if is_narwhals_lazyframe(extract_nw):  # pragma: no cover
                 extract_nw = extract_nw.collect()
-            csv_text = _nested_columns_as_text(extract_nw).write_csv()
+            # (geometries as full WKT, and other binary values as hex)
+            csv_text = _nested_columns_as_text(
+                geometry_columns_as_text(extract_nw, limit=None)
+            ).write_csv()
 
             # Use Base64 encoding to encode the CSV text
             csv_text_encoded = base64.b64encode(csv_text.encode("utf-8")).decode("utf-8")
