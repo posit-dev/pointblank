@@ -1,0 +1,477 @@
+# Validating Geospatial Data
+
+Many tables have locations in them: the coordinates of stores and sensors, the outlines of parcels
+and service areas, the routes of deliveries. Location data has faults of its own. A latitude and a
+longitude get swapped, a missing location is filled in with (0, 0), an address is matched to a town
+of the same name in another country, the outline of a polygon crosses itself, or a layer is saved
+in another coordinate reference system (CRS), which puts every geometry in the wrong place. Each of
+these still looks like a valid number to a range check. Pointblank has four validation methods for
+points and geometries, and helpers in `pb.geo` for their measures, so that a table with locations
+is validated like any other:
+
+* [`Validate.col_vals_geo_valid()`](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid) checks that each geometry (or
+  point) is valid, isn't empty, has coordinates in range, and isn't at (0, 0)
+* [`Validate.col_vals_geo_in_region()`](../../reference/Validate.col_vals_geo_in_region.md#pointblank.Validate.col_vals_geo_in_region) checks that each
+  geometry is inside a region: a bounding box, a country, a polygon, or a table of polygons
+* [`Validate.col_vals_geo_type()`](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type) checks the type of each geometry
+  (e.g., that each one is a polygon)
+* [`Validate.col_geo_crs_match()`](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match) checks the CRS of a geometry
+  column
+
+The checks of points made from two numeric columns need nothing installed. Geometries in memory,
+and regions other than bounding boxes, need shapely, which comes with pyproj in the `geo` extra
+(`pip install "pointblank[geo]"`).
+
+# The Data
+
+Let's make the data of a delivery company with depots in Ontario and Québec. The `depots` table has
+the latitude and longitude of each depot, as two numeric columns. A few of them have problems:
+two depots have their latitude and longitude swapped (Kingston and Sherbrooke), one is at (0, 0)
+(Rouyn-Noranda, whose location was missing), one has a latitude of 91 (North Bay), and one was
+placed in Burlington, Vermont, rather than Burlington, Ontario.
+
+```{.python .cell-code}
+import pointblank as pb
+import polars as pl
+
+depots = pl.DataFrame(
+    [
+        ("D01", "Toronto", 43.653, -79.383),
+        ("D02", "Mississauga", 43.589, -79.644),
+        ("D03", "Brampton", 43.731, -79.762),
+        ("D04", "Markham", 43.857, -79.337),
+        ("D05", "Vaughan", 43.837, -79.508),
+        ("D06", "Oshawa", 43.897, -78.866),
+        ("D07", "Hamilton", 43.256, -79.869),
+        ("D08", "Burlington", 44.476, -73.212),
+        ("D09", "St. Catharines", 43.159, -79.247),
+        ("D10", "Kitchener", 43.452, -80.493),
+        ("D11", "Waterloo", 43.465, -80.522),
+        ("D12", "Guelph", 43.545, -80.248),
+        ("D13", "London", 42.984, -81.246),
+        ("D14", "Sarnia", 42.975, -82.404),
+        ("D15", "Windsor", 42.317, -83.036),
+        ("D16", "Barrie", 44.389, -79.690),
+        ("D17", "Peterborough", 44.304, -78.320),
+        ("D18", "Kingston", -76.486, 44.231),
+        ("D19", "Belleville", 44.162, -77.383),
+        ("D20", "Ottawa", 45.421, -75.697),
+        ("D21", "Oakville", 43.467, -79.687),
+        ("D22", "North Bay", 91.309, -79.461),
+        ("D23", "Cambridge", 43.360, -80.312),
+        ("D24", "Ajax", 43.851, -79.020),
+        ("D25", "Montréal", 45.502, -73.567),
+        ("D26", "Laval", 45.606, -73.712),
+        ("D27", "Longueuil", 45.531, -73.518),
+        ("D28", "Terrebonne", 45.700, -73.647),
+        ("D29", "Saint-Jérôme", 45.780, -74.003),
+        ("D30", "Saint-Jean-sur-Richelieu", 45.307, -73.262),
+        ("D31", "Gatineau", 45.477, -75.701),
+        ("D32", "Québec", 46.813, -71.208),
+        ("D33", "Lévis", 46.803, -71.178),
+        ("D34", "Trois-Rivières", 46.343, -72.543),
+        ("D35", "Drummondville", 45.884, -72.484),
+        ("D36", "Sherbrooke", -71.893, 45.404),
+        ("D37", "Granby", 45.400, -72.733),
+        ("D38", "Saguenay", 48.428, -71.068),
+        ("D39", "Brossard", 45.458, -73.466),
+        ("D40", "Rouyn-Noranda", 0.0, 0.0),
+    ],
+    schema=["depot", "city", "lat", "lon"],
+    orient="row",
+)
+
+pb.preview(depots)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The `zones` table has the company's service areas, as a GeoPandas `GeoDataFrame` whose geometries
+are in WGS 84 (longitude and latitude, in degrees). Most of the areas are drawn around a city, and
+four of them have problems: the outline of the Kingston zone crosses itself (it's a bow tie), the
+Mauricie zone is empty, the Estrie zone is a `GeometryCollection` of a polygon and a stray line,
+and the Saguenay zone was only roughed in as a triangle.
+
+```{.python .cell-code}
+import geopandas as gpd
+import shapely
+
+
+def area_around(lon, lat, radius):
+    # A polygon of 16 sides around a point
+    return shapely.Point(lon, lat).buffer(radius, quad_segs=4)
+
+
+zones = gpd.GeoDataFrame(
+    {
+        "zone": [
+            "Toronto", "Hamilton-Niagara", "Waterloo", "Southwest", "Central", "Kingston",
+            "Ottawa", "Montréal", "Mauricie", "Québec", "Estrie", "Saguenay",
+        ],
+        "geometry": [
+            area_around(-79.45, 43.75, 0.6),
+            area_around(-79.55, 43.2, 0.4),
+            area_around(-80.4, 43.5, 0.3),
+            shapely.Polygon(
+                [(-83.3, 42.1), (-81.0, 42.6), (-81.0, 43.2), (-82.6, 43.2), (-83.3, 42.5)]
+            ),
+            area_around(-79.0, 44.35, 0.8),
+            shapely.Polygon([(-77.6, 44.0), (-76.3, 44.4), (-76.3, 44.0), (-77.6, 44.4)]),
+            area_around(-75.4, 45.3, 0.7),
+            area_around(-73.6, 45.6, 0.5),
+            shapely.Polygon(),
+            area_around(-71.2, 46.8, 0.3),
+            shapely.GeometryCollection(
+                [area_around(-72.3, 45.5, 0.6), shapely.LineString([(-72.3, 45.5), (-71.5, 45.3)])]
+            ),
+            shapely.Polygon([(-71.4, 48.2), (-70.7, 48.2), (-71.05, 48.7)]),
+        ],
+    },
+    crs="EPSG:4326",
+)
+
+pb.preview(zones)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The preview, the reports, and the data extracts show a geometry as its WKT (well-known text), cut
+short when it's long. The zones are also saved as a GeoParquet file, which keeps the geometries and
+their CRS:
+
+```{.python .cell-code}
+zones.to_parquet("zones.parquet")
+```
+
+# Checking Coordinates
+
+A point made from a longitude column and a latitude column is given to `columns=` with
+[`geo.point()`](../../reference/geo.point.md#pointblank.geo.point). Its arguments are keyword-only, since swapping the two is
+the very mistake these checks are meant to catch. Let's check that each depot's point is valid,
+and that it's in Canada (by its ISO country code):
+
+```{.python .cell-code}
+point = pb.geo.point(lon="lon", lat="lat")
+
+validation = (
+    pb.Validate(data=depots, tbl_name="depots")
+    .col_vals_geo_valid(columns=point)
+    .col_vals_geo_in_region(columns=point, region="CA")
+    .interrogate()
+)
+
+validation
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The first step has two failing rows: North Bay, whose latitude of 91 is out of range, and
+Rouyn-Noranda, which is at exactly (0, 0). That point is in the Gulf of Guinea, nicknamed Null
+Island, and a location there is almost always a missing one that was filled in with zeros. The
+reason for each failing row is in the `pb_reason_` column of the step report:
+
+```{.python .cell-code}
+validation.get_step_report(i=1)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The second step has five failing rows, and its note says that two of them would be in Canada with
+their latitude and longitude swapped. Those are Kingston and Sherbrooke. The other three are the
+two points from the first step and Burlington, which is in Vermont. The extract has the failing
+rows:
+
+```{.python .cell-code}
+pb.preview(validation.get_data_extracts(i=2, frame=True))
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+A country's boundary comes with Pointblank, so nothing is downloaded. It's simplified, and widened
+by about 5 km so that points on a coast or a border pass; for a precise boundary, give your own
+polygon as the region. A bounding box, `(xmin, ymin, xmax, ymax)`, is a quicker check that needs
+nothing installed (e.g., `region=(-95.2, 41.6, -57.1, 62.6)` for Ontario and Québec).
+
+# Checking Geometries
+
+The zones are polygons, so they can be checked for more than their coordinates. Let's check that
+each zone is valid and is a polygon (or a multipolygon), and that its outline has at least five
+points:
+
+```{.python .cell-code}
+validation = (
+    pb.Validate(data=zones, tbl_name="zones")
+    .col_vals_geo_valid(columns="geometry")
+    .col_vals_geo_type(columns="geometry", types=["Polygon", "MultiPolygon"])
+    .col_vals_ge(columns=pb.geo.n_points("geometry"), value=5)
+    .interrogate()
+)
+
+validation
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+A geometry is valid as the OGC Simple Features standard says (as shapely's `is_valid()` and a
+database's `ST_IsValid()` have it). The step report of the first step gives the reason for each
+failing zone, and for an invalid one, the problem and where it is:
+
+```{.python .cell-code}
+validation.get_step_report(i=1)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The Kingston zone's outline crosses itself at (-76.95, 44.2), and the Mauricie zone is empty. In
+the second step, the Estrie zone fails as a `GeometryCollection`, and the empty Mauricie zone fails
+too: an empty geometry has no type, so it's treated as missing (it would pass with
+`na_pass=True`). In the third step, the Saguenay triangle has four points (the point that closes a
+ring is counted), and the empty zone has none.
+
+[`geo.n_points()`](../../reference/geo.n_points.md#pointblank.geo.n_points) is one of the measures in `pb.geo`, which are given
+to `columns=` of a comparison method (e.g., [`Validate.col_vals_ge()`](../../reference/Validate.col_vals_ge.md#pointblank.Validate.col_vals_ge) or
+[`Validate.col_vals_between()`](../../reference/Validate.col_vals_between.md#pointblank.Validate.col_vals_between)). The others are
+[`geo.area()`](../../reference/geo.area.md#pointblank.geo.area), [`geo.length()`](../../reference/geo.length.md#pointblank.geo.length), and the
+coordinates of points, [`geo.x()`](../../reference/geo.x.md#pointblank.geo.x) and [`geo.y()`](../../reference/geo.y.md#pointblank.geo.y).
+
+An area or a length is in the units of the CRS, so in WGS 84 it's in degrees (whose size changes
+with the latitude), and the step's note says so. To check the areas in square metres, the zones can
+be projected with `pre=` first. Here, they're projected to Statistics Canada's Lambert projection
+(EPSG:3347), and checked to be between 100 and 50,000 km²:
+
+```{.python .cell-code}
+(
+    pb.Validate(data=zones, tbl_name="zones")
+    .col_vals_between(
+        columns=pb.geo.area("geometry"),
+        left=100_000_000,
+        right=50_000_000_000,
+        pre=lambda df: df.to_crs("EPSG:3347"),
+    )
+    .interrogate()
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The Kingston zone fails with an area of 0, since the two halves of the bow tie cancel out, and the
+empty Mauricie zone fails as a missing value.
+
+# Checking the CRS
+
+A geometry column's CRS says what its coordinates mean: longitude and latitude in WGS 84
+(EPSG:4326), metres in Web Mercator (EPSG:3857), and so on. Coordinates in another CRS are still
+valid numbers, so a layer saved in the wrong one is easy to miss. Let's say that a copy of the zones
+was saved for a web map, in Web Mercator:
+
+```{.python .cell-code}
+zones.to_crs("EPSG:3857").to_parquet("zones_web.parquet")
+```
+
+[`Validate.col_geo_crs_match()`](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match) has one test unit, which passes if
+the column's CRS is the expected one. Given the path of a GeoParquet file, Pointblank reads the CRS
+from the file's metadata:
+
+```{.python .cell-code}
+(
+    pb.Validate(data="zones_web.parquet", tbl_name="zones_web")
+    .col_geo_crs_match(columns="geometry", crs="EPSG:4326")
+    .interrogate()
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The step fails, and its note says that the CRS is EPSG:3857. The CRS is read from the column's type
+or the table's metadata: the `crs` of a GeoPandas `GeoSeries`, the `geo` metadata of a GeoParquet
+file, the CRS of a GeoArrow extension type (in PyArrow, or Polars 2), or the SRID of a PostGIS
+column. A column of plain WKB or WKT has none, so the step fails with a note that says why.
+
+Two CRSs match when they have the same authority code. EPSG:4326 also matches OGC:CRS84, which
+differs from it only in the order of its axes: EPSG:4326 is latitude first by its definition, but
+nearly all data has the longitude first, as OGC:CRS84 does. So these zones, which GeoPandas calls
+EPSG:4326, also pass a check for `crs="OGC:CRS84"`. With `exact=True` (which needs pyproj), the two
+CRSs must be the same in every respect, the order of the axes included.
+
+The type of a geometry column in a [`Schema`](../../reference/Schema.md#pointblank.Schema) is `geometry`, with its CRS in
+brackets when it has one:
+
+```{.python .cell-code}
+print(pb.Schema(tbl=zones))
+```
+
+```
+Pointblank Schema
+  zone: str
+  geometry: geometry[EPSG:4326]
+```
+
+In [`Validate.col_schema_match()`](../../reference/Validate.col_schema_match.md#pointblank.Validate.col_schema_match), the type `"geometry"` matches a
+geometry column of any kind and CRS, so one schema works for the GeoDataFrame, the GeoParquet file,
+and a database table, while `"geometry[EPSG:4326]"` matches only a column in that CRS:
+
+```{.python .cell-code}
+schema = pb.Schema(columns=[("zone", "String"), ("geometry", "geometry[EPSG:4326]")])
+
+(
+    pb.Validate(data="zones.parquet", tbl_name="zones")
+    .col_schema_match(schema=schema)
+    .interrogate()
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+# Points in Areas
+
+The region of [`Validate.col_vals_geo_in_region()`](../../reference/Validate.col_vals_geo_in_region.md#pointblank.Validate.col_vals_geo_in_region) can be a
+table of polygons, such as a GeoDataFrame. A geometry passes when it's inside any of them. Let's
+check that every depot is in one of the service areas:
+
+```{.python .cell-code}
+(
+    pb.Validate(data=depots, tbl_name="depots")
+    .col_vals_geo_in_region(columns=point, region=zones)
+    .interrogate()
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The region's geometries that are empty, invalid, or not polygons can't be used, so they're left out
+of the region, and the step's note says how many were. Here, three of the zones were left out, and
+nine depots fail: the five with bad coordinates, and the four in the zones that were left out
+(Belleville in the Kingston zone, Trois-Rivières in the Mauricie zone, and Drummondville and
+Granby in the Estrie zone). Once the zones are fixed, those four depots pass.
+
+A geometry can touch the edge of the region (it's *covered by* the region). With `boundary=False`,
+it must be strictly inside it. The region is read when the step is made, so a mistake in it (e.g.,
+an unknown country code or malformed WKT) is an error at once, and the coordinates of the
+geometries must be in the CRS of the region. Country codes and points are in WGS 84.
+
+# In the Database
+
+The same steps work on a database table through Ibis, and run in the database when it has spatial
+functions, so that the geometries aren't collected. Let's load the zones in DuckDB, with its
+`spatial` extension:
+
+```{.python .cell-code}
+import ibis
+
+con = ibis.duckdb.connect()
+con.load_extension("spatial")
+
+con.raw_sql(
+    """
+    CREATE VIEW zones AS
+    SELECT * REPLACE (CAST(geometry AS GEOMETRY) AS geometry)
+    FROM read_parquet('zones.parquet')
+    """
+)
+zones_db = con.table("zones")
+```
+
+DuckDB reads the geometry column of a GeoParquet file with its CRS in its type (as
+`GEOMETRY('EPSG:4326')`, say), which Ibis can't read at present. The view casts the column to a
+plain `GEOMETRY`, which Ibis reads. Then the steps are the same as before:
+
+```{.python .cell-code}
+(
+    pb.Validate(data=zones_db, tbl_name="zones")
+    .col_vals_geo_valid(columns="geometry")
+    .col_vals_geo_type(columns="geometry", types=["Polygon", "MultiPolygon"])
+    .col_vals_ge(columns=pb.geo.n_points("geometry"), value=5)
+    .interrogate()
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The results match the ones from the GeoDataFrame. The view's cast drops the CRS, so check the CRS
+on the file itself, as in [Checking the CRS](#checking-the-crs). The depots\' points are checked in
+the database too:
+
+```{.python .cell-code}
+depots_db = con.create_table("depots", depots)
+
+(
+    pb.Validate(data=depots_db, tbl_name="depots")
+    .col_vals_geo_valid(columns=point)
+    .col_vals_geo_in_region(columns=point, region="CA")
+    .interrogate()
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+A PostGIS table works in the same way, and its `geometry` and `geography` columns keep their CRS
+(their SRID). The steps on another database table, or on a PySpark DataFrame, collect the distinct
+points (or geometries) and check them in memory.
+
+# In YAML and CI
+
+The helpers of `pb.geo` are written in YAML as they are in Python, and a YAML configuration can use
+them (and any region but a table) without `allow_python=True`. Here are the checks of the zones,
+on the GeoParquet file:
+
+```{.python .cell-code}
+yaml_config = """
+tbl: zones.parquet
+tbl_name: zones
+steps:
+  - col_vals_geo_valid:
+      columns: geometry
+  - col_vals_geo_type:
+      columns: geometry
+      types: [Polygon, MultiPolygon]
+  - col_vals_ge:
+      columns: pb.geo.n_points("geometry")
+      value: 5
+  - col_geo_crs_match:
+      columns: geometry
+      crs: EPSG:4326
+"""
+
+with open("zones.yaml", "w") as f:
+    f.write(yaml_config)
+
+pb.yaml_interrogate("zones.yaml")
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The checks of the depots\' points are written the same way, with the point as the column:
+
+```yaml
+steps:
+  - col_vals_geo_valid:
+      columns: pb.geo.point(lon="lon", lat="lat")
+  - col_vals_geo_in_region:
+      columns: pb.geo.point(lon="lon", lat="lat")
+      region: CA
+```
+
+A bounding box is written as a list (`region: [-95.2, 41.6, -57.1, 62.6]`), and a polygon as WKT,
+as GeoJSON, or as the path of a `.geojson` file.
+
+In a CI job, or before the zones are published, `pb run` interrogates the configuration, and with
+`--fail-on any` it exits with an error when any step has a failing test unit:
+
+```bash
+pb run zones.yaml --fail-on any
+```
+
+So a zone that's invalid, or a layer saved in the wrong CRS, stops the job before it reaches the
+maps and the routing that use it.
+
+# Not Yet Supported
+
+These aren't supported at present:
+
+* checks across the rows of a table, such as zones that overlap each other, or near-duplicate
+  geometries;
+* geodesic areas and lengths (in metres, without projecting the geometries first);
+* a region given in each row (e.g., the country that a row's address should be in).
+
+For a check that needs the geometries of other rows, the
+[`Validate.specially()`](../../reference/Validate.specially.md#pointblank.Validate.specially) method can run a function of your own on the table.

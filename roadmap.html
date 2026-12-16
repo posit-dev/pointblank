@@ -93,8 +93,8 @@ Planned — Near Term
 </a>
 <ul>
 <li>
-<a href="#geospatial-validation" class="nav-link" data-scroll-target="#geospatial-validation">
-Geospatial Validation
+<a href="#geospatial-validation-follow-ons" class="nav-link" data-scroll-target="#geospatial-validation-follow-ons">
+Geospatial Validation Follow-Ons
 </a>
 </li>
 <li>
@@ -222,19 +222,21 @@ Benchmarking &amp; Performance
 <section id="planned-near-term" class="section level1">
 <h1>Planned — Near Term</h1>
 <p>High-priority features that build on existing infrastructure.</p>
-<section id="geospatial-validation" class="section level2">
-<h2 class="anchored" data-anchor-id="geospatial-validation">Geospatial Validation</h2>
-<p>Checks for location data, which can be wrong while passing range checks (a city with its latitude
-and longitude swapped still has a valid coordinate).</p>
+<section id="geospatial-validation-follow-ons" class="section level2">
+<h2 class="anchored" data-anchor-id="geospatial-validation-follow-ons">Geospatial Validation Follow-Ons</h2>
+<p>Points and geometries can be checked for validity, for being inside a region (a bounding box, a
+country, a polygon, or a table of polygons), for their type, and for the CRS of their column, on
+GeoPandas, Polars, pandas, pyarrow, GeoParquet files, and DuckDB and PostGIS tables. Swapped
+coordinates are counted in the notes. What’s left builds on these checks.</p>
 <ul>
-<li>Support for the geometry columns of GeoPandas and GeoPolars, and for plain latitude and longitude
-columns</li>
-<li>Point-in-region checks: a point is on land, or inside the country or region named in its row</li>
-<li>Geometry validity: no self-intersecting boundaries, empty geometries, or unclosed rings</li>
-<li>A consistent coordinate reference system (CRS) across a table, with coordinates that fit it
-(degrees rather than meters, for instance)</li>
-<li>Detection of likely swapped coordinates and lost signs</li>
+<li>A region given in each row (e.g., the country named in a row’s address), and on-land checks</li>
+<li>Detection of lost signs (a longitude that should be negative)</li>
+<li>Checks across rows: overlapping polygons and near-duplicate geometries</li>
+<li>Geodesic areas and lengths, in metres without projecting first</li>
 <li>Maps of the failing rows in step reports</li>
+<li>Checks that run in Spark (rather than on the distinct values collected from it), and BigQuery
+<code>GEOGRAPHY</code> columns</li>
+<li>Geometry columns in <a href="reference/DataScan.html#pointblank.DataScan" class="gdls-link gdls-code">DataScan</a>, <a href="reference/col_summary_tbl.html#pointblank.col_summary_tbl" class="gdls-link gdls-code">col_summary_tbl()</a>, and <a href="reference/generate_dataset.html#pointblank.generate_dataset" class="gdls-link gdls-code">generate_dataset()</a></li>
 </ul>
 </section>
 <section id="distribution-and-correlation-checks" class="section level2">

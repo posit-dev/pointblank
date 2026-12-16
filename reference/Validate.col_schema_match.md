@@ -4,7 +4,7 @@ Do columns in the table (and their types) match a predefined schema?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20217-L20454)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20224-L20467)
 
 ```python
 Validate.col_schema_match(
@@ -29,6 +29,12 @@ schema of the target table. The validation step operates over a single test unit
 whether the schema matches that of the table (within the constraints enforced by the
 `complete=`, and `in_order=` options). Every column in the schema must be present in the
 table, so a schema that names the same column more than once never matches.
+
+A geometry column (a GeoPandas `GeoSeries`, a GeoArrow column, a column of a GeoParquet
+file, or the spatial type of a database table) has the type `geometry` in a schema, with
+its CRS in brackets when it has one (e.g., `geometry[EPSG:4326]`). The type `"geometry"`
+matches a geometry column of any kind and CRS, so one schema works for the same table in
+GeoPandas, Polars, and DuckDB; `"geometry[EPSG:4326]"` matches only a column in that CRS.
 
 ## Parameters
 

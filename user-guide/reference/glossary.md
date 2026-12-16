@@ -222,6 +222,13 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     values against a package that comes with Pointblank (or one you pick with `ct_packages=`). Some
     codelists are *extensible*, meaning a study may add its own values. [Learn
     more](../metadata-import/cdisc-validation.md).
+* Coordinate reference system (CRS)
+  - What the coordinates of a geometry mean: for example, longitude and latitude in degrees in WGS 84
+    (`EPSG:4326`), or metres in Web Mercator (`EPSG:3857`). A geometry in another CRS than expected
+    still has valid numbers, so it's in the wrong place without anything looking wrong.
+     [col\_geo\_crs\_match()](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match) checks the CRS of a geometry column, and a
+     **schema** can give it in a type such as `"geometry[EPSG:4326]"`. See also **geospatial check**.
+    [Learn more](../advanced-validation/geospatial-data.md#checking-the-crs).
 * CORE (CDISC Conformance Rules Engine)
   - CDISC's official, open-source program for checking clinical trial data against CDISC's rules.
     You install it separately, and [validate\_cdisc\_submission()](../../reference/validate_cdisc_submission.md#pointblank.validate_cdisc_submission) runs it for you and turns its output
@@ -229,6 +236,8 @@ shown in `code`. Terms in **bold** have their own entry on this page.
      **CDISC**). [Learn more](../metadata-import/cdisc-submission-conformance.md).
 * Critical
   - See **warning, error, and critical**.
+* CRS
+  - See **coordinate reference system**.
 * Custom check
   - A **validation step** that uses a function you write, for rules that none of the built-in
     validation methods cover. Your function receives the table and returns `True` or `False` values
@@ -332,6 +341,19 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     channel ([send\_slack\_notification()](../../reference/send_slack_notification.md#pointblank.send_slack_notification) makes one for Slack). You set them with the [FinalActions](../../reference/FinalActions.md#pointblank.FinalActions)
     class. Inside a final action, [get\_validation\_summary()](../../reference/get_validation_summary.md#pointblank.get_validation_summary) gives you the results. [Learn
     more](../validation-plan/actions.md).
+* GeoParquet
+  - A Parquet file with geometry columns, stored as **WKB**, and metadata that gives the **CRS** of
+    each one. GeoPandas writes one with `to_parquet()`. Given the path of a GeoParquet file,
+    Pointblank reads the geometries and their CRS, so that **geospatial checks** work on it. [Learn
+    more](../advanced-validation/geospatial-data.md#checking-the-crs).
+* Geospatial check
+  - A **validation step** on the locations in a table: points made from a longitude and a latitude
+    column (with [geo.point()](../../reference/geo.point.md#pointblank.geo.point)), or a column of geometries. [col\_vals\_geo\_valid()](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid)
+    checks that each is valid, [col\_vals\_geo\_in\_region()](../../reference/Validate.col_vals_geo_in_region.md#pointblank.Validate.col_vals_geo_in_region) that it's inside a
+    region (such as a country or a table of polygons), [col\_vals\_geo\_type()](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type)
+    that it's of the expected type, and [col\_geo\_crs\_match()](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match) that the column
+    has the expected **CRS**. Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison methods.
+    See also **Null Island** and **WKT and WKB**. [Learn more](../advanced-validation/geospatial-data.md).
 * Global settings
   - Default settings that apply to every validation in your Python session, changed with
      `pb.config()`. They control what the **validation report** includes (for example, the header,
@@ -426,6 +448,11 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     example, `"NI"` means no information, `"UNK"` means unknown, and `"ASKU"` means asked but
     unknown. [MissingSpec.from\_cdisc\_null\_flavors()](../../reference/pointblank.MissingSpec.from_cdisc_null_flavors.md) sets up all 14 codes for you. See also **coded
     missing value**. [Learn more](../metadata-import/cdisc-validation.md).
+* Null Island
+  - The point at latitude 0 and longitude 0, in the Gulf of Guinea. A location there is almost
+    always a missing one that was filled in with zeros, so [col\_vals\_geo\_valid()](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid)
+    fails a geometry at exactly (0, 0) unless `allow_null_island=True`. See also **geospatial
+    check**. [Learn more](../advanced-validation/geospatial-data.md#checking-coordinates).
 * OpenTelemetry integration
   - OpenTelemetry is a widely used standard for sending measurements from programs to monitoring
     tools such as Grafana or Datadog. Adding [emit\_otel()](../../reference/emit_otel.md#pointblank.emit_otel) as a **final action** sends numbers like
@@ -806,6 +833,11 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     level and stop a data pipeline at the critical level. The **validation report** shows which
     levels each step reached in its W, E, and C columns. [Learn
     more](../validation-plan/thresholds.md).
+* WKT and WKB
+  - The two standard ways of writing a geometry: WKT (well-known text) as text, such as
+     `POINT (-79.38 43.65)`, and WKB (well-known binary) as bytes. A **geospatial check** reads a
+    binary column as WKB, and a text column as WKT with `format="wkt"`. Previews, reports, and
+    extracts show geometries as WKT. [Learn more](../advanced-validation/geospatial-data.md#checking-geometries).
 * YAML workflow
   - A validation written in a YAML file instead of Python code. The file lists the data to use, the
      **validation steps**, the **thresholds**, and other settings. This makes validations easy to

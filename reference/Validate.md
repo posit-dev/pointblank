@@ -4,7 +4,7 @@ Workflow for defining a set of validations on a table and interrogating for resu
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L6744-L31127)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L6744-L31140)
 
 ```python
 Validate(
@@ -203,6 +203,13 @@ DataFrame, the Ibis library is not required.
 To use a CSV file, ensure that a string or `pathlib.Path` object with a `.csv` extension is
 provided. The file will be automatically detected and loaded using the best available DataFrame
 library. The loading preference is Polars first, then Pandas as a fallback.
+
+The path of a GeoParquet file (such as one written by GeoPandas\' `to_parquet()`) gives a table
+whose geometry columns are WKB, with the CRS of each from the file's `geo` metadata, so the
+geospatial validation methods (e.g.,
+[`Validate.col_vals_geo_valid()`](Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid) and
+[`Validate.col_geo_crs_match()`](Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match)) can check them. A
+GeoPandas `GeoDataFrame` can be given as it is.
 
 Connection strings follow database URL formats and must also specify a table using the
 `::table_name` suffix. Examples include:

@@ -219,6 +219,11 @@
           <a href="../advanced-validation/nested-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Checking Nested Data</span></a>
         </div>
       </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/geospatial-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Validating Geospatial Data</span></a>
+        </div>
+      </li>
         </ul>
       </li>
       <li class="sidebar-item sidebar-item-section">
@@ -576,6 +581,11 @@ Advanced Examples: Combining Both Approaches
 <li>
 <a href="#fields-and-lists" class="nav-link" data-scroll-target="#fields-and-lists">
 Fields and Lists
+</a>
+</li>
+<li>
+<a href="#points-and-geometry-measures" class="nav-link" data-scroll-target="#points-and-geometry-measures">
+Points and Geometry Measures
 </a>
 </li>
 <li>
@@ -4023,6 +4033,17 @@ their corresponding values in column <code>a</code>.</p>
 checked with <a href="../../reference/list_len.html#pointblank.list_len" class="gdls-link"><code>list_len()</code></a> and <a href="../../reference/elements.html#pointblank.elements" class="gdls-link"><code>elements()</code></a> in
 <code>columns=</code> (e.g., <code>columns=pb.elements(&quot;tags&quot;)</code>). The
 <a href="../advanced-validation/nested-data.html">Checking Nested Data</a> page has the details.</p>
+</section>
+<section id="points-and-geometry-measures" class="section level1">
+<h1>Points and Geometry Measures</h1>
+<p>A point made from a longitude column and a latitude column is given to <code>columns=</code> with
+<a href="../../reference/geo.point.html#pointblank.geo.point" class="gdls-link"><code>geo.point()</code></a> (e.g., <code>columns=pb.geo.point(lon=&quot;lon&quot;, lat=&quot;lat&quot;)</code>),
+and the measures of a geometry column with <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link"><code>geo.area()</code></a>,
+<a href="../../reference/geo.length.html#pointblank.geo.length" class="gdls-link"><code>geo.length()</code></a>, <a href="../../reference/geo.n_points.html#pointblank.geo.n_points" class="gdls-link"><code>geo.n_points()</code></a>,
+<a href="../../reference/geo.x.html#pointblank.geo.x" class="gdls-link"><code>geo.x()</code></a>, and <a href="../../reference/geo.y.html#pointblank.geo.y" class="gdls-link"><code>geo.y()</code></a> (e.g.,
+<code>columns=pb.geo.area(&quot;geometry&quot;)</code> in <a href="../../reference/Validate.col_vals_gt.html#pointblank.Validate.col_vals_gt" class="gdls-link"><code>Validate.col_vals_gt()</code></a>). The
+<a href="../advanced-validation/geospatial-data.html">Validating Geospatial Data</a> page has the
+details.</p>
 </section>
 <section id="conclusion" class="section level1">
 <h1>Conclusion</h1>

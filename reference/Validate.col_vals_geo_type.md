@@ -4,7 +4,7 @@ Validate whether geometries are of the given types.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18866-L19053)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18873-L19060)
 
 ```python
 Validate.col_vals_geo_type(
@@ -33,6 +33,11 @@ type: list both `"Polygon"` and `"MultiPolygon"` when both are allowed, as they 
 An empty geometry, or a value that can't be decoded as one, is treated as missing, so it
 passes or fails as `na_pass=` says. The step's note says how many geometries have each
 type that isn't allowed.
+
+Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
+The geometry column of a DuckDB or PostGIS table is checked in the database (with
+`ST_GeometryType()`), and its binary or text columns have their distinct values decoded
+and checked.
 
 ## Parameters
 
@@ -110,14 +115,6 @@ type that isn't allowed.
   - If `types=` is empty or has a type that isn't one of the geometry types, if `format=`
     isn't `None`, `"wkt"`, or `"wkb"`, or if a column is a
     [`geo.point()`](geo.point.md#pointblank.geo.point), which is always a point.
-* `Geometry columns in memory are checked with shapely (pip install "pointblank[geo]").`
-  -
-* `The geometry column of a DuckDB or PostGIS table is checked in the database (with`
-  -
-* `ST_GeometryType()), and its binary or text columns have their distinct values decoded`
-  -
-* `and checked.`
-  -
 
 :::
 

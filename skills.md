@@ -92,6 +92,7 @@ skills/pointblank/
 | Score rows with a model/function     | `col_vals_scored`, `pb.scorers`           |
 | Check text quality, language, PII    | `col_vals_text_quality`, `col_vals_in_language`, `col_vals_no_pii` |
 | Check text, chat, or RAG data        | `col_vals_token_len`, `col_vals_chat_format`, `pb.rag` |
+| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `pb.geo` |
 | Reuse a bundle of steps              | `Steps`, `add_steps`                      |
 | Select columns by pattern            | `starts_with`, `contains`, `matches`      |
 | Set failure thresholds               | `Thresholds`                              |
@@ -185,7 +186,10 @@ Operators: `&` (and), `|` (or), `-` (difference), `~` (not).
 A field of a struct column is given by its path (`columns="address.country"`,
 `pb.col("customer.id")`), and the lengths and elements of a list column by
 `pb.list_len("items")` and `pb.elements("items.price")` (with `how="any"`
-for at least one element) in `columns=`.
+for at least one element) in `columns=`. A point made from longitude and
+latitude columns is `pb.geo.point(lon="lon", lat="lat")`, and the measures
+of a geometry column are `pb.geo.area()`, `length()`, `n_points()`, `x()`,
+and `y()`.
 
 ### Thresholds and actions
 
@@ -830,6 +834,33 @@ unless `na_pass=True`. Text after the expression, a `;`, or a subquery
 is an evaluation error. Outside Polars, an aggregate must be a window
 (`AVG(age) OVER ()`).
 
+## Geospatial checks
+
+```python
+point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
+
+.col_vals_geo_valid(columns, allow_empty=False, allow_null_island=False,
+                    format=None, na_pass=False, ...)
+.col_vals_geo_in_region(columns, region, boundary=True, format=None,
+                        na_pass=False, ...)
+.col_vals_geo_type(columns, types, format=None, na_pass=False, ...)
+.col_geo_crs_match(columns, crs, exact=False, ...)    # one test unit
+.col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
+```
+
+`columns` is a geometry column (GeoPandas, WKB, WKT with
+`format="wkt"`, GeoArrow, GeoParquet, or a DuckDB or PostGIS geometry)
+or a `pb.geo.point()`. `region` is a bbox `(xmin, ymin, xmax, ymax)`,
+an ISO country code (`"CA"`), WKT, GeoJSON, a `.geojson` path, a
+shapely geometry, or a table of polygons (a geometry passes when it's
+in any of them). The measures `pb.geo.area()`, `length()`,
+`n_points()`, `x()`, and `y()` go in `columns=` of the comparison and
+range methods, and are in the units of the CRS. `crs` matches by
+authority code (EPSG:4326 also matches OGC:CRS84 unless `exact=True`).
+A geometry column's type in a `Schema` is `"geometry"` or
+`"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
+points checked against a bbox.
+
 ## Aggregate comparison methods
 
 Pattern: `col_{agg}_{comp}()` where agg is `sum`, `avg`, or `sd` and
@@ -1149,6 +1180,10 @@ skills/write-validation/
 | Score from a model or function    | `col_vals_scored`                    |
 | Chat data well formed             | `col_vals_chat_format`               |
 | No overlap with a benchmark       | `rows_not_contaminated`              |
+| Geometries or points valid        | `col_vals_geo_valid` (`pb.geo.point(lon=, lat=)` for two columns) |
+| Locations inside a region         | `col_vals_geo_in_region` (bbox, country code, polygon, or a table of polygons) |
+| Geometries of the expected type   | `col_vals_geo_type`                  |
+| Geometry column in the right CRS  | `col_geo_crs_match`                  |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -1292,6 +1327,46 @@ string lengths). A column whose own name has a dot is used before a
 path. Polars, pyarrow, pandas with `ArrowDtype` columns, Ibis, and
 PySpark are supported; pandas `object` columns of dicts and lists
 aren't.
+
+### Geospatial data
+
+A point made from a longitude and a latitude column is given with
+`pb.geo.point()` (keyword-only), and a geometry column (GeoPandas,
+WKB, WKT with `format="wkt"`, GeoArrow, GeoParquet, or a DuckDB or
+PostGIS geometry) by its name. The measures `pb.geo.area()`,
+`length()`, `n_points()`, `x()`, and `y()` go in `columns=` of the
+comparison methods:
+
+```python
+point = pb.geo.point(lon="lon", lat="lat")
+
+(
+    pb.Validate(data=depots)
+    # In range, not empty, not at (0, 0)
+    .col_vals_geo_valid(columns=point)
+    # A country code, a bbox (xmin, ymin, xmax, ymax), WKT, or a GeoDataFrame
+    .col_vals_geo_in_region(columns=point, region="CA")
+    .interrogate()
+)
+
+(
+    pb.Validate(data=zones)  # A GeoDataFrame, or the path of a GeoParquet file
+    .col_vals_geo_valid(columns="geometry")
+    .col_vals_geo_type(columns="geometry", types=["Polygon", "MultiPolygon"])
+    .col_geo_crs_match(columns="geometry", crs="EPSG:4326")
+    .col_vals_gt(columns=pb.geo.area("geometry"), value=0)
+    .interrogate()
+)
+```
+
+Shapely is needed for geometries in memory and for any region but a
+bbox (`pip install "pointblank[geo]"`). The step report's
+`pb_reason_` column says why each row failed (e.g., a
+self-intersection and where it is), and the note of an in-region step
+counts the failing points that would pass with latitude and longitude
+swapped. DuckDB and PostGIS tables are checked in the database; other
+backends collect the distinct values. In a `Schema`, a geometry
+column's type is `"geometry"` (any CRS) or `"geometry[EPSG:4326]"`.
 
 ### Reusable bundles of steps
 
@@ -1510,6 +1585,9 @@ configuration unless changing it is part of the task.
 9. **A list column can't be compared directly.** Use
    `pb.list_len("tags")` or `pb.elements("tags")` in `columns=`; a
    path or a helper in `segments=` isn't supported.
+10. **Areas and lengths are in the units of the CRS.** In EPSG:4326
+    they're in degrees; project first (e.g.,
+    `pre=lambda df: df.to_crs("EPSG:3347")`) to check square metres.
 ````
 
 ````markdown
@@ -2155,6 +2233,22 @@ steps:
       columns: pb.elements("tags", how="any")
       set: [sale]
 
+  # Geospatial data: a point from two columns, geometries, and the CRS
+  - col_vals_geo_valid:
+      columns: pb.geo.point(lon="lon", lat="lat")
+  - col_vals_geo_in_region:
+      columns: pb.geo.point(lon="lon", lat="lat")
+      region: CA  # Or [xmin, ymin, xmax, ymax], WKT, GeoJSON, or a .geojson path
+  - col_vals_geo_type:
+      columns: geometry
+      types: [Polygon, MultiPolygon]
+  - col_vals_ge:
+      columns: pb.geo.n_points("geometry")
+      value: 5
+  - col_geo_crs_match:
+      columns: geometry
+      crs: EPSG:4326
+
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:
       columns: new_feature
@@ -2212,7 +2306,8 @@ since it can do anything the Python session can. Without permission,
 Always allowed (no `allow_python` needed): `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
 `pb.has_columns()`, `pb.has_rows()`, `pb.where()`, `pb.list_len()`,
-`pb.elements()`, the column selectors,
+`pb.elements()`, `pb.geo.point()`, the `pb.geo` measures (`area()`,
+`length()`, `n_points()`, `x()`, `y()`), the column selectors,
 `Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
 `ZoneInfo(...)`.
 
@@ -2368,7 +2463,10 @@ ablation = pb.yaml_ablation("plan.yaml", allow_python=True)
 6. **Give `columns:` as names.** Use a name or a list of names; a
    column selector in `columns:` isn't expanded in YAML (it is in
    Python). A field path (`address.country`), `pb.list_len("items")`,
-   and `pb.elements("tags")` are fine.
+   `pb.elements("tags")`, `pb.geo.point(lon="lon", lat="lat")`, and
+   `pb.geo.area("geometry")` are fine. A region can't be a table in
+   YAML; use a country code, a bbox list, WKT, GeoJSON, or a
+   `.geojson` path.
 7. **`col_schema_match` takes `schema: {columns: [...]}`**, not a
    mapping of names to types.
 8. **Action strings support `{step}`/`{i}`, `{col}`/`{column}`,
@@ -2425,7 +2523,7 @@ forms:
 
 | Parameter        | YAML form                                                         |
 |------------------|-------------------------------------------------------------------|
-| `columns`        | A name, a field path (`address.country`), `pb.list_len("items")`, `pb.elements("tags")`, or a list of names |
+| `columns`        | A name, a field path (`address.country`), `pb.list_len("items")`, `pb.elements("tags")`, `pb.geo.point(lon="lon", lat="lat")`, a `pb.geo` measure (`pb.geo.area("geometry")`), or a list of names |
 | `value`, `left`, `right` | A literal, an ISO date string, or `pb.col("other")` / `pb.ref("col")` |
 | `count`, `p`, `value` | `pb.baseline(...)`, in `row_count_match`, `col_count_match`, `col_pct_null`, and the aggregate methods; `pb.anomaly(...)` in the same, but only the `_eq` aggregate methods |
 | `set`            | A list                                                            |
@@ -2442,6 +2540,9 @@ forms:
 | `expr`           | A string of code (`col_vals_expr`, `specially`; needs `allow_python=True`) |
 | `condition`      | A SQL condition as a string (`col_vals_sql`; no `allow_python` needed) |
 | `expressions`    | A list of lambda strings (`conjointly`; needs `allow_python=True`) |
+| `region`         | A country code (`CA`), a bbox list `[xmin, ymin, xmax, ymax]`, WKT, GeoJSON, or a `.geojson` path (`col_vals_geo_in_region`) |
+| `types`          | A geometry type or a list of them, e.g. `[Polygon, MultiPolygon]` (`col_vals_geo_type`) |
+| `crs`            | A CRS such as `EPSG:4326`, `OGC:CRS84`, or `4326` (`col_geo_crs_match`) |
 
 The adapters for `scorer:` are `embedding_similarity`, `reranker`,
 `classifier`, `langid`, `perplexity`, `text_stat`, and `token_count`.
@@ -2504,7 +2605,8 @@ steps:
 These are evaluated without `allow_python`: `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
 `pb.has_columns()`, `pb.has_rows()`, `pb.where()`, `pb.list_len()`,
-`pb.elements()`, the column selectors,
+`pb.elements()`, `pb.geo.point()`, the `pb.geo` measures (`area()`,
+`length()`, `n_points()`, `x()`, `y()`), the column selectors,
 `Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
 `ZoneInfo(...)`.
 

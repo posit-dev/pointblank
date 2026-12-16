@@ -154,7 +154,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18866-L19053" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18873-L19060" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">col_vals_geo_type</span>(</span>
@@ -182,6 +182,10 @@ type: list both <code>&quot;Polygon&quot;</code> and <code>&quot;MultiPolygon&qu
 <p>An empty geometry, or a value that can’t be decoded as one, is treated as missing, so it
 passes or fails as <code>na_pass=</code> says. The step’s note says how many geometries have each
 type that isn’t allowed.</p>
+<p>Geometry columns in memory are checked with shapely (<code>pip install &quot;pointblank[geo]&quot;</code>).
+The geometry column of a DuckDB or PostGIS table is checked in the database (with
+<code>ST_GeometryType()</code>), and its binary or text columns have their distinct values decoded
+and checked.</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -284,18 +288,6 @@ The <a href="Validate.html#pointblank.Validate" class="gdls-link gdls-code">Vali
 If <code>types=</code> is empty or has a type that isn’t one of the geometry types, if <code>format=</code>
 isn’t <code>None</code>, <code>&quot;wkt&quot;</code>, or <code>&quot;wkb&quot;</code>, or if a column is a
 <a href="geo.point.html#pointblank.geo.point" class="gdls-link"><code>geo.point()</code></a>, which is always a point.
-</dd>
-<dt><code> <span class="doc-parameter-annotation">Geometry columns in memory are checked with shapely (<code>pip install &quot;pointblank[geo]&quot;</code>).</span></code></dt>
-<dd>
-</dd>
-<dt><code> <span class="doc-parameter-annotation">The geometry column of a DuckDB or PostGIS table is checked in the database (with</span></code></dt>
-<dd>
-</dd>
-<dt><code> <span class="doc-parameter-annotation"><code>ST_GeometryType()</code>), and its binary or text columns have their distinct values decoded</span></code></dt>
-<dd>
-</dd>
-<dt><code> <span class="doc-parameter-annotation">and checked.</span></code></dt>
-<dd>
 </dd>
 </dl>
 </div>

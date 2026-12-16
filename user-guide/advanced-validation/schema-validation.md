@@ -443,6 +443,13 @@ validation.get_step_report(i=1)
 
 *\[Rich HTML output --- view on the documentation site\]*
 
+Geometry columns are an exception: a GeoPandas `GeoSeries`, a GeoArrow column, a column of a
+GeoParquet file, and the spatial type of a database table all have the type `geometry`, with the
+CRS in brackets when there is one (e.g., `"geometry[EPSG:4326]"`). A schema type of `"geometry"`
+matches a geometry column of any kind and CRS, and `"geometry[EPSG:4326]"` matches only a column
+in that CRS. The [Validating Geospatial Data](geospatial-data.md#checking-the-crs)
+page has an example.
+
 # Common Schema Validation Patterns
 
 This section explores common patterns for applying schema validation to different scenarios. Each

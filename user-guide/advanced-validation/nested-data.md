@@ -96,7 +96,9 @@ Paths work in the other places that take a column name too:
   [`Validate.rows_complete()`](../../reference/Validate.rows_complete.md#pointblank.Validate.rows_complete), to compare or check the fields of rows;
 * [`Validate.col_exists()`](../../reference/Validate.col_exists.md#pointblank.Validate.col_exists), which checks that the struct has the field.
 
-A path can go through several levels of structs (e.g., `"order.customer.id"`).
+A path can go through several levels of structs (e.g., `"order.customer.id"`). It also
+works in the geospatial helpers, so the point of a struct column with `lon` and `lat` fields is `pb.geo.point(lon="location.lon", lat="location.lat")` (see
+[Validating Geospatial Data](geospatial-data.md)).
 
 ## How a Path Is Read
 

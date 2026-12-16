@@ -219,6 +219,11 @@
           <a href="../advanced-validation/nested-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Checking Nested Data</span></a>
         </div>
       </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/geospatial-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Validating Geospatial Data</span></a>
+        </div>
+      </li>
         </ul>
       </li>
       <li class="sidebar-item sidebar-item-section">
@@ -1204,6 +1209,46 @@ postal codes, etc.)?</p>
 <p>The condition is a string in the SQL of the table’s backend (Polars SQL, the database’s SQL for an
 Ibis table, or Spark SQL), so this step doesn’t need <code>allow_python=True</code>.</p>
 </section>
+<section id="geospatial-validation-methods" class="section level3">
+<h3 class="anchored" data-anchor-id="geospatial-validation-methods">Geospatial Validation Methods</h3>
+<p><a href="../../reference/Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link gdls-code">col_vals_geo_valid</a>: is each geometry (or point) valid?</p>
+<div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_vals_geo_valid</span><span class="hl-punctuation-delimiter">:</span>
+    <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">geometry</span>                  <span class="hl-comment"># REQUIRED: Geometry column(s), or a point</span>
+    <span class="hl-property">allow_empty</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                 <span class="hl-comment"># OPTIONAL: Allow empty geometries (default: false)</span>
+    <span class="hl-property">allow_null_island</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>           <span class="hl-comment"># OPTIONAL: Allow geometries at (0, 0) (default: false)</span>
+    <span class="hl-property">format</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">wkt</span>                        <span class="hl-comment"># OPTIONAL: wkt or wkb for a text or binary column</span>
+    <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL values</span>
+    <span class="hl-property">thresholds</span><span class="hl-punctuation-delimiter">:</span>                        <span class="hl-comment"># OPTIONAL: Step-level thresholds</span>
+      <span class="hl-property">warning</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-number">0.1</span>
+    <span class="hl-property">brief</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;Zones are valid&quot;</span>           <span class="hl-comment"># OPTIONAL: Step description</span></code></pre></div>
+<p><a href="../../reference/Validate.col_vals_geo_in_region.html#pointblank.Validate.col_vals_geo_in_region" class="gdls-link gdls-code">col_vals_geo_in_region</a>: is each geometry (or point) inside a region?</p>
+<div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_vals_geo_in_region</span><span class="hl-punctuation-delimiter">:</span>
+    <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.point(lon=&quot;lon&quot;, lat=&quot;lat&quot;)</span>  <span class="hl-comment"># REQUIRED: Geometry column(s), or a point</span>
+    <span class="hl-property">region</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">CA</span>                         <span class="hl-comment"># REQUIRED: Country code, bbox, WKT, GeoJSON, or .geojson path</span>
+    <span class="hl-property">boundary</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">true</span>                     <span class="hl-comment"># OPTIONAL: Pass geometries on the boundary (default: true)</span>
+    <span class="hl-property">format</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">wkt</span>                        <span class="hl-comment"># OPTIONAL: wkt or wkb for a text or binary column</span>
+    <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL values</span>
+    <span class="hl-property">brief</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;Depots are in Canada&quot;</span>      <span class="hl-comment"># OPTIONAL: Step description</span></code></pre></div>
+<p>The region is a two-letter country code (<code>CA</code>), a bounding box as a list
+(<code>[-95.2, 41.6, -57.1, 62.6]</code>, for <code>[xmin, ymin, xmax, ymax]</code>), a polygon as WKT or GeoJSON, or the
+path of a <code>.geojson</code> file. A table of polygons can only be given in Python.</p>
+<p><a href="../../reference/Validate.col_vals_geo_type.html#pointblank.Validate.col_vals_geo_type" class="gdls-link gdls-code">col_vals_geo_type</a>: is each geometry of an expected type?</p>
+<div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_vals_geo_type</span><span class="hl-punctuation-delimiter">:</span>
+    <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">geometry</span>                  <span class="hl-comment"># REQUIRED: Geometry column(s)</span>
+    <span class="hl-property">types</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-punctuation-bracket">[</span><span class="hl-string">Polygon</span><span class="hl-punctuation-delimiter">,</span> <span class="hl-string">MultiPolygon</span><span class="hl-punctuation-bracket">]</span>     <span class="hl-comment"># REQUIRED: Geometry type(s)</span>
+    <span class="hl-property">format</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">wkt</span>                        <span class="hl-comment"># OPTIONAL: wkt or wkb for a text or binary column</span>
+    <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL (and empty) geometries</span>
+    <span class="hl-property">brief</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;Zones are polygons&quot;</span>        <span class="hl-comment"># OPTIONAL: Step description</span></code></pre></div>
+<p><a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link gdls-code">col_geo_crs_match</a>: is a geometry column in the expected CRS?</p>
+<div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_geo_crs_match</span><span class="hl-punctuation-delimiter">:</span>
+    <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">geometry</span>                  <span class="hl-comment"># REQUIRED: Geometry column(s)</span>
+    <span class="hl-property">crs</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">EPSG:4326</span>                     <span class="hl-comment"># REQUIRED: Expected CRS (e.g., EPSG:4326 or 4326)</span>
+    <span class="hl-property">exact</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                       <span class="hl-comment"># OPTIONAL: Require an exact match, axis order included</span>
+    <span class="hl-property">brief</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;Zones are in WGS 84&quot;</span>       <span class="hl-comment"># OPTIONAL: Step description</span></code></pre></div>
+<p>Neither these steps nor the <code>pb.geo</code> helpers need <code>allow_python=True</code>. See the
+<a href="../advanced-validation/geospatial-data.html">Validating Geospatial Data</a> page for what each
+one checks.</p>
+</section>
 <section id="trend-validation-methods" class="section level3">
 <h3 class="anchored" data-anchor-id="trend-validation-methods">Trend Validation Methods</h3>
 <p><a href="../../reference/Validate.col_vals_increasing.html#pointblank.Validate.col_vals_increasing" class="gdls-link gdls-code">col_vals_increasing</a>: are column data increasing row-by-row?</p>
@@ -1883,12 +1928,20 @@ lists its steps one by one, and a bundle there is an error.</p>
 <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.list_len(&quot;items&quot;)</span>
 <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.elements(&quot;tags&quot;)</span>
 <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.elements(&quot;tags&quot;, how=&quot;any&quot;)</span>
-<span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.elements(&quot;items.price&quot;)</span>  <span class="hl-comment"># A field of the elements of a list of structs</span></code></pre></div>
+<span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.elements(&quot;items.price&quot;)</span>  <span class="hl-comment"># A field of the elements of a list of structs</span>
+
+<span class="hl-comment"># A point made from longitude and latitude columns, and the measures of geometries</span>
+<span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.point(lon=&quot;lon&quot;, lat=&quot;lat&quot;)</span>
+<span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.area(&quot;geometry&quot;)</span>
+<span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.n_points(&quot;geometry&quot;)</span></code></pre></div>
 <p>A column with exactly the name given is used if there is one, so a column whose name has a dot
 keeps its meaning; otherwise a name with dots is a path to a field of a struct column. A path is a
 string, so it needs nothing more. <code>pb.list_len()</code> and <code>pb.elements()</code> are written as they are in
 Python, and don’t need <code>allow_python=True</code>. See the
-<a href="../advanced-validation/nested-data.html">Checking Nested Data</a> page for what each one checks.</p>
+<a href="../advanced-validation/nested-data.html">Checking Nested Data</a> page for what each one checks.
+The same goes for <code>pb.geo.point()</code> and the measures <code>pb.geo.area()</code>, <code>pb.geo.length()</code>,
+<code>pb.geo.n_points()</code>, <code>pb.geo.x()</code>, and <code>pb.geo.y()</code> (see
+<a href="../advanced-validation/geospatial-data.html">Validating Geospatial Data</a>).</p>
 </section>
 <section id="parameter-details" class="section level1">
 <h1>Parameter Details</h1>
@@ -1897,7 +1950,8 @@ Python, and don’t need <code>allow_python=True</code>. See the
 <p>These parameters are available for most validation methods:</p>
 <ul>
 <li><code>columns</code>: column selection (string, list, or selector expression; a path to a field of a
-struct column; or <code>pb.list_len()</code> or <code>pb.elements()</code> for a list column)</li>
+struct column; <code>pb.list_len()</code> or <code>pb.elements()</code> for a list column; or <code>pb.geo.point()</code> or a
+<code>pb.geo</code> measure for geospatial data)</li>
 <li><code>na_pass</code>: whether to pass NULL/missing values (boolean, default: false)</li>
 <li><code>pre</code>: data preprocessing function (a Python lambda expression, or a SQL filter with
 <code>pb.where()</code>; see <a href="#preprocessing-parameter">Preprocessing Parameter</a>)</li>
@@ -2015,6 +2069,8 @@ numbers, lists, and so on), so they work without <code>allow_python=True</code>:
 <li><code>pb.where()</code> (a SQL filter for <code>pre</code>)</li>
 <li><code>pb.list_len()</code> and <code>pb.elements()</code> (the lengths or the elements of a list column, for
 <code>columns</code>)</li>
+<li><code>pb.geo.point()</code>, <code>pb.geo.area()</code>, <code>pb.geo.length()</code>, <code>pb.geo.n_points()</code>, <code>pb.geo.x()</code>, and
+<code>pb.geo.y()</code> (a point, or a measure of a geometry column, for <code>columns</code>)</li>
 <li>the column selectors: <code>pb.starts_with()</code>, <code>pb.ends_with()</code>, <code>pb.contains()</code>, <code>pb.matches()</code>,
 <code>pb.everything()</code>, <code>pb.first_n()</code>, and <code>pb.last_n()</code> (combined with <code>&amp;</code>, <code>|</code>, <code>-</code>, and <code>~</code> if you
 like)</li>

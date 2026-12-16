@@ -219,6 +219,11 @@
           <a href="../advanced-validation/nested-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Checking Nested Data</span></a>
         </div>
       </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/geospatial-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Validating Geospatial Data</span></a>
+        </div>
+      </li>
         </ul>
       </li>
       <li class="sidebar-item sidebar-item-section">
@@ -818,6 +823,15 @@ values against a package that comes with Pointblank (or one you pick with <code>
 codelists are <em>extensible</em>, meaning a study may add its own values. <a href="../metadata-import/cdisc-validation.html">Learn
 more</a>.
 </dd>
+<dt>Coordinate reference system (CRS)</dt>
+<dd>
+What the coordinates of a geometry mean: for example, longitude and latitude in degrees in WGS 84
+(<code>EPSG:4326</code>), or metres in Web Mercator (<code>EPSG:3857</code>). A geometry in another CRS than expected
+still has valid numbers, so it’s in the wrong place without anything looking wrong.
+ <a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link gdls-code">col_geo_crs_match()</a> checks the CRS of a geometry column, and a
+ <strong>schema</strong> can give it in a type such as <code>&quot;geometry[EPSG:4326]&quot;</code>. See also <strong>geospatial check</strong>.
+<a href="../advanced-validation/geospatial-data.html#checking-the-crs">Learn more</a>.
+</dd>
 <dt>CORE (CDISC Conformance Rules Engine)</dt>
 <dd>
 CDISC’s official, open-source program for checking clinical trial data against CDISC’s rules.
@@ -828,6 +842,10 @@ into a <a href="../../reference/ConformanceReport.html#pointblank.ConformanceRep
 <dt>Critical</dt>
 <dd>
 See <strong>warning, error, and critical</strong>.
+</dd>
+<dt>CRS</dt>
+<dd>
+See <strong>coordinate reference system</strong>.
 </dd>
 <dt>Custom check</dt>
 <dd>
@@ -972,6 +990,23 @@ channel (<a href="../../reference/send_slack_notification.html#pointblank.send_s
 class. Inside a final action, <a href="../../reference/get_validation_summary.html#pointblank.get_validation_summary" class="gdls-link gdls-code">get_validation_summary()</a> gives you the results. <a href="../validation-plan/actions.html">Learn
 more</a>.
 </dd>
+<dt>GeoParquet</dt>
+<dd>
+A Parquet file with geometry columns, stored as <strong>WKB</strong>, and metadata that gives the <strong>CRS</strong> of
+each one. GeoPandas writes one with <code>to_parquet()</code>. Given the path of a GeoParquet file,
+Pointblank reads the geometries and their CRS, so that <strong>geospatial checks</strong> work on it. <a href="../advanced-validation/geospatial-data.html#checking-the-crs">Learn
+more</a>.
+</dd>
+<dt>Geospatial check</dt>
+<dd>
+A <strong>validation step</strong> on the locations in a table: points made from a longitude and a latitude
+column (with <a href="../../reference/geo.point.html#pointblank.geo.point" class="gdls-link gdls-code">geo.point()</a>), or a column of geometries. <a href="../../reference/Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link gdls-code">col_vals_geo_valid()</a>
+checks that each is valid, <a href="../../reference/Validate.col_vals_geo_in_region.html#pointblank.Validate.col_vals_geo_in_region" class="gdls-link gdls-code">col_vals_geo_in_region()</a> that it’s inside a
+region (such as a country or a table of polygons), <a href="../../reference/Validate.col_vals_geo_type.html#pointblank.Validate.col_vals_geo_type" class="gdls-link gdls-code">col_vals_geo_type()</a>
+that it’s of the expected type, and <a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link gdls-code">col_geo_crs_match()</a> that the column
+has the expected <strong>CRS</strong>. Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison methods.
+See also <strong>Null Island</strong> and <strong>WKT and WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn more</a>.
+</dd>
 <dt>Global settings</dt>
 <dd>
 Default settings that apply to every validation in your Python session, changed with
@@ -1101,6 +1136,13 @@ A standard code from the HL7 and <strong>CDISC</strong> standards that says why 
 example, <code>&quot;NI&quot;</code> means no information, <code>&quot;UNK&quot;</code> means unknown, and <code>&quot;ASKU&quot;</code> means asked but
 unknown. <a href="../../reference/pointblank.MissingSpec.from_cdisc_null_flavors.html" class="gdls-link gdls-code">MissingSpec.from_cdisc_null_flavors()</a> sets up all 14 codes for you. See also <strong>coded
 missing value</strong>. <a href="../metadata-import/cdisc-validation.html">Learn more</a>.
+</dd>
+<dt>Null Island</dt>
+<dd>
+The point at latitude 0 and longitude 0, in the Gulf of Guinea. A location there is almost
+always a missing one that was filled in with zeros, so <a href="../../reference/Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link gdls-code">col_vals_geo_valid()</a>
+fails a geometry at exactly (0, 0) unless <code>allow_null_island=True</code>. See also <strong>geospatial
+check</strong>. <a href="../advanced-validation/geospatial-data.html#checking-coordinates">Learn more</a>.
 </dd>
 <dt>OpenTelemetry integration</dt>
 <dd>
@@ -1605,6 +1647,13 @@ each one means is up to you. For example, you might send a note to your team at 
 level and stop a data pipeline at the critical level. The <strong>validation report</strong> shows which
 levels each step reached in its W, E, and C columns. <a href="../validation-plan/thresholds.html">Learn
 more</a>.
+</dd>
+<dt>WKT and WKB</dt>
+<dd>
+The two standard ways of writing a geometry: WKT (well-known text) as text, such as
+ <code>POINT (-79.38 43.65)</code>, and WKB (well-known binary) as bytes. A <strong>geospatial check</strong> reads a
+binary column as WKB, and a text column as WKT with <code>format=&quot;wkt&quot;</code>. Previews, reports, and
+extracts show geometries as WKT. <a href="../advanced-validation/geospatial-data.html#checking-geometries">Learn more</a>.
 </dd>
 <dt>YAML workflow</dt>
 <dd>

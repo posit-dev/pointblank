@@ -117,6 +117,12 @@ These methods check individual values within columns against specific criteria:
 * **SQL condition checks** ([`Validate.col_vals_sql()`](../../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql)) for checking
   each row against a condition written in SQL
 
+* **Geospatial checks** ([`Validate.col_vals_geo_valid()`](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid),
+  [`Validate.col_vals_geo_in_region()`](../../reference/Validate.col_vals_geo_in_region.md#pointblank.Validate.col_vals_geo_in_region),
+  [`Validate.col_vals_geo_type()`](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type)) for checking that points and
+  geometries are valid, inside a region, and of the expected type (see
+  [Validating Geospatial Data](../advanced-validation/geospatial-data.md))
+
 Now let's look at some key examples from select categories of column value validations.
 
 ## Comparison Checks
@@ -716,6 +722,7 @@ These structural checks form a foundation for more detailed data quality assessm
 * [`Validate.row_count_match()`](../../reference/Validate.row_count_match.md#pointblank.Validate.row_count_match): verifies the table has the expected number of rows
 * [`Validate.tbl_match()`](../../reference/Validate.tbl_match.md#pointblank.Validate.tbl_match): validates that the target table matches a comparison table
 * [`Validate.data_freshness()`](../../reference/Validate.data_freshness.md#pointblank.Validate.data_freshness): checks that data is recent and not stale
+* [`Validate.col_geo_crs_match()`](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match): checks the coordinate reference system (CRS) of a geometry column
 
 These structural validations provide essential checks on the fundamental organization of your data
 tables, ensuring they have the expected dimensions and components needed for reliable data analysis.

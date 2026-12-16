@@ -219,6 +219,11 @@
           <a href="nested-data.html" class="sidebar-item-text sidebar-link active"><span class="menu-text">Checking Nested Data</span></a>
         </div>
       </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="geospatial-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Validating Geospatial Data</span></a>
+        </div>
+      </li>
         </ul>
       </li>
       <li class="sidebar-item sidebar-item-section">
@@ -1251,7 +1256,9 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 <a href="../../reference/Validate.rows_complete.html#pointblank.Validate.rows_complete" class="gdls-link"><code>Validate.rows_complete()</code></a>, to compare or check the fields of rows;</li>
 <li><a href="../../reference/Validate.col_exists.html#pointblank.Validate.col_exists" class="gdls-link"><code>Validate.col_exists()</code></a>, which checks that the struct has the field.</li>
 </ul>
-<p>A path can go through several levels of structs (e.g., <code>&quot;order.customer.id&quot;</code>).</p>
+<p>A path can go through several levels of structs (e.g., <code>&quot;order.customer.id&quot;</code>). It also
+works in the geospatial helpers, so the point of a struct column with <code>lon</code> and <code>lat</code> fields is <code>pb.geo.point(lon=&quot;location.lon&quot;, lat=&quot;location.lat&quot;)</code> (see
+<a href="geospatial-data.html">Validating Geospatial Data</a>).</p>
 <section id="how-a-path-is-read" class="section level2">
 <h2 class="anchored" data-anchor-id="how-a-path-is-read">How a Path Is Read</h2>
 <p>A column with exactly the name given is always used, so a column whose own name has a dot (e.g.,
@@ -3086,8 +3093,8 @@ after it);</li>
     </a>
   </div>
   <div class="nav-page nav-page-next">
-    <a href="../post-interrogation/validation-reports.html" class="pagination-link" aria-label="Validation Reports">
-      <span class="nav-page-text">Validation Reports</span>
+    <a href="geospatial-data.html" class="pagination-link" aria-label="Validating Geospatial Data">
+      <span class="nav-page-text">Validating Geospatial Data</span>
       <i class="bi bi-arrow-right-short"></i>
     </a>
   </div>

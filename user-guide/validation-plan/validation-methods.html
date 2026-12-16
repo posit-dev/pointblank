@@ -219,6 +219,11 @@
           <a href="../advanced-validation/nested-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Checking Nested Data</span></a>
         </div>
       </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="../advanced-validation/geospatial-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Validating Geospatial Data</span></a>
+        </div>
+      </li>
         </ul>
       </li>
       <li class="sidebar-item sidebar-item-section">
@@ -1393,6 +1398,12 @@ expressions</p>
 </li>
 <li><p><strong>SQL condition checks</strong> (<a href="../../reference/Validate.col_vals_sql.html#pointblank.Validate.col_vals_sql" class="gdls-link"><code>Validate.col_vals_sql()</code></a>) for checking
 each row against a condition written in SQL</p>
+</li>
+<li><p><strong>Geospatial checks</strong> (<a href="../../reference/Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link"><code>Validate.col_vals_geo_valid()</code></a>,
+<a href="../../reference/Validate.col_vals_geo_in_region.html#pointblank.Validate.col_vals_geo_in_region" class="gdls-link"><code>Validate.col_vals_geo_in_region()</code></a>,
+<a href="../../reference/Validate.col_vals_geo_type.html#pointblank.Validate.col_vals_geo_type" class="gdls-link"><code>Validate.col_vals_geo_type()</code></a>) for checking that points and
+geometries are valid, inside a region, and of the expected type (see
+<a href="../advanced-validation/geospatial-data.html">Validating Geospatial Data</a>)</p>
 </li>
 </ul>
 <p>Now let’s look at some key examples from select categories of column value validations.</p>
@@ -5605,7 +5616,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
         
         </td>
     <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">sku</td>
-    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">{'ref_table': &lt;function load_valid_skus at 0x7efebe5e0c20&gt;, 'ref_column': 'sku', 'columns': 'sku'}</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">{'ref_table': &lt;function load_valid_skus at 0x7161c1dd9760&gt;, 'ref_column': 'sku', 'columns': 'sku'}</td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
     <g id="pb_tbl-tbl-0-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-tbl-0-unchanged" transform="translate(0.500000, 0.570147)">
@@ -6482,6 +6493,7 @@ These structural checks form a foundation for more detailed data quality assessm
 <li><a href="../../reference/Validate.row_count_match.html#pointblank.Validate.row_count_match" class="gdls-link"><code>Validate.row_count_match()</code></a>: verifies the table has the expected number of rows</li>
 <li><a href="../../reference/Validate.tbl_match.html#pointblank.Validate.tbl_match" class="gdls-link"><code>Validate.tbl_match()</code></a>: validates that the target table matches a comparison table</li>
 <li><a href="../../reference/Validate.data_freshness.html#pointblank.Validate.data_freshness" class="gdls-link"><code>Validate.data_freshness()</code></a>: checks that data is recent and not stale</li>
+<li><a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link"><code>Validate.col_geo_crs_match()</code></a>: checks the coordinate reference system (CRS) of a geometry column</li>
 </ul>
 <p>These structural validations provide essential checks on the fundamental organization of your data
 tables, ensuring they have the expected dimensions and components needed for reliable data analysis.</p>
@@ -8348,7 +8360,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </tbody>
 <tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style='border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;'>
 <strong>Notes</strong>
-<p><span style='font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;'>Step 1</span> <span style='font-family: "IBM Plex Mono", monospace; font-size: smaller;'>(freshness_details)</span> ✓ Most recent data: <code>2026-12-16 17:38:16</code> (age: <strong>1.0h</strong>, max allowed: 2d)</span></td></tr></tfoot>
+<p><span style='font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;'>Step 1</span> <span style='font-family: "IBM Plex Mono", monospace; font-size: smaller;'>(freshness_details)</span> ✓ Most recent data: <code>2026-12-16 18:30:16</code> (age: <strong>1.0h</strong>, max allowed: 2d)</span></td></tr></tfoot>
 </table>
 
 </div>
