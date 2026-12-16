@@ -732,16 +732,21 @@ def _sql_geometry_type(expr: Any, backend: str) -> Any:
 
     geometry = _sql_geometry(expr, backend)
     is_empty = sql_function(backend, "is_empty", "boolean")(geometry)
-    return ibis.cases((is_empty, ibis.literal("empty")), else_=_sql_type_name(geometry))
+    return ibis.cases((is_empty, ibis.literal("empty")), else_=_sql_type_name(geometry, backend))
 
 
-def _sql_type_name(geometry: Any) -> Any:
-    import ibis.expr.datatypes as dt
+def _sql_type_name(geometry: Any, backend: str) -> Any:
+    import ibis
 
-    # (DuckDB gives `POLYGON`, as an enum that Ibis takes for text, so `concat()` makes it text,
-    # though of a missing value too; PostGIS gives `ST_Polygon`)
-    name = _st("concat", (dt.string,), dt.string)(geometry.geometry_type()).nullif("")
-    return name.lower().replace("st_", "")
+    # (DuckDB gives `POLYGON`, as an enum that Ibis takes for text, so text functions fail on it and
+    # a cast is dropped; it can only be compared to the enum's own names. PostGIS gives
+    # `ST_Polygon`. Other types, like PostGIS's curves, are `unknown`)
+    found = geometry.geometry_type()
+    cases = [
+        (found == (f"ST_{name}" if backend == "postgres" else name.upper()), name.lower())
+        for name in GEO_TYPES
+    ]
+    return ibis.cases(*cases, (found.notnull(), ibis.literal("unknown")))
 
 
 def interrogate_geo_type(
@@ -1041,7 +1046,7 @@ def _sql_measures(expr: Any, backend: str, measure: str) -> tuple[Any, Any]:
     none = ibis.literal(None, type=output)
     cases = [(is_empty, ibis.literal("empty"))]
     if measure in ("x", "y"):
-        is_point = _sql_type_name(geometry) == "point"
+        is_point = _sql_type_name(geometry, backend) == "point"
         cases.append((~is_point, ibis.literal("not_point")))
         # (`ST_X()` fails on a geometry that isn't a point, so it's only given points)
         value = ibis.ifelse(
