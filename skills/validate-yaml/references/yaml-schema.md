@@ -44,7 +44,7 @@ forms:
 
 | Parameter        | YAML form                                                         |
 |------------------|-------------------------------------------------------------------|
-| `columns`        | A name, a field path (`address.country`), `pb.list_len("items")`, `pb.elements("tags")`, or a list of names |
+| `columns`        | A name, a field path (`address.country`), `pb.list_len("items")`, `pb.elements("tags")`, `pb.geo.point(lon="lon", lat="lat")`, a `pb.geo` measure (`pb.geo.area("geometry")`), or a list of names |
 | `value`, `left`, `right` | A literal, an ISO date string, or `pb.col("other")` / `pb.ref("col")` |
 | `count`, `p`, `value` | `pb.baseline(...)`, in `row_count_match`, `col_count_match`, `col_pct_null`, and the aggregate methods; `pb.anomaly(...)` in the same, but only the `_eq` aggregate methods |
 | `set`            | A list                                                            |
@@ -61,6 +61,9 @@ forms:
 | `expr`           | A string of code (`col_vals_expr`, `specially`; needs `allow_python=True`) |
 | `condition`      | A SQL condition as a string (`col_vals_sql`; no `allow_python` needed) |
 | `expressions`    | A list of lambda strings (`conjointly`; needs `allow_python=True`) |
+| `region`         | A country code (`CA`), a bbox list `[xmin, ymin, xmax, ymax]`, WKT, GeoJSON, or a `.geojson` path (`col_vals_geo_in_region`) |
+| `types`          | A geometry type or a list of them, e.g. `[Polygon, MultiPolygon]` (`col_vals_geo_type`) |
+| `crs`            | A CRS such as `EPSG:4326`, `OGC:CRS84`, or `4326` (`col_geo_crs_match`) |
 
 The adapters for `scorer:` are `embedding_similarity`, `reranker`,
 `classifier`, `langid`, `perplexity`, `text_stat`, and `token_count`.
@@ -123,7 +126,8 @@ steps:
 These are evaluated without `allow_python`: `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
 `pb.has_columns()`, `pb.has_rows()`, `pb.where()`, `pb.list_len()`,
-`pb.elements()`, the column selectors,
+`pb.elements()`, `pb.geo.point()`, the `pb.geo` measures (`area()`,
+`length()`, `n_points()`, `x()`, `y()`), the column selectors,
 `Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
 `ZoneInfo(...)`.
 

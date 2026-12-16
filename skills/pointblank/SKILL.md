@@ -81,6 +81,7 @@ skills/pointblank/
 | Score rows with a model/function     | `col_vals_scored`, `pb.scorers`           |
 | Check text quality, language, PII    | `col_vals_text_quality`, `col_vals_in_language`, `col_vals_no_pii` |
 | Check text, chat, or RAG data        | `col_vals_token_len`, `col_vals_chat_format`, `pb.rag` |
+| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `pb.geo` |
 | Reuse a bundle of steps              | `Steps`, `add_steps`                      |
 | Select columns by pattern            | `starts_with`, `contains`, `matches`      |
 | Set failure thresholds               | `Thresholds`                              |
@@ -174,7 +175,10 @@ Operators: `&` (and), `|` (or), `-` (difference), `~` (not).
 A field of a struct column is given by its path (`columns="address.country"`,
 `pb.col("customer.id")`), and the lengths and elements of a list column by
 `pb.list_len("items")` and `pb.elements("items.price")` (with `how="any"`
-for at least one element) in `columns=`.
+for at least one element) in `columns=`. A point made from longitude and
+latitude columns is `pb.geo.point(lon="lon", lat="lat")`, and the measures
+of a geometry column are `pb.geo.area()`, `length()`, `n_points()`, `x()`,
+and `y()`.
 
 ### Thresholds and actions
 
