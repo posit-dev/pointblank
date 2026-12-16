@@ -220,6 +220,7 @@ from pointblank.column import (
     ReferenceColumn,
     col,
 )
+from pointblank.geo import GeoPoint
 from pointblank.missing import (
     MissingSpec,
     _blank_spec_for,
@@ -5508,9 +5509,10 @@ def _validation_info_to_step(
         column = vi.column
         if keep_objects and not as_interrogated and vi.column_spec is not None:
             column = vi.column_spec
-        # A `pb.list_len()` or `pb.elements()` column is kept (it's written out exactly)
+        # A `pb.list_len()`, `pb.elements()` or `pb.geo.point()` column is kept (it's written out
+        # exactly)
         helper = column[0] if isinstance(column, (list, tuple)) and len(column) == 1 else column
-        if isinstance(helper, ListColumn):
+        if isinstance(helper, (ListColumn, GeoPoint)):
             params[key] = helper
             return
         if isinstance(column, (list, tuple)):
@@ -5876,6 +5878,32 @@ def _validation_info_to_step(
                 value = list(value)
             if value != default:
                 params[key] = value
+    elif at in ("col_vals_geo_valid", "col_vals_geo_in_region"):
+        _columns_param()
+        values = cast(dict[str, Any], vi.values or {})
+        if at == "col_vals_geo_valid":
+            for key in ("allow_empty", "allow_null_island"):
+                if values.get(key):
+                    params[key] = True
+        else:
+            region = values.get("region")
+            literal = _region_literal(region)
+            if keep_objects or literal is None:
+                params["region"] = _placeholder(
+                    region,
+                    code="your_region_table",
+                    note=(
+                        "Step 'col_vals_geo_in_region' checks against a table of polygons that "
+                        "cannot be serialized; a placeholder was emitted and must be edited "
+                        "manually."
+                    ),
+                )
+            else:
+                params["region"] = literal
+            if not values.get("boundary", True):
+                params["boundary"] = False
+        if values.get("format") is not None:
+            params["format"] = values["format"]
     elif at == "specially":
         params["expr"] = _placeholder(
             vi.values,
@@ -6051,7 +6079,7 @@ def _render_code_value(value: Any) -> str:
         return repr(value)
     if isinstance(value, ReferenceColumn):
         return f"pb.ref({json.dumps(value.column_name)})"
-    if isinstance(value, (_HistoryMarker, _SqlFilter, ListColumn)):
+    if isinstance(value, (_HistoryMarker, _SqlFilter, ListColumn, GeoPoint)):
         return value._to_code()
     if isinstance(value, Column):
         name = _column_to_name(value)
@@ -6235,9 +6263,10 @@ def _value_to_yaml(value: Any, warnings_out: list[str]) -> Any:
         # Written directly (e.g., `pre: pb.where("status = 'paid'")`), which `yaml_interrogate()`
         # reads as the filter without needing `allow_python=True`
         return value._to_code()
-    if isinstance(value, ListColumn):
-        # Written directly (e.g., `columns: pb.list_len("items")`), which `yaml_interrogate()`
-        # reads without needing `allow_python=True`
+    if isinstance(value, (ListColumn, GeoPoint)):
+        # Written directly (e.g., `columns: pb.list_len("items")` or
+        # `columns: pb.geo.point(lon="lon", lat="lat")`), which `yaml_interrogate()` reads without
+        # needing `allow_python=True`
         return value._to_code()
     if isinstance(value, Column):
         name = _column_to_name(value)
@@ -18607,6 +18636,452 @@ class Validate:
 
         return self
 
+    def col_vals_geo_valid(
+        self,
+        columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals,
+        allow_empty: bool = False,
+        allow_null_island: bool = False,
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether geometries (or points) are valid.
+
+        The `col_vals_geo_valid()` validation method checks that each geometry of a column can be
+        decoded, is valid, and isn't empty, and that it isn't at (0, 0). A geometry is valid if
+        it's valid in the sense of the OGC Simple Features standard, as `shapely.is_valid()` and
+        the database's `ST_IsValid()` say: a polygon with a ring that crosses itself, for example,
+        isn't. In a geographic CRS (such as WGS 84), the coordinates must also be in
+        [-180, 180] for the longitude and [-90, 90] for the latitude. Each row is a test unit.
+
+        The column can also be a point made from two numeric columns with
+        [`geo.point()`](`pointblank.geo.point`), whose coordinates are always checked for their
+        range and for (0, 0). A point at exactly (0, 0) (in the Gulf of Guinea, and nicknamed
+        Null Island) is very often a missing location that was filled with zeros.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns, or
+            [`geo.point()`](`pointblank.geo.point`) for a point made from a longitude and a
+            latitude column. If multiple columns are supplied or resolved, there will be a
+            separate validation step generated for each column. A geometry column is a
+            GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
+            text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+        allow_empty
+            Can a geometry be empty (e.g., `POINT EMPTY`)? The default is `False`.
+        allow_null_island
+            Can a geometry be at exactly (0, 0)? The default is `False`, since a location of
+            (0, 0) is usually a missing one.
+        format
+            How the geometries of a column of text or binary values are written: `"wkt"` for
+            text (which is required, since a text column isn't taken to hold geometries
+            otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+            the column's type.
+        na_pass
+            Should a missing value pass? The default is `False`.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list).
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"validity"`. This label appears in the validation report and feeds the
+            overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `format=` isn't `None`, `"wkt"`, or `"wkb"`, or if it's given for a
+            [`geo.point()`](`pointblank.geo.point`).
+
+        The Reasons
+        -----------
+        The reason that a geometry fails is in a column of the results called `pb_reason_`,
+        which is in the extracts of failing rows and in the step report. The step's note says how
+        many rows fail for each reason. The reasons are checked in this order:
+
+        - `undecodable`: the value can't be decoded as a geometry (e.g., it's malformed WKT)
+        - `invalid`: the geometry isn't valid; shapely gives the kind of problem and where it is
+          (e.g., `invalid: Self-intersection[0.5 0.5]`), and so does PostGIS
+        - `empty`: the geometry is empty (unless `allow_empty=True`)
+        - `out_of_range`: a coordinate is outside [-180, 180] × [-90, 90] (for a point, or for a
+          geometry in a geographic CRS)
+        - `null_island`: the geometry is at exactly (0, 0) (unless `allow_null_island=True`)
+
+        Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
+        The geometry column of a DuckDB or PostGIS table is checked in the database, and its
+        binary or text columns have their distinct values decoded and checked. The checks of a
+        [`geo.point()`](`pointblank.geo.point`) are comparisons that run on every backend, and
+        need nothing installed.
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        For the examples here, we'll use a small table of parcels, with their outlines as WKT
+        text.
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        tbl = pl.DataFrame(
+            {
+                "parcel": ["A", "B", "C", "D"],
+                "outline": [
+                    "POLYGON ((0 50, 1 50, 1 51, 0 51, 0 50))",
+                    "POLYGON ((0 50, 1 51, 1 50, 0 51, 0 50))",
+                    "POLYGON EMPTY",
+                    "POLYGON ((2 50, 3 50, 3 51, 2 50",
+                ],
+            }
+        )
+        ```
+
+        Let's validate that each outline is a valid geometry. The column is text, so it's given
+        `format="wkt"`.
+
+        ```{python}
+        validation = (
+            pb.Validate(data=tbl)
+            .col_vals_geo_valid(columns="outline", format="wkt")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Three of the four outlines fail: the second is a bow tie (its ring crosses itself), the
+        third is empty, and the last can't be read as WKT. The step report shows the reason for
+        each failing row in the `pb_reason_` column.
+
+        ```{python}
+        validation.get_step_report(i=1)
+        ```
+
+        Only the first parcel, a simple square, passes.
+        """
+
+        assertion_type = _get_fn_name()
+
+        _check_boolean_input(param=allow_empty, param_name="allow_empty")
+        _check_boolean_input(param=allow_null_island, param_name="allow_null_island")
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        resolved_columns = _geo_step_columns(columns, format=format)
+        _check_pre(pre=pre)
+        _check_thresholds(thresholds=thresholds)
+        _check_active_input(param=active, param_name="active")
+
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        values = {
+            "allow_empty": allow_empty,
+            "allow_null_island": allow_null_island,
+            "format": format,
+        }
+
+        for column in resolved_columns:
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                values=dict(values),
+                na_pass=na_pass,
+                pre=pre,
+                segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
+    def col_vals_geo_in_region(
+        self,
+        columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals,
+        region: Any,
+        boundary: bool = True,
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether geometries (or points) are inside a region.
+
+        The `col_vals_geo_in_region()` validation method checks that each geometry of a column is
+        inside a region: a bounding box, a country, or any polygon. It's how to check that
+        delivery addresses are in the country they should be in, or that sensor readings come from
+        the area under study. Each row is a test unit. With `boundary=True` (the default), a
+        geometry can touch the edge of the region (it's *covered by* the region); with
+        `boundary=False`, it must be strictly inside (*within* the region).
+
+        For the points that fail, the step also checks whether they'd be inside the region with
+        their coordinates swapped, and says how many would be in its note. A latitude and a
+        longitude given in the wrong order is the most common fault of location data, and the
+        note points straight at it.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns, or
+            [`geo.point()`](`pointblank.geo.point`) for a point made from a longitude and a
+            latitude column. If multiple columns are supplied or resolved, there will be a
+            separate validation step generated for each column. A geometry column is a
+            GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
+            text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+        region
+            The region, which can be a bounding box `(xmin, ymin, xmax, ymax)` (one with `xmin`
+            greater than `xmax` crosses the antimeridian, as Fiji's does), the ISO 3166-1
+            alpha-2 code of a country (e.g., `"CA"`), WKT, GeoJSON (as text, a dictionary, or the
+            path of a `.geojson` file), a shapely polygon, or a table of polygons (such as a
+            GeoDataFrame), which is the union of its polygons. See the *Regions* section for more.
+        boundary
+            Can a geometry touch the edge of the region? The default is `True`. With `False`, a
+            geometry must be strictly inside the region.
+        format
+            How the geometries of a column of text or binary values are written: `"wkt"` for
+            text (which is required, since a text column isn't taken to hold geometries
+            otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+            the column's type.
+        na_pass
+            Should a missing value pass? An empty geometry, or a value that can't be decoded as
+            one, is treated as missing. The default is `False`.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list).
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"validity"`. This label appears in the validation report and feeds the
+            overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `region=` can't be read (e.g., an unknown country code, malformed WKT, or a
+            polygon that isn't valid), or if `format=` isn't `None`, `"wkt"`, or `"wkb"`, or if
+            it's given for a [`geo.point()`](`pointblank.geo.point`).
+        TypeError
+            If `region=` isn't one of the kinds of region.
+
+        Regions
+        -------
+        A region is read when the step is made, so that a mistake in it is found at once. The
+        report's values cell shows it briefly, e.g., `CA`, `bbox [-80, 43, -78.5, 44.5]`,
+        `polygon [12 points]`, or `table zones [8 polygons]`.
+
+        A country's boundary comes with Pointblank (from Natural Earth's 1:10m map of countries,
+        which is in the public domain), so no download is needed. The boundaries are simplified to
+        about 1 km, and are widened by 0.05 degrees (about 5 km) so that points on a coast or a
+        border pass. For a precise boundary, give your own polygon.
+
+        A table of polygons (such as service areas) is the union of its polygons: a geometry
+        passes if it's inside any of them. Its geometries that are empty, invalid, or not
+        polygons are left out, and the step's note says how many were.
+
+        A bounding box and a point are checked with four comparisons on every backend, which
+        need nothing installed. Other regions need shapely (`pip install "pointblank[geo]"`),
+        with which they're checked in memory. The geometry column of a DuckDB or PostGIS table
+        (and a point of a DuckDB table) is checked in the database: the region is cut into the
+        cells of a grid, and each geometry is checked against its cell's piece of the region.
+        Other database tables, and PySpark DataFrames, have their distinct points (or geometries)
+        collected and checked, and the results joined back to the table.
+
+        The coordinates of the geometries must be in the CRS of the region. The regions of
+        country codes are in WGS 84 (longitude and latitude, in degrees), as are the points of
+        [`geo.point()`](`pointblank.geo.point`).
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        For the examples here, we'll use a small table of stores in Canada, with their longitudes
+        and latitudes. One of them has its coordinates in the wrong order.
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        stores = pl.DataFrame(
+            {
+                "store": ["Toronto", "Montréal", "Vancouver", "Halifax"],
+                "lon": [-79.38, -73.57, 49.28, -63.57],
+                "lat": [43.65, 45.50, -123.12, 44.65],
+            }
+        )
+        ```
+
+        Let's validate that each store is in Canada, by its country code:
+
+        ```{python}
+        validation = (
+            pb.Validate(data=stores)
+            .col_vals_geo_in_region(columns=pb.geo.point(lon="lon", lat="lat"), region="CA")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        The Vancouver store fails, and the step's note says that it would be in Canada with its
+        latitude and longitude swapped.
+
+        A bounding box is a quicker check, and needs nothing installed. Here, the stores are
+        checked to be in the box of southern Ontario and Québec:
+
+        ```{python}
+        validation = (
+            pb.Validate(data=stores)
+            .col_vals_geo_in_region(
+                columns=pb.geo.point(lon="lon", lat="lat"), region=(-83, 41.5, -70, 47.5)
+            )
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Toronto and Montréal are in the box, while Vancouver and Halifax are outside it.
+        """
+
+        assertion_type = _get_fn_name()
+
+        _check_boolean_input(param=boundary, param_name="boundary")
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        resolved_columns = _geo_step_columns(columns, format=format)
+        from pointblank._geo_region import parse_region
+
+        parsed_region = parse_region(region)
+        _check_pre(pre=pre)
+        _check_thresholds(thresholds=thresholds)
+        _check_active_input(param=active, param_name="active")
+
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        values = {"region": parsed_region, "boundary": boundary, "format": format}
+
+        for column in resolved_columns:
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                values=dict(values),
+                na_pass=na_pass,
+                pre=pre,
+                segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
     def col_vals_text_quality(
         self,
         columns: str | list[str],
@@ -23124,6 +23599,41 @@ class Validate:
                         )
                         validation._add_note(
                             key="chat_format", markdown=chat_note_html, text=chat_note_text
+                        )
+
+                    elif assertion_type == "col_vals_geo_valid":
+                        na_pass = cast(bool, na_pass)
+                        from pointblank._geo_steps import interrogate_geo_valid
+
+                        results_tbl, validation.val_info = interrogate_geo_valid(
+                            tbl=data_tbl_step,
+                            column=cast("str | GeoPoint", column),
+                            config=value,
+                            na_pass=na_pass,
+                        )
+                        geo_note_html, geo_note_text = _create_geo_valid_note(
+                            validation.val_info, na_pass=na_pass
+                        )
+                        validation._add_note(
+                            key="geo_valid", markdown=geo_note_html, text=geo_note_text
+                        )
+
+                    elif assertion_type == "col_vals_geo_in_region":
+                        na_pass = cast(bool, na_pass)
+                        from pointblank._geo_steps import interrogate_geo_in_region
+
+                        results_tbl, validation.val_info = interrogate_geo_in_region(
+                            tbl=data_tbl_step,
+                            column=cast("str | GeoPoint", column),
+                            region=value["region"],
+                            config=value,
+                            na_pass=na_pass,
+                        )
+                        geo_note_html, geo_note_text = _create_geo_in_region_note(
+                            validation.val_info, na_pass=na_pass
+                        )
+                        validation._add_note(
+                            key="geo_in_region", markdown=geo_note_html, text=geo_note_text
                         )
 
                     elif assertion_type == "col_exists":
@@ -29159,7 +29669,9 @@ class Validate:
         # Get the column position in the table (`None` for a column that isn't in the table, such
         # as one created by `pre=`)
         data_columns = list(self.data.columns)
-        if isinstance(column, str):
+        if isinstance(column, GeoPoint) and all(col in data_columns for col in column.columns):
+            column_position = [data_columns.index(col) + 1 for col in column.columns]
+        elif isinstance(column, str):
             column_position = data_columns.index(column) + 1 if column in data_columns else None
         elif isinstance(column, list) and all(col in data_columns for col in column):
             column_position = [data_columns.index(col) + 1 for col in column]
@@ -29504,13 +30016,16 @@ class Validate:
             }
 
         # Normalize `column`: steps like `rows_distinct(columns_subset=...)` store a list of
-        # column names, which can't go into the string-typed `column` column of the report.
+        # column names, and steps on `pb.list_len()` or `pb.geo.point()` store the helper, neither
+        # of which can go into the string-typed `column` column of the report.
         columns = final_report.get("column")
         if isinstance(columns, list):
             final_report = {
                 **final_report,
                 "column": [
-                    ", ".join(str(c) for c in col) if isinstance(col, (list, tuple)) else col
+                    ", ".join(str(c) for c in col)
+                    if isinstance(col, (list, tuple))
+                    else (col if col is None or isinstance(col, str) else str(col))
                     for col in columns
                 ],
             }
@@ -31609,6 +32124,11 @@ def _create_autobrief_or_failure_text(
             lang=lang, assertion_type=assertion_type, column=column, for_failure=for_failure
         )
 
+    if assertion_type in ("col_vals_geo_valid", "col_vals_geo_in_region"):
+        return _create_text_geo(
+            assertion_type=assertion_type, column=column, values=values, for_failure=for_failure
+        )
+
     if assertion_type == "prompt":
         return _create_text_prompt(
             lang=lang,
@@ -32462,6 +32982,39 @@ def _create_text_text_check(
     columns = [column] if isinstance(column, str) else list(column)
     column_text = ", ".join(f"`{c}`" for c in columns)
     return EXPECT_FAIL_TEXT[f"{assertion_type}_{type_}_text"][lang].format(column_text=column_text)
+
+
+_GEO_TEXT = {
+    "col_vals_geo_valid_expectation_text": "Expect that each {noun} {column_text} is valid.",
+    "col_vals_geo_valid_failure_text": (
+        "Exceedance of failed test units where each {noun} {column_text} should have been valid."
+    ),
+    "col_vals_geo_in_region_expectation_text": (
+        "Expect that each {noun} {column_text} is {inside} {region}."
+    ),
+    "col_vals_geo_in_region_failure_text": (
+        "Exceedance of failed test units where each {noun} {column_text} should have been "
+        "{inside} {region}."
+    ),
+}
+
+
+def _create_text_geo(
+    assertion_type: str, column: Any, values: dict, for_failure: bool = False
+) -> str:
+    # (in English only, for now)
+    type_ = _expect_failure_type(for_failure=for_failure)
+    if isinstance(column, GeoPoint):
+        noun, column_text = "point", f"(`{column.lon}`, `{column.lat}`)"
+    else:
+        noun, column_text = "geometry in", f"`{column}`"
+    region = values.get("region")
+    return _GEO_TEXT[f"{assertion_type}_{type_}_text"].format(
+        noun=noun,
+        column_text=column_text,
+        inside="inside" if values.get("boundary", True) else "strictly inside",
+        region=getattr(region, "label", region),
+    )
 
 
 def _create_text_outlier(lang: str, column: str, values: dict, for_failure: bool = False) -> str:
@@ -34171,6 +34724,9 @@ def _add_report_step_text(
         elif assertion_type[i] in ["col_vals_chat_format"]:
             values_upd.append(_chat_format_values_text(value))
 
+        elif assertion_type[i] in ["col_vals_geo_valid", "col_vals_geo_in_region"]:
+            values_upd.append(_geo_values_text(assertion_type[i], value))
+
         elif assertion_type[i] in ["prompt"]:  # pragma: no cover
             # For AI validation, show only the prompt, not the full config
             if isinstance(value, dict) and "prompt" in value:  # pragma: no cover
@@ -35736,6 +36292,186 @@ def _create_chat_format_note(info: dict[str, Any], na_pass: bool = False) -> tup
     return _note_html(text), text
 
 
+def _region_literal(region: Any) -> Any:
+    """
+    The `region=` of a `col_vals_geo_in_region()` step as it was written (a bounding box, a
+    country code, WKT, GeoJSON, or the path of a GeoJSON file), for `to_code()` and `to_yaml()`. A
+    shapely geometry is written as WKT, and a table of polygons can't be written (`None`).
+    """
+    source = getattr(region, "source", region)
+    if getattr(region, "kind", None) == "table":
+        return None
+    if isinstance(source, Path):
+        return str(source)
+    if isinstance(source, (str, dict)):
+        return source
+    if isinstance(source, (list, tuple)):
+        return tuple(source)
+    if type(source).__module__.startswith("shapely"):
+        return source.wkt
+    return None  # pragma: no cover
+
+
+def _geo_step_columns(columns: Any, format: str | None) -> list[Any]:
+    """
+    Check the `columns=` and `format=` of a geospatial step, and get its columns (a column
+    selector is resolved to its columns at interrogation, like `col_vals_regex()`).
+    """
+    if format is not None and format not in ("wkt", "wkb"):
+        raise ValueError(f'`format=` must be None, "wkt", or "wkb", not {format!r}.')
+    if isinstance(columns, GeoPoint):
+        resolved = [columns]
+    elif isinstance(columns, list) and any(isinstance(c, GeoPoint) for c in columns):
+        if not all(isinstance(c, (str, GeoPoint)) for c in columns):
+            raise ValueError(
+                "If a list is supplied to `columns=`, its elements must be column names or "
+                "`pb.geo.point()` points."
+            )
+        resolved = list(columns)
+    else:
+        _check_column(column=columns)
+        if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
+            columns = col(columns)
+        resolved = [columns] if isinstance(columns, (Column, str, ListColumn)) else list(columns)
+    if format is not None and any(isinstance(c, GeoPoint) for c in resolved):
+        raise ValueError(
+            "`format=` is for a geometry column of text or binary values, not for a "
+            "`pb.geo.point()`."
+        )
+    return resolved
+
+
+def _geo_values_text(assertion_type: str, value: dict[str, Any]) -> str:
+    """
+    Get the VALUES cell of a `col_vals_geo_valid()` or `col_vals_geo_in_region()` step: the region
+    (or `VALID`), with a badge for each option that isn't the default.
+    """
+    badges = []
+    if assertion_type == "col_vals_geo_valid":
+        main = "VALID"
+        if value.get("allow_empty"):
+            badges.append("ALLOW EMPTY")
+        if value.get("allow_null_island"):
+            badges.append("ALLOW (0, 0)")
+    else:
+        region = value["region"]
+        main = getattr(region, "label", str(region))
+        if not value.get("boundary", True):
+            badges.append("INTERIOR")
+    if value.get("format"):
+        badges.append(str(value["format"]).upper())
+    return _html_text(main) + "".join(_badge(badge) for badge in badges)
+
+
+def _geo_outcome(na_pass: bool) -> str:
+    return "passed with `na_pass=True`" if na_pass else "failed"
+
+
+def _create_geo_valid_note(info: dict[str, Any], na_pass: bool = False) -> tuple[str, str]:
+    """
+    Create the note of a `col_vals_geo_valid()` step (HTML and plain text): how many rows fail
+    for each reason (with the kinds of invalid geometries), and the missing values.
+    """
+    from pointblank._geo_steps import VALID_REASONS, invalid_kind, reason_code
+
+    by_code: dict[str, int] = {}
+    kinds: dict[str, int] = {}
+    for reason, count in (info.get("reasons") or {}).items():
+        code = reason_code(reason)
+        by_code[code] = by_code.get(code, 0) + count
+        kind = invalid_kind(reason)
+        if code == "invalid" and kind:
+            kinds[kind] = kinds.get(kind, 0) + count
+    n = sum(by_code.values())
+    noun = "point" if info.get("point") else "geometry"
+    if not n:
+        sentences = [f"Every {noun} is valid."]
+    else:
+        parts = []
+        for code in sorted(by_code, key=lambda c: list(VALID_REASONS).index(c)):
+            part = f"{by_code[code]:,} {VALID_REASONS[code]} (`{code}`"
+            if code == "invalid" and kinds:
+                listed = sorted(kinds.items(), key=lambda item: (-item[1], item[0]))
+                part += ": " + _join_and([f"{count:,} {kind.lower()}" for kind, count in listed])
+            parts.append(part + ")")
+        verb = "isn't valid" if n == 1 else "aren't valid"
+        sentences = [
+            f"{_plural(n, 'row')} {verb}: {_join_and(parts)}. The reason for each row is in the "
+            "`pb_reason_` column."
+        ]
+    n_missing = info.get("n_missing", 0)
+    if n_missing:
+        sentences.append(
+            f"{_plural(n_missing, 'row')} had a missing value and {_geo_outcome(na_pass)}."
+        )
+    text = " ".join(sentences)
+    return _note_html(text), text
+
+
+_EXCLUDED_POLYGONS = {
+    "invalid": ("invalid polygon", "invalid polygons"),
+    "empty": ("empty geometry", "empty geometries"),
+    "not_polygonal": ("geometry that isn't a polygon", "geometries that aren't polygons"),
+}
+
+
+def _create_geo_in_region_note(info: dict[str, Any], na_pass: bool = False) -> tuple[str, str]:
+    """
+    Create the note of a `col_vals_geo_in_region()` step (HTML and plain text): how many failing
+    points are inside the region with their coordinates swapped, the empty, undecodable, and
+    missing values, and the polygons left out of a table region.
+    """
+    statuses = info.get("statuses") or {}
+    point = info.get("point")
+    noun, nouns = ("point", "points") if point else ("geometry", "geometries")
+    n_out = statuses.get("out", 0) + statuses.get("out_swapped", 0)
+    n_swapped = statuses.get("out_swapped", 0)
+    axes = "latitude and longitude" if info.get("geographic", True) else "x and y"
+    outside = f"{_plural(n_out, noun, nouns)} {'is' if n_out == 1 else 'are'} outside the region"
+    if not n_out:
+        sentences = [f"Every {noun} is inside the region."]
+    elif not n_swapped:
+        sentences = [f"{outside}."]
+    elif n_swapped == n_out:
+        them = "it's" if n_out == 1 else "all of them are"
+        sentences = [f"{outside}, but {them} inside it with {axes} swapped."]
+    else:
+        if point:
+            are = "is" if n_swapped == 1 else "are"
+        else:
+            are = "is a point" if n_swapped == 1 else "are points"
+        sentences = [
+            f"{n_swapped:,} of the {n_out:,} failing {nouns} {are} inside the region with "
+            f"{axes} swapped."
+        ]
+    outcome = _geo_outcome(na_pass)
+    n_empty, n_undecodable = statuses.get("empty", 0), statuses.get("undecodable", 0)
+    if n_empty or n_undecodable:
+        parts = []
+        if n_empty:
+            parts.append(f"{_plural(n_empty, 'row')} had an empty geometry")
+        if n_undecodable:
+            parts.append(f"{_plural(n_undecodable, 'row')} had one that can't be decoded")
+        if not n_empty:
+            parts[0] = parts[0].replace("had one", "had a geometry")
+        sentences.append(f"{_join_and(parts)}; like missing values, they {outcome}.")
+    n_missing = info.get("n_missing", 0)
+    if n_missing:
+        sentences.append(f"{_plural(n_missing, 'row')} had a missing value and {outcome}.")
+    excluded = info.get("excluded") or {}
+    if excluded:
+        parts = [
+            f"{n:,} {_EXCLUDED_POLYGONS[reason][0 if n == 1 else 1]}"
+            for reason, n in excluded.items()
+        ]
+        were = "was" if sum(excluded.values()) == 1 else "were"
+        sentences.append(
+            f"The table in `region=` had {_join_and(parts)}, which {were} left out of the region."
+        )
+    text = " ".join(sentences)
+    return _note_html(text), text
+
+
 def _create_no_columns_resolved_note_html(
     column_expr: str, available_columns: list[str], locale: str = "en"
 ) -> str:
@@ -36492,6 +37228,7 @@ _TEXT_CHECK_RESULT_COLUMNS = {
     "rows_near_distinct": "pb_cluster_",
     "rows_not_contaminated": "pb_match_",
     "col_vals_chat_format": "pb_reason_",
+    "col_vals_geo_valid": "pb_reason_",
 }
 
 
@@ -36527,6 +37264,10 @@ def _step_report_row_based(
     # Generate text that indicates the assertion for the validation step
     # (the column names and values come from the table and the step, so they are escaped)
     column_text = html_module.escape(column) if isinstance(column, str) else column
+    if isinstance(column, GeoPoint):
+        # (the point's columns are the ones highlighted)
+        column_text = html_module.escape(str(column))
+        column = cast(Any, column.columns)
     values_text = _escape_step_values(values)
 
     if assertion_type == "col_vals_gt":
@@ -36641,6 +37382,13 @@ def _step_report_row_based(
     elif assertion_type == "col_vals_chat_format":
         roles = html_module.escape(", ".join(values.get("roles") or []))
         text = f"{column_text} is a chat of {{{roles}}}"
+    elif assertion_type == "col_vals_geo_valid":
+        text = f"{column_text} is valid"
+    elif assertion_type == "col_vals_geo_in_region":
+        region = values.get("region")
+        label = html_module.escape(getattr(region, "label", str(region)))
+        inside = "inside" if values.get("boundary", True) else "strictly inside"
+        text = f"{column_text} is {inside} {label}"
     else:
         # Fallback for any other assertion type: show the assertion type name
         text = str(assertion_type)  # pragma: no cover
@@ -36657,6 +37405,11 @@ def _step_report_row_based(
         preview_tbl_has_target_column = column in preview_tbl_columns
         if assertion_type in ("col_vals_scored", "rows_near_distinct", "rows_not_contaminated"):
             # The columns that were checked
+            column = cast(Any, [c for c in column if c in preview_tbl_columns])
+            preview_tbl_has_target_column = bool(column)
+        elif assertion_type in ("col_vals_geo_valid", "col_vals_geo_in_region"):
+            # (the columns of a `pb.geo.point()`, or the geometry column)
+            column = cast(Any, [column] if isinstance(column, str) else column)
             column = cast(Any, [c for c in column if c in preview_tbl_columns])
             preview_tbl_has_target_column = bool(column)
 
@@ -36764,6 +37517,11 @@ def _step_report_row_based(
             checked = [column] if isinstance(column, str) else list(column)
             added = _TEXT_CHECK_RESULT_COLUMNS[assertion_type]
             column = cast(Any, [c for c in [*checked, added] if c in extract_tbl_columns])
+            extract_tbl_has_target_column = bool(column)
+        elif assertion_type in ("col_vals_geo_valid", "col_vals_geo_in_region"):
+            # (the columns of a `pb.geo.point()`, or the geometry column)
+            column = cast(Any, [column] if isinstance(column, str) else column)
+            column = cast(Any, [c for c in column if c in extract_tbl_columns])
             extract_tbl_has_target_column = bool(column)
 
         if extract_tbl_has_target_column:
