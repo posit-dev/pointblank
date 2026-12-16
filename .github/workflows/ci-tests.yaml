@@ -70,6 +70,42 @@ jobs:
           name: "py${{ matrix.python-version }}-${{ matrix.deps }}"
           token: ${{ secrets.CODECOV_TOKEN }}
 
+  # The geospatial tests that need a PostGIS database (they're skipped in the other jobs)
+  postgis:
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.3
+      - name: pytest PostGIS tests
+        run: |
+          uv run pytest tests/test_geo_steps.py -k postgis --cov --cov-report=term-missing
+        env:
+          POINTBLANK_POSTGIS_URL: postgres://postgres:postgres@localhost:5432/postgres
+
+      - name: Upload coverage reports to Codecov
+        uses: codecov/codecov-action@v6
+        with:
+          name: "postgis"
+          token: ${{ secrets.CODECOV_TOKEN }}
+
   release-pypi:
     name: "Release to pypi"
     runs-on: ubuntu-latest

@@ -156,7 +156,11 @@ def _value_counts(nw_tbl: Any, column: str) -> dict[Any, int]:
 
 
 def _count(nw_tbl: Any, condition: nw.Expr) -> int:
-    counted = nw_tbl.select(condition.cast(nw.Int64()).sum().alias("pb_n_"))
+    # (not with a cast of the condition, since PostgreSQL can't cast a boolean to a `BIGINT`)
+    ones = (
+        nw.when(condition).then(nw.lit(1, dtype=nw.Int64())).otherwise(nw.lit(0, dtype=nw.Int64()))
+    )
+    counted = nw_tbl.select(ones.sum().alias("pb_n_"))
     if isinstance(counted, nw.LazyFrame):
         counted = counted.collect()
     return int(counted.item(0, "pb_n_") or 0)
@@ -431,23 +435,7 @@ def _sql_in_region(
 
     grid = region.grid()
     step = grid["step"]
-    srid = None
-    if isinstance(column, str):
-        srid = getattr(native.schema()[column], "srid", None)
-        if (
-            srid is None
-            and backend == "postgres"
-            and native.schema()[column].geotype == "geography"
-        ):
-            srid = 4326
-
-    if backend == "postgres" and srid:
-        from_wkb = _st("ST_GeomFromWKB", (dt.binary, dt.int32), dt.geometry)
-
-        def geometry_of(wkb: Any) -> Any:
-            return from_wkb(wkb, ibis.literal(int(srid), type="int32"))
-    else:
-        geometry_of = _st("ST_GeomFromWKB", (dt.binary,), dt.geometry)
+    geometry_of = _st("ST_GeomFromWKB", (dt.binary,), dt.geometry)
 
     def cells(prefix: str) -> Any:
         table = ibis.memtable(grid["cells"])
@@ -489,6 +477,12 @@ def _sql_in_region(
         sx, sy = keys(y, x, y, x)
     else:
         geometry = _sql_geometry(native[column], backend)
+        if backend == "postgres":
+            # (PostGIS compares only geometries of the same SRID, and the region's pieces have
+            # none; the SRID can differ by row in a column of the plain `geometry` type)
+            geometry = _st("ST_SetSRID", (dt.geometry, dt.int32), dt.geometry)(
+                geometry, ibis.literal(0, type="int32")
+            )
         missing = native[column].isnull()
         empty = sql_function(backend, "is_empty", "boolean")(geometry)
         xmin, xmax, ymin, ymax = (
@@ -957,9 +951,7 @@ def interrogate_geo_crs(tbl: Any, column: str, crs: Any, exact: bool) -> dict[st
 
         native = nw_tbl.to_native()
         missing = ibis.get_backend(native).name
-        if missing == "postgres" and native.schema()[column].geotype == "geography":
-            actual = "EPSG:4326"
-        elif missing in SQL_BACKENDS:
+        if missing in SQL_BACKENDS:
             found, function = _database_crs(native, column, missing)
             if len(found) > 1:
                 info["mixed"] = found

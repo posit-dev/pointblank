@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import functools
 import json
 import os
 import pickle
+import uuid
 
 import pytest
 
@@ -45,26 +47,82 @@ def _note(validation, key, i=1):
     return validation.validation_info[i - 1].notes[key]["text"]
 
 
-def _stores(kind):
+def _table(kind, data):
+    # A table of the data (a dictionary of columns) of one of the `BACKENDS`
     if kind == "polars":
-        return pl.DataFrame(STORES)
+        return pl.DataFrame(data)
     if kind == "polars-lazy":
-        return pl.LazyFrame(STORES)
+        return pl.LazyFrame(data)
     if kind == "pandas":
-        return pd.DataFrame(STORES)
+        return pd.DataFrame(data)
     if kind == "pyarrow":
         pa = pytest.importorskip("pyarrow")
-        return pa.table(STORES)
+        return pa.table(data)
     ibis = pytest.importorskip("ibis")
+    if kind == "postgis":
+        # (a table name of its own, since the database is shared by the tests)
+        return _postgis().create_table(f"t_{uuid.uuid4().hex[:12]}", pd.DataFrame(data))
+    con = ibis.duckdb.connect() if kind == "duckdb" else ibis.sqlite.connect()
+    return con.create_table("t", pd.DataFrame(data))
+
+
+def _stores(kind):
+    return _table(kind, STORES)
+
+
+BACKENDS = ["polars", "polars-lazy", "pandas", "pyarrow", "duckdb", "sqlite", "postgis"]
+
+
+def _postgis():
+    # A connection to the PostGIS database at `POINTBLANK_POSTGIS_URL` (set in CI, which runs a
+    # PostGIS service); the tests that need one are skipped without it
+    url = os.environ.get("POINTBLANK_POSTGIS_URL")
+    if not url:
+        pytest.skip("POINTBLANK_POSTGIS_URL isn't set")
+    pytest.importorskip("ibis")
+    return _postgis_connection(url)
+
+
+@functools.cache
+def _postgis_connection(url):
+    import ibis
+
+    con = ibis.connect(url)
+    con.raw_sql("CREATE EXTENSION IF NOT EXISTS postgis").close()
+    return con
+
+
+def _geometry_table(kind, name, wkts, ids=True, srid=None):
+    # A table of geometries (after an `id` column, with `ids=True`) in DuckDB or PostGIS, with a
+    # `geometry` column (with the SRID `srid`), or a `geography` column for `postgis-geography`
+    cast = "::geography" if kind == "postgis-geography" else ""
+
+    def geometry(wkt):
+        if wkt is None:
+            return "NULL"
+        return f"ST_GeomFromText({wkt!r}{'' if srid is None else f', {srid}'}){cast}"
+
+    rows = ", ".join(
+        f"({i}, {geometry(wkt)})" if ids else f"({geometry(wkt)})" for i, wkt in enumerate(wkts)
+    )
+    columns = "id, geom" if ids else "geom"
     if kind == "duckdb":
+        ibis = pytest.importorskip("ibis")
         con = ibis.duckdb.connect()
-    else:
-        con = ibis.sqlite.connect()
-    con.create_table("stores", pd.DataFrame(STORES))
-    return con.table("stores")
+        try:
+            con.raw_sql("INSTALL spatial; LOAD spatial;")
+        except Exception as e:  # pragma: no cover
+            pytest.skip(f"DuckDB's spatial extension isn't available ({e})")
+        con.raw_sql(f"CREATE TABLE {name} AS SELECT * FROM (VALUES {rows}) AS t({columns})")
+        return con.table(name)
 
-
-BACKENDS = ["polars", "polars-lazy", "pandas", "pyarrow", "duckdb", "sqlite"]
+    # (a table name of its own, since the database is shared by the tests)
+    con = _postgis()
+    name = f"{name}_{uuid.uuid4().hex[:12]}"
+    type_ = "geography" if kind == "postgis-geography" else "geometry"
+    con.raw_sql(f"CREATE TABLE {name} ({'id integer, ' if ids else ''}geom {type_})").close()
+    con.raw_sql(f"INSERT INTO {name} ({columns}) VALUES {rows}").close()
+    return con.table(name)
 
 
 # ---------------------------------------------------------------------------
@@ -172,21 +230,10 @@ def _parcels(kind):
         return pl.DataFrame(
             {"id": range(5), "geom": wkb}, schema={"id": pl.Int64, "geom": pl.Binary}
         )
-    ibis = pytest.importorskip("ibis")
-    con = ibis.duckdb.connect()
-    try:
-        con.raw_sql("INSTALL spatial; LOAD spatial;")
-    except Exception as e:  # pragma: no cover
-        pytest.skip(f"DuckDB's spatial extension isn't available ({e})")
-    rows = ", ".join(
-        f"({i}, {'NULL' if wkt is None else f'ST_GeomFromText({wkt!r})'})"
-        for i, wkt in enumerate(PARCELS_WKT)
-    )
-    con.raw_sql(f"CREATE TABLE parcels AS SELECT * FROM (VALUES {rows}) AS t(id, geom)")
-    return con.table("parcels")
+    return _geometry_table(kind, "parcels", PARCELS_WKT)
 
 
-@pytest.mark.parametrize("kind", ["wkt", "wkb", "geopandas", "duckdb"])
+@pytest.mark.parametrize("kind", ["wkt", "wkb", "geopandas", "duckdb", "postgis"])
 def test_geo_valid_geometries(kind):
     format = "wkt" if kind == "wkt" else None
     validation = pb.Validate(_parcels(kind)).col_vals_geo_valid("geom", format=format).interrogate()
@@ -271,15 +318,7 @@ def test_in_bbox(kind):
 @pytest.mark.parametrize("kind", BACKENDS)
 def test_in_bbox_across_the_antimeridian(kind):
     tbl = {"lon": [179.5, -179.5, 0.0, 175.0], "lat": [-17.0, -17.0, -17.0, -30.0]}
-    if kind in ("duckdb", "sqlite"):
-        ibis = pytest.importorskip("ibis")
-        con = ibis.duckdb.connect() if kind == "duckdb" else ibis.sqlite.connect()
-        con.create_table("t", pd.DataFrame(tbl))
-        data = con.table("t")
-    else:
-        data = {"polars": pl.DataFrame, "polars-lazy": pl.LazyFrame, "pandas": pd.DataFrame}.get(
-            kind, pl.DataFrame
-        )(tbl)
+    data = _table(kind, tbl)
     validation = (
         pb.Validate(data).col_vals_geo_in_region(POINT, region=(177, -21, -178, -12)).interrogate()
     )
@@ -298,16 +337,10 @@ def test_in_bbox_boundary():
     assert _note(touching, "geo_in_region") == "Every point is inside the region."
 
 
-@pytest.mark.parametrize("kind", ["polars", "pandas", "duckdb", "sqlite"])
+@pytest.mark.parametrize("kind", ["polars", "pandas", "duckdb", "sqlite", "postgis"])
 def test_in_polygon_boundary(kind):
     tbl = {"lon": [0.0, 0.5, 2.0], "lat": [0.5, 0.5, 0.5]}
-    if kind in ("duckdb", "sqlite"):
-        ibis = pytest.importorskip("ibis")
-        con = ibis.duckdb.connect() if kind == "duckdb" else ibis.sqlite.connect()
-        con.create_table("t", pd.DataFrame(tbl))
-        data = con.table("t")
-    else:
-        data = {"polars": pl.DataFrame, "pandas": pd.DataFrame}[kind](tbl)
+    data = _table(kind, tbl)
     region = "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))"
     touching = pb.Validate(data).col_vals_geo_in_region(POINT, region=region).interrogate()
     strict = (
@@ -450,21 +483,11 @@ SITES_REGION = "POLYGON ((0 0, 1 0, 1 4, 0 4, 0 0))"
 def _sites(kind):
     if kind == "wkt":
         return pl.DataFrame({"geom": SITES_WKT})
-    ibis = pytest.importorskip("ibis")
-    con = ibis.duckdb.connect()
-    try:
-        con.raw_sql("INSTALL spatial; LOAD spatial;")
-    except Exception as e:  # pragma: no cover
-        pytest.skip(f"DuckDB's spatial extension isn't available ({e})")
     # (the database has no undecodable geometries)
-    rows = ", ".join(
-        f"({'NULL' if wkt is None else f'ST_GeomFromText({wkt!r})'})" for wkt in SITES_WKT[:-1]
-    )
-    con.raw_sql(f"CREATE TABLE sites AS SELECT * FROM (VALUES {rows}) AS t(geom)")
-    return con.table("sites")
+    return _geometry_table(kind, "sites", SITES_WKT[:-1], ids=False)
 
 
-@pytest.mark.parametrize("kind", ["wkt", "duckdb"])
+@pytest.mark.parametrize("kind", ["wkt", "duckdb", "postgis", "postgis-geography"])
 def test_geometries_in_region(kind):
     format = "wkt" if kind == "wkt" else None
     tbl = _sites(kind)
@@ -480,8 +503,10 @@ def test_geometries_in_region(kind):
     assert _units(validation, 2) == (1, 3 + n_null_like)
     assert _units(validation, 3) == (2 + n_null_like, 2)
     note = _note(validation, "geo_in_region", 1)
+    # (a PostGIS geography is in EPSG:4326, so its axes are the latitude and longitude)
+    axes = "latitude and longitude" if kind == "postgis-geography" else "x and y"
     assert note.startswith(
-        "1 of the 2 failing geometries is a point inside the region with x and y swapped."
+        f"1 of the 2 failing geometries is a point inside the region with {axes} swapped."
     )
     if kind == "wkt":
         assert "1 row had an empty geometry and 1 row had one that can't be decoded; like " in note
@@ -776,7 +801,17 @@ SHAPES_WKT = [
     "POLYGON EMPTY",
 ]
 
-SHAPE_KINDS = ["wkt", "wkb", "pandas", "geopandas", "pyarrow", "duckdb", "sqlite"]
+SHAPE_KINDS = [
+    "wkt",
+    "wkb",
+    "pandas",
+    "geopandas",
+    "pyarrow",
+    "duckdb",
+    "sqlite",
+    "postgis",
+    "postgis-geography",
+]
 
 
 def _shapes(kind, crs=None):
@@ -808,17 +843,8 @@ def _shapes(kind, crs=None):
         con = ibis.sqlite.connect()
         con.create_table("shapes", pd.DataFrame({"id": ids, "geom": wkb}))
         return con.table("shapes")
-    con = ibis.duckdb.connect()
-    try:
-        con.raw_sql("INSTALL spatial; LOAD spatial;")
-    except Exception as e:  # pragma: no cover
-        pytest.skip(f"DuckDB's spatial extension isn't available ({e})")
-    rows = ", ".join(
-        f"({i}, {'NULL' if wkt is None else f'ST_GeomFromText({wkt!r})'})"
-        for i, wkt in enumerate(SHAPES_WKT)
-    )
-    con.raw_sql(f"CREATE TABLE shapes AS SELECT * FROM (VALUES {rows}) AS t(id, geom)")
-    return con.table("shapes")
+    # (in PostGIS, `crs=` is an SRID)
+    return _geometry_table(kind, "shapes", SHAPES_WKT, srid=crs)
 
 
 def _format(kind):
@@ -987,7 +1013,10 @@ def test_crs_match_from_geoparquet(tmp_path):
     assert _units(validation) == (1, 0)
 
 
-@pytest.mark.parametrize("kind, reason", [("wkb", "WKB"), ("wkt", "text"), ("duckdb", "DuckDB")])
+@pytest.mark.parametrize(
+    "kind, reason",
+    [("wkb", "WKB"), ("wkt", "text"), ("duckdb", "DuckDB"), ("postgis", "no SRID")],
+)
 def test_crs_match_with_no_crs(kind, reason):
     validation = pb.Validate(_shapes(kind)).col_geo_crs_match("geom", crs=4326).interrogate()
     assert _units(validation) == (0, 1)
@@ -995,6 +1024,66 @@ def test_crs_match_with_no_crs(kind, reason):
     assert note.startswith("`geom` has no CRS")
     assert reason in note
     assert note.endswith("so it doesn't match EPSG:4326.")
+
+
+def test_crs_match_in_postgis():
+    validation = (
+        pb.Validate(_shapes("postgis", crs=4326))
+        .col_geo_crs_match("geom", crs="EPSG:4326")
+        .col_geo_crs_match("geom", crs=3857)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(1, 0), (0, 1)]
+    assert _note(validation, "geo_crs_match", 1) == (
+        "The CRS of `geom` is EPSG:4326 (from `ST_SRID()`)."
+    )
+    assert _note(validation, "geo_crs_match", 2) == (
+        "The CRS of `geom` is EPSG:4326, not EPSG:3857."
+    )
+
+    # A geography is always in EPSG:4326
+    geography = _shapes("postgis-geography")
+    validation = pb.Validate(geography).col_geo_crs_match("geom", crs=4326).interrogate()
+    assert _units(validation) == (1, 0)
+    assert _note(validation, "geo_crs_match") == "The CRS of `geom` is EPSG:4326."
+
+
+def test_crs_of_ibis_types():
+    ibis = pytest.importorskip("ibis")
+    import ibis.expr.datatypes as dt
+
+    from pointblank._geo import column_crs
+
+    tbl = ibis.table(
+        {
+            "geom": "geometry",
+            "geog": "geography",
+            "projected": dt.GeoSpatial(geotype="geometry", srid=3857),
+            "nad83": dt.GeoSpatial(geotype="geography", srid=4269),
+        },
+        name="t",
+    )
+    assert column_crs(tbl, "geom") is None
+    assert column_crs(tbl, "geog") == "EPSG:4326"
+    assert column_crs(tbl, "projected") == "EPSG:3857"
+    assert column_crs(tbl, "nad83") == "EPSG:4269"
+
+
+def test_crs_match_of_mixed_srids_in_postgis():
+    tbl = _geometry_table("postgis", "mixed", ["POINT (1 2)"], srid=4326)
+    tbl.get_backend().raw_sql(
+        f"INSERT INTO {tbl.get_name()} VALUES (1, ST_GeomFromText('POINT (3 4)', 3857))"
+    ).close()
+    validation = pb.Validate(tbl).col_geo_crs_match("geom", crs=4326).interrogate()
+    assert _units(validation) == (0, 1)
+    assert _note(validation, "geo_crs_match") == (
+        "The geometries of `geom` have different CRSs (EPSG:3857 and EPSG:4326), so the column "
+        "doesn't match EPSG:4326."
+    )
+
+    # (the region has no SRID, and each geometry is compared with it whatever its SRID is)
+    validation = pb.Validate(tbl).col_vals_geo_in_region("geom", region=(0, 0, 5, 5)).interrogate()
+    assert _units(validation) == (2, 0)
 
 
 def test_crs_match_of_a_column_that_isnt_geometry():
@@ -1122,14 +1211,21 @@ def test_measures_in_steps(kind):
         (6, 0),
         (1, 0),
     ]
+    # (a PostGIS geography is in EPSG:4326, so its areas are in square degrees)
+    degrees = (
+        " The areas are in square degrees, since the CRS of `geom` (EPSG:4326) is geographic: "
+        "project the geometries first (e.g., with `to_crs()` in `pre=`) for areas in metres."
+        if kind == "postgis-geography"
+        else ""
+    )
     assert _note(validation, "geo_measure", 1) == (
-        "`geom` had 1 empty geometry, with no area; it passed with `na_pass=True`."
+        "`geom` had 1 empty geometry, with no area; it passed with `na_pass=True`." + degrees
     )
     assert _note(validation, "geo_measure", 4) == (
         "`geom` had 1 empty geometry and 3 that aren't points, with no x coordinate; they failed."
     )
     assert _note(validation, "geo_measure", 6) == (
-        "`geom` had 1 empty geometry, with no area; it was left out."
+        "`geom` had 1 empty geometry, with no area; it was left out." + degrees
     )
 
 
@@ -1268,3 +1364,244 @@ def test_types_crs_and_measures_in_steps_collection():
     )
     validation = pb.Validate(_shapes("wkt")).add_steps(steps).interrogate()
     assert [_units(validation, i) for i in (1, 2, 3)] == [(1, 5), (0, 1), (2, 4)]
+
+
+# ---------------------------------------------------------------------------
+# Step keys and translations
+# ---------------------------------------------------------------------------
+
+
+def _key(validation, i=1):
+    from pointblank._step_keys import _step_key
+
+    return _step_key(validation.validation_info[i - 1])
+
+
+def test_step_keys_of_regions(tmp_path):
+    gpd = pytest.importorskip("geopandas")
+    square = box(-80, 43, -78, 45)
+    zones = gpd.GeoDataFrame(geometry=[square], crs="EPSG:4326")
+    regions = ["CA", "ca", "US", [170, 0, -170, 20], (170.0, 0, -170, 20), square, square.wkt]
+    regions += [box(-80, 43, -77, 45), zones]
+    validation = pb.Validate(pl.DataFrame(STORES))
+    for region in regions:
+        validation = validation.col_vals_geo_in_region(POINT, region=region)
+    validation = validation.col_vals_geo_in_region(POINT, region="CA", boundary=False).interrogate()
+    keys = [_key(validation, i) for i in range(1, 11)]
+
+    # A region has the same key however it's written (a country code in any case, a bounding box
+    # as a list or a tuple, a shapely geometry or its WKT), and different regions have different
+    # keys (as does a region whose boundary is left out)
+    assert keys[0] == keys[1] and keys[3] == keys[4] and keys[5] == keys[6]
+    assert len({keys[0], keys[2], keys[3], keys[5], keys[7], keys[8], keys[9]}) == 7
+    assert all(key is not None for key in keys)
+
+    # (the keys are the same after a results file is read back)
+    pb.write_results(validation, "geo.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "geo.json")
+    assert [_key(restored, i) for i in range(1, 11)] == keys
+
+
+def test_step_keys_of_types_and_crs():
+    tbl = _shapes("wkt")
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_type("geom", types=["Polygon", "MultiPolygon"], format="wkt")
+        .col_vals_geo_type("geom", types=["MultiPolygon", "Polygon"], format="wkt")
+        .col_vals_geo_type("geom", types="polygon", format="wkt")
+        .col_vals_geo_type("geom", types=["Polygon"], format="wkt")
+        .col_geo_crs_match("geom", crs=4326)
+        .col_geo_crs_match("geom", crs="EPSG:4326")
+        .col_geo_crs_match("geom", crs="EPSG:4326", exact=True)
+        .col_geo_crs_match("geom", crs=3857)
+    )
+    keys = [_key(validation, i) for i in range(1, 9)]
+    # The types can be given in any order (and in any case), and a CRS in any form
+    assert keys[0] == keys[1] and keys[2] == keys[3] and keys[0] != keys[2]
+    assert keys[4] == keys[5] and len({keys[4], keys[6], keys[7]}) == 3
+
+
+GEO_TEXT_KEYS = {
+    "col_vals_geo_valid": ["{column_text}"],
+    "col_vals_geo_valid_point": ["{column_text}"],
+    "col_vals_geo_in_region": ["{column_text}", "{region_text}"],
+    "col_vals_geo_in_region_point": ["{column_text}", "{region_text}"],
+    "col_vals_geo_type": ["{column_text}", "{types}"],
+    "col_geo_crs_match": ["{column_text}", "{crs}"],
+}
+
+
+def test_translations_are_complete():
+    from pointblank._constants_translations import EXPECT_FAIL_TEXT, NOTES_TEXT
+
+    languages = set(NOTES_TEXT["step_set_inactive"])
+    for name, placeholders in GEO_TEXT_KEYS.items():
+        for type_ in ("expectation", "failure"):
+            key = f"{name}_{type_}_text"
+            assert set(EXPECT_FAIL_TEXT[key]) == languages, key
+            for lang, text in EXPECT_FAIL_TEXT[key].items():
+                for placeholder in placeholders:
+                    assert placeholder in text, (key, lang, placeholder)
+                # The templates take no other fields
+                text.format(column_text="c", region_text="r", types="t", crs="x")
+    for key in ("geo_inside_text", "geo_strictly_inside_text", "geo_or_text"):
+        assert set(EXPECT_FAIL_TEXT[key]) == languages, key
+    for key in ("geo_inside_text", "geo_strictly_inside_text"):
+        for lang, text in EXPECT_FAIL_TEXT[key].items():
+            assert "{region}" in text, (key, lang)
+            text.format(region="r")
+
+
+def test_briefs_in_other_languages():
+    validation = (
+        pb.Validate(pl.DataFrame(STORES), lang="fr")
+        .col_vals_geo_valid(POINT)
+        .col_vals_geo_in_region(POINT, region="CA", boundary=False, brief=True)
+        .col_vals_geo_valid("store", format="wkt")
+        .col_vals_geo_type("store", types=["Polygon", "MultiPolygon"], format="wkt")
+        .col_geo_crs_match("store", crs=4326)
+        .interrogate()
+    )
+    assert [info.autobrief for info in validation.validation_info] == [
+        "On s'attend à ce que chaque point (`lon`, `lat`) soit valide.",
+        "On s'attend à ce que chaque point (`lon`, `lat`) soit strictement à l'intérieur de CA.",
+        "On s'attend à ce que chaque géométrie de `store` soit valide.",
+        "On s'attend à ce que chaque géométrie de `store` soit de type Polygon ou MultiPolygon.",
+        "On s'attend à ce que le système de coordonnées de `store` soit EPSG:4326.",
+    ]
+    assert "strictement à l'intérieur de CA" in validation.get_tabular_report().as_raw_html()
+    ja = (
+        pb.Validate(pl.DataFrame(STORES), lang="ja")
+        .col_vals_geo_in_region(POINT, region="CA")
+        .interrogate()
+    )
+    assert ja.validation_info[0].autobrief == "各点(`lon`, `lat`)がCAの内側にあることを期待します。"
+
+
+# ---------------------------------------------------------------------------
+# Every kind of table
+# ---------------------------------------------------------------------------
+
+POLARS_2 = int(pl.__version__.split(".")[0]) >= 2
+
+# Each kind of `_shapes()`, and also a lazy table of WKB, a Polars column of the `geoarrow.wkb`
+# extension type, and a PostGIS column of geometries with an SRID
+EVERY_KIND = SHAPE_KINDS + ["wkb-lazy", "polars-ext", "postgis-4326"]
+
+
+def _shapes_of_every_kind(kind):
+    if kind == "wkb-lazy":
+        return _shapes("wkb").lazy()
+    if kind == "polars-ext":
+        if not POLARS_2:
+            pytest.skip("Polars reads the `geoarrow.wkb` extension type only from version 2")
+        import io
+
+        buffer = io.BytesIO()
+        _shapes("geopandas", crs="EPSG:4326").to_parquet(buffer)
+        buffer.seek(0)
+        return pl.read_parquet(buffer)
+    if kind == "postgis-4326":
+        return _shapes("postgis", crs=4326)
+    return _shapes(kind)
+
+
+def _first_rows(tbl, n):
+    if isinstance(tbl, (pl.DataFrame, pl.LazyFrame)):
+        return tbl.head(n)
+    if isinstance(tbl, pd.DataFrame):
+        return tbl.iloc[:n]
+    if type(tbl).__module__.startswith("pyarrow"):
+        return tbl.slice(0, n)
+    return tbl.limit(n)
+
+
+def _every_step(validation, format):
+    return (
+        validation.col_vals_geo_valid("geom", format=format)
+        .col_vals_geo_valid("geom", format=format, na_pass=True)
+        .col_vals_geo_in_region("geom", region=(0, 0, 5, 5), format=format)
+        .col_vals_geo_in_region("geom", region=(0, 0, 5, 5), format=format, na_pass=True)
+        .col_vals_geo_type("geom", types=["Polygon", "MultiPolygon"], format=format)
+        .col_vals_geo_type("geom", types=["Polygon", "MultiPolygon"], format=format, na_pass=True)
+        .col_vals_lt(pb.geo.area("geom", format=format), 3, na_pass=True)
+    )
+
+
+@pytest.mark.parametrize("kind", EVERY_KIND)
+def test_every_kind_of_table(kind):
+    validation = _every_step(pb.Validate(_shapes_of_every_kind(kind)), _format(kind))
+    validation = validation.interrogate()
+    assert [_units(validation, i) for i in range(1, 8)] == [
+        (4, 2),
+        (5, 1),
+        (3, 3),
+        (5, 1),
+        (2, 4),
+        (4, 2),
+        (5, 1),
+    ]
+    assert not any(info.eval_error for info in validation.validation_info)
+
+
+@pytest.mark.parametrize("kind", EVERY_KIND)
+def test_every_kind_of_table_in_segments(kind):
+    validation = (
+        pb.Validate(_shapes_of_every_kind(kind))
+        .col_vals_geo_type("geom", types="Polygon", format=_format(kind), segments=("id", [0, 1]))
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(1, 0), (0, 1)]
+
+
+@pytest.mark.parametrize("kind", EVERY_KIND)
+def test_every_kind_of_empty_table(kind):
+    # The steps of an empty table are like those of other methods
+    tbl = _first_rows(_shapes_of_every_kind(kind), 0)
+    validation = _every_step(pb.Validate(tbl).col_vals_not_null("id"), _format(kind))
+    validation = validation.interrogate()
+    expected = validation.validation_info[0]
+    assert expected.n == 0
+    for info in validation.validation_info[1:]:
+        assert (info.n, info.eval_error) == (expected.n, expected.eval_error)
+
+
+@pytest.mark.parametrize("format", ["wkb", "wkt", None])
+@pytest.mark.parametrize("n", [0, 2])
+def test_pandas_column_with_no_values(format, n):
+    # A pandas `object` column with no values (or no rows) could hold any kind of geometry
+    tbl = pd.DataFrame({"id": list(range(n)), "geom": pd.Series([None] * n, dtype=object)})
+    validation = _every_step(pb.Validate(tbl).col_vals_not_null("id"), format).interrogate()
+    if n == 0:
+        expected = validation.validation_info[0]
+        for info in validation.validation_info[1:]:
+            assert (info.n, info.eval_error) == (expected.n, expected.eval_error)
+        return
+    assert [_units(validation, i) for i in range(2, 9)] == [
+        (0, 2),
+        (2, 0),
+        (0, 2),
+        (2, 0),
+        (0, 2),
+        (2, 0),
+        (2, 0),
+    ]
+    assert not any(info.eval_error for info in validation.validation_info)
+
+
+@pytest.mark.parametrize("kind", ["postgis", "postgis-4326", "postgis-geography"])
+def test_postgis_geometries_in_extracts_and_reports(kind):
+    import narwhals as nw
+
+    validation = (
+        pb.Validate(_shapes_of_every_kind(kind)).col_vals_geo_type("geom", types="Point")
+    ).interrogate()
+
+    # The failing rows have their geometries as (extended) WKB, which shapely decodes
+    extract = nw.from_native(validation.get_data_extracts(i=1, frame=True)).sort("id")
+    found = [None if v is None else shapely.from_wkb(v).wkt for v in extract["geom"].to_list()]
+    expected = [None if w is None else shapely.from_wkt(w).wkt for w in SHAPES_WKT]
+    assert found == [wkt for wkt in expected if wkt != "POINT (3 4)"]
+
+    validation.get_tabular_report().as_raw_html()
+    assert "LINESTRING" in validation.get_step_report(i=1).as_raw_html()

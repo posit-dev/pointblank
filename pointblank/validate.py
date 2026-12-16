@@ -32586,7 +32586,11 @@ def _create_autobrief_or_failure_text(
         "col_geo_crs_match",
     ):
         return _create_text_geo(
-            assertion_type=assertion_type, column=column, values=values, for_failure=for_failure
+            lang=lang,
+            assertion_type=assertion_type,
+            column=column,
+            values=values,
+            for_failure=for_failure,
         )
 
     if assertion_type == "prompt":
@@ -33444,51 +33448,34 @@ def _create_text_text_check(
     return EXPECT_FAIL_TEXT[f"{assertion_type}_{type_}_text"][lang].format(column_text=column_text)
 
 
-_GEO_TEXT = {
-    "col_vals_geo_valid_expectation_text": "Expect that each {noun} {column_text} is valid.",
-    "col_vals_geo_valid_failure_text": (
-        "Exceedance of failed test units where each {noun} {column_text} should have been valid."
-    ),
-    "col_vals_geo_in_region_expectation_text": (
-        "Expect that each {noun} {column_text} is {inside} {region}."
-    ),
-    "col_vals_geo_in_region_failure_text": (
-        "Exceedance of failed test units where each {noun} {column_text} should have been "
-        "{inside} {region}."
-    ),
-    "col_vals_geo_type_expectation_text": "Expect that each {noun} {column_text} is {types}.",
-    "col_vals_geo_type_failure_text": (
-        "Exceedance of failed test units where each {noun} {column_text} should have been {types}."
-    ),
-    "col_geo_crs_match_expectation_text": "Expect that the CRS of {column_text} is {crs}.",
-    "col_geo_crs_match_failure_text": (
-        "Failure to validate that the CRS of {column_text} is {crs}."
-    ),
-}
-
-
 def _create_text_geo(
-    assertion_type: str, column: Any, values: dict, for_failure: bool = False
+    lang: str, assertion_type: str, column: Any, values: dict, for_failure: bool = False
 ) -> str:
     from pointblank._geo import crs_label
 
-    # (in English only, for now)
     type_ = _expect_failure_type(for_failure=for_failure)
     if isinstance(column, GeoPoint):
-        noun, column_text = "point", f"(`{column.lon}`, `{column.lat}`)"
+        # (only `col_vals_geo_valid()` and `col_vals_geo_in_region()` take a point)
+        key, column_text = (
+            f"{assertion_type}_point_{type_}_text",
+            f"(`{column.lon}`, `{column.lat}`)",
+        )
     else:
-        noun, column_text = "geometry in", f"`{column}`"
+        key, column_text = f"{assertion_type}_{type_}_text", f"`{column}`"
+
     region = values.get("region")
+    inside = "geo_inside_text" if values.get("boundary", True) else "geo_strictly_inside_text"
+    region_text = EXPECT_FAIL_TEXT[inside][lang].format(region=getattr(region, "label", region))
+
     types = list(values.get("types") or [])
+    types_text = types[0] if types else ""
     if len(types) > 1:
-        types_text = "a " + ", ".join(types[:-1]) + f" or {types[-1]}"
-    else:
-        types_text = f"a {types[0]}" if types else ""
-    return _GEO_TEXT[f"{assertion_type}_{type_}_text"].format(
-        noun=noun,
+        or_text = EXPECT_FAIL_TEXT["geo_or_text"][lang]
+        types_text = ", ".join(types[:-1]) + f" {or_text} " + types[-1]
+
+    return EXPECT_FAIL_TEXT[key][lang].format(
         column_text=column_text,
-        inside="inside" if values.get("boundary", True) else "strictly inside",
-        region=getattr(region, "label", region),
+        region_text=region_text,
         types=types_text,
         crs=crs_label(values.get("crs")) if "crs" in values else "",
     )
