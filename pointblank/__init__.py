@@ -97,7 +97,7 @@ from pointblank.pipeline import ContractViolationError, Pipeline, PipelineResult
 from pointblank.preprocessing import row_preserving, where
 from pointblank.ablation import Ablation, AblationVariant
 from pointblank import scorers
-from pointblank import rag
+from pointblank import geo, rag
 from pointblank.schema import Schema, generate_dataset, schema_from_tbl
 from pointblank.segments import seg_group
 from pointblank.splits import SplitCheck, check_splits
@@ -215,6 +215,7 @@ __all__ = [
     "Ablation",
     "AblationVariant",
     "scorers",
+    "geo",
     "rag",
     "check_splits",
     "SplitCheck",

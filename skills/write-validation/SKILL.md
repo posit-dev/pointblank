@@ -100,6 +100,10 @@ skills/write-validation/
 | Score from a model or function    | `col_vals_scored`                    |
 | Chat data well formed             | `col_vals_chat_format`               |
 | No overlap with a benchmark       | `rows_not_contaminated`              |
+| Geometries or points valid        | `col_vals_geo_valid` (`pb.geo.point(lon=, lat=)` for two columns) |
+| Locations inside a region         | `col_vals_geo_in_region` (bbox, country code, polygon, or a table of polygons) |
+| Geometries of the expected type   | `col_vals_geo_type`                  |
+| Geometry column in the right CRS  | `col_geo_crs_match`                  |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -243,6 +247,46 @@ string lengths). A column whose own name has a dot is used before a
 path. Polars, pyarrow, pandas with `ArrowDtype` columns, Ibis, and
 PySpark are supported; pandas `object` columns of dicts and lists
 aren't.
+
+### Geospatial data
+
+A point made from a longitude and a latitude column is given with
+`pb.geo.point()` (keyword-only), and a geometry column (GeoPandas,
+WKB, WKT with `format="wkt"`, GeoArrow, GeoParquet, or a DuckDB or
+PostGIS geometry) by its name. The measures `pb.geo.area()`,
+`length()`, `n_points()`, `x()`, and `y()` go in `columns=` of the
+comparison methods:
+
+```python
+point = pb.geo.point(lon="lon", lat="lat")
+
+(
+    pb.Validate(data=depots)
+    # In range, not empty, not at (0, 0)
+    .col_vals_geo_valid(columns=point)
+    # A country code, a bbox (xmin, ymin, xmax, ymax), WKT, or a GeoDataFrame
+    .col_vals_geo_in_region(columns=point, region="CA")
+    .interrogate()
+)
+
+(
+    pb.Validate(data=zones)  # A GeoDataFrame, or the path of a GeoParquet file
+    .col_vals_geo_valid(columns="geometry")
+    .col_vals_geo_type(columns="geometry", types=["Polygon", "MultiPolygon"])
+    .col_geo_crs_match(columns="geometry", crs="EPSG:4326")
+    .col_vals_gt(columns=pb.geo.area("geometry"), value=0)
+    .interrogate()
+)
+```
+
+Shapely is needed for geometries in memory and for any region but a
+bbox (`pip install "pointblank[geo]"`). The step report's
+`pb_reason_` column says why each row failed (e.g., a
+self-intersection and where it is), and the note of an in-region step
+counts the failing points that would pass with latitude and longitude
+swapped. DuckDB and PostGIS tables are checked in the database; other
+backends collect the distinct values. In a `Schema`, a geometry
+column's type is `"geometry"` (any CRS) or `"geometry[EPSG:4326]"`.
 
 ### Reusable bundles of steps
 
@@ -461,3 +505,6 @@ configuration unless changing it is part of the task.
 9. **A list column can't be compared directly.** Use
    `pb.list_len("tags")` or `pb.elements("tags")` in `columns=`; a
    path or a helper in `segments=` isn't supported.
+10. **Areas and lengths are in the units of the CRS.** In EPSG:4326
+    they're in degrees; project first (e.g.,
+    `pre=lambda df: df.to_crs("EPSG:3347")`) to check square metres.

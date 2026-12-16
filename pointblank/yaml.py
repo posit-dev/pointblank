@@ -23,6 +23,7 @@ from pointblank._constants import DATASET_NAMES
 from pointblank._nested import ListColumn
 from pointblank._utils import _is_lib_present
 from pointblank.column import Column, ColumnSelector
+from pointblank.geo import GeoPoint
 from pointblank.missing import MissingSpec, _missing_spec_to_code
 from pointblank.schema import Schema
 from pointblank.thresholds import Actions
@@ -76,9 +77,11 @@ _COLUMN_REF_PATTERN = re.compile(r"\s*pb\.(col|ref)\(.*\)\s*", re.DOTALL)
 # `count: pb.baseline()` or `count: pb.anomaly()`)
 _BASELINE_PATTERN = re.compile(r"\s*pb\.(baseline|anomaly)\(.*\)\s*", re.DOTALL)
 
-# The `pb.list_len()` and `pb.elements()` columns, which can be written directly as `columns:`
-# (e.g., `columns: pb.list_len("items")`)
-_LIST_COLUMN_PATTERN = re.compile(r"\s*pb\.(list_len|elements)\(.*\)\s*", re.DOTALL)
+# The `pb.list_len()`, `pb.elements()`, `pb.geo.point()` and `pb.geo` measure columns, which can be
+# written directly as `columns:` (e.g., `columns: pb.list_len("items")`)
+_LIST_COLUMN_PATTERN = re.compile(
+    r"\s*pb\.(list_len|elements|geo\.(point|area|length|n_points|x|y))\(.*\)\s*", re.DOTALL
+)
 
 # The step bundles that a YAML step can name, each with the module and the function that makes
 # its `Steps` collection (e.g., `rag.corpus_checks:` for `pb.rag.corpus_checks()`)
@@ -134,6 +137,12 @@ _DECLARATIVE_PB_FUNCTIONS = frozenset(
         "where",
         "list_len",
         "elements",
+        "geo.point",
+        "geo.area",
+        "geo.length",
+        "geo.n_points",
+        "geo.x",
+        "geo.y",
     }
 )
 
@@ -217,16 +226,21 @@ def _declarative_function(node: ast.AST) -> Any:
     """Get the function a declarative call refers to, or raise `_NotDeclarative`."""
     import pointblank as pb
 
-    if isinstance(node, ast.Name):
-        name = node.id
-    elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
-        name = f"{node.value.id}.{node.attr}"
-    else:
+    parts = []
+    while isinstance(node, ast.Attribute):
+        parts.insert(0, node.attr)
+        node = node.value
+    if not isinstance(node, ast.Name):
         raise _NotDeclarative
+    name = ".".join([node.id, *parts])
 
-    prefix, _, attr = name.rpartition(".")
+    # (e.g., `pb.col` or `pb.geo.point`)
+    prefix, _, attr = name.partition(".")
     if prefix == "pb" and attr in _DECLARATIVE_PB_FUNCTIONS:
-        return getattr(pb, attr)
+        func: Any = pb
+        for part in attr.split("."):
+            func = getattr(func, part)
+        return func
     if name in _DECLARATIVE_VALUE_CALLS:
         return _DECLARATIVE_VALUE_CALLS[name]
     raise _NotDeclarative
@@ -499,6 +513,10 @@ class YAMLValidator:
         "col_vals_str_len": "col_vals_str_len",
         "col_vals_scored": "col_vals_scored",
         "col_vals_chat_format": "col_vals_chat_format",
+        "col_vals_geo_valid": "col_vals_geo_valid",
+        "col_vals_geo_in_region": "col_vals_geo_in_region",
+        "col_vals_geo_type": "col_vals_geo_type",
+        "col_geo_crs_match": "col_geo_crs_match",
         "col_vals_text_quality": "col_vals_text_quality",
         "col_vals_in_language": "col_vals_in_language",
         "col_vals_token_len": "col_vals_token_len",
@@ -837,11 +855,13 @@ class YAMLValidator:
         list[str] | Column | ColumnSelector | nw.selectors.Selector
             List of column names, or the column selector (resolved against the table later).
         """
-        if isinstance(columns_expr, (Column, ColumnSelector, nw.selectors.Selector, ListColumn)):
+        if isinstance(
+            columns_expr, (Column, ColumnSelector, nw.selectors.Selector, ListColumn, GeoPoint)
+        ):
             return columns_expr
 
         if isinstance(columns_expr, list):
-            return [str(col) for col in columns_expr]
+            return [col if isinstance(col, GeoPoint) else str(col) for col in columns_expr]
 
         if isinstance(columns_expr, str):
             # Single column name

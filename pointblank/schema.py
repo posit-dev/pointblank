@@ -479,6 +479,14 @@ class Schema:
                 "The provided table object cannot be converted to a Narwhals DataFrame."
             )
 
+        # Geometry columns get the same short dtype names on every backend (e.g.,
+        # `geometry[EPSG:4326]`, rather than an extension type with the whole CRS in it)
+        from pointblank._geo import geometry_dtype_names
+
+        geometry = geometry_dtype_names(self.tbl)
+        if geometry:
+            self.columns = [(name, geometry.get(name, dtype)) for name, dtype in self.columns]
+
     def get_tbl_type(self) -> str:
         """
         Get the type of table from which the schema was collected.
@@ -1205,6 +1213,8 @@ def _match_schema_columns(
         - dtype_matched_pos: int | None # Position of the first matching supplied dtype
     """
 
+    from pointblank._geo import geometry_dtype_matches
+
     def norm_name(x: str) -> str:
         return x if case_sensitive_colnames else x.lower()
 
@@ -1242,7 +1252,11 @@ def _match_schema_columns(
 
             for i, dtype in enumerate(dtype_input):
                 dtype = norm_dtype(dtype)
-                if (dtype == dtype_tgt) if full_match_dtypes else (dtype in dtype_tgt):
+                # `geometry` matches a geometry column of any kind and CRS
+                matched = geometry_dtype_matches(dtype, dtype_tgt)
+                if matched is None:
+                    matched = (dtype == dtype_tgt) if full_match_dtypes else (dtype in dtype_tgt)
+                if matched:
                     dtype_matched_pos = i
                     break
 

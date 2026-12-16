@@ -263,6 +263,22 @@ steps:
       columns: pb.elements("tags", how="any")
       set: [sale]
 
+  # Geospatial data: a point from two columns, geometries, and the CRS
+  - col_vals_geo_valid:
+      columns: pb.geo.point(lon="lon", lat="lat")
+  - col_vals_geo_in_region:
+      columns: pb.geo.point(lon="lon", lat="lat")
+      region: CA  # Or [xmin, ymin, xmax, ymax], WKT, GeoJSON, or a .geojson path
+  - col_vals_geo_type:
+      columns: geometry
+      types: [Polygon, MultiPolygon]
+  - col_vals_ge:
+      columns: pb.geo.n_points("geometry")
+      value: 5
+  - col_geo_crs_match:
+      columns: geometry
+      crs: EPSG:4326
+
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:
       columns: new_feature
@@ -320,7 +336,8 @@ since it can do anything the Python session can. Without permission,
 Always allowed (no `allow_python` needed): `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
 `pb.has_columns()`, `pb.has_rows()`, `pb.where()`, `pb.list_len()`,
-`pb.elements()`, the column selectors,
+`pb.elements()`, `pb.geo.point()`, the `pb.geo` measures (`area()`,
+`length()`, `n_points()`, `x()`, `y()`), the column selectors,
 `Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
 `ZoneInfo(...)`.
 
@@ -476,7 +493,10 @@ ablation = pb.yaml_ablation("plan.yaml", allow_python=True)
 6. **Give `columns:` as names.** Use a name or a list of names; a
    column selector in `columns:` isn't expanded in YAML (it is in
    Python). A field path (`address.country`), `pb.list_len("items")`,
-   and `pb.elements("tags")` are fine.
+   `pb.elements("tags")`, `pb.geo.point(lon="lon", lat="lat")`, and
+   `pb.geo.area("geometry")` are fine. A region can't be a table in
+   YAML; use a country code, a bbox list, WKT, GeoJSON, or a
+   `.geojson` path.
 7. **`col_schema_match` takes `schema: {columns: [...]}`**, not a
    mapping of names to types.
 8. **Action strings support `{step}`/`{i}`, `{col}`/`{column}`,

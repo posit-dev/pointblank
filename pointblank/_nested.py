@@ -203,7 +203,7 @@ class ListColumn:
     """
     The base of `ListLength` (made by `list_len()`) and `ListElements` (made by `elements()`): a
     list column given to `columns=`, which a step checks through the lengths or the elements of
-    its lists.
+    its lists. The `pb.geo` measures (`pointblank.geo.GeoMeasure`) are computed columns too.
 
     These are objects rather than strings so that they're checked when they're made, can be
     compared and pickled, and are written out exactly (as `pb.list_len("items")`) by `to_code()`,
@@ -334,29 +334,37 @@ class ElementsTables(NamedTuple):
 
 def add_field_columns(
     tbl: Any, column: Any, value: Any
-) -> tuple[Any, Any, Any, dict[str, str] | None, ElementsTables | None]:
+) -> tuple[Any, Any, Any, dict[str, str] | None, ElementsTables | None, dict[str, Any] | None]:
     """
     Add the fields a step checks to its table, as columns with internal names.
 
     The paths to fields can be in `column` (a name, or a list of them) and in the `pb.col()`
     references of `value`. Each field gets a column without dots in its name (PySpark reads a dot
     in a column name as a path), and `column` and `value` are given with those names, so the step
-    runs as on any column. A `pb.list_len()` column is added as the lengths of the lists, and for a
-    `pb.elements()` column the table is exploded, with a row for each element (see
+    runs as on any column. A `pb.list_len()` column is added as the lengths of the lists, a
+    `pb.geo.area()` column (or another `pb.geo` measure) as the measures of the geometries, and
+    for a `pb.elements()` column the table is exploded, with a row for each element (see
     `combine_elements()`, which makes the results a row for each row of the table again).
 
     Returns the table, `column`, `value`, the internal name of each path or helper (`None` if the
-    step has neither, in which case the table is left as it is), and the tables that the results
-    of a `pb.elements()` step are combined with (or `None`).
+    step has neither, in which case the table is left as it is), the tables that the results of a
+    `pb.elements()` step are combined with (or `None`), and the details of a `pb.geo` measure for
+    the step's note (or `None`).
     """
+    from pointblank.geo import GeoMeasure, GeoPoint
+
     names = [column] if not isinstance(column, list) else column
     # (an aggregate step has its column in a list)
     helper = next((name for name in names if isinstance(name, ListColumn)), None)
+    # (the columns of a `pb.geo.point()` can be paths to fields)
+    point_columns = column.columns if isinstance(column, GeoPoint) else []
     names = [
-        name for name in [*names, *column_refs(value)] if isinstance(name, str) and "." in name
+        name
+        for name in [*names, *point_columns, *column_refs(value)]
+        if isinstance(name, str) and "." in name
     ]
     if not names and helper is None:
-        return tbl, column, value, None, None
+        return tbl, column, value, None, None, None
 
     tbl_nw = nw.from_native(tbl)
     schema = dict(tbl_nw.collect_schema())
@@ -364,7 +372,16 @@ def add_field_columns(
     # The column of a helper comes first, so that it's `pb_field_1_`
     exprs: dict[str, nw.Expr] = {}
     element_fields: list[str] = []
-    if helper is not None:
+    measure_info = None
+    if isinstance(helper, GeoMeasure):
+        from pointblank._geo_steps import with_geo_measure
+
+        if helper.column not in schema:
+            raise ListColumnError(helper.column, missing=True)
+        measure_name = f"{FIELD_COLUMN_PREFIX}1_"
+        tbl_nw, measure_info = with_geo_measure(tbl_nw, helper, measure_name)
+        exprs[str(helper)] = nw.col(measure_name)
+    elif helper is not None:
         list_expr, element_fields = list_path(schema, helper.column)
         if isinstance(helper, ListLength):
             if element_fields:
@@ -376,7 +393,7 @@ def add_field_columns(
         if path is not None:
             exprs[name] = field_expr(*path)
     if not exprs:
-        return tbl, column, value, None, None
+        return tbl, column, value, None, None, None
 
     internal = {name: f"{FIELD_COLUMN_PREFIX}{k}_" for k, name in enumerate(exprs, start=1)}
     tbl_nw = tbl_nw.with_columns(*[expr.alias(internal[name]) for name, expr in exprs.items()])
@@ -389,10 +406,21 @@ def add_field_columns(
 
     if isinstance(column, list):
         column = [internal.get(str(name), name) for name in column]
+    elif isinstance(column, GeoPoint):
+        column = GeoPoint(
+            lon=internal.get(column.lon, column.lon), lat=internal.get(column.lat, column.lat)
+        )
     elif isinstance(column, (str, ListColumn)):
         column = internal.get(str(column), column)
 
-    return tbl_nw.to_native(), column, with_column_refs(value, internal), internal, elements_tbls
+    return (
+        tbl_nw.to_native(),
+        column,
+        with_column_refs(value, internal),
+        internal,
+        elements_tbls,
+        measure_info,
+    )
 
 
 def _explode_elements(tbl_nw: Any, column: str, fields: list[str]) -> tuple[Any, ElementsTables]:

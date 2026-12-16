@@ -537,6 +537,16 @@ def _serialization_cases(ref_path):
         "col_vals_chat_format": lambda v: v.col_vals_chat_format(
             columns="b", roles=["user", "assistant"], last_role="assistant", na_pass=True
         ),
+        "col_vals_geo_valid": lambda v: v.col_vals_geo_valid(
+            columns=pb.geo.point(lon="a", lat="c"), allow_null_island=True, na_pass=True
+        ),
+        "col_vals_geo_in_region": lambda v: v.col_vals_geo_in_region(
+            columns=pb.geo.point(lon="a", lat="c"), region=(0, 0, 5, 10), boundary=False
+        ),
+        "col_vals_geo_type": lambda v: v.col_vals_geo_type(
+            columns="b", types=["Point", "MultiPoint"], format="wkt", na_pass=True
+        ),
+        "col_geo_crs_match": lambda v: v.col_geo_crs_match(columns="b", crs=4326, exact=True),
         "col_count_match": lambda v: v.col_count_match(count=7, inverse=True),
         "row_count_match": lambda v: v.row_count_match(count=10, tol=3),
         "col_schema_match": lambda v: v.col_schema_match(
