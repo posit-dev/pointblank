@@ -158,6 +158,33 @@ unless `na_pass=True`. Text after the expression, a `;`, or a subquery
 is an evaluation error. Outside Polars, an aggregate must be a window
 (`AVG(age) OVER ()`).
 
+## Geospatial checks
+
+```python
+point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
+
+.col_vals_geo_valid(columns, allow_empty=False, allow_null_island=False,
+                    format=None, na_pass=False, ...)
+.col_vals_geo_in_region(columns, region, boundary=True, format=None,
+                        na_pass=False, ...)
+.col_vals_geo_type(columns, types, format=None, na_pass=False, ...)
+.col_geo_crs_match(columns, crs, exact=False, ...)    # one test unit
+.col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
+```
+
+`columns` is a geometry column (GeoPandas, WKB, WKT with
+`format="wkt"`, GeoArrow, GeoParquet, or a DuckDB or PostGIS geometry)
+or a `pb.geo.point()`. `region` is a bbox `(xmin, ymin, xmax, ymax)`,
+an ISO country code (`"CA"`), WKT, GeoJSON, a `.geojson` path, a
+shapely geometry, or a table of polygons (a geometry passes when it's
+in any of them). The measures `pb.geo.area()`, `length()`,
+`n_points()`, `x()`, and `y()` go in `columns=` of the comparison and
+range methods, and are in the units of the CRS. `crs` matches by
+authority code (EPSG:4326 also matches OGC:CRS84 unless `exact=True`).
+A geometry column's type in a `Schema` is `"geometry"` or
+`"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
+points checked against a bbox.
+
 ## Aggregate comparison methods
 
 Pattern: `col_{agg}_{comp}()` where agg is `sum`, `avg`, or `sd` and

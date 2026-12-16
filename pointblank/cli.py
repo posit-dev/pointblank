@@ -906,6 +906,19 @@ def _display_validation_summary(validation: Any) -> None:
                         from pointblank._interrogation import _sql_on_one_line
 
                         values_str = escape_markup(_sql_on_one_line(str(step.values)))
+                    elif step.assertion_type in (
+                        "col_vals_geo_valid",
+                        "col_vals_geo_in_region",
+                        "col_vals_geo_type",
+                        "col_geo_crs_match",
+                    ):
+                        # As in the report (escaped, since a region such as `bbox [...]` has `[`)
+                        from rich.markup import escape as escape_markup
+
+                        from pointblank.validate import _geo_values_parts
+
+                        main, options = _geo_values_parts(step.assertion_type, step.values)
+                        values_str = escape_markup(" ".join([main, *options]))
                     elif step.assertion_type == "specially":
                         values_str = "EXPR"  # pragma: no cover
                     elif hasattr(step, "values") and step.values is not None:

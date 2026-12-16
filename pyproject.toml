@@ -122,6 +122,8 @@ docs = [
     "ccflow>=0.9",                               # ccflow integration example
     "pydantic>=2.13",                            # Older pydantic can't build the ccflow model's result type
     "shapely>=2.0.6",                            # Geospatial examples (WKT geometries, country regions)
+    "pyproj>=3.6",
+    "geopandas>=1.0",                            # Geospatial guide (GeoDataFrames and GeoParquet files)
 ]
 
 [dependency-groups]
