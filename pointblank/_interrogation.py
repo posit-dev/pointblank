@@ -3410,7 +3410,7 @@ def _value_lookup(
     lazy table (an Ibis table or a PySpark DataFrame), to join to it.
 
     `values` maps each new column to its values (one for each row) and its type (`"float64"`,
-    `"int64"`, or `"string"`).
+    `"int64"`, `"string"`, or `"boolean"`).
     """
     native = nw_tbl.to_native()
 
@@ -3426,9 +3426,21 @@ def _value_lookup(
         return nw.from_native(ibis.memtable(data, schema=ibis.schema(schema)))
 
     if nw_tbl.implementation.is_pyspark() or nw_tbl.implementation.is_pyspark_connect():
-        from pyspark.sql.types import DoubleType, LongType, StringType, StructField, StructType
+        from pyspark.sql.types import (
+            BooleanType,
+            DoubleType,
+            LongType,
+            StringType,
+            StructField,
+            StructType,
+        )
 
-        spark_types = {"float64": DoubleType, "int64": LongType, "string": StringType}
+        spark_types = {
+            "float64": DoubleType,
+            "int64": LongType,
+            "string": StringType,
+            "boolean": BooleanType,
+        }
         fields = {field.name: field for field in native.schema.fields}
         schema = StructType(
             [fields[c] for c in columns]
@@ -3640,7 +3652,12 @@ def _with_eager_columns(nw_tbl: Any, values: dict[str, tuple[list, str]]) -> Any
     if is_polars_dataframe(native):
         import polars as pl
 
-        types = {"float64": pl.Float64, "int64": pl.Int64, "string": pl.String}
+        types = {
+            "float64": pl.Float64,
+            "int64": pl.Int64,
+            "string": pl.String,
+            "boolean": pl.Boolean,
+        }
         native = native.with_columns(
             [pl.Series(name, v, dtype=types[dtype]) for name, (v, dtype) in values.items()]
         )
@@ -3648,15 +3665,21 @@ def _with_eager_columns(nw_tbl: Any, values: dict[str, tuple[list, str]]) -> Any
         import pandas as pd
 
         # Align by position: the frame's index need not be 0..n-1
-        types = {"float64": "float64", "int64": "Int64", "string": "object"}
+        types = {"float64": "float64", "int64": "Int64", "string": "object", "boolean": "boolean"}
         native = native.assign(
             **{
                 name: pd.Series(v, dtype=types[dtype], index=native.index)
                 for name, (v, dtype) in values.items()
             }
         )
-    else:  # pragma: no cover
-        types = {"float64": nw.Float64(), "int64": nw.Int64(), "string": nw.String()}
+    else:
+        # A PyArrow table
+        types = {
+            "float64": nw.Float64(),
+            "int64": nw.Int64(),
+            "string": nw.String(),
+            "boolean": nw.Boolean(),
+        }
         native = nw_tbl.with_columns(
             *[
                 nw.new_series(name, v, types[dtype], backend=nw_tbl.implementation)
