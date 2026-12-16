@@ -566,6 +566,63 @@ Examples:
 The condition is a string in the SQL of the table's backend (Polars SQL, the database's SQL for an
 Ibis table, or Spark SQL), so this step doesn't need `allow_python=True`.
 
+#### Geospatial Validation Methods
+
+`~~pointblank.Validate.col_vals_geo_valid`: is each geometry (or point) valid?
+
+```yaml
+- col_vals_geo_valid:
+    columns: geometry                  # REQUIRED: Geometry column(s), or a point
+    allow_empty: false                 # OPTIONAL: Allow empty geometries (default: false)
+    allow_null_island: false           # OPTIONAL: Allow geometries at (0, 0) (default: false)
+    format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
+    na_pass: false                     # OPTIONAL: Pass NULL values
+    thresholds:                        # OPTIONAL: Step-level thresholds
+      warning: 0.1
+    brief: "Zones are valid"           # OPTIONAL: Step description
+```
+
+`~~pointblank.Validate.col_vals_geo_in_region`: is each geometry (or point) inside a region?
+
+```yaml
+- col_vals_geo_in_region:
+    columns: pb.geo.point(lon="lon", lat="lat")  # REQUIRED: Geometry column(s), or a point
+    region: CA                         # REQUIRED: Country code, bbox, WKT, GeoJSON, or .geojson path
+    boundary: true                     # OPTIONAL: Pass geometries on the boundary (default: true)
+    format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
+    na_pass: false                     # OPTIONAL: Pass NULL values
+    brief: "Depots are in Canada"      # OPTIONAL: Step description
+```
+
+The region is a two-letter country code (`CA`), a bounding box as a list
+(`[-95.2, 41.6, -57.1, 62.6]`, for `[xmin, ymin, xmax, ymax]`), a polygon as WKT or GeoJSON, or the
+path of a `.geojson` file. A table of polygons can only be given in Python.
+
+`~~pointblank.Validate.col_vals_geo_type`: is each geometry of an expected type?
+
+```yaml
+- col_vals_geo_type:
+    columns: geometry                  # REQUIRED: Geometry column(s)
+    types: [Polygon, MultiPolygon]     # REQUIRED: Geometry type(s)
+    format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
+    na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
+    brief: "Zones are polygons"        # OPTIONAL: Step description
+```
+
+`~~pointblank.Validate.col_geo_crs_match`: is a geometry column in the expected CRS?
+
+```yaml
+- col_geo_crs_match:
+    columns: geometry                  # REQUIRED: Geometry column(s)
+    crs: EPSG:4326                     # REQUIRED: Expected CRS (e.g., EPSG:4326 or 4326)
+    exact: false                       # OPTIONAL: Require an exact match, axis order included
+    brief: "Zones are in WGS 84"       # OPTIONAL: Step description
+```
+
+Neither these steps nor the `pb.geo` helpers need `allow_python=True`. See the
+[Validating Geospatial Data](../02-advanced-validation/12-geospatial-data.qmd) page for what each
+one checks.
+
 #### Trend Validation Methods
 
 `~~pointblank.Validate.col_vals_increasing`: are column data increasing row-by-row?
@@ -1371,6 +1428,11 @@ columns: pb.list_len("items")
 columns: pb.elements("tags")
 columns: pb.elements("tags", how="any")
 columns: pb.elements("items.price")  # A field of the elements of a list of structs
+
+# A point made from longitude and latitude columns, and the measures of geometries
+columns: pb.geo.point(lon="lon", lat="lat")
+columns: pb.geo.area("geometry")
+columns: pb.geo.n_points("geometry")
 ```
 
 A column with exactly the name given is used if there is one, so a column whose name has a dot
@@ -1378,6 +1440,9 @@ keeps its meaning; otherwise a name with dots is a path to a field of a struct c
 string, so it needs nothing more. `pb.list_len()` and `pb.elements()` are written as they are in
 Python, and don't need `allow_python=True`. See the
 [Checking Nested Data](../02-advanced-validation/11-nested-data.qmd) page for what each one checks.
+The same goes for `pb.geo.point()` and the measures `pb.geo.area()`, `pb.geo.length()`,
+`pb.geo.n_points()`, `pb.geo.x()`, and `pb.geo.y()` (see
+[Validating Geospatial Data](../02-advanced-validation/12-geospatial-data.qmd)).
 
 ## Parameter Details
 
@@ -1386,7 +1451,8 @@ Python, and don't need `allow_python=True`. See the
 These parameters are available for most validation methods:
 
 - `columns`: column selection (string, list, or selector expression; a path to a field of a
-  struct column; or `pb.list_len()` or `pb.elements()` for a list column)
+  struct column; `pb.list_len()` or `pb.elements()` for a list column; or `pb.geo.point()` or a
+  `pb.geo` measure for geospatial data)
 - `na_pass`: whether to pass NULL/missing values (boolean, default: false)
 - `pre`: data preprocessing function (a Python lambda expression, or a SQL filter with
   `pb.where()`; see [Preprocessing Parameter](#preprocessing-parameter))
@@ -1528,6 +1594,8 @@ numbers, lists, and so on), so they work without `allow_python=True`:
 - `pb.where()` (a SQL filter for `pre`)
 - `pb.list_len()` and `pb.elements()` (the lengths or the elements of a list column, for
   `columns`)
+- `pb.geo.point()`, `pb.geo.area()`, `pb.geo.length()`, `pb.geo.n_points()`, `pb.geo.x()`, and
+  `pb.geo.y()` (a point, or a measure of a geometry column, for `columns`)
 - the column selectors: `pb.starts_with()`, `pb.ends_with()`, `pb.contains()`, `pb.matches()`,
   `pb.everything()`, `pb.first_n()`, and `pb.last_n()` (combined with `&`, `|`, `-`, and `~` if you
   like)
