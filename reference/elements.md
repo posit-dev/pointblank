@@ -4,7 +4,7 @@ Check each element of each row's list, as the column of a validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_nested.py#L567-L689)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_nested.py#L577-L699)
 
 ```python
 elements(

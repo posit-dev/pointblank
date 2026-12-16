@@ -4,7 +4,7 @@ Add a `col_vals_within_runs()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L856-L912)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L857-L913)
 
 ```python
 Steps.col_vals_within_runs(

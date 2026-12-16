@@ -4,7 +4,7 @@ Access validation summary information when authoring final actions.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L414-L549)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L415-L550)
 
 ```python
 get_validation_summary()

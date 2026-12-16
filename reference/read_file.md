@@ -4,7 +4,7 @@ Read a Validate object from disk that was previously saved with [write\_file()](
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L984-L1151)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L985-L1152)
 
 ```python
 read_file(filepath)

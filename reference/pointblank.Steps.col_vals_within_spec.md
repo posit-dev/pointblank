@@ -4,7 +4,7 @@ Add a `col_vals_within_spec()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1121-L1164)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1122-L1165)
 
 ```python
 Steps.col_vals_within_spec(

@@ -97,6 +97,14 @@
 - [Validate.col_vals_token_len](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_token_len.html): Validate whether the length of text in tokens is within bounds
 - [Validate.col_vals_no_pii](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_no_pii.html): Validate whether text has no personal information
 
+#### Geospatial
+> These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with `geo.point()`: whether each is valid, and whether it's inside a region (a bounding box, a country, or any polygon).
+
+
+- [Validate.col_vals_geo_valid](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_valid.html): Validate whether geometries (or points) are valid
+- [Validate.col_vals_geo_in_region](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_in_region.html): Validate whether geometries (or points) are inside a region
+- [geo.point](https://posit-dev.github.io/pointblank/reference/geo.point.html): Make a point from a longitude and a latitude column, as the column of a validation step
+
 #### Aggregation Steps
 > These validation methods check aggregated column values (sums, averages, standard deviations) against fixed values or column references.
 

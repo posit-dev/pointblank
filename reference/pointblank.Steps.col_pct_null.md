@@ -4,7 +4,7 @@ Add a `col_pct_null()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1643-L1679)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1738-L1774)
 
 ```python
 Steps.col_pct_null(

@@ -4,7 +4,7 @@ Add a `col_vals_chat_format()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1264-L1317)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1265-L1318)
 
 ```python
 Steps.col_vals_chat_format(

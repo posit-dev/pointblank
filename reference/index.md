@@ -178,6 +178,21 @@ Validation steps are sequential validations on the target data. Call [Validate](
 
 :::
 
+## Geospatial
+
+These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with [geo.point()](geo.point.md#pointblank.geo.point): whether each is valid, and whether it's inside a region (a bounding box, a country, or any polygon).
+
+::: {.definition-list}
+
+* [Validate.col\_vals\_geo\_valid()](Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid)
+  - Validate whether geometries (or points) are valid.
+* [Validate.col\_vals\_geo\_in\_region()](Validate.col_vals_geo_in_region.md#pointblank.Validate.col_vals_geo_in_region)
+  - Validate whether geometries (or points) are inside a region.
+* [geo.point()](geo.point.md#pointblank.geo.point)
+  - Make a point from a longitude and a latitude column, as the column of a validation step.
+
+:::
+
 ## Aggregation Steps
 
 These validation methods check aggregated column values (sums, averages, standard deviations) against fixed values or column references.

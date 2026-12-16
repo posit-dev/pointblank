@@ -4,7 +4,7 @@ Check the number of elements in each row's list, as the column of a validation s
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_nested.py#L466-L564)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_nested.py#L476-L574)
 
 ```python
 list_len(column)

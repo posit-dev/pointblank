@@ -4,7 +4,7 @@ Add a `col_vals_ne()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L388-L430)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L389-L431)
 
 ```python
 Steps.col_vals_ne(

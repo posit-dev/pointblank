@@ -4,7 +4,7 @@ Add a `col_vals_lt()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L300-L342)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L301-L343)
 
 ```python
 Steps.col_vals_lt(

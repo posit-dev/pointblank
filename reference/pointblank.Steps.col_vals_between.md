@@ -4,7 +4,7 @@ Add a `col_vals_between()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L522-L569)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L523-L570)
 
 ```python
 Steps.col_vals_between(

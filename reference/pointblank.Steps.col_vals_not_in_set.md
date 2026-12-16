@@ -4,7 +4,7 @@ Add a `col_vals_not_in_set()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L663-L706)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L664-L707)
 
 ```python
 Steps.col_vals_not_in_set(

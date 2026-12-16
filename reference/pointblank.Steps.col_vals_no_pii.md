@@ -4,7 +4,7 @@ Add a `col_vals_no_pii()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1485-L1527)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1580-L1622)
 
 ```python
 Steps.col_vals_no_pii(

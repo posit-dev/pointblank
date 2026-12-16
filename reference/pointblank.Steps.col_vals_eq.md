@@ -4,7 +4,7 @@ Add a `col_vals_eq()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L344-L386)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L345-L387)
 
 ```python
 Steps.col_vals_eq(
