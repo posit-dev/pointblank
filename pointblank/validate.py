@@ -6908,6 +6908,13 @@ class Validate:
     provided. The file will be automatically detected and loaded using the best available DataFrame
     library. The loading preference is Polars first, then Pandas as a fallback.
 
+    The path of a GeoParquet file (such as one written by GeoPandas' `to_parquet()`) gives a table
+    whose geometry columns are WKB, with the CRS of each from the file's `geo` metadata, so the
+    geospatial validation methods (e.g.,
+    [`Validate.col_vals_geo_valid()`](`pointblank.Validate.col_vals_geo_valid`) and
+    [`Validate.col_geo_crs_match()`](`pointblank.Validate.col_geo_crs_match`)) can check them. A
+    GeoPandas `GeoDataFrame` can be given as it is.
+
     Connection strings follow database URL formats and must also specify a table using the
     `::table_name` suffix. Examples include:
 
@@ -18892,6 +18899,11 @@ class Validate:
         passes or fails as `na_pass=` says. The step's note says how many geometries have each
         type that isn't allowed.
 
+        Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
+        The geometry column of a DuckDB or PostGIS table is checked in the database (with
+        `ST_GeometryType()`), and its binary or text columns have their distinct values decoded
+        and checked.
+
         Parameters
         ----------
         columns
@@ -18958,11 +18970,6 @@ class Validate:
             If `types=` is empty or has a type that isn't one of the geometry types, if `format=`
             isn't `None`, `"wkt"`, or `"wkb"`, or if a column is a
             [`geo.point()`](`pointblank.geo.point`), which is always a point.
-
-        Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
-        The geometry column of a DuckDB or PostGIS table is checked in the database (with
-        `ST_GeometryType()`), and its binary or text columns have their distinct values decoded
-        and checked.
 
         Examples
         --------
@@ -20238,6 +20245,12 @@ class Validate:
         whether the schema matches that of the table (within the constraints enforced by the
         `complete=`, and `in_order=` options). Every column in the schema must be present in the
         table, so a schema that names the same column more than once never matches.
+
+        A geometry column (a GeoPandas `GeoSeries`, a GeoArrow column, a column of a GeoParquet
+        file, or the spatial type of a database table) has the type `geometry` in a schema, with
+        its CRS in brackets when it has one (e.g., `geometry[EPSG:4326]`). The type `"geometry"`
+        matches a geometry column of any kind and CRS, so one schema works for the same table in
+        GeoPandas, Polars, and DuckDB; `"geometry[EPSG:4326]"` matches only a column in that CRS.
 
         Parameters
         ----------
@@ -36844,6 +36857,15 @@ def _geo_values_text(assertion_type: str, value: dict[str, Any]) -> str:
     Get the VALUES cell of a geospatial step: `VALID`, the types, the region, or the CRS, with a
     badge for each option that isn't the default.
     """
+    main, badges = _geo_values_parts(assertion_type, value)
+    return _html_text(main) + "".join(_badge(badge) for badge in badges)
+
+
+def _geo_values_parts(assertion_type: str, value: dict[str, Any]) -> tuple[str, list[str]]:
+    """
+    Get the values of a geospatial step as plain text, for the report and the CLI: the main value
+    (`VALID`, the types, the region, or the CRS) and the options that aren't the default.
+    """
     from pointblank._geo import crs_label
 
     badges = []
@@ -36866,7 +36888,7 @@ def _geo_values_text(assertion_type: str, value: dict[str, Any]) -> str:
             badges.append("INTERIOR")
     if value.get("format"):
         badges.append(str(value["format"]).upper())
-    return _html_text(main) + "".join(_badge(badge) for badge in badges)
+    return main, badges
 
 
 def _geo_outcome(na_pass: bool) -> str:
