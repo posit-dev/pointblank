@@ -227,6 +227,13 @@ def _native_kind(nw_tbl: Any, column: str) -> str | None:
     return None
 
 
+def _is_unfilled_object_column(nw_tbl: Any, column: str) -> bool:
+    native = nw_tbl.to_native()
+    if not is_pandas_dataframe(native) or str(native[column].dtype) != "object":
+        return False
+    return all(_is_missing(value) for value in native[column])
+
+
 def geometry_kind(tbl: Any, column: str, *, step: str, format: str | None = None) -> str:
     """
     The kind of geometry of a step's column, or an evaluation error if it isn't a geometry
@@ -236,6 +243,10 @@ def geometry_kind(tbl: Any, column: str, *, step: str, format: str | None = None
     kind = _native_kind(nw_tbl, column)
     dtype = nw_tbl.collect_schema()[column]
 
+    if kind is None and _is_unfilled_object_column(nw_tbl, column):
+        # A pandas `object` column with no values (or an empty table) could hold any kind of
+        # geometry, and every row is missing whichever it is
+        return {"wkt": WKT, "wkb": WKB}.get(str(format), GEOSERIES)
     if kind == "text" and format == "wkt":
         return WKT
     if kind == "text":
@@ -615,7 +626,8 @@ def column_crs(tbl: Any, column: str) -> Any:
     - Polars 2 and PyArrow: the `geoarrow.*` extension metadata
     - a PyArrow table read from a GeoParquet file: its `geo` metadata
     - a table that Pointblank read from a GeoParquet file: the file's `geo` metadata
-    - Ibis: the SRID of the column's type
+    - Ibis: the SRID of the column's type (EPSG:4326 for a geography type without one, which is
+      what PostGIS and BigQuery take a geography's coordinates to be in)
     """
     native = nw.to_native(tbl) if isinstance(tbl, (nw.DataFrame, nw.LazyFrame)) else tbl
 
@@ -640,8 +652,12 @@ def column_crs(tbl: Any, column: str) -> Any:
 
     if "ibis" in sys.modules and nw.from_native(native).implementation == nw.Implementation.IBIS:
         dtype = native.schema()[column]
+        if not dtype.is_geospatial():
+            return None
         srid = getattr(dtype, "srid", None)
-        return f"EPSG:{srid}" if dtype.is_geospatial() and srid else None
+        if not srid and dtype.geotype == "geography":
+            srid = 4326
+        return f"EPSG:{srid}" if srid else None
 
     return None
 
