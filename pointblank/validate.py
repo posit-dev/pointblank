@@ -220,7 +220,7 @@ from pointblank.column import (
     ReferenceColumn,
     col,
 )
-from pointblank.geo import GeoPoint
+from pointblank.geo import GeoMeasure, GeoPoint
 from pointblank.missing import (
     MissingSpec,
     _blank_spec_for,
@@ -5904,6 +5904,19 @@ def _validation_info_to_step(
                 params["boundary"] = False
         if values.get("format") is not None:
             params["format"] = values["format"]
+    elif at == "col_vals_geo_type":
+        _columns_param()
+        values = cast(dict[str, Any], vi.values or {})
+        types = list(values.get("types", []))
+        params["types"] = types[0] if len(types) == 1 else types
+        if values.get("format") is not None:
+            params["format"] = values["format"]
+    elif at == "col_geo_crs_match":
+        _columns_param()
+        values = cast(dict[str, Any], vi.values or {})
+        params["crs"] = values.get("crs")
+        if values.get("exact"):
+            params["exact"] = True
     elif at == "specially":
         params["expr"] = _placeholder(
             vi.values,
@@ -18850,6 +18863,195 @@ class Validate:
 
         return self
 
+    def col_vals_geo_type(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        types: str | list[str],
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether geometries are of the given types.
+
+        The `col_vals_geo_type()` validation method checks that the type of each geometry of a
+        column is one of `types=`: that a column of parcels holds only polygons, say, or that a
+        column of stores holds only points. Each row is a test unit. The types are
+        `"Point"`, `"LineString"`, `"Polygon"`, `"MultiPoint"`, `"MultiLineString"`,
+        `"MultiPolygon"`, and `"GeometryCollection"`, in any case. A type doesn't include its multi
+        type: list both `"Polygon"` and `"MultiPolygon"` when both are allowed, as they often are
+        (a country with islands is a multipolygon).
+
+        An empty geometry, or a value that can't be decoded as one, is treated as missing, so it
+        passes or fails as `na_pass=` says. The step's note says how many geometries have each
+        type that isn't allowed.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+            multiple columns are supplied or resolved, there will be a separate validation step
+            generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
+            WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
+            spatial type of a DuckDB or PostGIS table.
+        types
+            The allowed type, or a list of them (e.g., `["Polygon", "MultiPolygon"]`).
+        format
+            How the geometries of a column of text or binary values are written: `"wkt"` for
+            text (which is required, since a text column isn't taken to hold geometries
+            otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+            the column's type.
+        na_pass
+            Should a missing value pass? An empty geometry, or a value that can't be decoded as
+            one, is treated as missing. The default is `False`.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list).
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"validity"`. This label appears in the validation report and feeds the
+            overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `types=` is empty or has a type that isn't one of the geometry types, if `format=`
+            isn't `None`, `"wkt"`, or `"wkb"`, or if a column is a
+            [`geo.point()`](`pointblank.geo.point`), which is always a point.
+
+        Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
+        The geometry column of a DuckDB or PostGIS table is checked in the database (with
+        `ST_GeometryType()`), and its binary or text columns have their distinct values decoded
+        and checked.
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        For the examples here, we'll use a small table of parks, with their outlines as WKT text.
+        One of them was drawn as a line instead of a polygon.
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        parks = pl.DataFrame(
+            {
+                "park": ["Riverside", "Harbour Islands", "Hilltop"],
+                "outline": [
+                    "POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))",
+                    "MULTIPOLYGON (((5 5, 6 5, 6 6, 5 5)), ((7 7, 8 7, 8 8, 7 7)))",
+                    "LINESTRING (3 3, 4 3, 4 4, 3 4)",
+                ],
+            }
+        )
+        ```
+
+        Let's validate that each outline is a polygon or a multipolygon:
+
+        ```{python}
+        validation = (
+            pb.Validate(data=parks)
+            .col_vals_geo_type(
+                columns="outline", types=["Polygon", "MultiPolygon"], format="wkt"
+            )
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        The Hilltop park fails, and the step's note says that its outline is a LineString. With
+        `types="Polygon"` alone, the Harbour Islands park would fail too.
+        """
+
+        assertion_type = _get_fn_name()
+
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        resolved_columns = _geo_step_columns(columns, format=format)
+        if any(isinstance(c, GeoPoint) for c in resolved_columns):
+            raise ValueError(
+                "`col_vals_geo_type()` checks a geometry column, not a `pb.geo.point()`, which "
+                "is always a point."
+            )
+        types = _geo_types(types)
+        _check_pre(pre=pre)
+        _check_thresholds(thresholds=thresholds)
+        _check_active_input(param=active, param_name="active")
+
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        values = {"types": types, "format": format}
+
+        for column in resolved_columns:
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                values=dict(values),
+                na_pass=na_pass,
+                pre=pre,
+                segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
     def col_vals_geo_in_region(
         self,
         columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals,
@@ -19071,6 +19273,201 @@ class Validate:
                 na_pass=na_pass,
                 pre=pre,
                 segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
+    def col_geo_crs_match(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        crs: Any,
+        exact: bool = False,
+        pre: Callable | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether the CRS of a geometry column is the expected one.
+
+        The `col_geo_crs_match()` validation method checks the coordinate reference system (CRS)
+        of a geometry column: the system its coordinates are in, such as longitude and latitude in
+        WGS 84 (EPSG:4326), or metres in Web Mercator (EPSG:3857). Coordinates in the wrong CRS
+        look like valid numbers, so a mismatch is easy to miss and puts every geometry in the
+        wrong place. The step has a single test unit, which passes if the column's CRS matches
+        `crs=`. A column with no CRS fails, and the step's note says why it has none.
+
+        By default, two CRSs match if they have the same authority code, and EPSG:4326 matches
+        OGC:CRS84, which differ only in the order of their axes (latitude first for EPSG:4326, as
+        its definition has it, but longitude first in nearly all data). With `exact=True`, the
+        CRSs must be the same in every respect, as pyproj's `CRS.equals()` says, so the order of
+        the axes matters too.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+            multiple columns are supplied or resolved, there will be a separate validation step
+            generated for each column.
+        crs
+            The expected CRS: its authority code as text (e.g., `"EPSG:4326"` or `"OGC:CRS84"`),
+            an EPSG code as an integer (e.g., `4326`), PROJJSON (as text or a dictionary), or a
+            pyproj `CRS`.
+        exact
+            Must the CRSs be the same in every respect (including the order of their axes)? The
+            default is `False`, with which the same authority code is enough. `True` needs pyproj
+            (`pip install "pointblank[geo]"`).
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"consistency"`. This label appears in the validation report and feeds the
+            overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `crs=` is empty, or (with pyproj installed) isn't a CRS that pyproj knows, or if a
+            column is a [`geo.point()`](`pointblank.geo.point`), whose CRS is WGS 84 by definition.
+        TypeError
+            If `crs=` isn't text, an integer, a dictionary, or a pyproj `CRS`.
+
+        Where the CRS Comes From
+        ------------------------
+        The CRS is read from the column's type or the table's metadata, which needs nothing
+        installed:
+
+        - a GeoPandas `GeoSeries`: its `crs`
+        - Polars 2 and PyArrow: the CRS of a `geoarrow.*` extension type
+        - a table read from a GeoParquet file: the file's `geo` metadata
+        - a PostGIS table: the SRID of the column's type, or else of its geometries
+          (`ST_SRID()`); a `GEOGRAPHY` column is WGS 84 unless it says otherwise
+
+        A column of plain WKB or WKT has no CRS, and neither does a DuckDB `GEOMETRY` column read
+        through Ibis. Comparing CRSs that have no authority code (such as a custom PROJJSON),
+        or with `exact=True`, needs pyproj.
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        For the examples here, we'll use a PyArrow table of stores, with their locations as WKB
+        in a `geoarrow.wkb` column whose CRS is OGC:CRS84 (longitude and latitude in WGS 84), as
+        a GeoParquet file has it.
+
+        ```{python}
+        import pointblank as pb
+        import pyarrow as pa
+        import shapely
+
+        location = pa.field(
+            "location",
+            pa.binary(),
+            metadata={
+                "ARROW:extension:name": "geoarrow.wkb",
+                "ARROW:extension:metadata": '{"crs": "OGC:CRS84"}',
+            },
+        )
+        stores = pa.Table.from_arrays(
+            [
+                pa.array(["Toronto", "Ottawa"]),
+                pa.array([shapely.Point(-79.38, 43.65).wkb, shapely.Point(-75.70, 45.42).wkb]),
+            ],
+            schema=pa.schema([pa.field("store", pa.string()), location]),
+        )
+        ```
+
+        Let's validate that the locations are in WGS 84:
+
+        ```{python}
+        validation = (
+            pb.Validate(data=stores)
+            .col_geo_crs_match(columns="location", crs="EPSG:4326")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        The step passes, since OGC:CRS84 matches EPSG:4326, and its note says so. A check that
+        the locations are in Web Mercator (`crs="EPSG:3857"`) would fail.
+        """
+
+        assertion_type = _get_fn_name()
+
+        _check_boolean_input(param=exact, param_name="exact")
+        resolved_columns = _geo_step_columns(columns, format=None)
+        if any(isinstance(c, GeoPoint) for c in resolved_columns):
+            raise ValueError(
+                "`col_geo_crs_match()` checks a geometry column, not a `pb.geo.point()`, whose "
+                "CRS is WGS 84 by definition."
+            )
+        from pointblank._geo_steps import normalize_crs
+
+        crs = normalize_crs(crs)
+        _check_pre(pre=pre)
+        _check_thresholds(thresholds=thresholds)
+        _check_active_input(param=active, param_name="active")
+
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        values = {"crs": crs, "exact": exact}
+
+        for column in resolved_columns:
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                values=dict(values),
+                pre=pre,
                 thresholds=thresholds,
                 actions=actions,
                 brief=brief,
@@ -23080,6 +23477,7 @@ class Validate:
                         value,
                         validation.field_columns,
                         elements_tbls,
+                        measure_info,
                     ) = add_field_columns(data_tbl_step, column=column, value=value)
                 except Exception as e:
                     if isinstance(e, FieldPathError):
@@ -23092,6 +23490,10 @@ class Validate:
                             available_columns=_get_column_names_safe(data_tbl_step),
                             locale=self._normalized_locale(),
                         )
+                    elif isinstance(e, StepEvaluationError):
+                        # (e.g., the column of a `pb.geo.area()` isn't a geometry column)
+                        note_text = str(e)
+                        note_html = html_module.escape(note_text)
                     else:
                         note_text = f"The fields of the step couldn't be read ({_first_line(e)})."
                         note_html = html_module.escape(note_text)
@@ -23102,6 +23504,15 @@ class Validate:
                     validation.time_processed = end_time.isoformat(timespec="milliseconds")
                     validation.active = False
                     continue
+                if measure_info is not None:
+                    measure_html, measure_text = _create_geo_measure_note(
+                        measure_info,
+                        na_pass=None if is_valid_agg(assertion_type) else bool(na_pass),
+                    )
+                    if measure_text:
+                        validation._add_note(
+                            key="geo_measure", markdown=measure_html, text=measure_text
+                        )
 
             # ------------------------------------------------
             # Determine table type
@@ -23135,6 +23546,7 @@ class Validate:
                 "data_freshness",
                 "tbl_match",
                 "tbl_reconcile",
+                "col_geo_crs_match",
             ]
 
             # (an aggregate step has one test unit too, and the sum of no values is `0`)
@@ -23634,6 +24046,49 @@ class Validate:
                         )
                         validation._add_note(
                             key="geo_in_region", markdown=geo_note_html, text=geo_note_text
+                        )
+
+                    elif assertion_type == "col_vals_geo_type":
+                        na_pass = cast(bool, na_pass)
+                        from pointblank._geo_steps import interrogate_geo_type
+
+                        results_tbl, validation.val_info = interrogate_geo_type(
+                            tbl=data_tbl_step,
+                            column=cast(str, column),
+                            types=value["types"],
+                            format=value.get("format"),
+                            na_pass=na_pass,
+                        )
+                        geo_note_html, geo_note_text = _create_geo_type_note(
+                            validation.val_info, na_pass=na_pass
+                        )
+                        validation._add_note(
+                            key="geo_type", markdown=geo_note_html, text=geo_note_text
+                        )
+
+                    elif assertion_type == "col_geo_crs_match":
+                        from pointblank._geo_steps import interrogate_geo_crs
+
+                        column = cast(str, column)
+                        crs_info = interrogate_geo_crs(
+                            tbl=data_tbl_step,
+                            column=column,
+                            crs=value["crs"],
+                            exact=value["exact"],
+                        )
+                        validation.val_info = crs_info
+
+                        result_bool = crs_info["passed"]
+                        validation.all_passed = result_bool
+                        validation.n = 1
+                        validation.n_passed = int(result_bool)
+                        validation.n_failed = 1 - int(result_bool)
+
+                        results_tbl = None
+
+                        geo_note_html, geo_note_text = _create_geo_crs_note(crs_info, column)
+                        validation._add_note(
+                            key="geo_crs_match", markdown=geo_note_html, text=geo_note_text
                         )
 
                     elif assertion_type == "col_exists":
@@ -32124,7 +32579,12 @@ def _create_autobrief_or_failure_text(
             lang=lang, assertion_type=assertion_type, column=column, for_failure=for_failure
         )
 
-    if assertion_type in ("col_vals_geo_valid", "col_vals_geo_in_region"):
+    if assertion_type in (
+        "col_vals_geo_valid",
+        "col_vals_geo_in_region",
+        "col_vals_geo_type",
+        "col_geo_crs_match",
+    ):
         return _create_text_geo(
             assertion_type=assertion_type, column=column, values=values, for_failure=for_failure
         )
@@ -32996,12 +33456,22 @@ _GEO_TEXT = {
         "Exceedance of failed test units where each {noun} {column_text} should have been "
         "{inside} {region}."
     ),
+    "col_vals_geo_type_expectation_text": "Expect that each {noun} {column_text} is {types}.",
+    "col_vals_geo_type_failure_text": (
+        "Exceedance of failed test units where each {noun} {column_text} should have been {types}."
+    ),
+    "col_geo_crs_match_expectation_text": "Expect that the CRS of {column_text} is {crs}.",
+    "col_geo_crs_match_failure_text": (
+        "Failure to validate that the CRS of {column_text} is {crs}."
+    ),
 }
 
 
 def _create_text_geo(
     assertion_type: str, column: Any, values: dict, for_failure: bool = False
 ) -> str:
+    from pointblank._geo import crs_label
+
     # (in English only, for now)
     type_ = _expect_failure_type(for_failure=for_failure)
     if isinstance(column, GeoPoint):
@@ -33009,11 +33479,18 @@ def _create_text_geo(
     else:
         noun, column_text = "geometry in", f"`{column}`"
     region = values.get("region")
+    types = list(values.get("types") or [])
+    if len(types) > 1:
+        types_text = "a " + ", ".join(types[:-1]) + f" or {types[-1]}"
+    else:
+        types_text = f"a {types[0]}" if types else ""
     return _GEO_TEXT[f"{assertion_type}_{type_}_text"].format(
         noun=noun,
         column_text=column_text,
         inside="inside" if values.get("boundary", True) else "strictly inside",
         region=getattr(region, "label", region),
+        types=types_text,
+        crs=crs_label(values.get("crs")) if "crs" in values else "",
     )
 
 
@@ -34724,7 +35201,12 @@ def _add_report_step_text(
         elif assertion_type[i] in ["col_vals_chat_format"]:
             values_upd.append(_chat_format_values_text(value))
 
-        elif assertion_type[i] in ["col_vals_geo_valid", "col_vals_geo_in_region"]:
+        elif assertion_type[i] in [
+            "col_vals_geo_valid",
+            "col_vals_geo_in_region",
+            "col_vals_geo_type",
+            "col_geo_crs_match",
+        ]:
             values_upd.append(_geo_values_text(assertion_type[i], value))
 
         elif assertion_type[i] in ["prompt"]:  # pragma: no cover
@@ -36333,6 +36815,12 @@ def _geo_step_columns(columns: Any, format: str | None) -> list[Any]:
         if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
             columns = col(columns)
         resolved = [columns] if isinstance(columns, (Column, str, ListColumn)) else list(columns)
+    helper = next((c for c in resolved if isinstance(c, ListColumn)), None)
+    if helper is not None:
+        raise ValueError(
+            f"`{helper!r}` can't be used in `columns=` of a geospatial step, which takes the name "
+            "of a geometry column."
+        )
     if format is not None and any(isinstance(c, GeoPoint) for c in resolved):
         raise ValueError(
             "`format=` is for a geometry column of text or binary values, not for a "
@@ -36341,11 +36829,36 @@ def _geo_step_columns(columns: Any, format: str | None) -> list[Any]:
     return resolved
 
 
+def _geo_types(types: Any) -> list[str]:
+    """Check the `types=` of a `col_vals_geo_type()` step, and get its types' names."""
+    from pointblank._geo_steps import GEO_TYPES
+
+    names = [types] if isinstance(types, str) else types
+    if not isinstance(names, (list, tuple)) or not names:
+        raise ValueError(
+            "`types=` must be a geometry type or a non-empty list of them (e.g., "
+            '`["Polygon", "MultiPolygon"]`).'
+        )
+    by_lower = {name.lower(): name for name in GEO_TYPES}
+    resolved = []
+    for name in names:
+        if not isinstance(name, str) or name.lower() not in by_lower:
+            raise ValueError(
+                f"{name!r} in `types=` isn't a geometry type: use "
+                f"{_join_and([repr(t) for t in GEO_TYPES]).replace(', and', ', or')}."
+            )
+        if by_lower[name.lower()] not in resolved:
+            resolved.append(by_lower[name.lower()])
+    return resolved
+
+
 def _geo_values_text(assertion_type: str, value: dict[str, Any]) -> str:
     """
-    Get the VALUES cell of a `col_vals_geo_valid()` or `col_vals_geo_in_region()` step: the region
-    (or `VALID`), with a badge for each option that isn't the default.
+    Get the VALUES cell of a geospatial step: `VALID`, the types, the region, or the CRS, with a
+    badge for each option that isn't the default.
     """
+    from pointblank._geo import crs_label
+
     badges = []
     if assertion_type == "col_vals_geo_valid":
         main = "VALID"
@@ -36353,6 +36866,12 @@ def _geo_values_text(assertion_type: str, value: dict[str, Any]) -> str:
             badges.append("ALLOW EMPTY")
         if value.get("allow_null_island"):
             badges.append("ALLOW (0, 0)")
+    elif assertion_type == "col_vals_geo_type":
+        main = ", ".join(value["types"])
+    elif assertion_type == "col_geo_crs_match":
+        main = crs_label(value["crs"]) or "CRS"
+        if value.get("exact"):
+            badges.append("EXACT")
     else:
         region = value["region"]
         main = getattr(region, "label", str(region))
@@ -36445,16 +36964,11 @@ def _create_geo_in_region_note(info: dict[str, Any], na_pass: bool = False) -> t
             f"{axes} swapped."
         ]
     outcome = _geo_outcome(na_pass)
-    n_empty, n_undecodable = statuses.get("empty", 0), statuses.get("undecodable", 0)
-    if n_empty or n_undecodable:
-        parts = []
-        if n_empty:
-            parts.append(f"{_plural(n_empty, 'row')} had an empty geometry")
-        if n_undecodable:
-            parts.append(f"{_plural(n_undecodable, 'row')} had one that can't be decoded")
-        if not n_empty:
-            parts[0] = parts[0].replace("had one", "had a geometry")
-        sentences.append(f"{_join_and(parts)}; like missing values, they {outcome}.")
+    unusable = _geo_unusable_sentence(
+        statuses.get("empty", 0), statuses.get("undecodable", 0), outcome
+    )
+    if unusable:
+        sentences.append(unusable)
     n_missing = info.get("n_missing", 0)
     if n_missing:
         sentences.append(f"{_plural(n_missing, 'row')} had a missing value and {outcome}.")
@@ -36467,6 +36981,159 @@ def _create_geo_in_region_note(info: dict[str, Any], na_pass: bool = False) -> t
         were = "was" if sum(excluded.values()) == 1 else "were"
         sentences.append(
             f"The table in `region=` had {_join_and(parts)}, which {were} left out of the region."
+        )
+    text = " ".join(sentences)
+    return _note_html(text), text
+
+
+def _geo_unusable_sentence(n_empty: int, n_undecodable: int, outcome: str) -> str | None:
+    """The sentence of a note about the empty geometries and the ones that can't be decoded."""
+    if not n_empty and not n_undecodable:
+        return None
+    parts = []
+    if n_empty:
+        parts.append(f"{_plural(n_empty, 'row')} had an empty geometry")
+    if n_undecodable:
+        parts.append(f"{_plural(n_undecodable, 'row')} had one that can't be decoded")
+    if not n_empty:
+        parts[0] = parts[0].replace("had one", "had a geometry")
+    return f"{_join_and(parts)}; like missing values, they {outcome}."
+
+
+def _create_geo_type_note(info: dict[str, Any], na_pass: bool = False) -> tuple[str, str]:
+    """
+    Create the note of a `col_vals_geo_type()` step (HTML and plain text): how many geometries
+    have each type that isn't allowed, and the empty, undecodable, and missing values.
+    """
+    from pointblank._geo_steps import type_name
+
+    types = info.get("types") or {}
+    allowed = info.get("allowed") or []
+    others = {
+        name: n
+        for name, n in types.items()
+        if name not in allowed and name not in ("empty", "undecodable")
+    }
+    n_other = sum(others.values())
+    if not n_other:
+        sentences = ["Every geometry has one of the types."]
+    else:
+        listed = sorted(others.items(), key=lambda item: (-item[1], item[0]))
+        has = "has" if n_other == 1 else "have"
+        sentences = [
+            f"{_plural(n_other, 'geometry', 'geometries')} {has} another type: "
+            f"{_join_and([f'{n:,} {type_name(name)}' for name, n in listed])}."
+        ]
+    outcome = _geo_outcome(na_pass)
+    unusable = _geo_unusable_sentence(types.get("empty", 0), types.get("undecodable", 0), outcome)
+    if unusable:
+        sentences.append(unusable)
+    n_missing = info.get("n_missing", 0)
+    if n_missing:
+        sentences.append(f"{_plural(n_missing, 'row')} had a missing value and {outcome}.")
+    text = " ".join(sentences)
+    return _note_html(text), text
+
+
+# Why a geometry column has no CRS, by the kind of column (or the database)
+_NO_CRS_REASONS = {
+    "text": "it's a column of text",
+    "wkb": (
+        "it's a column of WKB, which has one only with a `geoarrow.wkb` type or from a "
+        "GeoParquet file"
+    ),
+    "wkt": "its `geoarrow.wkt` type has none",
+    "geoarrow": "its GeoArrow type has none",
+    "geoseries": "its GeoSeries has no `crs`",
+    "duckdb": "a DuckDB `GEOMETRY` column read through Ibis has none",
+    "postgres": "its geometries have no SRID",
+}
+
+
+def _create_geo_crs_note(info: dict[str, Any], column: Any) -> tuple[str, str]:
+    """
+    Create the note of a `col_geo_crs_match()` step (HTML and plain text): the column's CRS, or why
+    it has none.
+    """
+    expected = info.get("expected") or "the CRS"
+    actual = info.get("actual")
+    if info.get("mixed"):
+        text = (
+            f"The geometries of `{column}` have different CRSs ({_join_and(info['mixed'])}), so "
+            f"the column doesn't match {expected}."
+        )
+    elif actual is None:
+        missing = str(info.get("missing"))
+        reason = _NO_CRS_REASONS.get(missing, f"its {missing} table gives none")
+        text = f"`{column}` has no CRS ({reason}), so it doesn't match {expected}."
+    elif info.get("passed"):
+        same = actual.upper() == expected.upper()
+        text = f"The CRS of `{column}` is {actual}" + (
+            "" if same else f", which matches {expected}"
+        )
+        if info.get("source"):
+            text += f" (from `{info['source']}()`)"
+        text += "."
+    elif info.get("loose"):
+        text = (
+            f"The CRS of `{column}` is {actual}, which matches {expected} only with "
+            "`exact=False` (they may differ in the order of their axes)."
+        )
+    else:
+        text = f"The CRS of `{column}` is {actual}, not {expected}."
+    return _note_html(text), text
+
+
+# The names of the `pb.geo` measures in a note, singular and plural
+_MEASURE_NOUNS = {
+    "area": ("area", "areas"),
+    "length": ("length", "lengths"),
+    "n_points": ("number of points", "numbers of points"),
+    "x": ("x coordinate", "x coordinates"),
+    "y": ("y coordinate", "y coordinates"),
+}
+
+
+def _create_geo_measure_note(info: dict[str, Any], na_pass: bool | None) -> tuple[str, str]:
+    """
+    Create the note of a step on a `pb.geo` measure (HTML and plain text): the geometries with no
+    measure (empty, undecodable, or not a point), and the units of an area or a length in a
+    geographic CRS. `na_pass` is `None` for an aggregate, which leaves them out. The text is empty
+    if there's nothing to say.
+    """
+    measure = info["measure"]
+    column = info["column"]
+    noun, nouns = _MEASURE_NOUNS[measure]
+    flags = info.get("flags") or {}
+    sentences = []
+
+    parts = []
+    n_empty = flags.get("empty", 0)
+    if n_empty:
+        parts.append(_plural(n_empty, "empty geometry", "empty geometries"))
+    for n, one, many in (
+        (flags.get("undecodable", 0), "that can't be decoded", "that can't be decoded"),
+        (flags.get("not_point", 0), "that isn't a point", "that aren't points"),
+    ):
+        if n:
+            # (e.g., "2 geometries that aren't points", or "1 empty geometry and 2 that aren't points")
+            noun_text = "" if parts else (" geometry" if n == 1 else " geometries")
+            parts.append(f"{n:,}{noun_text} {one if n == 1 else many}")
+    if parts:
+        n = sum(flags.values())
+        they = "it" if n == 1 else "they"
+        if na_pass is None:
+            outcome = "was left out" if n == 1 else "were left out"
+        else:
+            outcome = _geo_outcome(na_pass)
+        sentences.append(f"`{column}` had {_join_and(parts)}, with no {noun}; {they} {outcome}.")
+
+    if info.get("geographic"):
+        units = "square degrees" if measure == "area" else "degrees"
+        sentences.append(
+            f"The {nouns} are in {units}, since the CRS of `{column}` ({info.get('crs')}) is "
+            f"geographic: project the geometries first (e.g., with `to_crs()` in `pre=`) for "
+            f"{nouns} in metres."
         )
     text = " ".join(sentences)
     return _note_html(text), text
@@ -36628,12 +37295,13 @@ def _check_list_column(validation_info: _ValidationInfo) -> None:
             "each value on its own; the elements of lists can be checked by the methods that do "
             "(e.g., `col_vals_gt()`, `col_vals_in_set()`, or `col_vals_regex()`)."
         )
-    if isinstance(column, ListLength) and method == "col_exists":
+    if isinstance(column, (ListLength, GeoMeasure)) and method == "col_exists":
+        kind = "list" if isinstance(column, ListLength) else "geometry"
         raise ValueError(
-            f"`{column!r}` can't be used in `col_exists()`: use the name of the list column "
+            f"`{column!r}` can't be used in `col_exists()`: use the name of the {kind} column "
             f'instead (`columns="{column.column}"`).'
         )
-    if isinstance(column, ListLength) and method == "col_vals_chat_format":
+    if isinstance(column, (ListLength, GeoMeasure)) and method == "col_vals_chat_format":
         raise ValueError(f"`{column!r}` can't be used in `columns=` of `{method}()`.")
 
 
@@ -37223,6 +37891,10 @@ def _check_step_report_extract(
         )
 
 
+# The geospatial steps that check each row (a `pb.geo.point()` is the columns of its point)
+_GEO_ROW_STEPS = ("col_vals_geo_valid", "col_vals_geo_in_region", "col_vals_geo_type")
+
+
 # The column that the results of each text check add, which is shown in its step report
 _TEXT_CHECK_RESULT_COLUMNS = {
     "rows_near_distinct": "pb_cluster_",
@@ -37389,6 +38061,9 @@ def _step_report_row_based(
         label = html_module.escape(getattr(region, "label", str(region)))
         inside = "inside" if values.get("boundary", True) else "strictly inside"
         text = f"{column_text} is {inside} {label}"
+    elif assertion_type == "col_vals_geo_type":
+        types = html_module.escape(", ".join(values.get("types") or []))
+        text = f"{column_text} is a {{{types}}}"
     else:
         # Fallback for any other assertion type: show the assertion type name
         text = str(assertion_type)  # pragma: no cover
@@ -37407,7 +38082,7 @@ def _step_report_row_based(
             # The columns that were checked
             column = cast(Any, [c for c in column if c in preview_tbl_columns])
             preview_tbl_has_target_column = bool(column)
-        elif assertion_type in ("col_vals_geo_valid", "col_vals_geo_in_region"):
+        elif assertion_type in _GEO_ROW_STEPS:
             # (the columns of a `pb.geo.point()`, or the geometry column)
             column = cast(Any, [column] if isinstance(column, str) else column)
             column = cast(Any, [c for c in column if c in preview_tbl_columns])
@@ -37518,7 +38193,7 @@ def _step_report_row_based(
             added = _TEXT_CHECK_RESULT_COLUMNS[assertion_type]
             column = cast(Any, [c for c in [*checked, added] if c in extract_tbl_columns])
             extract_tbl_has_target_column = bool(column)
-        elif assertion_type in ("col_vals_geo_valid", "col_vals_geo_in_region"):
+        elif assertion_type in _GEO_ROW_STEPS:
             # (the columns of a `pb.geo.point()`, or the geometry column)
             column = cast(Any, [column] if isinstance(column, str) else column)
             column = cast(Any, [c for c in column if c in extract_tbl_columns])
@@ -38243,7 +38918,7 @@ def _step_report_table_level(
     """
     Generate a summary step report for a validation step that doesn't check values row by row
     (`col_exists()`, `row_count_match()`, `col_count_match()`, `col_pct_null()`,
-    `col_pct_missing()`, `data_freshness()`, and `specially()`).
+    `col_pct_missing()`, `data_freshness()`, `col_geo_crs_match()`, and `specially()`).
 
     The report is a 1-row table with the measured and expected values for the step.
     """
@@ -38400,6 +39075,24 @@ def _step_report_table_level(
             ),
             ("age", "AGE", _format_timedelta(age) if age is not None else "&mdash;", "120px"),
             ("max_age", "MAX AGE", max_age_display, "120px"),
+        ]
+
+    elif assertion_type == "col_geo_crs_match":
+        from pointblank._geo import crs_label
+
+        expected = info.get("expected") or crs_label(params.get("crs")) or ""
+        operator = "&equiv;" if params.get("exact") else "="
+        assertion_text = f"CRS({column_html}) {operator} {html_module.escape(expected)}"
+        if info.get("mixed"):
+            actual_display = _step_report_md_escape(", ".join(info["mixed"]))
+        else:
+            actual_display = (
+                _step_report_md_escape(info["actual"]) if info.get("actual") else "&mdash;"
+            )
+        cells = [
+            ("column", "COLUMN", _step_report_md_escape(column), "200px"),
+            ("actual", "CRS", actual_display, "220px"),
+            ("target", "EXPECTED", _step_report_md_escape(expected), "220px"),
         ]
 
     else:  # assertion_type == "specially"
