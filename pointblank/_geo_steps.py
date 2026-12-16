@@ -156,7 +156,11 @@ def _value_counts(nw_tbl: Any, column: str) -> dict[Any, int]:
 
 
 def _count(nw_tbl: Any, condition: nw.Expr) -> int:
-    counted = nw_tbl.select(condition.cast(nw.Int64()).sum().alias("pb_n_"))
+    # (not with a cast of the condition, since PostgreSQL can't cast a boolean to a `BIGINT`)
+    ones = (
+        nw.when(condition).then(nw.lit(1, dtype=nw.Int64())).otherwise(nw.lit(0, dtype=nw.Int64()))
+    )
+    counted = nw_tbl.select(ones.sum().alias("pb_n_"))
     if isinstance(counted, nw.LazyFrame):
         counted = counted.collect()
     return int(counted.item(0, "pb_n_") or 0)
