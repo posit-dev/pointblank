@@ -158,6 +158,13 @@ class Region:
         return f"Region({self.label})"
 
     @property
+    def bbox_literal(self) -> tuple[float, ...] | None:
+        # The bounding box as it would be written (whole numbers without a decimal point)
+        if self.bbox is None:
+            return None
+        return tuple(int(v) if float(v).is_integer() else float(v) for v in self.bbox)
+
+    @property
     def crosses_antimeridian(self) -> bool:
         return self.bbox is not None and self.bbox[0] > self.bbox[2]
 
