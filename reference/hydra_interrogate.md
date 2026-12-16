@@ -4,7 +4,7 @@ Compose a validation configuration with Hydra and run it.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L593-L711)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/hydra.py#L595-L707)
 
 ```python
 hydra_interrogate(
@@ -19,7 +19,8 @@ hydra_interrogate(
 
 This composes the configuration with [`hydra_compose()`](hydra_compose.md#pointblank.hydra_compose) and
 then does what [`yaml_interrogate()`](yaml_interrogate.md#pointblank.yaml_interrogate) does with a plain YAML
-configuration.
+configuration. To add steps to the validation before it runs, use
+[`hydra_validate()`](hydra_validate.md#pointblank.hydra_validate), which builds it without interrogating it.
 
 ## Parameters
 
@@ -38,11 +39,8 @@ configuration.
     to module names or a list of module names. This only has an effect with
     `allow_python=True`.
 * `allow_python: bool = False`
-  - Whether to run the Python code in the configuration: the code of `python:` blocks (see
-    [yaml\_interrogate()](yaml_interrogate.md#pointblank.yaml_interrogate)), and the mappings with a `_target_` key, which are made into the
-    Python objects they describe. Without this, a configuration with such code raises an
-    error. Only set it for configurations that you trust. Environment variables in
-    `${oc.env:NAME}` interpolations are read either way (see [hydra\_compose()](hydra_compose.md#pointblank.hydra_compose)).
+  - Whether to run the Python code in the configuration (see [hydra\_validate()](hydra_validate.md#pointblank.hydra_validate)). Only set
+    it for configurations that you trust.
 
 :::
 

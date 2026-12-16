@@ -46474,7 +46474,8 @@ Compose a validation configuration with Hydra and run it.
 
 This composes the configuration with [`hydra_compose()`](`pointblank.hydra_compose`) and
 then does what [`yaml_interrogate()`](`pointblank.yaml_interrogate`) does with a plain YAML
-configuration.
+configuration. To add steps to the validation before it runs, use
+[`hydra_validate()`](`pointblank.hydra_validate`), which builds it without interrogating it.
 :::
 
 ## Parameters {.doc-parameters}
@@ -46504,11 +46505,8 @@ configuration.
 
 `<code>`{=html}[allow\_python]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
 
-:   Whether to run the Python code in the configuration: the code of `python:` blocks (see
-    `yaml_interrogate()`), and the mappings with a `_target_` key, which are made into the
-    Python objects they describe. Without this, a configuration with such code raises an
-    error. Only set it for configurations that you trust. Environment variables in
-    `${oc.env:NAME}` interpolations are read either way (see `hydra_compose()`).
+:   Whether to run the Python code in the configuration (see `hydra_validate()`). Only set
+    it for configurations that you trust.
 :::
 
 ## Returns {.doc-returns}
@@ -46590,6 +46588,115 @@ pb.hydra_interrogate(
 
 Column `c` has two missing values, so the first step now fails for two of the 13 test units,
 which is enough to reach all three levels of the `strict` thresholds.
+
+hydra_validate(config: str | Path | None = None, overrides: Iterable[str] | None = None, config_dir: str | Path | None = None, set_tbl: Any = None, namespaces: Iterable[str] | Mapping[str, str] | None = None, allow_python: bool = False) -> Validate
+
+Compose a validation configuration with Hydra and build it, without running it.
+
+::: {.doc-text}
+
+This does what [`hydra_interrogate()`](`pointblank.hydra_interrogate`) does, up to the
+interrogation: the result is a validation with the steps of the configuration that hasn't
+been interrogated. Steps can be added to it before `interrogate()` is called, and it can be
+interrogated where it's needed (e.g., by a workflow runner that builds the validation in one
+place and runs it in another).
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[config]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [Path](`pathlib.Path`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   The path to a YAML file to compose (see `hydra_compose()`).
+
+`<code>`{=html}[overrides]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Iterable](`collections.abc.Iterable`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Hydra overrides (see `hydra_compose()`).
+
+`<code>`{=html}[config\_dir]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [Path](`pathlib.Path`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   A directory to add to the search path.
+
+`<code>`{=html}[set\_tbl]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Any](`typing.Any`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   A table to validate in place of the one in the configuration.
+
+`<code>`{=html}[namespaces]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Iterable](`collections.abc.Iterable`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | [Mapping](`collections.abc.Mapping`){.gd-type-link}\[[str](`str`){.gd-type-link}, [str](`str`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Modules to make available to Python code in the configuration, as a mapping of aliases
+    to module names or a list of module names. This only has an effect with
+    `allow_python=True`.
+
+`<code>`{=html}[allow\_python]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Whether to run the Python code in the configuration: the code of `python:` blocks (see
+    `yaml_interrogate()`), and the mappings with a `_target_` key, which are made into the
+    Python objects they describe. Without this, a configuration with such code raises an
+    error. Only set it for configurations that you trust. Environment variables in
+    `${oc.env:NAME}` interpolations are read either way (see `hydra_compose()`).
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Validate](`pointblank.validate.Validate`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The validation, not yet interrogated.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[ImportError](`ImportError`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   If neither `hydra-core` nor `lerna` is installed.
+
+`<code>`{=html} [[YAMLValidationError](`pointblank.yaml.YAMLValidationError`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   If the configuration can't be composed, isn't valid, or can't be built.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Let's write a configuration that selects the `small_table` dataset, which comes with
+Pointblank, to a temporary directory.
+
+```{python}
+import pointblank as pb
+import tempfile
+from pathlib import Path
+
+config_dir = Path(tempfile.mkdtemp())
+
+(config_dir / "small_table.yaml").write_text('''
+defaults:
+- override /pointblank/tbl: small_table
+- _self_
+
+steps:
+- rows_distinct
+''')
+
+validation = pb.hydra_validate(config_dir / "small_table.yaml")
+```
+
+The validation has the step of the configuration but hasn't been run, so a step can be added
+to it first:
+
+```{python}
+validation.col_vals_gt(columns="d", value=100).interrogate()
+```
+
+The `rows_distinct` step of the configuration fails for the two duplicate rows of
+`small_table`, and the added `col_vals_gt()` step passes, since every value of `d` is greater
+than 100.
 
 hydra_ablation(config: str | Path | None = None, overrides: Iterable[str] | None = None, config_dir: str | Path | None = None, evaluate: Any = None, set_tbl: Any = None, holdout: Any = None, namespaces: Iterable[str] | Mapping[str, str] | None = None, allow_python: bool = False) -> Ablation
 
@@ -75620,9 +75727,10 @@ the other keys as arguments
 - `_args_`: a list of positional arguments
 - a `_target_` can be used wherever a `python:` block can
 
-Targets are instantiated by `hydra_interrogate()`, `hydra_ablation()`, `pb run`, `hydra_steps()`,
-and the composed forms of `Contract.from_yaml()` and `Pipeline.from_yaml()`, but only with
-`allow_python=True` (`pb run --allow-python`), since a target imports and calls Python code.
+Targets are instantiated by `hydra_interrogate()`, `hydra_validate()`, `hydra_ablation()`, `pb run`,
+`hydra_steps()`, and the composed forms of `Contract.from_yaml()` and `Pipeline.from_yaml()`, but
+only with `allow_python=True` (`pb run --allow-python`), since a target imports and calls Python
+code.
 Without it, a configuration with a target raises an error. `hydra_compose()` and `pb compose`
 leave targets as mappings.
 
@@ -75670,6 +75778,8 @@ configuration that has one can't be run as a plain configuration
 
 - `hydra_compose()`: returns the composed configuration as a dictionary
 - `hydra_interrogate()`: composes a configuration and runs it
+- `hydra_validate()`: composes a configuration and builds the validation without running it, so
+that steps can be added before `interrogate()` is called
 - `hydra_ablation()`: composes a configuration and sets up the ablation of its `ablation:` block
 - `hydra_steps()`: returns the steps of one check collection as a `Steps` object
 - `Contract.from_yaml()`: composes a contract file that has a `defaults:` list. The file has
@@ -75869,6 +75979,20 @@ pb.hydra_interrogate(
 
 A value that isn't in the composed config yet needs a `+` in front (e.g.,
 `"+vars.date_column=date"`).
+
+## Build a Config Without Running It
+
+`hydra_validate()` takes the same arguments as `hydra_interrogate()`, but returns the validation
+before it's interrogated. Steps can be added to it in Python, and it's run with `interrogate()`:
+
+```{python}
+validation = pb.hydra_validate(config_dir / "orders.yaml")
+
+validation.col_vals_not_null(columns="date").interrogate()
+```
+
+The fourth step was added to the three steps from the config. This is also how a config is built in
+one place and run in another, such as a step of a workflow that's given the table with `set_tbl=`.
 
 ## Add Your Own Tables and Thresholds
 

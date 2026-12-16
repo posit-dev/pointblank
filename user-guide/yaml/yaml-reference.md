@@ -1773,9 +1773,10 @@ steps:
 * `_args_`: a list of positional arguments
 * a `_target_` can be used wherever a `python:` block can
 
-Targets are instantiated by [hydra\_interrogate()](../../reference/hydra_interrogate.md#pointblank.hydra_interrogate), [hydra\_ablation()](../../reference/hydra_ablation.md#pointblank.hydra_ablation), `pb run`, [hydra\_steps()](../../reference/hydra_steps.md#pointblank.hydra_steps),
-and the composed forms of [Contract.from\_yaml()](../../reference/pointblank.Contract.from_yaml.md) and [Pipeline.from\_yaml()](../../reference/pointblank.Pipeline.from_yaml.md), but only with
-`allow_python=True` (`pb run --allow-python`), since a target imports and calls Python code.
+Targets are instantiated by [hydra\_interrogate()](../../reference/hydra_interrogate.md#pointblank.hydra_interrogate), [hydra\_validate()](../../reference/hydra_validate.md#pointblank.hydra_validate), [hydra\_ablation()](../../reference/hydra_ablation.md#pointblank.hydra_ablation), `pb run`,
+[hydra\_steps()](../../reference/hydra_steps.md#pointblank.hydra_steps), and the composed forms of [Contract.from\_yaml()](../../reference/pointblank.Contract.from_yaml.md) and [Pipeline.from\_yaml()](../../reference/pointblank.Pipeline.from_yaml.md), but
+only with `allow_python=True` (`pb run --allow-python`), since a target imports and calls Python
+code.
 Without it, a configuration with a target raises an error. [hydra\_compose()](../../reference/hydra_compose.md#pointblank.hydra_compose) and `pb compose`
 leave targets as mappings.
 
@@ -1823,6 +1824,8 @@ An option is taken from the first of these that has it:
 
 * [hydra\_compose()](../../reference/hydra_compose.md#pointblank.hydra_compose): returns the composed configuration as a dictionary
 * [hydra\_interrogate()](../../reference/hydra_interrogate.md#pointblank.hydra_interrogate): composes a configuration and runs it
+* [hydra\_validate()](../../reference/hydra_validate.md#pointblank.hydra_validate): composes a configuration and builds the validation without running it, so
+  that steps can be added before [interrogate()](../../reference/Validate.interrogate.md#pointblank.Validate.interrogate) is called
 * [hydra\_ablation()](../../reference/hydra_ablation.md#pointblank.hydra_ablation): composes a configuration and sets up the ablation of its `ablation:` block
 * [hydra\_steps()](../../reference/hydra_steps.md#pointblank.hydra_steps): returns the steps of one check collection as a [Steps](../../reference/Steps.md#pointblank.Steps) object
 * [Contract.from\_yaml()](../../reference/pointblank.Contract.from_yaml.md): composes a contract file that has a `defaults:` list. The file has

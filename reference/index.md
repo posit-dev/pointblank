@@ -759,6 +759,8 @@ Functions for using YAML to orchestrate validation workflows.
   - Compose a validation configuration with Hydra.
 * [hydra\_interrogate()](hydra_interrogate.md#pointblank.hydra_interrogate)
   - Compose a validation configuration with Hydra and run it.
+* [hydra\_validate()](hydra_validate.md#pointblank.hydra_validate)
+  - Compose a validation configuration with Hydra and build it, without running it.
 * [hydra\_ablation()](hydra_ablation.md#pointblank.hydra_ablation)
   - Compose a configuration with Hydra and set up the ablation in it.
 * [hydra\_steps()](hydra_steps.md#pointblank.hydra_steps)

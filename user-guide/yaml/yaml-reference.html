@@ -2348,9 +2348,10 @@ the other keys as arguments</li>
 <li><code>_args_</code>: a list of positional arguments</li>
 <li>a <code>_target_</code> can be used wherever a <code>python:</code> block can</li>
 </ul>
-<p>Targets are instantiated by <a href="../../reference/hydra_interrogate.html#pointblank.hydra_interrogate" class="gdls-link gdls-code">hydra_interrogate()</a>, <a href="../../reference/hydra_ablation.html#pointblank.hydra_ablation" class="gdls-link gdls-code">hydra_ablation()</a>, <code>pb run</code>, <a href="../../reference/hydra_steps.html#pointblank.hydra_steps" class="gdls-link gdls-code">hydra_steps()</a>,
-and the composed forms of <a href="../../reference/pointblank.Contract.from_yaml.html" class="gdls-link gdls-code">Contract.from_yaml()</a> and <a href="../../reference/pointblank.Pipeline.from_yaml.html" class="gdls-link gdls-code">Pipeline.from_yaml()</a>, but only with
-<code>allow_python=True</code> (<code>pb run --allow-python</code>), since a target imports and calls Python code.
+<p>Targets are instantiated by <a href="../../reference/hydra_interrogate.html#pointblank.hydra_interrogate" class="gdls-link gdls-code">hydra_interrogate()</a>, <a href="../../reference/hydra_validate.html#pointblank.hydra_validate" class="gdls-link gdls-code">hydra_validate()</a>, <a href="../../reference/hydra_ablation.html#pointblank.hydra_ablation" class="gdls-link gdls-code">hydra_ablation()</a>, <code>pb run</code>,
+<a href="../../reference/hydra_steps.html#pointblank.hydra_steps" class="gdls-link gdls-code">hydra_steps()</a>, and the composed forms of <a href="../../reference/pointblank.Contract.from_yaml.html" class="gdls-link gdls-code">Contract.from_yaml()</a> and <a href="../../reference/pointblank.Pipeline.from_yaml.html" class="gdls-link gdls-code">Pipeline.from_yaml()</a>, but
+only with <code>allow_python=True</code> (<code>pb run --allow-python</code>), since a target imports and calls Python
+code.
 Without it, a configuration with a target raises an error. <a href="../../reference/hydra_compose.html#pointblank.hydra_compose" class="gdls-link gdls-code">hydra_compose()</a> and <code>pb compose</code>
 leave targets as mappings.</p>
 <p>With <code>allow_python=True</code>, a target can import and call any code that’s installed. A composed
@@ -2454,6 +2455,8 @@ configuration that has one can’t be run as a plain configuration</li>
 <ul>
 <li><a href="../../reference/hydra_compose.html#pointblank.hydra_compose" class="gdls-link gdls-code">hydra_compose()</a>: returns the composed configuration as a dictionary</li>
 <li><a href="../../reference/hydra_interrogate.html#pointblank.hydra_interrogate" class="gdls-link gdls-code">hydra_interrogate()</a>: composes a configuration and runs it</li>
+<li><a href="../../reference/hydra_validate.html#pointblank.hydra_validate" class="gdls-link gdls-code">hydra_validate()</a>: composes a configuration and builds the validation without running it, so
+that steps can be added before <a href="../../reference/Validate.interrogate.html#pointblank.Validate.interrogate" class="gdls-link gdls-code">interrogate()</a> is called</li>
 <li><a href="../../reference/hydra_ablation.html#pointblank.hydra_ablation" class="gdls-link gdls-code">hydra_ablation()</a>: composes a configuration and sets up the ablation of its <code>ablation:</code> block</li>
 <li><a href="../../reference/hydra_steps.html#pointblank.hydra_steps" class="gdls-link gdls-code">hydra_steps()</a>: returns the steps of one check collection as a <a href="../../reference/Steps.html#pointblank.Steps" class="gdls-link gdls-code">Steps</a> object</li>
 <li><a href="../../reference/pointblank.Contract.from_yaml.html" class="gdls-link gdls-code">Contract.from_yaml()</a>: composes a contract file that has a <code>defaults:</code> list. The file has

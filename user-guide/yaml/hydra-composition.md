@@ -106,6 +106,22 @@ pb.hydra_interrogate(
 A value that isn't in the composed config yet needs a `+` in front (e.g.,
 `"+vars.date_column=date"`).
 
+# Build a Config Without Running It
+
+[hydra\_validate()](../../reference/hydra_validate.md#pointblank.hydra_validate) takes the same arguments as [hydra\_interrogate()](../../reference/hydra_interrogate.md#pointblank.hydra_interrogate), but returns the validation
+before it's interrogated. Steps can be added to it in Python, and it's run with [interrogate()](../../reference/Validate.interrogate.md#pointblank.Validate.interrogate):
+
+```{.python .cell-code}
+validation = pb.hydra_validate(config_dir / "orders.yaml")
+
+validation.col_vals_not_null(columns="date").interrogate()
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The fourth step was added to the three steps from the config. This is also how a config is built in
+one place and run in another, such as a step of a workflow that's given the table with `set_tbl=`.
+
 # Add Your Own Tables and Thresholds
 
 Options for the other config groups are files in the directory of that group. Each one starts
