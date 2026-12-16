@@ -198,6 +198,7 @@ The rest of the **User Guide** goes further. Here's where to look for some commo
 | agree on what valid data looks like, and check it at both ends of a pipeline | [Contracts](../contracts-and-pipelines/contracts.qmd), [Pipelines](../contracts-and-pipelines/pipelines.qmd) |
 | compare two tables, or two versions of one | [Comparing Tables](../table-comparison/comparing-tables.qmd) |
 | generate realistic test data | [Generating Test Data](../test-data-generation/generating-test-data.qmd) |
+| check coordinates, geometries, and their CRS | [Validating Geospatial Data](../advanced-validation/geospatial-data.qmd) |
 | check text and training data for models and LLMs | [Text Checks](../advanced-validation/text-checks.qmd), [Scored Validation](../advanced-validation/scored-validation.qmd), [RAG Checks](../advanced-validation/rag-checks.qmd) |
 | check dataset splits and synthetic data | [Checking Splits](../table-comparison/checking-splits.qmd), [Checking Synthetic Data](../table-comparison/checking-synthetic-data.qmd) |
 | check the metrics of a training run against reference runs and earlier runs | [Checking Training Runs](../table-comparison/checking-training-runs.qmd) |
