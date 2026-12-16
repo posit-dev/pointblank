@@ -255,7 +255,8 @@ A point made from a longitude and a latitude column is given with
 WKB, WKT with `format="wkt"`, GeoArrow, GeoParquet, or a DuckDB or
 PostGIS geometry) by its name. The measures `pb.geo.area()`,
 `length()`, `n_points()`, `x()`, and `y()` go in `columns=` of the
-comparison methods:
+comparison methods (`area()` and `length()` take `geodesic=True` for
+metres, from longitudes and latitudes):
 
 ```python
 point = pb.geo.point(lon="lon", lat="lat")
@@ -284,7 +285,7 @@ bbox (`pip install "pointblank[geo]"`). The step report's
 `pb_reason_` column says why each row failed (e.g., a
 self-intersection and where it is), and the note of an in-region step
 counts the failing points that would pass with latitude and longitude
-swapped. DuckDB and PostGIS tables are checked in the database; other
+swapped, or with the sign of a coordinate changed. DuckDB and PostGIS tables are checked in the database; other
 backends collect the distinct values. In a `Schema`, a geometry
 column's type is `"geometry"` (any CRS) or `"geometry[EPSG:4326]"`.
 
@@ -506,5 +507,6 @@ configuration unless changing it is part of the task.
    `pb.list_len("tags")` or `pb.elements("tags")` in `columns=`; a
    path or a helper in `segments=` isn't supported.
 10. **Areas and lengths are in the units of the CRS.** In EPSG:4326
-    they're in degrees; project first (e.g.,
-    `pre=lambda df: df.to_crs("EPSG:3347")`) to check square metres.
+    they're in degrees; use `pb.geo.area("geometry", geodesic=True)`
+    for square metres (or project first, e.g.,
+    `pre=lambda df: df.to_crs("EPSG:3347")`).

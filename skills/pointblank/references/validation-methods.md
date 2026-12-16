@@ -179,8 +179,10 @@ an ISO country code (`"CA"`), WKT, GeoJSON, a `.geojson` path, a
 shapely geometry, or a table of polygons (a geometry passes when it's
 in any of them). The measures `pb.geo.area()`, `length()`,
 `n_points()`, `x()`, and `y()` go in `columns=` of the comparison and
-range methods, and are in the units of the CRS. `crs` matches by
-authority code (EPSG:4326 also matches OGC:CRS84 unless `exact=True`).
+range methods, and are in the units of the CRS (`area()` and `length()`
+take `geodesic=True` for metres, from longitudes and latitudes). `crs`
+matches by authority code (EPSG:4326 also matches OGC:CRS84 unless
+`exact=True`).
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.
