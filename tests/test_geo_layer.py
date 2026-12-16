@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import re
 
 import pytest
@@ -58,8 +59,9 @@ EXPECTED_EMPTY = [False, False, None, True, False]
 def _results(nw_tbl, names=("pb_valid_", "pb_empty_")):
     native = nw_tbl.to_native()
     if type(native).__module__.startswith("ibis"):
-        # Ibis: in the order of the ids
-        frame = nw.from_native(native.order_by("id").to_pyarrow())
+        # Ibis: in the order of the ids (without the geometry, which PyArrow gets only with
+        # `geoarrow-types`)
+        frame = nw.from_native(native.select("id", *names).order_by("id").to_pyarrow())
     else:
         frame = nw_tbl.lazy().collect() if isinstance(nw_tbl, nw.LazyFrame) else nw_tbl
         frame = frame.sort("id")
@@ -273,6 +275,8 @@ def test_with_geo_values_through_the_lookup_in_sqlite(tmp_path):
 
 
 def test_with_geo_values_through_the_lookup_in_pyspark():
+    if os.environ.get("SKIP_PYSPARK_TESTS", "").lower() in ("true", "1", "yes"):
+        pytest.skip("PySpark tests disabled via SKIP_PYSPARK_TESTS environment variable")
     pytest.importorskip("pyspark")
     from pyspark.sql import SparkSession
 
