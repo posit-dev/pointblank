@@ -32,7 +32,7 @@ _IGNORED_ARGS = {
 
 # Arguments whose items can be given in any order without changing what a step checks, so that
 # their items are sorted for the key (the order of `order_by=`, by contrast, does matter)
-_UNORDERED_ARGS = {"set", "columns_subset", "keys", "columns", "measures", "runs"}
+_UNORDERED_ARGS = {"set", "columns_subset", "keys", "columns", "measures", "runs", "types"}
 
 # The version of the way measure keys are computed (see `_measure_key()`), which is part of every
 # measure key as it is of every step key
@@ -213,6 +213,7 @@ def _key_text(value: Any, sort_items: bool = False) -> str:
     # (which is the same in every session), with callables as their source code and tables and
     # other objects (whose text would depend on the data or the session) as their type
     from pointblank._baseline import Anomaly, Baseline
+    from pointblank._geo_region import Region
     from pointblank._nested import ListColumn
     from pointblank.column import Column, ReferenceColumn
     from pointblank.missing import MissingSpec
@@ -264,7 +265,25 @@ def _key_text(value: Any, sort_items: bool = False) -> str:
         return _expression_text(value)
     if callable(value):
         return _callable_text(value)
+    if isinstance(value, Region):
+        return _region_text(value)
     return f"<{type(value).__module__}.{type(value).__qualname__}>"
+
+
+def _region_text(region: Any) -> str:
+    # The text of the region of a `col_vals_geo_in_region()` step: the country code, the bounding
+    # box, or the region as `to_code()` writes it (a shapely geometry as WKT); a table of polygons,
+    # like other tables, is described by its type (and name)
+    from pointblank.validate import _region_literal
+
+    if region.kind == "country":
+        return f"region:{_key_text(region.code)}"
+    if region.kind == "bbox":
+        return f"region:{_key_text(region.bbox_literal)}"
+    literal = _region_literal(region)
+    if literal is None:
+        return f"<region table {region.table_name or ''}>"
+    return f"region:{_key_text(literal)}"
 
 
 def _is_expression(value: Any) -> bool:
