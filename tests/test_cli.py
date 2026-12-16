@@ -413,6 +413,36 @@ def test_display_validation_summary_shows_a_sql_condition_on_one_line(mock_conso
 
 
 @patch("pointblank.cli.console")
+def test_display_validation_summary_shows_the_values_of_geo_steps(mock_console):
+    # (the real `Validate` class, as the autouse fixture mocks `pb.Validate`)
+    from pointblank import geo
+    from pointblank.validate import Validate
+
+    point = geo.point(lon="lon", lat="lat")
+    validation = (
+        Validate(pd.DataFrame({"lon": [-79.4], "lat": [43.7], "wkt": ["POINT (-79.4 43.7)"]}))
+        .col_vals_geo_valid(columns=point, allow_null_island=True)
+        .col_vals_geo_in_region(columns=point, region=(-80, 43, -79, 44), boundary=False)
+        .col_vals_geo_type(columns="wkt", types=["Point", "MultiPoint"], format="wkt")
+        .col_geo_crs_match(columns="wkt", crs=4326)
+        .interrogate()
+    )
+
+    _display_validation_summary(validation)
+
+    output = Console(record=True, width=300)
+    for call in mock_console.print.call_args_list:
+        output.print(*call.args)
+    text = output.export_text()
+    # As in the report, and not the dictionary of the step's values (`[` isn't taken as markup)
+    assert "VALID ALLOW (0, 0)" in text
+    assert "bbox [-80, 43, -79, 44] INTERIOR" in text
+    assert "Point, MultiPoint WKT" in text
+    assert "EPSG:4326" in text
+    assert "allow_null_island" not in text
+
+
+@patch("pointblank.cli.console")
 def test_display_validation_summary_no_info(mock_console):
     """Test validation summary display with no validation info."""
     mock_validation = Mock()
