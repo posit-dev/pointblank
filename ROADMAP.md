@@ -9,12 +9,10 @@ High-priority features that build on existing infrastructure.
 Points and geometries can be checked for validity, for being inside a region (a bounding box, a
 country, a polygon, or a table of polygons), for their type, and for the CRS of their column, on
 GeoPandas, Polars, pandas, pyarrow, GeoParquet files, and DuckDB and PostGIS tables. Swapped
-coordinates are counted in the notes. What's left builds on these checks.
+coordinates and lost signs are counted in the notes. What's left builds on these checks.
 
 - A region given in each row (e.g., the country named in a row's address), and on-land checks
-- Detection of lost signs (a longitude that should be negative)
 - Checks across rows: overlapping polygons and near-duplicate geometries
-- Geodesic areas and lengths, in metres without projecting first
 - Maps of the failing rows in step reports
 - Checks that run in Spark (rather than on the distinct values collected from it), and BigQuery
   `GEOGRAPHY` columns
