@@ -604,7 +604,8 @@ def hydra_interrogate(
 
     This composes the configuration with [`hydra_compose()`](`pointblank.hydra_compose`) and
     then does what [`yaml_interrogate()`](`pointblank.yaml_interrogate`) does with a plain YAML
-    configuration.
+    configuration. To add steps to the validation before it runs, use
+    [`hydra_validate()`](`pointblank.hydra_validate`), which builds it without interrogating it.
 
     Parameters
     ----------
@@ -621,11 +622,8 @@ def hydra_interrogate(
         to module names or a list of module names. This only has an effect with
         `allow_python=True`.
     allow_python
-        Whether to run the Python code in the configuration: the code of `python:` blocks (see
-        `yaml_interrogate()`), and the mappings with a `_target_` key, which are made into the
-        Python objects they describe. Without this, a configuration with such code raises an
-        error. Only set it for configurations that you trust. Environment variables in
-        `${oc.env:NAME}` interpolations are read either way (see `hydra_compose()`).
+        Whether to run the Python code in the configuration (see `hydra_validate()`). Only set
+        it for configurations that you trust.
 
     Returns
     -------
@@ -721,7 +719,9 @@ def hydra_validate(
 
     This does what [`hydra_interrogate()`](`pointblank.hydra_interrogate`) does, up to the
     interrogation: the result is a validation with the steps of the configuration that hasn't
-    been interrogated. Steps can be added to it before `interrogate()` is called.
+    been interrogated. Steps can be added to it before `interrogate()` is called, and it can be
+    interrogated where it's needed (e.g., by a workflow runner that builds the validation in one
+    place and runs it in another).
 
     Parameters
     ----------
@@ -738,8 +738,11 @@ def hydra_validate(
         to module names or a list of module names. This only has an effect with
         `allow_python=True`.
     allow_python
-        Whether to run the Python code in the configuration (see `hydra_interrogate()`). Only set
-        it for configurations that you trust.
+        Whether to run the Python code in the configuration: the code of `python:` blocks (see
+        `yaml_interrogate()`), and the mappings with a `_target_` key, which are made into the
+        Python objects they describe. Without this, a configuration with such code raises an
+        error. Only set it for configurations that you trust. Environment variables in
+        `${oc.env:NAME}` interpolations are read either way (see `hydra_compose()`).
 
     Returns
     -------
@@ -790,6 +793,10 @@ def hydra_validate(
     ```{python}
     validation.col_vals_gt(columns="d", value=100).interrogate()
     ```
+
+    The `rows_distinct` step of the configuration fails for the two duplicate rows of
+    `small_table`, and the added `col_vals_gt()` step passes, since every value of `d` is greater
+    than 100.
     """
     composed = hydra_compose(config, overrides=overrides, config_dir=config_dir)
 
