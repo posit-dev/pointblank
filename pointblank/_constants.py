@@ -110,6 +110,8 @@ ASSERTION_TYPE_METHOD_MAP: dict[str, str] = {
     "col_vals_chat_format": "chat_format",
     "col_vals_geo_valid": "geo_valid",
     "col_vals_geo_in_region": "geo_in_region",
+    "col_vals_geo_type": "geo_type",
+    "col_geo_crs_match": "geo_crs_match",
     "col_vals_not_outlier": "not_outlier",
     "col_vals_within_runs": "within_runs",
     "col_schema_match": "col_schema_match",
@@ -183,8 +185,10 @@ ASSERTION_TYPE_TO_DIMENSION: dict[str, str] = {
     "col_vals_chat_format": "validity",
     "col_vals_geo_valid": "validity",
     "col_vals_geo_in_region": "validity",
+    "col_vals_geo_type": "validity",
     "col_vals_not_outlier": "validity",
     "col_vals_within_runs": "consistency",
+    "col_geo_crs_match": "consistency",
     "specially": "validity",
     # Uniqueness: absence of duplicate rows
     "rows_distinct": "uniqueness",
@@ -271,6 +275,7 @@ ROW_BASED_VALIDATION_TYPES = [
     "col_vals_chat_format",
     "col_vals_geo_valid",
     "col_vals_geo_in_region",
+    "col_vals_geo_type",
     "col_vals_not_outlier",
     "col_vals_within_runs",
 ]
@@ -284,6 +289,7 @@ TABLE_LEVEL_STEP_REPORT_TYPES = [
     "col_pct_null",
     "col_pct_missing",
     "data_freshness",
+    "col_geo_crs_match",
     "specially",
 ]
 
@@ -1171,6 +1177,30 @@ SVG_ICONS_FOR_ASSERTION_TYPES: dict[str, str] = {
             <circle id="point_1" fill="#000000" cx="25" cy="28" r="3.5"></circle>
             <circle id="point_2" fill="#000000" cx="40" cy="25" r="3.5"></circle>
             <circle id="point_3" fill="#000000" cx="33" cy="42" r="3.5"></circle>
+        </g>
+    </g>
+</svg>""",
+    "col_vals_geo_type": """<?xml version="1.0" encoding="UTF-8"?>
+<svg width="67px" height="67px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_geo_type</title>
+    <g id="Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="col_vals_geo_type" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <circle id="point" fill="#000000" cx="17" cy="17" r="4.5"></circle>
+            <path d="M30,22 L38,12 L46,19 L55,10" id="line" stroke="#000000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M24,55 L19,40 L33.5,30 L48,40 L43,55 Z" id="polygon" stroke="#000000" stroke-width="2" fill="#000000" stroke-linejoin="round"></path>
+        </g>
+    </g>
+</svg>""",
+    "col_geo_crs_match": """<?xml version="1.0" encoding="UTF-8"?>
+<svg width="67px" height="67px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_geo_crs_match</title>
+    <g id="Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="col_geo_crs_match" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <circle id="globe" stroke="#000000" stroke-width="2" fill="#FFFFFF" cx="33.5" cy="33" r="21"></circle>
+            <ellipse id="meridian" stroke="#000000" stroke-width="2" cx="33.5" cy="33" rx="9" ry="21"></ellipse>
+            <path d="M33.5,12 L33.5,54 M12.5,33 L54.5,33 M15.5,22.5 L51.5,22.5 M15.5,43.5 L51.5,43.5" id="graticule" stroke="#000000" stroke-width="2"></path>
         </g>
     </g>
 </svg>""",
