@@ -4,7 +4,7 @@ Configuration settings for the Pointblank library.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L579-L691)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L588-L700)
 
 ```python
 config(

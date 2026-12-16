@@ -4,7 +4,7 @@ Validation report as a GT table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27988-L28861)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28024-L28900)
 
 ```python
 Validate.get_tabular_report(

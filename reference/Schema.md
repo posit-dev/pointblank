@@ -4,7 +4,7 @@ Definition of a schema object.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L19-L773)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/schema.py#L19-L781)
 
 ```python
 Schema(

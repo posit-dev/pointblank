@@ -20,6 +20,8 @@
 
 ## `generate`
 
+## `geo`
+
 ## `hydra`
 
 ## `mcp`
@@ -48,5 +50,5 @@
 
 * **Requires:** Python `>=3.10`
 * **Runtime Dependencies:** 9
-* **Optional Dependencies:** 21 groups (27 unique packages)
-* **Total unique dependencies:** 35
+* **Optional Dependencies:** 22 groups (29 unique packages)
+* **Total unique dependencies:** 37
