@@ -11,6 +11,7 @@ the region's grid (see `pointblank._geo_region.grid_cells()`).
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import narwhals as nw
@@ -42,17 +43,31 @@ from pointblank._interrogation import (
 from pointblank.geo import GeoPoint
 
 # The column of the results of a `col_vals_geo_in_region()` step that says where each geometry
-# is (see `REGION_STATUSES`); it's taken off once the step's counts are made
+# is (see `REGION_STATUSES`); it's taken off once the step's counts are made, and the results
+# keep the reason that each row fails in `pb_reason_` (see `REGION_REASONS`)
 STATUS_COLUMN = "pb_geo_status_"
 
 # Where a geometry is, for `col_vals_geo_in_region()` (a missing value has none)
-# (`out_swapped` and `out_sign` are failing points that would be inside the region with x and y
-# swapped, or with the sign of x, y, or both changed)
-REGION_STATUSES = ("in", "out", "out_swapped", "out_sign", "empty", "undecodable")
+# (`out_swapped` and `out_sign` are failing geometries that would be inside the region with x and
+# y swapped, or with the sign of x, y, or both changed, and `in_margin` is a passing one that's
+# inside a country region only within the margin around its boundary, see `COUNTRY_BUFFER`)
+REGION_STATUSES = ("in", "in_margin", "out", "out_swapped", "out_sign", "empty", "undecodable")
+
+# The reason in `pb_reason_` of each status of `col_vals_geo_in_region()` that can fail (by
+# whether the coordinates are longitude and latitude, for `out_swapped`), and of a missing value
+REGION_REASONS = {
+    "out": "outside",
+    "out_swapped": ("outside: inside with x and y swapped", "outside: inside with lat/lon swapped"),
+    "out_sign": "outside: inside with a sign changed",
+    "empty": "empty",
+    "undecodable": "undecodable",
+}
+MISSING_REASON = "missing"
 
 # The reasons that a geometry fails `col_vals_geo_valid()`, by code, in the order they're checked
-# (an invalid geometry's reason is `invalid: ` and the reason shapely or the database gives, e.g.,
-# `invalid: Self-intersection[0.5 0.5]`, where the database has one)
+# (an invalid geometry's reason is `invalid: ` and the kind of problem that shapely or the database
+# finds, with where it is, e.g., `invalid: self-intersection at (0.5, 0.5)`, where the database
+# says; a missing value's reason is `missing`, which isn't counted with these)
 VALID_REASONS = {
     "undecodable": "can't be decoded",
     "invalid": "invalid",
@@ -119,15 +134,20 @@ def _point_exprs(nw_tbl: Any, point: GeoPoint, step: str) -> tuple[nw.Expr, nw.E
     return lon, lat, missing
 
 
-def _first_of(cases: list[tuple[nw.Expr, str]], missing: nw.Expr) -> nw.Expr:
-    """The code of the first case that holds (null if none does, or if the value is missing)."""
+def _first_case(cases: list[tuple[nw.Expr, str]]) -> nw.Expr:
+    """The code of the first case that holds (null if none does)."""
     # (a `when()` without `otherwise()` gives the nulls: a null literal is the text "None" with
     # pandas in older Narwhals)
     condition, code = cases[-1]
     expr = nw.when(condition).then(nw.lit(code))
     for condition, code in reversed(cases[:-1]):
         expr = nw.when(condition).then(nw.lit(code)).otherwise(expr)
-    return nw.when(~missing).then(expr)
+    return expr
+
+
+def _first_of(cases: list[tuple[nw.Expr, str]], missing: nw.Expr) -> nw.Expr:
+    """The code of the first case that holds (null if none does, or if the value is missing)."""
+    return nw.when(~missing).then(_first_case(cases))
 
 
 def _bbox_expr(x: nw.Expr, y: nw.Expr, bbox: tuple, boundary: bool) -> nw.Expr:
@@ -216,11 +236,32 @@ def _valid_reasons(geometries: Geometries, config: dict[str, Any], geographic: b
             found[empty] = "empty"
         invalid = ~shapely.is_valid(geoms)
         found[invalid] = [
-            f"invalid: {reason}" for reason in shapely.is_valid_reason(geoms[invalid])
+            invalid_reason(reason) for reason in shapely.is_valid_reason(geoms[invalid])
         ]
     reasons[present] = found
     reasons[geometries.undecodable] = "undecodable"
     return reasons
+
+
+_GEOS_REASON = re.compile(r"^\s*(?P<kind>[^\[]*?)\s*(\[(?P<x>\S+)\s+(?P<y>\S+)(\s+\S+)?\])?\s*$")
+
+
+def invalid_reason(reason: str | None) -> str:
+    """
+    The reason of an invalid geometry in `pb_reason_`, from the one that GEOS (or PostGIS) gives:
+    `Self-intersection[-76.950000001 44.2]` is `invalid: self-intersection at (-76.95, 44.2)`.
+    """
+    match = _GEOS_REASON.match(reason or "")
+    if match is None or not match["kind"]:
+        return "invalid"
+    text = f"invalid: {match['kind'].lower()}"
+    if match["x"] is not None:
+        try:
+            x, y = float(match["x"]), float(match["y"])
+        except ValueError:
+            return text
+        text += f" at ({x:.6g}, {y:.6g})"
+    return text
 
 
 def _sql_valid_reason(expr: Any, backend: str, config: dict[str, Any], geographic: bool) -> Any:
@@ -230,7 +271,10 @@ def _sql_valid_reason(expr: Any, backend: str, config: dict[str, Any], geographi
     expr = _sql_geometry(expr, backend)
     is_valid = _st("ST_IsValid", (dt.geometry,), dt.boolean)(expr)
     if backend == "postgres":
+        # (as `invalid_reason()` gives it, e.g., `self-intersection at (0.5, 0.5)` for PostGIS's
+        # `Self-intersection[0.5 0.5]`)
         reason = _st("ST_IsValidReason", (dt.geometry,), dt.string)(expr)
+        reason = reason.lower().re_replace(r"\s*\[(\S+)\s+(\S+)\]\s*$", r" at (\1, \2)")
         invalid = ibis.literal("invalid: ") + reason
     else:
         # (DuckDB has no `ST_IsValidReason()`)
@@ -303,13 +347,19 @@ def interrogate_geo_valid(
         missing = nw.col(column).is_null()
 
     results = results.with_columns(
+        nw.when(missing)
+        .then(nw.lit(MISSING_REASON))
+        .otherwise(nw.col(REASON_COLUMN))
+        .alias(REASON_COLUMN),
         pb_is_good_=nw.when(missing)
         .then(nw.lit(na_pass))
-        .otherwise(nw.col(REASON_COLUMN).is_null())
+        .otherwise(nw.col(REASON_COLUMN).is_null()),
     )
     counts = _value_counts(results, REASON_COLUMN)
     info = {
-        "reasons": {reason: n for reason, n in counts.items() if reason is not None},
+        "reasons": {
+            reason: n for reason, n in counts.items() if reason not in (None, MISSING_REASON)
+        },
         "n_missing": _count(results, missing),
         "point": isinstance(column, GeoPoint),
         "geographic": geographic,
@@ -317,16 +367,55 @@ def interrogate_geo_valid(
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
 
 
+def with_invalid_reasons(extract: Any, column: Any) -> Any:
+    """
+    The extract of a `col_vals_geo_valid()` step (a Narwhals DataFrame) with the reasons of its
+    invalid geometries where the database gave none (DuckDB has no `ST_IsValidReason()`): shapely
+    finds them in the extract's rows, if it's installed.
+    """
+    from pointblank._geo import _shapely_or_none
+
+    if not isinstance(column, str) or not {column, REASON_COLUMN} <= set(extract.columns):
+        return extract
+    reasons = extract[REASON_COLUMN].to_list()
+    rows = [k for k, reason in enumerate(reasons) if reason == "invalid"]
+    shapely = _shapely_or_none()
+    if not rows or shapely is None:
+        return extract
+    values = extract[column].to_list()
+    for k in rows:
+        value = values[k]
+        try:
+            if isinstance(value, (bytes, bytearray, memoryview)):
+                geometry = shapely.from_wkb(bytes(value))
+            elif isinstance(value, str):
+                geometry = shapely.from_wkt(value)
+            else:
+                continue
+        except Exception:
+            continue
+        if not shapely.is_valid(geometry):
+            reasons[k] = invalid_reason(shapely.is_valid_reason(geometry))
+    return extract.with_columns(
+        nw.new_series(REASON_COLUMN, reasons, nw.String(), backend=extract.implementation)
+    )
+
+
 def reason_code(reason: str) -> str:
-    """The code of a reason in `pb_reason_` (e.g., `invalid` for `invalid: Self-intersection`)."""
+    """The code of a reason in `pb_reason_` (e.g., `invalid` for `invalid: self-intersection`)."""
     return reason.split(":")[0]
 
 
 def invalid_kind(reason: str) -> str | None:
-    """The kind of an invalid geometry's reason (e.g., `Self-intersection`), if it has one."""
+    """
+    The kind of an invalid geometry's reason (e.g., `self-intersection` for `invalid:
+    self-intersection at (0.5, 0.5)`, and for GEOS's `invalid: Self-intersection[0.5 0.5]`), if it
+    has one.
+    """
     if ":" not in reason:
         return None
-    return reason.split(":", 1)[1].split("[")[0].strip() or None
+    kind = reason.split(":", 1)[1].split("[")[0]
+    return kind.split(" at (")[0].strip().lower() or None
 
 
 # ---------------------------------------------------------------------------------------------
@@ -348,10 +437,14 @@ def _sign_changes(x: Any, y: Any) -> list[tuple[Any, Any]]:
     return [(x * -1, y), (x, y * -1), (x * -1, y * -1)]
 
 
-def _outside_status(xs: Any, ys: Any, region: Any, boundary: bool) -> Any:
+# The factors of x and y that change the sign of x, of y, and of both
+_SIGN_FACTORS = ((-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0))
+
+
+def _outside_status(geoms: Any, region: Any, boundary: bool) -> Any:
     """
-    Why each point outside a region fails: `out_swapped` if it'd be inside with x and y swapped,
-    `out_sign` if it'd be inside with the sign of x, y, or both changed, or else `out`.
+    Why each geometry outside a region fails: `out_swapped` if it'd be inside with x and y
+    swapped, `out_sign` if it'd be inside with the sign of x, y, or both changed, or else `out`.
     """
     import numpy as np
 
@@ -359,18 +452,42 @@ def _outside_status(xs: Any, ys: Any, region: Any, boundary: bool) -> Any:
     import shapely
 
     predicate = _predicate(boundary)
-    status = np.full(len(xs), "out", dtype=object)
-    status[predicate(region, shapely.points(ys, xs))] = "out_swapped"
+    status = np.full(len(geoms), "out", dtype=object)
+    swapped = shapely.transform(geoms, lambda coords: coords[:, [1, 0]])
+    status[predicate(region, swapped)] = "out_swapped"
     unexplained = np.flatnonzero(status == "out")
     if len(unexplained):
         signed = np.zeros(len(unexplained), dtype=bool)
-        for x, y in _sign_changes(xs[unexplained], ys[unexplained]):
-            signed |= predicate(region, shapely.points(x, y))
+        for factors in _SIGN_FACTORS:
+            changed = shapely.transform(
+                geoms[unexplained], lambda coords, f=np.array(factors): coords * f
+            )
+            signed |= predicate(region, changed)
         status[unexplained[signed]] = "out_sign"
     return status
 
 
-def _point_status(xs: Any, ys: Any, missing: Any, region: Any, boundary: bool) -> Any:
+def _statuses(geoms: Any, region: Any, boundary: bool, margin: Any) -> Any:
+    """
+    Where each geometry is (none missing or empty): `in` (or `in_margin`, if it's not inside the
+    region without its margin, `margin`, when the region has one), or why it's outside.
+    """
+    import numpy as np
+
+    predicate = _predicate(boundary)
+    inside = predicate(region, geoms)
+    status = np.where(inside, "in", "out").astype(object)
+    if (~inside).any():
+        status[~inside] = _outside_status(geoms[~inside], region, boundary)
+    if margin is not None and inside.any():
+        within = np.flatnonzero(inside)
+        status[within[~predicate(margin, geoms[within])]] = "in_margin"
+    return status
+
+
+def _point_status(
+    xs: Any, ys: Any, missing: Any, region: Any, boundary: bool, margin: Any = None
+) -> Any:
     """Where each point is (see `REGION_STATUSES`), with shapely (`None` if missing)."""
     import numpy as np
 
@@ -380,19 +497,16 @@ def _point_status(xs: Any, ys: Any, missing: Any, region: Any, boundary: bool) -
     # (a missing coordinate can be `None`, NaN, or `pd.NA`, as pandas nullable columns have)
     xs = np.asarray([np.nan if _is_missing(v) else v for v in xs], dtype=float)
     ys = np.asarray([np.nan if _is_missing(v) else v for v in ys], dtype=float)
-    missing = np.asarray(missing, dtype=bool)
-    predicate = _predicate(boundary)
+    present = ~np.asarray(missing, dtype=bool)
     status = np.full(len(xs), None, dtype=object)
-    present = ~missing
-    inside = predicate(region, shapely.points(xs[present], ys[present]))
-    found = np.where(inside, "in", "out").astype(object)
-    outside = ~inside
-    found[outside] = _outside_status(xs[present][outside], ys[present][outside], region, boundary)
-    status[present] = found
+    points = shapely.points(xs[present], ys[present])
+    status[present] = _statuses(points, region, boundary, margin)
     return status
 
 
-def _geometry_status(geometries: Geometries, region: Any, boundary: bool) -> Any:
+def _geometry_status(
+    geometries: Geometries, region: Any, boundary: bool, margin: Any = None
+) -> Any:
     """Where each geometry is (see `REGION_STATUSES`), with shapely (`None` if missing)."""
     import numpy as np
 
@@ -400,22 +514,14 @@ def _geometry_status(geometries: Geometries, region: Any, boundary: bool) -> Any
     import shapely
 
     values = geometries.values
-    predicate = _predicate(boundary)
     status = np.full(len(values), None, dtype=object)
     present = np.array([value is not None for value in values], dtype=bool)
     geoms = values[present]
     found = np.full(len(geoms), "empty", dtype=object)
     if len(geoms):
         empty = shapely.is_empty(geoms)
-        tested = geoms[~empty]
-        inside = predicate(region, tested)
-        where = np.where(inside, "in", "out").astype(object)
-        # The failing points that would pass with x and y swapped, or a sign changed
-        candidates = ~inside & (shapely.get_type_id(tested) == 0)
-        if candidates.any():
-            coords = shapely.get_coordinates(tested[candidates])
-            where[candidates] = _outside_status(coords[:, 0], coords[:, 1], region, boundary)
-        found[~empty] = where
+        if (~empty).any():
+            found[~empty] = _statuses(geoms[~empty], region, boundary, margin)
     status[present] = found
     status[geometries.undecodable] = "undecodable"
     return status
@@ -426,7 +532,7 @@ def _st(name: str, inputs: tuple, output: Any) -> Any:
     import ibis
 
     # (Ibis reads the number of arguments from the function's parameters)
-    functions = {1: lambda a: None, 2: lambda a, b: None}
+    functions = {1: lambda a: None, 2: lambda a, b: None, 3: lambda a, b, c: None}
     # pyrefly: ignore[no-matching-overload]  # the overloads don't cover `signature=`
     return ibis.udf.scalar.builtin(functions[len(inputs)], name=name, signature=(inputs, output))
 
@@ -455,6 +561,22 @@ def _duckdb_spatial(native: Any) -> bool:
     return True
 
 
+def _duckdb_has_scale(native: Any) -> bool:
+    """Whether the DuckDB database of an Ibis table has `ST_Scale()` (from spatial 1.3)."""
+    import ibis
+
+    try:
+        found = (
+            ibis.get_backend(native)
+            # pyrefly: ignore[missing-attribute]  # (a DuckDB backend has it)
+            .raw_sql("SELECT 1 FROM duckdb_functions() WHERE function_name = 'ST_Scale' LIMIT 1")
+            .fetchall()
+        )
+    except Exception:  # pragma: no cover
+        return False
+    return bool(found)
+
+
 def _sql_in_region(
     native: Any, column: str | GeoPoint, region: Any, boundary: bool, backend: str
 ) -> Any:
@@ -462,19 +584,18 @@ def _sql_in_region(
     Where each geometry (or point) of an Ibis table is, in the database: each is joined to its
     cell of the region's grid on integer keys, and checked against the cell's piece of the region
     (a geometry that spans cells, or any geometry of a small region, against the whole region).
-    The points are also joined to the cells of their swapped coordinates and of their coordinates
-    with changed signs, for the ones that fail.
+    The geometries are also joined to the cells of their swapped coordinates and of their
+    coordinates with changed signs, for the ones that fail, and, for a country region, to the
+    cells of the region without its margin, for the ones that pass.
     """
     import ibis
     import ibis.expr.datatypes as dt
 
     from pointblank._geo_region import WHOLE_REGION_KEY
 
-    grid = region.grid()
-    step = grid["step"]
     geometry_of = _st("ST_GeomFromWKB", (dt.binary,), dt.geometry)
 
-    def cells(prefix: str) -> Any:
+    def cells(grid: dict[str, Any], prefix: str) -> Any:
         table = ibis.memtable(grid["cells"])
         return table.select(
             **{
@@ -490,7 +611,7 @@ def _sql_in_region(
     covered_by = _st("ST_CoveredBy", (dt.geometry, dt.geometry), dt.boolean)
     whole = ibis.literal(WHOLE_REGION_KEY, type="int64")
 
-    def keys(x0: Any, y0: Any, x1: Any, y1: Any) -> tuple[Any, Any]:
+    def keys(x0: Any, y0: Any, x1: Any, y1: Any, step: float | None) -> tuple[Any, Any]:
         if step is None:
             return whole, whole
         # (a coordinate that's NaN or huge can't be a key, and is checked against the whole
@@ -509,16 +630,21 @@ def _sql_in_region(
             ibis.ifelse(one_cell, ky0.cast("int64"), whole),
         )
 
+    grid = region.grid()
+    step = grid["step"]
+    margin_grid = region.margin_grid()
+
     if isinstance(column, GeoPoint):
         x, y = native[column.lon].cast("float64"), native[column.lat].cast("float64")
         # (a NaN coordinate is missing, as it is in the other checks)
         missing = x.isnull() | x.isnan() | y.isnull() | y.isnan()
         empty = ibis.literal(False)
+        bounds = (x, y, x, y)
         # The point, then with x and y swapped, then with the signs changed
-        variants = [(point(x, y), keys(x, y, x, y)), (point(y, x), keys(y, x, y, x))]
+        variants = [(point(x, y), keys(*bounds, step)), (point(y, x), keys(y, x, y, x, step))]
         for x_signed, y_signed in _sign_changes(x, y):
             variants.append(
-                (point(x_signed, y_signed), keys(x_signed, y_signed, x_signed, y_signed))
+                (point(x_signed, y_signed), keys(x_signed, y_signed, x_signed, y_signed, step))
             )
     else:
         geometry = _sql_geometry(native[column], backend)
@@ -534,22 +660,40 @@ def _sql_in_region(
             sql_function(backend, name, "float64")(geometry)
             for name in ("x_min", "x_max", "y_min", "y_max")
         )
-        n_points = _st("ST_NPoints", (dt.geometry,), dt.int64)(geometry)
-        is_point = ~empty & (n_points == 1)
-        no_key = ibis.literal(None, type="int64")
-
-        def point_keys(kx: Any, ky: Any) -> tuple[Any, Any]:
-            # (only a point is checked with its coordinates swapped or its signs changed)
-            return ibis.ifelse(is_point, kx, no_key), ibis.ifelse(is_point, ky, no_key)
-
+        bounds = (xmin, ymin, xmax, ymax)
         flipped = _st("ST_FlipCoordinates", (dt.geometry,), dt.geometry)(geometry)
         variants = [
-            (geometry, keys(xmin, ymin, xmax, ymax)),
-            (flipped, point_keys(*keys(ymin, xmin, ymax, xmax))),
+            (geometry, keys(*bounds, step)),
+            (flipped, keys(ymin, xmin, ymax, xmax, step)),
         ]
-        # (a point's minimum x and y are its coordinates)
-        for x, y in _sign_changes(xmin, ymin):
-            variants.append((point(x, y), point_keys(*keys(x, y, x, y))))
+        if backend == "postgres" or _duckdb_has_scale(native):
+            scale = _st("ST_Scale", (dt.geometry, dt.float64, dt.float64), dt.geometry)
+            for fx, fy in _SIGN_FACTORS:
+                # (the bounds of the geometry with the signs changed)
+                x0, x1 = (xmin, xmax) if fx > 0 else (xmax * -1, xmin * -1)
+                y0, y1 = (ymin, ymax) if fy > 0 else (ymax * -1, ymin * -1)
+                changed = scale(geometry, ibis.literal(fx), ibis.literal(fy))
+                variants.append((changed, keys(x0, y0, x1, y1, step)))
+        else:
+            # (without `ST_Scale()`, only a point is checked with the signs changed, as a point
+            # of its minimum x and y, which are its coordinates)
+            n_points = _st("ST_NPoints", (dt.geometry,), dt.int64)(geometry)
+            is_point = ~empty & (n_points == 1)
+            no_key = ibis.literal(None, type="int64")
+            for x, y in _sign_changes(xmin, ymin):
+                kx, ky = keys(x, y, x, y, step)
+                variants.append(
+                    (
+                        point(x, y),
+                        (ibis.ifelse(is_point, kx, no_key), ibis.ifelse(is_point, ky, no_key)),
+                    )
+                )
+
+    grids = [grid] * len(variants)
+    if margin_grid is not None:
+        # (the geometry, checked against the region without its margin)
+        variants.append((variants[0][0], keys(*bounds, margin_grid["step"])))
+        grids.append(margin_grid)
 
     keyed = native.mutate(
         pb_geo_missing_=missing,
@@ -566,7 +710,7 @@ def _sql_in_region(
     )
     joined = keyed
     for i in range(len(variants)):
-        cells_i = cells(f"pb_c{i}_")
+        cells_i = cells(grids[i], f"pb_c{i}_")
         joined = joined.left_join(
             cells_i,
             [
@@ -582,14 +726,18 @@ def _sql_in_region(
             covered = covered & ~covered_by(geom, joined[f"{prefix}edge_"])
         return joined[f"{prefix}full_"].fill_null(False) | covered.fill_null(False)
 
-    status = ibis.cases(
+    cases = [
         (joined.pb_geo_missing_, ibis.literal(None, type="string")),
         (joined.pb_geo_empty_.fill_null(False), ibis.literal("empty")),
+    ]
+    if margin_grid is not None:
+        cases.append((inside(0) & ~inside(5), ibis.literal("in_margin")))
+    cases += [
         (inside(0), ibis.literal("in")),
         (inside(1), ibis.literal("out_swapped")),
         (inside(2) | inside(3) | inside(4), ibis.literal("out_sign")),
-        else_=ibis.literal("out"),
-    )
+    ]
+    status = ibis.cases(*cases, else_=ibis.literal("out"))
     return joined.select(*[joined[c] for c in native.columns], **{STATUS_COLUMN: status})
 
 
@@ -602,6 +750,7 @@ def _points_in_polygon(nw_tbl: Any, point: GeoPoint, region: Any, boundary: bool
         return nw.from_native(_sql_in_region(native, point, region, boundary, "duckdb"))
 
     geometry = region.geometry(step)
+    margin = region.margin_geometry(step)
 
     if isinstance(nw_tbl, nw.LazyFrame) and not is_polars_lazyframe(native):
         _check_lazy_backend(nw_tbl, step)
@@ -613,6 +762,7 @@ def _points_in_polygon(nw_tbl: Any, point: GeoPoint, region: Any, boundary: bool
             [False] * len(rows),
             geometry,
             boundary,
+            margin,
         )
         lookup = _value_lookup(
             nw_tbl, point.columns, rows, {STATUS_COLUMN: (list(status), "string")}, step=step
@@ -635,6 +785,7 @@ def _points_in_polygon(nw_tbl: Any, point: GeoPoint, region: Any, boundary: bool
         frame["pb_geo_missing_"].to_list(),
         geometry,
         boundary,
+        margin,
     )
     values = {STATUS_COLUMN: (list(status), "string")}
     if is_polars_lazyframe(native):
@@ -675,6 +826,7 @@ def interrogate_geo_in_region(
     edge or not (`boundary`). An empty geometry, or one that can't be decoded, is treated as
     missing, so `na_pass` decides.
 
+    The reason each row fails is in the `pb_reason_` column of the results (see `REGION_REASONS`).
     Returns the results table and, for the step's note, the counts of where the geometries are
     (see `REGION_STATUSES`).
     """
@@ -685,7 +837,8 @@ def interrogate_geo_in_region(
     geographic = True
 
     if isinstance(column, GeoPoint):
-        _check_step_columns(nw_tbl, column.columns, step, STATUS_COLUMN)
+        for added in (STATUS_COLUMN, REASON_COLUMN):
+            _check_step_columns(nw_tbl, column.columns, step, added)
         _check_region_crs(region, "EPSG:4326", "The points of `pb.geo.point()` are in", step)
         lon, lat, missing = _point_exprs(nw_tbl, column, step)
         if region.kind == "bbox":
@@ -704,7 +857,8 @@ def interrogate_geo_in_region(
         else:
             results = _points_in_polygon(nw_tbl, column, region, boundary, step)
     else:
-        _check_step_columns(nw_tbl, [column], step, STATUS_COLUMN)
+        for added in (STATUS_COLUMN, REASON_COLUMN):
+            _check_step_columns(nw_tbl, [column], step, added)
         crs = column_crs(nw_tbl, column)
         geographic = is_geographic(crs)
         kind = geometry_kind(nw_tbl, column, step=step, format=config.get("format"))
@@ -723,22 +877,29 @@ def interrogate_geo_in_region(
             results = nw.from_native(_sql_in_region(native, column, region, boundary, backend))
         else:
             geometry = region.geometry(step)
+            margin = region.margin_geometry(step)
             results = with_geo_values(
                 nw_tbl,
                 column,
                 step=step,
                 added={STATUS_COLUMN: "string"},
                 compute=lambda geometries: {
-                    STATUS_COLUMN: _geometry_status(geometries, geometry, boundary)
+                    STATUS_COLUMN: _geometry_status(geometries, geometry, boundary, margin)
                 },
                 format=config.get("format"),
             )
 
     status_col = nw.col(STATUS_COLUMN)
+    reasons = [(status_col.is_null(), MISSING_REASON)]
+    for status, reason in REGION_REASONS.items():
+        if isinstance(reason, tuple):
+            reason = reason[geographic]
+        reasons.append((status_col == status, reason))
     results = results.with_columns(
+        _first_case(reasons).alias(REASON_COLUMN),
         pb_is_good_=nw.when(status_col.is_null() | status_col.is_in(["empty", "undecodable"]))
         .then(nw.lit(na_pass))
-        .otherwise(status_col == "in")
+        .otherwise(status_col.is_in(["in", "in_margin"])),
     )
     counts = _value_counts(results, STATUS_COLUMN)
     info = {
@@ -1202,6 +1363,10 @@ def _measures(geometries: Geometries, measure: str, geod: Any = None) -> tuple[A
                 found[usable] = _geodesic_measures(geoms[usable], measure, geod).tolist()
             else:
                 found[usable] = functions[measure](geoms[usable]).tolist()
+        if measure == "area":
+            # (an invalid polygon, such as a bow tie, has an area, but it may be wrong; it's
+            # flagged for the note, and keeps its area)
+            flag[usable & ~shapely.is_valid(geoms)] = "invalid"
         measured[present] = found
         flags[present] = flag
     flags[geometries.undecodable] = "undecodable"
@@ -1283,6 +1448,9 @@ def _sql_measures(expr: Any, backend: str, measure: str, geodesic: bool = False)
         value = ibis.ifelse(
             is_empty, none, geometry.area() if measure == "area" else geometry.n_points()
         )
+    if measure == "area":
+        is_valid = _st("ST_IsValid", (dt.geometry,), dt.boolean)(geometry)
+        cases.append((~is_valid, ibis.literal("invalid")))
     flag = ibis.cases(*cases, else_=ibis.literal(None, type="string"))
     return value.cast(output), flag
 
@@ -1292,8 +1460,9 @@ def with_geo_measure(tbl: Any, measure: Any, name: str) -> tuple[Any, dict[str, 
     Add the measure of a `pb.geo.area()` (or `length()`, ...) column to a table, as `name`.
 
     Returns the table (as Narwhals) and, for the step's note, the numbers of geometries with no
-    measure by why (`empty`, `undecodable`, `not_point`, `out_of_range`), whether the column's
-    CRS is geographic (for a planar area or length), and whether a geodesic measure was made.
+    measure by why (`empty`, `undecodable`, `not_point`, `out_of_range`), the number of invalid
+    geometries (for an area, which may be wrong for them), whether the column's CRS is geographic
+    (for a planar area or length), and whether a geodesic measure was made.
     """
     kind = measure._measure
     step = f"pb.{measure._name}"
@@ -1324,7 +1493,8 @@ def with_geo_measure(tbl: Any, measure: Any, name: str) -> tuple[Any, dict[str, 
     info = {
         "measure": kind,
         "column": measure.column,
-        "flags": {flag: n for flag, n in counts.items() if flag is not None},
+        "flags": {flag: n for flag, n in counts.items() if flag is not None and flag != "invalid"},
+        "n_invalid": counts.get("invalid", 0),
         "geographic": kind in ("area", "length") and not geodesic and is_geographic(crs),
         "geodesic": geodesic,
         "has_crs": crs is not None,
