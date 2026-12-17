@@ -1981,3 +1981,100 @@ def test_postgis_geometries_in_extracts_and_reports(kind):
 
     validation.get_tabular_report().as_raw_html()
     assert "LINESTRING" in validation.get_step_report(i=1).as_raw_html()
+
+
+# ---------------------------------------------------------------------------
+# GeoPolars' native types
+# ---------------------------------------------------------------------------
+
+# The stores as points, and the parcels that are polygons
+NATIVE_WKT = {
+    "points": [
+        None if lon is None else f"POINT ({lon} {lat})"
+        for lon, lat in zip(STORES["lon"], STORES["lat"])
+    ],
+    "polygons": [wkt for wkt in PARCELS_WKT if wkt is None or wkt.startswith("POLYGON")],
+}
+
+
+def _native_steps(validation):
+    return (
+        validation.col_vals_geo_valid("geom")
+        .col_vals_geo_valid("geom", na_pass=True)
+        .col_vals_geo_in_region("geom", region="CA")
+        .col_vals_geo_in_region("geom", region=(-130, 40, 0.9, 50), na_pass=True)
+        .col_vals_geo_type("geom", types="Point")
+        .col_geo_crs_match("geom", crs=4326)
+        .col_vals_lt(pb.geo.x("geom"), 0)
+        .col_vals_gt(pb.geo.area("geom"), 0, na_pass=True)
+        .col_vals_eq(pb.geo.n_points("geom"), 1)
+        .rows_distinct(columns_subset=["geom"])
+        .col_vals_gt("id", 2, segments="id")
+    )
+
+
+def _native_table(shape, lazy=False):
+    gp = pytest.importorskip("geopolars")
+    dtype = gp.PointXY() if shape == "points" else gp.PolygonXY()
+    tbl = pl.DataFrame({"id": list(range(len(NATIVE_WKT[shape]))), "geom": NATIVE_WKT[shape]})
+    tbl = tbl.with_columns(gp.from_wkt(pl.col("geom"), dtype=dtype))
+    if shape == "points":
+        tbl = tbl.with_columns(gp.set_crs("geom", "EPSG:4326"))
+    return tbl.lazy() if lazy else tbl
+
+
+def _results(validation):
+    return [
+        (info.n_passed, info.n_failed, info.eval_error, (info.notes or {}).get("eval_error"))
+        for info in validation.validation_info
+    ]
+
+
+@pytest.mark.skipif(not POLARS_2, reason="GeoPolars needs Polars 2")
+@pytest.mark.parametrize("lazy", [False, True])
+@pytest.mark.parametrize("shape", ["points", "polygons"])
+def test_geopolars_native_types(shape, lazy):
+    gpd = pytest.importorskip("geopandas")
+    tbl = _native_table(shape, lazy=lazy)
+    geometries = [None if wkt is None else shapely.from_wkt(wkt) for wkt in NATIVE_WKT[shape]]
+    crs = "EPSG:4326" if shape == "points" else None
+    reference = gpd.GeoDataFrame(
+        {"id": list(range(len(geometries)))}, geometry=geometries, crs=crs
+    ).rename_geometry("geom")
+
+    # The steps give what they give for the same geometries in a GeoDataFrame
+    validation = _native_steps(pb.Validate(tbl)).interrogate()
+    assert _results(validation) == _results(_native_steps(pb.Validate(reference)).interrogate())
+    assert not any(info.eval_error for info in validation.validation_info)
+
+    # The column is a geometry column, with its CRS
+    label = "geometry[EPSG:4326]" if shape == "points" else "geometry"
+    assert dict(pb.Schema(tbl=tbl).columns)["geom"] == label
+
+
+@pytest.mark.skipif(not POLARS_2, reason="GeoPolars needs Polars 2")
+@pytest.mark.parametrize("lazy", [False, True])
+def test_geopolars_native_types_in_extracts_and_reports(lazy):
+    tbl = _native_table("points", lazy=lazy)
+    dtype = tbl.collect_schema()["geom"]
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_in_region("geom", region="CA")
+        .rows_distinct(columns_subset=["geom"])
+        .interrogate()
+    )
+
+    # The rows given back keep the native type (and its CRS)
+    extract = validation.get_data_extracts(i=1, frame=True)
+    assert extract.schema["geom"] == dtype
+    assert extract["id"].to_list() == [3, 4, 5, 6]
+    for passed in (True, False):
+        sundered = validation.get_sundered_data(type="pass" if passed else "fail")
+        sundered = sundered.collect() if lazy else sundered
+        assert sundered.schema["geom"] == dtype
+
+    # Tables show the geometries as WKT
+    assert "POINT (-79.38 43.65)" in pb.preview(tbl).as_raw_html()
+    assert "POINT (49.28 -123.12)" in validation.get_step_report(i=1).as_raw_html()
+    validation.get_tabular_report().as_raw_html()
+    pb.missing_vals_tbl(tbl).as_raw_html()
