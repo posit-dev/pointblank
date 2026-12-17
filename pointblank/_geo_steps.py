@@ -21,6 +21,7 @@ from pointblank._geo import (
     SQL,
     SQL_BACKENDS,
     Geometries,
+    _is_missing,
     column_crs,
     crs_label,
     geometry_kind,
@@ -376,8 +377,9 @@ def _point_status(xs: Any, ys: Any, missing: Any, region: Any, boundary: bool) -
     # pyrefly: ignore[missing-import]  # optional dependency
     import shapely
 
-    xs = np.asarray([np.nan if v is None else v for v in xs], dtype=float)
-    ys = np.asarray([np.nan if v is None else v for v in ys], dtype=float)
+    # (a missing coordinate can be `None`, NaN, or `pd.NA`, as pandas nullable columns have)
+    xs = np.asarray([np.nan if _is_missing(v) else v for v in xs], dtype=float)
+    ys = np.asarray([np.nan if _is_missing(v) else v for v in ys], dtype=float)
     missing = np.asarray(missing, dtype=bool)
     predicate = _predicate(boundary)
     status = np.full(len(xs), None, dtype=object)
