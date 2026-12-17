@@ -103,6 +103,19 @@ def country_boundary(code: str) -> Any:
     return boundary
 
 
+@functools.cache
+def countries_boundary(codes: tuple[str, ...]) -> Any:
+    """The union of the bundled boundaries of countries (see `country_boundary()`)."""
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    if len(codes) == 1:
+        return country_boundary(codes[0])
+    boundary = shapely.union_all([country_boundary(code) for code in codes])
+    shapely.prepare(boundary)
+    return boundary
+
+
 # ---------------------------------------------------------------------------------------------
 # Regions
 # ---------------------------------------------------------------------------------------------
