@@ -23,6 +23,13 @@ def _tables():
         "polars": pl.DataFrame({"id": [1, 2, 3, 4], "b": VALUES}),
         "polars-lazy": pl.LazyFrame({"id": [1, 2, 3, 4], "b": VALUES}),
         "pandas": pd.DataFrame({"id": [1, 2, 3, 4], "b": VALUES}),
+        # (columns of PyArrow types, as `dtype_backend="pyarrow"` gives)
+        "pandas-arrow": pd.DataFrame(
+            {"id": [1, 2, 3, 4], "b": pd.array(VALUES, dtype=pd.ArrowDtype(pa.binary()))}
+        ),
+        "pandas-arrow-large": pd.DataFrame(
+            {"id": [1, 2, 3, 4], "b": pd.array(VALUES, dtype=pd.ArrowDtype(pa.large_binary()))}
+        ),
         "pyarrow": pa.table({"id": [1, 2, 3, 4], "b": pa.array(VALUES, pa.binary())}),
     }
 
@@ -64,7 +71,9 @@ def _extension_metadata_table():
     return pa.table({"id": [1, 2, 3, 4], "b": pa.array(VALUES, pa.binary())}, schema=schema)
 
 
-@pytest.mark.parametrize("backend", ["polars", "pandas", "pyarrow"])
+@pytest.mark.parametrize(
+    "backend", ["polars", "pandas", "pandas-arrow", "pandas-arrow-large", "pyarrow"]
+)
 def test_binary_columns_as_text(backend):
     tbl = _tables()[backend]
 
@@ -85,7 +94,7 @@ def test_extension_columns_as_text():
     assert _nested_columns_as_text(frame).to_native()["b"].to_list() == HEX
 
 
-@pytest.mark.parametrize("backend", ["polars", "polars-lazy", "pandas", "pyarrow"])
+@pytest.mark.parametrize("backend", list(_tables()))
 def test_preview_with_binary_column(backend):
     html = pb.preview(_tables()[backend]).as_raw_html()
 
@@ -93,7 +102,7 @@ def test_preview_with_binary_column(backend):
     assert "0102fffe" in cells and "616263" in cells
 
 
-@pytest.mark.parametrize("backend", ["polars", "polars-lazy", "pandas", "pyarrow"])
+@pytest.mark.parametrize("backend", list(_tables()))
 def test_reports_with_binary_column(backend):
     validation = (
         pb.Validate(data=_tables()[backend]).col_vals_gt(columns="id", value=2).interrogate()

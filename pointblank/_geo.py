@@ -154,6 +154,14 @@ def _is_shapely_geometry(value: Any) -> bool:
 def _pandas_kind(series: Any) -> str | None:
     if str(series.dtype) == "geometry":
         return GEOSERIES
+    pyarrow_dtype = getattr(series.dtype, "pyarrow_dtype", None)
+    if pyarrow_dtype is not None:
+        # A column of a PyArrow type (e.g., read with `dtype_backend="pyarrow"`), whose values
+        # are bytes or text; a native GeoArrow type can only be decoded in Polars
+        import pyarrow as pa
+
+        kind = _arrow_kind(pa.field(str(series.name), pyarrow_dtype))
+        return None if kind == GEOARROW else kind
     if str(series.dtype) not in ("object", "string", "str", "category"):
         return None
     first = next((value for value in series if not _is_missing(value)), None)
@@ -194,6 +202,10 @@ def _arrow_kind(field: Any) -> str | None:
     if name is not None and name.startswith("geoarrow."):
         return GEOARROW
     storage = field.type.storage_type if isinstance(field.type, pa.ExtensionType) else field.type
+    if pa.types.is_dictionary(storage):
+        # (a categorical column, which is text if its values are)
+        value_kind = _arrow_kind(pa.field(field.name, storage.value_type))
+        return "text" if value_kind == "text" else None
     if pa.types.is_binary(storage) or pa.types.is_large_binary(storage):
         return WKB
     if pa.types.is_string(storage) or pa.types.is_large_string(storage):
@@ -297,8 +309,13 @@ class Geometries:
 
 
 def _is_missing(value: Any) -> bool:
-    # `None`, or a float NaN (as pandas `object` columns have)
-    return value is None or (isinstance(value, float) and value != value)
+    # `None`, a float NaN (as pandas `object` columns have), or `pd.NA` (as pandas `string`,
+    # nullable, and PyArrow-backed columns have)
+    return (
+        value is None
+        or (isinstance(value, float) and value != value)
+        or (type(value).__name__ == "NAType" and type(value).__module__.startswith("pandas"))
+    )
 
 
 def _eager_values(frame: Any, column: str, kind: str) -> list[Any]:

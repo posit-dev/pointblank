@@ -199,6 +199,7 @@ from pointblank._utils_check_args import (
     _check_active_input,
     _check_boolean_input,
     _check_column,
+    _check_not_geo_point,
     _check_not_reference_column,
     _check_pre,
     _check_segments,
@@ -7621,7 +7622,7 @@ class Validate:
         # A collection of names (e.g., a tuple) is checked as a list, so that a `col()` or selector
         # inside it gets the same clear error as in other methods
         if not isinstance(
-            columns, (str, Column, ColumnSelector, nw.selectors.Selector, ListColumn)
+            columns, (str, Column, ColumnSelector, nw.selectors.Selector, ListColumn, GeoPoint)
         ):
             columns = list(columns)
         # (a number that's `NaN`, or one given as text, can't be compared with the aggregate)
@@ -11680,6 +11681,8 @@ class Validate:
         if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
             columns = col(columns)
 
+        _check_not_geo_point(columns)
+
         # If `columns` is Column value or a string, place it in a list for iteration
         resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
@@ -11932,6 +11935,8 @@ class Validate:
         # resolve the columns
         if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
             columns = col(columns)
+
+        _check_not_geo_point(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
         resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
@@ -12211,6 +12216,8 @@ class Validate:
         # resolve the columns
         if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
             columns = col(columns)
+
+        _check_not_geo_point(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
         resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
@@ -12569,6 +12576,8 @@ class Validate:
         # resolve the columns
         if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
             columns = col(columns)
+
+        _check_not_geo_point(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
         resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
@@ -19103,9 +19112,10 @@ class Validate:
         region
             The region, which can be a bounding box `(xmin, ymin, xmax, ymax)` (one with `xmin`
             greater than `xmax` crosses the antimeridian, as Fiji's does), the ISO 3166-1
-            alpha-2 code of a country (e.g., `"CA"`), WKT, GeoJSON (as text, a dictionary, or the
-            path of a `.geojson` file), a shapely polygon, or a table of polygons (such as a
-            GeoDataFrame), which is the union of its polygons. See the *Regions* section for more.
+            alpha-2 code of a country (e.g., `"CA"`) or a list of them (e.g., `["CA", "US"]`),
+            WKT, GeoJSON (as text, a dictionary, or the path of a `.geojson` file), a shapely
+            polygon, or a table of polygons (such as a GeoDataFrame), which is the union of its
+            polygons. See the *Regions* section for more.
         boundary
             Can a geometry touch the edge of the region? The default is `True`. With `False`, a
             geometry must be strictly inside the region.
@@ -19170,13 +19180,15 @@ class Validate:
         Regions
         -------
         A region is read when the step is made, so that a mistake in it is found at once. The
-        report's values cell shows it briefly, e.g., `CA`, `bbox [-80, 43, -78.5, 44.5]`,
+        report's values cell shows it briefly, e.g., `CA`, `CA, US`, `bbox [-80, 43, -78.5, 44.5]`,
         `polygon [12 points]`, or `table zones [8 polygons]`.
 
         A country's boundary comes with Pointblank (from Natural Earth's 1:10m map of countries,
         which is in the public domain), so no download is needed. The boundaries are simplified to
         about 1 km, and are widened by 0.05 degrees (about 5 km) so that points on a coast or a
-        border pass. For a precise boundary, give your own polygon.
+        border pass. For a precise boundary, give your own polygon. A list of country codes (e.g.,
+        `["CA", "US"]`) is the union of the countries' boundaries: a geometry passes if it's in
+        any of them, and one that crosses the border between two of them passes too.
 
         A table of polygons (such as service areas) is the union of its polygons: a geometry
         passes if it's inside any of them. Its geometries that are empty, invalid, or not
@@ -21549,11 +21561,12 @@ class Validate:
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
 
-        cols = [columns] if isinstance(columns, (str, ListColumn)) else list(columns)
-        if any(isinstance(col, ListColumn) for col in cols):
+        cols = [columns] if isinstance(columns, (str, ListColumn, GeoPoint)) else list(columns)
+        if any(isinstance(col, (ListColumn, GeoPoint)) for col in cols):
             raise ValueError(
-                "`col_vals_in_table()` takes the names of columns, not `pb.list_len()` or "
-                "`pb.elements()`."
+                "`col_vals_in_table()` takes the names of columns, not `pb.list_len()`, "
+                "`pb.elements()`, a `pb.geo` measure (such as `pb.geo.area()`), or "
+                "`pb.geo.point()`."
             )
 
         # Validate columns/ref_column length agreement
@@ -21915,6 +21928,8 @@ class Validate:
         _check_pre(pre=pre)
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
+        _check_not_geo_point(keys)
+        _check_not_geo_point(columns)
 
         if schema not in ("strict", "common"):
             raise ValueError(f"`schema=` must be 'strict' or 'common', not {schema!r}.")
@@ -23524,6 +23539,8 @@ class Validate:
                     measure_html, measure_text = _create_geo_measure_note(
                         measure_info,
                         na_pass=None if is_valid_agg(assertion_type) else bool(na_pass),
+                        lang=self._normalized_lang(),
+                        locale=self._normalized_locale(),
                     )
                     if measure_text:
                         validation._add_note(
@@ -24040,7 +24057,10 @@ class Validate:
                             na_pass=na_pass,
                         )
                         geo_note_html, geo_note_text = _create_geo_valid_note(
-                            validation.val_info, na_pass=na_pass
+                            validation.val_info,
+                            na_pass=na_pass,
+                            lang=self._normalized_lang(),
+                            locale=self._normalized_locale(),
                         )
                         validation._add_note(
                             key="geo_valid", markdown=geo_note_html, text=geo_note_text
@@ -24058,7 +24078,10 @@ class Validate:
                             na_pass=na_pass,
                         )
                         geo_note_html, geo_note_text = _create_geo_in_region_note(
-                            validation.val_info, na_pass=na_pass
+                            validation.val_info,
+                            na_pass=na_pass,
+                            lang=self._normalized_lang(),
+                            locale=self._normalized_locale(),
                         )
                         validation._add_note(
                             key="geo_in_region", markdown=geo_note_html, text=geo_note_text
@@ -24076,7 +24099,10 @@ class Validate:
                             na_pass=na_pass,
                         )
                         geo_note_html, geo_note_text = _create_geo_type_note(
-                            validation.val_info, na_pass=na_pass
+                            validation.val_info,
+                            na_pass=na_pass,
+                            lang=self._normalized_lang(),
+                            locale=self._normalized_locale(),
                         )
                         validation._add_note(
                             key="geo_type", markdown=geo_note_html, text=geo_note_text
@@ -24102,7 +24128,9 @@ class Validate:
 
                         results_tbl = None
 
-                        geo_note_html, geo_note_text = _create_geo_crs_note(crs_info, column)
+                        geo_note_html, geo_note_text = _create_geo_crs_note(
+                            crs_info, column, lang=self._normalized_lang()
+                        )
                         validation._add_note(
                             key="geo_crs_match", markdown=geo_note_html, text=geo_note_text
                         )
@@ -29841,7 +29869,9 @@ class Validate:
 
             # Create notes markdown from validation steps and add as separate source note if enabled
             if incl_footer_notes:
-                notes_markdown = _create_notes_html(self.validation_info, escape_text=escape_text)
+                notes_markdown = _create_notes_html(
+                    self.validation_info, escape_text=escape_text, lang=lang
+                )
                 if notes_markdown:
                     gt_tbl = gt_tbl.tab_source_note(source_note=md(notes_markdown))
 
@@ -35657,7 +35687,7 @@ def _create_table_time_html(
     )
 
 
-def _create_notes_html(validation_info: list, escape_text: bool = False) -> str:
+def _create_notes_html(validation_info: list, escape_text: bool = False, lang: str = "en") -> str:
     """
     Create markdown text for validation notes/footnotes.
 
@@ -35672,6 +35702,8 @@ def _create_notes_html(validation_info: list, escape_text: bool = False) -> str:
     escape_text
         Whether to keep only the Markdown of the notes and the HTML that formats text (as for a run
         read from a results file, whose notes may come from any source).
+    lang
+        The language of the "Notes" header and of the step labels.
 
     Returns
     -------
@@ -35708,7 +35740,7 @@ def _create_notes_html(validation_info: list, escape_text: bool = False) -> str:
             "<hr style='border: none; border-top-width: 1px; border-top-style: dotted; "
             "border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;'>"
         ),
-        "<strong>Notes</strong>",
+        f"<strong>{_get_report_text('notes_header', lang)}</strong>",
         "",
     ]
 
@@ -35723,7 +35755,8 @@ def _create_notes_html(validation_info: list, escape_text: bool = False) -> str:
         step_color = "#333333" if is_first_for_step else "#999999"
         step_label = (
             f"<span style='font-variant: small-caps; font-weight: bold; font-size: smaller; "
-            f"text-transform: uppercase; color: {step_color};'>Step {note['step']}</span>"
+            f"text-transform: uppercase; color: {step_color};'>"
+            f"{_get_report_text('notes_step', lang).format(i=note['step'])}</span>"
         )
 
         # Format note key in monospaced font with smaller size
@@ -36788,13 +36821,15 @@ def _create_chat_format_note(info: dict[str, Any], na_pass: bool = False) -> tup
 
 def _region_literal(region: Any) -> Any:
     """
-    The `region=` of a `col_vals_geo_in_region()` step as it was written (a bounding box, a
-    country code, WKT, GeoJSON, or the path of a GeoJSON file), for `to_code()` and `to_yaml()`. A
+    The `region=` of a `col_vals_geo_in_region()` step as it was written (a bounding box, country
+    codes, WKT, GeoJSON, or the path of a GeoJSON file), for `to_code()` and `to_yaml()`. A
     shapely geometry is written as WKT, and a table of polygons can't be written (`None`).
     """
     source = getattr(region, "source", region)
     if getattr(region, "kind", None) == "table":
         return None
+    if getattr(region, "kind", None) == "country" and isinstance(source, (list, tuple)):
+        return list(source)
     if isinstance(source, Path):
         return str(source)
     if isinstance(source, (str, dict)):
@@ -36907,12 +36942,18 @@ def _geo_outcome(na_pass: bool) -> str:
     return "passed with `na_pass=True`" if na_pass else "failed"
 
 
-def _create_geo_valid_note(info: dict[str, Any], na_pass: bool = False) -> tuple[str, str]:
+def _create_geo_valid_note(
+    info: dict[str, Any], na_pass: bool = False, lang: str = "en", locale: str = "en"
+) -> tuple[str, str]:
     """
     Create the note of a `col_vals_geo_valid()` step (HTML and plain text): how many rows fail
     for each reason (with the kinds of invalid geometries), and the missing values.
     """
     from pointblank._geo_steps import VALID_REASONS, invalid_kind, reason_code
+
+    if lang != "en":
+        text = _geo_valid_note_text(info, na_pass, _GeoNoteText(lang, locale))
+        return _note_html(text), text
 
     by_code: dict[str, int] = {}
     kinds: dict[str, int] = {}
@@ -36955,12 +36996,17 @@ _EXCLUDED_POLYGONS = {
 }
 
 
-def _create_geo_in_region_note(info: dict[str, Any], na_pass: bool = False) -> tuple[str, str]:
+def _create_geo_in_region_note(
+    info: dict[str, Any], na_pass: bool = False, lang: str = "en", locale: str = "en"
+) -> tuple[str, str]:
     """
     Create the note of a `col_vals_geo_in_region()` step (HTML and plain text): how many failing
     points are inside the region with their coordinates swapped or with the sign of one changed,
     the empty, undecodable, and missing values, and the polygons left out of a table region.
     """
+    if lang != "en":
+        text = _geo_in_region_note_text(info, na_pass, _GeoNoteText(lang, locale))
+        return _note_html(text), text
     statuses = info.get("statuses") or {}
     point = info.get("point")
     noun, nouns = ("point", "points") if point else ("geometry", "geometries")
@@ -37037,12 +37083,18 @@ def _geo_unusable_sentence(n_empty: int, n_undecodable: int, outcome: str) -> st
     return f"{_join_and(parts)}; like missing values, they {outcome}."
 
 
-def _create_geo_type_note(info: dict[str, Any], na_pass: bool = False) -> tuple[str, str]:
+def _create_geo_type_note(
+    info: dict[str, Any], na_pass: bool = False, lang: str = "en", locale: str = "en"
+) -> tuple[str, str]:
     """
     Create the note of a `col_vals_geo_type()` step (HTML and plain text): how many geometries
     have each type that isn't allowed, and the empty, undecodable, and missing values.
     """
     from pointblank._geo_steps import type_name
+
+    if lang != "en":
+        text = _geo_type_note_text(info, na_pass, _GeoNoteText(lang, locale))
+        return _note_html(text), text
 
     types = info.get("types") or {}
     allowed = info.get("allowed") or []
@@ -37087,11 +37139,14 @@ _NO_CRS_REASONS = {
 }
 
 
-def _create_geo_crs_note(info: dict[str, Any], column: Any) -> tuple[str, str]:
+def _create_geo_crs_note(info: dict[str, Any], column: Any, lang: str = "en") -> tuple[str, str]:
     """
     Create the note of a `col_geo_crs_match()` step (HTML and plain text): the column's CRS, or why
     it has none.
     """
+    if lang != "en":
+        text = _geo_crs_note_text(info, column, _GeoNoteText(lang))
+        return _note_html(text), text
     expected = info.get("expected") or "the CRS"
     actual = info.get("actual")
     if info.get("mixed"):
@@ -37131,7 +37186,9 @@ _MEASURE_NOUNS = {
 }
 
 
-def _create_geo_measure_note(info: dict[str, Any], na_pass: bool | None) -> tuple[str, str]:
+def _create_geo_measure_note(
+    info: dict[str, Any], na_pass: bool | None, lang: str = "en", locale: str = "en"
+) -> tuple[str, str]:
     """
     Create the note of a step on a `pb.geo` measure (HTML and plain text): the geometries with no
     measure (empty, undecodable, not a point, or out of range for a geodesic one), the units of an
@@ -37139,6 +37196,9 @@ def _create_geo_measure_note(info: dict[str, Any], na_pass: bool | None) -> tupl
     none. `na_pass` is `None` for an aggregate, which leaves them out. The text is empty if there's
     nothing to say.
     """
+    if lang != "en":
+        text = _geo_measure_note_text(info, na_pass, _GeoNoteText(lang, locale))
+        return _note_html(text), text
     measure = info["measure"]
     column = info["column"]
     noun, nouns = _MEASURE_NOUNS[measure]
@@ -37186,6 +37246,184 @@ def _create_geo_measure_note(info: dict[str, Any], na_pass: bool | None) -> tupl
         )
     text = " ".join(sentences)
     return _note_html(text), text
+
+
+class _GeoNoteText:
+    """
+    The text of the geospatial notes in a language other than English, from `NOTES_TEXT`. Unlike
+    the English notes, whose wording depends on the counts, these give each count after a label
+    (e.g., "Lignes non valides : 2"), which reads the same for any count in every language.
+    """
+
+    def __init__(self, lang: str, locale: str = "en") -> None:
+        self.lang = lang
+        self.locale = locale
+
+    def __call__(self, key: str, **fields: Any) -> str:
+        entry = NOTES_TEXT[f"geo_note_{key}"]
+        return entry.get(self.lang, entry["en"]).format(**fields)
+
+    def count(self, n: int) -> str:
+        return _format_integer_safe(n, locale=self.locale)
+
+    def counts(self, items: list[tuple[str, int]]) -> str:
+        # (e.g., "empty (`empty`): 1; at (0, 0) (`null_island`): 2")
+        return "; ".join(f"{label}: {self.count(n)}" for label, n in items)
+
+    def join(self, sentences: list[str]) -> str:
+        # (Chinese and Japanese put no space between sentences)
+        return ("" if self.lang in ("zh-Hans", "zh-Hant", "ja") else " ").join(sentences)
+
+    def outcome(self, na_pass: bool | None) -> str:
+        if na_pass is None:
+            return self("outcome_left_out")
+        return self("outcome_passed" if na_pass else "outcome_failed")
+
+    def missing_sentences(
+        self, info: dict[str, Any], n_empty: int, n_undecodable: int, na_pass: bool | None
+    ) -> list[str]:
+        # The sentences on the empty, undecodable, and missing values
+        outcome = self.outcome(na_pass)
+        sentences = []
+        for key, n in (
+            ("empty", n_empty),
+            ("undecodable", n_undecodable),
+            ("missing", info.get("n_missing", 0)),
+        ):
+            if n:
+                sentences.append(self(key, n=self.count(n), outcome=outcome))
+        return sentences
+
+
+def _geo_valid_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) -> str:
+    from pointblank._geo_steps import VALID_REASONS, invalid_kind, reason_code
+
+    by_code: dict[str, int] = {}
+    kinds: dict[str, int] = {}
+    for reason, count in (info.get("reasons") or {}).items():
+        code = reason_code(reason)
+        by_code[code] = by_code.get(code, 0) + count
+        kind = invalid_kind(reason)
+        if code == "invalid" and kind:
+            kinds[kind] = kinds.get(kind, 0) + count
+    n = sum(by_code.values())
+    if not n:
+        sentences = [t("valid_every_point" if info.get("point") else "valid_every_geometry")]
+    else:
+        parts = []
+        for code in sorted(by_code, key=lambda c: list(VALID_REASONS).index(c)):
+            part = f"{t(f'reason_{code}')} (`{code}`): {t.count(by_code[code])}"
+            if code == "invalid" and kinds:
+                # (the kinds of invalid geometries are GEOS's names, in English)
+                listed = sorted(kinds.items(), key=lambda item: (-item[1], item[0]))
+                part += f" ({t.counts([(kind.lower(), count) for kind, count in listed])})"
+            parts.append(part)
+        sentences = [t("not_valid", n=t.count(n), reasons="; ".join(parts))]
+    sentences += t.missing_sentences(info, 0, 0, na_pass)
+    return t.join(sentences)
+
+
+def _geo_in_region_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) -> str:
+    statuses = info.get("statuses") or {}
+    point = info.get("point")
+    n_swapped = statuses.get("out_swapped", 0)
+    n_sign = statuses.get("out_sign", 0)
+    n_out = statuses.get("out", 0) + n_swapped + n_sign
+    if not n_out:
+        sentences = [t("region_every_point" if point else "region_every_geometry")]
+    else:
+        key = "region_outside_points" if point else "region_outside_geometries"
+        sentences = [t(key, n=t.count(n_out))]
+        if n_swapped:
+            key = "region_swapped" if info.get("geographic", True) else "region_swapped_xy"
+            sentences.append(t(key, n=t.count(n_swapped)))
+        if n_sign:
+            sentences.append(t("region_sign", n=t.count(n_sign)))
+    sentences += t.missing_sentences(
+        info, statuses.get("empty", 0), statuses.get("undecodable", 0), na_pass
+    )
+    excluded = info.get("excluded") or {}
+    if excluded:
+        parts = t.counts([(t(f"excluded_{reason}"), n) for reason, n in excluded.items()])
+        sentences.append(t("region_excluded", parts=parts))
+    return t.join(sentences)
+
+
+def _geo_type_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) -> str:
+    from pointblank._geo_steps import type_name
+
+    types = info.get("types") or {}
+    allowed = info.get("allowed") or []
+    others = {
+        name: n
+        for name, n in types.items()
+        if name not in allowed and name not in ("empty", "undecodable")
+    }
+    n_other = sum(others.values())
+    if not n_other:
+        sentences = [t("type_every")]
+    else:
+        listed = sorted(others.items(), key=lambda item: (-item[1], item[0]))
+        listed_text = t.counts([(type_name(name), n) for name, n in listed])
+        sentences = [t("type_other", n=t.count(n_other), types=listed_text)]
+    sentences += t.missing_sentences(
+        info, types.get("empty", 0), types.get("undecodable", 0), na_pass
+    )
+    return t.join(sentences)
+
+
+def _geo_crs_note_text(info: dict[str, Any], column: Any, t: _GeoNoteText) -> str:
+    expected = info.get("expected") or t("crs_the")
+    actual = info.get("actual")
+    if info.get("mixed"):
+        return t("crs_mixed", column=column, crss=", ".join(info["mixed"]), expected=expected)
+    if actual is None:
+        missing = str(info.get("missing"))
+        if missing in _NO_CRS_REASONS:
+            reason = t(f"no_crs_{missing}")
+        else:
+            reason = t("no_crs_table", table=missing)
+        return t("crs_none", column=column, reason=reason, expected=expected)
+    if info.get("passed"):
+        if actual.upper() == expected.upper():
+            text = t("crs_is", column=column, actual=actual)
+        else:
+            text = t("crs_matches", column=column, actual=actual, expected=expected)
+        if info.get("source"):
+            text = t.join([text, t("crs_source", source=info["source"])])
+        return text
+    if info.get("loose"):
+        return t("crs_loose", column=column, actual=actual, expected=expected)
+    return t("crs_not", column=column, actual=actual, expected=expected)
+
+
+def _geo_measure_note_text(info: dict[str, Any], na_pass: bool | None, t: _GeoNoteText) -> str:
+    measure = info["measure"]
+    column = info["column"]
+    flags = info.get("flags") or {}
+    sentences = []
+    parts = [
+        (t(f"reason_{flag}" if flag != "not_point" else "flag_not_point"), flags[flag])
+        for flag in ("empty", "undecodable", "not_point", "out_of_range")
+        if flags.get(flag)
+    ]
+    if parts:
+        sentences.append(
+            t(
+                "measure_none",
+                column=column,
+                measure=measure,
+                outcome=t.outcome(na_pass),
+                parts=t.counts(parts),
+            )
+        )
+    # (only areas and lengths have units)
+    units = "area" if measure == "area" else "length"
+    if info.get("geographic"):
+        sentences.append(t(f"degrees_{units}", column=column, crs=info.get("crs")))
+    elif info.get("geodesic") and not info.get("has_crs"):
+        sentences.append(t(f"geodesic_{units}", column=column))
+    return t.join(sentences)
 
 
 def _create_no_columns_resolved_note_html(

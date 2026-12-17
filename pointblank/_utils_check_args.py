@@ -6,6 +6,7 @@ import narwhals as nw
 
 from pointblank._nested import ListColumn
 from pointblank.column import Column, ColumnSelector
+from pointblank.geo import GeoPoint
 from pointblank.thresholds import Thresholds
 
 
@@ -56,6 +57,25 @@ def _check_active_input(param: bool | Callable, param_name: str) -> None:
     raise ValueError(f"`{param_name}=` must be a boolean value or a callable.")
 
 
+def _check_not_geo_point(columns: Any) -> None:
+    """
+    Check that `columns=` of a method other than the geospatial ones isn't a `pb.geo.point()` (or a
+    list with one in it).
+    """
+    if isinstance(columns, GeoPoint):
+        point = columns
+    elif isinstance(columns, (list, tuple)):
+        point = next((column for column in columns if isinstance(column, GeoPoint)), None)
+    else:
+        point = None
+    if point is not None:
+        raise ValueError(
+            f"{point!r} can only be used in the geospatial validation methods (e.g., "
+            "`col_vals_geo_in_region()`); here, use the names of its columns "
+            f"({point.lon!r} and {point.lat!r})."
+        )
+
+
 def _check_column(
     column: str | list[str] | Column | ColumnSelector | nw.selectors.Selector | ListColumn,
 ) -> None:
@@ -72,6 +92,8 @@ def _check_column(
     ValueError
         When `column` is not a string.
     """
+
+    _check_not_geo_point(column)
 
     if isinstance(column, list):
         if not all(isinstance(col, str) for col in column):

@@ -271,13 +271,15 @@ def _key_text(value: Any, sort_items: bool = False) -> str:
 
 
 def _region_text(region: Any) -> str:
-    # The text of the region of a `col_vals_geo_in_region()` step: the country code, the bounding
+    # The text of the region of a `col_vals_geo_in_region()` step: the country codes, the bounding
     # box, or the region as `to_code()` writes it (a shapely geometry as WKT); a table of polygons,
     # like other tables, is described by its type (and name)
     from pointblank.validate import _region_literal
 
     if region.kind == "country":
-        return f"region:{_key_text(region.code)}"
+        # (a list of one country is the country, and the order of the countries doesn't matter)
+        codes = region.code if region.code is not None else sorted(region.codes)
+        return f"region:{_key_text(codes)}"
     if region.kind == "bbox":
         return f"region:{_key_text(region.bbox_literal)}"
     literal = _region_literal(region)
