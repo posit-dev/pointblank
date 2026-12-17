@@ -4,7 +4,7 @@ Validate whether geometries (or points) are valid.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18668-L18880)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18682-L18895)
 
 ```python
 Validate.col_vals_geo_valid(
@@ -124,11 +124,12 @@ many rows fail for each reason. The reasons are checked in this order:
 
 * `undecodable`: the value can't be decoded as a geometry (e.g., it's malformed WKT)
 * `invalid`: the geometry isn't valid; shapely gives the kind of problem and where it is
-  (e.g., `invalid: Self-intersection[0.5 0.5]`), and so does PostGIS
+  (e.g., `invalid: self-intersection at (0.5, 0.5)`), and so do DuckDB and PostGIS
 * `empty`: the geometry is empty (unless `allow_empty=True`)
 * `out_of_range`: a coordinate is outside \[-180, 180\] × \[-90, 90\] (for a point, or for a
   geometry in a geographic CRS)
 * `null_island`: the geometry is at exactly (0, 0) (unless `allow_null_island=True`)
+* `missing`: the value is missing (unless `na_pass=True`)
 
 Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
 The geometry column of a DuckDB or PostGIS table is checked in the database, and its

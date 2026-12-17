@@ -4,7 +4,7 @@ Serialize this validation plan to a [yaml\_interrogate()](yaml_interrogate.md#po
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26942-L27103)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26964-L27131)
 
 ```python
 Validate.to_yaml(path=None)
@@ -30,9 +30,11 @@ through YAML.
 ::: {.definition-list}
 
 * `str`
-  - The validation plan as a YAML string. The `tbl` field is set from `tbl_name` when
-    available, otherwise to the placeholder `your_data`; set it to a loadable data
-    source before passing the YAML to [yaml\_interrogate()](yaml_interrogate.md#pointblank.yaml_interrogate). The `reference` field is
+  - The validation plan as a YAML string. The `tbl` field is the file path or connection
+    string that the table was read from, if it was given as one (e.g.,
+    `data="zones.parquet"`), and otherwise set from `tbl_name` when available, or to the
+    placeholder `your_data`; set it to a loadable data source before passing the YAML to
+    [yaml\_interrogate()](yaml_interrogate.md#pointblank.yaml_interrogate). The `reference` field is
     written the same way as in [`to_code()`](Validate.to_code.md#pointblank.Validate.to_code): a file path
     or connection string as-is, and the placeholder `your_reference_data` (with a
     warning) for an in-memory table.

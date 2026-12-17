@@ -4,7 +4,7 @@ Validate YAML configuration against the expected structure.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/yaml.py#L2374-L2573)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/yaml.py#L2377-L2576)
 
 ```python
 validate_yaml(yaml)

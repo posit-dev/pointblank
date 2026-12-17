@@ -4,7 +4,7 @@ Get a report of the validation results as a JSON-formatted string.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28218-L28414)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28246-L28468)
 
 ```python
 Validate.get_json_report(
@@ -79,6 +79,11 @@ The JSON report can include any of the standard validation report fields, includ
   `null` if threshold not set)
 * `time_processed`: when the validation step was processed (ISO 8601 format)
 * `proc_duration_s`: the processing duration in seconds
+* `notes`: the notes of the step (the footnotes of the validation report), as an object
+  of their plain text by key (e.g., `"geo_measure"`), or `null` if it has none
+
+The `brief` is given with its `"{auto}"` part (as with `brief=True`) written out as the
+automatically generated brief, as it's shown in the validation report.
 
 ## Examples
 
@@ -136,8 +141,9 @@ print(json_report)
         "warning": null,
         "error": null,
         "critical": null,
-        "time_processed": "2026-12-17T15:47:05.181+00:00",
-        "proc_duration_s": 0.011646
+        "time_processed": "2026-12-17T22:48:41.712+00:00",
+        "proc_duration_s": 0.009977,
+        "notes": null
     },
     {
         "i": 2,
@@ -164,8 +170,9 @@ print(json_report)
         "warning": null,
         "error": null,
         "critical": null,
-        "time_processed": "2026-12-17T15:47:05.186+00:00",
-        "proc_duration_s": 0.004988
+        "time_processed": "2026-12-17T22:48:41.716+00:00",
+        "proc_duration_s": 0.004291,
+        "notes": null
     }
 ]
 ```
@@ -234,7 +241,8 @@ print(json_report)
         "f_failed": 0.25,
         "warning": null,
         "error": null,
-        "critical": null
+        "critical": null,
+        "notes": null
     },
     {
         "i": 2,
@@ -250,7 +258,8 @@ print(json_report)
         "f_failed": 0.25,
         "warning": null,
         "error": null,
-        "critical": null
+        "critical": null,
+        "notes": null
     }
 ]
 ```

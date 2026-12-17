@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_valid.html">
 <title>Validate.col_vals_geo_valid() | Pointblank</title>
 <link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
-<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-32c0e35d41df049f.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-072a74c080b95b35.css">
 <meta name="quarto:offset" content="../">
 <script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
 <script src="../site_libs/anchor/anchor.min.js"></script>
@@ -159,7 +159,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18668-L18880" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18682-L18895" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">col_vals_geo_valid</span>(</span>
@@ -306,11 +306,12 @@ many rows fail for each reason. The reasons are checked in this order:</p>
 <ul>
 <li><code>undecodable</code>: the value can’t be decoded as a geometry (e.g., it’s malformed WKT)</li>
 <li><code>invalid</code>: the geometry isn’t valid; shapely gives the kind of problem and where it is
-(e.g., <code>invalid: Self-intersection[0.5 0.5]</code>), and so does PostGIS</li>
+(e.g., <code>invalid: self-intersection at (0.5, 0.5)</code>), and so do DuckDB and PostGIS</li>
 <li><code>empty</code>: the geometry is empty (unless <code>allow_empty=True</code>)</li>
 <li><code>out_of_range</code>: a coordinate is outside [-180, 180] × [-90, 90] (for a point, or for a
 geometry in a geographic CRS)</li>
 <li><code>null_island</code>: the geometry is at exactly (0, 0) (unless <code>allow_null_island=True</code>)</li>
+<li><code>missing</code>: the value is missing (unless <code>na_pass=True</code>)</li>
 </ul>
 <p>Geometry columns in memory are checked with shapely (<code>pip install &quot;pointblank[geo]&quot;</code>).
 The geometry column of a DuckDB or PostGIS table is checked in the database, and its
@@ -489,7 +490,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
     <title>col_vals_geo_valid</title>
     <g id="pb_tbl-type_upd-0-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="pb_tbl-type_upd-0-col_vals_geo_valid" transform="translate(0.000000, 0.965517)">
-            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl-type_upd-0-rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl-type_upd-0-rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
             <path d="M33.5,56 C33.5,56 17,39 17,27 C17,17.9 24.4,10.5 33.5,10.5 C42.6,10.5 50,17.9 50,27 C50,39 33.5,56 33.5,56 Z" id="pb_tbl-type_upd-0-pin" stroke="#000000" stroke-width="2" fill="#000000" stroke-linejoin="round"></path>
             <path d="M26,27 L31.5,32.5 L41.5,21.5" id="pb_tbl-type_upd-0-check" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
         </g>
@@ -519,7 +520,7 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
     <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
-    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLHBhcmNlbCxvdXRsaW5lLHBiX3JlYXNvbl8KMixCLCJQT0xZR09OICgoMCA1MCwgMSA1MSwgMSA1MCwgMCA1MSwgMCA1MCkpIixpbnZhbGlkOiBTZWxmLWludGVyc2VjdGlvblswLjUgNTAuNV0KMyxDLFBPTFlHT04gRU1QVFksZW1wdHkKNCxELCJQT0xZR09OICgoMiA1MCwgMyA1MCwgMyA1MSwgMiA1MCIsdW5kZWNvZGFibGUK" download="extract_0001.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLHBhcmNlbCxvdXRsaW5lLHBiX3JlYXNvbl8KMixCLCJQT0xZR09OICgoMCA1MCwgMSA1MSwgMSA1MCwgMCA1MSwgMCA1MCkpIiwiaW52YWxpZDogc2VsZi1pbnRlcnNlY3Rpb24gYXQgKDAuNSwgNTAuNSkiCjMsQyxQT0xZR09OIEVNUFRZLGVtcHR5CjQsRCwiUE9MWUdPTiAoKDIgNTAsIDMgNTAsIDMgNTEsIDIgNTAiLHVuZGVjb2RhYmxlCg==" download="extract_0001.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
   </tr>
 </tbody>
 <tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style='border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;'>
@@ -639,7 +640,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
   <col style="width:17.8px;"/>
   <col style="width:57px;"/>
   <col style="width:250px;"/>
-  <col style="width:250px;"/>
+  <col style="width:330px;"/>
 </colgroup>
 
 <thead>
@@ -659,7 +660,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
     <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: gray; color: light-dark(gray, color-mix(in srgb, gray 35%, currentcolor));font-family: IBM Plex Mono;font-size: 10px; border-right: 2px solid #6699CC80; border-right-color: light-dark(#6699CC80, color-mix(in srgb, #6699CC80 35%, currentcolor));" headers="pb_preview_tbl-_row_num_" class="gt_row gt_right">2</td>
     <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor));" headers="pb_preview_tbl-parcel" class="gt_row gt_left">B</td>
     <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: #B22222; background-color: #FFC1C159; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" headers="pb_preview_tbl-outline" class="gt_row gt_left">POLYGON ((0 50, 1 51, 1 50, 0 51, 0 50))</td>
-    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: #B22222; background-color: #FFC1C159; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" headers="pb_preview_tbl-pb_reason_" class="gt_row gt_left">invalid: Self-intersection[0.5 50.5]</td>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: #B22222; background-color: #FFC1C159; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" headers="pb_preview_tbl-pb_reason_" class="gt_row gt_left">invalid: self-intersection at (0.5, 50.5)</td>
   </tr>
   <tr>
     <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: gray; color: light-dark(gray, color-mix(in srgb, gray 35%, currentcolor));font-family: IBM Plex Mono;font-size: 10px; border-right: 2px solid #6699CC80; border-right-color: light-dark(#6699CC80, color-mix(in srgb, #6699CC80 35%, currentcolor));" headers="pb_preview_tbl-_row_num_" class="gt_row gt_right">3</td>

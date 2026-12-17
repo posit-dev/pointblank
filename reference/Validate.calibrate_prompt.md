@@ -4,7 +4,7 @@ Measure how well a [prompt()](Validate.prompt.md#pointblank.Validate.prompt) ste
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26409-L26561)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26431-L26583)
 
 ```python
 Validate.calibrate_prompt(

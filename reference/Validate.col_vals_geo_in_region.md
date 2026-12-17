@@ -4,7 +4,7 @@ Validate whether geometries (or points) are inside a region.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19071-L19307)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19086-L19325)
 
 ```python
 Validate.col_vals_geo_in_region(
@@ -30,11 +30,13 @@ the area under study. Each row is a test unit. With `boundary=True` (the default
 geometry can touch the edge of the region (it's *covered by* the region); with
 `boundary=False`, it must be strictly inside (*within* the region).
 
-For the points that fail, the step also checks whether they'd be inside the region with
+For the geometries that fail, the step also checks whether they'd be inside the region with
 their coordinates swapped, or with the sign of one or both changed, and says how many would
 be in its note. A latitude and a longitude given in the wrong order is the most common
 fault of location data, and a lost minus sign (a western longitude written as an eastern
-one) is the next; the note points straight at either.
+one) is the next; the note points straight at either. The reason that each row fails
+(`outside`, `empty`, `undecodable`, or `missing`) is in a column of the results called
+`pb_reason_`, which is in the extracts of failing rows and in the step report.
 
 ## Parameters
 
@@ -129,13 +131,14 @@ one) is the next; the note points straight at either.
 ## Regions
 
 A region is read when the step is made, so that a mistake in it is found at once. The
-report's values cell shows it briefly, e.g., `CA`, `CA, US`, `bbox [-80, 43, -78.5, 44.5]`,
-`polygon [12 points]`, or `table zones [8 polygons]`.
+report's values cell shows it briefly, e.g., `CA`, `CA or US`,
+`bbox [-80, 43, -78.5, 44.5]`, `polygon [12 points]`, or `table zones [8 polygons]`.
 
 A country's boundary comes with Pointblank (from Natural Earth's 1:10m map of countries,
 which is in the public domain), so no download is needed. The boundaries are simplified to
 about 1 km, and are widened by 0.05 degrees (about 5 km) so that points on a coast or a
-border pass. For a precise boundary, give your own polygon. A list of country codes (e.g.,
+border pass; the step's note says how many geometries passed only within that margin. For
+a precise boundary, give your own polygon. A list of country codes (e.g.,
 `["CA", "US"]`) is the union of the countries\' boundaries: a geometry passes if it's in
 any of them, and one that crosses the border between two of them passes too.
 

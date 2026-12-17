@@ -9,7 +9,7 @@ When performing data validation, use the `Validate` class to get the process sta
 
 
 
-Validate(data: IntoDataFrame, reference: IntoFrame | None = None, tbl_name: str | None = None, label: str | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, final_actions: FinalActions | None = None, brief: str | bool | None = None, lang: str | None = None, locale: str | None = None, owner: str | None = None, consumers: str | list[str] | None = None, version: str | None = None, history: str | Path | list[str | Path] | tuple[str | Path, ...] | MultiValidate | None = None, _reference_source: str | None = ..., _saved_tbl_type: str | None = ..., _results_only: bool = ..., _results_file: dict[str, Any] | None = ..., _unmatched_not_applicable: bool = ..., col_names: list[str] | None = ..., col_types: list[str] | None = ..., time_start: datetime.datetime | None = ..., time_end: datetime.datetime | None = ..., validation_info: list[_ValidationInfo] = ...)
+Validate(data: IntoDataFrame, reference: IntoFrame | None = None, tbl_name: str | None = None, label: str | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, final_actions: FinalActions | None = None, brief: str | bool | None = None, lang: str | None = None, locale: str | None = None, owner: str | None = None, consumers: str | list[str] | None = None, version: str | None = None, history: str | Path | list[str | Path] | tuple[str | Path, ...] | MultiValidate | None = None, _data_source: str | None = ..., _reference_source: str | None = ..., _saved_tbl_type: str | None = ..., _results_only: bool = ..., _results_file: dict[str, Any] | None = ..., _unmatched_not_applicable: bool = ..., col_names: list[str] | None = ..., col_types: list[str] | None = ..., time_start: datetime.datetime | None = ..., time_end: datetime.datetime | None = ..., validation_info: list[_ValidationInfo] = ...)
 
 Workflow for defining a set of validations on a table and interrogating for results.
 
@@ -21568,11 +21568,12 @@ many rows fail for each reason. The reasons are checked in this order:
 
 - `undecodable`: the value can't be decoded as a geometry (e.g., it's malformed WKT)
 - `invalid`: the geometry isn't valid; shapely gives the kind of problem and where it is
-  (e.g., `invalid: Self-intersection[0.5 0.5]`), and so does PostGIS
+  (e.g., `invalid: self-intersection at (0.5, 0.5)`), and so do DuckDB and PostGIS
 - `empty`: the geometry is empty (unless `allow_empty=True`)
 - `out_of_range`: a coordinate is outside \[-180, 180\] × \[-90, 90\] (for a point, or for a
   geometry in a geographic CRS)
 - `null_island`: the geometry is at exactly (0, 0) (unless `allow_null_island=True`)
+- `missing`: the value is missing (unless `na_pass=True`)
 
 Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
 The geometry column of a DuckDB or PostGIS table is checked in the database, and its
@@ -21645,11 +21646,13 @@ the area under study. Each row is a test unit. With `boundary=True` (the default
 geometry can touch the edge of the region (it's *covered by* the region); with
 `boundary=False`, it must be strictly inside (*within* the region).
 
-For the points that fail, the step also checks whether they'd be inside the region with
+For the geometries that fail, the step also checks whether they'd be inside the region with
 their coordinates swapped, or with the sign of one or both changed, and says how many would
 be in its note. A latitude and a longitude given in the wrong order is the most common
 fault of location data, and a lost minus sign (a western longitude written as an eastern
-one) is the next; the note points straight at either.
+one) is the next; the note points straight at either. The reason that each row fails
+(`outside`, `empty`, `undecodable`, or `missing`) is in a column of the results called
+`pb_reason_`, which is in the extracts of failing rows and in the step report.
 :::
 
 ## Parameters {.doc-parameters}
@@ -21766,13 +21769,14 @@ one) is the next; the note points straight at either.
 ## Regions {.doc-regions}
 
 A region is read when the step is made, so that a mistake in it is found at once. The
-report's values cell shows it briefly, e.g., `CA`, `CA, US`, `bbox [-80, 43, -78.5, 44.5]`,
-`polygon [12 points]`, or `table zones [8 polygons]`.
+report's values cell shows it briefly, e.g., `CA`, `CA or US`,
+`bbox [-80, 43, -78.5, 44.5]`, `polygon [12 points]`, or `table zones [8 polygons]`.
 
 A country's boundary comes with Pointblank (from Natural Earth's 1:10m map of countries,
 which is in the public domain), so no download is needed. The boundaries are simplified to
 about 1 km, and are widened by 0.05 degrees (about 5 km) so that points on a coast or a
-border pass. For a precise boundary, give your own polygon. A list of country codes (e.g.,
+border pass; the step's note says how many geometries passed only within that margin. For
+a precise boundary, give your own polygon. A list of country codes (e.g.,
 `["CA", "US"]`) is the union of the countries' boundaries: a geometry passes if it's in
 any of them, and one that crosses the border between two of them passes too.
 
@@ -30787,6 +30791,11 @@ turned off (is `null` before interrogation)
 `null` if threshold not set)
 - `time_processed`: when the validation step was processed (ISO 8601 format)
 - `proc_duration_s`: the processing duration in seconds
+- `notes`: the notes of the step (the footnotes of the validation report), as an object
+of their plain text by key (e.g., `"geo_measure"`), or `null` if it has none
+
+The `brief` is given with its `"{auto}"` part (as with `brief=True`) written out as the
+automatically generated brief, as it's shown in the validation report.
 
 ## Examples {.doc-examples}
 
@@ -31104,9 +31113,11 @@ through YAML.
 ::: {.doc-definition-items}
 `<code>`{=html} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
 
-:   The validation plan as a YAML string. The `tbl` field is set from `tbl_name` when
-    available, otherwise to the placeholder `your_data`; set it to a loadable data
-    source before passing the YAML to `yaml_interrogate()`. The `reference` field is
+:   The validation plan as a YAML string. The `tbl` field is the file path or connection
+    string that the table was read from, if it was given as one (e.g.,
+    `data="zones.parquet"`), and otherwise set from `tbl_name` when available, or to the
+    placeholder `your_data`; set it to a loadable data source before passing the YAML to
+    `yaml_interrogate()`. The `reference` field is
     written the same way as in [`to_code()`](`pointblank.Validate.to_code`): a file path
     or connection string as-is, and the placeholder `your_reference_data` (with a
     warning) for an in-memory table.
@@ -65717,13 +65728,14 @@ pb.preview(validation.get_data_extracts(i=2, frame=True))
 ```
 
 A country's boundary comes with Pointblank, so nothing is downloaded. It's simplified, and widened
-by about 5 km so that points on a coast or a border pass; for a precise boundary, give your own
-polygon as the region. A bounding box, `(xmin, ymin, xmax, ymax)`, is a quicker check that needs
-nothing installed (e.g., `region=(-95.2, 41.6, -57.1, 62.6)` for Ontario and Québec).
+by about 5 km so that points on a coast or a border pass (the note says how many passed only
+within that margin); for a precise boundary, give your own polygon as the region. A bounding box,
+`(xmin, ymin, xmax, ymax)`, is a quicker check that needs nothing installed (e.g.,
+`region=(-95.2, 41.6, -57.1, 62.6)` for Ontario and Québec).
 
 A list of country codes is the union of the countries. If the depots could also be in the United
 States, `region=["CA", "US"]` would pass Burlington, and the report's values cell would show
-`CA, US`.
+`CA or US`.
 
 ## Checking Geometries
 
