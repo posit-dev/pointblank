@@ -1,9 +1,9 @@
 """
 The regions of `col_vals_geo_in_region()`.
 
-A region is given as a bounding box, an ISO 3166-1 alpha-2 country code (with the bundled Natural
-Earth boundaries, see `scripts/generate_geo_boundaries.py`), WKT, GeoJSON (a dict, text, or a
-file), a shapely geometry, or a table of polygons. It's read when the step is made, so that a
+A region is given as a bounding box, an ISO 3166-1 alpha-2 country code or a list of them (with
+the bundled Natural Earth boundaries, see `scripts/generate_geo_boundaries.py`), WKT, GeoJSON (a
+dict, text, or a file), a shapely geometry, or a table of polygons. It's read when the step is made, so that a
 region that can't be read is an error then; without shapely, a region that needs it is read when
 the step runs, which is then an evaluation error with an install hint.
 
