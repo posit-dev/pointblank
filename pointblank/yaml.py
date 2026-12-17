@@ -1423,6 +1423,9 @@ class YAMLValidator:
             validation = Validate(data, **validate_kwargs)
         except (TypeError, ValueError) as e:
             raise YAMLValidationError(f"The validation couldn't be set up: {e}") from e
+        # (so that `to_yaml()` writes out the data source that the table was read from)
+        if tbl is None and isinstance(config["tbl"], str):
+            validation._data_source = config["tbl"]
 
         # Parse any named missing specs declared at the top level
         missing_specs = self._parse_missing_specs(config)
