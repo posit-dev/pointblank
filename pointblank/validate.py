@@ -19192,7 +19192,9 @@ class Validate:
 
         The coordinates of the geometries must be in the CRS of the region. The regions of
         country codes are in WGS 84 (longitude and latitude, in degrees), as are the points of
-        [`geo.point()`](`pointblank.geo.point`).
+        [`geo.point()`](`pointblank.geo.point`). When the CRS of the column and the CRS of the
+        region (a country's, or a table's) are both known and differ, the step is an evaluation
+        error. (Two CRSs in longitude and latitude, such as WGS 84 and NAD83, are taken to match.)
 
         Examples
         --------
@@ -25056,10 +25058,19 @@ class Validate:
                         # in window functions on pandas). We add temporary filled columns for
                         # grouping only. Casting to string first avoids type mismatch errors
                         # on backends like PySpark where fill_null requires matching types.
-                        # Struct and list values can't be cast to strings, so their JSON text is used
-                        # (the extract is collected for that, as it only has a few rows)
+                        # Struct and list values can't be cast to strings, so their JSON text is used,
+                        # and bytes (which may not be valid UTF-8) are used as hex, from a binary
+                        # column, a column of an extension type, or a pandas `object` column (the
+                        # extract is collected for that, as it only has a few rows)
                         extract_schema = validation_extract_nw.collect_schema()
-                        nested_names = [c for c in column_names if extract_schema[c].is_nested()]
+                        pandas_like = validation_extract_nw.implementation.is_pandas_like()
+                        other_type = nw.Object if pandas_like else nw.Unknown
+                        nested_names = [
+                            c
+                            for c in column_names
+                            if extract_schema[c].is_nested()
+                            or isinstance(extract_schema[c], (nw.Binary, other_type))
+                        ]
                         text_names = {c: f"__pb_text_{c}__" for c in nested_names}
                         if nested_names:
                             if is_narwhals_lazyframe(validation_extract_nw):
@@ -37341,6 +37352,13 @@ def _check_list_column(validation_info: _ValidationInfo) -> None:
         )
     if isinstance(column, (ListLength, GeoMeasure)) and method == "col_vals_chat_format":
         raise ValueError(f"`{column!r}` can't be used in `columns=` of `{method}()`.")
+    values = validation_info.values
+    for value in values if isinstance(values, tuple) else [values]:
+        if isinstance(value, (ListLength, ListElements, GeoMeasure, GeoPoint)):
+            raise ValueError(
+                f"`{value!r}` can't be a value to compare with in `{method}()`: it can go only in "
+                "`columns=`."
+            )
 
 
 def _create_list_column_note(

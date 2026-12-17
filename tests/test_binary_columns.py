@@ -139,3 +139,28 @@ def test_arrow_without_extension_types_keeps_other_tables():
     tbl = _tables()["pyarrow"]
 
     assert _arrow_without_extension_types(tbl) is tbl
+
+
+@pytest.mark.parametrize(
+    "make_tbl",
+    [
+        pytest.param(lambda: _tables()[backend], id=backend)
+        for backend in ["polars", "polars-lazy", "pandas", "pyarrow"]
+    ]
+    + [_extension_table, _extension_metadata_table],
+)
+def test_rows_distinct_extract_with_binary_column(make_tbl):
+    # The duplicate rows are found by their bytes, which aren't valid UTF-8 text
+    tbl = nw.concat([nw.from_native(make_tbl())] * 2).to_native()
+
+    validation = (
+        pb.Validate(data=tbl).rows_distinct().rows_distinct(columns_subset=["b"]).interrogate()
+    )
+
+    for i in (1, 2):
+        step = validation.validation_info[i - 1]
+        assert (step.n_passed, step.n_failed) == (0, 8)
+        assert "extract_error" not in (step.notes or {})
+        extract = nw.from_native(validation.get_data_extracts(i=i, frame=True))
+        assert extract["_row_num_"].to_list() == [1, 5, 2, 6, 3, 7, 4, 8]
+        assert extract["b"].to_list() == [value for value in VALUES for _ in range(2)]

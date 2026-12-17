@@ -17,6 +17,7 @@ import functools
 import json
 import lzma
 import math
+import numbers
 import re
 from pathlib import Path
 from typing import Any
@@ -119,7 +120,8 @@ class Region:
     `"table"`. `source` is the region as it was given (for a table, `None`), and `label` is the
     text of the step's values cell (e.g., `CA`, `bbox [-80, 43, -78.5, 44.5]`, or
     `polygon [12 points]`). `excluded` counts the polygons of a table that were left out of it
-    (by reason: `"invalid"`, `"empty"`, or `"not_polygonal"`).
+    (by reason: `"invalid"`, `"empty"`, or `"not_polygonal"`). `crs` is the CRS of the region
+    when it's known (WGS 84 for a country, and a table's CRS), as `_geo.column_crs()` gives it.
     """
 
     def __init__(
@@ -132,12 +134,14 @@ class Region:
         geometry: Any = None,
         unread: Any = None,
         table_name: str | None = None,
+        crs: Any = None,
     ) -> None:
         self.kind = kind
         self.source = source
         self.bbox = bbox
         self.code = code
         self.table_name = table_name
+        self.crs = "EPSG:4326" if kind == "country" else crs
         self.excluded: dict[str, int] = {}
         self.n_polygons: int | None = None
         self._geometry = geometry
@@ -227,6 +231,10 @@ def parse_region(region: Any) -> Region:
     if isinstance(region, Region):
         return region
 
+    if type(region).__module__ == "numpy" and getattr(region, "ndim", None) == 1:
+        # (a bounding box as a NumPy array, which is kept as a list of numbers)
+        region = region.tolist()
+
     if isinstance(region, (list, tuple)):
         return _bbox_region(region)
 
@@ -276,7 +284,12 @@ def parse_region(region: Any) -> Region:
         return Region("geometry", region, geometry=_checked_region(region))
 
     if _is_table(region):
-        out = Region("table", None, table_name=_table_name(region))
+        import narwhals as nw
+
+        from pointblank._geo import column_crs
+
+        crs = column_crs(region, _table_geometry_column(nw.from_native(region)))
+        out = Region("table", None, table_name=_table_name(region), crs=crs)
         if shapely is None:
             out._unread = ("table", region)
         else:
@@ -296,7 +309,7 @@ def _short(text: str, limit: int = 40) -> str:
 def _bbox_region(region: Any) -> Region:
     values = list(region)
     if len(values) != 4 or not all(
-        isinstance(v, (int, float)) and not isinstance(v, bool) for v in values
+        isinstance(v, numbers.Real) and not isinstance(v, bool) for v in values
     ):
         raise ValueError(
             "A bounding box in `region=` must be four numbers, `(xmin, ymin, xmax, ymax)`, not "

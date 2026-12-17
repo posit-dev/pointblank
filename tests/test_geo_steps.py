@@ -417,10 +417,83 @@ def test_geometries_with_a_lost_sign(kind):
     )
 
 
-def test_points_with_nan_are_outside():
-    tbl = pl.DataFrame({"lon": [float("nan"), -79.38], "lat": [43.65, 43.65]})
-    validation = pb.Validate(tbl).col_vals_geo_in_region(POINT, region="CA").interrogate()
-    assert _units(validation) == (1, 1)
+@pytest.mark.parametrize("kind", ["polars", "polars-lazy", "pandas", "pyarrow", "duckdb", "sqlite"])
+@pytest.mark.parametrize("region", ["CA", (-80, 43, -78, 45)])
+def test_points_with_nan_are_missing(kind, region):
+    # A NaN coordinate is a missing value, as in the other checks, so `na_pass=` decides
+    tbl = _table(kind, {"lon": [float("nan"), -79.38, None], "lat": [43.65, 43.65, 43.65]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_valid(POINT, na_pass=True)
+        .col_vals_geo_in_region(POINT, region=region)
+        .col_vals_geo_in_region(POINT, region=region, na_pass=True)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2, 3)] == [(3, 0), (1, 2), (3, 0)]
+    assert _note(validation, "geo_in_region", 2) == (
+        "Every point is inside the region. 2 rows had a missing value and failed."
+    )
+
+
+def test_points_far_away_or_nan_in_duckdb():
+    # Coordinates that are NaN, huge, or infinite can't be the keys of grid cells, and are checked
+    # against the whole region
+    ibis = pytest.importorskip("ibis")
+    data = {"lon": [-79.38, float("nan"), float("inf"), 1e300, -1e300], "lat": [43.65] * 5}
+    con = ibis.duckdb.connect()
+    in_db = pb.Validate(con.create_table("t", pd.DataFrame(data)))
+    in_db = in_db.col_vals_geo_in_region(POINT, region="CA").interrogate()
+    in_memory = pb.Validate(pl.DataFrame(data)).col_vals_geo_in_region(POINT, region="CA")
+    assert _units(in_db) == _units(in_memory.interrogate()) == (1, 4)
+
+    wkts = ["POINT (-79.38 43.65)", "POINT (1e300 43)", "LINESTRING (-79 43, 1e300 43)"]
+    in_db = pb.Validate(_geometry_table("duckdb", "far", wkts, ids=False))
+    in_db = in_db.col_vals_geo_in_region("geom", region="CA").interrogate()
+    in_memory = pb.Validate(pl.DataFrame({"geom": wkts}))
+    in_memory = in_memory.col_vals_geo_in_region("geom", region="CA", format="wkt").interrogate()
+    assert _units(in_db) == _units(in_memory) == (1, 2)
+
+
+def test_region_in_another_crs():
+    # A region whose CRS isn't the column's is an evaluation error, unless both are in longitude
+    # and latitude
+    gpd = pytest.importorskip("geopandas")
+    pytest.importorskip("pyproj")
+    zone = gpd.GeoDataFrame(geometry=[box(-80, 43, -78, 45)], crs="EPSG:4326")
+    validation = (
+        pb.Validate(pl.DataFrame(STORES))
+        .col_vals_geo_in_region(POINT, region=zone.to_crs(3857))
+        .col_vals_geo_in_region(POINT, region=zone.to_crs(4269))
+        .col_vals_geo_in_region(POINT, region=gpd.GeoDataFrame(geometry=zone.geometry.values))
+        .interrogate()
+    )
+    assert validation.validation_info[0].eval_error
+    assert _note(validation, "eval_error") == (
+        "The points of `pb.geo.point()` are in EPSG:4326, but `region=` is in EPSG:3857, so their "
+        "coordinates can't be compared: transform one of them to the CRS of the other (e.g., with "
+        "GeoPandas' `to_crs()`)."
+    )
+    assert [_units(validation, i) for i in (2, 3)] == [(1, 6), (1, 6)]
+
+    sites = gpd.GeoDataFrame(geometry=[Point(-79.38, 43.65)], crs="EPSG:4326").to_crs(3857)
+    validation = (
+        pb.Validate(sites)
+        .col_vals_geo_in_region("geometry", region="CA")
+        .col_vals_geo_in_region("geometry", region=zone)
+        .col_vals_geo_in_region("geometry", region=zone.to_crs(3857))
+        .col_vals_geo_in_region("geometry", region=(-9e6, 5e6, -8e6, 6e6))
+        .interrogate()
+    )
+    assert [validation.validation_info[i].eval_error for i in range(4)] == [
+        True,
+        True,
+        None,
+        None,
+    ]
+    assert _note(validation, "eval_error").startswith(
+        "The column 'geometry' is in EPSG:3857, but `region=` is in EPSG:4326"
+    )
+    assert [_units(validation, i) for i in (3, 4)] == [(1, 0), (1, 0)]
 
 
 def test_in_region_of_each_kind(tmp_path):
@@ -621,6 +694,10 @@ def test_region_labels():
     assert parse_region(box(0, 0, 1, 1)).label == "polygon [5 points]"
     assert parse_region(parse_region("CA")).label == "CA"
     assert parse_region((170, 0, -170, 10)).crosses_antimeridian
+    # (a bounding box of NumPy numbers, or a NumPy array, as from GeoPandas' `total_bounds`)
+    np = pytest.importorskip("numpy")
+    assert parse_region(np.array([-80, 43, -78.5, 44.5])).label == "bbox [-80, 43, -78.5, 44.5]"
+    assert parse_region(tuple(np.array([-80, 43, -78, 44]))).label == "bbox [-80, 43, -78, 44]"
 
 
 def test_region_pickles_without_its_grid():
@@ -703,6 +780,34 @@ def test_format_errors():
         pb.Validate(tbl).col_vals_geo_valid(POINT, format="wkt")
     with pytest.raises(ValueError):
         pb.Validate(tbl).col_vals_geo_valid([POINT, 3])
+
+
+def test_format_of_a_text_column():
+    # A text column is WKT with `format="wkt"` (a categorical one too), and isn't WKB
+    wkts = ["POINT (1 1)", "LINESTRING (0 0, 1 1)"]
+    tables = [
+        pl.DataFrame({"geom": wkts}, schema={"geom": pl.Categorical}),
+        pl.DataFrame({"geom": wkts}, schema={"geom": pl.Enum(wkts)}),
+        pl.LazyFrame({"geom": wkts}, schema={"geom": pl.Categorical}),
+        pd.DataFrame({"geom": pd.Categorical(wkts)}),
+    ]
+    for tbl in tables:
+        validation = pb.Validate(tbl).col_vals_geo_type("geom", types="Point", format="wkt")
+        assert _units(validation.interrogate()) == (1, 1)
+    validation = (
+        pb.Validate(pl.DataFrame({"geom": wkts}))
+        .col_vals_geo_valid("geom")
+        .col_vals_geo_valid("geom", format="wkb")
+        .interrogate()
+    )
+    assert _note(validation, "eval_error", 1) == (
+        "The column 'geom' of the col_vals_geo_valid() step isn't a geometry column (it's "
+        'String); if it holds WKT, use `format="wkt"`.'
+    )
+    assert _note(validation, "eval_error", 2) == (
+        "The column 'geom' of the col_vals_geo_valid() step was given `format=\"wkb\"`, but it "
+        "isn't binary (it's String); if it holds WKT, use `format=\"wkt\"`."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1533,7 +1638,9 @@ def test_measure_of_a_missing_or_non_geometry_column():
     )
     assert [validation.validation_info[i].eval_error for i in (0, 1)] == [True, True]
     assert "nowhere" in _note(validation, "eval_error", 1)
-    assert "geom" in _note(validation, "eval_error", 2)
+    assert _note(validation, "eval_error", 2) == (
+        "The column 'geom' of `pb.geo.area()` isn't a geometry column (it's Float64)."
+    )
 
 
 def test_measure_columns_that_are_errors():
@@ -1542,6 +1649,11 @@ def test_measure_columns_that_are_errors():
         pb.Validate(tbl).col_exists(pb.geo.area("geom"))
     with pytest.raises(ValueError, match="geospatial step"):
         pb.Validate(tbl).col_vals_geo_valid(pb.geo.area("geom"), format="wkt")
+    # (a measure, or a point, isn't a value to compare with)
+    with pytest.raises(ValueError, match="can go only in `columns=`"):
+        pb.Validate(tbl).col_vals_lt(pb.geo.x("geom"), pb.geo.y("geom"))
+    with pytest.raises(ValueError, match="can go only in `columns=`"):
+        pb.Validate(tbl).col_vals_between(pb.geo.x("geom"), 0, POINT)
 
 
 def test_measure_reports():

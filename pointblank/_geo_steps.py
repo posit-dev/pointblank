@@ -34,6 +34,7 @@ from pointblank._interrogation import (
     _check_lazy_backend,
     _check_step_columns,
     _distinct_with_counts,
+    _safe_is_nan_or_null_expr,
     _value_lookup,
     _with_eager_columns,
 )
@@ -110,7 +111,11 @@ def _point_exprs(nw_tbl: Any, point: GeoPoint, step: str) -> tuple[nw.Expr, nw.E
                 f"{dtype})."
             )
     lon, lat = nw.col(point.lon), nw.col(point.lat)
-    return lon, lat, lon.is_null() | lat.is_null()
+    # (a NaN coordinate is missing, as it is in the other checks)
+    missing = _safe_is_nan_or_null_expr(nw_tbl, lon, point.lon) | _safe_is_nan_or_null_expr(
+        nw_tbl, lat, point.lat
+    )
+    return lon, lat, missing
 
 
 def _first_of(cases: list[tuple[nw.Expr, str]], missing: nw.Expr) -> nw.Expr:
@@ -486,11 +491,16 @@ def _sql_in_region(
     def keys(x0: Any, y0: Any, x1: Any, y1: Any) -> tuple[Any, Any]:
         if step is None:
             return whole, whole
-        kx0, ky0 = (x0 / step).floor(), (y0 / step).floor()
-        kx1, ky1 = (x1 / step).floor(), (y1 / step).floor()
         # (a coordinate that's NaN or huge can't be a key, and is checked against the whole
         # region; NaN is greater than any number in DuckDB and PostgreSQL)
         finite = (x0 >= -1e15) & (x1 <= 1e15) & (y0 >= -1e15) & (y1 <= 1e15)
+
+        def key(value: Any) -> Any:
+            # (such a coordinate is made 0 first, since DuckDB casts the values of both branches
+            # of a CASE, and NaN can't be an integer)
+            return (ibis.ifelse(finite, value, 0.0) / step).floor()
+
+        kx0, ky0, kx1, ky1 = key(x0), key(y0), key(x1), key(y1)
         one_cell = finite & (kx0 == kx1) & (ky0 == ky1)
         return (
             ibis.ifelse(one_cell, kx0.cast("int64"), whole),
@@ -499,7 +509,8 @@ def _sql_in_region(
 
     if isinstance(column, GeoPoint):
         x, y = native[column.lon].cast("float64"), native[column.lat].cast("float64")
-        missing = native[column.lon].isnull() | native[column.lat].isnull()
+        # (a NaN coordinate is missing, as it is in the other checks)
+        missing = x.isnull() | x.isnan() | y.isnull() | y.isnan()
         empty = ibis.literal(False)
         # The point, then with x and y swapped, then with the signs changed
         variants = [(point(x, y), keys(x, y, x, y)), (point(y, x), keys(y, x, y, x))]
@@ -631,6 +642,29 @@ def _points_in_polygon(nw_tbl: Any, point: GeoPoint, region: Any, boundary: bool
     return _with_eager_columns(nw_tbl, values)
 
 
+def _check_region_crs(region: Any, crs: Any, subject: str, step: str) -> None:
+    """
+    Raise a `StepEvaluationError` if the CRS of the column (`crs`) and of the region are both known
+    and differ, since their coordinates can't then be compared. Two CRSs in longitude and latitude
+    are taken to match (their datums differ by metres, or a few hundred metres at most).
+    """
+    if region.crs is None or crs is None:
+        return
+    if is_geographic(region.crs) and is_geographic(crs):
+        return
+    try:
+        if _crs_matches(crs, region.crs, False, step):
+            return
+    except Exception:
+        # (CRSs that can't be compared, without pyproj)
+        return
+    raise StepEvaluationError(
+        f"{subject} {crs_label(crs)}, but `region=` is in {crs_label(region.crs)}, so their "
+        f"coordinates can't be compared: transform one of them to the CRS of the other (e.g., "
+        "with GeoPandas' `to_crs()`)."
+    )
+
+
 def interrogate_geo_in_region(
     tbl: Any, column: str | GeoPoint, region: Any, config: dict[str, Any], na_pass: bool
 ) -> tuple[Any, dict[str, Any]]:
@@ -650,6 +684,7 @@ def interrogate_geo_in_region(
 
     if isinstance(column, GeoPoint):
         _check_step_columns(nw_tbl, column.columns, step, STATUS_COLUMN)
+        _check_region_crs(region, "EPSG:4326", "The points of `pb.geo.point()` are in", step)
         lon, lat, missing = _point_exprs(nw_tbl, column, step)
         if region.kind == "bbox":
             signed = [_bbox_expr(x, y, region.bbox, boundary) for x, y in _sign_changes(lon, lat)]
@@ -668,8 +703,10 @@ def interrogate_geo_in_region(
             results = _points_in_polygon(nw_tbl, column, region, boundary, step)
     else:
         _check_step_columns(nw_tbl, [column], step, STATUS_COLUMN)
-        geographic = is_geographic(column_crs(nw_tbl, column))
+        crs = column_crs(nw_tbl, column)
+        geographic = is_geographic(crs)
         kind = geometry_kind(nw_tbl, column, step=step, format=config.get("format"))
+        _check_region_crs(region, crs, f"The column {column!r} is in", step)
         missing = nw.col(column).is_null()
         if kind == SQL:
             import ibis
