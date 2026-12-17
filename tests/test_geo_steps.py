@@ -302,6 +302,18 @@ def test_in_country(kind):
 
 
 @pytest.mark.parametrize("kind", BACKENDS)
+def test_in_countries(kind):
+    validation = (
+        pb.Validate(_stores(kind)).col_vals_geo_in_region(POINT, region=["CA", "FR"]).interrogate()
+    )
+    assert _units(validation) == (4, 3)
+    assert _note(validation, "geo_in_region") == (
+        "1 of the 2 failing points is inside the region with latitude and longitude swapped. "
+        "1 row had a missing value and failed."
+    )
+
+
+@pytest.mark.parametrize("kind", BACKENDS)
 def test_in_bbox(kind):
     validation = (
         pb.Validate(_stores(kind))
@@ -683,6 +695,46 @@ def test_geometries_in_large_region_in_duckdb():
     assert _note(in_db, "geo_in_region") == _note(in_memory, "geo_in_region")
 
 
+def test_geometries_across_a_border():
+    # A line from Calgary to Great Falls is in neither country alone, but is in the two of them
+    wkt = ["LINESTRING (-114.07 51.05, -111.3 47.5)", "LINESTRING (-123.12 49.28, 2.35 48.86)"]
+    tbl = pl.DataFrame({"geom": wkt})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_in_region("geom", region="CA", format="wkt")
+        .col_vals_geo_in_region("geom", region="US", format="wkt")
+        .col_vals_geo_in_region("geom", region=["CA", "US"], format="wkt")
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in range(1, 4)] == [(0, 2), (0, 2), (1, 1)]
+
+
+def test_geometries_in_countries_in_duckdb():
+    ibis = pytest.importorskip("ibis")
+    con = ibis.duckdb.connect()
+    try:
+        con.raw_sql("INSTALL spatial; LOAD spatial;")
+    except Exception as e:  # pragma: no cover
+        pytest.skip(f"DuckDB's spatial extension isn't available ({e})")
+    wkt = [
+        "POINT (-79.38 43.65)",
+        "POINT (-74.0 40.71)",
+        "LINESTRING (-114.07 51.05, -111.3 47.5)",
+        "LINESTRING (-123 49, 2 48)",
+        "POINT (2.35 48.86)",
+        "POINT (-99.13 19.43)",
+    ]
+    rows = ", ".join(f"(ST_GeomFromText({w!r}))" for w in wkt)
+    con.raw_sql(f"CREATE TABLE sites AS SELECT * FROM (VALUES {rows}) AS t(geom)")
+    in_db = pb.Validate(con.table("sites")).col_vals_geo_in_region("geom", region=["CA", "US"])
+    in_db = in_db.interrogate()
+    in_memory = pb.Validate(pl.DataFrame({"geom": wkt})).col_vals_geo_in_region(
+        "geom", region=["CA", "US"], format="wkt"
+    )
+    in_memory = in_memory.interrogate()
+    assert _units(in_db) == _units(in_memory) == (3, 3)
+
+
 # ---------------------------------------------------------------------------
 # Regions
 # ---------------------------------------------------------------------------
@@ -693,11 +745,34 @@ def test_region_labels():
     assert parse_region((-80, 43, -78.5, 44.5)).label == "bbox [-80, 43, -78.5, 44.5]"
     assert parse_region(box(0, 0, 1, 1)).label == "polygon [5 points]"
     assert parse_region(parse_region("CA")).label == "CA"
+    # (a list of countries, whose codes are in upper case and without repeats)
+    countries = parse_region(["ca", "US", "CA"])
+    assert countries.label == "CA, US" and countries.codes == ("CA", "US")
+    assert countries.code is None and countries.crs == "EPSG:4326"
+    assert parse_region(("US",)).label == "US" and parse_region(["US"]).code == "US"
     assert parse_region((170, 0, -170, 10)).crosses_antimeridian
     # (a bounding box of NumPy numbers, or a NumPy array, as from GeoPandas' `total_bounds`)
     np = pytest.importorskip("numpy")
     assert parse_region(np.array([-80, 43, -78.5, 44.5])).label == "bbox [-80, 43, -78.5, 44.5]"
     assert parse_region(tuple(np.array([-80, 43, -78, 44]))).label == "bbox [-80, 43, -78, 44]"
+
+
+def test_countries_region_is_the_union_of_their_boundaries():
+    region = parse_region(["CA", "US"]).geometry()
+    for code in ("CA", "US"):
+        assert region.covers(_geo_region.country_boundary(code).representative_point())
+    assert not region.covers(Point(2.35, 48.86))
+
+
+def test_region_pickled_with_only_a_country_code():
+    # (a region pickled before regions of several countries has `code` but not `codes`)
+    region = parse_region("LU")
+    state = region.__getstate__()
+    del state["codes"]
+    old = _geo_region.Region.__new__(_geo_region.Region)
+    old.__setstate__(state)
+    assert old.codes == ("LU",) and old.label == "LU"
+    assert old.geometry().covers(Point(6.13, 49.61))
 
 
 def test_region_pickles_without_its_grid():
@@ -749,6 +824,9 @@ def test_city_boxes_are_in_their_countries():
     "region",
     [
         "XX",
+        ["CA", "XX"],
+        ["CA", 3],
+        ["CA", None],
         "not a region",
         (1, 2, 3),
         (0, 10, 1, 0),
@@ -865,11 +943,12 @@ def test_regions_round_trip(tmp_path):
     geojson = json.loads(shapely.to_geojson(square))
     tbl = pl.DataFrame(STORES)
     validation = pb.Validate(tbl, tbl_name="stores")
-    for region in ("CA", (170, 0, -170, 20), square.wkt, geojson, path, square):
+    for region in ("CA", (170, 0, -170, 20), square.wkt, geojson, path, square, ["ca", "FR"]):
         validation = validation.col_vals_geo_in_region(POINT, region=region)
     validation = validation.col_vals_geo_valid(
         "store", allow_empty=True, allow_null_island=True, format="wkt"
     )
+    n_steps = len(validation.validation_info)
 
     code = validation.to_code()
     assert (
@@ -880,6 +959,7 @@ def test_regions_round_trip(tmp_path):
     # (a shapely geometry is written as WKT)
     assert code.count(f'region="{square.wkt}"') == 2
     assert 'allow_empty=True, allow_null_island=True, format="wkt"' in code
+    assert 'region=["ca", "FR"]' in code
     namespace = {}
     exec(code.replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
     from_code = namespace["validation"].interrogate()
@@ -889,9 +969,16 @@ def test_regions_round_trip(tmp_path):
     # (no `allow_python=True` is needed)
     from_yaml = pb.yaml_interrogate(yaml_str, set_tbl=tbl)
 
-    expected = [_units(validation.interrogate(), i) for i in range(1, 8)]
-    assert [_units(from_code, i) for i in range(1, 8)] == expected
-    assert [_units(from_yaml, i) for i in range(1, 8)] == expected
+    expected = [_units(validation.interrogate(), i) for i in range(1, n_steps + 1)]
+    assert [_units(from_code, i) for i in range(1, n_steps + 1)] == expected
+    assert [_units(from_yaml, i) for i in range(1, n_steps + 1)] == expected
+    assert from_yaml.validation_info[6].values["region"].label == "CA, FR"
+
+    # (and the countries are kept in a results file)
+    pb.write_results(validation, "geo.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "geo.json").validation_info[6].values["region"]
+    assert restored.codes == ("CA", "FR") and restored.label == "CA, FR"
+    assert restored.geometry().covers(Point(2.35, 48.86))
 
 
 def test_table_region_is_a_placeholder():
@@ -1759,23 +1846,27 @@ def test_step_keys_of_regions(tmp_path):
     zones = gpd.GeoDataFrame(geometry=[square], crs="EPSG:4326")
     regions = ["CA", "ca", "US", [170, 0, -170, 20], (170.0, 0, -170, 20), square, square.wkt]
     regions += [box(-80, 43, -77, 45), zones]
+    regions += [["CA"], ["CA", "US"], ("us", "CA", "US")]
     validation = pb.Validate(pl.DataFrame(STORES))
     for region in regions:
         validation = validation.col_vals_geo_in_region(POINT, region=region)
     validation = validation.col_vals_geo_in_region(POINT, region="CA", boundary=False).interrogate()
-    keys = [_key(validation, i) for i in range(1, 11)]
+    n_steps = len(regions) + 1
+    keys = [_key(validation, i) for i in range(1, n_steps + 1)]
 
-    # A region has the same key however it's written (a country code in any case, a bounding box
-    # as a list or a tuple, a shapely geometry or its WKT), and different regions have different
-    # keys (as does a region whose boundary is left out)
-    assert keys[0] == keys[1] and keys[3] == keys[4] and keys[5] == keys[6]
-    assert len({keys[0], keys[2], keys[3], keys[5], keys[7], keys[8], keys[9]}) == 7
+    # A region has the same key however it's written (a country code in any case, or as a list of
+    # one, countries in any order, a bounding box as a list or a tuple, a shapely geometry or its
+    # WKT), and different regions have different keys (as does a region whose boundary is left
+    # out)
+    assert keys[0] == keys[1] == keys[9]
+    assert keys[3] == keys[4] and keys[5] == keys[6] and keys[10] == keys[11]
+    assert len({keys[0], keys[2], keys[3], keys[5], keys[7], keys[8], keys[10], keys[12]}) == 8
     assert all(key is not None for key in keys)
 
     # (the keys are the same after a results file is read back)
     pb.write_results(validation, "geo.json", path=tmp_path)
     restored = pb.read_results(tmp_path / "geo.json")
-    assert [_key(restored, i) for i in range(1, 11)] == keys
+    assert [_key(restored, i) for i in range(1, n_steps + 1)] == keys
 
 
 def test_step_keys_of_types_and_crs():
@@ -1828,6 +1919,36 @@ def test_translations_are_complete():
             text.format(region="r")
 
 
+def _fields(text):
+    import string
+
+    return {field for _, field, _, _ in string.Formatter().parse(text) if field}
+
+
+def test_note_translations_are_complete():
+    from pointblank._constants_translations import NOTES_TEXT, VALIDATION_REPORT_TEXT
+    from pointblank._geo_steps import VALID_REASONS
+    from pointblank.validate import _NO_CRS_REASONS
+
+    languages = set(NOTES_TEXT["step_set_inactive"])
+    keys = [key for key in NOTES_TEXT if key.startswith("geo_note_")]
+    for key in keys + ["notes_header", "notes_step"]:
+        table = NOTES_TEXT if key in NOTES_TEXT else VALIDATION_REPORT_TEXT
+        assert set(table[key]) == languages, key
+        # (every translation takes the fields of the English text, and no others)
+        fields = _fields(table[key]["en"])
+        for lang, text in table[key].items():
+            assert _fields(text) == fields, (key, lang)
+    # The labels of the reasons, the columns with no CRS, and the polygons left out of a region
+    names = (
+        [f"reason_{code}" for code in VALID_REASONS]
+        + [f"no_crs_{missing}" for missing in _NO_CRS_REASONS]
+        + [f"excluded_{reason}" for reason in ("empty", "not_polygonal", "invalid")]
+    )
+    for name in names:
+        assert f"geo_note_{name}" in keys, name
+
+
 def test_briefs_in_other_languages():
     validation = (
         pb.Validate(pl.DataFrame(STORES), lang="fr")
@@ -1852,6 +1973,95 @@ def test_briefs_in_other_languages():
         .interrogate()
     )
     assert ja.validation_info[0].autobrief == "各点(`lon`, `lat`)がCAの内側にあることを期待します。"
+
+
+def test_notes_in_other_languages():
+    parcels = pl.DataFrame({"geom": PARCELS_WKT})
+    validation = (
+        pb.Validate(pl.DataFrame(STORES), lang="fr")
+        .col_vals_geo_valid(POINT)
+        .col_vals_geo_in_region(POINT, region=["CA", "US"])
+        .col_vals_geo_valid("geom", format="wkt", pre=lambda _: parcels)
+        .col_vals_geo_type("geom", types="Polygon", format="wkt", pre=lambda _: parcels)
+        .col_geo_crs_match("geom", crs=4326, pre=lambda _: parcels)
+        .col_vals_ge(pb.geo.area("geom", format="wkt"), 0, pre=lambda _: parcels)
+        .col_vals_ge(pb.geo.length("geom", format="wkt", geodesic=True), 0, pre=lambda _: parcels)
+        .interrogate()
+    )
+    missing = "Lignes avec une valeur manquante : 1 (en échec)."
+    assert _note(validation, "geo_valid", 1) == (
+        "Lignes non valides : 2 (hors limites (`out_of_range`): 1; en (0, 0) (`null_island`): 1). "
+        f"La raison pour chaque ligne figure dans la colonne `pb_reason_`. {missing}"
+    )
+    assert _note(validation, "geo_in_region", 2) == (
+        "Points à l'extérieur de la région : 3. Parmi eux, points à l'intérieur de la région avec "
+        f"la latitude et la longitude interverties : 1. {missing}"
+    )
+    # (the kinds of invalid geometries and the names of the types stay in English)
+    assert _note(validation, "geo_valid", 3).startswith(
+        "Lignes non valides : 3 (non valide (`invalid`): 1 (self-intersection: 1); "
+        "vide (`empty`): 1; en (0, 0) (`null_island`): 1)."
+    )
+    assert _note(validation, "geo_type", 4) == (
+        "Géométries d'un autre type : 1 (Point: 1). Lignes avec une géométrie vide : 1 (en échec). "
+        f"{missing}"
+    )
+    assert _note(validation, "geo_crs_match", 5) == (
+        "`geom` n'a pas de système de coordonnées (c'est une colonne de texte) ; il ne correspond "
+        "donc pas à EPSG:4326."
+    )
+    assert _note(validation, "geo_measure", 6) == (
+        "Géométries de `geom` sans valeur de `pb.geo.area()` (en échec) : vide: 1."
+    )
+    assert _note(validation, "geo_measure", 7).endswith(
+        "Les longueurs géodésiques sont en mètres, `geom` étant considéré en longitude et "
+        "latitude sur le WGS 84, car il n'a pas de système de coordonnées."
+    )
+    # The report's notes have a header and step labels in the language too
+    html = validation.get_tabular_report().as_raw_html()
+    assert "<strong>Notes</strong>" in html and "Étape 2" in html
+    assert "Step 2" not in html
+
+
+def test_notes_in_other_languages_format_counts_for_the_locale():
+    tbl = pl.DataFrame({"lon": [None] * 1234 + [2.35], "lat": [10.0] * 1234 + [48.86]})
+    validation = (
+        pb.Validate(tbl, lang="de")
+        .col_vals_geo_in_region(POINT, region="CA", na_pass=True)
+        .interrogate()
+    )
+    assert _note(validation, "geo_in_region") == (
+        "Punkte außerhalb der Region: 1. "
+        "Zeilen mit einem fehlenden Wert: 1.234 (bestanden mit `na_pass=True`)."
+    )
+    html = validation.get_tabular_report().as_raw_html()
+    assert "<strong>Hinweise</strong>" in html and "Schritt 1" in html
+    # (Japanese puts no space between sentences)
+    ja = pb.Validate(tbl, lang="ja").col_vals_geo_in_region(POINT, region="CA").interrogate()
+    assert _note(ja, "geo_in_region") == "領域外の点: 1。欠損値のある行: 1,234（不合格）。"
+
+
+def test_crs_notes_in_other_languages():
+    from pointblank.validate import _GeoNoteText, _geo_crs_note_text
+
+    t = _GeoNoteText("fr")
+    crs = {"expected": "EPSG:4326", "actual": "OGC:CRS84"}
+    assert _geo_crs_note_text({**crs, "passed": True, "source": "crs_of"}, "geom", t) == (
+        "Le système de coordonnées de `geom` est OGC:CRS84, qui correspond à EPSG:4326. "
+        "Il a été obtenu avec `crs_of()`."
+    )
+    assert _geo_crs_note_text({**crs, "loose": True}, "geom", t).startswith(
+        "Le système de coordonnées de `geom` est OGC:CRS84, qui ne correspond à EPSG:4326 qu'avec "
+        "`exact=False`"
+    )
+    assert _geo_crs_note_text(crs, "geom", t) == (
+        "Le système de coordonnées de `geom` est OGC:CRS84, et non EPSG:4326."
+    )
+    assert "(sa table geometry_columns n'en donne pas)" in _geo_crs_note_text(
+        {"expected": "EPSG:4326", "actual": None, "missing": "geometry_columns"}, "geom", t
+    )
+    mixed = {**crs, "mixed": ["EPSG:4326", "EPSG:3857"]}
+    assert "(EPSG:4326, EPSG:3857)" in _geo_crs_note_text(mixed, "geom", t)
 
 
 # ---------------------------------------------------------------------------
