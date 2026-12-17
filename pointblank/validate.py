@@ -167,6 +167,7 @@ from pointblank._utils import (
     _get_expr_alias,
     _get_expr_root_names,
     _get_sql_condition_columns,
+    _badge_tbl_type,
     _get_fn_name,
     _get_tbl_type,
     _is_duration_dtype,
@@ -3056,6 +3057,7 @@ def _generate_display_table(
     incl_header: bool | None = None,
     mark_missing_values: bool = True,
     row_number_list: list[int] | None = None,
+    dtype_labels: dict[str, str] | None = None,
 ) -> GT:
     # Make a copy of the data to avoid modifying the original
     # Note: PySpark DataFrames cannot be deep copied due to SparkContext serialization issues
@@ -3067,8 +3069,9 @@ def _generate_display_table(
     # the table using Great Tables
     _check_any_df_lib(method_used="preview_tbl")
 
-    # Display a PyArrow table through Polars (or Pandas), but keep its type for the header
-    input_tbl_type = tbl_type
+    # Display a PyArrow table through Polars (or Pandas), but keep its type for the header (a
+    # GeoPandas or GeoPolars table is shown as one)
+    input_tbl_type = _badge_tbl_type(data, tbl_type)
     if is_pyarrow_table(data):
         df_lib = _select_df_lib(preference="polars")
         data = (
@@ -3333,6 +3336,11 @@ def _generate_display_table(
     # column names and data types
     col_dtype_dict = {k: v for k, v in col_dtype_list}
 
+    # The types to show for some columns (e.g., `geometry` for the geometry columns of a database
+    # table, which its extracts have as WKB)
+    if dtype_labels:
+        col_dtype_dict.update({k: v for k, v in dtype_labels.items() if k in col_dtype_dict})
+
     # Create short versions of the data types by omitting any text in parentheses
     col_dtype_dict_short = {
         k: v.split("(")[0] if "(" in v else v for k, v in col_dtype_dict.items()
@@ -3413,7 +3421,8 @@ def _generate_display_table(
     # Comparing the length of the column names, the data types, and the max length of the
     # column values, prefer the largest of these for the column widths (by column);
     # the `7.8` factor is an approximation of the average width of a character in the
-    # monospace font chosen for the table
+    # monospace font chosen for the table (the reasons of a step report's extract, such as
+    # `invalid: self-intersection at (1, 1)`, can be wider, so that they can be read)
     col_widths = [
         round(
             min(
@@ -3422,10 +3431,10 @@ def _generate_display_table(
                     7.8 * length_col_names[i] + 10,  # 2. characters in column name
                     7.8 * length_data_types[i] + 10,  # 3. characters in data type
                 ),
-                max_col_width,
+                max(max_col_width, 400) if name == "pb_reason_" else max_col_width,
             )
         )
-        for i in range(len(col_dtype_dict.keys()))
+        for i, name in enumerate(col_dtype_dict.keys())
     ]
 
     sum_col_widths = sum(col_widths)
@@ -3731,7 +3740,7 @@ def _build_structured_missing_tbl(
 
     # Build a header that matches the default `missing_vals_tbl()` look: a plain (large) title in
     # IBM Plex Sans and a subtitle showing the table type and dimensions
-    tbl_type = _get_tbl_type(data=data)
+    tbl_type = _badge_tbl_type(data, _get_tbl_type(data=data))
     n_rows_total = get_row_count(data)
     table_type_html = _create_table_type_html(tbl_type=tbl_type, tbl_name=None, font_size="10px")
     tbl_dims_html = _create_table_dims_html(
@@ -3944,7 +3953,7 @@ def missing_vals_tbl(
     # The sector heatmap slices the table by rows, so a Polars LazyFrame is collected and a
     # PyArrow table is converted to a Polars (or pandas) DataFrame; the header still shows the
     # type of the table that was passed in
-    input_tbl_type = tbl_type
+    input_tbl_type = _badge_tbl_type(data, tbl_type)
     if is_polars_lazyframe(data):
         data = data.collect()
     elif is_pyarrow_table(data):
@@ -7411,6 +7420,7 @@ class Validate:
         if tbl_info == "polars":
             if _is_lazy_frame(self.data):
                 tbl_info = "polars-lazy"  # pragma: no cover
+        tbl_info = cast(str, _badge_tbl_type(self.data, tbl_info))
 
         # Determine if the input table is a Narwhals DF
         if _is_narwhals_table(self.data):
@@ -7423,7 +7433,11 @@ class Validate:
         return tbl_info
 
     def __post_init__(self) -> None:
-        # Process data through the centralized data processing pipeline
+        # Process data through the centralized data processing pipeline, keeping a file path or
+        # connection string so that `to_yaml()` can write it back out
+        self._data_source: str | None = (
+            str(self.data) if isinstance(self.data, (str, Path)) else None
+        )
         self.data = _process_data(self.data)
         _check_data_was_read(self.data)
 
@@ -18772,11 +18786,12 @@ class Validate:
 
         - `undecodable`: the value can't be decoded as a geometry (e.g., it's malformed WKT)
         - `invalid`: the geometry isn't valid; shapely gives the kind of problem and where it is
-          (e.g., `invalid: Self-intersection[0.5 0.5]`), and so does PostGIS
+          (e.g., `invalid: self-intersection at (0.5, 0.5)`), and so do DuckDB and PostGIS
         - `empty`: the geometry is empty (unless `allow_empty=True`)
         - `out_of_range`: a coordinate is outside [-180, 180] × [-90, 90] (for a point, or for a
           geometry in a geographic CRS)
         - `null_island`: the geometry is at exactly (0, 0) (unless `allow_null_island=True`)
+        - `missing`: the value is missing (unless `na_pass=True`)
 
         Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
         The geometry column of a DuckDB or PostGIS table is checked in the database, and its
@@ -19093,11 +19108,13 @@ class Validate:
         geometry can touch the edge of the region (it's *covered by* the region); with
         `boundary=False`, it must be strictly inside (*within* the region).
 
-        For the points that fail, the step also checks whether they'd be inside the region with
+        For the geometries that fail, the step also checks whether they'd be inside the region with
         their coordinates swapped, or with the sign of one or both changed, and says how many would
         be in its note. A latitude and a longitude given in the wrong order is the most common
         fault of location data, and a lost minus sign (a western longitude written as an eastern
-        one) is the next; the note points straight at either.
+        one) is the next; the note points straight at either. The reason that each row fails
+        (`outside`, `empty`, `undecodable`, or `missing`) is in a column of the results called
+        `pb_reason_`, which is in the extracts of failing rows and in the step report.
 
         Parameters
         ----------
@@ -19180,13 +19197,14 @@ class Validate:
         Regions
         -------
         A region is read when the step is made, so that a mistake in it is found at once. The
-        report's values cell shows it briefly, e.g., `CA`, `CA, US`, `bbox [-80, 43, -78.5, 44.5]`,
-        `polygon [12 points]`, or `table zones [8 polygons]`.
+        report's values cell shows it briefly, e.g., `CA`, `CA or US`,
+        `bbox [-80, 43, -78.5, 44.5]`, `polygon [12 points]`, or `table zones [8 polygons]`.
 
         A country's boundary comes with Pointblank (from Natural Earth's 1:10m map of countries,
         which is in the public domain), so no download is needed. The boundaries are simplified to
         about 1 km, and are widened by 0.05 degrees (about 5 km) so that points on a coast or a
-        border pass. For a precise boundary, give your own polygon. A list of country codes (e.g.,
+        border pass; the step's note says how many geometries passed only within that margin. For
+        a precise boundary, give your own polygon. A list of country codes (e.g.,
         `["CA", "US"]`) is the union of the countries' boundaries: a geometry passes if it's in
         any of them, and one that crosses the border between two of them passes too.
 
@@ -25141,6 +25159,10 @@ class Validate:
                     # PyArrow table by default)
                     if is_narwhals_lazyframe(validation_extract_nw):
                         validation_extract_nw = _collect_extract(validation_extract_nw)
+                    if assertion_type == "col_vals_geo_valid":
+                        from pointblank._geo_steps import with_invalid_reasons
+
+                        validation_extract_nw = with_invalid_reasons(validation_extract_nw, column)
                     # The columns of the fields that were checked are named by their paths
                     if validation.field_columns:
                         validation_extract_nw = validation_extract_nw.rename(
@@ -26957,9 +26979,11 @@ class Validate:
         Returns
         -------
         str
-            The validation plan as a YAML string. The `tbl` field is set from `tbl_name` when
-            available, otherwise to the placeholder `your_data`; set it to a loadable data
-            source before passing the YAML to `yaml_interrogate()`. The `reference` field is
+            The validation plan as a YAML string. The `tbl` field is the file path or connection
+            string that the table was read from, if it was given as one (e.g.,
+            `data="zones.parquet"`), and otherwise set from `tbl_name` when available, or to the
+            placeholder `your_data`; set it to a loadable data source before passing the YAML to
+            `yaml_interrogate()`. The `reference` field is
             written the same way as in [`to_code()`](`pointblank.Validate.to_code`): a file path
             or connection string as-is, and the placeholder `your_reference_data` (with a
             warning) for an in-memory table.
@@ -27028,7 +27052,11 @@ class Validate:
         steps = self._serialize_steps(warnings_out)
 
         config: dict[str, Any] = {}
-        config["tbl"] = self.tbl_name if self.tbl_name is not None else "your_data"
+        data_source = getattr(self, "_data_source", None)
+        if data_source is not None:
+            config["tbl"] = data_source
+        else:
+            config["tbl"] = self.tbl_name if self.tbl_name is not None else "your_data"
         if self.tbl_name is not None:
             config["tbl_name"] = self.tbl_name
         if self.label is not None:
@@ -28279,6 +28307,11 @@ class Validate:
         `null` if threshold not set)
         - `time_processed`: when the validation step was processed (ISO 8601 format)
         - `proc_duration_s`: the processing duration in seconds
+        - `notes`: the notes of the step (the footnotes of the validation report), as an object
+        of their plain text by key (e.g., `"geo_measure"`), or `null` if it has none
+
+        The `brief` is given with its `"{auto}"` part (as with `brief=True`) written out as the
+        automatically generated brief, as it's shown in the validation report.
 
         Examples
         --------
@@ -28380,14 +28413,35 @@ class Validate:
         report = []
         interrogated = getattr(self, "time_start", None) is not None
 
-        for validation_info in self.validation_info:
+        # The autobriefs that go into the `{auto}` of the briefs (made by `interrogate()`, or from
+        # the steps as they're defined before it's run)
+        if interrogated:
+            briefs = [info.brief for info in self.validation_info]
+            autobriefs = [info.autobrief for info in self.validation_info]
+        else:
+            briefs, autobriefs = _plan_briefs(
+                self.validation_info, self._normalized_lang(), self._normalized_locale()
+            )
+
+        for validation_info, brief, autobrief in zip(self.validation_info, briefs, autobriefs):
             report_entry = {
                 field: getattr(validation_info, field) for field in VALIDATION_REPORT_FIELDS
             }
+            report_entry["brief"] = brief
 
             # Whether a step couldn't be evaluated is `true` or `false` once there are results
             if interrogated:
                 report_entry["eval_error"] = bool(report_entry["eval_error"])
+
+            if isinstance(brief, str) and "{auto}" in brief:
+                brief = brief.replace("{auto}", autobrief or "").strip()
+                report_entry["brief"] = brief or None
+
+            # The notes as their plain text, by key
+            notes = report_entry["notes"]
+            report_entry["notes"] = (
+                {key: note.get("text") for key, note in notes.items()} if notes else None
+            )
 
             # If preprocessing functions are included in the report, convert them to strings
             if "pre" in fields:
@@ -30240,6 +30294,8 @@ class Validate:
                 header=header,
                 limit=limit,
                 lang=lang,
+                locale=locale,
+                dtype_labels=_ibis_geometry_labels(self.data),
             )
 
         elif assertion_type == "rows_distinct":
@@ -30264,6 +30320,7 @@ class Validate:
                 header=header,
                 limit=limit,
                 lang=lang,
+                locale=locale,
             )
 
         elif assertion_type == "col_schema_match":
@@ -30330,6 +30387,7 @@ class Validate:
                 val_info=val_info,
                 header=header,
                 lang=lang,
+                locale=locale,
             )
 
         else:
@@ -31898,7 +31956,7 @@ def _plan_briefs(
         column = validation.column
         columns_known = (
             column is None
-            or isinstance(column, str)
+            or isinstance(column, (str, ListColumn, GeoPoint))
             or (isinstance(column, list) and all(isinstance(x, str) for x in column))
         )
 
@@ -33518,9 +33576,10 @@ def _create_text_geo(
     else:
         key, column_text = f"{assertion_type}_{type_}_text", f"`{column}`"
 
-    region = values.get("region")
     inside = "geo_inside_text" if values.get("boundary", True) else "geo_strictly_inside_text"
-    region_text = EXPECT_FAIL_TEXT[inside][lang].format(region=getattr(region, "label", region))
+    region_text = EXPECT_FAIL_TEXT[inside][lang].format(
+        region=_geo_region_label(values.get("region"), lang)
+    )
 
     types = list(values.get("types") or [])
     types_text = types[0] if types else ""
@@ -36938,6 +36997,13 @@ def _geo_values_parts(assertion_type: str, value: dict[str, Any]) -> tuple[str, 
     return main, badges
 
 
+def _geo_region_label(region: Any, lang: str = "en") -> str:
+    """The label of a region (e.g., `CA or US`), with "or" in the language of the report."""
+    if hasattr(region, "label_with"):
+        return region.label_with(EXPECT_FAIL_TEXT["geo_or_text"].get(lang, "or"))
+    return str(getattr(region, "label", region))
+
+
 def _geo_outcome(na_pass: bool) -> str:
     return "passed with `na_pass=True`" if na_pass else "failed"
 
@@ -37001,8 +37067,9 @@ def _create_geo_in_region_note(
 ) -> tuple[str, str]:
     """
     Create the note of a `col_vals_geo_in_region()` step (HTML and plain text): how many failing
-    points are inside the region with their coordinates swapped or with the sign of one changed,
-    the empty, undecodable, and missing values, and the polygons left out of a table region.
+    geometries are inside the region with their coordinates swapped or with the sign of one
+    changed, how many passed only within the margin around the country boundaries, the empty,
+    undecodable, and missing values, and the polygons left out of a table region.
     """
     if lang != "en":
         text = _geo_in_region_note_text(info, na_pass, _GeoNoteText(lang, locale))
@@ -37025,13 +37092,18 @@ def _create_geo_in_region_note(
     ]
 
     def are(n: int) -> str:
-        if point:
-            return "is" if n == 1 else "are"
-        return "is a point" if n == 1 else "are points"
+        return "is" if n == 1 else "are"
 
-    outside = f"{_plural(n_out, noun, nouns)} {'is' if n_out == 1 else 'are'} outside the region"
+    n_empty = statuses.get("empty", 0)
+    n_undecodable = statuses.get("undecodable", 0)
+    n_missing = info.get("n_missing", 0)
+    outside = f"{_plural(n_out, noun, nouns)} {are(n_out)} outside the region"
     if not n_out:
-        sentences = [f"Every {noun} is inside the region."]
+        # ("every geometry is inside" would be wrong of the rows that failed)
+        failed = n_empty or n_undecodable or n_missing
+        sentences = [
+            f"No {noun} is outside the region." if failed else f"Every {noun} is inside the region."
+        ]
     elif not fixes:
         sentences = [f"{outside}."]
     elif len(fixes) == 1 and fixes[0][0] == n_out:
@@ -37046,13 +37118,16 @@ def _create_geo_in_region_note(
             f"Of the {n_out:,} failing {nouns}, {n_a:,} {are(n_a)} inside the region {fix_a}, "
             f"and {n_b:,} {fix_b}."
         ]
+    n_margin = statuses.get("in_margin", 0)
+    if n_margin:
+        sentences.append(
+            f"{_plural(n_margin, noun, nouns)} passed only within the margin of about 5 km "
+            "around the simplified country boundaries."
+        )
     outcome = _geo_outcome(na_pass)
-    unusable = _geo_unusable_sentence(
-        statuses.get("empty", 0), statuses.get("undecodable", 0), outcome
-    )
+    unusable = _geo_unusable_sentence(n_empty, n_undecodable, outcome)
     if unusable:
         sentences.append(unusable)
-    n_missing = info.get("n_missing", 0)
     if n_missing:
         sentences.append(f"{_plural(n_missing, 'row')} had a missing value and {outcome}.")
     excluded = info.get("excluded") or {}
@@ -37080,7 +37155,8 @@ def _geo_unusable_sentence(n_empty: int, n_undecodable: int, outcome: str) -> st
         parts.append(f"{_plural(n_undecodable, 'row')} had one that can't be decoded")
     if not n_empty:
         parts[0] = parts[0].replace("had one", "had a geometry")
-    return f"{_join_and(parts)}; like missing values, they {outcome}."
+    they = "it" if n_empty + n_undecodable == 1 else "they"
+    return f"{_join_and(parts)}; like missing values, {they} {outcome}."
 
 
 def _create_geo_type_note(
@@ -37104,8 +37180,15 @@ def _create_geo_type_note(
         if name not in allowed and name not in ("empty", "undecodable")
     }
     n_other = sum(others.values())
+    n_empty = types.get("empty", 0)
+    n_undecodable = types.get("undecodable", 0)
+    n_missing = info.get("n_missing", 0)
     if not n_other:
-        sentences = ["Every geometry has one of the types."]
+        # ("every geometry has one of the types" would be wrong of the rows that failed)
+        failed = n_empty or n_undecodable or n_missing
+        sentences = [
+            "No geometry has another type." if failed else "Every geometry has one of the types."
+        ]
     else:
         listed = sorted(others.items(), key=lambda item: (-item[1], item[0]))
         has = "has" if n_other == 1 else "have"
@@ -37114,10 +37197,9 @@ def _create_geo_type_note(
             f"{_join_and([f'{n:,} {type_name(name)}' for name, n in listed])}."
         ]
     outcome = _geo_outcome(na_pass)
-    unusable = _geo_unusable_sentence(types.get("empty", 0), types.get("undecodable", 0), outcome)
+    unusable = _geo_unusable_sentence(n_empty, n_undecodable, outcome)
     if unusable:
         sentences.append(unusable)
-    n_missing = info.get("n_missing", 0)
     if n_missing:
         sentences.append(f"{_plural(n_missing, 'row')} had a missing value and {outcome}.")
     text = " ".join(sentences)
@@ -37231,6 +37313,15 @@ def _create_geo_measure_note(
             outcome = _geo_outcome(na_pass)
         sentences.append(f"`{column}` had {_join_and(parts)}, with no {noun}; {they} {outcome}.")
 
+    n_invalid = info.get("n_invalid", 0)
+    if n_invalid:
+        # (an invalid polygon, such as a bow tie, has an area, but it may be wrong)
+        its, it = ("its", "it") if n_invalid == 1 else ("their", "them")
+        sentences.append(
+            f"{_plural(n_invalid, 'geometry', 'geometries')} of `{column}` {'is' if n_invalid == 1 else 'are'} "
+            f"invalid, so {its} {noun} may be wrong: check {it} with `col_vals_geo_valid()`."
+        )
+
     if info.get("geographic"):
         units = "square degrees" if measure == "area" else "degrees"
         sentences.append(
@@ -37326,22 +37417,28 @@ def _geo_valid_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) -
 def _geo_in_region_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) -> str:
     statuses = info.get("statuses") or {}
     point = info.get("point")
+    # (the keys of the sentences on points end with nothing, and those on geometries with this)
+    of = "" if point else "_geometries"
     n_swapped = statuses.get("out_swapped", 0)
     n_sign = statuses.get("out_sign", 0)
     n_out = statuses.get("out", 0) + n_swapped + n_sign
-    if not n_out:
+    n_empty = statuses.get("empty", 0)
+    n_undecodable = statuses.get("undecodable", 0)
+    if not n_out and not (n_empty or n_undecodable or info.get("n_missing", 0)):
         sentences = [t("region_every_point" if point else "region_every_geometry")]
     else:
         key = "region_outside_points" if point else "region_outside_geometries"
         sentences = [t(key, n=t.count(n_out))]
         if n_swapped:
             key = "region_swapped" if info.get("geographic", True) else "region_swapped_xy"
-            sentences.append(t(key, n=t.count(n_swapped)))
+            sentences.append(t(key + of, n=t.count(n_swapped)))
         if n_sign:
-            sentences.append(t("region_sign", n=t.count(n_sign)))
-    sentences += t.missing_sentences(
-        info, statuses.get("empty", 0), statuses.get("undecodable", 0), na_pass
-    )
+            sentences.append(t("region_sign" + of, n=t.count(n_sign)))
+    n_margin = statuses.get("in_margin", 0)
+    if n_margin:
+        key = "region_margin_points" if point else "region_margin_geometries"
+        sentences.append(t(key, n=t.count(n_margin)))
+    sentences += t.missing_sentences(info, n_empty, n_undecodable, na_pass)
     excluded = info.get("excluded") or {}
     if excluded:
         parts = t.counts([(t(f"excluded_{reason}"), n) for reason, n in excluded.items()])
@@ -37360,15 +37457,17 @@ def _geo_type_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) ->
         if name not in allowed and name not in ("empty", "undecodable")
     }
     n_other = sum(others.values())
-    if not n_other:
+    n_empty = types.get("empty", 0)
+    n_undecodable = types.get("undecodable", 0)
+    if not n_other and (n_empty or n_undecodable or info.get("n_missing", 0)):
+        sentences = [t("type_other_none", n=t.count(0))]
+    elif not n_other:
         sentences = [t("type_every")]
     else:
         listed = sorted(others.items(), key=lambda item: (-item[1], item[0]))
         listed_text = t.counts([(type_name(name), n) for name, n in listed])
         sentences = [t("type_other", n=t.count(n_other), types=listed_text)]
-    sentences += t.missing_sentences(
-        info, types.get("empty", 0), types.get("undecodable", 0), na_pass
-    )
+    sentences += t.missing_sentences(info, n_empty, n_undecodable, na_pass)
     return t.join(sentences)
 
 
@@ -37417,6 +37516,9 @@ def _geo_measure_note_text(info: dict[str, Any], na_pass: bool | None, t: _GeoNo
                 parts=t.counts(parts),
             )
         )
+    n_invalid = info.get("n_invalid", 0)
+    if n_invalid:
+        sentences.append(t("measure_invalid", column=column, n=t.count(n_invalid)))
     # (only areas and lengths have units)
     units = "area" if measure == "area" else "length"
     if info.get("geographic"):
@@ -38195,6 +38297,7 @@ _TEXT_CHECK_RESULT_COLUMNS = {
     "rows_not_contaminated": "pb_match_",
     "col_vals_chat_format": "pb_reason_",
     "col_vals_geo_valid": "pb_reason_",
+    "col_vals_geo_in_region": "pb_reason_",
 }
 
 
@@ -38204,6 +38307,19 @@ def _escape_step_values(values: Any) -> Any:
     if isinstance(values, (list, tuple, set, frozenset)):
         return [html_module.escape(str(v)) for v in values]
     return html_module.escape(str(values))
+
+
+def _ibis_geometry_labels(data: Any) -> dict[str, str] | None:
+    """
+    The type to show for each geometry column of a database table (`geometry`) in a step report's
+    extract, which has the geometries as WKB (a `Binary` column).
+    """
+    if "ibis" not in type(data).__module__:
+        return None
+    try:
+        return {name: "geometry" for name in data.schema().geospatial}
+    except Exception:  # pragma: no cover
+        return None
 
 
 def _step_report_row_based(
@@ -38222,6 +38338,8 @@ def _step_report_row_based(
     header: str,
     limit: int | None,
     lang: str,
+    locale: str = "en",
+    dtype_labels: dict[str, str] | None = None,
 ) -> GT:
     # Determine whether the `lang` value represents a right-to-left language
     is_rtl_lang = lang in RTL_LANGUAGES
@@ -38234,6 +38352,13 @@ def _step_report_row_based(
         # (the point's columns are the ones highlighted)
         column_text = html_module.escape(str(column))
         column = cast(Any, column.columns)
+    # (a computed column, such as a `pb.geo.area()` or a `pb.list_len()`, is highlighted in the
+    # extract, which has it, and its source column in the preview, which doesn't)
+    computed = isinstance(column, ListColumn)
+    measure = str(column) if isinstance(column, GeoMeasure) else None
+    if computed:
+        column_text = html_module.escape(str(column))
+        column = cast(Any, [str(column), cast(ListColumn, column).column])
     values_text = _escape_step_values(values)
 
     if assertion_type == "col_vals_gt":
@@ -38349,15 +38474,16 @@ def _step_report_row_based(
         roles = html_module.escape(", ".join(values.get("roles") or []))
         text = f"{column_text} is a chat of {{{roles}}}"
     elif assertion_type == "col_vals_geo_valid":
-        text = f"{column_text} is valid"
+        text = STEP_REPORT_TEXT["geo_is_valid"][lang].format(column=column_text)
     elif assertion_type == "col_vals_geo_in_region":
-        region = values.get("region")
-        label = html_module.escape(getattr(region, "label", str(region)))
-        inside = "inside" if values.get("boundary", True) else "strictly inside"
-        text = f"{column_text} is {inside} {label}"
+        label = html_module.escape(_geo_region_label(values.get("region"), lang))
+        key = "geo_is_inside" if values.get("boundary", True) else "geo_is_strictly_inside"
+        text = STEP_REPORT_TEXT[key][lang].format(column=column_text, region=label)
     elif assertion_type == "col_vals_geo_type":
         types = html_module.escape(", ".join(values.get("types") or []))
-        text = f"{column_text} is a {{{types}}}"
+        text = STEP_REPORT_TEXT["geo_is_type"][lang].format(
+            column=column_text, types=f"{{{types}}}"
+        )
     else:
         # Fallback for any other assertion type: show the assertion type name
         text = str(assertion_type)  # pragma: no cover
@@ -38372,7 +38498,10 @@ def _step_report_row_based(
         # in the `tbl_preview` (i.e., it may not be present if `columns_subset=` didn't include it)
         preview_tbl_columns = tbl_preview._boxhead._get_columns()
         preview_tbl_has_target_column = column in preview_tbl_columns
-        if assertion_type in ("col_vals_scored", "rows_near_distinct", "rows_not_contaminated"):
+        if computed:
+            column = cast(Any, [c for c in column if c in preview_tbl_columns][:1])
+            preview_tbl_has_target_column = bool(column)
+        elif assertion_type in ("col_vals_scored", "rows_near_distinct", "rows_not_contaminated"):
             # The columns that were checked
             column = cast(Any, [c for c in column if c in preview_tbl_columns])
             preview_tbl_has_target_column = bool(column)
@@ -38419,10 +38548,10 @@ def _step_report_row_based(
             or column_position is None
             or isinstance(column_position, list)
         ):
-            success_stmt = _step_report_success_stmt(n=n, lang=lang)
+            success_stmt = _step_report_success_stmt(n=n, lang=lang, locale=locale)
         else:
             success_stmt = _step_report_success_stmt(
-                n=n, lang=lang, column_position=column_position
+                n=n, lang=lang, column_position=column_position, locale=locale
             )
         preview_stmt = STEP_REPORT_TEXT["preview_statement"][lang]
 
@@ -38471,13 +38600,19 @@ def _step_report_row_based(
             min_tbl_width=600,
             incl_header=False,
             mark_missing_values=False,
+            dtype_labels=dtype_labels,
         )
 
         # Style the target column in green and add borders but only if that column is present
         # in the `extract_tbl` (i.e., it may not be present if `columns_subset=` didn't include it)
         extract_tbl_columns = extract_tbl._boxhead._get_columns()
+        if measure in extract_tbl_columns:
+            extract_tbl = extract_tbl.fmt(fns=_measure_cell_text, columns=measure)
         extract_tbl_has_target_column = column in extract_tbl_columns
-        if assertion_type == "col_vals_scored":
+        if computed:
+            column = cast(Any, [c for c in column if c in extract_tbl_columns][:1])
+            extract_tbl_has_target_column = bool(column)
+        elif assertion_type == "col_vals_scored":
             # The columns that were scored, and their scores
             column = cast(Any, [c for c in [*column, "pb_score_"] if c in extract_tbl_columns])
             extract_tbl_has_target_column = bool(column)
@@ -38518,7 +38653,7 @@ def _step_report_row_based(
 
         title = STEP_REPORT_TEXT["report_for_step_i"][lang].format(i=i) + " " + CROSS_MARK_SPAN
         assertion_header_text = STEP_REPORT_TEXT["assertion_header_text"][lang]
-        failure_rate_metrics = f"<strong>{n_failed}</strong> / <strong>{n}</strong>"
+        failure_rate_metrics = _step_report_failure_rate(n_failed=n_failed, n=n, locale=locale)
 
         # Use failure_rate_summary_no_column for col_vals_expr since it doesn't target a specific column
         # (or when the column isn't in the table, e.g., created by `pre=`, or there are several
@@ -38585,6 +38720,34 @@ def _step_report_row_based(
     return step_report
 
 
+_SUPERSCRIPT_DIGITS = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def _measure_cell_text(x: Any) -> str:
+    """
+    A measure of a geometry (e.g., its area) in the extract of a step report: rounded, with
+    thousands separators, and with a power of ten if it's tiny or huge (e.g., `2.74×10⁻¹¹`). A
+    missing measure (`None`, or `NaN` from pandas) is `None`, whatever the table.
+    """
+    if x is None or (isinstance(x, numbers.Real) and math.isnan(x)):
+        return "None"
+    if isinstance(x, numbers.Integral):
+        return f"{int(x):,}"
+    if not isinstance(x, numbers.Real):
+        return str(x)
+    x = float(x)
+    size = abs(x)
+    if x == 0 or 1e-4 <= size < 1:
+        return f"{x:.4g}"
+    if 1 <= size < 1e15:
+        return f"{x:,.4f}".rstrip("0").rstrip(".")
+    if math.isinf(x):
+        return str(x)
+    mantissa, exponent = f"{x:.2e}".split("e")
+    mantissa = mantissa.rstrip("0").rstrip(".")
+    return f"{mantissa}×10{str(int(exponent)).translate(_SUPERSCRIPT_DIGITS)}"
+
+
 def _step_report_rows_distinct(
     i: int,
     column: list[str],
@@ -38598,6 +38761,7 @@ def _step_report_rows_distinct(
     header: str,
     limit: int | None,
     lang: str,
+    locale: str = "en",
 ) -> GT:
     # Determine whether the `lang` value represents a right-to-left language
     is_rtl_lang = lang in RTL_LANGUAGES
@@ -38628,7 +38792,7 @@ def _step_report_rows_distinct(
 
         title = STEP_REPORT_TEXT["report_for_step_i"][lang].format(i=i) + " " + CHECK_MARK_SPAN
 
-        success_stmt = _step_report_success_stmt(n=n, lang=lang)
+        success_stmt = _step_report_success_stmt(n=n, lang=lang, locale=locale)
         preview_stmt = STEP_REPORT_TEXT["preview_statement"][lang]
 
         details = (
@@ -38676,7 +38840,7 @@ def _step_report_rows_distinct(
         )
 
         title = STEP_REPORT_TEXT["report_for_step_i"][lang].format(i=i) + " " + CROSS_MARK_SPAN
-        failure_rate_metrics = f"<strong>{n_failed}</strong> / <strong>{n}</strong>"
+        failure_rate_metrics = _step_report_failure_rate(n_failed=n_failed, n=n, locale=locale)
 
         failure_rate_stmt = STEP_REPORT_TEXT["failure_rate_summary_rows_distinct"][lang].format(
             failure_rate=failure_rate_metrics,
@@ -38988,15 +39152,31 @@ def _step_report_anomaly(
 STEP_REPORT_WIDTH = 900
 
 
-def _step_report_success_stmt(n: int, lang: str, column_position: int | None = None) -> str:
+def _step_report_success_stmt(
+    n: int, lang: str, column_position: int | None = None, locale: str = "en"
+) -> str:
     """
     Get the statement that all `n` test units passed (in the column at `column_position`, if
-    given), using the singular form of the statement for a single test unit.
+    given), using the singular form of the statement for a single test unit. The number is
+    formatted for `locale` (e.g., `12,345`).
     """
     key = "success_statement" if column_position is not None else "success_statement_no_column"
     if n == 1:
         key += "_one"
-    return STEP_REPORT_TEXT[key][lang].format(n=n, column_position=column_position)
+    return STEP_REPORT_TEXT[key][lang].format(
+        n=_format_integer_safe(n, locale=locale), column_position=column_position
+    )
+
+
+def _step_report_failure_rate(n_failed: int, n: int, locale: str = "en") -> str:
+    """
+    The failed and all test units of a step report's header (`<strong>1,234</strong> /
+    <strong>12,345</strong>`), formatted for `locale`.
+    """
+    return (
+        f"<strong>{_format_integer_safe(n_failed, locale=locale)}</strong> / "
+        f"<strong>{_format_integer_safe(n, locale=locale)}</strong>"
+    )
 
 
 def _step_report_fmt_value(v: Any) -> str:
@@ -39208,6 +39388,7 @@ def _step_report_table_level(
     val_info: dict | None,
     header: str | None,
     lang: str,
+    locale: str = "en",
 ) -> GT:
     """
     Generate a summary step report for a validation step that doesn't check values row by row
@@ -39372,21 +39553,31 @@ def _step_report_table_level(
         ]
 
     elif assertion_type == "col_geo_crs_match":
-        from pointblank._geo import crs_label
+        from pointblank._geo import crs_label, crs_with_name
 
         expected = info.get("expected") or crs_label(params.get("crs")) or ""
         operator = "&equiv;" if params.get("exact") else "="
         assertion_text = f"CRS({column_html}) {operator} {html_module.escape(expected)}"
+        # (the CRSs are given with their names, e.g., `EPSG:4326 (WGS 84)`, and a column without
+        # one with the reason, e.g., that it's a column of text)
         if info.get("mixed"):
-            actual_display = _step_report_md_escape(", ".join(info["mixed"]))
-        else:
-            actual_display = (
-                _step_report_md_escape(info["actual"]) if info.get("actual") else "&mdash;"
+            actual_display = _step_report_md_escape(
+                ", ".join(crs_with_name(crs) for crs in info["mixed"])
             )
+        elif info.get("actual"):
+            actual_display = _step_report_md_escape(crs_with_name(info["actual"]))
+        else:
+            missing = str(info.get("missing"))
+            t = _GeoNoteText(lang)
+            if missing in _NO_CRS_REASONS:
+                reason = t(f"no_crs_{missing}")
+            else:
+                reason = t("no_crs_table", table=missing)
+            actual_display = f"&mdash; ({reason})"
         cells = [
-            ("column", "COLUMN", _step_report_md_escape(column), "200px"),
-            ("actual", "CRS", actual_display, "220px"),
-            ("target", "EXPECTED", _step_report_md_escape(expected), "220px"),
+            ("column", "COLUMN", _step_report_md_escape(column), "160px"),
+            ("actual", "CRS", actual_display, "280px"),
+            ("target", "EXPECTED", _step_report_md_escape(crs_with_name(expected)), "280px"),
         ]
 
     else:  # assertion_type == "specially"
@@ -39413,10 +39604,10 @@ def _step_report_table_level(
             "table_check_success_statement" if all_passed else "table_check_failure_statement"
         ][lang]
     elif all_passed:
-        result_stmt = _step_report_success_stmt(n=n, lang=lang)
+        result_stmt = _step_report_success_stmt(n=n, lang=lang, locale=locale)
     else:
         result_stmt = STEP_REPORT_TEXT["failure_rate_summary_no_column"][lang].format(
-            failure_rate=f"<strong>{n_failed}</strong> / <strong>{n}</strong>"
+            failure_rate=_step_report_failure_rate(n_failed=n_failed, n=n, locale=locale)
         )
 
     return _step_report_summary(
