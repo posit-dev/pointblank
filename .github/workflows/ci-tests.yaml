@@ -53,6 +53,14 @@ jobs:
         run: |
           uv lock --upgrade-package polars --upgrade-package narwhals
           uv run --frozen python -c "import narwhals, polars; print(f'polars {polars.__version__}, narwhals {narwhals.__version__}')"
+      - name: Install GeoPolars
+        if: matrix.deps == 'latest'
+        run: |
+          # GeoPolars needs Polars 2, so it can't be a dev dependency (the `minimum` job has Polars
+          # 1.33); it's installed into the synced environment, which `uv run` keeps
+          uv sync --frozen
+          uv pip install "geopolars>=0.1"
+          uv run --frozen python -c "import geopolars, polars; from importlib.metadata import version; print(f'geopolars {version(\"geopolars\")}, polars {polars.__version__}')"
       - name: pytest unit tests
         run: |
           make test
