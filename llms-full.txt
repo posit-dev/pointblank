@@ -65821,8 +65821,9 @@ from the file's metadata:
 
 The step fails, and its note says that the CRS is EPSG:3857. The CRS is read from the column's type
 or the table's metadata: the `crs` of a GeoPandas `GeoSeries`, the `geo` metadata of a GeoParquet
-file, the CRS of a GeoArrow extension type (in PyArrow, or Polars 2), or the SRID of a PostGIS
-column. A column of plain WKB or WKT has none, so the step fails with a note that says why.
+file, the CRS of a GeoArrow extension type (in PyArrow, or in Polars 2, including the native types
+of GeoPolars), or the SRID of a PostGIS column. A column of plain WKB or WKT has none, so the step
+fails with a note that says why.
 
 Two CRSs match when they have the same authority code. EPSG:4326 also matches OGC:CRS84, which
 differs from it only in the order of its axes: EPSG:4326 is latitude first by its definition, but
@@ -65875,6 +65876,36 @@ A geometry can touch the edge of the region (it's *covered by* the region). With
 it must be strictly inside it. The region is read when the step is made, so a mistake in it (e.g.,
 an unknown country code or malformed WKT) is an error at once, and the coordinates of the
 geometries must be in the CRS of the region. Country codes and points are in WGS 84.
+
+## In Polars
+
+A Polars table can hold geometries as WKB, in a `Binary` column, or as WKT, in a `String` column
+(checked with `format="wkt"`). Polars 2 reads the geometry column of a GeoParquet file as WKB with
+its CRS, so `pl.read_parquet("zones.parquet")` gives the same results as the GeoDataFrame, and
+[`Validate.col_geo_crs_match()`](`Validate.col_geo_crs_match`) finds the CRS.
+
+The steps also check the native geometry types of [GeoPolars](https://github.com/geopolars/geopolars)
+(e.g., `PointXY` and `PolygonXY`), which needs Polars 2. Here, the depots are given a column of
+points in WGS 84:
+
+```python
+import geopolars as gp
+
+depots_gp = depots.with_columns(location=gp.point("lon", "lat", crs="EPSG:4326"))
+
+(
+    pb.Validate(data=depots_gp, tbl_name="depots")
+    .col_vals_geo_valid(columns="location")
+    .col_vals_geo_in_region(columns="location", region="CA")
+    .col_geo_crs_match(columns="location", crs="EPSG:4326")
+    .interrogate()
+)
+```
+
+The first two steps fail the same rows as those of [`geo.point()`](`pointblank.geo.point`) in
+[Checking Coordinates](#checking-coordinates), and the third step passes. The geometries are
+decoded with GeoPolars and checked with shapely, so both need to be installed (shapely with the
+`geo` extra). The data extracts and the sundered data keep the column's native type and its CRS.
 
 ## In the Database
 
@@ -65991,7 +66022,9 @@ These aren't supported at present:
 
 - checks across the rows of a table, such as zones that overlap each other, or near-duplicate
   geometries;
-- a region given in each row (e.g., the country that a row's address should be in).
+- a region given in each row (e.g., the country that a row's address should be in);
+- the native GeoArrow types (such as GeoPolars' `PointXY`) in a PyArrow table, which can be
+  converted to WKB first, or read into Polars with GeoPolars.
 
 For a check that needs the geometries of other rows, the
 [`Validate.specially()`](`Validate.specially`) method can run a function of your own on the table.

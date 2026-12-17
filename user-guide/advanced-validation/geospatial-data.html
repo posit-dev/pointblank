@@ -550,6 +550,11 @@ Points in Areas
 </a>
 </li>
 <li>
+<a href="#in-polars" class="nav-link" data-scroll-target="#in-polars">
+In Polars
+</a>
+</li>
+<li>
 <a href="#in-the-database" class="nav-link" data-scroll-target="#in-the-database">
 In the Database
 </a>
@@ -2701,8 +2706,9 @@ body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, b
 </div>
 <p>The step fails, and its note says that the CRS is EPSG:3857. The CRS is read from the column’s type
 or the table’s metadata: the <code>crs</code> of a GeoPandas <code>GeoSeries</code>, the <code>geo</code> metadata of a GeoParquet
-file, the CRS of a GeoArrow extension type (in PyArrow, or Polars 2), or the SRID of a PostGIS
-column. A column of plain WKB or WKT has none, so the step fails with a note that says why.</p>
+file, the CRS of a GeoArrow extension type (in PyArrow, or in Polars 2, including the native types
+of GeoPolars), or the SRID of a PostGIS column. A column of plain WKB or WKT has none, so the step
+fails with a note that says why.</p>
 <p>Two CRSs match when they have the same authority code. EPSG:4326 also matches OGC:CRS84, which
 differs from it only in the order of its axes: EPSG:4326 is latitude first by its definition, but
 nearly all data has the longitude first, as OGC:CRS84 does. So these zones, which GeoPandas calls
@@ -3275,6 +3281,31 @@ Granby in the Estrie zone). Once the zones are fixed, those four depots pass.</p
 it must be strictly inside it. The region is read when the step is made, so a mistake in it (e.g.,
 an unknown country code or malformed WKT) is an error at once, and the coordinates of the
 geometries must be in the CRS of the region. Country codes and points are in WGS 84.</p>
+</section>
+<section id="in-polars" class="section level1">
+<h1>In Polars</h1>
+<p>A Polars table can hold geometries as WKB, in a <code>Binary</code> column, or as WKT, in a <code>String</code> column
+(checked with <code>format=&quot;wkt&quot;</code>). Polars 2 reads the geometry column of a GeoParquet file as WKB with
+its CRS, so <code>pl.read_parquet(&quot;zones.parquet&quot;)</code> gives the same results as the GeoDataFrame, and
+<a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link"><code>Validate.col_geo_crs_match()</code></a> finds the CRS.</p>
+<p>The steps also check the native geometry types of <a href="https://github.com/geopolars/geopolars">GeoPolars</a>
+(e.g., <code>PointXY</code> and <code>PolygonXY</code>), which needs Polars 2. Here, the depots are given a column of
+points in WGS 84:</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">geopolars</span> <span class="hl-keyword">as</span> <span class="hl-variable">gp</span>
+
+<span class="hl-variable">depots_gp</span> <span class="hl-operator">=</span> <span class="hl-variable">depots</span>.<span class="hl-property">with_columns</span>(<span class="hl-variable">location</span><span class="hl-operator">=</span><span class="hl-variable">gp</span>.<span class="hl-property">point</span>(<span class="hl-string">&quot;lon&quot;</span>, <span class="hl-string">&quot;lat&quot;</span>, <span class="hl-variable">crs</span><span class="hl-operator">=</span><span class="hl-string">&quot;EPSG:4326&quot;</span>))
+
+(
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">depots_gp</span>, <span class="hl-variable">tbl_name</span><span class="hl-operator">=</span><span class="hl-string">&quot;depots&quot;</span>)
+    .<span class="hl-property">col_vals_geo_valid</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;location&quot;</span>)
+    .<span class="hl-property">col_vals_geo_in_region</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;location&quot;</span>, <span class="hl-variable">region</span><span class="hl-operator">=</span><span class="hl-string">&quot;CA&quot;</span>)
+    .<span class="hl-property">col_geo_crs_match</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;location&quot;</span>, <span class="hl-variable">crs</span><span class="hl-operator">=</span><span class="hl-string">&quot;EPSG:4326&quot;</span>)
+    .<span class="hl-property">interrogate</span>()
+)</code></pre></div>
+<p>The first two steps fail the same rows as those of <a href="../../reference/geo.point.html#pointblank.geo.point" class="gdls-link"><code>geo.point()</code></a> in
+<a href="#checking-coordinates">Checking Coordinates</a>, and the third step passes. The geometries are
+decoded with GeoPolars and checked with shapely, so both need to be installed (shapely with the
+<code>geo</code> extra). The data extracts and the sundered data keep the column’s native type and its CRS.</p>
 </section>
 <section id="in-the-database" class="section level1">
 <h1>In the Database</h1>
@@ -4181,7 +4212,9 @@ maps and the routing that use it.</p>
 <ul>
 <li>checks across the rows of a table, such as zones that overlap each other, or near-duplicate
 geometries;</li>
-<li>a region given in each row (e.g., the country that a row’s address should be in).</li>
+<li>a region given in each row (e.g., the country that a row’s address should be in);</li>
+<li>the native GeoArrow types (such as GeoPolars’ <code>PointXY</code>) in a PyArrow table, which can be
+converted to WKB first, or read into Polars with GeoPolars.</li>
 </ul>
 <p>For a check that needs the geometries of other rows, the
 <a href="../../reference/Validate.specially.html#pointblank.Validate.specially" class="gdls-link"><code>Validate.specially()</code></a> method can run a function of your own on the table.</p>
