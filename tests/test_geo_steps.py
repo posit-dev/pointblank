@@ -1354,13 +1354,21 @@ GEODESIC = {
 }
 
 
+def _close(values, expected):
+    # (pytest 9's `approx()` doesn't take None, so the missing measures are compared apart)
+    missing = [value is None for value in expected]
+    return [value is None for value in values] == missing and [
+        value for value in values if value is not None
+    ] == pytest.approx([value for value in expected if value is not None], rel=1e-6)
+
+
 @pytest.mark.parametrize("kind", SHAPE_KINDS)
 @pytest.mark.parametrize("name", list(GEODESIC))
 def test_geodesic_measures(kind, name):
     pytest.importorskip("pyproj")
     measure = getattr(pb.geo, name)("geom", format=_format(kind), geodesic=True)
     values, info = _measured(_shapes(kind), measure)
-    assert values == pytest.approx(GEODESIC[name], rel=1e-6)
+    assert _close(values, GEODESIC[name])
     assert info["flags"] == {"empty": 1}
     assert info["geodesic"] and not info["geographic"]
 
@@ -1397,7 +1405,7 @@ def test_geodesic_measures_out_of_range(kind):
         tbl = _geometry_table(kind, "lines", wkts)
     measure = pb.geo.length("geom", format=_format(kind), geodesic=True)
     values, info = _measured(tbl, measure)
-    assert values == pytest.approx([111319.49079, None, None], rel=1e-6)
+    assert _close(values, [111319.49079, None, None])
     assert info["flags"] == {"out_of_range": 2}
     validation = pb.Validate(tbl).col_vals_lt(measure, 2e5, na_pass=True).interrogate()
     assert _units(validation) == (3, 0)
