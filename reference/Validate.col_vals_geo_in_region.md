@@ -4,7 +4,7 @@ Validate whether geometries (or points) are inside a region.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19062-L19295)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19071-L19307)
 
 ```python
 Validate.col_vals_geo_in_region(
@@ -51,9 +51,10 @@ one) is the next; the note points straight at either.
 * `region: Any`
   - The region, which can be a bounding box `(xmin, ymin, xmax, ymax)` (one with `xmin`
     greater than `xmax` crosses the antimeridian, as Fiji's does), the ISO 3166-1
-    alpha-2 code of a country (e.g., `"CA"`), WKT, GeoJSON (as text, a dictionary, or the
-    path of a `.geojson` file), a shapely polygon, or a table of polygons (such as a
-    GeoDataFrame), which is the union of its polygons. See the *Regions* section for more.
+    alpha-2 code of a country (e.g., `"CA"`) or a list of them (e.g., `["CA", "US"]`),
+    WKT, GeoJSON (as text, a dictionary, or the path of a `.geojson` file), a shapely
+    polygon, or a table of polygons (such as a GeoDataFrame), which is the union of its
+    polygons. See the *Regions* section for more.
 * `boundary: bool = True`
   - Can a geometry touch the edge of the region? The default is `True`. With `False`, a
     geometry must be strictly inside the region.
@@ -128,13 +129,15 @@ one) is the next; the note points straight at either.
 ## Regions
 
 A region is read when the step is made, so that a mistake in it is found at once. The
-report's values cell shows it briefly, e.g., `CA`, `bbox [-80, 43, -78.5, 44.5]`,
+report's values cell shows it briefly, e.g., `CA`, `CA, US`, `bbox [-80, 43, -78.5, 44.5]`,
 `polygon [12 points]`, or `table zones [8 polygons]`.
 
 A country's boundary comes with Pointblank (from Natural Earth's 1:10m map of countries,
 which is in the public domain), so no download is needed. The boundaries are simplified to
 about 1 km, and are widened by 0.05 degrees (about 5 km) so that points on a coast or a
-border pass. For a precise boundary, give your own polygon.
+border pass. For a precise boundary, give your own polygon. A list of country codes (e.g.,
+`["CA", "US"]`) is the union of the countries\' boundaries: a geometry passes if it's in
+any of them, and one that crosses the border between two of them passes too.
 
 A table of polygons (such as service areas) is the union of its polygons: a geometry
 passes if it's inside any of them. Its geometries that are empty, invalid, or not

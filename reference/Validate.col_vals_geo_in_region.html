@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_in_region.html">
 <title>Validate.col_vals_geo_in_region() | Pointblank</title>
 <link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
-<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-072a74c080b95b35.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-32c0e35d41df049f.css">
 <meta name="quarto:offset" content="../">
 <script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
 <script src="../site_libs/anchor/anchor.min.js"></script>
@@ -159,7 +159,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19062-L19295" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19071-L19307" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">col_vals_geo_in_region</span>(</span>
@@ -208,9 +208,10 @@ text (with <code>format=&quot;wkt&quot;</code>), or the spatial type of a DuckDB
 <dd>
 The region, which can be a bounding box <code>(xmin, ymin, xmax, ymax)</code> (one with <code>xmin</code>
 greater than <code>xmax</code> crosses the antimeridian, as Fiji’s does), the ISO 3166-1
-alpha-2 code of a country (e.g., <code>&quot;CA&quot;</code>), WKT, GeoJSON (as text, a dictionary, or the
-path of a <code>.geojson</code> file), a shapely polygon, or a table of polygons (such as a
-GeoDataFrame), which is the union of its polygons. See the <em>Regions</em> section for more.
+alpha-2 code of a country (e.g., <code>&quot;CA&quot;</code>) or a list of them (e.g., <code>[&quot;CA&quot;, &quot;US&quot;]</code>),
+WKT, GeoJSON (as text, a dictionary, or the path of a <code>.geojson</code> file), a shapely
+polygon, or a table of polygons (such as a GeoDataFrame), which is the union of its
+polygons. See the <em>Regions</em> section for more.
 </dd>
 <dt><code><span class="doc-parameter-name">boundary</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
 <dd>
@@ -312,12 +313,14 @@ If <code>region=</code> isn’t one of the kinds of region.
 <section id="regions" class="section level2 doc-regions">
 <h2 class="doc-regions anchored" data-anchor-id="regions">Regions</h2>
 <p>A region is read when the step is made, so that a mistake in it is found at once. The
-report’s values cell shows it briefly, e.g., <code>CA</code>, <code>bbox [-80, 43, -78.5, 44.5]</code>,
+report’s values cell shows it briefly, e.g., <code>CA</code>, <code>CA, US</code>, <code>bbox [-80, 43, -78.5, 44.5]</code>,
 <code>polygon [12 points]</code>, or <code>table zones [8 polygons]</code>.</p>
 <p>A country’s boundary comes with Pointblank (from Natural Earth’s 1:10m map of countries,
 which is in the public domain), so no download is needed. The boundaries are simplified to
 about 1 km, and are widened by 0.05 degrees (about 5 km) so that points on a coast or a
-border pass. For a precise boundary, give your own polygon.</p>
+border pass. For a precise boundary, give your own polygon. A list of country codes (e.g.,
+<code>[&quot;CA&quot;, &quot;US&quot;]</code>) is the union of the countries’ boundaries: a geometry passes if it’s in
+any of them, and one that crosses the border between two of them passes too.</p>
 <p>A table of polygons (such as service areas) is the union of its polygons: a geometry
 passes if it’s inside any of them. Its geometries that are empty, invalid, or not
 polygons are left out, and the step’s note says how many were.</p>

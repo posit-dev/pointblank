@@ -194,6 +194,10 @@ by about 5 km so that points on a coast or a border pass; for a precise boundary
 polygon as the region. A bounding box, `(xmin, ymin, xmax, ymax)`, is a quicker check that needs
 nothing installed (e.g., `region=(-95.2, 41.6, -57.1, 62.6)` for Ontario and Québec).
 
+A list of country codes is the union of the countries. If the depots could also be in the United
+States, `region=["CA", "US"]` would pass Burlington, and the report's values cell would show
+`CA, US`.
+
 # Checking Geometries
 
 The zones are polygons, so they can be checked for more than their coordinates. Let's check that
