@@ -4,7 +4,7 @@ Get the file path to a dataset included with the Pointblank package.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L2057-L2224)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L2058-L2225)
 
 ```python
 get_data_path(

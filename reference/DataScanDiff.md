@@ -4,7 +4,7 @@ The result of comparing two [DataScan](DataScan.md#pointblank.DataScan) profiles
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1593-L2142)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1599-L2148)
 
 ```python
 DataScanDiff(
@@ -207,7 +207,7 @@ Generate a GT table summarizing the differences between the two scans.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1959-L2132)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1965-L2138)
 
 ```python
 get_tabular_report()
@@ -276,7 +276,7 @@ Export the comparison results as a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1873-L1957)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1879-L1963)
 
 ```python
 to_dict()

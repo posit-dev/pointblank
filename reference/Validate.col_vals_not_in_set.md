@@ -4,7 +4,7 @@ Validate whether column values are not in a set of values.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11142-L11475)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L11145-L11478)
 
 ```python
 Validate.col_vals_not_in_set(

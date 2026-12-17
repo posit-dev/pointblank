@@ -4,7 +4,7 @@ Get a summary of a dataset.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L77-L1331)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L78-L1337)
 
 ```python
 DataScan(

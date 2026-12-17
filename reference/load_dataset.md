@@ -4,7 +4,7 @@ Load a dataset hosted in the library as specified table type.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L781-L984)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L782-L985)
 
 ```python
 load_dataset(

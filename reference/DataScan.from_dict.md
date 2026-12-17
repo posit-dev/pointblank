@@ -4,7 +4,7 @@ Restore a [DataScan](DataScan.md#pointblank.DataScan) from a dictionary.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L974-L1077)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L980-L1083)
 
 ```python
 DataScan.from_dict(d)

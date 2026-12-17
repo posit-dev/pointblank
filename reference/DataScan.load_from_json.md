@@ -4,7 +4,7 @@ Load a [DataScan](DataScan.md#pointblank.DataScan) from a JSON file produced by 
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1137-L1207)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/datascan.py#L1143-L1213)
 
 ```python
 DataScan.load_from_json(input_file)
