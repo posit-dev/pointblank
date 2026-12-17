@@ -566,12 +566,11 @@ def _duckdb_has_scale(native: Any) -> bool:
     import ibis
 
     try:
-        found = (
-            ibis.get_backend(native)
-            # pyrefly: ignore[missing-attribute]  # (a DuckDB backend has it)
-            .raw_sql("SELECT 1 FROM duckdb_functions() WHERE function_name = 'ST_Scale' LIMIT 1")
-            .fetchall()
-        )
+        # (a DuckDB backend has `raw_sql()`, which the base class of backends doesn't)
+        backend: Any = ibis.get_backend(native)
+        found = backend.raw_sql(
+            "SELECT 1 FROM duckdb_functions() WHERE function_name = 'ST_Scale' LIMIT 1"
+        ).fetchall()
     except Exception:  # pragma: no cover
         return False
     return bool(found)
@@ -611,7 +610,7 @@ def _sql_in_region(
     covered_by = _st("ST_CoveredBy", (dt.geometry, dt.geometry), dt.boolean)
     whole = ibis.literal(WHOLE_REGION_KEY, type="int64")
 
-    def keys(x0: Any, y0: Any, x1: Any, y1: Any, step: float | None) -> tuple[Any, Any]:
+    def keys(x0: Any, y0: Any, x1: Any, y1: Any, step: Any) -> tuple[Any, Any]:
         if step is None:
             return whole, whole
         # (a coordinate that's NaN or huge can't be a key, and is checked against the whole
