@@ -23,6 +23,7 @@
         "f_failed": null,
         "warning": null,
         "error": null,
-        "critical": null
+        "critical": null,
+        "notes": null
     }
 ]
