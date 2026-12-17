@@ -1373,6 +1373,31 @@ def test_geodesic_measures(kind, name):
     assert info["geodesic"] and not info["geographic"]
 
 
+@pytest.mark.parametrize("kind", ["duckdb", "postgis", "postgis-geography"])
+@pytest.mark.parametrize("name", list(GEODESIC))
+def test_geodesic_measures_of_parts_in_the_database(kind, name):
+    # Holes, multi-part geometries and nested collections, measured as they are in memory (DuckDB
+    # 1.2 gives 0 for a multi-part geometry unless its parts are measured one by one)
+    pytest.importorskip("pyproj")
+    wkts = [
+        "POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0), (1 1, 2 1, 2 2, 1 2, 1 1))",
+        "MULTIPOLYGON (((0 0, 4 0, 4 4, 0 4, 0 0), (1 1, 2 1, 2 2, 1 2, 1 1)), "
+        "((10 10, 11 10, 11 11, 10 10)))",
+        "MULTILINESTRING ((0 0, 1 0), (0 1, 1 1))",
+        "GEOMETRYCOLLECTION (MULTIPOLYGON (((5 5, 6 5, 6 6, 5 5)), ((7 7, 8 7, 8 8, 7 7))), "
+        "LINESTRING (0 0, 1 0), GEOMETRYCOLLECTION (POINT (1 1), MULTILINESTRING ((0 0, 0 1), "
+        "(2 2, 3 3))))",
+        "MULTIPOINT ((1 1), (2 2))",
+    ]
+    measure = getattr(pb.geo, name)
+    in_memory, _ = _measured(
+        pl.DataFrame({"id": range(len(wkts)), "geom": wkts}),
+        measure("geom", format="wkt", geodesic=True),
+    )
+    values, _ = _measured(_geometry_table(kind, "parts", wkts), measure("geom", geodesic=True))
+    assert _close(values, in_memory)
+
+
 @pytest.mark.parametrize("kind", SHAPE_KINDS)
 def test_geodesic_measures_in_steps(kind):
     pytest.importorskip("pyproj")
