@@ -306,8 +306,9 @@ from the file's metadata:
 
 The step fails, and its note says that the CRS is EPSG:3857. The CRS is read from the column's type
 or the table's metadata: the `crs` of a GeoPandas `GeoSeries`, the `geo` metadata of a GeoParquet
-file, the CRS of a GeoArrow extension type (in PyArrow, or Polars 2), or the SRID of a PostGIS
-column. A column of plain WKB or WKT has none, so the step fails with a note that says why.
+file, the CRS of a GeoArrow extension type (in PyArrow, or in Polars 2, including the native types
+of GeoPolars), or the SRID of a PostGIS column. A column of plain WKB or WKT has none, so the step
+fails with a note that says why.
 
 Two CRSs match when they have the same authority code. EPSG:4326 also matches OGC:CRS84, which
 differs from it only in the order of its axes: EPSG:4326 is latitude first by its definition, but
