@@ -728,6 +728,11 @@ def crs_with_name(label: str) -> str:
         name = pyproj.CRS.from_user_input(label).name
     except Exception:
         return label
+    # (a name ending with the label's code, like `WGS 84 (CRS84)` for `OGC:CRS84`, is shown
+    # without it)
+    code = label.rpartition(":")[2]
+    if name and code and name.upper().endswith(f"({code.upper()})"):
+        name = name[: -len(code) - 2].rstrip()
     return label if not name or name.upper() == label.upper() else f"{label} ({name})"
 
 
