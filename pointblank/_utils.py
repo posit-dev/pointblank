@@ -92,6 +92,29 @@ def _derive_bounds(ref: int | float, tol: Tolerance, integer: bool = True) -> Ab
     return bound, bound
 
 
+def _badge_tbl_type(data: Any, tbl_type: str | None) -> str | None:
+    """
+    The table type shown in the badge of a report's header: `tbl_type` (from `_get_tbl_type()`),
+    except for a geopandas `GeoDataFrame` (`"geopandas"`) and a Polars table with GeoPolars
+    geometry columns (`"geopolars"`, or `"geopolars-lazy"`), which are otherwise pandas and Polars
+    tables.
+    """
+    if tbl_type == "pandas":
+        gpd = sys.modules.get("geopandas")
+        if gpd is not None and isinstance(data, gpd.GeoDataFrame):
+            return "geopandas"
+    elif tbl_type in ("polars", "polars-lazy") and hasattr(data, "collect_schema"):
+        from pointblank._geo import _polars_extension_name
+
+        try:
+            dtypes = list(data.collect_schema().values())
+        except Exception:  # pragma: no cover
+            return tbl_type
+        if any((_polars_extension_name(dtype) or "").startswith("geoarrow.") for dtype in dtypes):
+            return "geopolars" if tbl_type == "polars" else "geopolars-lazy"
+    return tbl_type
+
+
 def _get_tbl_type(data: Any) -> str:
     type_str = str(type(data))
 
