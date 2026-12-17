@@ -14729,7 +14729,9 @@ col_vals_geo_in_region(self, columns: 'str | list[str] | GeoPoint | Column | Col
 
         The coordinates of the geometries must be in the CRS of the region. The regions of
         country codes are in WGS 84 (longitude and latitude, in degrees), as are the points of
-        [`geo.point()`](`pointblank.geo.point`).
+        [`geo.point()`](`pointblank.geo.point`). When the CRS of the column and the CRS of the
+        region (a country's, or a table's) are both known and differ, the step is an evaluation
+        error. (Two CRSs in longitude and latitude, such as WGS 84 and NAD83, are taken to match.)
 
         Examples
         --------
