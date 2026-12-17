@@ -507,7 +507,9 @@ These aren't supported at present:
 
 - checks across the rows of a table, such as zones that overlap each other, or near-duplicate
   geometries;
-- a region given in each row (e.g., the country that a row's address should be in).
+- a region given in each row (e.g., the country that a row's address should be in);
+- the native GeoArrow types (such as GeoPolars' `PointXY`) in a PyArrow table, which can be
+  converted to WKB first, or read into Polars with GeoPolars.
 
 For a check that needs the geometries of other rows, the
 [`Validate.specially()`](`Validate.specially`) method can run a function of your own on the table.
