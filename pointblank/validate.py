@@ -199,6 +199,7 @@ from pointblank._utils_check_args import (
     _check_active_input,
     _check_boolean_input,
     _check_column,
+    _check_not_geo_point,
     _check_not_reference_column,
     _check_pre,
     _check_segments,
@@ -7621,7 +7622,7 @@ class Validate:
         # A collection of names (e.g., a tuple) is checked as a list, so that a `col()` or selector
         # inside it gets the same clear error as in other methods
         if not isinstance(
-            columns, (str, Column, ColumnSelector, nw.selectors.Selector, ListColumn)
+            columns, (str, Column, ColumnSelector, nw.selectors.Selector, ListColumn, GeoPoint)
         ):
             columns = list(columns)
         # (a number that's `NaN`, or one given as text, can't be compared with the aggregate)
@@ -11680,6 +11681,8 @@ class Validate:
         if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
             columns = col(columns)
 
+        _check_not_geo_point(columns)
+
         # If `columns` is Column value or a string, place it in a list for iteration
         resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
 
@@ -11932,6 +11935,8 @@ class Validate:
         # resolve the columns
         if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
             columns = col(columns)
+
+        _check_not_geo_point(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
         resolved_columns = [columns] if isinstance(columns, (Column, str, ListColumn)) else columns
@@ -12211,6 +12216,8 @@ class Validate:
         # resolve the columns
         if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
             columns = col(columns)
+
+        _check_not_geo_point(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
         resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
@@ -12569,6 +12576,8 @@ class Validate:
         # resolve the columns
         if isinstance(columns, (ColumnSelector, nw.selectors.Selector)):
             columns = col(columns)
+
+        _check_not_geo_point(columns)
 
         # If `columns` is Column value or a string, place it in a list for iteration
         resolved_columns = [columns] if isinstance(columns, (Column, str)) else columns
@@ -21549,11 +21558,12 @@ class Validate:
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
 
-        cols = [columns] if isinstance(columns, (str, ListColumn)) else list(columns)
-        if any(isinstance(col, ListColumn) for col in cols):
+        cols = [columns] if isinstance(columns, (str, ListColumn, GeoPoint)) else list(columns)
+        if any(isinstance(col, (ListColumn, GeoPoint)) for col in cols):
             raise ValueError(
-                "`col_vals_in_table()` takes the names of columns, not `pb.list_len()` or "
-                "`pb.elements()`."
+                "`col_vals_in_table()` takes the names of columns, not `pb.list_len()`, "
+                "`pb.elements()`, a `pb.geo` measure (such as `pb.geo.area()`), or "
+                "`pb.geo.point()`."
             )
 
         # Validate columns/ref_column length agreement
@@ -21915,6 +21925,8 @@ class Validate:
         _check_pre(pre=pre)
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
+        _check_not_geo_point(keys)
+        _check_not_geo_point(columns)
 
         if schema not in ("strict", "common"):
             raise ValueError(f"`schema=` must be 'strict' or 'common', not {schema!r}.")
