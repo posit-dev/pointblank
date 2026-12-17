@@ -129,9 +129,10 @@ class Region:
     """
     The region of a `col_vals_geo_in_region()` step.
 
-    `kind` is `"bbox"`, `"country"`, `"geometry"` (WKT, GeoJSON or a shapely geometry) or
-    `"table"`. `source` is the region as it was given (for a table, `None`), and `label` is the
-    text of the step's values cell (e.g., `CA`, `bbox [-80, 43, -78.5, 44.5]`, or
+    `kind` is `"bbox"`, `"country"` (one or more countries, whose codes are `codes`; `code` is
+    the code of a single country), `"geometry"` (WKT, GeoJSON or a shapely geometry) or `"table"`.
+    `source` is the region as it was given (for a table, `None`), and `label` is the text of the
+    step's values cell (e.g., `CA`, `CA, US`, `bbox [-80, 43, -78.5, 44.5]`, or
     `polygon [12 points]`). `excluded` counts the polygons of a table that were left out of it
     (by reason: `"invalid"`, `"empty"`, or `"not_polygonal"`). `crs` is the CRS of the region
     when it's known (WGS 84 for a country, and a table's CRS), as `_geo.column_crs()` gives it.
@@ -144,6 +145,7 @@ class Region:
         *,
         bbox: tuple[float, float, float, float] | None = None,
         code: str | None = None,
+        codes: tuple[str, ...] | None = None,
         geometry: Any = None,
         unread: Any = None,
         table_name: str | None = None,
@@ -152,7 +154,10 @@ class Region:
         self.kind = kind
         self.source = source
         self.bbox = bbox
-        self.code = code
+        if codes is None and code is not None:
+            codes = (code,)
+        self.codes = None if codes is None else tuple(codes)
+        self.code = self.codes[0] if self.codes is not None and len(self.codes) == 1 else None
         self.table_name = table_name
         self.crs = "EPSG:4326" if kind == "country" else crs
         self.excluded: dict[str, int] = {}
@@ -169,6 +174,9 @@ class Region:
         return state
 
     def __setstate__(self, state: dict[str, Any]) -> None:
+        # (a region pickled before regions of several countries has only `code`)
+        if "codes" not in state:
+            state["codes"] = None if state.get("code") is None else (state["code"],)
         self.__dict__.update(state)
 
     def __repr__(self) -> str:
@@ -188,7 +196,7 @@ class Region:
     @property
     def label(self) -> str:
         if self.kind == "country":
-            return str(self.code)
+            return ", ".join(self.codes or ())
         if self.kind == "bbox":
             assert self.bbox is not None
             return f"bbox [{', '.join(_number_text(v) for v in self.bbox)}]"
@@ -212,7 +220,8 @@ class Region:
 
         shapely = require_shapely(step)
         if self.kind == "country":
-            return country_boundary(self.code)
+            assert self.codes is not None
+            return countries_boundary(self.codes)
         if self._geometry is None and self.kind == "bbox":
             assert self.bbox is not None
             xmin, ymin, xmax, ymax = self.bbox
@@ -249,6 +258,8 @@ def parse_region(region: Any) -> Region:
         region = region.tolist()
 
     if isinstance(region, (list, tuple)):
+        if any(isinstance(value, str) for value in region):
+            return _countries_region(region)
         return _bbox_region(region)
 
     shapely = _shapely_or_none()
@@ -266,14 +277,7 @@ def parse_region(region: Any) -> Region:
     if isinstance(region, str):
         text = region.strip()
         if _COUNTRY_CODE.match(text):
-            code = text.upper()
-            if code not in country_codes():
-                raise ValueError(
-                    f"`region=` ({region!r}) isn't the ISO 3166-1 alpha-2 code of a country with "
-                    "bundled boundaries. Give a bounding box, WKT, GeoJSON, a shapely geometry or "
-                    "a table of polygons for other regions."
-                )
-            return Region("country", region, code=code)
+            return Region("country", region, code=_country_code(region))
         if text.startswith("{"):
             if shapely is None:
                 return Region("geometry", region, unread=("geojson", text))
@@ -313,6 +317,30 @@ def parse_region(region: Any) -> Region:
         "`region=` must be a bounding box `(xmin, ymin, xmax, ymax)`, a country code, WKT, "
         f"GeoJSON, a shapely geometry, or a table of polygons, not {type(region).__name__}."
     )
+
+
+def _country_code(value: str) -> str:
+    code = value.strip().upper()
+    if not _COUNTRY_CODE.match(code) or code not in country_codes():
+        raise ValueError(
+            f"`region=` ({value!r}) isn't the ISO 3166-1 alpha-2 code of a country with "
+            "bundled boundaries. Give a bounding box, WKT, GeoJSON, a shapely geometry or "
+            "a table of polygons for other regions."
+        )
+    return code
+
+
+def _countries_region(region: Any) -> Region:
+    """A region of the countries of a list of country codes (e.g., `["CA", "US"]`)."""
+    values = list(region)
+    if not all(isinstance(value, str) for value in values):
+        raise ValueError(
+            "A list of countries in `region=` must have only country codes (e.g., "
+            f'`["CA", "US"]`), and a bounding box only numbers, not {region!r}.'
+        )
+    # (a country given twice is kept once, in the order given)
+    codes = tuple(dict.fromkeys(_country_code(value) for value in values))
+    return Region("country", region, codes=codes)
 
 
 def _short(text: str, limit: int = 40) -> str:
