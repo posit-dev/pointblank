@@ -1193,12 +1193,22 @@ def _sql_geodesic(expr: Any, backend: str, measure: str) -> Any:
             "ST_Perimeter", (dt.geography,), dt.float64
         )(polygons)
 
-    flipped = _st("ST_FlipCoordinates", (dt.geometry,), dt.geometry)(expr)
-    if measure == "area":
-        return _st("ST_Area_Spheroid", (dt.geometry,), dt.float64)(flipped)
-    return _st("ST_Length_Spheroid", (dt.geometry,), dt.float64)(flipped) + _st(
-        "ST_Perimeter_Spheroid", (dt.geometry,), dt.float64
-    )(flipped)
+    # (DuckDB 1.2 gives 0 for a multi-part geometry, so the parts, from `ST_Dump`, are measured
+    # one by one)
+    part_type = dt.Struct.from_tuples(
+        [("geom", dt.geometry), ("path", dt.Array(value_type=dt.int32))]
+    )
+    parts = _st("ST_Dump", (dt.geometry,), dt.Array(value_type=part_type))(expr)
+
+    def part_measure(part: Any) -> Any:
+        flipped = _st("ST_FlipCoordinates", (dt.geometry,), dt.geometry)(part.geom)
+        if measure == "area":
+            return _st("ST_Area_Spheroid", (dt.geometry,), dt.float64)(flipped)
+        return _st("ST_Length_Spheroid", (dt.geometry,), dt.float64)(flipped) + _st(
+            "ST_Perimeter_Spheroid", (dt.geometry,), dt.float64
+        )(flipped)
+
+    return parts.map(part_measure).sums()
 
 
 def _sql_measures(expr: Any, backend: str, measure: str, geodesic: bool = False) -> tuple[Any, Any]:
