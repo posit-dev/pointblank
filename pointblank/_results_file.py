@@ -509,6 +509,7 @@ def _region_record(region: Any, depth: int) -> dict[str, Any]:
         "kind": region.kind,
         "bbox": None if region.bbox is None else list(region.bbox),
         "code": region.code,
+        "codes": None if region.codes is None else list(region.codes),
         "table_name": region.table_name,
         "n_polygons": region.n_polygons,
         "excluded": dict(region.excluded),
@@ -535,6 +536,8 @@ def _region_from_record(value: dict[str, Any]) -> Any:
         _decode(value.get("source")),
         bbox=None if bbox is None else tuple(bbox),
         code=value.get("code"),
+        # (results files written before regions of several countries have only `code`)
+        codes=None if value.get("codes") is None else tuple(value["codes"]),
         table_name=value.get("table_name"),
     )
     region.n_polygons = value.get("n_polygons")
