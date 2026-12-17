@@ -755,7 +755,8 @@ def _nested_columns_as_text(frame: nw.DataFrame[Any]) -> nw.DataFrame[Any]:
     `{"x": 1, "y": null}` and `["a", "b"]`), and bytes as hex (e.g., `0102ff`). A column of an
     extension type (such as GeoParquet's `geoarrow.wkb`) is written from its values. A null value
     stays null. A pandas `object` column is used if it has dicts, lists, or bytes in it (as PySpark
-    tables have once they're converted to pandas).
+    tables have once they're converted to pandas), and so is a pandas column of a type Narwhals
+    doesn't know (such as PyArrow's `large_binary`).
     """
     pandas_like = frame.implementation.is_pandas_like()
     text_columns = []
@@ -765,7 +766,9 @@ def _nested_columns_as_text(frame: nw.DataFrame[Any]) -> nw.DataFrame[Any]:
             or isinstance(dtype, nw.Binary)
             or (isinstance(dtype, nw.Unknown) and not pandas_like)
         )
-        if not always and not (pandas_like and isinstance(dtype, (nw.Object, nw.String))):
+        if not always and not (
+            pandas_like and isinstance(dtype, (nw.Object, nw.String, nw.Unknown))
+        ):
             continue
         values = frame[name].to_list()
         if not always and not any(
@@ -1042,14 +1045,17 @@ def _resolve_columns(columns: _PBUnresolvedColumn) -> _PBResolvedColumn:
 def _resolve_columns_subset(
     columns_subset: _PBUnresolvedColumn | None,
 ) -> Column | list[str] | None:
-    if isinstance(columns_subset, ListColumn) or (
+    from pointblank.geo import GeoPoint
+
+    if isinstance(columns_subset, (ListColumn, GeoPoint)) or (
         isinstance(columns_subset, Collection)
         and not isinstance(columns_subset, str)
-        and any(isinstance(name, ListColumn) for name in columns_subset)
+        and any(isinstance(name, (ListColumn, GeoPoint)) for name in columns_subset)
     ):
         raise ValueError(
             "`columns_subset=` takes the names of columns (or paths to fields of struct columns), "
-            "not `pb.list_len()` or `pb.elements()`."
+            "not `pb.list_len()`, `pb.elements()`, a `pb.geo` measure (such as `pb.geo.area()`), "
+            "or `pb.geo.point()`."
         )
     # A selector becomes a `Column` that's resolved at interrogation, where all the columns it
     # selects are used together in one step (unlike `columns=`, which makes a step per column)
