@@ -102,7 +102,7 @@ registry
 ```
 
 ```
-StandardsRegistry: /tmp/tmpcf0s3e9c (2 standards)
+StandardsRegistry: /tmp/tmpf_oc9cu9 (2 standards)
   email-fields    1 step, applies to every table  [email-fields.yaml]
   dimension-keys  1 step, applies to tbl_starts_with('dim_')  [dimensions/dimension-keys.yaml]
 ```
