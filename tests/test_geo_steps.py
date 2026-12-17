@@ -2535,6 +2535,16 @@ def test_crs_step_report_names_the_crs_and_why_there_is_none():
     assert "EPSG:4326 (WGS 84)" in html
 
 
+def test_crs_names_dont_repeat_the_code():
+    pytest.importorskip("pyproj")
+    from pointblank._geo import crs_with_name
+
+    # (pyproj names OGC:CRS84 `WGS 84 (CRS84)`)
+    assert crs_with_name("OGC:CRS84") == "OGC:CRS84 (WGS 84)"
+    assert crs_with_name("EPSG:3857") == "EPSG:3857 (WGS 84 / Pseudo-Mercator)"
+    assert crs_with_name("not a crs") == "not a crs"
+
+
 def test_step_report_numbers_follow_the_locale():
     tbl = pl.DataFrame({"geom": ["POINT (1 2)"] * 12345})
     validation = (
@@ -2608,3 +2618,82 @@ def test_column_summary_of_a_geometry_column():
     assert "GeoPandas" in html
     assert "GEOMETRY" in html and "UNSUPPORTED TYPE" not in html
     assert ">geometry<" in html
+
+
+def test_yaml_after_set_tbl_names_the_new_table(tmp_path):
+    path, other = tmp_path / "stores.csv", tmp_path / "other.csv"
+    pl.DataFrame(STORES).write_csv(path)
+    pl.DataFrame(STORES).write_csv(other)
+    validation = pb.Validate(str(path)).col_vals_geo_valid(POINT)
+    assert f"tbl: {other}" in validation.set_tbl(str(other)).to_yaml()
+    # (a table that isn't from a file isn't named by the path of the old one)
+    assert str(path) not in validation.set_tbl(pl.DataFrame(STORES)).to_yaml()
+
+
+def test_yaml_doesnt_write_a_connection_string_with_a_password():
+    validation = pb.Validate(pl.DataFrame(STORES), tbl_name="stores").col_vals_geo_valid(POINT)
+    validation._data_source = "postgresql://user:secret@localhost:5432/db::stores"
+    yaml_str = validation.to_yaml()
+    assert "secret" not in yaml_str and "tbl: stores" in yaml_str
+    validation._data_source = "postgresql://localhost:5432/db::stores"
+    assert "tbl: postgresql://localhost:5432/db::stores" in validation.to_yaml()
+
+
+def test_step_report_of_a_passing_step_shows_the_table_it_checked():
+    tbl = pl.DataFrame(STORES).filter(pl.col("store").is_in(["toronto", "ottawa", "vancouver"]))
+
+    # (a step with `pre=` shows the table that `pre=` made, with its columns highlighted)
+    renamed = tbl.rename({"lon": "x", "lat": "y"})
+    validation = (
+        pb.Validate(renamed)
+        .col_vals_geo_in_region(
+            POINT, region="CA", pre=lambda df: df.rename({"x": "lon", "y": "lat"})
+        )
+        .interrogate()
+    )
+    assert validation.all_passed()
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert ">lon<" in html and ">lat<" in html and ">x<" not in html
+    assert "pb_is_good_" not in html and "pb_reason_" not in html
+
+    # (a step of a segment shows the rows of the segment)
+    validation = (
+        pb.Validate(pl.DataFrame(STORES))
+        .col_vals_geo_in_region(POINT, region="CA", segments=("store", "ottawa"))
+        .interrogate()
+    )
+    assert validation.all_passed()
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "ottawa" in html and "toronto" not in html and "paris" not in html
+
+
+def test_geography_columns_are_labeled_in_step_reports():
+    ibis = pytest.importorskip("ibis")
+    import ibis.expr.datatypes as dt
+
+    from pointblank.validate import _ibis_geometry_labels
+
+    class Table:
+        def schema(self):
+            return ibis.schema(
+                {"g": dt.GeoSpatial(geotype="geography"), "h": dt.geometry, "x": "int64"}
+            )
+
+    Table.__module__ = "ibis.expr.types"
+    assert _ibis_geometry_labels(Table()) == {"g": "geography", "h": "geometry"}
+    assert _ibis_geometry_labels(pl.DataFrame({"x": [1]})) is None
+
+
+def test_column_summary_badges_of_database_tables():
+    pytest.importorskip("ibis")
+    html = pb.col_summary_tbl(_stores("duckdb")).as_raw_html()
+    assert "DuckDB" in html
+    tbl = _geometry_table("duckdb", "parcels", ["POINT (0 0)", "POINT (1 1)"])
+    html = pb.col_summary_tbl(tbl).as_raw_html()
+    assert "DuckDB" in html and "UNSUPPORTED TYPE" not in html
+
+
+def test_column_summary_of_a_pandas_column_of_shapely_geometries():
+    tbl = pd.DataFrame({"a": [1, 2], "geom": [Point(0, 0), Point(1, 1)]})
+    html = pb.col_summary_tbl(tbl).as_raw_html()
+    assert "GEOMETRY" in html and "UNSUPPORTED TYPE" not in html
