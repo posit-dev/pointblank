@@ -15,7 +15,7 @@ from great_tables import GT, google_font, html, loc, style
 from great_tables.vals import fmt_number
 from narwhals.dataframe import LazyFrame
 
-from pointblank._utils import _badge_tbl_type, _with_text_column_names
+from pointblank._utils import _badge_tbl_type, _get_tbl_type, _with_text_column_names
 from pointblank._utils_html import (
     _create_table_dims_html,
     _create_table_type_html,
@@ -56,10 +56,11 @@ _GEOMETRY_TYPE = re.compile(
 def _skipped_column_type(data: Any, column: str, dtype: Any) -> str:
     """
     The type of a column that isn't summarized, as it's shown in the report: `geometry` for a
-    GeoPandas geometry column, and the GeoPolars type of a GeoPolars one (e.g., `PointXY`), both of
-    which Narwhals gives as `Unknown`; otherwise, the column's dtype.
+    GeoPandas geometry column (or a pandas column of shapely geometries), and the GeoPolars type of
+    a GeoPolars one (e.g., `PointXY`), which Narwhals gives as `Unknown` (or `Object`); otherwise,
+    the column's dtype.
     """
-    if not isinstance(dtype, nw.Unknown):
+    if not isinstance(dtype, (nw.Unknown, nw.Object)):
         return str(dtype)
     from pointblank._geo import GEOARROW, GEOSERIES, _native_kind
 
@@ -232,6 +233,13 @@ class DataScan:
         data = _process_data(data)
         _check_data_was_read(data)
         data = _with_text_column_names(data)
+
+        # The type of the table, for the report's badge (an Ibis table is collected below, as an
+        # Arrow or pandas table, and a GeoPandas or GeoPolars table is shown as one)
+        try:
+            self._tbl_type: str | None = _badge_tbl_type(data, _get_tbl_type(data))
+        except Exception:  # pragma: no cover
+            self._tbl_type = None
 
         as_native = nw.from_native(data)
 
@@ -447,10 +455,8 @@ class DataScan:
         to a standalone HTML file with its `write_raw_html()` method.
         """
         # Create the label, table type, and thresholds HTML fragments
-        # (a GeoPandas or GeoPolars table is shown as one)
-        tbl_type = str(self.profile.implementation)
-        if self.nw_data is not None:
-            tbl_type = _badge_tbl_type(self.nw_data.to_native(), tbl_type)
+        # (a restored scan has no table type, and is shown with the type of its profile)
+        tbl_type = getattr(self, "_tbl_type", None) or str(self.profile.implementation)
         table_type_html = _create_table_type_html(
             tbl_type=tbl_type, tbl_name=self.tbl_name, font_size="10px"
         )
