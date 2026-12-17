@@ -329,7 +329,7 @@ A field of a struct column is given by its path (<span class="hl-punctuation-spe
 for at least one element) in<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">columns=</span><span class="hl-punctuation-special">`</span>. A point made from longitude and
 latitude columns is<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">pb.geo.point(lon=&quot;lon&quot;, lat=&quot;lat&quot;)</span><span class="hl-punctuation-special">`</span>, and the measures
 of a geometry column are<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">pb.geo.area()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">length()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">n_points()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">x()</span><span class="hl-punctuation-special">`</span>,
-and<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">y()</span><span class="hl-punctuation-special">`</span>.
+and<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">y()</span><span class="hl-punctuation-special">`</span> (<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">geodesic=True</span><span class="hl-punctuation-special">`</span> gives areas and lengths in metres).
 
 <span class="hl-punctuation-special">###</span><span class="hl-markup-heading"> Thresholds and actions
 </span>
@@ -995,8 +995,10 @@ an ISO country code (<span class="hl-punctuation-special">`</span><span class="h
 shapely geometry, or a table of polygons (a geometry passes when it&#39;s
 in any of them). The measures<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">pb.geo.area()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">length()</span><span class="hl-punctuation-special">`</span>,
 <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">n_points()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">x()</span><span class="hl-punctuation-special">`</span>, and<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">y()</span><span class="hl-punctuation-special">`</span> go in<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">columns=</span><span class="hl-punctuation-special">`</span> of the comparison and
-range methods, and are in the units of the CRS.<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">crs</span><span class="hl-punctuation-special">`</span> matches by
-authority code (EPSG:4326 also matches OGC:CRS84 unless<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">exact=True</span><span class="hl-punctuation-special">`</span>).
+range methods, and are in the units of the CRS (<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">area()</span><span class="hl-punctuation-special">`</span> and<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">length()</span><span class="hl-punctuation-special">`</span>
+take<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">geodesic=True</span><span class="hl-punctuation-special">`</span> for metres, from longitudes and latitudes).<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">crs</span><span class="hl-punctuation-special">`</span>
+matches by authority code (EPSG:4326 also matches OGC:CRS84 unless
+<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">exact=True</span><span class="hl-punctuation-special">`</span>).
 A geometry column&#39;s type in a<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">Schema</span><span class="hl-punctuation-special">`</span> is<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">&quot;geometry&quot;</span><span class="hl-punctuation-special">`</span> or
 <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">&quot;geometry[EPSG:4326]&quot;</span><span class="hl-punctuation-special">`</span>. Needs shapely (<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">pointblank[geo]</span><span class="hl-punctuation-special">`</span>) except for
 points checked against a bbox.
@@ -1485,7 +1487,8 @@ A point made from a longitude and a latitude column is given with
 WKB, WKT with<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">format=&quot;wkt&quot;</span><span class="hl-punctuation-special">`</span>, GeoArrow, GeoParquet, or a DuckDB or
 PostGIS geometry) by its name. The measures<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">pb.geo.area()</span><span class="hl-punctuation-special">`</span>,
 <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">length()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">n_points()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">x()</span><span class="hl-punctuation-special">`</span>, and<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">y()</span><span class="hl-punctuation-special">`</span> go in<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">columns=</span><span class="hl-punctuation-special">`</span> of the
-comparison methods:
+comparison methods (<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">area()</span><span class="hl-punctuation-special">`</span> and<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">length()</span><span class="hl-punctuation-special">`</span> take<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">geodesic=True</span><span class="hl-punctuation-special">`</span> for
+metres, from longitudes and latitudes):
 
 <span class="hl-punctuation-delimiter">```</span><span class="hl-label">python</span>
 <span class="hl-variable">point</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">geo</span>.<span class="hl-property">point</span>(<span class="hl-variable">lon</span><span class="hl-operator">=</span><span class="hl-string">&quot;lon&quot;</span>, <span class="hl-variable">lat</span><span class="hl-operator">=</span><span class="hl-string">&quot;lat&quot;</span>)
@@ -1514,7 +1517,7 @@ bbox (<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">p
 <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">pb_reason_</span><span class="hl-punctuation-special">`</span> column says why each row failed (e.g., a
 self-intersection and where it is), and the note of an in-region step
 counts the failing points that would pass with latitude and longitude
-swapped. DuckDB and PostGIS tables are checked in the database; other
+swapped, or with the sign of a coordinate changed. DuckDB and PostGIS tables are checked in the database; other
 backends collect the distinct values. In a<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">Schema</span><span class="hl-punctuation-special">`</span>, a geometry
 column&#39;s type is<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">&quot;geometry&quot;</span><span class="hl-punctuation-special">`</span> (any CRS) or<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">&quot;geometry[EPSG:4326]&quot;</span><span class="hl-punctuation-special">`</span>.
 
@@ -1736,8 +1739,9 @@ configuration unless changing it is part of the task.
    <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">pb.list_len(&quot;tags&quot;)</span><span class="hl-punctuation-special">`</span> or<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">pb.elements(&quot;tags&quot;)</span><span class="hl-punctuation-special">`</span> in<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">columns=</span><span class="hl-punctuation-special">`</span>; a
    path or a helper in<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">segments=</span><span class="hl-punctuation-special">`</span> isn&#39;t supported.
 <span class="hl-punctuation-special">10. </span><span class="hl-punctuation-special">**</span><span class="hl-markup-bold">Areas and lengths are in the units of the CRS.</span><span class="hl-punctuation-special">**</span> In EPSG:4326
-    they&#39;re in degrees; project first (e.g.,
-    <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">pre=lambda df: df.to_crs(&quot;EPSG:3347&quot;)</span><span class="hl-punctuation-special">`</span>) to check square metres.</code></pre></div>
+    they&#39;re in degrees; use<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">pb.geo.area(&quot;geometry&quot;, geodesic=True)</span><span class="hl-punctuation-special">`</span>
+    for square metres (or project first, e.g.,
+    <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">pre=lambda df: df.to_crs(&quot;EPSG:3347&quot;)</span><span class="hl-punctuation-special">`</span>).</code></pre></div>
 </pre>
 <h3 id="write-validation-references-step-selection-guide-md" class="gd-skills-file-heading">references/step-selection-guide.md</h3>
 <pre class="gd-skills-raw">

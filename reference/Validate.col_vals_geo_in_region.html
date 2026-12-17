@@ -159,7 +159,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19062-L19292" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19062-L19293" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">col_vals_geo_in_region</span>(</span>
@@ -185,9 +185,10 @@ the area under study. Each row is a test unit. With <code>boundary=True</code> (
 geometry can touch the edge of the region (it’s <em>covered by</em> the region); with
 <code>boundary=False</code>, it must be strictly inside (<em>within</em> the region).</p>
 <p>For the points that fail, the step also checks whether they’d be inside the region with
-their coordinates swapped, and says how many would be in its note. A latitude and a
-longitude given in the wrong order is the most common fault of location data, and the
-note points straight at it.</p>
+their coordinates swapped, or with the sign of one or both changed, and says how many would
+be in its note. A latitude and a longitude given in the wrong order is the most common
+fault of location data, and a lost minus sign (a western longitude written as an eastern
+one) is the next; the note points straight at either.</p>
 </div>
 <section id="parameters" class="section level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>

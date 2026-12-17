@@ -4,7 +4,7 @@ Validate whether geometries (or points) are inside a region.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19062-L19292)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19062-L19293)
 
 ```python
 Validate.col_vals_geo_in_region(
@@ -31,9 +31,10 @@ geometry can touch the edge of the region (it's *covered by* the region); with
 `boundary=False`, it must be strictly inside (*within* the region).
 
 For the points that fail, the step also checks whether they'd be inside the region with
-their coordinates swapped, and says how many would be in its note. A latitude and a
-longitude given in the wrong order is the most common fault of location data, and the
-note points straight at it.
+their coordinates swapped, or with the sign of one or both changed, and says how many would
+be in its note. A latitude and a longitude given in the wrong order is the most common
+fault of location data, and a lost minus sign (a western longitude written as an eastern
+one) is the next; the note points straight at either.
 
 ## Parameters
 

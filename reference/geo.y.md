@@ -4,7 +4,7 @@ Get the y coordinate (the latitude) of each point of a column, as the column of 
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L567-L645)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L674-L752)
 
 ```python
 geo.y(

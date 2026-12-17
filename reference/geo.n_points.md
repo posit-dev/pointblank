@@ -4,7 +4,7 @@ Get the number of points of each geometry of a column, as the column of a valida
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L407-L484)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L514-L591)
 
 ```python
 geo.n_points(

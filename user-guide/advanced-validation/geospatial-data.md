@@ -2,12 +2,12 @@
 
 Many tables have locations in them: the coordinates of stores and sensors, the outlines of parcels
 and service areas, the routes of deliveries. Location data has faults of its own. A latitude and a
-longitude get swapped, a missing location is filled in with (0, 0), an address is matched to a town
-of the same name in another country, the outline of a polygon crosses itself, or a layer is saved
-in another coordinate reference system (CRS), which puts every geometry in the wrong place. Each of
-these still looks like a valid number to a range check. Pointblank has four validation methods for
-points and geometries, and helpers in `pb.geo` for their measures, so that a table with locations
-is validated like any other:
+longitude get swapped, a minus sign is lost, a missing location is filled in with (0, 0), an
+address is matched to a town of the same name in another country, the outline of a polygon crosses
+itself, or a layer is saved in another coordinate reference system (CRS), which puts every geometry
+in the wrong place. Each of these still looks like a valid number to a range check. Pointblank has
+four validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
+that a table with locations is validated like any other:
 
 * [`Validate.col_vals_geo_valid()`](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid) checks that each geometry (or
   point) is valid, isn't empty, has coordinates in range, and isn't at (0, 0)
@@ -26,9 +26,10 @@ and regions other than bounding boxes, need shapely, which comes with pyproj in 
 
 Let's make the data of a delivery company with depots in Ontario and Québec. The `depots` table has
 the latitude and longitude of each depot, as two numeric columns. A few of them have problems:
-two depots have their latitude and longitude swapped (Kingston and Sherbrooke), one is at (0, 0)
-(Rouyn-Noranda, whose location was missing), one has a latitude of 91 (North Bay), and one was
-placed in Burlington, Vermont, rather than Burlington, Ontario.
+two depots have their latitude and longitude swapped (Kingston and Sherbrooke), one has lost the
+minus sign of its longitude (London), one is at (0, 0) (Rouyn-Noranda, whose location was missing),
+one has a latitude of 91 (North Bay), and one was placed in Burlington, Vermont, rather than
+Burlington, Ontario.
 
 ```{.python .cell-code}
 import pointblank as pb
@@ -48,7 +49,7 @@ depots = pl.DataFrame(
         ("D10", "Kitchener", 43.452, -80.493),
         ("D11", "Waterloo", 43.465, -80.522),
         ("D12", "Guelph", 43.545, -80.248),
-        ("D13", "London", 42.984, -81.246),
+        ("D13", "London", 42.984, 81.246),
         ("D14", "Sarnia", 42.975, -82.404),
         ("D15", "Windsor", 42.317, -83.036),
         ("D16", "Barrie", 44.389, -79.690),
@@ -176,10 +177,11 @@ validation.get_step_report(i=1)
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The second step has five failing rows, and its note says that two of them would be in Canada with
-their latitude and longitude swapped. Those are Kingston and Sherbrooke. The other three are the
-two points from the first step and Burlington, which is in Vermont. The extract has the failing
-rows:
+The second step has six failing rows, and its note says that two of them would be in Canada with
+their latitude and longitude swapped, and one with the sign of a coordinate changed. Those are
+Kingston and Sherbrooke, and London, whose longitude of 81.246 puts it in western China. The other
+three are the two points from the first step and Burlington, which is in Vermont. The extract has
+the failing rows:
 
 ```{.python .cell-code}
 pb.preview(validation.get_data_extracts(i=2, frame=True))
@@ -256,6 +258,27 @@ be projected with `pre=` first. Here, they're projected to Statistics Canada's L
 
 The Kingston zone fails with an area of 0, since the two halves of the bow tie cancel out, and the
 empty Mauricie zone fails as a missing value.
+
+With `geodesic=True`, the area of geometries in longitude and latitude is measured on the
+ellipsoid, in square metres, so there's no need to project them:
+
+```{.python .cell-code}
+(
+    pb.Validate(data=zones, tbl_name="zones")
+    .col_vals_between(
+        columns=pb.geo.area("geometry", geodesic=True),
+        left=100_000_000,
+        right=50_000_000_000,
+    )
+    .interrogate()
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The same two zones fail. The geodesic areas are also the true ones: the Lambert projection keeps
+shapes rather than areas, and makes the zones up to 6% larger than they are. A geodesic
+length is measured in the same way, with `pb.geo.length("geometry", geodesic=True)`.
 
 # Checking the CRS
 
@@ -340,7 +363,7 @@ check that every depot is in one of the service areas:
 
 The region's geometries that are empty, invalid, or not polygons can't be used, so they're left out
 of the region, and the step's note says how many were. Here, three of the zones were left out, and
-nine depots fail: the five with bad coordinates, and the four in the zones that were left out
+ten depots fail: the six with bad coordinates, and the four in the zones that were left out
 (Belleville in the Kingston zone, Trois-Rivières in the Mauricie zone, and Drummondville and
 Granby in the Estrie zone). Once the zones are fixed, those four depots pass.
 
@@ -470,7 +493,6 @@ These aren't supported at present:
 
 * checks across the rows of a table, such as zones that overlap each other, or near-duplicate
   geometries;
-* geodesic areas and lengths (in metres, without projecting the geometries first);
 * a region given in each row (e.g., the country that a row's address should be in).
 
 For a check that needs the geometries of other rows, the

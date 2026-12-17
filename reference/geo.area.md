@@ -4,13 +4,14 @@ Get the area of each geometry of a column, as the column of a validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L235-L318)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L248-L377)
 
 ```python
 geo.area(
     column,
     *,
     format=None,
+    geodesic=False,
 )
 ```
 
@@ -23,8 +24,17 @@ parcel has some area, say, or that none is implausibly large. A point or a line 
 
 The area is in the units of the column's CRS, squared: square metres for most projected CRSs,
 but square degrees for a geographic one (such as WGS 84), which aren't the same size
-everywhere. The step's note says so when the CRS is geographic; project the geometries first
-(e.g., with `to_crs()` in a `pre=` function) to get areas in metres.
+everywhere. The step's note says so when the CRS is geographic. For areas in square metres,
+project the geometries first (e.g., with `to_crs()` in a `pre=` function), or use
+`geodesic=True`.
+
+With `geodesic=True`, the area of geometries in longitude and latitude is measured on the
+ellipsoid of their CRS, in square metres, with each edge taken as the shortest path between
+its two points (a geodesic). A column with no CRS is taken to be in WGS 84, and the step's note
+says so; a column in a projected CRS is an error. A geometry with a coordinate out of the range
+of longitudes and latitudes has no area. Geodesic areas are measured with pyproj in memory, and
+by the database for a DuckDB table (on the WGS 84 ellipsoid) or a PostGIS one (as a
+`geography`).
 
 The measure is computed from the geometries of the column when the step is interrogated, and
 the step checks it as a numeric column. A missing geometry has no measure, and neither does an
@@ -33,7 +43,7 @@ note says how many there were. Geometry columns in memory are measured with shap
 (`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
 database.
 
-The step is shown as `area(geometry)` in the reports.
+The step is shown as `area(geometry)` in the reports, or `area(geometry, geodesic)`.
 
 ## Parameters
 
@@ -47,6 +57,9 @@ The step is shown as `area(geometry)` in the reports.
   - How the geometries of a column of text or binary values are written: `"wkt"` for text
     (which is required, since a text column isn't taken to hold geometries otherwise) or
     `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+* `geodesic: bool = False`
+  - Whether to measure the area on the ellipsoid, in square metres, for geometries in
+    longitude and latitude. The default, `False`, gives it in the units of the column's CRS.
 
 :::
 
@@ -95,3 +108,39 @@ validation
 *\[Rich HTML output --- view on the documentation site\]*
 
 The sliver, with an area of 4 square metres, is the one row that fails.
+
+Fields mapped from a GPS are in longitude and latitude, where a square degree isn't a fixed
+area. Here are three fields near Cambridge, England:
+
+```{.python .cell-code}
+fields = pl.DataFrame(
+    {
+        "field": ["Long Meadow", "Brook Field", "Paddock"],
+        "outline": [
+            "POLYGON ((0.1 52.2, 0.103 52.2, 0.103 52.202, 0.1 52.202, 0.1 52.2))",
+            "POLYGON ((0.103 52.2, 0.106 52.2, 0.106 52.201, 0.103 52.201, 0.103 52.2))",
+            "POLYGON ((0.106 52.2, 0.107 52.2, 0.107 52.201, 0.106 52.201, 0.106 52.2))",
+        ],
+    }
+)
+```
+
+With `geodesic=True`, their areas are in square metres. Let's check that each field is at
+least a hectare (10,000 square metres):
+
+```{.python .cell-code}
+validation = (
+    pb.Validate(data=fields)
+    .col_vals_ge(
+        columns=pb.geo.area("outline", format="wkt", geodesic=True), value=10_000
+    )
+    .interrogate()
+)
+
+validation
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The paddock, at about 7,600 square metres, fails. The outlines are WKT text with no CRS, so
+the step's note says that they were taken to be in WGS 84.

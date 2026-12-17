@@ -4,7 +4,7 @@ Get the x coordinate (the longitude) of each point of a column, as the column of
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L487-L564)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L594-L671)
 
 ```python
 geo.x(
