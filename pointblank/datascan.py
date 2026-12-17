@@ -15,7 +15,7 @@ from great_tables import GT, google_font, html, loc, style
 from great_tables.vals import fmt_number
 from narwhals.dataframe import LazyFrame
 
-from pointblank._utils import _with_text_column_names
+from pointblank._utils import _badge_tbl_type, _with_text_column_names
 from pointblank._utils_html import (
     _create_table_dims_html,
     _create_table_type_html,
@@ -43,6 +43,35 @@ if TYPE_CHECKING:
 
 
 __all__ = ["DataScan", "DataScanDiff", "col_summary_tbl"]
+
+
+# The type of a geometry column that isn't summarized: `geometry` (GeoPandas), or a GeoPolars type
+# (e.g., `PointXY` or `MultiPolygonXYZ`)
+_GEOMETRY_TYPE = re.compile(
+    r"geometry|(?:Multi)?(?:Point|LineString|Polygon)(?:XY|XYZ|XYM|XYZM)?|GeometryCollection\w*"
+    r"|Geometry(?:XY|XYZ|XYM|XYZM)?|Wkb|Wkt|Box(?:XY|XYZ)?"
+)
+
+
+def _skipped_column_type(data: Any, column: str, dtype: Any) -> str:
+    """
+    The type of a column that isn't summarized, as it's shown in the report: `geometry` for a
+    GeoPandas geometry column, and the GeoPolars type of a GeoPolars one (e.g., `PointXY`), both of
+    which Narwhals gives as `Unknown`; otherwise, the column's dtype.
+    """
+    if not isinstance(dtype, nw.Unknown):
+        return str(dtype)
+    from pointblank._geo import GEOARROW, GEOSERIES, _native_kind
+
+    kind = _native_kind(data, column)
+    if kind == GEOSERIES:
+        return "geometry"
+    native = data.to_native()
+    if kind == GEOARROW and hasattr(native, "collect_schema"):
+        # (e.g., `PointXY(meta={"crs":"EPSG:4326"})`, without its metadata)
+        name = str(native.collect_schema()[column]).split("(")[0]
+        return name if _GEOMETRY_TYPE.fullmatch(name) else "geometry"
+    return "geometry" if kind == GEOARROW else str(dtype)
 
 
 class DataScan:
@@ -253,7 +282,9 @@ class DataScan:
             try:
                 prof: type[ColumnProfile] = _TypeMap.fetch_profile(native_dtype)
             except NotImplementedError:
-                profile.skipped_columns[column] = str(native_dtype)
+                profile.skipped_columns[column] = _skipped_column_type(
+                    self.nw_data, column, native_dtype
+                )
                 continue
 
             # NaN is treated as missing: it's counted in `n_missing` and left out of the other
@@ -416,8 +447,12 @@ class DataScan:
         to a standalone HTML file with its `write_raw_html()` method.
         """
         # Create the label, table type, and thresholds HTML fragments
+        # (a GeoPandas or GeoPolars table is shown as one)
+        tbl_type = str(self.profile.implementation)
+        if self.nw_data is not None:
+            tbl_type = _badge_tbl_type(self.nw_data.to_native(), tbl_type)
         table_type_html = _create_table_type_html(
-            tbl_type=str(self.profile.implementation), tbl_name=self.tbl_name, font_size="10px"
+            tbl_type=tbl_type, tbl_name=self.tbl_name, font_size="10px"
         )
 
         tbl_dims_html = _create_table_dims_html(
@@ -686,18 +721,23 @@ class DataScan:
         statistics. The rows of `data` follow the order of `column_profiles`.
         """
         skipped = self.profile.skipped_columns
-        badge = (
-            "<span style='display: inline-block; margin-top: 2px; padding: 1px 5px; "
-            "border-radius: 3px; background-color: #EEEEEE; color: #666666; font-size: 9px; "
-            "font-weight: 600; white-space: nowrap;'>UNSUPPORTED TYPE</span>"
-        )
+
+        def badge(coltype: str) -> str:
+            # (a geometry column isn't summarized, but its type is known)
+            text = "GEOMETRY" if _GEOMETRY_TYPE.fullmatch(coltype) else "UNSUPPORTED TYPE"
+            return (
+                "<span style='display: inline-block; margin-top: 2px; padding: 1px 5px; "
+                "border-radius: 3px; background-color: #EEEEEE; color: #666666; font-size: 9px; "
+                f"font-weight: 600; white-space: nowrap;'>{text}</span>"
+            )
+
         skipped_rows: dict[str, list[Any]] = {c: [None] * len(skipped) for c in data.columns}
         skipped_rows["icon"] = [_TypeMap.fetch_icon(None)] * len(skipped)  # the `object` icon
         skipped_rows["colname"] = [
             "<div style='font-size: 13px; white-space: nowrap; text-overflow: ellipsis; "
             f"overflow: hidden;'>{html_escape(name, quote=False)}</div>"
             f"<div style='font-size: 11px; color: gray;'>{html_escape(coltype, quote=False)}</div>"
-            f"{badge}"
+            f"{badge(coltype)}"
             for name, coltype in skipped.items()
         ]
         backend = cast(Any, self.profile.eager_backend)
