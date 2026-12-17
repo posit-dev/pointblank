@@ -154,7 +154,7 @@ def _is_shapely_geometry(value: Any) -> bool:
 def _pandas_kind(series: Any) -> str | None:
     if str(series.dtype) == "geometry":
         return GEOSERIES
-    if str(series.dtype) not in ("object", "string", "str"):
+    if str(series.dtype) not in ("object", "string", "str", "category"):
         return None
     first = next((value for value in series if not _is_missing(value)), None)
     if _is_shapely_geometry(first):
@@ -178,7 +178,7 @@ def _polars_kind(dtype: Any) -> str | None:
         return GEOARROW
     if dtype == pl.Binary:
         return WKB
-    if dtype == pl.String:
+    if dtype == pl.String or isinstance(dtype, (pl.Categorical, pl.Enum)):
         return "text"
     return None
 
@@ -234,6 +234,11 @@ def _is_unfilled_object_column(nw_tbl: Any, column: str) -> bool:
     return all(_is_missing(value) for value in native[column])
 
 
+def _step_text(step: str) -> str:
+    # (a measure, like `pb.geo.area()`, goes in the column of a step, and isn't a step itself)
+    return f"`{step}()`" if step.startswith("pb.") else f"the {step}() step"
+
+
 def geometry_kind(tbl: Any, column: str, *, step: str, format: str | None = None) -> str:
     """
     The kind of geometry of a step's column, or an evaluation error if it isn't a geometry
@@ -249,24 +254,25 @@ def geometry_kind(tbl: Any, column: str, *, step: str, format: str | None = None
         return {"wkt": WKT, "wkb": WKB}.get(str(format), GEOSERIES)
     if kind == "text" and format == "wkt":
         return WKT
-    if kind == "text":
+    if kind == "text" and format != "wkb":
         raise StepEvaluationError(
-            f"The column {column!r} of the {step}() step isn't a geometry column (it's "
+            f"The column {column!r} of {_step_text(step)} isn't a geometry column (it's "
             f'{dtype}); if it holds WKT, use `format="wkt"`.'
         )
     if kind is None:
         raise StepEvaluationError(
-            f"The column {column!r} of the {step}() step isn't a geometry column (it's {dtype})."
+            f"The column {column!r} of {_step_text(step)} isn't a geometry column (it's {dtype})."
         )
     if format == "wkt" and kind != WKT:
         raise StepEvaluationError(
-            f'The column {column!r} of the {step}() step was given `format="wkt"`, but it '
+            f'The column {column!r} of {_step_text(step)} was given `format="wkt"`, but it '
             f"isn't text (it's {dtype})."
         )
     if format == "wkb" and kind != WKB:
+        hint = '; if it holds WKT, use `format="wkt"`' if kind == "text" else ""
         raise StepEvaluationError(
-            f'The column {column!r} of the {step}() step was given `format="wkb"`, but it '
-            f"isn't binary (it's {dtype})."
+            f'The column {column!r} of {_step_text(step)} was given `format="wkb"`, but it '
+            f"isn't binary (it's {dtype}){hint}."
         )
     return kind
 
