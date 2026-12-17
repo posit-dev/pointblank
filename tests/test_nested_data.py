@@ -988,6 +988,10 @@ def test_list_note_translations_cover_every_language():
             lambda v: v.rows_distinct(columns_subset=["id", pb.elements("tags")]),
             "`columns_subset=` takes",
         ),
+        (
+            lambda v: v.col_vals_lt(columns=pb.list_len("tags"), value=pb.list_len("items")),
+            "can go only in `columns=`",
+        ),
     ],
 )
 def test_list_helpers_where_they_cant_be_used(make_step, message):
