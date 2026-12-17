@@ -2078,3 +2078,128 @@ def test_geopolars_native_types_in_extracts_and_reports(lazy):
     assert "POINT (49.28 -123.12)" in validation.get_step_report(i=1).as_raw_html()
     validation.get_tabular_report().as_raw_html()
     pb.missing_vals_tbl(tbl).as_raw_html()
+
+
+# Columns of pandas' nullable and PyArrow-backed types (as `dtype_backend="pyarrow"` gives), whose
+# missing values are `pd.NA`, and a PyArrow dictionary (categorical) column
+NULLABLE_KINDS = [
+    "string[python]",
+    "string[pyarrow]",
+    "arrow-string",
+    "arrow-large_string",
+    "arrow-binary",
+    "arrow-large_binary",
+    "pyarrow-dictionary",
+]
+
+
+def _nullable_shapes(kind):
+    pa = pytest.importorskip("pyarrow")
+    ids = list(range(len(SHAPES_WKT)))
+    if kind == "pyarrow-dictionary":
+        return pa.table({"id": ids, "geom": pa.array(SHAPES_WKT).dictionary_encode()})
+    if kind.startswith("string"):
+        return pd.DataFrame({"id": ids, "geom": pd.array(SHAPES_WKT, dtype=kind)})
+    arrow_type = getattr(pa, kind.removeprefix("arrow-"))()
+    values = SHAPES_WKT
+    if pa.types.is_binary(arrow_type) or pa.types.is_large_binary(arrow_type):
+        values = [None if wkt is None else shapely.to_wkb(shapely.from_wkt(wkt)) for wkt in values]
+    return pd.DataFrame({"id": ids, "geom": pd.array(values, dtype=pd.ArrowDtype(arrow_type))})
+
+
+def _with_notes(validation):
+    return [
+        (info.n_passed, info.n_failed, info.eval_error, info.notes)
+        for info in validation.validation_info
+    ]
+
+
+@pytest.mark.parametrize("kind", NULLABLE_KINDS)
+def test_nullable_and_arrow_backed_columns(kind):
+    tbl = _nullable_shapes(kind)
+    format = None if kind.endswith("binary") else "wkt"
+
+    # The steps (and their notes) are what they are for the same geometries in a Polars column
+    validation = _every_step(pb.Validate(tbl), format).interrogate()
+    reference = _every_step(pb.Validate(_shapes("wkt")), "wkt").interrogate()
+    assert _with_notes(validation) == _with_notes(reference)
+
+    # Tables show the geometries as WKT
+    assert "POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))" in pb.preview(tbl).as_raw_html()
+    report = validation.get_step_report(i=3).as_raw_html()
+    assert "MULTIPOLYGON (((5 5, 6 5, 6 6, 5 5))" in report
+
+
+@pytest.mark.parametrize("kind", NULLABLE_KINDS[:-1])
+def test_nullable_column_with_a_missing_first_value(kind):
+    # (the kind of geometry in a pandas column is found from its first value that isn't missing)
+    tbl = _nullable_shapes(kind).iloc[[4, 0, 2]]
+    format = None if kind.endswith("binary") else "wkt"
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_valid("geom", format=format)
+        .col_vals_geo_type("geom", types="Polygon", format=format, na_pass=True)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(2, 1), (2, 1)]
+    assert _note(validation, "geo_valid", 1) == (
+        "Every geometry is valid. 1 row had a missing value and failed."
+    )
+    extract = validation.get_data_extracts(i=1, frame=True)
+    assert extract["pb_reason_"].isna().all()
+
+
+@pytest.mark.parametrize("dtype", ["Float64", "Int64", "float64[pyarrow]"])
+@pytest.mark.parametrize(
+    "region", ["CA", (-80, 43, -78, 45), "POLYGON ((-80 43, -78 43, -78 45, -80 45, -80 43))"]
+)
+def test_points_of_nullable_columns(dtype, region):
+    # A missing coordinate in a nullable column is `pd.NA` (the points are near Toronto, in Paris,
+    # and missing)
+    lon = [-79, 2, None] if dtype == "Int64" else [-79.38, 2.35, None]
+    tbl = pd.DataFrame({"lon": lon, "lat": [44, 49, 44]}).astype(dtype)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_valid(POINT)
+        .col_vals_geo_in_region(POINT, region=region)
+        .col_vals_geo_in_region(POINT, region=region, na_pass=True)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2, 3)] == [(2, 1), (1, 2), (2, 1)]
+    assert not any(info.eval_error for info in validation.validation_info)
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        lambda v: v.col_vals_gt(POINT, 0),
+        lambda v: v.col_vals_not_null(["store", POINT]),
+        lambda v: v.col_exists(POINT),
+        lambda v: v.col_pct_null(POINT, p=0),
+        lambda v: v.col_sum_gt(POINT, 0),
+        lambda v: v.col_vals_increasing(POINT),
+        lambda v: v.col_vals_decreasing(POINT),
+        lambda v: v.col_vals_not_outlier(POINT),
+        lambda v: v.tbl_match(pl.DataFrame(STORES), keys=POINT),
+    ],
+)
+def test_point_in_other_steps_is_an_error(step):
+    with pytest.raises(ValueError, match=r"can only be used in the geospatial validation methods"):
+        step(pb.Validate(pl.DataFrame(STORES)))
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        lambda v: v.rows_distinct(columns_subset=POINT),
+        lambda v: v.rows_complete(columns_subset=["store", POINT]),
+        lambda v: v.rows_distinct(columns_subset=[pb.geo.x("geom", format="wkt")]),
+        lambda v: v.col_vals_in_table(POINT, ref_table=pl.DataFrame(STORES), ref_column="store"),
+        lambda v: v.col_vals_in_table(
+            pb.geo.area("geom", format="wkt"), ref_table=pl.DataFrame(STORES), ref_column="store"
+        ),
+    ],
+)
+def test_point_or_measure_for_names_of_columns_is_an_error(step):
+    with pytest.raises(ValueError, match=r"a `pb.geo` measure .* or `pb.geo.point\(\)`"):
+        step(pb.Validate(pl.DataFrame(STORES)))
