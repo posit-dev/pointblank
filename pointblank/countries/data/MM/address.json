@@ -76,10 +76,10 @@
         "state": "Sagaing Region",
         "state_abbr": "SGG",
         "postcode_prefix": "031",
-        "lat_min": 21.89,
-        "lat_max": 21.93,
-        "lon_min": 95.11,
-        "lon_max": 95.15
+        "lat_min": 22.09,
+        "lat_max": 22.13,
+        "lon_min": 95.12,
+        "lon_max": 95.16
       },
       {
         "city": "Meiktila",
@@ -218,10 +218,10 @@
         "state": "Chin State",
         "state_abbr": "CHN",
         "postcode_prefix": "020",
-        "lat_min": 21.95,
-        "lat_max": 21.99,
-        "lon_min": 93.6,
-        "lon_max": 93.64
+        "lat_min": 22.63,
+        "lat_max": 22.67,
+        "lon_min": 93.59,
+        "lon_max": 93.63
       },
       {
         "city": "Taungoo",

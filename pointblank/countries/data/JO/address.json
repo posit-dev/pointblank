@@ -76,7 +76,7 @@
       {"city": "Ader", "state": "Karak Governorate", "state_abbr": "KA", "postcode_prefix": "61", "lat_min": 31.15, "lat_max": 31.16, "lon_min": 35.74, "lon_max": 35.75},
       {"city": "Smakieh", "state": "Karak Governorate", "state_abbr": "KA", "postcode_prefix": "61", "lat_min": 31.01, "lat_max": 31.02, "lon_min": 35.73, "lon_max": 35.74},
       {"city": "Khanasiri", "state": "Mafraq Governorate", "state_abbr": "MF", "postcode_prefix": "25", "lat_min": 32.48, "lat_max": 32.49, "lon_min": 36.28, "lon_max": 36.29},
-      {"city": "Umm al-Quttain", "state": "Mafraq Governorate", "state_abbr": "MF", "postcode_prefix": "25", "lat_min": 32.43, "lat_max": 32.44, "lon_min": 36.50, "lon_max": 36.51}
+      {"city": "Umm al-Quttain", "state": "Mafraq Governorate", "state_abbr": "MF", "postcode_prefix": "25", "lat_min": 32.31, "lat_max": 32.33, "lon_min": 36.62, "lon_max": 36.64}
     ]
   },
   "streets_by_city": {

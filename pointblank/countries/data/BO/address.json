@@ -512,10 +512,10 @@
         "state": "La Paz",
         "state_abbr": "LP",
         "postcode_prefix": "01",
-        "lat_min": -16.19,
-        "lat_max": -16.17,
-        "lon_min": -68.03,
-        "lon_max": -68.01
+        "lat_min": -16.20,
+        "lat_max": -16.18,
+        "lon_min": -67.74,
+        "lon_max": -67.72
       },
       {
         "city": "Chulumani",

@@ -17,6 +17,7 @@ import narwhals as nw
 from narwhals.dependencies import is_polars_lazyframe
 
 from pointblank._geo import (
+    GEO_INSTALL_HINT,
     SQL,
     SQL_BACKENDS,
     Geometries,
@@ -43,7 +44,9 @@ from pointblank.geo import GeoPoint
 STATUS_COLUMN = "pb_geo_status_"
 
 # Where a geometry is, for `col_vals_geo_in_region()` (a missing value has none)
-REGION_STATUSES = ("in", "out", "out_swapped", "empty", "undecodable")
+# (`out_swapped` and `out_sign` are failing points that would be inside the region with x and y
+# swapped, or with the sign of x, y, or both changed)
+REGION_STATUSES = ("in", "out", "out_swapped", "out_sign", "empty", "undecodable")
 
 # The reasons that a geometry fails `col_vals_geo_valid()`, by code, in the order they're checked
 # (an invalid geometry's reason is `invalid: ` and the reason shapely or the database gives, e.g.,
@@ -333,6 +336,34 @@ def _predicate(boundary: bool) -> Any:
     return shapely.covers if boundary else shapely.contains
 
 
+def _sign_changes(x: Any, y: Any) -> list[tuple[Any, Any]]:
+    """A point's coordinates with the sign of x, of y, and of both changed (arrays or expressions)."""
+    # (`* -1` rather than `-x`, since an expression of Narwhals 2.11 can't be negated)
+    return [(x * -1, y), (x, y * -1), (x * -1, y * -1)]
+
+
+def _outside_status(xs: Any, ys: Any, region: Any, boundary: bool) -> Any:
+    """
+    Why each point outside a region fails: `out_swapped` if it'd be inside with x and y swapped,
+    `out_sign` if it'd be inside with the sign of x, y, or both changed, or else `out`.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    predicate = _predicate(boundary)
+    status = np.full(len(xs), "out", dtype=object)
+    status[predicate(region, shapely.points(ys, xs))] = "out_swapped"
+    unexplained = np.flatnonzero(status == "out")
+    if len(unexplained):
+        signed = np.zeros(len(unexplained), dtype=bool)
+        for x, y in _sign_changes(xs[unexplained], ys[unexplained]):
+            signed |= predicate(region, shapely.points(x, y))
+        status[unexplained[signed]] = "out_sign"
+    return status
+
+
 def _point_status(xs: Any, ys: Any, missing: Any, region: Any, boundary: bool) -> Any:
     """Where each point is (see `REGION_STATUSES`), with shapely (`None` if missing)."""
     import numpy as np
@@ -349,8 +380,7 @@ def _point_status(xs: Any, ys: Any, missing: Any, region: Any, boundary: bool) -
     inside = predicate(region, shapely.points(xs[present], ys[present]))
     found = np.where(inside, "in", "out").astype(object)
     outside = ~inside
-    swapped = predicate(region, shapely.points(ys[present][outside], xs[present][outside]))
-    found[np.flatnonzero(outside)[swapped]] = "out_swapped"
+    found[outside] = _outside_status(xs[present][outside], ys[present][outside], region, boundary)
     status[present] = found
     return status
 
@@ -373,12 +403,11 @@ def _geometry_status(geometries: Geometries, region: Any, boundary: bool) -> Any
         tested = geoms[~empty]
         inside = predicate(region, tested)
         where = np.where(inside, "in", "out").astype(object)
-        # The failing points that would pass with x and y swapped
+        # The failing points that would pass with x and y swapped, or a sign changed
         candidates = ~inside & (shapely.get_type_id(tested) == 0)
         if candidates.any():
             coords = shapely.get_coordinates(tested[candidates])
-            swapped = predicate(region, shapely.points(coords[:, 1], coords[:, 0]))
-            where[np.flatnonzero(candidates)[swapped]] = "out_swapped"
+            where[candidates] = _outside_status(coords[:, 0], coords[:, 1], region, boundary)
         found[~empty] = where
     status[present] = found
     status[geometries.undecodable] = "undecodable"
@@ -426,7 +455,8 @@ def _sql_in_region(
     Where each geometry (or point) of an Ibis table is, in the database: each is joined to its
     cell of the region's grid on integer keys, and checked against the cell's piece of the region
     (a geometry that spans cells, or any geometry of a small region, against the whole region).
-    The points that fail are joined to the cell of their swapped coordinates, and checked again.
+    The points are also joined to the cells of their swapped coordinates and of their coordinates
+    with changed signs, for the ones that fail.
     """
     import ibis
     import ibis.expr.datatypes as dt
@@ -470,11 +500,13 @@ def _sql_in_region(
     if isinstance(column, GeoPoint):
         x, y = native[column.lon].cast("float64"), native[column.lat].cast("float64")
         missing = native[column.lon].isnull() | native[column.lat].isnull()
-        geometry = point(x, y)
-        flipped = point(y, x)
         empty = ibis.literal(False)
-        kx, ky = keys(x, y, x, y)
-        sx, sy = keys(y, x, y, x)
+        # The point, then with x and y swapped, then with the signs changed
+        variants = [(point(x, y), keys(x, y, x, y)), (point(y, x), keys(y, x, y, x))]
+        for x_signed, y_signed in _sign_changes(x, y):
+            variants.append(
+                (point(x_signed, y_signed), keys(x_signed, y_signed, x_signed, y_signed))
+            )
     else:
         geometry = _sql_geometry(native[column], backend)
         if backend == "postgres":
@@ -489,33 +521,49 @@ def _sql_in_region(
             sql_function(backend, name, "float64")(geometry)
             for name in ("x_min", "x_max", "y_min", "y_max")
         )
-        kx, ky = keys(xmin, ymin, xmax, ymax)
         n_points = _st("ST_NPoints", (dt.geometry,), dt.int64)(geometry)
         is_point = ~empty & (n_points == 1)
-        flipped = _st("ST_FlipCoordinates", (dt.geometry,), dt.geometry)(geometry)
-        swap_x, swap_y = keys(ymin, xmin, ymax, xmax)
         no_key = ibis.literal(None, type="int64")
-        sx, sy = ibis.ifelse(is_point, swap_x, no_key), ibis.ifelse(is_point, swap_y, no_key)
+
+        def point_keys(kx: Any, ky: Any) -> tuple[Any, Any]:
+            # (only a point is checked with its coordinates swapped or its signs changed)
+            return ibis.ifelse(is_point, kx, no_key), ibis.ifelse(is_point, ky, no_key)
+
+        flipped = _st("ST_FlipCoordinates", (dt.geometry,), dt.geometry)(geometry)
+        variants = [
+            (geometry, keys(xmin, ymin, xmax, ymax)),
+            (flipped, point_keys(*keys(ymin, xmin, ymax, xmax))),
+        ]
+        # (a point's minimum x and y are its coordinates)
+        for x, y in _sign_changes(xmin, ymin):
+            variants.append((point(x, y), point_keys(*keys(x, y, x, y))))
 
     keyed = native.mutate(
-        pb_geo_g_=geometry,
-        pb_geo_f_=flipped,
         pb_geo_missing_=missing,
         pb_geo_empty_=empty,
-        pb_geo_kx_=kx,
-        pb_geo_ky_=ky,
-        pb_geo_sx_=sx,
-        pb_geo_sy_=sy,
+        **{
+            name: value
+            for i, (geom, (kx, ky)) in enumerate(variants)
+            for name, value in (
+                (f"pb_geo_g{i}_", geom),
+                (f"pb_geo_x{i}_", kx),
+                (f"pb_geo_y{i}_", ky),
+            )
+        },
     )
-    cells_a, cells_b = cells("pb_ca_"), cells("pb_cb_")
-    joined = keyed.left_join(
-        cells_a, [keyed.pb_geo_kx_ == cells_a.pb_ca_x_, keyed.pb_geo_ky_ == cells_a.pb_ca_y_]
-    )
-    joined = joined.left_join(
-        cells_b, [joined.pb_geo_sx_ == cells_b.pb_cb_x_, joined.pb_geo_sy_ == cells_b.pb_cb_y_]
-    )
+    joined = keyed
+    for i in range(len(variants)):
+        cells_i = cells(f"pb_c{i}_")
+        joined = joined.left_join(
+            cells_i,
+            [
+                joined[f"pb_geo_x{i}_"] == cells_i[f"pb_c{i}_x_"],
+                joined[f"pb_geo_y{i}_"] == cells_i[f"pb_c{i}_y_"],
+            ],
+        )
 
-    def inside(geom: Any, prefix: str) -> Any:
+    def inside(i: int) -> Any:
+        geom, prefix = joined[f"pb_geo_g{i}_"], f"pb_c{i}_"
         covered = covered_by(geom, joined[f"{prefix}piece_"])
         if not boundary:
             covered = covered & ~covered_by(geom, joined[f"{prefix}edge_"])
@@ -524,8 +572,9 @@ def _sql_in_region(
     status = ibis.cases(
         (joined.pb_geo_missing_, ibis.literal(None, type="string")),
         (joined.pb_geo_empty_.fill_null(False), ibis.literal("empty")),
-        (inside(joined.pb_geo_g_, "pb_ca_"), ibis.literal("in")),
-        (inside(joined.pb_geo_f_, "pb_cb_"), ibis.literal("out_swapped")),
+        (inside(0), ibis.literal("in")),
+        (inside(1), ibis.literal("out_swapped")),
+        (inside(2) | inside(3) | inside(4), ibis.literal("out_sign")),
         else_=ibis.literal("out"),
     )
     return joined.select(*[joined[c] for c in native.columns], **{STATUS_COLUMN: status})
@@ -591,8 +640,7 @@ def interrogate_geo_in_region(
     missing, so `na_pass` decides.
 
     Returns the results table and, for the step's note, the counts of where the geometries are
-    (see `REGION_STATUSES`; `out_swapped` is a failing point that would pass with x and y
-    swapped).
+    (see `REGION_STATUSES`).
     """
     step = "col_vals_geo_in_region"
     boundary = bool(config.get("boundary", True))
@@ -604,11 +652,16 @@ def interrogate_geo_in_region(
         _check_step_columns(nw_tbl, column.columns, step, STATUS_COLUMN)
         lon, lat, missing = _point_exprs(nw_tbl, column, step)
         if region.kind == "bbox":
+            signed = [_bbox_expr(x, y, region.bbox, boundary) for x, y in _sign_changes(lon, lat)]
             status = nw.when(_bbox_expr(lon, lat, region.bbox, boundary)).then(nw.lit("in"))
             status = status.otherwise(
                 nw.when(_bbox_expr(lat, lon, region.bbox, boundary))
                 .then(nw.lit("out_swapped"))
-                .otherwise(nw.lit("out"))
+                .otherwise(
+                    nw.when(signed[0] | signed[1] | signed[2])
+                    .then(nw.lit("out_sign"))
+                    .otherwise(nw.lit("out"))
+                )
             )
             results = nw_tbl.with_columns(nw.when(~missing).then(status).alias(STATUS_COLUMN))
         else:
@@ -986,13 +1039,92 @@ MEASURE_TYPES = {
     "y": "float64",
 }
 
-# The column with why a geometry has no measure (`empty`, `undecodable`, or `not_point` for `x()`
-# and `y()`); it's taken off once it's counted
+# The column with why a geometry has no measure (`empty`, `undecodable`, `not_point` for `x()`
+# and `y()`, or `out_of_range` for a geodesic one); it's taken off once it's counted
 _MEASURE_FLAG = "pb_geo_flag_"
 
 
-def _measures(geometries: Geometries, measure: str) -> tuple[Any, Any]:
-    """The measure of each geometry, and why it has none (`None` if missing), with shapely."""
+def _check_geodesic_crs(crs: Any, step: str, column: str) -> None:
+    """A geodesic measure is of longitudes and latitudes, so the CRS must be geographic (or none)."""
+    if crs is None or is_geographic(crs):
+        return
+    unsure = (
+        " (pyproj, which knows more CRSs, isn't installed)" if _pyproj_or_none() is None else ""
+    )
+    raise StepEvaluationError(
+        f"{step}(geodesic=True) measures geometries in longitude and latitude, but the CRS of "
+        f"{column!r} ({crs_label(crs)}) isn't geographic{unsure}: leave out `geodesic=True` for "
+        "the measure in the units of the CRS."
+    )
+
+
+def _geod(crs: Any, step: str) -> Any:
+    """The pyproj `Geod` of the ellipsoid of a geographic CRS (WGS 84 for no CRS)."""
+    pyproj = _pyproj_or_none()
+    if pyproj is None:
+        raise StepEvaluationError(
+            f"{step}(geodesic=True) needs pyproj to measure geometries: install it with "
+            f"{GEO_INSTALL_HINT}."
+        )
+    geod = None
+    if crs is not None:
+        try:
+            geod = _pyproj_crs(pyproj, crs).get_geod()
+        except Exception:
+            geod = None
+    return geod if geod is not None else pyproj.Geod(ellps="WGS84")
+
+
+def _geodesic_measures(geoms: Any, measure: str, geod: Any) -> Any:
+    """
+    The geodesic area (in square metres) or length (in metres) of each geometry, whose edges are
+    geodesics on the ellipsoid of `geod`. The area of a polygon is that of its exterior less those
+    of its holes, and its length is that of all its rings (as shapely has it).
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    # The points, lines, and polygons that the geometries are made of, with the geometry of each
+    parts, owner = shapely.get_parts(geoms, return_index=True)
+    while (nested := shapely.get_type_id(parts) >= 4).any():
+        inner, k = shapely.get_parts(parts[nested], return_index=True)
+        parts = np.concatenate([parts[~nested], inner])
+        owner = np.concatenate([owner[~nested], owner[nested][k]])
+    types = shapely.get_type_id(parts)
+    polygons = types == 3
+    rings, polygon = shapely.get_rings(parts[polygons], return_index=True)
+    ring_owner = owner[polygons][polygon]
+    totals = np.zeros(len(geoms))
+
+    if measure == "area":
+        # (the first ring of each polygon is its exterior)
+        exterior = np.concatenate([[True], polygon[1:] != polygon[:-1]])[: len(rings)]
+        for ring, k, outer in zip(rings, ring_owner, exterior):
+            x, y = shapely.get_coordinates(ring).T
+            area = abs(geod.polygon_area_perimeter(x, y)[0])
+            totals[k] += area if outer else -area
+        return totals
+
+    linear = (types == 1) | (types == 2)
+    lines = np.concatenate([parts[linear], rings])
+    line_owner = np.concatenate([owner[linear], ring_owner])
+    coords, line = shapely.get_coordinates(lines, return_index=True)
+    if len(coords) < 2:
+        return totals
+    # (the distances between consecutive points, of which those within a line are its segments)
+    distances = np.asarray(geod.line_lengths(coords[:, 0], coords[:, 1]))
+    same = line[1:] == line[:-1]
+    np.add.at(totals, line_owner[line[:-1][same]], distances[same])
+    return totals
+
+
+def _measures(geometries: Geometries, measure: str, geod: Any = None) -> tuple[Any, Any]:
+    """
+    The measure of each geometry, and why it has none (`None` if missing), with shapely; with a
+    pyproj `Geod`, the geodesic area or length.
+    """
     import numpy as np
 
     # pyrefly: ignore[missing-import]  # optional dependency
@@ -1019,16 +1151,67 @@ def _measures(geometries: Geometries, measure: str) -> tuple[Any, Any]:
             point = shapely.get_type_id(geoms) == 0
             flag[usable & ~point] = "not_point"
             usable &= point
+        if geod is not None:
+            # (NaN coordinates are out of range too)
+            xmin, ymin, xmax, ymax = shapely.bounds(geoms).T
+            in_range = (xmin >= -180) & (xmax <= 180) & (ymin >= -90) & (ymax <= 90)
+            flag[usable & ~in_range] = "out_of_range"
+            usable &= in_range
         flag[empty] = "empty"
         if usable.any():
-            found[usable] = functions[measure](geoms[usable]).tolist()
+            if geod is not None:
+                found[usable] = _geodesic_measures(geoms[usable], measure, geod).tolist()
+            else:
+                found[usable] = functions[measure](geoms[usable]).tolist()
         measured[present] = found
         flags[present] = flag
     flags[geometries.undecodable] = "undecodable"
     return measured, flags
 
 
-def _sql_measures(expr: Any, backend: str, measure: str) -> tuple[Any, Any]:
+def _sql_geodesic(expr: Any, backend: str, measure: str) -> Any:
+    """
+    The geodesic area or length of a geometry, in the database: DuckDB's `_Spheroid` functions
+    (on WGS 84) take latitude first, and PostGIS measures a `geography` on its ellipsoid. The
+    length is that of the lines and the perimeter of the polygons, as for the planar length.
+    """
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    if backend == "postgres":
+        # (the length and the perimeter of a geography are each of all the parts of a
+        # collection, so they're given its lines and its polygons apart)
+        geometry = _sql_geometry(expr, backend)
+        extract = _st("ST_CollectionExtract", (dt.geometry, dt.int32), dt.geometry)
+        geography = _st("geography", (dt.geometry,), dt.geography)
+        lines, polygons = (
+            geography(extract(geometry, ibis.literal(kind, type="int32"))) for kind in (2, 3)
+        )
+        if measure == "area":
+            return _st("ST_Area", (dt.geography,), dt.float64)(polygons)
+        return _st("ST_Length", (dt.geography,), dt.float64)(lines) + _st(
+            "ST_Perimeter", (dt.geography,), dt.float64
+        )(polygons)
+
+    # (DuckDB 1.2 gives 0 for a multi-part geometry, so the parts, from `ST_Dump`, are measured
+    # one by one)
+    part_type = dt.Struct.from_tuples(
+        [("geom", dt.geometry), ("path", dt.Array(value_type=dt.int32))]
+    )
+    parts = _st("ST_Dump", (dt.geometry,), dt.Array(value_type=part_type))(expr)
+
+    def part_measure(part: Any) -> Any:
+        flipped = _st("ST_FlipCoordinates", (dt.geometry,), dt.geometry)(part.geom)
+        if measure == "area":
+            return _st("ST_Area_Spheroid", (dt.geometry,), dt.float64)(flipped)
+        return _st("ST_Length_Spheroid", (dt.geometry,), dt.float64)(flipped) + _st(
+            "ST_Perimeter_Spheroid", (dt.geometry,), dt.float64
+        )(flipped)
+
+    return parts.map(part_measure).sums()
+
+
+def _sql_measures(expr: Any, backend: str, measure: str, geodesic: bool = False) -> tuple[Any, Any]:
     import ibis
     import ibis.expr.datatypes as dt
 
@@ -1037,7 +1220,16 @@ def _sql_measures(expr: Any, backend: str, measure: str) -> tuple[Any, Any]:
     output = MEASURE_TYPES[measure]
     none = ibis.literal(None, type=output)
     cases = [(is_empty, ibis.literal("empty"))]
-    if measure in ("x", "y"):
+    if geodesic:
+        xmin, xmax, ymin, ymax = (
+            sql_function(backend, name, "float64")(geometry)
+            for name in ("x_min", "x_max", "y_min", "y_max")
+        )
+        # (NaN is greater than any number in DuckDB and PostgreSQL, so it's out of range too)
+        out_of_range = ~((xmin >= -180) & (xmax <= 180) & (ymin >= -90) & (ymax <= 90))
+        cases.append((out_of_range, ibis.literal("out_of_range")))
+        value = ibis.ifelse(is_empty | out_of_range, none, _sql_geodesic(expr, backend, measure))
+    elif measure in ("x", "y"):
         is_point = _sql_type_name(geometry, backend) == "point"
         cases.append((~is_point, ibis.literal("not_point")))
         # (`ST_X()` fails on a geometry that isn't a point, so it's only given points)
@@ -1061,20 +1253,23 @@ def with_geo_measure(tbl: Any, measure: Any, name: str) -> tuple[Any, dict[str, 
     Add the measure of a `pb.geo.area()` (or `length()`, ...) column to a table, as `name`.
 
     Returns the table (as Narwhals) and, for the step's note, the numbers of geometries with no
-    measure by why (`empty`, `undecodable`, `not_point`), and whether the column's CRS is
-    geographic (for an area or a length).
+    measure by why (`empty`, `undecodable`, `not_point`, `out_of_range`), whether the column's
+    CRS is geographic (for a planar area or length), and whether a geodesic measure was made.
     """
     kind = measure._measure
     step = f"pb.{measure._name}"
     nw_tbl = nw.from_native(tbl)
     crs = column_crs(nw_tbl, measure.column)
+    geodesic = measure.geodesic
+    if geodesic:
+        _check_geodesic_crs(crs, step, measure.column)
 
     def compute(geometries: Geometries) -> dict[str, Any]:
-        values, flags = _measures(geometries, kind)
+        values, flags = _measures(geometries, kind, _geod(crs, step) if geodesic else None)
         return {name: values, _MEASURE_FLAG: flags}
 
     def compute_sql(expr: Any, backend: str) -> dict[str, Any]:
-        value, flag = _sql_measures(expr, backend, kind)
+        value, flag = _sql_measures(expr, backend, kind, geodesic=geodesic)
         return {name: value, _MEASURE_FLAG: flag}
 
     results = with_geo_values(
@@ -1091,7 +1286,9 @@ def with_geo_measure(tbl: Any, measure: Any, name: str) -> tuple[Any, dict[str, 
         "measure": kind,
         "column": measure.column,
         "flags": {flag: n for flag, n in counts.items() if flag is not None},
-        "geographic": kind in ("area", "length") and is_geographic(crs),
+        "geographic": kind in ("area", "length") and not geodesic and is_geographic(crs),
+        "geodesic": geodesic,
+        "has_crs": crs is not None,
         "crs": crs_label(crs),
     }
     return results.drop(_MEASURE_FLAG), info

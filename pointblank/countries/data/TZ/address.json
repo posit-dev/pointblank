@@ -310,10 +310,10 @@
         "state": "Tanga Region",
         "state_abbr": "TG",
         "postcode_prefix": "21",
-        "lat_min": -5.83,
-        "lat_max": -5.82,
+        "lat_min": -5.44,
+        "lat_max": -5.42,
         "lon_min": 38.96,
-        "lon_max": 38.97
+        "lon_max": 38.98
       },
       {
         "city": "Mikumi",

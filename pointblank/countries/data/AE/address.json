@@ -49,9 +49,9 @@
         "state_abbr": "AUH",
         "postcode_prefix": "00",
         "lat_min": 24.42,
-        "lat_max": 24.52,
-        "lon_min": 54.35,
-        "lon_max": 54.73
+        "lat_max": 24.50,
+        "lon_min": 54.33,
+        "lon_max": 54.45
       },
       {
         "city": "Al Ain",

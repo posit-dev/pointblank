@@ -46,7 +46,7 @@
       {"city": "Shakhrisabz", "state": "Qashqadaryo", "state_abbr": "QA", "postcode_prefix": "18", "lat_min": 39.06, "lat_max": 39.08, "lon_min": 66.83, "lon_max": 66.85},
       {"city": "Bayaut", "state": "Sirdaryo", "state_abbr": "SI", "postcode_prefix": "12", "lat_min": 40.38, "lat_max": 40.40, "lon_min": 68.48, "lon_max": 68.50},
       {"city": "Gazalkent", "state": "Tashkent", "state_abbr": "TK", "postcode_prefix": "11", "lat_min": 41.55, "lat_max": 41.57, "lon_min": 69.76, "lon_max": 69.78},
-      {"city": "Iskandar", "state": "Tashkent", "state_abbr": "TK", "postcode_prefix": "11", "lat_min": 41.10, "lat_max": 41.12, "lon_min": 69.72, "lon_max": 69.74},
+      {"city": "Iskandar", "state": "Tashkent", "state_abbr": "TK", "postcode_prefix": "11", "lat_min": 41.55, "lat_max": 41.57, "lon_min": 69.70, "lon_max": 69.72},
       {"city": "Piskent", "state": "Tashkent", "state_abbr": "TK", "postcode_prefix": "11", "lat_min": 41.10, "lat_max": 41.12, "lon_min": 69.35, "lon_max": 69.37},
       {"city": "Gijduvan", "state": "Bukhara", "state_abbr": "BU", "postcode_prefix": "20", "lat_min": 40.10, "lat_max": 40.12, "lon_min": 64.68, "lon_max": 64.70},
       {"city": "Kogon", "state": "Bukhara", "state_abbr": "BU", "postcode_prefix": "20", "lat_min": 39.72, "lat_max": 39.74, "lon_min": 64.55, "lon_max": 64.57},

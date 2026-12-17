@@ -360,6 +360,63 @@ def test_all_failing_points_swapped():
     )
 
 
+# Toronto, Toronto with the sign of its longitude and of its latitude lost, Toronto swapped, and
+# Paris
+LOST_SIGNS = {
+    "lon": [-79.38, 79.38, -79.38, 43.65, 2.35],
+    "lat": [43.65, 43.65, -43.65, -79.38, 48.86],
+}
+
+
+@pytest.mark.parametrize("kind", BACKENDS)
+@pytest.mark.parametrize("region", ["CA", (-130, 40, -70, 60)])
+def test_points_with_a_lost_sign(kind, region):
+    data = _table(kind, LOST_SIGNS)
+    validation = pb.Validate(data).col_vals_geo_in_region(POINT, region=region).interrogate()
+    assert _units(validation) == (1, 4)
+    assert _note(validation, "geo_in_region") == (
+        "Of the 4 failing points, 1 is inside the region with latitude and longitude swapped, and "
+        "2 with the sign of a coordinate changed."
+    )
+
+
+def test_all_failing_points_with_a_lost_sign():
+    tbl = pl.DataFrame({"lon": [79.38, 75.70], "lat": [43.65, 45.42]})
+    validation = pb.Validate(tbl).col_vals_geo_in_region(POINT, region="CA").interrogate()
+    assert _note(validation, "geo_in_region") == (
+        "2 points are outside the region, but all of them are inside it with the sign of a "
+        "coordinate changed."
+    )
+    tbl = pl.DataFrame({"lon": [79.38, 2.35], "lat": [43.65, 48.86]})
+    validation = pb.Validate(tbl).col_vals_geo_in_region(POINT, region="CA").interrogate()
+    assert _note(validation, "geo_in_region") == (
+        "1 of the 2 failing points is inside the region with the sign of a coordinate changed."
+    )
+
+
+@pytest.mark.parametrize("kind", ["wkt", "duckdb", "postgis", "postgis-geography"])
+def test_geometries_with_a_lost_sign(kind):
+    # (only a point is checked with its signs changed, so the line stays outside)
+    wkt = [f"POINT ({lon} {lat})" for lon, lat in zip(LOST_SIGNS["lon"], LOST_SIGNS["lat"])] + [
+        "LINESTRING (79 43, 80 44)"
+    ]
+    if kind == "wkt":
+        tbl = pl.DataFrame({"geom": wkt})
+    else:
+        tbl = _geometry_table(kind, "lost_signs", wkt, ids=False)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_in_region("geom", region="CA", format="wkt" if kind == "wkt" else None)
+        .interrogate()
+    )
+    assert _units(validation) == (1, 5)
+    axes = "latitude and longitude" if kind == "postgis-geography" else "x and y"
+    assert _note(validation, "geo_in_region") == (
+        f"Of the 5 failing geometries, 1 is a point inside the region with {axes} swapped, and 2 "
+        "with the sign of a coordinate changed."
+    )
+
+
 def test_points_with_nan_are_outside():
     tbl = pl.DataFrame({"lon": [float("nan"), -79.38], "lat": [43.65, 43.65]})
     validation = pb.Validate(tbl).col_vals_geo_in_region(POINT, region="CA").interrogate()
@@ -579,6 +636,36 @@ def test_country_codes_are_bundled():
     assert len(codes) > 200
     assert {"CA", "US", "FR", "FJ", "RU", "NO"} <= set(codes)
     assert _geo_region.country_boundary("FJ").is_valid
+
+
+def test_city_boxes_are_in_their_countries():
+    # The coordinates of generated addresses come from the city boxes of the country data, so
+    # each box's centre is in its country, except for the West Bank settlements of the IL data
+    # (in PS) and two islands too small for the bundled boundaries
+    from pathlib import Path
+
+    expected = {
+        ("IL", "Kiryat Arba"),
+        ("IL", "Alon Shvut"),
+        ("MZ", "Ibo"),
+        ("PA", "Isla Contadora"),
+    }
+    outside = set()
+    data = Path(pb.__file__).parent / "countries" / "data"
+    for path in sorted(data.glob("*/address.json")):
+        code = path.parent.name
+        boundary = _geo_region.country_boundary(code)
+        for locations in json.loads(path.read_text(encoding="utf-8"))["locations"].values():
+            for location in locations:
+                if "lat_min" not in location:
+                    continue
+                centre = Point(
+                    (location["lon_min"] + location["lon_max"]) / 2,
+                    (location["lat_min"] + location["lat_max"]) / 2,
+                )
+                if not boundary.covers(centre):
+                    outside.add((code, location["city"]))
+    assert outside == expected
 
 
 @pytest.mark.parametrize(
@@ -1257,6 +1344,183 @@ def test_measures_in_geographic_crs():
         .interrogate()
     )
     assert "geo_measure" not in (projected.validation_info[0].notes or {})
+
+
+# The geodesic measures of the shapes, as longitudes and latitudes on WGS 84 (from DuckDB's
+# `_Spheroid` functions)
+GEODESIC = {
+    "area": [49231584297.431, 12242460967.301, 0.0, 0.0, None, None],
+    "length": [887442.13761, 755366.56968, 332796.51270, 0.0, None, None],
+}
+
+
+def _close(values, expected):
+    # (pytest 9's `approx()` doesn't take None, so the missing measures are compared apart)
+    missing = [value is None for value in expected]
+    return [value is None for value in values] == missing and [
+        value for value in values if value is not None
+    ] == pytest.approx([value for value in expected if value is not None], rel=1e-6)
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+@pytest.mark.parametrize("name", list(GEODESIC))
+def test_geodesic_measures(kind, name):
+    pytest.importorskip("pyproj")
+    measure = getattr(pb.geo, name)("geom", format=_format(kind), geodesic=True)
+    values, info = _measured(_shapes(kind), measure)
+    assert _close(values, GEODESIC[name])
+    assert info["flags"] == {"empty": 1}
+    assert info["geodesic"] and not info["geographic"]
+
+
+@pytest.mark.parametrize("kind", ["duckdb", "postgis", "postgis-geography"])
+@pytest.mark.parametrize("name", list(GEODESIC))
+def test_geodesic_measures_of_parts_in_the_database(kind, name):
+    # Holes, multi-part geometries and nested collections, measured as they are in memory (DuckDB
+    # 1.2 gives 0 for a multi-part geometry unless its parts are measured one by one)
+    pytest.importorskip("pyproj")
+    wkts = [
+        "POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0), (1 1, 2 1, 2 2, 1 2, 1 1))",
+        "MULTIPOLYGON (((0 0, 4 0, 4 4, 0 4, 0 0), (1 1, 2 1, 2 2, 1 2, 1 1)), "
+        "((10 10, 11 10, 11 11, 10 10)))",
+        "MULTILINESTRING ((0 0, 1 0), (0 1, 1 1))",
+        "GEOMETRYCOLLECTION (MULTIPOLYGON (((5 5, 6 5, 6 6, 5 5)), ((7 7, 8 7, 8 8, 7 7))), "
+        "LINESTRING (0 0, 1 0), GEOMETRYCOLLECTION (POINT (1 1), MULTILINESTRING ((0 0, 0 1), "
+        "(2 2, 3 3))))",
+        "MULTIPOINT ((1 1), (2 2))",
+    ]
+    measure = getattr(pb.geo, name)
+    in_memory, _ = _measured(
+        pl.DataFrame({"id": range(len(wkts)), "geom": wkts}),
+        measure("geom", format="wkt", geodesic=True),
+    )
+    values, _ = _measured(_geometry_table(kind, "parts", wkts), measure("geom", geodesic=True))
+    assert _close(values, in_memory)
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geodesic_measures_in_steps(kind):
+    pytest.importorskip("pyproj")
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind))
+        .col_vals_ge(pb.geo.area("geom", format=format, geodesic=True), 1e10, na_pass=True)
+        .col_vals_between(pb.geo.length("geom", format=format, geodesic=True), 1, 8e5)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(4, 2), (2, 4)]
+    # (a PostGIS geography is in EPSG:4326, and the other columns have no CRS)
+    assumed = (
+        ""
+        if kind == "postgis-geography"
+        else " The geodesic areas are in square metres, with `geom` taken to be in longitude and "
+        "latitude on WGS 84, since it has no CRS."
+    )
+    assert _note(validation, "geo_measure", 1) == (
+        "`geom` had 1 empty geometry, with no area; it passed with `na_pass=True`." + assumed
+    )
+
+
+@pytest.mark.parametrize("kind", ["wkt", "duckdb", "postgis"])
+def test_geodesic_measures_out_of_range(kind):
+    pytest.importorskip("pyproj")
+    wkts = ["LINESTRING (0 0, 1 0)", "LINESTRING (0 0, 0 95)", "POINT (200 0)"]
+    tbl = pl.DataFrame({"id": [0, 1, 2], "geom": wkts}) if kind == "wkt" else None
+    if tbl is None:
+        tbl = _geometry_table(kind, "lines", wkts)
+    measure = pb.geo.length("geom", format=_format(kind), geodesic=True)
+    values, info = _measured(tbl, measure)
+    assert _close(values, [111319.49079, None, None])
+    assert info["flags"] == {"out_of_range": 2}
+    validation = pb.Validate(tbl).col_vals_lt(measure, 2e5, na_pass=True).interrogate()
+    assert _units(validation) == (3, 0)
+    assert _note(validation, "geo_measure").startswith(
+        "`geom` had 2 geometries with a coordinate out of range, with no length; they passed "
+        "with `na_pass=True`."
+    )
+
+
+def test_geodesic_measures_use_the_ellipsoid_of_the_crs():
+    pytest.importorskip("pyproj")
+    # (ED50 is on the International 1924 ellipsoid, which is larger than WGS 84's)
+    values, info = _measured(
+        _shapes("geopandas", crs="EPSG:4230"), pb.geo.area("geom", geodesic=True)
+    )
+    assert values[0] == pytest.approx(49234058227.110, rel=1e-9)
+    assert info["crs"] == "EPSG:4230"
+
+    validation = (
+        pb.Validate(_shapes("geopandas", crs="EPSG:4326"))
+        .col_vals_gt(pb.geo.area("geom", geodesic=True), 0, na_pass=True)
+        .interrogate()
+    )
+    assert _note(validation, "geo_measure") == (
+        "`geom` had 1 empty geometry, with no area; it passed with `na_pass=True`."
+    )
+
+
+def test_geodesic_measures_of_a_projected_crs_are_an_error():
+    pytest.importorskip("pyproj")
+    validation = (
+        pb.Validate(_shapes("geopandas", crs="EPSG:32617"))
+        .col_vals_gt(pb.geo.length("geom", geodesic=True), 0)
+        .interrogate()
+    )
+    assert validation.validation_info[0].eval_error
+    assert _note(validation, "eval_error") == (
+        "pb.geo.length(geodesic=True) measures geometries in longitude and latitude, but the CRS "
+        "of 'geom' (EPSG:32617) isn't geographic: leave out `geodesic=True` for the measure in "
+        "the units of the CRS."
+    )
+
+
+def test_geodesic_measures_need_pyproj_in_memory(monkeypatch):
+    _no_pyproj(monkeypatch)
+    validation = (
+        pb.Validate(_shapes("wkt"))
+        .col_vals_gt(pb.geo.area("geom", format="wkt", geodesic=True), 0)
+        .interrogate()
+    )
+    assert validation.validation_info[0].eval_error
+    assert "needs pyproj" in _note(validation, "eval_error")
+
+
+def test_geodesic_measure_helpers(tmp_path):
+    area = pb.geo.area("geom", format="wkt", geodesic=True)
+    assert str(area) == "area(geom, geodesic)"
+    assert repr(area) == 'pb.geo.area("geom", format="wkt", geodesic=True)'
+    assert repr(pb.geo.length("geom", geodesic=True)) == 'pb.geo.length("geom", geodesic=True)'
+    assert area != pb.geo.area("geom", format="wkt")
+    assert pickle.loads(pickle.dumps(area)) == area
+    with pytest.raises(ValueError, match="geodesic="):
+        pb.geo.area("geom", geodesic="yes")
+
+    # (a measure pickled before `geodesic=` has a column and a format)
+    old = type(area).__new__(type(area))
+    old.__setstate__(("geom", "wkt"))
+    assert old == pb.geo.area("geom", format="wkt")
+
+    pytest.importorskip("pyproj")
+    validation = (
+        pb.Validate(_shapes("wkt"), tbl_name="shapes")
+        .col_vals_ge(area, 1e10, na_pass=True)
+        .col_vals_le(pb.geo.length("geom", format="wkt", geodesic=True), 8e5)
+    )
+    tbl = _shapes("wkt")
+    expected = [_units(validation.interrogate(), i) for i in (1, 2)]
+    assert expected == [(4, 2), (3, 3)]
+
+    namespace = {}
+    exec(validation.to_code().replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
+    from_code = namespace["validation"].interrogate()
+    from_yaml = pb.yaml_interrogate(validation.to_yaml(), set_tbl=tbl)
+    assert [_units(from_code, i) for i in (1, 2)] == expected
+    assert [_units(from_yaml, i) for i in (1, 2)] == expected
+
+    pb.write_results(validation, "shapes.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "shapes.json")
+    assert restored.validation_info[0].column == area
+    assert "area(geom, geodesic)" in restored.get_tabular_report().as_raw_html()
 
 
 def test_measure_of_a_missing_or_non_geometry_column():

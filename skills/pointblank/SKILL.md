@@ -178,7 +178,7 @@ A field of a struct column is given by its path (`columns="address.country"`,
 for at least one element) in `columns=`. A point made from longitude and
 latitude columns is `pb.geo.point(lon="lon", lat="lat")`, and the measures
 of a geometry column are `pb.geo.area()`, `length()`, `n_points()`, `x()`,
-and `y()`.
+and `y()` (`geodesic=True` gives areas and lengths in metres).
 
 ### Thresholds and actions
 

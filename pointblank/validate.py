@@ -19085,9 +19085,10 @@ class Validate:
         `boundary=False`, it must be strictly inside (*within* the region).
 
         For the points that fail, the step also checks whether they'd be inside the region with
-        their coordinates swapped, and says how many would be in its note. A latitude and a
-        longitude given in the wrong order is the most common fault of location data, and the
-        note points straight at it.
+        their coordinates swapped, or with the sign of one or both changed, and says how many would
+        be in its note. A latitude and a longitude given in the wrong order is the most common
+        fault of location data, and a lost minus sign (a western longitude written as an eastern
+        one) is the next; the note points straight at either.
 
         Parameters
         ----------
@@ -36946,31 +36947,47 @@ _EXCLUDED_POLYGONS = {
 def _create_geo_in_region_note(info: dict[str, Any], na_pass: bool = False) -> tuple[str, str]:
     """
     Create the note of a `col_vals_geo_in_region()` step (HTML and plain text): how many failing
-    points are inside the region with their coordinates swapped, the empty, undecodable, and
-    missing values, and the polygons left out of a table region.
+    points are inside the region with their coordinates swapped or with the sign of one changed,
+    the empty, undecodable, and missing values, and the polygons left out of a table region.
     """
     statuses = info.get("statuses") or {}
     point = info.get("point")
     noun, nouns = ("point", "points") if point else ("geometry", "geometries")
-    n_out = statuses.get("out", 0) + statuses.get("out_swapped", 0)
     n_swapped = statuses.get("out_swapped", 0)
+    n_sign = statuses.get("out_sign", 0)
+    n_out = statuses.get("out", 0) + n_swapped + n_sign
     axes = "latitude and longitude" if info.get("geographic", True) else "x and y"
+    # (the failing points that would be inside the region with a fix, as "with ...")
+    fixes = [
+        (n, fix)
+        for n, fix in (
+            (n_swapped, f"with {axes} swapped"),
+            (n_sign, "with the sign of a coordinate changed"),
+        )
+        if n
+    ]
+
+    def are(n: int) -> str:
+        if point:
+            return "is" if n == 1 else "are"
+        return "is a point" if n == 1 else "are points"
+
     outside = f"{_plural(n_out, noun, nouns)} {'is' if n_out == 1 else 'are'} outside the region"
     if not n_out:
         sentences = [f"Every {noun} is inside the region."]
-    elif not n_swapped:
+    elif not fixes:
         sentences = [f"{outside}."]
-    elif n_swapped == n_out:
+    elif len(fixes) == 1 and fixes[0][0] == n_out:
         them = "it's" if n_out == 1 else "all of them are"
-        sentences = [f"{outside}, but {them} inside it with {axes} swapped."]
+        sentences = [f"{outside}, but {them} inside it {fixes[0][1]}."]
+    elif len(fixes) == 1:
+        n, fix = fixes[0]
+        sentences = [f"{n:,} of the {n_out:,} failing {nouns} {are(n)} inside the region {fix}."]
     else:
-        if point:
-            are = "is" if n_swapped == 1 else "are"
-        else:
-            are = "is a point" if n_swapped == 1 else "are points"
+        (n_a, fix_a), (n_b, fix_b) = fixes
         sentences = [
-            f"{n_swapped:,} of the {n_out:,} failing {nouns} {are} inside the region with "
-            f"{axes} swapped."
+            f"Of the {n_out:,} failing {nouns}, {n_a:,} {are(n_a)} inside the region {fix_a}, "
+            f"and {n_b:,} {fix_b}."
         ]
     outcome = _geo_outcome(na_pass)
     unusable = _geo_unusable_sentence(
@@ -37106,9 +37123,10 @@ _MEASURE_NOUNS = {
 def _create_geo_measure_note(info: dict[str, Any], na_pass: bool | None) -> tuple[str, str]:
     """
     Create the note of a step on a `pb.geo` measure (HTML and plain text): the geometries with no
-    measure (empty, undecodable, or not a point), and the units of an area or a length in a
-    geographic CRS. `na_pass` is `None` for an aggregate, which leaves them out. The text is empty
-    if there's nothing to say.
+    measure (empty, undecodable, not a point, or out of range for a geodesic one), the units of an
+    area or a length in a geographic CRS, and the CRS taken for a geodesic one of a column with
+    none. `na_pass` is `None` for an aggregate, which leaves them out. The text is empty if there's
+    nothing to say.
     """
     measure = info["measure"]
     column = info["column"]
@@ -37123,6 +37141,11 @@ def _create_geo_measure_note(info: dict[str, Any], na_pass: bool | None) -> tupl
     for n, one, many in (
         (flags.get("undecodable", 0), "that can't be decoded", "that can't be decoded"),
         (flags.get("not_point", 0), "that isn't a point", "that aren't points"),
+        (
+            flags.get("out_of_range", 0),
+            "with a coordinate out of range",
+            "with a coordinate out of range",
+        ),
     ):
         if n:
             # (e.g., "2 geometries that aren't points", or "1 empty geometry and 2 that aren't points")
@@ -37143,6 +37166,12 @@ def _create_geo_measure_note(info: dict[str, Any], na_pass: bool | None) -> tupl
             f"The {nouns} are in {units}, since the CRS of `{column}` ({info.get('crs')}) is "
             f"geographic: project the geometries first (e.g., with `to_crs()` in `pre=`) for "
             f"{nouns} in metres."
+        )
+    elif info.get("geodesic") and not info.get("has_crs"):
+        units = "square metres" if measure == "area" else "metres"
+        sentences.append(
+            f"The geodesic {nouns} are in {units}, with `{column}` taken to be in longitude and "
+            "latitude on WGS 84, since it has no CRS."
         )
     text = " ".join(sentences)
     return _note_html(text), text
