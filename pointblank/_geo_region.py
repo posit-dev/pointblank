@@ -116,6 +116,17 @@ def countries_boundary(codes: tuple[str, ...]) -> Any:
     return boundary
 
 
+@functools.cache
+def countries_unbuffered(codes: tuple[str, ...]) -> Any:
+    """The union of the bundled boundaries of countries, without the buffer."""
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    boundary = shapely.union_all([_boundaries()[code] for code in codes])
+    shapely.prepare(boundary)
+    return boundary
+
+
 # ---------------------------------------------------------------------------------------------
 # Regions
 # ---------------------------------------------------------------------------------------------
@@ -132,7 +143,7 @@ class Region:
     `kind` is `"bbox"`, `"country"` (one or more countries, whose codes are `codes`; `code` is
     the code of a single country), `"geometry"` (WKT, GeoJSON or a shapely geometry) or `"table"`.
     `source` is the region as it was given (for a table, `None`), and `label` is the text of the
-    step's values cell (e.g., `CA`, `CA, US`, `bbox [-80, 43, -78.5, 44.5]`, or
+    step's values cell (e.g., `CA`, `CA or US`, `bbox [-80, 43, -78.5, 44.5]`, or
     `polygon [12 points]`). `excluded` counts the polygons of a table that were left out of it
     (by reason: `"invalid"`, `"empty"`, or `"not_polygonal"`). `crs` is the CRS of the region
     when it's known (WGS 84 for a country, and a table's CRS), as `_geo.column_crs()` gives it.
@@ -166,11 +177,13 @@ class Region:
         # A region that needs shapely to be read, when shapely isn't installed
         self._unread = unread
         self._grid: dict[str, Any] | None = None
+        self._margin_grid: dict[str, Any] | None = None
 
-    # The grid and the prepared geometry aren't kept when the step is copied or pickled
+    # The grids and the prepared geometry aren't kept when the step is copied or pickled
     def __getstate__(self) -> dict[str, Any]:
         state = dict(self.__dict__)
         state["_grid"] = None
+        state["_margin_grid"] = None
         return state
 
     def __setstate__(self, state: dict[str, Any]) -> None:
@@ -195,8 +208,15 @@ class Region:
 
     @property
     def label(self) -> str:
+        return self.label_with("or")
+
+    def label_with(self, or_text: str) -> str:
+        """The label, with the countries of a region of several joined with `or_text`."""
         if self.kind == "country":
-            return ", ".join(self.codes or ())
+            codes = list(self.codes or ())
+            if len(codes) > 1:
+                return f"{', '.join(codes[:-1])} {or_text} {codes[-1]}"
+            return ", ".join(codes)
         if self.kind == "bbox":
             assert self.bbox is not None
             return f"bbox [{', '.join(_number_text(v) for v in self.bbox)}]"
@@ -241,6 +261,28 @@ class Region:
         if self._grid is None:
             self._grid = grid_cells(self.geometry())
         return self._grid
+
+    def margin_geometry(self, step: str = "col_vals_geo_in_region") -> Any:
+        """
+        The region without the margin around a country's boundary (see `COUNTRY_BUFFER`), as a
+        prepared shapely geometry, for the geometries that are inside only within the margin;
+        `None` for a region that isn't of countries.
+        """
+        if self.kind != "country":
+            return None
+        from pointblank._geo import require_shapely
+
+        require_shapely(step)
+        assert self.codes is not None
+        return countries_unbuffered(self.codes)
+
+    def margin_grid(self) -> dict[str, Any] | None:
+        """The grid cells of `margin_geometry()` for a database (`None` if it has none)."""
+        if self.kind != "country":
+            return None
+        if getattr(self, "_margin_grid", None) is None:
+            self._margin_grid = grid_cells(self.margin_geometry())
+        return self._margin_grid
 
 
 def parse_region(region: Any) -> Region:

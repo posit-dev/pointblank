@@ -333,6 +333,7 @@ VALIDATION_REPORT_FIELDS = [
     "critical",
     "time_processed",
     "proc_duration_s",
+    "notes",
 ]
 
 MODEL_PROVIDERS = [
@@ -349,6 +350,13 @@ TABLE_TYPE_STYLES = {
     "pandas": {"background": "#150458", "text": "#FFFFFF", "label": "Pandas"},
     "polars": {"background": "#0075FF", "text": "#FFFFFF", "label": "Polars"},
     "polars-lazy": {"background": "#0075FF", "text": "#FFFFFF", "label": "Polars (LazyFrame)"},
+    "geopandas": {"background": "#139C5A", "text": "#FFFFFF", "label": "GeoPandas"},
+    "geopolars": {"background": "#0F766E", "text": "#FFFFFF", "label": "GeoPolars"},
+    "geopolars-lazy": {
+        "background": "#0F766E",
+        "text": "#FFFFFF",
+        "label": "GeoPolars (LazyFrame)",
+    },
     "narwhals": {"background": "#78BEAF", "text": "#222222", "label": "Narwhals"},
     "narwhals-lazy": {"background": "#78BEAF", "text": "#222222", "label": "Narwhals (LazyFrame)"},
     "pyarrow": {"background": "#1F4E79", "text": "#FFFFFF", "label": "PyArrow"},
@@ -1161,7 +1169,7 @@ SVG_ICONS_FOR_ASSERTION_TYPES: dict[str, str] = {
     <title>col_vals_geo_valid</title>
     <g id="Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="col_vals_geo_valid" transform="translate(0.000000, 0.965517)">
-            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
             <path d="M33.5,56 C33.5,56 17,39 17,27 C17,17.9 24.4,10.5 33.5,10.5 C42.6,10.5 50,17.9 50,27 C50,39 33.5,56 33.5,56 Z" id="pin" stroke="#000000" stroke-width="2" fill="#000000" stroke-linejoin="round"></path>
             <path d="M26,27 L31.5,32.5 L41.5,21.5" id="check" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
         </g>
@@ -1172,7 +1180,7 @@ SVG_ICONS_FOR_ASSERTION_TYPES: dict[str, str] = {
     <title>col_vals_geo_in_region</title>
     <g id="Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="col_vals_geo_in_region" transform="translate(0.000000, 0.965517)">
-            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
             <path d="M14,20 L27,11 L42,16 L54,12 L56,33 L47,49 L30,56 L17,46 L11,32 Z" id="region" stroke="#000000" stroke-width="2" stroke-dasharray="4,2" fill="#FFFFFF" stroke-linejoin="round"></path>
             <circle id="point_1" fill="#000000" cx="25" cy="28" r="3.5"></circle>
             <circle id="point_2" fill="#000000" cx="40" cy="25" r="3.5"></circle>
@@ -1185,7 +1193,7 @@ SVG_ICONS_FOR_ASSERTION_TYPES: dict[str, str] = {
     <title>col_vals_geo_type</title>
     <g id="Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="col_vals_geo_type" transform="translate(0.000000, 0.965517)">
-            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
             <circle id="point" fill="#000000" cx="17" cy="17" r="4.5"></circle>
             <path d="M30,22 L38,12 L46,19 L55,10" id="line" stroke="#000000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
             <path d="M24,55 L19,40 L33.5,30 L48,40 L43,55 Z" id="polygon" stroke="#000000" stroke-width="2" fill="#000000" stroke-linejoin="round"></path>
@@ -1197,10 +1205,12 @@ SVG_ICONS_FOR_ASSERTION_TYPES: dict[str, str] = {
     <title>col_geo_crs_match</title>
     <g id="Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
         <g id="col_geo_crs_match" transform="translate(0.000000, 0.965517)">
-            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#000000" stroke-width="2" fill="#FFFFFF"></path>
-            <circle id="globe" stroke="#000000" stroke-width="2" fill="#FFFFFF" cx="33.5" cy="33" r="21"></circle>
-            <ellipse id="meridian" stroke="#000000" stroke-width="2" cx="33.5" cy="33" rx="9" ry="21"></ellipse>
-            <path d="M33.5,12 L33.5,54 M12.5,33 L54.5,33 M15.5,22.5 L51.5,22.5 M15.5,43.5 L51.5,43.5" id="graticule" stroke="#000000" stroke-width="2"></path>
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
+            <path d="M25,46 Q38.5,39 52,46 L49,21 Q38.5,14 28,21 Z M38.5,42.5 L38.5,17.5 M26.5,33.5 Q38.5,26.5 50.5,33.5" id="graticule" stroke="#000000" stroke-width="1.5" fill="#FFFFFF" stroke-linejoin="round"></path>
+            <path d="M16,53 L16,12 M16,53 L57,53" id="axes" stroke="#000000" stroke-width="2.5" stroke-linecap="round"></path>
+            <path d="M11.5,18 L16,11 L20.5,18 Z M51,48.5 L58,53 L51,57.5 Z" id="arrows" fill="#000000"></path>
+            <circle id="ring" stroke="#000000" stroke-width="2" fill="#FFFFFF" cx="38.5" cy="30" r="5.5"></circle>
+            <circle id="point" fill="#000000" cx="38.5" cy="30" r="2.5"></circle>
         </g>
     </g>
 </svg>""",

@@ -20,6 +20,7 @@ column, and gives the text that shows a geometry in tables.
 from __future__ import annotations
 
 import base64
+import functools
 import json
 import re
 import sys
@@ -713,6 +714,21 @@ def crs_label(crs: Any) -> str | None:
             return f"{identifier['authority']}:{identifier['code']}"
         return crs.get("name")
     return None  # pragma: no cover
+
+
+@functools.lru_cache(maxsize=64)
+def crs_with_name(label: str) -> str:
+    """
+    A CRS label with the name of its CRS, if pyproj is installed and knows it (e.g.,
+    `EPSG:4326 (WGS 84)`); otherwise, the label as it is.
+    """
+    try:
+        import pyproj
+
+        name = pyproj.CRS.from_user_input(label).name
+    except Exception:
+        return label
+    return label if not name or name.upper() == label.upper() else f"{label} ({name})"
 
 
 # ---------------------------------------------------------------------------------------------
