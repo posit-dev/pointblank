@@ -134,6 +134,7 @@ from pointblank._baseline import (
     _with_baseline,
 )
 from pointblank._nested import (
+    FIELD_COLUMN_PREFIX,
     FieldPathError,
     ELEMENTS_METHODS,
     ListColumn,
@@ -7818,6 +7819,8 @@ class Validate:
         # Process the new table through the centralized data processing pipeline
         new_validate.data = _process_data(tbl)
         _check_data_was_read(new_validate.data, param="tbl")
+        # (the path or connection string of the new table, which `to_yaml()` writes)
+        new_validate._data_source = str(tbl) if isinstance(tbl, (str, Path)) else None
 
         # Update table name if provided, otherwise keep existing
         if tbl_name is not None:
@@ -26981,10 +26984,10 @@ class Validate:
         str
             The validation plan as a YAML string. The `tbl` field is the file path or connection
             string that the table was read from, if it was given as one (e.g.,
-            `data="zones.parquet"`), and otherwise set from `tbl_name` when available, or to the
-            placeholder `your_data`; set it to a loadable data source before passing the YAML to
-            `yaml_interrogate()`. The `reference` field is
-            written the same way as in [`to_code()`](`pointblank.Validate.to_code`): a file path
+            `data="zones.parquet"`) and it has no password, and otherwise set from `tbl_name`
+            when available, or to the placeholder `your_data`; set it to a loadable data source
+            before passing the YAML to `yaml_interrogate()`. The `reference` field is written the
+            same way as in [`to_code()`](`pointblank.Validate.to_code`): a file path
             or connection string as-is, and the placeholder `your_reference_data` (with a
             warning) for an in-memory table.
 
@@ -27053,7 +27056,8 @@ class Validate:
 
         config: dict[str, Any] = {}
         data_source = getattr(self, "_data_source", None)
-        if data_source is not None:
+        # (a connection string with a password isn't written out, since the YAML may be shared)
+        if data_source is not None and not re.search(r"://[^/@]*:[^/@]*@", data_source):
             config["tbl"] = data_source
         else:
             config["tbl"] = self.tbl_name if self.tbl_name is not None else "your_data"
@@ -30230,9 +30234,24 @@ class Validate:
             # pyrefly: ignore[bad-return]  # returns a message string or None (the stub says GT)
             return "This validation step is inactive."
 
-        # Get the column position in the table (`None` for a column that isn't in the table, such
-        # as one created by `pre=`)
-        data_columns = list(self.data.columns)
+        # The table that the step checked: that made by its `pre=` or the rows of its segment (as
+        # kept by `interrogate()`, without the columns it adds), or else the target table
+        step_data = self.data
+        step_info = self.validation_info[i - 1]
+        if (step_info.pre is not None or step_info.segments is not None) and (
+            step_info.tbl_checked is not None
+        ):
+            checked = nw.from_native(step_info.tbl_checked)
+            step_data = checked.drop(
+                [
+                    name
+                    for name in checked.columns
+                    if name in ("pb_is_good_", "pb_reason_") or name.startswith(FIELD_COLUMN_PREFIX)
+                ]
+            ).to_native()
+
+        # Get the column position in the table (`None` for a column that isn't in the table)
+        data_columns = list(nw.from_native(step_data).columns)
         if isinstance(column, GeoPoint) and all(col in data_columns for col in column.columns):
             column_position = [data_columns.index(col) + 1 for col in column.columns]
         elif isinstance(column, str):
@@ -30252,7 +30271,7 @@ class Validate:
             "rows_distinct",
         ]:
             tbl_preview = preview(
-                data=self.data,
+                data=step_data,
                 columns_subset=columns_subset,
                 n_head=5,
                 n_tail=5,
@@ -30295,7 +30314,7 @@ class Validate:
                 limit=limit,
                 lang=lang,
                 locale=locale,
-                dtype_labels=_ibis_geometry_labels(self.data),
+                dtype_labels=_ibis_geometry_labels(step_data),
             )
 
         elif assertion_type == "rows_distinct":
@@ -38311,13 +38330,17 @@ def _escape_step_values(values: Any) -> Any:
 
 def _ibis_geometry_labels(data: Any) -> dict[str, str] | None:
     """
-    The type to show for each geometry column of a database table (`geometry`) in a step report's
-    extract, which has the geometries as WKB (a `Binary` column).
+    The type to show for each geometry column of a database table (`geometry`, or `geography` for
+    a PostGIS geography) in a step report's extract, which has the geometries as WKB (a `Binary`
+    column).
     """
     if "ibis" not in type(data).__module__:
         return None
     try:
-        return {name: "geometry" for name in data.schema().geospatial}
+        schema = data.schema()
+        return {
+            name: getattr(schema[name], "geotype", None) or "geometry" for name in schema.geospatial
+        }
     except Exception:  # pragma: no cover
         return None
 
