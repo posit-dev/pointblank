@@ -338,7 +338,8 @@ def _predicate(boundary: bool) -> Any:
 
 def _sign_changes(x: Any, y: Any) -> list[tuple[Any, Any]]:
     """A point's coordinates with the sign of x, of y, and of both changed (arrays or expressions)."""
-    return [(-x, y), (x, -y), (-x, -y)]
+    # (`* -1` rather than `-x`, since an expression of Narwhals 2.11 can't be negated)
+    return [(x * -1, y), (x, y * -1), (x * -1, y * -1)]
 
 
 def _outside_status(xs: Any, ys: Any, region: Any, boundary: bool) -> Any:
