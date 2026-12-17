@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="594" data-forks="43"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="595" data-forks="43"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -159,7 +159,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19062-L19293" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19062-L19295" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">col_vals_geo_in_region</span>(</span>
@@ -330,7 +330,9 @@ Other database tables, and PySpark DataFrames, have their distinct points (or ge
 collected and checked, and the results joined back to the table.</p>
 <p>The coordinates of the geometries must be in the CRS of the region. The regions of
 country codes are in WGS 84 (longitude and latitude, in degrees), as are the points of
-<a href="geo.point.html#pointblank.geo.point" class="gdls-link"><code>geo.point()</code></a>.</p>
+<a href="geo.point.html#pointblank.geo.point" class="gdls-link"><code>geo.point()</code></a>. When the CRS of the column and the CRS of the
+region (a country’s, or a table’s) are both known and differ, the step is an evaluation
+error. (Two CRSs in longitude and latitude, such as WGS 84 and NAD83, are taken to match.)</p>
 </section>
 <section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>

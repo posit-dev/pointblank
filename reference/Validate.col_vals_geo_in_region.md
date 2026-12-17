@@ -4,7 +4,7 @@ Validate whether geometries (or points) are inside a region.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19062-L19293)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19062-L19295)
 
 ```python
 Validate.col_vals_geo_in_region(
@@ -150,7 +150,9 @@ collected and checked, and the results joined back to the table.
 
 The coordinates of the geometries must be in the CRS of the region. The regions of
 country codes are in WGS 84 (longitude and latitude, in degrees), as are the points of
-[`geo.point()`](geo.point.md#pointblank.geo.point).
+[`geo.point()`](geo.point.md#pointblank.geo.point). When the CRS of the column and the CRS of the
+region (a country's, or a table's) are both known and differ, the step is an evaluation
+error. (Two CRSs in longitude and latitude, such as WGS 84 and NAD83, are taken to match.)
 
 ## Examples
 
