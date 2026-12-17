@@ -9,7 +9,7 @@ import uuid
 import pytest
 
 import pointblank as pb
-from pointblank import _geo_region
+from pointblank import _geo_region, _geo_steps
 from pointblank._geo_region import parse_region
 
 pl = pytest.importorskip("polars")
@@ -279,8 +279,8 @@ def test_geo_valid_step_report_has_the_reasons():
     validation = pb.Validate(_parcels("wkt")).col_vals_geo_valid("geom", format="wkt").interrogate()
     extract = validation.get_data_extracts(i=1, frame=True)
     reasons = extract["pb_reason_"].to_list()
-    assert reasons[0].startswith("invalid: Self-intersection")
-    assert reasons[1:] == [None, "empty", "null_island"]
+    assert reasons[0] == "invalid: self-intersection at (0.5, 0.5)"
+    assert reasons[1:] == ["missing", "empty", "null_island"]
     html = validation.get_step_report(i=1).as_raw_html()
     assert "pb_reason_" in html
     assert "null_island" in html
@@ -408,7 +408,8 @@ def test_all_failing_points_with_a_lost_sign():
 
 @pytest.mark.parametrize("kind", ["wkt", "duckdb", "postgis", "postgis-geography"])
 def test_geometries_with_a_lost_sign(kind):
-    # (only a point is checked with its signs changed, so the line stays outside)
+    # (a line is checked with its signs changed too, and is inside Canada once they are, except in
+    # a DuckDB database without `ST_Scale()`, where only a point is)
     wkt = [f"POINT ({lon} {lat})" for lon, lat in zip(LOST_SIGNS["lon"], LOST_SIGNS["lat"])] + [
         "LINESTRING (79 43, 80 44)"
     ]
@@ -423,8 +424,9 @@ def test_geometries_with_a_lost_sign(kind):
     )
     assert _units(validation) == (1, 5)
     axes = "latitude and longitude" if kind == "postgis-geography" else "x and y"
+    n_signs = 2 if kind == "duckdb" and not _geo_steps._duckdb_has_scale(tbl) else 3
     assert _note(validation, "geo_in_region") == (
-        f"Of the 5 failing geometries, 1 is a point inside the region with {axes} swapped, and 2 "
+        f"Of the 5 failing geometries, 1 is inside the region with {axes} swapped, and {n_signs} "
         "with the sign of a coordinate changed."
     )
 
@@ -443,7 +445,7 @@ def test_points_with_nan_are_missing(kind, region):
     )
     assert [_units(validation, i) for i in (1, 2, 3)] == [(3, 0), (1, 2), (3, 0)]
     assert _note(validation, "geo_in_region", 2) == (
-        "Every point is inside the region. 2 rows had a missing value and failed."
+        "No point is outside the region. 2 rows had a missing value and failed."
     )
 
 
@@ -648,12 +650,12 @@ def test_geometries_in_region(kind):
     # (a PostGIS geography is in EPSG:4326, so its axes are the latitude and longitude)
     axes = "latitude and longitude" if kind == "postgis-geography" else "x and y"
     assert note.startswith(
-        f"1 of the 2 failing geometries is a point inside the region with {axes} swapped."
+        f"1 of the 2 failing geometries is inside the region with {axes} swapped."
     )
     if kind == "wkt":
         assert "1 row had an empty geometry and 1 row had one that can't be decoded; like " in note
     else:
-        assert "1 row had an empty geometry; like missing values, they failed." in note
+        assert "1 row had an empty geometry; like missing values, it failed." in note
     assert note.endswith("1 row had a missing value and failed.")
 
 
@@ -747,7 +749,7 @@ def test_region_labels():
     assert parse_region(parse_region("CA")).label == "CA"
     # (a list of countries, whose codes are in upper case and without repeats)
     countries = parse_region(["ca", "US", "CA"])
-    assert countries.label == "CA, US" and countries.codes == ("CA", "US")
+    assert countries.label == "CA or US" and countries.codes == ("CA", "US")
     assert countries.code is None and countries.crs == "EPSG:4326"
     assert parse_region(("US",)).label == "US" and parse_region(["US"]).code == "US"
     assert parse_region((170, 0, -170, 10)).crosses_antimeridian
@@ -972,12 +974,12 @@ def test_regions_round_trip(tmp_path):
     expected = [_units(validation.interrogate(), i) for i in range(1, n_steps + 1)]
     assert [_units(from_code, i) for i in range(1, n_steps + 1)] == expected
     assert [_units(from_yaml, i) for i in range(1, n_steps + 1)] == expected
-    assert from_yaml.validation_info[6].values["region"].label == "CA, FR"
+    assert from_yaml.validation_info[6].values["region"].label == "CA or FR"
 
     # (and the countries are kept in a results file)
     pb.write_results(validation, "geo.json", path=tmp_path)
     restored = pb.read_results(tmp_path / "geo.json").validation_info[6].values["region"]
-    assert restored.codes == ("CA", "FR") and restored.label == "CA, FR"
+    assert restored.codes == ("CA", "FR") and restored.label == "CA or FR"
     assert restored.geometry().covers(Point(2.35, 48.86))
 
 
@@ -1141,7 +1143,7 @@ def test_geo_type(kind):
     assert _units(validation, 1) == (2, 4)
     assert _note(validation, "geo_type", 1) == (
         "2 geometries have another type: 1 LineString and 1 Point. 1 row had an empty geometry; "
-        "like missing values, they failed. 1 row had a missing value and failed."
+        "like missing values, it failed. 1 row had a missing value and failed."
     )
     assert _units(validation, 2) == (3, 3)
     assert _note(validation, "geo_type", 2).startswith(
@@ -1159,11 +1161,11 @@ def test_geo_type_passing_and_undecodable():
     )
     assert _units(validation, 1) == (2, 1)
     assert _note(validation, "geo_type", 1) == (
-        "Every geometry has one of the types. 1 row had a geometry that can't be decoded; like "
-        "missing values, they failed."
+        "No geometry has another type. 1 row had a geometry that can't be decoded; like missing "
+        "values, it failed."
     )
     assert _units(validation, 2) == (3, 0)
-    assert _note(validation, "geo_type", 2).startswith("Every geometry has one of the types.")
+    assert _note(validation, "geo_type", 2).startswith("No geometry has another type.")
 
 
 def test_geo_type_types_are_canonical():
@@ -2011,7 +2013,9 @@ def test_notes_in_other_languages():
         "donc pas à EPSG:4326."
     )
     assert _note(validation, "geo_measure", 6) == (
-        "Géométries de `geom` sans valeur de `pb.geo.area()` (en échec) : vide: 1."
+        "Géométries de `geom` sans valeur de `pb.geo.area()` (en échec) : vide: 1. Géométries non "
+        "valides de `geom`, dont la surface peut être fausse (vérifiez-les avec "
+        "`col_vals_geo_valid()`) : 1."
     )
     assert _note(validation, "geo_measure", 7).endswith(
         "Les longueurs géodésiques sont en mètres, `geom` étant considéré en longitude et "
@@ -2356,7 +2360,7 @@ def test_nullable_column_with_a_missing_first_value(kind):
         "Every geometry is valid. 1 row had a missing value and failed."
     )
     extract = validation.get_data_extracts(i=1, frame=True)
-    assert extract["pb_reason_"].isna().all()
+    assert extract["pb_reason_"].to_list() == ["missing"]
 
 
 @pytest.mark.parametrize("dtype", ["Float64", "Int64", "float64[pyarrow]"])
@@ -2413,3 +2417,194 @@ def test_point_in_other_steps_is_an_error(step):
 def test_point_or_measure_for_names_of_columns_is_an_error(step):
     with pytest.raises(ValueError, match=r"a `pb.geo` measure .* or `pb.geo.point\(\)`"):
         step(pb.Validate(pl.DataFrame(STORES)))
+
+
+# ---------------------------------------------------------------------------
+# Notes, step reports, and badges
+# ---------------------------------------------------------------------------
+
+
+def test_points_inside_only_within_the_margin_of_a_country():
+    # (a point just south of the 49th parallel is in the US, but within the margin around Canada)
+    tbl = pl.DataFrame({"lon": [-100.0, -100.0, -100.0, 10.0], "lat": [55.0, 48.98, 48.97, 10.0]})
+    validation = pb.Validate(tbl).col_vals_geo_in_region(POINT, region="CA").interrogate()
+    assert _units(validation) == (3, 1)
+    assert _note(validation, "geo_in_region") == (
+        "1 point is outside the region. 2 points passed only within the margin of about 5 km "
+        "around the simplified country boundaries."
+    )
+    validation = (
+        pb.Validate(tbl, lang="de").col_vals_geo_in_region(POINT, region="CA").interrogate()
+    )
+    assert _note(validation, "geo_in_region").endswith(
+        "Punkte, die nur in der Toleranzzone von etwa 5 km um die vereinfachten Landesgrenzen "
+        "innerhalb der Region liegen: 2."
+    )
+
+
+def test_notes_for_one_row():
+    tbl = pl.DataFrame({"geom": ["POINT (1 2)", "POINT EMPTY", None]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_in_region("geom", region=SITES_REGION, format="wkt")
+        .col_vals_geo_type("geom", types="Point", format="wkt")
+        .interrogate()
+    )
+    assert _note(validation, "geo_in_region", 1) == (
+        "No geometry is outside the region. 1 row had an empty geometry; like missing values, it "
+        "failed. 1 row had a missing value and failed."
+    )
+    assert _note(validation, "geo_type", 2) == (
+        "No geometry has another type. 1 row had an empty geometry; like missing values, it "
+        "failed. 1 row had a missing value and failed."
+    )
+
+
+def test_reasons_of_failing_rows_in_a_region():
+    tbl = pl.DataFrame({"geom": ["POINT (0.5 1)", "POINT (9 9)", "POINT EMPTY", None]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_in_region("geom", region=SITES_REGION, format="wkt")
+        .interrogate()
+    )
+    extract = validation.get_data_extracts(i=1, frame=True)
+    assert extract["pb_reason_"].to_list() == ["outside", "empty", "missing"]
+
+
+def test_measure_note_for_invalid_geometries():
+    tbl = pl.DataFrame({"geom": [PARCELS_WKT[1], "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))"]})
+    validation = pb.Validate(tbl).col_vals_ge(pb.geo.area("geom", format="wkt"), 0).interrogate()
+    assert _note(validation, "geo_measure").endswith(
+        "1 geometry of `geom` is invalid, so its area may be wrong: check it with "
+        "`col_vals_geo_valid()`."
+    )
+
+
+@pytest.mark.parametrize(
+    "value, text",
+    [
+        (None, "None"),
+        (float("nan"), "None"),
+        (0, "0"),
+        (0.0, "0"),
+        (12345, "12,345"),
+        (0.5, "0.5"),
+        (-0.00012, "-0.00012"),
+        (1.0, "1"),
+        (1234.5, "1,234.5"),
+        (2.74e-11, "2.74×10⁻¹¹"),
+        (1e16, "1×10¹⁶"),
+    ],
+)
+def test_measure_cell_text(value, text):
+    from pointblank.validate import _measure_cell_text
+
+    assert _measure_cell_text(value) == text
+
+
+def test_measure_step_report_highlights_the_measure():
+    tbl = pl.DataFrame(
+        {
+            "geom": [
+                "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))",
+                None,
+                "POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))",
+            ]
+        }
+    )
+    validation = pb.Validate(tbl).col_vals_le(pb.geo.area("geom", format="wkt"), 2).interrogate()
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "area(geom)" in html
+    # (the measure and its column are highlighted, and a missing measure is shown as None)
+    assert html.count("FFC1C1") == 2
+    assert ">None<" in html
+    assert ">nan<" not in html.lower()
+
+
+def test_crs_step_report_names_the_crs_and_why_there_is_none():
+    pytest.importorskip("pyproj")
+    gpd = pytest.importorskip("geopandas")
+    shapes = gpd.GeoDataFrame(geometry=[Point(1, 2)], crs=4326)
+    validation = pb.Validate(shapes).col_geo_crs_match("geometry", crs=4326).interrogate()
+    assert "EPSG:4326 (WGS 84)" in validation.get_step_report(i=1).as_raw_html()
+
+    tbl = pl.DataFrame({"geom": ["POINT (1 2)"]})
+    validation = pb.Validate(tbl).col_geo_crs_match("geom", crs=4326).interrogate()
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "— (it's a column of text)" in html
+    assert "EPSG:4326 (WGS 84)" in html
+
+
+def test_step_report_numbers_follow_the_locale():
+    tbl = pl.DataFrame({"geom": ["POINT (1 2)"] * 12345})
+    validation = (
+        pb.Validate(tbl, locale="fr").col_vals_geo_valid("geom", format="wkt").interrogate()
+    )
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "12 345" in html or "12 345" in html or "12 345" in html
+    assert "12,345" not in html
+
+
+def test_duckdb_geometry_is_labeled_in_the_step_report():
+    tbl = _geometry_table("duckdb", "bowtie", ["POLYGON ((0 0, 1 1, 1 0, 0 1, 0 0))"])
+    validation = pb.Validate(tbl).col_vals_geo_valid("geom").interrogate()
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert ">geometry<" in html
+    assert "Binary" not in html
+    reasons = validation.get_data_extracts(i=1, frame=True)["pb_reason_"].to_list()
+    assert reasons == ["invalid: self-intersection at (0.5, 0.5)"]
+
+
+def test_json_report_has_the_notes_and_the_briefs():
+    validation = pb.Validate(pl.DataFrame(STORES)).col_vals_geo_in_region(
+        POINT, region="CA", brief="Check: {auto}"
+    )
+    brief = "Check: Expect that each point (`lon`, `lat`) is inside CA."
+    (before,) = json.loads(validation.get_json_report())
+    assert before["brief"] == brief and before["notes"] is None
+    (after,) = json.loads(validation.interrogate().get_json_report())
+    assert after["brief"] == brief
+    assert after["notes"] == {"geo_in_region": _note(validation, "geo_in_region")}
+
+
+def test_yaml_of_a_table_from_a_file_names_the_file(tmp_path):
+    path = tmp_path / "stores.csv"
+    pl.DataFrame(STORES).write_csv(path)
+    validation = pb.Validate(str(path)).col_vals_geo_valid(POINT).interrogate()
+    yaml_str = validation.to_yaml()
+    assert f"tbl: {path}" in yaml_str
+    from_yaml = pb.yaml_interrogate(yaml_str)
+    assert from_yaml.validation_info[0].n == validation.validation_info[0].n
+    assert from_yaml.to_yaml() == yaml_str
+
+
+def test_badges_of_geopandas_and_geopolars_tables(monkeypatch):
+    from pointblank import _geo
+    from pointblank._utils import _badge_tbl_type
+
+    gpd = pytest.importorskip("geopandas")
+    shapes = gpd.GeoDataFrame({"a": [1]}, geometry=[Point(0, 0)])
+    assert _badge_tbl_type(shapes, "pandas") == "geopandas"
+    assert _badge_tbl_type(pd.DataFrame({"a": [1]}), "pandas") == "pandas"
+    assert "GeoPandas" in pb.preview(shapes).as_raw_html()
+    report = pb.Validate(shapes).col_vals_geo_valid("geometry").interrogate()
+    assert "GeoPandas" in report.get_tabular_report().as_raw_html()
+
+    # (a Polars table is a GeoPolars one when a column has a GeoArrow extension type)
+    tbl = pl.DataFrame({"geom": [b"\x01"]})
+    assert _badge_tbl_type(tbl, "polars") == "polars"
+    monkeypatch.setattr(
+        _geo, "_polars_extension_name", lambda dtype: "geoarrow.wkb" if dtype == pl.Binary else None
+    )
+    assert _badge_tbl_type(tbl, "polars") == "geopolars"
+    assert _badge_tbl_type(tbl.lazy(), "polars-lazy") == "geopolars-lazy"
+    assert "GeoPolars" in pb.preview(tbl).as_raw_html()
+
+
+def test_column_summary_of_a_geometry_column():
+    gpd = pytest.importorskip("geopandas")
+    shapes = gpd.GeoDataFrame({"a": [1, 2]}, geometry=[Point(0, 0), Point(1, 1)])
+    html = pb.col_summary_tbl(shapes).as_raw_html()
+    assert "GeoPandas" in html
+    assert "GEOMETRY" in html and "UNSUPPORTED TYPE" not in html
+    assert ">geometry<" in html
