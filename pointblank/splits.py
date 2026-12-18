@@ -1041,7 +1041,8 @@ def _shares(counts: dict[Any, int], ctx: Localizer = ENGLISH) -> str:
     if not total:
         return ctx.t("split_no_labels")
     parts = [
-        f"{_esc(_json(k))} {ctx.pct(n / total, 0)}" for k, n in list(counts.items())[:_MAX_LISTED]
+        f"{_esc(_json(k))} {_esc(ctx.pct_bounded(n / total, 0))}"
+        for k, n in list(counts.items())[:_MAX_LISTED]
     ]
     if len(counts) > _MAX_LISTED:
         parts.append("…")
