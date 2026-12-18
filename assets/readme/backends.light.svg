@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="404" viewBox="0 0 960 404" role="img" aria-label="One validation plan, pb.Validate(data), with data going into it from Polars, Pandas, PySpark, CSV files, Parquet files, DuckDB, PostgreSQL, MySQL, SQLite, SQL Server, Snowflake, BigQuery, Databricks. The checks run where the data lives, through Narwhals and Ibis. Coming out of it: Validation report (get_tabular_report()); A report for each step (get_step_report()); The failing rows (get_data_extracts()); Passing and failing data (get_sundered_data()); Scores by quality dimension (get_scorecard()); Results as JSON (get_json_report()); A data card (to_data_card()); Alerts on Slack or OTel (Actions(), FinalActions()); A pass or fail for CI (assert_passing()).">
+<title>One validation plan, pb.Validate(data), with data going into it from Polars, Pandas, PySpark, CSV files, Parquet files, DuckDB, PostgreSQL, MySQL, SQLite, SQL Server, Snowflake, BigQuery, Databricks. The checks run where the data lives, through Narwhals and Ibis. Coming out of it: Validation report (get_tabular_report()); A report for each step (get_step_report()); The failing rows (get_data_extracts()); Passing and failing data (get_sundered_data()); Scores by quality dimension (get_scorecard()); Results as JSON (get_json_report()); A data card (to_data_card()); Alerts on Slack or OTel (Actions(), FinalActions()); A pass or fail for CI (assert_passing()).</title>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }
+.mono { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+.draw { stroke-dasharray: 1;
+        animation: draw var(--d, .8s) var(--t, 0s) cubic-bezier(.6,0,.3,1) both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.fade { animation: fade .6s var(--t, 0s) ease-out both; }
+@keyframes fade { from { opacity: 0; } }
+.rise { animation: rise .7s cubic-bezier(.2,.8,.2,1) var(--t, 0s) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.pop { transform-box: fill-box; transform-origin: center;
+       animation: pop .5s cubic-bezier(.3,1.6,.5,1) var(--t, 0s) both; }
+@keyframes pop { from { transform: scale(0); } }
+.ping { opacity: 0; transform-box: fill-box; transform-origin: center;
+        animation: ping var(--d) ease-out var(--t) infinite; }
+@keyframes ping { 0% { opacity: .9; transform: scale(1); }
+                  14%, 100% { opacity: 0; transform: scale(3.2); } }
+.glow { opacity: 0; animation: glow var(--d) ease-in-out var(--t) infinite; }
+@keyframes glow { 0%, 100% { opacity: 0; } 6% { opacity: 1; } 16% { opacity: 0; } }
+.flash { opacity: 0; animation: flash var(--d) linear var(--t) forwards; }
+@keyframes flash { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+.blip { opacity: 0; animation: blip var(--d, .5s) ease-out var(--t) forwards; }
+@keyframes blip { 25% { opacity: 1; } 100% { opacity: 0; } }
+.sweep { opacity: 0; animation: sweep var(--d) linear var(--t) forwards; }
+@keyframes sweep { 0%, 94% { opacity: 1; }
+                   100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)); } }
+.flow { stroke-dasharray: .06 2; stroke-dashoffset: .1;
+        animation: flow var(--d) linear var(--t) infinite; }
+@keyframes flow { 0% { stroke-dashoffset: .1; } 55%, 100% { stroke-dashoffset: -1.1; } }
+.pulse { transform-box: fill-box; transform-origin: center;
+         animation: pulse var(--d) ease-in-out var(--t) infinite; }
+@keyframes pulse { 0%, 45%, 100% { transform: scale(1); } 20% { transform: scale(1.45); } }
+.blink { animation: blink 20s linear var(--t) infinite; }
+@keyframes blink { 0%, 60%, 75%, 100% { fill: #E20000; }
+                   65% { fill: #888888; } 70% { fill: #FFCC00; } }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+  .flow, .sweep { display: none; }
+}
+</style>
+<defs></defs>
+<rect x="0.5" y="0.5" width="959" height="403" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+<g class="rise" style="--t:0.05s"><text x="24" y="34" font-size="11" font-weight="700" fill="#59636e" letter-spacing=".08em">YOUR DATA</text></g>
+<g class="rise" style="--t:0.05s"><text x="390" y="34" font-size="11" font-weight="700" fill="#59636e" letter-spacing=".08em">ONE PLAN</text></g>
+<g class="rise" style="--t:0.05s"><text x="700" y="34" font-size="11" font-weight="700" fill="#59636e" letter-spacing=".08em">WHAT YOU GET</text></g>
+<g class="fade" style="--t:0.20s"><circle cx="120" cy="30" r="3.5" fill="#3C6E9A"/><text x="127" y="34" font-size="11" fill="#8c959f">dataframes</text></g>
+<g class="fade" style="--t:0.20s"><circle cx="203.8" cy="30" r="3.5" fill="#6A6A80"/><text x="210.8" y="34" font-size="11" fill="#8c959f">files</text></g>
+<g class="fade" style="--t:0.20s"><circle cx="256.6" cy="30" r="3.5" fill="#8E6FB5"/><text x="263.6" y="34" font-size="11" fill="#8c959f">databases</text></g>
+<g class="rise" style="--t:0.20s"><rect x="392" y="112" width="180" height="192" rx="10" fill="#f6f8fa" stroke="#d0d7de"/><text class="mono" x="406" y="138" font-size="12" xml:space="preserve"><tspan fill="#1f2328">pb.</tspan><tspan fill="#8250df">Validate</tspan><tspan fill="#1f2328">(data)</tspan></text><text class="mono" x="414" y="162" font-size="10.5" xml:space="preserve"><tspan fill="#1f2328">.</tspan><tspan fill="#8250df">col_vals_gt</tspan><tspan fill="#1f2328">()</tspan></text><circle cx="556" cy="158.5" r="4" fill="#4CA64C"/><text class="mono" x="414" y="181" font-size="10.5" xml:space="preserve"><tspan fill="#1f2328">.</tspan><tspan fill="#8250df">col_vals_le</tspan><tspan fill="#1f2328">()</tspan></text><circle cx="556" cy="177.5" r="4" fill="#FF3300"/><text class="mono" x="414" y="200" font-size="10.5" xml:space="preserve"><tspan fill="#1f2328">.</tspan><tspan fill="#8250df">col_vals_regex</tspan><tspan fill="#1f2328">()</tspan></text><circle cx="556" cy="196.5" r="4" fill="#4CA64C"/><text class="mono" x="414" y="219" font-size="10.5" xml:space="preserve"><tspan fill="#1f2328">.</tspan><tspan fill="#8250df">col_vals_ge</tspan><tspan fill="#1f2328">()</tspan></text><circle cx="556" cy="215.5" r="4" fill="#EBBC14"/><text class="mono" x="414" y="238" font-size="10.5" xml:space="preserve"><tspan fill="#1f2328">.</tspan><tspan fill="#8250df">col_vals_not_null</tspan><tspan fill="#1f2328">()</tspan></text><circle cx="556" cy="234.5" r="4" fill="#AAAAAA"/><text class="mono" x="414" y="257" font-size="10.5" xml:space="preserve"><tspan fill="#1f2328">.</tspan><tspan fill="#8250df">col_vals_in_set</tspan><tspan fill="#1f2328">()</tspan></text><circle cx="556" cy="253.5" r="4" fill="#4CA64C"/><text class="mono" x="414" y="276" font-size="10.5" xml:space="preserve"><tspan fill="#1f2328">.</tspan><tspan fill="#8250df">rows_distinct</tspan><tspan fill="#1f2328">()</tspan></text><circle cx="556" cy="272.5" r="4" fill="#AAAAAA"/></g>
+<text class="rise" x="482" y="328" font-size="11.5" text-anchor="middle" fill="#59636e" style="--t:0.30s">checks run where the data lives</text>
+<text class="rise" x="482" y="345" font-size="11.5" text-anchor="middle" fill="#8c959f" style="--t:0.30s">through Narwhals and Ibis</text>
+<g class="rise" style="--t:0.30s"><rect x="24" y="40" width="132" height="22" rx="6" fill="#f6f8fa" stroke="#d0d7de"/><circle cx="37" cy="51" r="3.5" fill="#3C6E9A"/><text x="47" y="55.3" font-size="12.5" fill="#1f2328">Polars</text></g>
+<path class="draw" pathLength="1" d="M156,51 C274,51 274,136 392,136" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:0.50s;--d:0.70s"/>
+<path class="flow" pathLength="1" d="M156,51 C274,51 274,136 392,136" fill="none" stroke="#3C6E9A" stroke-width="2.4" stroke-linecap="round" style="--t:1.50s;--d:4.80s"/>
+<g class="rise" style="--t:0.36s"><rect x="24" y="66.5" width="132" height="22" rx="6" fill="#f6f8fa" stroke="#d0d7de"/><circle cx="37" cy="77.5" r="3.5" fill="#3C6E9A"/><text x="47" y="81.8" font-size="12.5" fill="#1f2328">Pandas</text></g>
+<path class="draw" pathLength="1" d="M156,77.5 C274,77.5 274,148 392,148" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:0.56s;--d:0.70s"/>
+<path class="flow" pathLength="1" d="M156,77.5 C274,77.5 274,148 392,148" fill="none" stroke="#3C6E9A" stroke-width="2.4" stroke-linecap="round" style="--t:1.87s;--d:4.80s"/>
+<g class="rise" style="--t:0.42s"><rect x="24" y="93" width="132" height="22" rx="6" fill="#f6f8fa" stroke="#d0d7de"/><circle cx="37" cy="104" r="3.5" fill="#3C6E9A"/><text x="47" y="108.3" font-size="12.5" fill="#1f2328">PySpark</text></g>
+<path class="draw" pathLength="1" d="M156,104 C274,104 274,160 392,160" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:0.62s;--d:0.70s"/>
+<path class="flow" pathLength="1" d="M156,104 C274,104 274,160 392,160" fill="none" stroke="#3C6E9A" stroke-width="2.4" stroke-linecap="round" style="--t:2.24s;--d:4.80s"/>
+<g class="rise" style="--t:0.48s"><rect x="24" y="119.5" width="132" height="22" rx="6" fill="#f6f8fa" stroke="#d0d7de"/><circle cx="37" cy="130.5" r="3.5" fill="#6A6A80"/><text x="47" y="134.8" font-size="12.5" fill="#1f2328">CSV files</text></g>
+<path class="draw" pathLength="1" d="M156,130.5 C274,130.5 274,172 392,172" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:0.68s;--d:0.70s"/>
+<path class="flow" pathLength="1" d="M156,130.5 C274,130.5 274,172 392,172" fill="none" stroke="#6A6A80" stroke-width="2.4" stroke-linecap="round" style="--t:2.61s;--d:4.80s"/>
+<g class="rise" style="--t:0.54s"><rect x="24" y="146" width="132" height="22" rx="6" fill="#f6f8fa" stroke="#d0d7de"/><circle cx="37" cy="157" r="3.5" fill="#6A6A80"/><text x="47" y="161.3" font-size="12.5" fill="#1f2328">Parquet files</text></g>
+<path class="draw" pathLength="1" d="M156,157 C274,157 274,184 392,184" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:0.74s;--d:0.70s"/>
+<path class="flow" pathLength="1" d="M156,157 C274,157 274,184 392,184" fill="none" stroke="#6A6A80" stroke-width="2.4" stroke-linecap="round" style="--t:2.98s;--d:4.80s"/>
+<g class="rise" style="--t:0.60s"><rect x="24" y="172.5" width="132" height="22" rx="6" fill="#f6f8fa" stroke="#d0d7de"/><circle cx="37" cy="183.5" r="3.5" fill="#8E6FB5"/><text x="47" y="187.8" font-size="12.5" fill="#1f2328">DuckDB</text></g>
+<path class="draw" pathLength="1" d="M156,183.5 C274,183.5 274,196 392,196" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:0.80s;--d:0.70s"/>
+<path class="flow" pathLength="1" d="M156,183.5 C274,183.5 274,196 392,196" fill="none" stroke="#8E6FB5" stroke-width="2.4" stroke-linecap="round" style="--t:3.35s;--d:4.80s"/>
+<g class="rise" style="--t:0.66s"><rect x="24" y="199" width="132" height="22" rx="6" fill="#f6f8fa" stroke="#d0d7de"/><circle cx="37" cy="210" r="3.5" fill="#8E6FB5"/><text x="47" y="214.3" font-size="12.5" fill="#1f2328">PostgreSQL</text></g>
+<path class="draw" pathLength="1" d="M156,210 C274,210 274,208 392,208" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:0.86s;--d:0.70s"/>
+<path class="flow" pathLength="1" d="M156,210 C274,210 274,208 392,208" fill="none" stroke="#8E6FB5" stroke-width="2.4" stroke-linecap="round" style="--t:3.72s;--d:4.80s"/>
+<g class="rise" style="--t:0.72s"><rect x="24" y="225.5" width="132" height="22" rx="6" fill="#f6f8fa" stroke="#d0d7de"/><circle cx="37" cy="236.5" r="3.5" fill="#8E6FB5"/><text x="47" y="240.8" font-size="12.5" fill="#1f2328">MySQL</text></g>
+<path class="draw" pathLength="1" d="M156,236.5 C274,236.5 274,220 392,220" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:0.92s;--d:0.70s"/>
+<path class="flow" pathLength="1" d="M156,236.5 C274,236.5 274,220 392,220" fill="none" stroke="#8E6FB5" stroke-width="2.4" stroke-linecap="round" style="--t:4.09s;--d:4.80s"/>
+<g class="rise" style="--t:0.78s"><rect x="24" y="252" width="132" height="22" rx="6" fill="#f6f8fa" stroke="#d0d7de"/><circle cx="37" cy="263" r="3.5" fill="#8E6FB5"/><text x="47" y="267.3" font-size="12.5" fill="#1f2328">SQLite</text></g>
+<path class="draw" pathLength="1" d="M156,263 C274,263 274,232 392,232" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:0.98s;--d:0.70s"/>
+<path class="flow" pathLength="1" d="M156,263 C274,263 274,232 392,232" fill="none" stroke="#8E6FB5" stroke-width="2.4" stroke-linecap="round" style="--t:4.46s;--d:4.80s"/>
+<g class="rise" style="--t:0.84s"><rect x="24" y="278.5" width="132" height="22" rx="6" fill="#f6f8fa" stroke="#d0d7de"/><circle cx="37" cy="289.5" r="3.5" fill="#8E6FB5"/><text x="47" y="293.8" font-size="12.5" fill="#1f2328">SQL Server</text></g>
+<path class="draw" pathLength="1" d="M156,289.5 C274,289.5 274,244 392,244" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:1.04s;--d:0.70s"/>
+<path class="flow" pathLength="1" d="M156,289.5 C274,289.5 274,244 392,244" fill="none" stroke="#8E6FB5" stroke-width="2.4" stroke-linecap="round" style="--t:4.83s;--d:4.80s"/>
+<g class="rise" style="--t:0.90s"><rect x="24" y="305" width="132" height="22" rx="6" fill="#f6f8fa" stroke="#d0d7de"/><circle cx="37" cy="316" r="3.5" fill="#8E6FB5"/><text x="47" y="320.3" font-size="12.5" fill="#1f2328">Snowflake</text></g>
+<path class="draw" pathLength="1" d="M156,316 C274,316 274,256 392,256" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:1.10s;--d:0.70s"/>
+<path class="flow" pathLength="1" d="M156,316 C274,316 274,256 392,256" fill="none" stroke="#8E6FB5" stroke-width="2.4" stroke-linecap="round" style="--t:5.20s;--d:4.80s"/>
+<g class="rise" style="--t:0.96s"><rect x="24" y="331.5" width="132" height="22" rx="6" fill="#f6f8fa" stroke="#d0d7de"/><circle cx="37" cy="342.5" r="3.5" fill="#8E6FB5"/><text x="47" y="346.8" font-size="12.5" fill="#1f2328">BigQuery</text></g>
+<path class="draw" pathLength="1" d="M156,342.5 C274,342.5 274,268 392,268" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:1.16s;--d:0.70s"/>
+<path class="flow" pathLength="1" d="M156,342.5 C274,342.5 274,268 392,268" fill="none" stroke="#8E6FB5" stroke-width="2.4" stroke-linecap="round" style="--t:5.57s;--d:4.80s"/>
+<g class="rise" style="--t:1.02s"><rect x="24" y="358" width="132" height="22" rx="6" fill="#f6f8fa" stroke="#d0d7de"/><circle cx="37" cy="369" r="3.5" fill="#8E6FB5"/><text x="47" y="373.3" font-size="12.5" fill="#1f2328">Databricks</text></g>
+<path class="draw" pathLength="1" d="M156,369 C274,369 274,280 392,280" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:1.22s;--d:0.70s"/>
+<path class="flow" pathLength="1" d="M156,369 C274,369 274,280 392,280" fill="none" stroke="#8E6FB5" stroke-width="2.4" stroke-linecap="round" style="--t:5.94s;--d:4.80s"/>
+<path class="draw" pathLength="1" d="M572,136 C636,136 636,62 700,62" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:0.90s;--d:0.60s"/>
+<path class="flow" pathLength="1" d="M572,136 C636,136 636,62 700,62" fill="none" stroke="#E20000" stroke-width="2.4" stroke-linecap="round" style="--t:2.40s;--d:4.80s"/>
+<g class="rise" style="--t:1.20s"><rect x="700" y="46.5" width="236" height="31" rx="7" fill="#f6f8fa" stroke="#d0d7de"/><text x="712" y="60" font-size="12" font-weight="600" fill="#1f2328">Validation report</text><text class="mono" x="712" y="73.5" font-size="10.5" fill="#59636e">get_tabular_report()</text></g>
+<path class="draw" pathLength="1" d="M572,154 C636,154 636,99 700,99" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:0.98s;--d:0.60s"/>
+<path class="flow" pathLength="1" d="M572,154 C636,154 636,99 700,99" fill="none" stroke="#E20000" stroke-width="2.4" stroke-linecap="round" style="--t:2.93s;--d:4.80s"/>
+<g class="rise" style="--t:1.28s"><rect x="700" y="83.5" width="236" height="31" rx="7" fill="#f6f8fa" stroke="#d0d7de"/><text x="712" y="97" font-size="12" font-weight="600" fill="#1f2328">A report for each step</text><text class="mono" x="712" y="110.5" font-size="10.5" fill="#59636e">get_step_report()</text></g>
+<path class="draw" pathLength="1" d="M572,172 C636,172 636,136 700,136" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:1.06s;--d:0.60s"/>
+<path class="flow" pathLength="1" d="M572,172 C636,172 636,136 700,136" fill="none" stroke="#E20000" stroke-width="2.4" stroke-linecap="round" style="--t:3.46s;--d:4.80s"/>
+<g class="rise" style="--t:1.36s"><rect x="700" y="120.5" width="236" height="31" rx="7" fill="#f6f8fa" stroke="#d0d7de"/><text x="712" y="134" font-size="12" font-weight="600" fill="#1f2328">The failing rows</text><text class="mono" x="712" y="147.5" font-size="10.5" fill="#59636e">get_data_extracts()</text></g>
+<path class="draw" pathLength="1" d="M572,190 C636,190 636,173 700,173" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:1.14s;--d:0.60s"/>
+<path class="flow" pathLength="1" d="M572,190 C636,190 636,173 700,173" fill="none" stroke="#E20000" stroke-width="2.4" stroke-linecap="round" style="--t:3.99s;--d:4.80s"/>
+<g class="rise" style="--t:1.44s"><rect x="700" y="157.5" width="236" height="31" rx="7" fill="#f6f8fa" stroke="#d0d7de"/><text x="712" y="171" font-size="12" font-weight="600" fill="#1f2328">Passing and failing data</text><text class="mono" x="712" y="184.5" font-size="10.5" fill="#59636e">get_sundered_data()</text></g>
+<path class="draw" pathLength="1" d="M572,208 C636,208 636,210 700,210" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:1.22s;--d:0.60s"/>
+<path class="flow" pathLength="1" d="M572,208 C636,208 636,210 700,210" fill="none" stroke="#E20000" stroke-width="2.4" stroke-linecap="round" style="--t:4.52s;--d:4.80s"/>
+<g class="rise" style="--t:1.52s"><rect x="700" y="194.5" width="236" height="31" rx="7" fill="#f6f8fa" stroke="#d0d7de"/><text x="712" y="208" font-size="12" font-weight="600" fill="#1f2328">Scores by quality dimension</text><text class="mono" x="712" y="221.5" font-size="10.5" fill="#59636e">get_scorecard()</text></g>
+<path class="draw" pathLength="1" d="M572,226 C636,226 636,247 700,247" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:1.30s;--d:0.60s"/>
+<path class="flow" pathLength="1" d="M572,226 C636,226 636,247 700,247" fill="none" stroke="#E20000" stroke-width="2.4" stroke-linecap="round" style="--t:5.05s;--d:4.80s"/>
+<g class="rise" style="--t:1.60s"><rect x="700" y="231.5" width="236" height="31" rx="7" fill="#f6f8fa" stroke="#d0d7de"/><text x="712" y="245" font-size="12" font-weight="600" fill="#1f2328">Results as JSON</text><text class="mono" x="712" y="258.5" font-size="10.5" fill="#59636e">get_json_report()</text></g>
+<path class="draw" pathLength="1" d="M572,244 C636,244 636,284 700,284" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:1.38s;--d:0.60s"/>
+<path class="flow" pathLength="1" d="M572,244 C636,244 636,284 700,284" fill="none" stroke="#E20000" stroke-width="2.4" stroke-linecap="round" style="--t:5.58s;--d:4.80s"/>
+<g class="rise" style="--t:1.68s"><rect x="700" y="268.5" width="236" height="31" rx="7" fill="#f6f8fa" stroke="#d0d7de"/><text x="712" y="282" font-size="12" font-weight="600" fill="#1f2328">A data card</text><text class="mono" x="712" y="295.5" font-size="10.5" fill="#59636e">to_data_card()</text></g>
+<path class="draw" pathLength="1" d="M572,262 C636,262 636,321 700,321" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:1.46s;--d:0.60s"/>
+<path class="flow" pathLength="1" d="M572,262 C636,262 636,321 700,321" fill="none" stroke="#E20000" stroke-width="2.4" stroke-linecap="round" style="--t:6.11s;--d:4.80s"/>
+<g class="rise" style="--t:1.76s"><rect x="700" y="305.5" width="236" height="31" rx="7" fill="#f6f8fa" stroke="#d0d7de"/><text x="712" y="319" font-size="12" font-weight="600" fill="#1f2328">Alerts on Slack or OTel</text><text class="mono" x="712" y="332.5" font-size="10.5" fill="#59636e">Actions(), FinalActions()</text></g>
+<path class="draw" pathLength="1" d="M572,280 C636,280 636,358 700,358" fill="none" stroke="#d0d7de" stroke-width="1.3" style="--t:1.54s;--d:0.60s"/>
+<path class="flow" pathLength="1" d="M572,280 C636,280 636,358 700,358" fill="none" stroke="#E20000" stroke-width="2.4" stroke-linecap="round" style="--t:6.64s;--d:4.80s"/>
+<g class="rise" style="--t:1.84s"><rect x="700" y="342.5" width="236" height="31" rx="7" fill="#f6f8fa" stroke="#d0d7de"/><text x="712" y="356" font-size="12" font-weight="600" fill="#1f2328">A pass or fail for CI</text><text class="mono" x="712" y="369.5" font-size="10.5" fill="#59636e">assert_passing()</text></g>
+</svg>
