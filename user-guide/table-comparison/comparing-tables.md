@@ -160,6 +160,61 @@ pb.compare(source, target).status_counts
 {'match': 1, 'changed': 4, 'missing': 0, 'extra': 0, 'dup_key': 0}
 ```
 
+## Choosing a Key
+
+A good key identifies the same *entity* in both tables, not just a row within each one. Being unique
+in both tables isn't enough. Row numbers, surrogate IDs that an export assigns afresh each time,
+and other export-specific identifiers can be unique in both tables yet pair up different records.
+Pointblank aligns the rows exactly as the key says, so the comparison is only as meaningful as the
+key.
+
+Suppose each extract numbers its rows from 1, and we use that number as the key:
+
+```{.python .cell-code}
+source_rows = source.with_row_index("row_id", offset=1)
+target_rows = target.with_row_index("row_id", offset=1)
+
+by_row_id = pb.compare(source_rows, target_rows, keys="row_id")
+
+by_row_id.status_counts
+```
+
+```
+{'match': 1, 'changed': 4, 'missing': 0, 'extra': 0, 'dup_key': 0}
+```
+
+Every row found a partner, so the removed order (1003) and the new one (1006) no longer show up as
+missing and extra. The changed rows show why: from row 3 onward, each row was paired with a
+different order.
+
+```{.python .cell-code}
+by_row_id.rows("changed")
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+To test a candidate key, compare an identifier that you trust (here, `order_id`) while aligning on
+the candidate. Any changed rows show where the candidate pairs different entities:
+
+```{.python .cell-code}
+pb.compare(source_rows, target_rows, keys="row_id", columns=["order_id"]).status_counts
+```
+
+```
+{'match': 2, 'changed': 3, 'missing': 0, 'extra': 0, 'dup_key': 0}
+```
+
+To check only that the same entities are present in both tables, compare the trusted identifier on
+its own. This is a check of membership, so a full match says nothing about the other columns:
+
+```{.python .cell-code}
+pb.compare(source.select("order_id"), target.select("order_id"), keys="order_id").status_counts
+```
+
+```
+{'match': 4, 'changed': 0, 'missing': 1, 'extra': 1, 'dup_key': 0}
+```
+
 # Tolerances, Normalization, and Nulls
 
 Not every difference matters. Numeric and datetime columns can be compared with a tolerance, given

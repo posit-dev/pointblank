@@ -543,6 +543,13 @@ Getting the Differing Rows
 <a href="#how-rows-are-aligned" class="nav-link" data-scroll-target="#how-rows-are-aligned">
 How Rows Are Aligned
 </a>
+<ul>
+<li>
+<a href="#choosing-a-key" class="nav-link" data-scroll-target="#choosing-a-key">
+Choosing a Key
+</a>
+</li>
+</ul>
 </li>
 <li>
 <a href="#tolerances-normalization-and-nulls" class="nav-link" data-scroll-target="#tolerances-normalization-and-nulls">
@@ -954,6 +961,58 @@ added, most rows no longer line up:</p>
 <pre><code>{&#39;match&#39;: 1, &#39;changed&#39;: 4, &#39;missing&#39;: 0, &#39;extra&#39;: 0, &#39;dup_key&#39;: 0}</code></pre>
 </div>
 </div>
+<section id="choosing-a-key" class="section level2">
+<h2 class="anchored" data-anchor-id="choosing-a-key">Choosing a Key</h2>
+<p>A good key identifies the same <em>entity</em> in both tables, not just a row within each one. Being unique
+in both tables isn’t enough. Row numbers, surrogate IDs that an export assigns afresh each time,
+and other export-specific identifiers can be unique in both tables yet pair up different records.
+Pointblank aligns the rows exactly as the key says, so the comparison is only as meaningful as the
+key.</p>
+<p>Suppose each extract numbers its rows from 1, and we use that number as the key:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">source_rows</span> <span class="hl-operator">=</span> <span class="hl-variable">source</span>.<span class="hl-property">with_row_index</span>(<span class="hl-string">&quot;row_id&quot;</span>, <span class="hl-variable">offset</span><span class="hl-operator">=</span><span class="hl-number">1</span>)
+<span class="hl-variable">target_rows</span> <span class="hl-operator">=</span> <span class="hl-variable">target</span>.<span class="hl-property">with_row_index</span>(<span class="hl-string">&quot;row_id&quot;</span>, <span class="hl-variable">offset</span><span class="hl-operator">=</span><span class="hl-number">1</span>)
+
+<span class="hl-variable">by_row_id</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">compare</span>(<span class="hl-variable">source_rows</span>, <span class="hl-variable">target_rows</span>, <span class="hl-variable">keys</span><span class="hl-operator">=</span><span class="hl-string">&quot;row_id&quot;</span>)
+
+<span class="hl-variable">by_row_id</span>.<span class="hl-property">status_counts</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>{&#39;match&#39;: 1, &#39;changed&#39;: 4, &#39;missing&#39;: 0, &#39;extra&#39;: 0, &#39;dup_key&#39;: 0}</code></pre>
+</div>
+</div>
+<p>Every row found a partner, so the removed order (1003) and the new one (1006) no longer show up as
+missing and extra. The changed rows show why: from row 3 onward, each row was paired with a
+different order.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">by_row_id</span>.<span class="hl-property">rows</span>(<span class="hl-string">&quot;changed&quot;</span>)</code></pre></div>
+<div class="cell-output cell-output-display">
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (4, 9)</small><table class="dataframe table table-sm table-striped small"><thead><tr><th>row_id</th><th>order_id_source</th><th>order_id_target</th><th>customer_source</th><th>customer_target</th><th>amount_source</th><th>amount_target</th><th>status_source</th><th>status_target</th></tr><tr><td>u32</td><td>i64</td><td>i64</td><td>str</td><td>str</td><td>f64</td><td>f64</td><td>str</td><td>str</td></tr></thead><tbody><tr><td>2</td><td>1002</td><td>1002</td><td>&quot;Ben&quot;</td><td>&quot;Ben&quot;</td><td>40.5</td><td>45.5</td><td>&quot;shipped&quot;</td><td>&quot;shipped&quot;</td></tr><tr><td>3</td><td>1003</td><td>1004</td><td>&quot;Cho&quot;</td><td>&quot;Dev&quot;</td><td>12.75</td><td>99.99</td><td>&quot;pending&quot;</td><td>&quot;shipped&quot;</td></tr><tr><td>4</td><td>1004</td><td>1005</td><td>&quot;Dev&quot;</td><td>&quot;Eli&quot;</td><td>99.99</td><td>5.0</td><td>&quot;shipped&quot;</td><td>&quot;cancelled&quot;</td></tr><tr><td>5</td><td>1005</td><td>1006</td><td>&quot;Eli&quot;</td><td>&quot;Fay&quot;</td><td>5.0</td><td>18.25</td><td>&quot;cancelled&quot;</td><td>&quot;pending&quot;</td></tr></tbody></table></div>
+</div>
+</div>
+<p>To test a candidate key, compare an identifier that you trust (here, <code>order_id</code>) while aligning on
+the candidate. Any changed rows show where the candidate pairs different entities:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">pb</span>.<span class="hl-property">compare</span>(<span class="hl-variable">source_rows</span>, <span class="hl-variable">target_rows</span>, <span class="hl-variable">keys</span><span class="hl-operator">=</span><span class="hl-string">&quot;row_id&quot;</span>, <span class="hl-variable">columns</span><span class="hl-operator">=</span>[<span class="hl-string">&quot;order_id&quot;</span>]).<span class="hl-property">status_counts</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>{&#39;match&#39;: 2, &#39;changed&#39;: 3, &#39;missing&#39;: 0, &#39;extra&#39;: 0, &#39;dup_key&#39;: 0}</code></pre>
+</div>
+</div>
+<p>To check only that the same entities are present in both tables, compare the trusted identifier on
+its own. This is a check of membership, so a full match says nothing about the other columns:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">pb</span>.<span class="hl-property">compare</span>(<span class="hl-variable">source</span>.<span class="hl-property">select</span>(<span class="hl-string">&quot;order_id&quot;</span>), <span class="hl-variable">target</span>.<span class="hl-property">select</span>(<span class="hl-string">&quot;order_id&quot;</span>), <span class="hl-variable">keys</span><span class="hl-operator">=</span><span class="hl-string">&quot;order_id&quot;</span>).<span class="hl-property">status_counts</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>{&#39;match&#39;: 4, &#39;changed&#39;: 0, &#39;missing&#39;: 1, &#39;extra&#39;: 1, &#39;dup_key&#39;: 0}</code></pre>
+</div>
+</div>
+</section>
 </section>
 <section id="tolerances-normalization-and-nulls" class="section level1">
 <h1>Tolerances, Normalization, and Nulls</h1>
