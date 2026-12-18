@@ -1,231 +1,100 @@
-<div align="center">
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="يظهر شعار Pointblank فوق شبكة من النقاط، بينما يمر خط مسح أحمر عبرها، فيحوّل النقاط الناجحة إلى اللون الأخضر ويترك النقاط الفاشلة حمراء. وتحته: «Data validation for Python, with reports everyone can read»، ثم 68 طريقة تحقق، و11 واجهة خلفية للبيانات، و40 لغة للتقارير، وبيانات اختبار لـ 100 دولة، ثم pip install pointblank.">
+  </picture>
+</p>
 
-<a href="https://posit-dev.github.io/pointblank/"><img src="https://posit-dev.github.io/pointblank/assets/pointblank_logo.svg" width="85%"/></a>
+<p align="center">
+<a href="https://pypi.org/project/pointblank/"><img src="https://img.shields.io/pypi/v/pointblank?logo=python&logoColor=white&color=orange" alt="PyPI"></a>
+<a href="https://anaconda.org/conda-forge/pointblank"><img src="https://img.shields.io/conda/vn/conda-forge/pointblank.svg" alt="Conda"></a>
+<a href="https://pypi.org/project/pointblank/"><img src="https://img.shields.io/pypi/pyversions/pointblank.svg" alt="إصدارات Python"></a>
+<a href="https://pypistats.org/packages/pointblank"><img src="https://img.shields.io/pypi/dm/pointblank" alt="التنزيلات"></a>
+<a href="https://github.com/posit-dev/pointblank/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="ترخيص MIT"></a>
+<a href="https://github.com/posit-dev/pointblank/actions/workflows/ci-tests.yaml"><img src="https://github.com/posit-dev/pointblank/actions/workflows/ci-tests.yaml/badge.svg?branch=main" alt="CI"></a>
+<a href="https://codecov.io/gh/posit-dev/pointblank"><img src="https://img.shields.io/codecov/c/github/posit-dev/pointblank/main.svg" alt="التغطية"></a>
+<a href="https://discord.com/invite/YH7CybCNCQ"><img src="https://img.shields.io/discord/1345877328982446110?color=%237289da&label=Discord" alt="Discord"></a>
+</p>
 
-_مجموعة أدوات للتحقق من صحة البيانات لتقييم جودة البيانات ومراقبتها._
+<p align="center">
+  <a href="https://posit-dev.github.io/pointblank/"><strong>التوثيق</strong></a> ·
+  <a href="https://posit-dev.github.io/pointblank/user-guide/">دليل المستخدم</a> ·
+  <a href="https://posit-dev.github.io/pointblank/reference/">مرجع API</a> ·
+  <a href="https://posit-dev.github.io/pointblank/examples/">العروض التوضيحية</a> ·
+  <a href="https://posit-dev.github.io/pointblank/user-guide/the-pointblank-cli/">CLI</a> ·
+  <a href="https://rich-iannone.github.io/pointblank-the-complete-guide/">الكتاب</a>
+</p>
 
-[![Python Versions](https://img.shields.io/pypi/pyversions/pointblank.svg)](https://pypi.python.org/pypi/pointblank)
-[![PyPI](https://img.shields.io/pypi/v/pointblank)](https://pypi.org/project/pointblank/#history)
-[![PyPI Downloads](https://img.shields.io/pypi/dm/pointblank)](https://pypistats.org/packages/pointblank)
-[![Conda Version](https://img.shields.io/conda/vn/conda-forge/pointblank.svg)](https://anaconda.org/conda-forge/pointblank)
-[![License](https://img.shields.io/github/license/posit-dev/pointblank)](https://img.shields.io/github/license/posit-dev/pointblank)
+<p align="center">
+  <sub>
+  <a href="../README.md">English</a> ·
+  <a href="README.fr.md">Français</a> ·
+  <a href="README.de.md">Deutsch</a> ·
+  <a href="README.it.md">Italiano</a> ·
+  <a href="README.es.md">Español</a> ·
+  <a href="README.pt-BR.md">Português</a> ·
+  <a href="README.nl.md">Nederlands</a> ·
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <a href="README.ko.md">한국어</a> ·
+  <a href="README.hi.md">हिन्दी</a>
+  </sub>
+</p>
 
-[![CI Build](https://github.com/posit-dev/pointblank/actions/workflows/ci-tests.yaml/badge.svg)](https://github.com/posit-dev/pointblank/actions/workflows/ci-tests.yaml)
-[![Codecov branch](https://img.shields.io/codecov/c/github/posit-dev/pointblank/main.svg)](https://codecov.io/gh/posit-dev/pointblank)
-[![Repo Status](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
-[![Documentation](https://img.shields.io/badge/docs-project_website-blue.svg)](https://posit-dev.github.io/pointblank/)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/posit-dev/pointblank)
+**Pointblank** مكتبة للتحقق من البيانات في Python. تصف كيف يجب أن تبدو بياناتك في خطة من خطوات التحقق، فيفحص Pointblank كل قيمة وفقًا لتلك الخطة، وتصل النتائج على شكل **تقرير يستطيع الجميع قراءته**: من كتب الفحوصات، ومن هو مسؤول عن البيانات، ومن يحتاج فقط إلى معرفة ما إذا كانت البيانات صالحة للاستخدام.
 
-[![Contributors](https://img.shields.io/github/contributors/posit-dev/pointblank)](https://github.com/posit-dev/pointblank/graphs/contributors)
-[![Discord](https://img.shields.io/discord/1345877328982446110?color=%237289da&label=Discord)](https://discord.com/invite/YH7CybCNCQ)
-[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-v2.1%20adopted-ff69b4.svg)](https://www.contributor-covenant.org/version/2/1/code_of_conduct.html)
+تعمل الخطة نفسها مع Polars وPandas، ومع PySpark، ومع الجداول في DuckDB وPostgreSQL وSnowflake وBigQuery وقواعد بيانات أخرى، حيث تُنفَّذ الفحوصات داخل قاعدة البيانات نفسها. ومن هناك تمتد إلى أبعد ما تحتاج: العتبات والتنبيهات، وYAML وسطر أوامر لخطوط المعالجة، ومقارنة الجداول، وعقود البيانات، وبيانات اختبار لـ 100 دولة، وفحوصات بيانات التدريب، وخطط يصوغها نموذج لغوي كبير (LLM).
 
-</div>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/interrogate.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/interrogate.light.svg" width="100%" alt="عملية تحقق من small_table في ثلاث لوحات. على اليسار الخطة: pb.Validate(small_table, thresholds=(1, 3, 5)) مع سبع خطوات و.interrogate(). في الوسط صفوف الجدول الثلاثة عشر، حيث تبرز كل خطوة عمودها وتُعلّم القيم الفاشلة باللون الأحمر، ويشير إطار متقطع إلى الصفين غير المتمايزين. على اليمين يمتلئ التقرير بصف لكل خطوة: col_vals_le على c تفشل في 8 من 13 وهي critical، وcol_vals_ge على a تفشل في 4 وهي error، وcol_vals_not_null وrows_distinct تفشل كل منهما في 2 وهما warning، وتنجح الخطوات الثلاث الأخرى.">
+  </picture>
+</p>
 
-<div align="center">
-   <a href="../README.md">English</a> |
-   <a href="README.fr.md">Français</a> |
-   <a href="README.de.md">Deutsch</a> |
-   <a href="README.it.md">Italiano</a> |
-   <a href="README.es.md">Español</a> |
-   <a href="README.pt-BR.md">Português</a> |
-   <a href="README.nl.md">Nederlands</a> |
-   <a href="README.zh-CN.md">简体中文</a> |
-   <a href="README.ja.md">日本語</a> |
-   <a href="README.ko.md">한국어</a> |
-   <a href="README.hi.md">हिन्दी</a>
-</div>
-
-<br>
-
-Pointblank مكتبة للتحقق من صحة البيانات في Python. تصف في خطة تحقق الشكل الذي يجب أن تكون عليه بياناتك، فيفحص Pointblank البيانات وفقًا لها، وتعود النتائج في تقرير سهل القراءة والمشاركة. وبذلك تصبح جودة البيانات موضوعًا يمكن للفريق بأكمله مناقشته، وليس مجرد قائمة أخطاء في سجل.
-
-تعمل الخطة نفسها على Polars وPandas DataFrames، وعلى جداول قواعد البيانات (DuckDB وPostgreSQL وSnowflake وBigQuery وغيرها)، وعلى PySpark. بعد التحقق، يمكنك الاطلاع على الصفوف الفاشلة، أو تقسيم الجدول إلى الصفوف الناجحة والصفوف الفاشلة، أو اتخاذ إجراء عندما يفشل عدد كبير جدًا من الصفوف.
-
-## البدء
-
-يتبع كل تحقق النمط نفسه: (1) ابدأ بـ `Validate`، (2) أضف خطوات التحقق، و(3) انتهِ بـ `interrogate()`.
-
-```python
-import pointblank as pb
-
-validation = (
-   pb.Validate(data=pb.load_dataset(dataset="small_table"))
-   .col_vals_gt(columns="d", value=100)             # التحقق من القيم > 100
-   .col_vals_le(columns="c", value=5)               # التحقق من القيم <= 5
-   .col_exists(columns=["date", "date_time"])       # التحقق من وجود الأعمدة
-   .interrogate()                                   # تنفيذ وجمع النتائج
-)
-
-# احصل على تقرير التحقق من REPL مع:
-validation.get_tabular_report().show()
-
-# من دفتر الملاحظات ببساطة استخدم:
-validation
-```
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-tabular-report.png" width="800px">
-</div>
-
-<br>
-
-بمجرد حصولك على كائن `validation` تم استجوابه، يمكنك:
-
-- الحصول على [تقرير لخطوة واحدة](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/step-reports.html) يعرض الصفوف الفاشلة
-- [استخراج الصفوف الفاشلة](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/extracts.html) لتصحيح الأخطاء
-- [تقسيم الجدول](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/sundering.html) إلى الصفوف الناجحة والصفوف الفاشلة
+> [!TIP]
+> **📖 [Pointblank: The Complete Guide](https://rich-iannone.github.io/pointblank-the-complete-guide/)** كتاب مجاني (باللغة الإنجليزية) عن التحقق من البيانات باستخدام Pointblank، وهو قيد الكتابة الآن. يغطي كل شيء، من الخطوات الأولى إلى أنماط التحقق المتقدمة وسير العمل بمساعدة الذكاء الاصطناعي.
 
 ## التثبيت
-
-يمكنك تثبيت Pointblank باستخدام pip:
 
 ```bash
 pip install pointblank
 ```
 
-يمكنك أيضًا تثبيت Pointblank من Conda-Forge باستخدام:
+أو من conda-forge:
 
 ```bash
 conda install conda-forge::pointblank
 ```
 
-إذا لم يكن لديك Polars أو Pandas مثبتين، فستحتاج إلى تثبيت أحدهما لاستخدام Pointblank.
+يحتاج Pointblank إلى Python 3.10 أو أحدث، وإلى مكتبة DataFrame للعمل معها. تضيف الإضافات (extras) واحدة منها، أو الواجهة الخلفية لقاعدة بيانات:
 
 ```bash
-pip install "pointblank[pl]" # تثبيت Pointblank مع Polars
-pip install "pointblank[pd]" # تثبيت Pointblank مع Pandas
+pip install "pointblank[pl]"         # مع Polars
+pip install "pointblank[pd]"         # مع Pandas
+pip install "pointblank[duckdb]"     # DuckDB (وبالمثل postgres وmysql وsqlite وmssql
+                                     # وsnowflake وbigquery وdatabricks وpyspark)
 ```
 
-للتحقق من الجداول في قاعدة بيانات، ثبّت Pointblank مع الواجهة الخلفية لـ Ibis الخاصة بها (أو مع PySpark، لـ Spark DataFrames):
+وتُفعّل إضافات أخرى ميزات: `generate` (خطط يصوغها نموذج لغوي كبير)، و`mcp` (خادم MCP)، و`otel` (OpenTelemetry)، و`geo` (الفحوصات الجغرافية المكانية)، و`cdisc` (معايير البيانات السريرية)، و`hydra` (إعدادات YAML المُركّبة). تحتوي [إرشادات التثبيت](https://posit-dev.github.io/pointblank/user-guide/getting-started/installation.html) على القائمة الكاملة.
 
-```bash
-pip install "pointblank[duckdb]"     # DuckDB
-pip install "pointblank[postgres]"   # PostgreSQL
-pip install "pointblank[mysql]"      # MySQL
-pip install "pointblank[sqlite]"     # SQLite
-pip install "pointblank[mssql]"      # SQL Server
-pip install "pointblank[snowflake]"  # Snowflake
-pip install "pointblank[bigquery]"   # BigQuery
-pip install "pointblank[databricks]" # Databricks
-pip install "pointblank[pyspark]"    # PySpark
-```
+## البدء السريع
 
-تضيف الإضافات الأخرى ميزات اختيارية، مثل `generate` (لصياغة الخطط باستخدام نموذج لغوي كبير)، و`mcp` (خادم MCP)، و`otel` (OpenTelemetry). راجع [دليل التثبيت](https://posit-dev.github.io/pointblank/user-guide/getting-started/installation.html) لمزيد من المعلومات.
-
-## لماذا Pointblank؟
-
-- **يعمل مع بنيتك الحالية**: واجهة برمجة واحدة لـ Polars وPandas وPySpark وDuckDB وPostgreSQL وMySQL وSQLite وSQL Server وSnowflake وBigQuery وDatabricks، وللملفات مثل CSV وParquet
-- **تقارير للمشاركة**: تقارير تحقق تعرض ما تم فحصه وما فشل، للزملاء الذين لا يقرؤون الكود، بـ 40 لغة
-- **العتبات والإجراءات**: عيّن مستويات 'تحذير' و'خطأ' و'حرج' لكل خطوة، وشغّل إجراءات (مثل رسالة Slack) عند تجاوزها
-- **نتائج يمكنك استخدامها**: الأعداد، والصفوف الفاشلة، والجدول مقسمًا وفقًا للنتائج، أو تقرير كامل
-- **يعمل في أي مكان**: في دفاتر الملاحظات، والنصوص البرمجية، وخطوط أنابيب CI، والمهام المجدولة، أو من سطر الأوامر
-
-## تحقق لبيئة الإنتاج
-
-يحتاج التحقق في خط أنابيب إنتاج عادةً إلى المزيد: اسم للجدول، وعتبات، وإجراءات عند تجاوز العتبات، وملخصات (briefs) توضح ما تفحصه كل خطوة.
+هذا هو التحقق الظاهر في الشكل أعلاه. تفحص كل خطوة جانبًا واحدًا من الجدول، وتحدد العتبات عدد القيم الفاشلة التي تُنتج 'warning' و'error' و'critical'. ومع `lang="ar"` يكون التقرير باللغة العربية:
 
 ```python
 import pointblank as pb
-import polars as pl
 
-# تحميل البيانات
-sales_data = pl.read_csv("sales_data.csv")
+small_table = pb.load_dataset("small_table")
 
 validation = (
-   pb.Validate(
-      data=sales_data,
-      tbl_name="sales_data",           # اسم الجدول للتقرير
-      label="مثال العالم الحقيقي.",     # تسمية للتحقق، تظهر في التقارير
-      thresholds=(0.01, 0.02, 0.05),   # عتبات للتحذيرات والأخطاء والمشكلات الحرجة
-      actions=pb.Actions(              # إجراء لأي خطوة تتجاوز مستوى 'critical'
-         critical="تم العثور على مشكلة كبيرة في جودة البيانات في الخطوة {step} ({time})."
-      ),
-      final_actions=pb.FinalActions(   # إجراء عند انتهاء التحقق بأكمله
-         pb.send_slack_notification(
-            webhook_url="https://hooks.slack.com/services/your/webhook/url"
-         )
-      ),
-      brief=True,                      # ملخص مولّد تلقائيًا لكل خطوة
-   )
-   .col_vals_between(            # التحقق من النطاقات الرقمية
-      columns=["price", "quantity"],
-      left=0, right=1000
-   )
-   .col_vals_not_null(           # ضمان أن الأعمدة التي تنتهي بـ '_id' لا تحتوي على قيم فارغة
-      columns=pb.ends_with("_id")
-   )
-   .col_vals_regex(              # التحقق من الأنماط باستخدام التعبيرات النمطية
-      columns="email",
-      pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
-   )
-   .col_vals_in_set(             # التحقق من القيم التصنيفية
-      columns="status",
-      set=["pending", "shipped", "delivered", "returned"]
-   )
-   .conjointly(                  # دمج شروط متعددة
-      lambda df: pb.expr_col("revenue") == pb.expr_col("price") * pb.expr_col("quantity"),
-      lambda df: pb.expr_col("tax") >= pb.expr_col("revenue") * 0.05
-   )
-   .interrogate()
-)
-```
-
-```
-تم العثور على مشكلة كبيرة في جودة البيانات في الخطوة 7 (2025-04-16 15:03:04.685612+00:00).
-```
-
-```python
-# احصل على تقرير HTML يمكنك مشاركته مع فريقك
-validation.get_tabular_report().show("browser")
-```
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-sales-data.png" width="800px">
-</div>
-
-```python
-# احصل على تقرير عن السجلات الفاشلة من خطوة محددة
-validation.get_step_report(i=3).show("browser")  # الحصول على السجلات الفاشلة من الخطوة 3
-```
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-step-report.png" width="800px">
-</div>
-
-<br>
-
-## صياغة خطة باستخدام نموذج لغوي كبير
-
-إذا لم تكن متأكدًا من أين تبدأ مع جدول ما، يمكن لـ [`DraftValidation`](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/draft-validation.html) أن يجعل نموذجًا لغويًا كبيرًا يصوغ لك خطة. فهو يرسل إلى النموذج ملخصًا للجدول (أعمدته وأنواعها، وإحصاءات مثل عدد القيم المفقودة، وبضع قيم من كل عمود) بدلًا من الجدول بأكمله، ويحصل في المقابل على خطة تحقق:
-
-```python
-import pointblank as pb
-
-# قم بتحميل بياناتك
-data = pb.load_dataset("game_revenue")              # مجموعة بيانات عينة
-
-# استخدم DraftValidation لإنشاء خطة تحقق
-pb.DraftValidation(data=data, model="anthropic:claude-opus-4-6")
-```
-
-الناتج خطة يمكنك تشغيلها كما هي:
-
-```python
-import pointblank as pb
-
-# خطة التحقق
-validation = (
-    pb.Validate(
-        data=data,
-        label="Draft Validation",
-        thresholds=pb.Thresholds(warning=0.10, error=0.25, critical=0.35)
-    )
-    .col_vals_in_set(columns="item_type", set=["iap", "ad"])
-    .col_vals_gt(columns="item_revenue", value=0)
-    .col_vals_between(columns="session_duration", left=3.2, right=41.0)
-    .col_count_match(count=11)
-    .row_count_match(count=2000)
+    pb.Validate(small_table, thresholds=(1, 3, 5), lang="ar")
+    .col_vals_gt("d", 100)
+    .col_vals_le("c", 5)
+    .col_vals_regex("b", r"^\d-[a-z]{3}-\d{3}$")
+    .col_vals_ge("a", 3)
+    .col_vals_not_null("c")
+    .col_vals_in_set("f", ["low", "mid", "high"])
     .rows_distinct()
     .interrogate()
 )
@@ -233,306 +102,336 @@ validation = (
 validation
 ```
 
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-draft-validation-report.png" width="800px">
-</div>
+في دفتر الملاحظات (notebook) يعرض `validation` التقرير (وفي غيره يفتحه `validation.get_tabular_report().show("browser")` في المتصفح):
 
-<br>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/report.ar.png" width="100%" alt="تقرير التحقق من Pointblank للبدء السريع، باللغة العربية ومن اليمين إلى اليسار. يعرض صف لكل خطوة من الخطوات السبع طريقة الخطوة وعمودها، والقيم التي تقارن بها، ووحدات الاختبار الثلاث عشرة، وعدد ونسبة الناجحة والفاشلة منها، ودوائر ممتلئة لعتبات warning وerror وcritical التي تجاوزتها، وزر CSV لتنزيل الصفوف الفاشلة. ويشير شريط ملون بجانب كل صف إلى حالته: أخضر للخطوات الثلاث الناجحة، وأحمر لخطوة col_vals_le الحرجة، وأصفر لخطأ col_vals_ge، ورمادي للتحذيرين.">
+</p>
 
-المسودة نقطة بداية. انسخها، ثم أضف الخطوات واحذفها وعدّلها وفقًا لما تعرفه عن البيانات. لتغيير خطة موجودة بتعليمات باللغة الطبيعية، استخدم [محرر التحقق بالذكاء الاصطناعي](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/ai-validation-editor.html).
-
-## تكوين YAML
-
-للفرق التي تحتاج إلى سير عمل تحقق محمول وخاضع للتحكم في الإصدارات، يدعم Pointblank ملفات تكوين YAML. هذا يجعل من السهل مشاركة منطق التحقق عبر بيئات مختلفة وبين أعضاء الفريق، مما يضمن أن الجميع يستخدمون القواعد نفسها.
-
-**validation.yaml**
-
-```yaml
-validate:
-  data: small_table
-  tbl_name: "small_table"
-  label: "تحقق البدء"
-
-steps:
-  - col_vals_gt:
-      columns: "d"
-      value: 100
-  - col_vals_le:
-      columns: "c"
-      value: 5
-  - col_exists:
-      columns: ["date", "date_time"]
-```
-
-**تنفيذ تحقق YAML**
+كل نتيجة في التقرير متاحة أيضًا في الشيفرة:
 
 ```python
-import pointblank as pb
-
-# تشغيل التحقق من تكوين YAML
-validation = pb.yaml_interrogate("validation.yaml")
-
-# احصل على النتائج تماماً مثل أي تحقق آخر
-validation.get_tabular_report().show()
+validation.get_step_report(i=2)                  # الصفوف التي تفشل في الخطوة 2، في سياقها
+validation.get_data_extracts(i=2, frame=True)    # الصفوف نفسها، على شكل DataFrame
+validation.get_sundered_data(type="pass")        # الصفوف التي تنجح في كل الخطوات
+validation.all_passed()                          # False
 ```
 
-هذا النهج مناسب لـ:
+[البدء مع Pointblank ←](https://posit-dev.github.io/pointblank/user-guide/getting-started/quickstart.html)
 
-- **خطوط أنابيب CI/CD**: تخزين قواعد التحقق جنباً إلى جنب مع الكود الخاص بك
-- **تعاون الفريق**: مشاركة منطق التحقق في تنسيق قابل للقراءة
-- **اتساق البيئة**: استخدام نفس التحقق عبر التطوير والمرحلة والإنتاج
-- **التوثيق**: ملفات YAML تعمل كتوثيق حي لمتطلبات جودة البيانات
+## طريقة لكل نوع من الفحوصات
 
-## واجهة سطر الأوامر (CLI)
+يضم Pointblank ‏68 طريقة تحقق، من المقارنات والأنماط إلى التجميعات، وحداثة البيانات، والقيم الشاذة، والأشكال الهندسية، وجودة النصوص المستخدمة في تدريب نموذج. يمكن لكل طريقة أن تفحص أعمدة كثيرة دفعة واحدة، أو أن تُنفَّذ بشكل منفصل لكل مجموعة من الصفوف، أو أن تفحص نسخة محوّلة من الجدول.
 
-يتضمن Pointblank أداة CLI قوية تسمى `pb` تتيح لك تشغيل سير عمل التحقق من البيانات مباشرة من سطر الأوامر. مثالية لخطوط أنابيب CI/CD، وفحوصات جودة البيانات المجدولة، أو مهام التحقق السريعة.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="طرق التحقق الثمانية والستون كلها في تسع مجموعات ملونة: المقارنات (8، مثل col_vals_gt وcol_vals_between)، والمجموعات والأنماط (6، مثل col_vals_in_set وcol_vals_regex)، والقيم المفقودة (9)، والاتجاهات والقيم الشاذة (4)، والصفوف والجداول (9، مثل rows_distinct وcol_schema_match وtbl_match)، والمخصصة والذكاء الاصطناعي (5، مثل col_vals_expr وcol_vals_sql وprompt)، والتجميعات (15، عائلات col_sum وcol_avg وcol_sd)، والنصوص والتعلم الآلي (8، مثل col_vals_text_quality وcol_vals_no_pii)، والجغرافية المكانية (4).">
+  </picture>
+</p>
 
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-complete-workflow.gif" width="100%">
-</div>
-
-**استكشف بياناتك**
-
-```bash
-# احصل على معاينة سريعة لبياناتك
-pb preview small_table
-
-# معاينة البيانات من عناوين GitHub
-pb preview "https://github.com/user/repo/blob/main/data.csv"
-
-# تحقق من القيم المفقودة في ملفات Parquet
-pb missing data.parquet
-
-# إنشاء ملخصات الأعمدة من اتصالات قاعدة البيانات
-pb scan "duckdb:///data/sales.ddb::customers"
-```
-
-**تشغيل التحققات الأساسية**
-
-```bash
-# تشغيل التحقق من ملف تكوين YAML
-pb run validation.yaml
-
-# تشغيل التحقق من ملف Python
-pb run validation.py
-
-# تحقق من الصفوف المكررة
-pb validate small_table --check rows-distinct
-
-# تحقق من البيانات مباشرة من GitHub
-pb validate "https://github.com/user/repo/blob/main/sales.csv" --check col-vals-not-null --column customer_id
-
-# تحقق من عدم وجود قيم فارغة في مجموعات بيانات Parquet
-pb validate "data/*.parquet" --check col-vals-not-null --column a
-
-# استخراج البيانات الفاشلة للتصحيح
-pb validate small_table --check col-vals-gt --column a --value 5 --show-extract
-```
-
-**التكامل مع CI/CD**
-
-```bash
-# استخدم أكواد الخروج للأتمتة في تحققات السطر الواحد (0 = نجح، 1 = فشل)
-pb validate small_table --check rows-distinct --exit-code
-
-# تشغيل سير عمل التحقق مع أكواد الخروج
-pb run validation.yaml --exit-code
-pb run validation.py --exit-code
-```
-
-انقر على العناوين التالية لمشاهدة بعض تسجيلات الطرفية لواجهة سطر الأوامر أثناء العمل:
-
-<details>
-<summary>البدء مع واجهة سطر الأوامر لـ Pointblank</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-getting-started.gif" width="100%">
-</div>
-
-</details>
-<details>
-<summary>استكشاف البيانات</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-data-exploration.gif" width="100%">
-</div>
-
-</details>
-<details>
-<summary>التحقق من البيانات باستخدام واجهة سطر الأوامر</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-essential-validations.gif" width="100%">
-</div>
-
-</details>
-<details>
-<summary>استخدام Polars في واجهة سطر الأوامر</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-using-polars.gif" width="100%">
-</div>
-
-</details>
-<details>
-<summary>دمج Pointblank مع CI/CD</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-cicd-workflows.gif" width="100%">
-</div>
-
-</details>
-
-## إنشاء بيانات اختبار واقعية
-
-هل تحتاج إلى بيانات اختبار لسير عمل التحقق الخاص بك؟ تنشئ الدالة `generate_dataset()` بيانات اصطناعية واقعية ومراعية للإعدادات المحلية من مخطط. وهي مفيدة لتطوير خطوط الأنابيب دون بيانات الإنتاج، أو لتشغيل اختبارات CI ببيانات قابلة للتكرار، أو لبناء نموذج أولي لسير عمل قبل توفر البيانات الحقيقية.
+إليك خطة لجدول مشتريات داخل لعبة. عتباتها نسب من القيم الفاشلة (1٪ و5٪ و10٪)، ويُبلغ إجراءٌ عن أي خطوة تُطلق تحذيرًا:
 
 ```python
-import pointblank as pb
-
-# تعريف مخطط مع قيود الحقول
-schema = pb.Schema(
-    user_id=pb.int_field(min_val=1, unique=True),
-    name=pb.string_field(preset="name"),
-    email=pb.string_field(preset="email"),
-    age=pb.int_field(min_val=18, max_val=100),
-    status=pb.string_field(allowed=["active", "pending", "inactive"]),
-)
-
-# إنشاء 10 صفوف من بيانات الاختبار الواقعية
-data = pb.generate_dataset(schema, n=10, seed=23)
-
-pb.preview(data)
-```
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-data-generation.png" width="800px">
-</div>
-
-<br>
-
-يتميز المولّد بما يلي:
-
-- **أكثر من 50 قالبًا مسبقًا**: قيم واقعية مثل `"name"` و`"email"` و`"address"` و`"phone_number"` و`"user_agent"`، تتوافق مع بعضها داخل الصف الواحد (يُنشأ عنوان البريد الإلكتروني من الاسم)
-- **بيانات لـ 100 دولة**: قيم خاصة بكل منطقة (مثل `country="DE"` للعناوين الألمانية)، من دولة واحدة أو من مزيج من الدول
-- **قيود الحقول**: النطاقات والأنماط والتفرد والقيم المفقودة والقيم المسموح بها
-- **عدة تنسيقات إخراج**: Polars DataFrames افتراضيًا، أو Pandas (`output="pandas"`) أو القواميس (`output="dict"`)
-
-يجعل هذا من السهل إنشاء بيانات اختبار تطابق قواعد التحقق الخاصة بك. توفر [أداة pytest الثابتة (fixture)](https://posit-dev.github.io/pointblank/user-guide/test-data-generation/pytest-fixture.html) لكل اختبار بياناته الخاصة القابلة للتكرار. وعندما تحل البيانات الاصطناعية محل جدول حقيقي، تقارن [`check_synthetic()`](https://posit-dev.github.io/pointblank/user-guide/table-comparison/checking-synthetic-data.html) بينهما: مدى تطابق توزيع كل عمود، ومدى تنوع الصفوف، وما إذا كانت أي صفوف نسخًا من صفوف حقيقية.
-
-## فحص البيانات لتدريب النماذج
-
-يتعلم النموذج من كل ما في بيانات تدريبه، بما في ذلك النصوص النمطية المتكررة (boilerplate)، والتكرارات، وأي صفوف من مجموعة الاختبار تسربت إليها. لدى Pointblank طرق تحقق وحزم خطوات لهذه المشكلات. وهي خطوات تحقق عادية، لذا تأتي مع التقارير والعتبات والإجراءات نفسها مثل أي خطوة أخرى.
-
-```python
-import pointblank as pb
 import polars as pl
+import pointblank as pb
 
-# مجموعة من مستندات الويب لتدريب نموذج لغوي، مستند في كل صف
-corpus = pl.read_parquet("web_corpus.parquet")
+game_revenue = pb.load_dataset("game_revenue")
 
 validation = (
-    pb.Validate(data=corpus, tbl_name="web_corpus")
-    .col_vals_text_quality(columns="text")  # مرشحات الجودة لنماذج Gopher
-    .rows_near_distinct(columns="text")     # مستندات متطابقة تقريبًا
-    .col_vals_no_pii(columns="text")        # عناوين البريد الإلكتروني وأرقام الهواتف والبطاقات
+    pb.Validate(
+        game_revenue,
+        tbl_name="game_revenue",
+        thresholds=(0.01, 0.05, 0.10),
+        actions=pb.Actions(warning="Step {step} ({type}): {n_failed} of {n} test units failed."),
+    )
+    .col_vals_not_null(pb.ends_with("_id"))                    # خطوة لكل عمود مطابق
+    .col_vals_regex("player_id", r"^[A-Z]{12}\d{3}$")
+    .col_vals_gt("item_revenue", 0, segments="item_type")      # خطوة لكل نوع من العناصر
+    .col_vals_expr(pl.col("time") >= pl.col("session_start"))  # أي تعبير من Polars
+    .col_vals_not_outlier("session_duration", method="iqr")
+    .rows_distinct(["player_id", "session_id", "time"])
+    .col_sum_gt("item_revenue", 5_000)
+    .interrogate()
+)
+```
+
+```text
+Step 8 (rows_distinct): 22 of 2000 test units failed.
+```
+
+يمكن أن يكون الإجراء أي دالة، وتُنفّذ `FinalActions` إجراءً عند انتهاء التحقق بأكمله: تنشر `pb.send_slack_notification()` النتائج على Slack، وترسلها `pb.emit_otel()` إلى Grafana وDatadog وأدوات مراقبة أخرى عبر OpenTelemetry.
+
+[طرق التحقق ←](https://posit-dev.github.io/pointblank/user-guide/validation-plan/validation-methods.html) · [العتبات ←](https://posit-dev.github.io/pointblank/user-guide/validation-plan/thresholds.html) · [الإجراءات ←](https://posit-dev.github.io/pointblank/user-guide/validation-plan/actions.html)
+
+## أي جدول، وكل نوع من النتائج
+
+لا تعتمد الخطة على مكان وجود البيانات. مرّر إلى `Validate()` إطار بيانات DataFrame، أو ملفًا أو نمط ملفات، أو جدولًا في قاعدة بيانات، فتُنفَّذ الفحوصات حيث توجد البيانات، عبر [Narwhals](https://github.com/narwhals-dev/narwhals) و[Ibis](https://github.com/ibis-project/ibis). ثم احصل على النتائج بالشكل الذي تحتاجه الخطوة التالية.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/backends.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/backends.light.svg" width="100%" alt="ثلاثة عشر نوعًا من البيانات تتدفق إلى خطة واحدة pb.Validate(data): أُطر بيانات Polars وPandas وPySpark، وملفات CSV وParquet، وجداول في DuckDB وPostgreSQL وMySQL وSQLite وSQL Server وSnowflake وBigQuery وDatabricks. وتخرج منها تسعة أنواع من النتائج: تقرير التحقق، وتقرير لكل خطوة، والصفوف الفاشلة، والبيانات مقسّمة إلى صفوف ناجحة وفاشلة، ودرجات لكل بُعد من أبعاد الجودة، ونتائج JSON، وبطاقة بيانات، وتنبيهات عبر Slack أو OpenTelemetry، ونجاح أو فشل لعملية CI.">
+  </picture>
+</p>
+
+```python
+pb.Validate("sales.csv")                         # ملف CSV أو Parquet، أو نمط ملفات
+pb.Validate("duckdb:///warehouse.ddb::orders")   # جدول في قاعدة بيانات
+pb.Validate(spark.table("orders"))               # إطار بيانات PySpark
+```
+
+تتوفر التقارير بـ 40 لغة (`lang="ar"`، `lang="ja"`، ...)، ويمكن للتحقق أن يمنح الجدول درجات على أبعاد الجودة مثل الاكتمال والصلاحية، أو أن يقارن نتائجه بالتشغيلات السابقة، أو أن يصف مجموعة البيانات في بطاقة بيانات.
+
+[تقارير التحقق ←](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/validation-reports.html) · [تقارير الخطوات ←](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/step-reports.html) · [درجات الجودة ←](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/quality-dimensions-and-scoring.html)
+
+## اكتشاف ما تغيّر بين جدولين
+
+تُحاذي `pb.compare()` صفوف جدولين وفق مفتاح، وتجد الصفوف المفقودة والزائدة والمتغيّرة، وصولًا إلى القيم المختلفة. إنه الفحص الذي يُجرى بعد إعادة هيكلة خط معالجة، أو ترحيل جدول، أو استلام مستخرج جديد.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/compare.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/compare.light.svg" width="100%" alt="pb.compare(source, target, keys='order_id') على جدولين للطلبات. الصفوف محاذاة وفق order_id: الطلبات 1001 و1004 و1005 متطابقة، وتغيّر مبلغ الطلب 1002 من 40.50 إلى 45.50، والطلب 1003 مفقود من الهدف، والطلب 1006 زائد. وتعرض بطاقة الحكم DIFFERENT، مع فشل 3 من 6 صفوف، منها 3 متطابقة و1 متغيّر و1 مفقود و1 زائد، و«1 of the 12 compared values differs».">
+  </picture>
+</p>
+
+```python
+source = pl.DataFrame(
+    {
+        "order_id": [1001, 1002, 1003, 1004, 1005],
+        "customer": ["Ana", "Ben", "Cho", "Dev", "Eli"],
+        "amount": [25.00, 40.50, 12.75, 99.99, 5.00],
+        "status": ["shipped", "shipped", "pending", "shipped", "cancelled"],
+    }
+)
+target = pl.DataFrame(
+    {
+        "order_id": [1001, 1002, 1004, 1005, 1006],
+        "customer": ["Ana", "Ben", "Dev", "Eli", "Fay"],
+        "amount": [25.00, 45.50, 99.99, 5.00, 18.25],
+        "status": ["shipped", "shipped", "shipped", "cancelled", "pending"],
+    }
+)
+
+comparison = pb.compare(source, target, keys="order_id")
+comparison.status_counts
+```
+
+```text
+{'match': 3, 'changed': 1, 'missing': 1, 'extra': 1, 'dup_key': 0}
+```
+
+تتعامل المقارنات مع هوامش التسامح، والأعمدة المُعاد تسميتها، والجداول الأكبر من الذاكرة. والمقارنة نفسها خطوة تحقق أيضًا (`tbl_match()`، و`tbl_reconcile()` للمجاميع التي يجب أن تتطابق)، وتُنفّذها `pb compare` في الطرفية.
+
+[مقارنة الجداول ←](https://posit-dev.github.io/pointblank/user-guide/table-comparison/comparing-tables.html) · [الملفات الكبيرة ←](https://posit-dev.github.io/pointblank/user-guide/table-comparison/comparing-large-files.html)
+
+## YAML وسطر الأوامر
+
+يمكن أن تعيش الخطة في ملف YAML بجوار الشيفرة التي تحرسها. إليك البدء السريع مرة أخرى:
+
+```yaml
+tbl: small_table
+thresholds:
+  warning: 1
+  error: 3
+  critical: 5
+steps:
+  - col_vals_gt:
+      columns: d
+      value: 100
+  - col_vals_le:
+      columns: c
+      value: 5
+  - col_vals_regex:
+      columns: b
+      pattern: '^\d-[a-z]{3}-\d{3}$'
+  - col_vals_ge:
+      columns: a
+      value: 3
+  - col_vals_not_null:
+      columns: c
+  - col_vals_in_set:
+      columns: f
+      set: [low, mid, high]
+  - rows_distinct
+```
+
+تُنفّذها `pb.yaml_interrogate("validation.yaml")` من Python، ويُنفّذها الأمر `pb` من الطرفية أو من مهمة CI، حيث يُفشل رمز الخروج عملية البناء:
+
+```bash
+pb run validation.yaml --fail-on critical
+```
+
+<div align="center">
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-complete-workflow.gif" width="100%" alt="جلسة طرفية مع الأمر pb: معاينة جدول، ومسحه، وتقرير عن قيمه المفقودة، وتنفيذ عمليات التحقق.">
+</div>
+
+يقوم الأمر `pb` أيضًا بمعاينة الجداول (`pb preview`)، وإنشاء ملفات تعريفها (`pb scan`)، ورسم خريطة قيمها المفقودة (`pb missing`)، وتنفيذ فحوصات منفردة (`pb validate data.csv --check rows-distinct`)، ومقارنة الجداول (`pb compare`)، وإعداد التقارير عن تشغيلات كثيرة (`pb report`). ويمكن تركيب الفحوصات المشتركة من أجزاء باستخدام [Hydra](https://posit-dev.github.io/pointblank/user-guide/yaml/hydra-composition.html).
+
+<details>
+<summary>مزيد من تسجيلات الطرفية</summary>
+
+<br>
+
+**البدء مع CLI**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-getting-started.gif" width="100%" alt="البدء مع الأمر pb.">
+
+**استكشاف البيانات**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-data-exploration.gif" width="100%" alt="استكشاف البيانات باستخدام pb preview وpb scan وpb missing.">
+
+**التحقق من البيانات**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-essential-validations.gif" width="100%" alt="تنفيذ عمليات التحقق باستخدام pb validate.">
+
+**استخدام Polars**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-using-polars.gif" width="100%" alt="تنفيذ تعبيرات Polars باستخدام pb pl.">
+
+**سير عمل CI/CD**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-cicd-workflows.gif" width="100%" alt="استخدام رموز الخروج من pb في مهمة CI.">
+
+</details>
+
+[سير عمل YAML ←](https://posit-dev.github.io/pointblank/user-guide/yaml/yaml-validation-workflows.html) · [واجهة `pb` لسطر الأوامر ←](https://posit-dev.github.io/pointblank/user-guide/the-pointblank-cli/)
+
+## التحقق باستخدام نموذج لغوي كبير
+
+لا تعرف من أين تبدأ مع جدول ما؟ ترسل `DraftValidation` ملخصًا للجدول (وليس الجدول نفسه) إلى نموذج لغوي كبير، وتستلم خطة يمكنك تنفيذها كما هي، أو تعديلها:
+
+```python
+pb.DraftValidation(game_revenue, model="anthropic:claude-opus-5")
+```
+
+تُراجع `EditValidation` (و`pb edit` في الطرفية) خطة قائمة بناءً على تعليمات بلغة عادية، وتفحص طريقة التحقق `prompt()` كل صف وفق قاعدة يصعب كتابتها كشيفرة: «تقييم المراجعة يتوافق مع نصها»، على سبيل المثال. ومع [خادم MCP](https://posit-dev.github.io/pointblank/user-guide/integrations/mcp-quick-start.html) يستطيع مساعد ذكاء اصطناعي في VS Code أو Positron التحقق من البيانات نيابةً عنك.
+
+[صياغة الخطط ←](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/draft-validation.html) · [محرر التحقق ←](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/ai-validation-editor.html)
+
+## بيانات لتدريب النماذج
+
+يتعلم النموذج من كل ما في بيانات تدريبه: النصوص النمطية، والتكرارات، وأي صفوف من مجموعة الاختبار تسللت إليها. فحوصات Pointblank لبيانات التدريب خطوات تحقق عادية، لها التقارير والعتبات والإجراءات نفسها التي لأي خطوة أخرى:
+
+```python
+corpus = pl.read_parquet("web_corpus.parquet")   # مستند واحد في كل صف
+
+validation = (
+    pb.Validate(corpus, tbl_name="web_corpus")
+    .col_vals_text_quality("text")   # مرشحات الجودة الخاصة بنماذج Gopher
+    .rows_near_distinct("text")      # مستندات شبه متطابقة
+    .col_vals_no_pii("text")         # عناوين البريد الإلكتروني وأرقام الهواتف والبطاقات
     .interrogate()
 )
 
-# الاحتفاظ بالمستندات الناجحة، مع نسخة واحدة من كل مجموعة من المتكررات تقريبًا
+# المستندات الناجحة، مع نسخة واحدة من كل مجموعة من المستندات شبه المكررة
 clean = validation.get_sundered_data(type="pass", duplicates="keep_first")
 ```
 
-لا يُقيَّم النموذج بإنصاف إلا إذا كانت تقسيماته (splits) مستقلة ومتشابهة. تبحث الدالة `check_splits()` عن صفوف في تقسيم لاحق موجودة أيضًا في تقسيم سابق، وعن تسميات مفقودة من أحد التقسيمات، وعن أعمدة تنحرف توزيعاتها بين التقسيمات:
+تبحث `check_splits()` عن صفوف في مجموعة الاختبار موجودة أيضًا في مجموعة التدريب، وعن التسميات والتوزيعات التي تختلف بين التقسيمات. وتكتشف `Ablation` ما إذا كانت الصفوف الفاشلة في خطوة ما تضر النموذج فعلًا، بتدريبه من دونها، وتصف بطاقة البيانات (`to_data_card()`) مجموعة البيانات مع التحقق دليلًا.
+
+[فحوصات النصوص ←](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/text-checks.html) · [فحوصات RAG ←](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/rag-checks.html) · [فحص التقسيمات ←](https://posit-dev.github.io/pointblank/user-guide/table-comparison/checking-splits.html) · [استئصال البيانات ←](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/data-ablation.html)
+
+## بيانات اختبار واقعية
+
+تُنشئ `generate_dataset()` بيانات اصطناعية من مخطط، لخطوط المعالجة التي لا تتوفر لها بيانات إنتاج، وللاختبارات التي تحتاج إلى بياناتها الخاصة. توفر إعداداتها المسبقة الأربعة والخمسون أسماءً وعناوين ورسائل بريد إلكتروني وأرقام هواتف وغيرها، متسقةً داخل الصف الواحد، لأي دولة من 100 دولة أو لمزيج منها:
 
 ```python
-check = pb.check_splits(
-    train=train, valid=valid, test=test, columns="text", label="topic", near=True
+schema = pb.Schema(
+    name=pb.string_field(preset="name"),
+    email=pb.string_field(preset="email"),
+    city=pb.string_field(preset="city"),
+    plan=pb.string_field(allowed=["free", "pro", "team"]),
 )
 
-print("\n".join(check.issues))
+pb.generate_dataset(schema, n=6, seed=1, country=["DE", "JP", "BR", "KE"])
 ```
 
-```
-2 rows of 'test' (0.7%) are also in 'train' (1 the same and 1 nearly the same).
-'test' has no rows with the label 'returns' of 'train'.
-The shares of the labels of 'test' differ from those of 'train' (PSI 1.75).
-The distribution of 'wait_days' in 'test' differs from that in 'train' (PSI 0.798).
+```text
+shape: (6, 4)
+┌─────────────────┬──────────────────────────┬────────────┬──────┐
+│ name            ┆ email                    ┆ city       ┆ plan │
+│ ---             ┆ ---                      ┆ ---        ┆ ---  │
+│ str             ┆ str                      ┆ str        ┆ str  │
+╞═════════════════╪══════════════════════════╪════════════╪══════╡
+│ Hiroko Iwata    ┆ hiwata@softbank.ne.jp    ┆ Kitakyushu ┆ free │
+│ Yuko Miki       ┆ y_miki@docomo.ne.jp      ┆ Tokyo      ┆ free │
+│ Nzioki Githui   ┆ nzioki991@icloud.com     ┆ Nanyuki    ┆ free │
+│ Bastian Neuhaus ┆ b_neuhaus@yahoo.de       ┆ Cologne    ┆ free │
+│ Patrícia Mendes ┆ patricia192@yahoo.com.br ┆ Campinas   ┆ pro  │
+│ Nicole Schmidt  ┆ n_schmidt@arcor.de       ┆ Duisburg   ┆ team │
+└─────────────────┴──────────────────────────┴────────────┴──────┘
 ```
 
-لا يعني الفشل في فحص ما دائمًا أن الصفوف تضر بالنموذج. يختبر `Ablation` ذلك بالتجربة. فهو يدرّب النموذج دون الصفوف الفاشلة في كل خطوة، ويقارن كل نسخة بنسخة أُزيل منها العدد نفسه من الصفوف العشوائية، ويُبلغ عمّا إذا كانت إزالة الصفوف تساعد أو تضر أو لا تُحدث فرقًا واضحًا:
+تمنح أداة pytest المساعدة (fixture) كل اختبار بياناته الخاصة القابلة لإعادة الإنتاج، وتقيس `check_synthetic()` مدى قدرة البيانات الاصطناعية على أن تحل محل جدول حقيقي.
+
+[توليد بيانات الاختبار ←](https://posit-dev.github.io/pointblank/user-guide/test-data-generation/generating-test-data.html) · [أداة pytest المساعدة ←](https://posit-dev.github.io/pointblank/user-guide/test-data-generation/pytest-fixture.html)
+
+## العقود وخطوط المعالجة
+
+يجمع عقد البيانات مخطط الجدول وقواعده في كائن واحد قابل للنقل، يمكن كتابته بصيغة YAML، وحفظه في نظام التحكم بالإصدارات، وفرضه أينما عبر الجدول حدًا ما:
 
 ```python
-def evaluate(train, *, seed):
-    ...  # درّب النموذج على `train` وأعد درجته على البيانات المحجوزة
-
-ablation = (
-    pb.Ablation(validation, evaluate=evaluate, metric="accuracy")
-    .drop_each()  # نسخة دون الصفوف الفاشلة في كل خطوة
-    .drop_all()   # نسخة دون الصفوف التي تفشل في أي خطوة
-    .run()
+contract = pb.Contract(
+    name="orders",
+    schema=pb.Schema(order_id="Int64", customer="String", amount="Float64", status="String"),
+    steps=[
+        pb.Step("col_vals_gt", columns="amount", value=0),
+        pb.Step("col_vals_in_set", columns="status", set=["pending", "shipped", "cancelled"]),
+        pb.Step("rows_distinct", columns_subset="order_id"),
+    ],
 )
+
+contract.validate(target)
 ```
 
-يحتوي دليل المستخدم على المزيد حول بيانات التدريب:
+يمكن استيراد العقود من JSON Schema وFrictionless وdbt وODCS. ويطبّق `Pipeline` عقدًا على مُدخلات عملية تحويل وعقدًا آخر على مُخرجاتها، ويطبّق `Standard` القواعد نفسها على كل جدول في مجلد أو قاعدة بيانات.
 
-- **[فحوصات النصوص](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/text-checks.html)**: لغة كل مستند، وطوله بوحدات المُرمِّز (tokenizer)، وتنسيق محادثات الدردشة للضبط الدقيق
-- **[فحوصات RAG](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/rag-checks.html)**: أجزاء (chunks) مجموعة نصوص الاسترجاع وأسئلة مجموعة التقييم الخاصة بها
-- **[التحقق القائم على الدرجات](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/scored-validation.html)**: فحص الدرجة التي يعطيها نموذج لكل صف، مثل تشابه التضمينات، أو مصنِّف، أو درجة الحيرة (perplexity) لنموذج لغوي
-- **[فحص التقسيمات](https://posit-dev.github.io/pointblank/user-guide/table-comparison/checking-splits.html)** و**[استئصال البيانات](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/data-ablation.html)**: الأدلة الكاملة للأمثلة أعلاه
-- **[بطاقات البيانات](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/data-cards.html)**: بطاقة تصف مجموعة بيانات، مع نتائج التحقق كدليل على جودتها
+[عقود البيانات ←](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/contracts.html) · [خطوط المعالجة ←](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/pipelines.html) · [معايير البيانات ←](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/data-standards.html)
 
-## المزيد مما يفعله Pointblank
+## والمزيد
 
-- **[التقسيم إلى شرائح](https://posit-dev.github.io/pointblank/user-guide/validation-plan/segmentation.html)**: تشغيل خطوة بشكل منفصل لكل مجموعة من الصفوف، مثل كل منطقة أو كل شهر
-- **[القيم المفقودة المرمّزة](https://posit-dev.github.io/pointblank/user-guide/validation-plan/validation-methods.html#structured-missingness-with-missing)**: معاملة رموز مثل `-99` أو `"refused"` كقيم مفقودة، حسب السبب، باستخدام `MissingSpec`
-- **[التحقق باستخدام نموذج لغوي كبير](https://posit-dev.github.io/pointblank/user-guide/validation-plan/validation-methods.html#validating-with-natural-language-prompts)**: فحص الصفوف وفقًا لقاعدة مكتوبة باللغة الطبيعية، باستخدام `prompt()`
-- **[خطوات قابلة لإعادة الاستخدام](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/composable-steps.html)** و**[تسلسل الخطط](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/plan-serialization.html)**: مشاركة مجموعات من الخطوات بين الخطط، وكتابة الخطة ككود Python أو YAML
-- **[أبعاد الجودة ودرجات السلامة](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/quality-dimensions-and-scoring.html)**: درجات للاكتمال والصلاحية والتفرد وأبعاد أخرى، مجمّعة في درجة واحدة للجدول
-- **[عقود البيانات](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/contracts.html)** و**[خطوط الأنابيب](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/pipelines.html)**: مخطط الجدول وقواعده في عقد واحد قابل للنقل، يُطبَّق على مدخلات التحويل ومخرجاته
-- **[مقارنة الجداول](https://posit-dev.github.io/pointblank/user-guide/table-comparison/comparing-tables.html)**: العثور على الصفوف المفقودة أو الزائدة أو المتغيرة بين نسختين من جدول، باستخدام `pb.compare()`
-- **[الملفات التعريفية والانحراف](https://posit-dev.github.io/pointblank/user-guide/data-inspection/col-summary-tbl.html#comparing-profiles-for-drift)**: إنشاء ملف تعريفي لجدول باستخدام `DataScan`، وحفظه، ومقارنة النسخ اللاحقة به
-- **[استيراد البيانات الوصفية](https://posit-dev.github.io/pointblank/user-guide/metadata-import/metadata-import.html)** و**[التحقق وفق CDISC](https://posit-dev.github.io/pointblank/user-guide/metadata-import/cdisc-validation.html)**: تحويل البيانات الوصفية من SPSS وStata وSAS وFrictionless وDefine-XML إلى عمليات تحقق، وفحص البيانات السريرية وفقًا لمعايير CDISC
-- **[خادم MCP](https://posit-dev.github.io/pointblank/user-guide/integrations/mcp-quick-start.html)**: التحقق من البيانات بسؤال مساعد ذكاء اصطناعي، في VS Code أو Positron
-- **[OpenTelemetry](https://posit-dev.github.io/pointblank/user-guide/integrations/otel-integration.html)**: إرسال نتائج التحقق إلى Grafana وDatadog وأدوات المراقبة الأخرى
+| | |
+| --- | --- |
+| **فحص البيانات** | تعرض `preview()` و`col_summary_tbl()` و`missing_vals_tbl()` الجدول قبل التحقق منه، وتُنشئ `DataScan` ملف تعريفه وتكتشف الانحراف بين الإصدارات ([الدليل](https://posit-dev.github.io/pointblank/user-guide/data-inspection/col-summary-tbl.html)) |
+| **الشرائح** | تنفيذ خطوة بشكل منفصل لكل منطقة أو شهر أو مجموعة أخرى من الصفوف ([الدليل](https://posit-dev.github.io/pointblank/user-guide/validation-plan/segmentation.html)) |
+| **القيم المفقودة المرمّزة** | معاملة رموز مثل `-99` أو `"refused"` كقيم مفقودة، حسب السبب، باستخدام `MissingSpec` ([الدليل](https://posit-dev.github.io/pointblank/user-guide/validation-plan/validation-methods.html#structured-missingness-with-missing)) |
+| **البيانات المتداخلة** | فحص حقول أعمدة struct وأطوال القوائم وعناصرها ([الدليل](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/nested-data.html)) |
+| **البيانات الجغرافية المكانية** | التحقق من أن الإحداثيات والأشكال الهندسية صالحة، وتقع داخل منطقة، وبنظام الإحداثيات (CRS) المتوقع ([الدليل](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/geospatial-data.html)) |
+| **السجل والاتجاهات** | مقارنة كل تشغيل بالتشغيلات السابقة، والتنبيه إلى المقاييس التي تبتعد عن قيمها المعتادة ([الدليل](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/comparing-with-earlier-runs.html)) |
+| **عمليات تحقق كثيرة** | إعداد تقرير عن مجموعة من عمليات التحقق دفعة واحدة، أو عن ملفات نتائج المهام المجدولة باستخدام `pb report` ([الدليل](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/multiple-validations.html)) |
+| **خطط قابلة لإعادة الاستخدام** | مشاركة الخطوات بين الخطط، وكتابة الخطة بلغة Python أو YAML ([الدليل](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/composable-steps.html)) |
+| **استيراد البيانات الوصفية** | تحويل البيانات الوصفية من SPSS وStata وSAS وFrictionless وDefine-XML إلى عمليات تحقق ([الدليل](https://posit-dev.github.io/pointblank/user-guide/metadata-import/metadata-import.html)) |
+| **البيانات السريرية** | فحص مجموعات بيانات SDTM وADaM وفق معايير CDISC، وتنفيذ قواعد المطابقة الخاصة بالتقديمات التنظيمية ([الدليل](https://posit-dev.github.io/pointblank/user-guide/metadata-import/cdisc-validation.html)) |
+| **المراقبة** | إرسال النتائج إلى Grafana وDatadog وأدوات أخرى عبر OpenTelemetry ([الدليل](https://posit-dev.github.io/pointblank/user-guide/integrations/otel-integration.html)) |
+| **ccflow** | تنفيذ التحقق كنموذج في سير عمل [ccflow](https://github.com/Point72/ccflow) ([الدليل](https://posit-dev.github.io/pointblank/user-guide/integrations/ccflow-integration.html)) |
 
-## التوثيق والأمثلة
-
-قم بزيارة [موقع التوثيق](https://posit-dev.github.io/pointblank) للحصول على:
-
-- [دليل المستخدم](https://posit-dev.github.io/pointblank/user-guide/)
-- [مرجع واجهة برمجة التطبيقات](https://posit-dev.github.io/pointblank/reference/)
-- [الأمثلة](https://posit-dev.github.io/pointblank/examples/)
+يغطي [دليل المستخدم](https://posit-dev.github.io/pointblank/user-guide/) كل هذا، وتعرضه [العروض التوضيحية](https://posit-dev.github.io/pointblank/examples/) أثناء العمل، ويوثّق [مرجع API](https://posit-dev.github.io/pointblank/reference/) كل دالة.
 
 ## انضم إلى المجتمع
 
-نحن نحب أن نسمع منك! تواصل معنا:
+يسعدنا أن نسمع منك:
 
-- [مشكلات GitHub](https://github.com/posit-dev/pointblank/issues) لتقارير الأخطاء وطلبات الميزات
-- [_خادم Discord_](https://discord.com/invite/YH7CybCNCQ) للمناقشات والمساعدة
+- [GitHub Issues](https://github.com/posit-dev/pointblank/issues) للإبلاغ عن الأخطاء وطلب الميزات
+- [Discord](https://discord.com/invite/YH7CybCNCQ) للنقاش والمساعدة
 
-هناك طرق عديدة للمساهمة في تطوير Pointblank. بعض المساهمات بسيطة (مثل تصحيح الأخطاء المطبعية، أو تحسين التوثيق، أو تقديم طلبات الميزات أو الإبلاغ عن المشكلات) وبعضها يتطلب مزيدًا من الوقت والعناية (مثل الإجابة عن الأسئلة وتقديم طلبات السحب مع تغييرات في الكود). نقدّر كثيرًا أي شيء يمكنك القيام به للمساعدة! توضح [إرشادات المساهمة](https://github.com/posit-dev/pointblank/blob/main/CONTRIBUTING.md) كيفية البدء.
-
-## التفاصيل التقنية
-
-يستخدم Pointblank [Narwhals](https://github.com/narwhals-dev/narwhals) للعمل مع Polars وPandas DataFrames، ويتكامل مع [Ibis](https://github.com/ibis-project/ibis) لدعم قواعد البيانات وتنسيقات الملفات. كما يتحقق من PySpark DataFrames. ويوفر ذلك واجهة برمجة واحدة للتحقق من البيانات الجدولية من كل هذه المصادر.
+هناك طرق كثيرة للمساهمة. بعضها يستغرق بضع دقائق (تصحيح خطأ مطبعي، أو تحسين التوثيق، أو فتح issue لميزة أو مشكلة)، وبعضها يستغرق وقتًا أطول (الإجابة عن الأسئلة، أو إرسال PR بتغييرات في الشيفرة). كل مساعدة موضع تقدير كبير! تشرح [إرشادات المساهمة](https://github.com/posit-dev/pointblank/blob/main/CONTRIBUTING.md) كيفية البدء.
 
 ## Pointblank للغة R
 
-هناك أيضًا نسخة من Pointblank للغة R، متاحة منذ عام 2017 وتُستخدم على نطاق واسع في مجتمع R. يمكنك العثور عليها على https://github.com/rstudio/pointblank.
+توجد أيضًا نسخة من Pointblank للغة R، متاحة منذ عام 2017 ومستخدمة على نطاق واسع في مجتمع R. وهي موجودة في [rstudio/pointblank](https://github.com/rstudio/pointblank).
 
-## مدونة قواعد السلوك
+## مدونة السلوك
 
-يرجى ملاحظة أن مشروع Pointblank يتم إصداره مع [مدونة قواعد سلوك للمساهمين](https://www.contributor-covenant.org/version/2/1/code_of_conduct/). <br>من خلال المشاركة في هذا المشروع فإنك توافق على الالتزام بشروطه.
+يُرجى ملاحظة أن مشروع Pointblank يُنشر مع [مدونة سلوك للمساهمين](https://www.contributor-covenant.org/version/2/1/code_of_conduct/). بالمشاركة في هذا المشروع، فإنك توافق على الالتزام بشروطها.
 
-## 📄 الترخيص
+## الترخيص
 
-Pointblank مرخص بموجب ترخيص MIT.
+يخضع Pointblank لترخيص MIT.
 
 © Posit Software, PBC.
 
-## 🏛️ الحوكمة
+## الحوكمة
 
-هذا المشروع يتم صيانته بشكل أساسي من قبل
-[Rich Iannone](https://bsky.app/profile/richmeister.bsky.social). قد يساعد مؤلفون آخرون أحيانًا
-في بعض هذه المهام.
+تتم صيانة هذا المشروع بشكل أساسي من قِبل [Rich Iannone](https://bsky.app/profile/richmeister.bsky.social). وقد يساعد مؤلفون آخرون أحيانًا في بعض هذه المهام.
