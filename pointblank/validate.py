@@ -35043,10 +35043,11 @@ def _segment_label(segments: Any) -> str:
     return str(segments)
 
 
-def _computed_column_shown(column: list[str], shown_columns: list[str]) -> list[str]:
+def _computed_column_shown(column: Any, shown_columns: list[str]) -> list[str]:
     """
     The column to highlight for a `pb.list_len()` or a `pb.elements()` step: the computed column,
     if it's shown, or else the list column that it reads (e.g., `items` for `"items.price"`).
+    `column` is the step's `(computed_name, source)` pair.
     """
     computed_name, source = column
     root = path_root(shown_columns, source)
