@@ -178,6 +178,43 @@ def test_readme_graphics_current() -> None:
         assert (GRAPHICS / name).read_text(encoding="utf-8") == content, name
 
 
+def _code(text: str) -> list[str]:
+    """A README's code and outputs, without the comments (which a translation translates)."""
+    blocks = re.findall(r"^```\w+\n(.*?)^```$", text, re.DOTALL | re.MULTILINE)
+    return [
+        "\n".join(
+            re.sub(r"\s+#.*$", "", line)
+            for line in block.splitlines()
+            if not line.lstrip().startswith("#")
+        )
+        for block in blocks
+    ]
+
+
+def _urls(text: str) -> set[str]:
+    return set(re.findall(r"https://[^\s)\"'<>]+", text))
+
+
+@pytest.mark.parametrize("suffix", list(_graphics().TRANSLATIONS))
+def test_readme_translations(suffix: str) -> None:
+    # Each translation has the README's code, figures and links, and a report in its language
+    graphics = _graphics()
+    lang = graphics.TRANSLATIONS[suffix]
+    text = README.read_text(encoding="utf-8")
+    assert f'href="translations/README.{suffix}.md"' in text
+    translation = (ROOT / "translations" / f"README.{suffix}.md").read_text(encoding="utf-8")
+    assert "validation = " + "\n".join(graphics.plan(lang)) in translation
+    english = text.replace("\n".join(graphics.PLAN), "\n".join(graphics.plan(lang)))
+    assert _code(translation) == _code(english)
+    report = f"{RAW}assets/readme/report.{suffix}.png"
+    assert report in translation
+    assert (GRAPHICS / f"report.{suffix}.png").is_file()
+    assert _urls(translation.replace(report, f"{RAW}assets/readme/report.png")) == _urls(text)
+    assert 'href="../README.md"' in translation
+    for other in set(graphics.TRANSLATIONS) - {suffix}:
+        assert f'href="README.{other}.md"' in translation, other
+
+
 def test_readme_doc_links() -> None:
     # Each User Guide link goes to a page that exists
     pages = {
