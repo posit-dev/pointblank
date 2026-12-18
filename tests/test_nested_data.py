@@ -832,6 +832,31 @@ def test_reports_of_list_steps():
     assert [step["column"] for step in report][:2] == ["elements(tags)", "elements(tags, any)"]
 
 
+def test_step_reports_of_element_fields_highlight_the_list_column():
+    # The step report of `pb.elements("items.price")` gives the position of `items`, and
+    # highlights it (in the extract of a failing step and in the preview of a passing one)
+    tbl = pl.DataFrame(
+        {
+            "id": [1, 2, 3],
+            "items": [[{"price": 2.0}], [{"price": -1.0}, {"price": 3.0}], [{"price": 5.0}]],
+        }
+    )
+    validation = (
+        pb.Validate(data=tbl)
+        .col_vals_gt(columns=pb.elements("items.price"), value=0)
+        .col_vals_lt(columns=pb.elements("items.price"), value=10)
+        .interrogate()
+    )
+
+    failing = validation.get_step_report(i=1).as_raw_html()
+    assert "TEST UNIT FAILURES IN COLUMN <strong>2</strong>" in failing
+    assert failing.count("#FFC1C159") == 1
+
+    passing = validation.get_step_report(i=2).as_raw_html()
+    assert "IN COLUMN <strong>2</strong>" in passing
+    assert "#4CA64C33" in passing
+
+
 def test_lists_in_fields_of_structs():
     tbl = pl.DataFrame({"order": [{"lines": [1, 2]}, {"lines": [0]}, {"lines": None}]})
 
