@@ -4,7 +4,7 @@ Serialize this validation plan to a [yaml\_interrogate()](yaml_interrogate.md#po
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26967-L27135)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L27020-L27192)
 
 ```python
 Validate.to_yaml(path=None)
@@ -37,7 +37,7 @@ through YAML.
     before passing the YAML to [yaml\_interrogate()](yaml_interrogate.md#pointblank.yaml_interrogate). The `reference` field is written the
     same way as in [`to_code()`](Validate.to_code.md#pointblank.Validate.to_code): a file path
     or connection string as-is, and the placeholder `your_reference_data` (with a
-    warning) for an in-memory table.
+    warning) for an in-memory table or a connection string with a password.
 
 :::
 

@@ -209,3 +209,41 @@ Using Parquet Data
 A Parquet dataset can be used for data validation, thanks to Ibis.
 
 `</a>`{=html}
+
+# Geospatial Data
+
+`<a href="geospatial-data/check-coordinates.html" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
+Checking Coordinates
+
+Checking that latitude and longitude columns hold real locations inside the expected countries.
+
+`</a>`{=html}
+`<a href="geospatial-data/check-geometries.html" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
+Checking Geometries
+
+Checking the validity, type, size, and CRS of the polygons in a GeoPandas table.
+
+`</a>`{=html}
+`<a href="geospatial-data/custom-regions.html" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
+Custom Regions
+
+Checking points against a bounding box, a WKT polygon, and a table of zone polygons.
+
+`</a>`{=html}
+`<a href="geospatial-data/geometry-measures.html" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
+Measures of Geometries
+
+Validating geodesic route lengths and vertex counts computed from WKT strings.
+
+`</a>`{=html}
+`<a href="geospatial-data/geospatial-in-duckdb.html" class="section-card" style="display: block; padding: 1.25rem 1.5rem; border: 1px solid #dee2e6; border-radius: 0.5rem; color: inherit; text-decoration: none;">`{=html}
+
+Geospatial Checks in DuckDB
+
+Running geospatial checks inside DuckDB on a table with a native geometry column.
+
+`</a>`{=html}

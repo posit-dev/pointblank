@@ -4,7 +4,7 @@ Does the column sum satisfy an equal to comparison?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1226-L1269)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1228-L1271)
 
 ```python
 Validate.col_sum_eq(

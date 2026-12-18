@@ -31012,8 +31012,10 @@ as editable code.
 :   The validation plan as a block of Python code. The data source is rendered as the
     placeholder `your_data`, since the original data variable name is not known to the
     plan. Reference data given as a file path or connection string is written out as-is;
-    an in-memory reference table becomes the placeholder `your_reference_data` (with a
-    warning). Values such as `Decimal("2.2")` or `datetime.time(9, 30)` are written as
+    an in-memory reference table, or a connection string with a password, becomes the
+    placeholder `your_reference_data` (with a warning). The same goes for the tables of
+    steps such as [`tbl_match()`](`pointblank.Validate.tbl_match`), which become
+    placeholders like `your_comparison_table`. Values such as `Decimal("2.2")` or `datetime.time(9, 30)` are written as
     Python expressions, and the code starts with the imports they need.
 :::
 
@@ -31120,7 +31122,7 @@ through YAML.
     before passing the YAML to `yaml_interrogate()`. The `reference` field is written the
     same way as in [`to_code()`](`pointblank.Validate.to_code`): a file path
     or connection string as-is, and the placeholder `your_reference_data` (with a
-    warning) for an in-memory table.
+    warning) for an in-memory table or a connection string with a password.
 :::
 
 ## Notes On Fidelity {.doc-notes-on-fidelity}

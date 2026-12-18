@@ -4,7 +4,7 @@ Render this validation plan as canonical Pointblank Python code.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26785-L26965)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L26831-L27018)
 
 ```python
 Validate.to_code()
@@ -28,8 +28,10 @@ as editable code.
   - The validation plan as a block of Python code. The data source is rendered as the
     placeholder `your_data`, since the original data variable name is not known to the
     plan. Reference data given as a file path or connection string is written out as-is;
-    an in-memory reference table becomes the placeholder `your_reference_data` (with a
-    warning). Values such as `Decimal("2.2")` or `datetime.time(9, 30)` are written as
+    an in-memory reference table, or a connection string with a password, becomes the
+    placeholder `your_reference_data` (with a warning). The same goes for the tables of
+    steps such as [`tbl_match()`](Validate.tbl_match.md#pointblank.Validate.tbl_match), which become
+    placeholders like `your_comparison_table`. Values such as `Decimal("2.2")` or `datetime.time(9, 30)` are written as
     Python expressions, and the code starts with the imports they need.
 
 :::
@@ -128,7 +130,7 @@ validation
 ```
 
 ```
-/tmp/ipykernel_23637/1768409048.py:5: UserWarning: Some parts of the validation plan could not be fully serialized to code:
+/tmp/ipykernel_6253/1768409048.py:5: UserWarning: Some parts of the validation plan could not be fully serialized to code:
 - Step 'col_vals_gt' has a `pre=` preprocessing callable that cannot be serialized; it was dropped from the generated plan.
   print(validation_pre.to_code())
 ```
