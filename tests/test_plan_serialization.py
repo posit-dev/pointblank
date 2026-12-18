@@ -292,6 +292,58 @@ def test_reference_in_memory_uses_placeholder():
     assert "reference: your_reference_data" in yaml_text
 
 
+_PASSWORD_URL = "postgresql://user:secret@localhost:5432/db::ref"
+
+
+def test_reference_with_a_password_uses_placeholder(tmp_path):
+    import polars as pl
+
+    ref_path = tmp_path / "ref.csv"
+    pl.DataFrame({"a": [1, 2, 4]}).write_csv(ref_path)
+    _, validation = _ref_plan(str(ref_path))
+    # (the reference is read when the plan is made, so its source is set afterward)
+    validation._reference_source = _PASSWORD_URL
+
+    with pytest.warns(UserWarning, match="`reference=` connection string has a password"):
+        code = validation.to_code()
+    assert "reference=your_reference_data," in code and "secret" not in code
+    with pytest.warns(UserWarning, match="`reference=` connection string has a password"):
+        yaml_text = validation.to_yaml()
+    assert "reference: your_reference_data" in yaml_text and "secret" not in yaml_text
+
+    # (one without a password is written as-is)
+    validation._reference_source = "postgresql://localhost:5432/db::ref"
+    assert 'reference="postgresql://localhost:5432/db::ref",' in validation.to_code()
+
+
+@pytest.mark.parametrize(
+    "add_step, placeholder",
+    [
+        (lambda v: v.tbl_match(tbl_compare=_PASSWORD_URL), "your_comparison_table"),
+        (
+            lambda v: v.col_vals_in_table(columns="a", ref_table=_PASSWORD_URL, ref_column="a"),
+            "your_reference_table",
+        ),
+        (
+            lambda v: v.col_vals_within_runs(
+                columns="a", runs=[_PASSWORD_URL, "runs.csv"], keys="a"
+            ),
+            "your_reference_run_1",
+        ),
+    ],
+)
+def test_step_table_with_a_password_uses_placeholder(add_step, placeholder):
+    import polars as pl
+
+    validation = add_step(Validate(data=pl.DataFrame({"a": [1, 2]})))
+    with pytest.warns(UserWarning, match="could not be fully serialized"):
+        code = validation.to_code()
+    assert placeholder in code and "secret" not in code
+    with pytest.warns(UserWarning, match="could not be fully serialized"):
+        yaml_text = validation.to_yaml()
+    assert placeholder in yaml_text and "secret" not in yaml_text
+
+
 def test_no_reference_is_not_serialized(small_table):
     validation = Validate(data=small_table).col_vals_gt(columns="d", value=0)
     assert "reference" not in validation.to_code()
