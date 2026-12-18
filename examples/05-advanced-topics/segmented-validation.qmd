@@ -1,0 +1,90 @@
+---
+title: "Segmented Validation"
+description: "Running a check on each segment of a table, or on groups of segments."
+notebook-links: false
+page-navigation: false
+toc: false
+html-table-processing: none
+---
+
+<p style="text-transform: uppercase;">Validation of game revenue, with steps for segments of the data:</p>
+
+```{python}
+#| echo: false
+
+import pointblank as pb
+
+game_revenue = pb.load_dataset(dataset="game_revenue", tbl_type="polars")
+
+paid = ["facebook", "google", "apple", "other_campaign"]
+unpaid = ["organic", "crosspromo"]
+
+validation = (
+    pb.Validate(data=game_revenue, tbl_name="game_revenue", label="Revenue by segment")
+    .col_vals_gt(
+        columns="item_revenue", value=0, segments="item_type"
+    )
+    .col_vals_le(
+        columns="item_revenue", value=1.5, segments=("item_type", ["ad"])
+    )
+    .col_vals_ge(
+        columns="session_duration",
+        value=5,
+        segments=("acquisition", pb.seg_group([paid, unpaid])),
+    )
+    .interrogate()
+)
+
+validation
+```
+
+<br>
+<p style="text-transform: uppercase;">Report for *Step 4*, the segment of players from paid campaigns:</p>
+
+```{python}
+#| echo: false
+validation.get_step_report(
+    i=4, columns_subset=["player_id", "item_type", "session_duration", "acquisition"]
+)
+```
+
+```python
+import pointblank as pb
+
+game_revenue = pb.load_dataset(dataset="game_revenue", tbl_type="polars")
+
+paid = ["facebook", "google", "apple", "other_campaign"]
+unpaid = ["organic", "crosspromo"]
+
+validation = (
+    pb.Validate(data=game_revenue, tbl_name="game_revenue", label="Revenue by segment")
+    .col_vals_gt(  # STEPS 1-2: each item type
+        columns="item_revenue", value=0, segments="item_type"
+    )
+    .col_vals_le(  # STEP 3: ads only
+        columns="item_revenue", value=1.5, segments=("item_type", ["ad"])
+    )
+    .col_vals_ge(  # STEPS 4-5: paid and unpaid
+        columns="session_duration",
+        value=5,
+        segments=("acquisition", pb.seg_group([paid, unpaid])),
+    )
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(
+    i=4, columns_subset=["player_id", "item_type", "session_duration", "acquisition"]
+)
+```
+
+<details>
+<summary>Preview of Input Table</summary>
+
+```{python}
+# | echo: false
+pb.preview(game_revenue)
+```
+
+</details>
