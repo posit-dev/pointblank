@@ -675,6 +675,33 @@ class TestSeededColumnIndependence:
         }
         assert len(outputs) == 1
 
+    @pytest.mark.parametrize("country", [["US", "DE", "JP"], {"US": 3, "GB": 2, "CA": 1}])
+    def test_multi_country_unique_across_countries(self, country):
+        """A `unique=True` column has no repeats across the countries' batches."""
+        from pointblank.field import profile_fields
+
+        fields = {
+            "id": int_field(min_val=1, max_val=250, unique=True),
+            "code": string_field(allowed=list("ABCDEFGHIJ"), unique=True),
+            "name": string_field(preset="name", unique=True),
+            "email": string_field(preset="email", unique=True),
+        }
+        data = generate_dataframe(fields, GeneratorConfig(n=10, seed=23, country=country))
+        assert all(data[col].n_unique() == 10 for col in fields)
+
+        data = generate_dataframe(
+            {"id": fields["id"], **profile_fields(set="minimal")},
+            GeneratorConfig(n=240, seed=1, country=country),
+        )
+        assert data["id"].n_unique() == 240
+
+    def test_multi_country_unique_allowed_too_few_values(self):
+        """The error for too few allowed values gives the number of rows of the whole dataset."""
+        fields = {"code": string_field(allowed=["A", "B", "C"], unique=True)}
+        config = GeneratorConfig(n=4, seed=1, country=["US", "DE"])
+        with pytest.raises(ValueError, match="Cannot generate 4 unique values from 3 allowed"):
+            generate_dataframe(fields, config)
+
 
 class TestGenerateDataframe:
     """Tests for DataFrame generation."""
