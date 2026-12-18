@@ -361,8 +361,12 @@ def test_validation_report_values_badge():
     )
     html = v.get_tabular_report().as_raw_html()
     assert html.count("EXTERNAL TABLE") == 3
-    assert "key: id &middot; tol &middot; common schema" in html
+    # (the badge wraps after a `·` in a narrow cell, not within a setting)
+    assert "key:&nbsp;id&nbsp;&middot; tol&nbsp;&middot; common&nbsp;schema" in html
     assert "multiset" in html
+
+    # A comparison of whole tables has no column of its own
+    assert ">None<" not in html
 
 
 def test_json_report_includes_comparison_results():
@@ -474,7 +478,7 @@ def test_partitions_give_identical_results(backend):
     )
     assert parted.val_info["comparison"].partitions == 3
     assert len(v.get_data_extracts(i=2, frame=True)) == len(v.get_data_extracts(i=1, frame=True))
-    assert "3 partitions" in v.get_tabular_report().as_raw_html()
+    assert "3&nbsp;partitions" in v.get_tabular_report().as_raw_html()
     assert "computed in 3 partitions" in v.get_step_report(i=2).as_raw_html()
 
 
