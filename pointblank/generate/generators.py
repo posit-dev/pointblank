@@ -4,6 +4,7 @@ Per-dtype value generators for synthetic data generation.
 
 from __future__ import annotations
 
+import contextlib
 import numbers
 import random
 import re
@@ -389,17 +390,19 @@ def _generate_unique_values(
     rng: random.Random,
     locale_gen: Any | None = None,
     max_retries: int = 1000,
+    exclude: set[Any] | None = None,
 ) -> list[Any]:
-    """Generate n unique values for a field."""
+    """Generate n unique values for a field, none of them in `exclude` (if given)."""
     # Check if we can even generate enough unique values
     allowed = getattr(field, "allowed", None)
-    if allowed is not None and len(allowed) < n:
+    if allowed is not None and len(set(allowed) - (exclude or set())) < n:
+        used = f" ({len(set(allowed) & exclude)} already used)" if exclude else ""
         raise ValueError(
-            f"Cannot generate {n} unique values from {len(allowed)} allowed values "
+            f"Cannot generate {n} unique values from {len(allowed)} allowed values{used} "
             f"for field with allowed={allowed}"
         )
 
-    seen: set[Any] = set()
+    seen: set[Any] = set(exclude or ())
     values: list[Any] = []
     consecutive_retries = 0
 
@@ -434,6 +437,7 @@ def _generate_unique_values(
 def generate_column(
     field: Field,
     config: GeneratorConfig,
+    exclude: set[Any] | None = None,
 ) -> list[Any]:
     """
     Generate a list of values for a single column.
@@ -445,6 +449,9 @@ def generate_column(
     config
         Generation configuration. Its `seed` is the column's own seed (`generate_dataframe()`
         derives one for each column from the dataset's seed and the column name).
+    exclude
+        Values that a column with `unique=True` must not use (e.g., the values already generated
+        for the other countries of a multi-country dataset).
 
     Returns
     -------
@@ -464,7 +471,7 @@ def generate_column(
     # Generate values
     if field.unique:
         values = _generate_unique_values(
-            field, config.n, rng, locale_gen, config.max_unique_retries
+            field, config.n, rng, locale_gen, config.max_unique_retries, exclude
         )
     else:
         values = [_generate_value(field, rng, locale_gen) for _ in range(config.n)]
@@ -577,6 +584,7 @@ def _generate_unique_columns_with_row_context(
     fields: dict[str, Field],
     config: GeneratorConfig,
     locale_gen: LocaleGenerator,
+    exclude: dict[str, set[Any]] | None = None,
 ) -> dict[str, list[Any]]:
     """
     Generate a set of coherent columns together, honoring `unique=True` on any of them.
@@ -589,12 +597,15 @@ def _generate_unique_columns_with_row_context(
 
     Each column uses its own RNG seeded as in `_generate_column_with_row_context()` (with the
     column seed derived from `config.seed`, the dataset's seed), so rows generated before any
-    collision are identical to those produced without `unique=True`.
+    collision are identical to those produced without `unique=True`. A unique column also avoids
+    the values given for it in `exclude`.
     """
     col_seeds = {col_name: _derive_seed(config.seed, "column", col_name) for col_name in fields}
     rngs = {col_name: random.Random(col_seeds[col_name]) for col_name in fields}
     unique_cols = [col_name for col_name, field in fields.items() if field.unique]
-    seen: dict[str, set[Any]] = {col_name: set() for col_name in unique_cols}
+    seen: dict[str, set[Any]] = {
+        col_name: set((exclude or {}).get(col_name, ())) for col_name in unique_cols
+    }
     data: dict[str, list[Any]] = {col_name: [] for col_name in fields}
 
     for i in range(config.n):
@@ -712,12 +723,13 @@ def _generate_coherent_group(
     config: GeneratorConfig,
     country: str,
     seed: int | None,
+    exclude: dict[str, set[Any]] | None = None,
 ) -> dict[str, list[Any]]:
     """
     Generate the coherent columns of one coherence group, sharing one row context.
 
     Returns only the columns that take part in coherence; the other preset columns of the group
-    are left to `generate_column()`.
+    are left to `generate_column()`. Unique columns avoid the values given for them in `exclude`.
     """
     needs_address, needs_person, needs_business, needs_credit_card = _get_coherence_needs(fields)
     if not (needs_address or needs_person or needs_business or needs_credit_card):
@@ -758,7 +770,9 @@ def _generate_coherent_group(
     # Coherent columns with `unique=True` must be generated together, row by row, so that a
     # duplicate can be resolved by re-drawing the row's shared context
     if any(field.unique for field in coherent_fields.values()):
-        data = _generate_unique_columns_with_row_context(coherent_fields, config, shared_locale_gen)
+        data = _generate_unique_columns_with_row_context(
+            coherent_fields, config, shared_locale_gen, exclude
+        )
     else:
         data = {
             col_name: _generate_column_with_row_context(
@@ -786,8 +800,14 @@ def _generate_single_country(
     fields: dict[str, Field],
     config: GeneratorConfig,
     country: str,
+    exclude: dict[str, set[Any]] | None = None,
 ) -> dict[str, list[Any]]:
-    """Generate data for a single country (original code path)."""
+    """
+    Generate data for a single country (original code path).
+
+    `exclude` maps a column with `unique=True` to values it must not use, so that the batches of a
+    multi-country dataset don't repeat each other's values.
+    """
     # The columns generated by `generate_column()` read the country from the config, so it must
     # be the single country code (not a one-element list or dict)
     config = dc_replace(config, country=country)
@@ -824,7 +844,9 @@ def _generate_single_country(
             group_seed = config.seed
         else:
             group_seed = _derive_seed(config.seed, group or "")
-        coherent_data.update(_generate_coherent_group(group_fields, config, country, group_seed))
+        coherent_data.update(
+            _generate_coherent_group(group_fields, config, country, group_seed, exclude)
+        )
 
     # Generate data for each column; every column gets its own seed, derived from its name, so
     # columns don't share random sequences, and adding, removing or reordering columns doesn't
@@ -835,7 +857,7 @@ def _generate_single_country(
             data[col_name] = coherent_data[col_name]
         else:
             column_config = dc_replace(config, seed=_derive_seed(config.seed, "column", col_name))
-            data[col_name] = generate_column(field, column_config)
+            data[col_name] = generate_column(field, column_config, (exclude or {}).get(col_name))
 
     return data
 
@@ -888,6 +910,19 @@ def _generate_multi_country(
     country_batches: dict[str, dict[str, list[Any]]] = {}
     country_order = list(allocations.keys())
 
+    # The values used so far by each unique column, so that a country's batch doesn't repeat the
+    # values of the batches before it
+    used: dict[str, set[Any]] = {
+        col_name: set() for col_name, field in fields.items() if field.unique
+    }
+    for col_name in used:
+        allowed = getattr(fields[col_name], "allowed", None)
+        if allowed is not None and len(set(allowed)) < config.n:
+            raise ValueError(
+                f"Cannot generate {config.n} unique values from {len(allowed)} allowed values "
+                f"for field with allowed={allowed}"
+            )
+
     for idx, country_code in enumerate(country_order):
         n_rows = allocations[country_code]
         if n_rows == 0:
@@ -901,8 +936,13 @@ def _generate_multi_country(
 
         country_config = _dc_replace(config, n=n_rows, seed=country_seed, country=country_code)
         country_batches[country_code] = _generate_single_country(
-            fields, country_config, country_code
+            fields, country_config, country_code, used
         )
+        for col_name, values in used.items():
+            for value in country_batches[country_code][col_name]:
+                with contextlib.suppress(TypeError):
+                    if value is not None:
+                        values.add(value)
 
     # Build row-index ordering.  Start with country blocks in dict order.
     row_indices: list[tuple[str, int]] = []
