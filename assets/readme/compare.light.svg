@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="312" viewBox="0 0 960 312" role="img" aria-label="pb.compare(source, target, keys=&quot;order_id&quot;) lining up two tables of orders by key. order 1001: match; order 1002: changed; order 1003: missing; order 1004: match; order 1005: match; order 1006: extra. Order 1002&#x27;s amount changed from 40.50 to 45.50. The verdict: different, 3 of 6 rows fail, with 3 match, 1 changed, 1 missing, 1 extra.">
+<title>pb.compare(source, target, keys=&quot;order_id&quot;) lining up two tables of orders by key. order 1001: match; order 1002: changed; order 1003: missing; order 1004: match; order 1005: match; order 1006: extra. Order 1002&#x27;s amount changed from 40.50 to 45.50. The verdict: different, 3 of 6 rows fail, with 3 match, 1 changed, 1 missing, 1 extra.</title>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }
+.mono { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+.draw { stroke-dasharray: 1;
+        animation: draw var(--d, .8s) var(--t, 0s) cubic-bezier(.6,0,.3,1) both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.fade { animation: fade .6s var(--t, 0s) ease-out both; }
+@keyframes fade { from { opacity: 0; } }
+.rise { animation: rise .7s cubic-bezier(.2,.8,.2,1) var(--t, 0s) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.pop { transform-box: fill-box; transform-origin: center;
+       animation: pop .5s cubic-bezier(.3,1.6,.5,1) var(--t, 0s) both; }
+@keyframes pop { from { transform: scale(0); } }
+.ping { opacity: 0; transform-box: fill-box; transform-origin: center;
+        animation: ping var(--d) ease-out var(--t) infinite; }
+@keyframes ping { 0% { opacity: .9; transform: scale(1); }
+                  14%, 100% { opacity: 0; transform: scale(3.2); } }
+.glow { opacity: 0; animation: glow var(--d) ease-in-out var(--t) infinite; }
+@keyframes glow { 0%, 100% { opacity: 0; } 6% { opacity: 1; } 16% { opacity: 0; } }
+.flash { opacity: 0; animation: flash var(--d) linear var(--t) forwards; }
+@keyframes flash { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+.blip { opacity: 0; animation: blip var(--d, .5s) ease-out var(--t) forwards; }
+@keyframes blip { 25% { opacity: 1; } 100% { opacity: 0; } }
+.sweep { opacity: 0; animation: sweep var(--d) linear var(--t) forwards; }
+@keyframes sweep { 0%, 94% { opacity: 1; }
+                   100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)); } }
+.flow { stroke-dasharray: .06 2; stroke-dashoffset: .1;
+        animation: flow var(--d) linear var(--t) infinite; }
+@keyframes flow { 0% { stroke-dashoffset: .1; } 55%, 100% { stroke-dashoffset: -1.1; } }
+.pulse { transform-box: fill-box; transform-origin: center;
+         animation: pulse var(--d) ease-in-out var(--t) infinite; }
+@keyframes pulse { 0%, 45%, 100% { transform: scale(1); } 20% { transform: scale(1.45); } }
+.blink { animation: blink 20s linear var(--t) infinite; }
+@keyframes blink { 0%, 60%, 75%, 100% { fill: #E20000; }
+                   65% { fill: #888888; } 70% { fill: #FFCC00; } }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+  .flow, .sweep { display: none; }
+}
+</style>
+<defs></defs>
+<rect x="0.5" y="0.5" width="959" height="311" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+<g class="rise" style="--t:0.05s"><text class="mono" x="24" y="36" font-size="13" xml:space="preserve"><tspan fill="#1f2328">pb.</tspan><tspan fill="#8250df">compare</tspan><tspan fill="#1f2328">(source, target, keys=</tspan><tspan fill="#0a3069">&quot;order_id&quot;</tspan><tspan fill="#1f2328">)</tspan></text></g>
+<text class="rise" x="936" y="36" font-size="12" text-anchor="end" fill="#8c959f" style="--t:0.10s">or Validate.tbl_match(), or pb compare in a shell</text>
+<g class="fade" style="--t:0.20s"><text x="24" y="66" font-size="11" font-weight="700" fill="#59636e" letter-spacing=".08em">SOURCE</text><text class="mono" x="24" y="88" font-size="11" font-weight="700" fill="#59636e">order_id</text><text class="mono" x="98" y="88" font-size="11" font-weight="700" fill="#59636e">customer</text><text class="mono" x="234" y="88" font-size="11" font-weight="700" text-anchor="end" fill="#59636e">amount</text><text class="mono" x="244" y="88" font-size="11" font-weight="700" fill="#59636e">status</text><line x1="24" y1="96" x2="318" y2="96" stroke="#d0d7de"/></g>
+<g class="rise" style="--t:0.35s"><text class="mono" x="24" y="112" font-size="11.5" fill="#1f2328">1001</text><text class="mono" x="98" y="112" font-size="11.5" fill="#1f2328">Ana</text><text class="mono" x="234" y="112" font-size="11.5" text-anchor="end" fill="#1f2328">25.00</text><text class="mono" x="244" y="112" font-size="11.5" fill="#1f2328">shipped</text></g>
+<g class="rise" style="--t:0.40s"><text class="mono" x="24" y="139" font-size="11.5" fill="#1f2328">1002</text><text class="mono" x="98" y="139" font-size="11.5" fill="#1f2328">Ben</text><rect class="fade" x="174" y="125" width="64" height="20" rx="4" fill="#E8A33D" fill-opacity="0.22" style="--t:1.47s"/><text class="mono" x="234" y="139" font-size="11.5" font-weight="700" text-anchor="end" fill="#1f2328">40.50</text><text class="mono" x="244" y="139" font-size="11.5" fill="#1f2328">shipped</text></g>
+<g class="rise" style="--t:0.45s"><text class="mono" x="24" y="166" font-size="11.5" fill="#1f2328">1003</text><text class="mono" x="98" y="166" font-size="11.5" fill="#1f2328">Cho</text><text class="mono" x="234" y="166" font-size="11.5" text-anchor="end" fill="#1f2328">12.75</text><text class="mono" x="244" y="166" font-size="11.5" fill="#1f2328">pending</text></g>
+<g class="rise" style="--t:0.50s"><text class="mono" x="24" y="193" font-size="11.5" fill="#1f2328">1004</text><text class="mono" x="98" y="193" font-size="11.5" fill="#1f2328">Dev</text><text class="mono" x="234" y="193" font-size="11.5" text-anchor="end" fill="#1f2328">99.99</text><text class="mono" x="244" y="193" font-size="11.5" fill="#1f2328">shipped</text></g>
+<g class="rise" style="--t:0.55s"><text class="mono" x="24" y="220" font-size="11.5" fill="#1f2328">1005</text><text class="mono" x="98" y="220" font-size="11.5" fill="#1f2328">Eli</text><text class="mono" x="234" y="220" font-size="11.5" text-anchor="end" fill="#1f2328">5.00</text><text class="mono" x="244" y="220" font-size="11.5" fill="#1f2328">cancelled</text></g>
+<rect class="fade" x="20" y="233" width="302" height="20" rx="4" fill="none" stroke="#8c959f" stroke-dasharray="3 3" style="--t:2.60s"/>
+<g class="fade" style="--t:0.20s"><text x="424" y="66" font-size="11" font-weight="700" fill="#59636e" letter-spacing=".08em">TARGET</text><text class="mono" x="424" y="88" font-size="11" font-weight="700" fill="#59636e">order_id</text><text class="mono" x="498" y="88" font-size="11" font-weight="700" fill="#59636e">customer</text><text class="mono" x="634" y="88" font-size="11" font-weight="700" text-anchor="end" fill="#59636e">amount</text><text class="mono" x="644" y="88" font-size="11" font-weight="700" fill="#59636e">status</text><line x1="424" y1="96" x2="718" y2="96" stroke="#d0d7de"/></g>
+<g class="rise" style="--t:0.50s"><text class="mono" x="424" y="112" font-size="11.5" fill="#1f2328">1001</text><text class="mono" x="498" y="112" font-size="11.5" fill="#1f2328">Ana</text><text class="mono" x="634" y="112" font-size="11.5" text-anchor="end" fill="#1f2328">25.00</text><text class="mono" x="644" y="112" font-size="11.5" fill="#1f2328">shipped</text></g>
+<g class="rise" style="--t:0.55s"><text class="mono" x="424" y="139" font-size="11.5" fill="#1f2328">1002</text><text class="mono" x="498" y="139" font-size="11.5" fill="#1f2328">Ben</text><rect class="fade" x="574" y="125" width="64" height="20" rx="4" fill="#E8A33D" fill-opacity="0.22" style="--t:1.47s"/><text class="mono" x="634" y="139" font-size="11.5" font-weight="700" text-anchor="end" fill="#1f2328">45.50</text><text class="mono" x="644" y="139" font-size="11.5" fill="#1f2328">shipped</text></g>
+<rect class="fade" x="420" y="152" width="302" height="20" rx="4" fill="none" stroke="#8c959f" stroke-dasharray="3 3" style="--t:1.64s"/>
+<g class="rise" style="--t:0.65s"><text class="mono" x="424" y="193" font-size="11.5" fill="#1f2328">1004</text><text class="mono" x="498" y="193" font-size="11.5" fill="#1f2328">Dev</text><text class="mono" x="634" y="193" font-size="11.5" text-anchor="end" fill="#1f2328">99.99</text><text class="mono" x="644" y="193" font-size="11.5" fill="#1f2328">shipped</text></g>
+<g class="rise" style="--t:0.70s"><text class="mono" x="424" y="220" font-size="11.5" fill="#1f2328">1005</text><text class="mono" x="498" y="220" font-size="11.5" fill="#1f2328">Eli</text><text class="mono" x="634" y="220" font-size="11.5" text-anchor="end" fill="#1f2328">5.00</text><text class="mono" x="644" y="220" font-size="11.5" fill="#1f2328">cancelled</text></g>
+<g class="rise" style="--t:0.75s"><text class="mono" x="424" y="247" font-size="11.5" fill="#1f2328">1006</text><text class="mono" x="498" y="247" font-size="11.5" fill="#1f2328">Fay</text><text class="mono" x="634" y="247" font-size="11.5" text-anchor="end" fill="#1f2328">18.25</text><text class="mono" x="644" y="247" font-size="11.5" fill="#1f2328">pending</text></g>
+<line class="draw" pathLength="1" x1="322" y1="108" x2="420" y2="108" stroke="#4CA64C" stroke-width="1.5" style="--t:1.00s;--d:0.30s"/>
+<g class="pop" style="--t:1.15s"><rect x="347.5" y="99" width="47" height="18" rx="9" fill="#4CA64C"/><text x="371" y="112" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">match</text></g>
+<line class="draw" pathLength="1" x1="322" y1="135" x2="420" y2="135" stroke="#E8A33D" stroke-width="1.5" style="--t:1.32s;--d:0.30s"/>
+<g class="pop" style="--t:1.47s"><rect x="340.9" y="126" width="60.2" height="18" rx="9" fill="#E8A33D"/><text x="371" y="139" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">changed</text></g>
+<line class="draw" pathLength="1" x1="322" y1="162" x2="341" y2="162" stroke="#CF142B" stroke-width="1.5" style="--t:1.64s;--d:0.30s"/>
+<g class="pop" style="--t:1.79s"><rect x="340.9" y="153" width="60.2" height="18" rx="9" fill="#CF142B"/><text x="371" y="166" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">missing</text></g>
+<line class="draw" pathLength="1" x1="322" y1="189" x2="420" y2="189" stroke="#4CA64C" stroke-width="1.5" style="--t:1.96s;--d:0.30s"/>
+<g class="pop" style="--t:2.11s"><rect x="347.5" y="180" width="47" height="18" rx="9" fill="#4CA64C"/><text x="371" y="193" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">match</text></g>
+<line class="draw" pathLength="1" x1="322" y1="216" x2="420" y2="216" stroke="#4CA64C" stroke-width="1.5" style="--t:2.28s;--d:0.30s"/>
+<g class="pop" style="--t:2.43s"><rect x="347.5" y="207" width="47" height="18" rx="9" fill="#4CA64C"/><text x="371" y="220" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">match</text></g>
+<line class="draw" pathLength="1" x1="401" y1="243" x2="420" y2="243" stroke="#3D7CC9" stroke-width="1.5" style="--t:2.60s;--d:0.30s"/>
+<g class="pop" style="--t:2.75s"><rect x="347.5" y="234" width="47" height="18" rx="9" fill="#3D7CC9"/><text x="371" y="247" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">extra</text></g>
+<g class="rise" style="--t:3.12s"><rect x="780" y="54" width="156" height="240" rx="10" fill="#f6f8fa" stroke="#d0d7de"/><text x="794" y="82" font-size="16" font-weight="800" fill="#CF142B" letter-spacing=".06em">DIFFERENT</text><text x="794" y="102" font-size="12" fill="#59636e">3 of 6 rows fail</text><rect x="794" y="116" width="62" height="10" rx="2" fill="#4CA64C"/><rect x="858" y="116" width="19.3" height="10" rx="2" fill="#E8A33D"/><rect x="879.3" y="116" width="19.3" height="10" rx="2" fill="#CF142B"/><rect x="900.7" y="116" width="19.3" height="10" rx="2" fill="#3D7CC9"/><circle cx="799" cy="146" r="4.5" fill="#4CA64C"/><text x="810" y="150" font-size="12.5" fill="#1f2328">match</text><text x="922" y="150" font-size="12.5" font-weight="700" text-anchor="end" fill="#1f2328">3</text><circle cx="799" cy="167" r="4.5" fill="#E8A33D"/><text x="810" y="171" font-size="12.5" fill="#1f2328">changed</text><text x="922" y="171" font-size="12.5" font-weight="700" text-anchor="end" fill="#1f2328">1</text><circle cx="799" cy="188" r="4.5" fill="#CF142B"/><text x="810" y="192" font-size="12.5" fill="#1f2328">missing</text><text x="922" y="192" font-size="12.5" font-weight="700" text-anchor="end" fill="#1f2328">1</text><circle cx="799" cy="209" r="4.5" fill="#3D7CC9"/><text x="810" y="213" font-size="12.5" fill="#1f2328">extra</text><text x="922" y="213" font-size="12.5" font-weight="700" text-anchor="end" fill="#1f2328">1</text><text x="794" y="252" font-size="11.5" fill="#59636e">1 of the 12 compared</text><text x="794" y="268" font-size="11.5" fill="#59636e">values differs</text></g>
+<text class="rise" x="424" y="284" font-size="11.5" fill="#59636e" style="--t:3.32s">amount for order 1002: 40.50 → 45.50 (+5)</text>
+</svg>
