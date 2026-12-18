@@ -1977,6 +1977,19 @@ def test_briefs_in_other_languages():
     assert ja.validation_info[0].autobrief == "各点(`lon`, `lat`)がCAの内側にあることを期待します。"
 
 
+@pytest.mark.parametrize("lang, label", [("en", "CA, US or MX"), ("de", "CA, US oder MX")])
+def test_region_of_several_countries_in_other_languages(lang, label):
+    validation = (
+        pb.Validate(pl.DataFrame(STORES), lang=lang)
+        .col_vals_geo_in_region(POINT, region=["CA", "US", "MX"])
+        .interrogate()
+    )
+    # (in the VALUES cell of the report, the brief, and the step report)
+    assert label in validation.get_tabular_report().as_raw_html()
+    assert label in validation.validation_info[0].autobrief
+    assert label in validation.get_step_report(i=1).as_raw_html()
+
+
 def test_notes_in_other_languages():
     parcels = pl.DataFrame({"geom": PARCELS_WKT})
     validation = (
@@ -2563,6 +2576,28 @@ def test_duckdb_geometry_is_labeled_in_the_step_report():
     assert "Binary" not in html
     reasons = validation.get_data_extracts(i=1, frame=True)["pb_reason_"].to_list()
     assert reasons == ["invalid: self-intersection at (0.5, 0.5)"]
+
+
+@pytest.mark.parametrize("kind", ["polars", "pyarrow"])
+def test_wkb_column_is_labeled_in_the_step_report_of_a_step_that_reads_it(kind):
+    wkbs = [shapely.from_wkt(wkt).wkb for wkt in ("POINT (0 0)", PARCELS_WKT[1])]
+    tbl = pl.DataFrame({"geom": wkbs, "blob": [b"x", b"y"]})
+    validation = (
+        pb.Validate(tbl if kind == "polars" else tbl.to_arrow())
+        .col_vals_geo_valid("geom")
+        .col_vals_geo_type("geom", types=["Point", "Polygon"])
+        .col_vals_le(pb.geo.area("geom"), 10)
+        .col_vals_not_null("geom")
+        .interrogate()
+    )
+    assert [info.all_passed for info in validation.validation_info] == [False, True, True, True]
+
+    # (in the extract of a failing step and the preview of a passing one; a `Binary` column that
+    # a step didn't read as geometries may not be WKB, and is shown as it is)
+    for i in (1, 2, 3):
+        html = validation.get_step_report(i=i).as_raw_html()
+        assert html.count(">geometry<") == 1 and html.count(">Binary<") == 1
+    assert ">geometry<" not in validation.get_step_report(i=4).as_raw_html()
 
 
 def test_json_report_has_the_notes_and_the_briefs():
