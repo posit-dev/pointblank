@@ -1,231 +1,100 @@
-<div align="center">
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="बिंदुओं की एक ग्रिड के ऊपर Pointblank का लोगो उभरता है, और एक लाल स्कैन रेखा ग्रिड पर से गुज़रती है, पास होने वाले बिंदुओं को हरा कर देती है और फ़ेल होने वालों को लाल छोड़ देती है। नीचे: «Data validation for Python, with reports everyone can read», फिर 68 वैलिडेशन मेथड, 11 डेटा बैकएंड, 40 रिपोर्ट भाषाएँ और 100 देशों का टेस्ट डेटा, और फिर pip install pointblank।">
+  </picture>
+</p>
 
-<a href="https://posit-dev.github.io/pointblank/"><img src="https://posit-dev.github.io/pointblank/assets/pointblank_logo.svg" width="85%"/></a>
+<p align="center">
+<a href="https://pypi.org/project/pointblank/"><img src="https://img.shields.io/pypi/v/pointblank?logo=python&logoColor=white&color=orange" alt="PyPI"></a>
+<a href="https://anaconda.org/conda-forge/pointblank"><img src="https://img.shields.io/conda/vn/conda-forge/pointblank.svg" alt="Conda"></a>
+<a href="https://pypi.org/project/pointblank/"><img src="https://img.shields.io/pypi/pyversions/pointblank.svg" alt="Python संस्करण"></a>
+<a href="https://pypistats.org/packages/pointblank"><img src="https://img.shields.io/pypi/dm/pointblank" alt="डाउनलोड"></a>
+<a href="https://github.com/posit-dev/pointblank/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT लाइसेंस"></a>
+<a href="https://github.com/posit-dev/pointblank/actions/workflows/ci-tests.yaml"><img src="https://github.com/posit-dev/pointblank/actions/workflows/ci-tests.yaml/badge.svg?branch=main" alt="CI"></a>
+<a href="https://codecov.io/gh/posit-dev/pointblank"><img src="https://img.shields.io/codecov/c/github/posit-dev/pointblank/main.svg" alt="कवरेज"></a>
+<a href="https://discord.com/invite/YH7CybCNCQ"><img src="https://img.shields.io/discord/1345877328982446110?color=%237289da&label=Discord" alt="Discord"></a>
+</p>
 
-_डेटा क्वालिटी का आकलन और निगरानी करने के लिए डेटा वैलिडेशन टूलकिट।_
+<p align="center">
+  <a href="https://posit-dev.github.io/pointblank/"><strong>दस्तावेज़</strong></a> ·
+  <a href="https://posit-dev.github.io/pointblank/user-guide/">उपयोगकर्ता गाइड</a> ·
+  <a href="https://posit-dev.github.io/pointblank/reference/">API संदर्भ</a> ·
+  <a href="https://posit-dev.github.io/pointblank/examples/">डेमो</a> ·
+  <a href="https://posit-dev.github.io/pointblank/user-guide/the-pointblank-cli/">CLI</a> ·
+  <a href="https://rich-iannone.github.io/pointblank-the-complete-guide/">पुस्तक</a>
+</p>
 
-[![Python Versions](https://img.shields.io/pypi/pyversions/pointblank.svg)](https://pypi.python.org/pypi/pointblank)
-[![PyPI](https://img.shields.io/pypi/v/pointblank)](https://pypi.org/project/pointblank/#history)
-[![PyPI Downloads](https://img.shields.io/pypi/dm/pointblank)](https://pypistats.org/packages/pointblank)
-[![Conda Version](https://img.shields.io/conda/vn/conda-forge/pointblank.svg)](https://anaconda.org/conda-forge/pointblank)
-[![License](https://img.shields.io/github/license/posit-dev/pointblank)](https://img.shields.io/github/license/posit-dev/pointblank)
+<p align="center">
+  <sub>
+  <a href="../README.md">English</a> ·
+  <a href="README.fr.md">Français</a> ·
+  <a href="README.de.md">Deutsch</a> ·
+  <a href="README.it.md">Italiano</a> ·
+  <a href="README.es.md">Español</a> ·
+  <a href="README.pt-BR.md">Português</a> ·
+  <a href="README.nl.md">Nederlands</a> ·
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <a href="README.ko.md">한국어</a> ·
+  <a href="README.ar.md">العربية</a>
+  </sub>
+</p>
 
-[![CI Build](https://github.com/posit-dev/pointblank/actions/workflows/ci-tests.yaml/badge.svg)](https://github.com/posit-dev/pointblank/actions/workflows/ci-tests.yaml)
-[![Codecov branch](https://img.shields.io/codecov/c/github/posit-dev/pointblank/main.svg)](https://codecov.io/gh/posit-dev/pointblank)
-[![Repo Status](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
-[![Documentation](https://img.shields.io/badge/docs-project_website-blue.svg)](https://posit-dev.github.io/pointblank/)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/posit-dev/pointblank)
+**Pointblank** Python के लिए एक डेटा वैलिडेशन लाइब्रेरी है। आप वैलिडेशन चरणों की एक योजना में बताते हैं कि आपका डेटा कैसा होना चाहिए, Pointblank हर मान को उस योजना के अनुसार जाँचता है, और नतीजे **एक ऐसी रिपोर्ट के रूप में आते हैं जिसे हर कोई पढ़ सकता है**: जिन्होंने जाँचें लिखीं, जो डेटा के ज़िम्मेदार हैं, और जिन्हें बस यह जानना है कि डेटा इस्तेमाल करने लायक है या नहीं।
 
-[![Contributors](https://img.shields.io/github/contributors/posit-dev/pointblank)](https://github.com/posit-dev/pointblank/graphs/contributors)
-[![Discord](https://img.shields.io/discord/1345877328982446110?color=%237289da&label=Discord)](https://discord.com/invite/YH7CybCNCQ)
-[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-v2.1%20adopted-ff69b4.svg)](https://www.contributor-covenant.org/version/2/1/code_of_conduct.html)
+यही योजना Polars और Pandas, PySpark, और DuckDB, PostgreSQL, Snowflake, BigQuery तथा अन्य डेटाबेस की टेबलों के साथ काम करती है, जहाँ जाँचें डेटाबेस के अंदर ही चलती हैं। और वहाँ से यह जितनी दूर आपको चाहिए उतनी दूर तक जाती है: थ्रेशोल्ड और अलर्ट, पाइपलाइनों के लिए YAML और कमांड लाइन, टेबल तुलना, डेटा कॉन्ट्रैक्ट, 100 देशों का टेस्ट डेटा, ट्रेनिंग डेटा की जाँचें, और LLM द्वारा तैयार की गई योजनाएँ।
 
-</div>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/interrogate.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/interrogate.light.svg" width="100%" alt="small_table का तीन पैनलों में वैलिडेशन। बाईं ओर योजना: pb.Validate(small_table, thresholds=(1, 3, 5)) सात चरणों और .interrogate() के साथ। बीच में टेबल की 13 पंक्तियाँ, जहाँ हर चरण अपने कॉलम को हाइलाइट करता है और फ़ेल होने वाले मानों को लाल रंग से चिह्नित करता है, और एक डैश वाली रूपरेखा उन दो पंक्तियों को दिखाती है जो अलग नहीं हैं। दाईं ओर रिपोर्ट हर चरण के लिए एक पंक्ति से भरती जाती है: c पर col_vals_le 13 में से 8 के लिए फ़ेल होता है और critical है, a पर col_vals_ge 4 के लिए फ़ेल होता है और error है, col_vals_not_null और rows_distinct हर एक 2 के लिए फ़ेल होते हैं और warning हैं, और बाकी तीन पास होते हैं।">
+  </picture>
+</p>
 
-<div align="center">
-   <a href="../README.md">English</a> |
-   <a href="README.fr.md">Français</a> |
-   <a href="README.de.md">Deutsch</a> |
-   <a href="README.it.md">Italiano</a> |
-   <a href="README.es.md">Español</a> |
-   <a href="README.pt-BR.md">Português</a> |
-   <a href="README.nl.md">Nederlands</a> |
-   <a href="README.zh-CN.md">简体中文</a> |
-   <a href="README.ja.md">日本語</a> |
-   <a href="README.ko.md">한국어</a> |
-   <a href="README.ar.md">العربية</a>
-</div>
-
-<br>
-
-Pointblank, Python के लिए एक डेटा वैलिडेशन लाइब्रेरी है। आप एक वैलिडेशन प्लान में बताते हैं कि आपका डेटा कैसा होना चाहिए, Pointblank उस प्लान के अनुसार डेटा की जाँच करता है, और परिणाम एक ऐसी रिपोर्ट के रूप में मिलते हैं जिसे पढ़ना और साझा करना आसान है। इस तरह डेटा क्वालिटी लॉग में त्रुटियों की एक सूची भर नहीं रहती, बल्कि ऐसा विषय बन जाती है जिस पर पूरी टीम चर्चा कर सकती है।
-
-वही प्लान Polars और Pandas DataFrames पर, डेटाबेस टेबल्स (DuckDB, PostgreSQL, Snowflake, BigQuery, और अन्य) पर, और PySpark पर काम करता है। वैलिडेशन के बाद, आप असफल पंक्तियों को देख सकते हैं, टेबल को पास होने वाली और असफल पंक्तियों में बाँट सकते हैं, या बहुत अधिक पंक्तियाँ असफल होने पर कोई एक्शन ले सकते हैं।
-
-## शुरुआत करें
-
-हर वैलिडेशन एक ही पैटर्न का पालन करता है: (1) `Validate` से शुरू करें, (2) वैलिडेशन स्टेप्स जोड़ें, और (3) `interrogate()` से खत्म करें।
-
-```python
-import pointblank as pb
-
-validation = (
-   pb.Validate(data=pb.load_dataset(dataset="small_table"))
-   .col_vals_gt(columns="d", value=100)             # मान > 100 वैलिडेट करें
-   .col_vals_le(columns="c", value=5)               # मान <= 5 वैलिडेट करें
-   .col_exists(columns=["date", "date_time"])       # कॉलम मौजूद हैं या नहीं जाँचें
-   .interrogate()                                   # निष्पादित करें और परिणाम एकत्र करें
-)
-
-# REPL से वैलिडेशन रिपोर्ट प्राप्त करें:
-validation.get_tabular_report().show()
-
-# नोटबुक से बस इसका उपयोग करें:
-validation
-```
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-tabular-report.png" width="800px">
-</div>
-
-<br>
-
-एक बार आपके पास interrogate किया हुआ `validation` ऑब्जेक्ट हो, तो आप:
-
-- किसी [एक स्टेप की रिपोर्ट](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/step-reports.html) प्राप्त कर सकते हैं जो असफल पंक्तियाँ दिखाती है
-- डिबगिंग के लिए [असफल पंक्तियाँ निकाल](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/extracts.html) सकते हैं
-- टेबल को पास होने वाली और असफल पंक्तियों में [बाँट](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/sundering.html) सकते हैं
+> [!TIP]
+> **📖 [Pointblank: The Complete Guide](https://rich-iannone.github.io/pointblank-the-complete-guide/)** Pointblank के साथ डेटा वैलिडेशन पर एक मुफ़्त पुस्तक (अंग्रेज़ी में) है, जो अभी लिखी जा रही है। इसमें शुरुआती कदमों से लेकर उन्नत वैलिडेशन पैटर्न और AI की मदद वाले वर्कफ़्लो तक सब कुछ शामिल है।
 
 ## इंस्टॉलेशन
-
-आप pip का उपयोग करके Pointblank इंस्टॉल कर सकते हैं:
 
 ```bash
 pip install pointblank
 ```
 
-आप Conda-Forge से भी Pointblank इंस्टॉल कर सकते हैं:
+या, conda-forge से:
 
 ```bash
 conda install conda-forge::pointblank
 ```
 
-यदि आपके पास Polars या Pandas इंस्टॉल नहीं है, तो Pointblank का उपयोग करने के लिए आपको उनमें से एक को इंस्टॉल करना होगा।
+Pointblank को Python 3.10 या उसके बाद का संस्करण और साथ काम करने के लिए एक DataFrame लाइब्रेरी चाहिए। extras एक DataFrame लाइब्रेरी, या किसी डेटाबेस का बैकएंड जोड़ते हैं:
 
 ```bash
-pip install "pointblank[pl]" # Polars के साथ Pointblank इंस्टॉल करें
-pip install "pointblank[pd]" # Pandas के साथ Pointblank इंस्टॉल करें
+pip install "pointblank[pl]"         # Polars के साथ
+pip install "pointblank[pd]"         # Pandas के साथ
+pip install "pointblank[duckdb]"     # DuckDB (और इसी तरह postgres, mysql, sqlite, mssql,
+                                     # snowflake, bigquery, databricks और pyspark)
 ```
 
-किसी डेटाबेस की टेबल्स को वैलिडेट करने के लिए, Pointblank को उस डेटाबेस के Ibis बैकएंड के साथ इंस्टॉल करें (या Spark DataFrames के लिए PySpark के साथ):
+अन्य extras सुविधाएँ चालू करते हैं: `generate` (LLM द्वारा तैयार योजनाएँ), `mcp` (MCP सर्वर), `otel` (OpenTelemetry), `geo` (भू-स्थानिक जाँचें), `cdisc` (क्लिनिकल डेटा मानक) और `hydra` (संयोजित YAML कॉन्फ़िगरेशन)। पूरी सूची [इंस्टॉलेशन गाइड](https://posit-dev.github.io/pointblank/user-guide/getting-started/installation.html) में है।
 
-```bash
-pip install "pointblank[duckdb]"     # DuckDB
-pip install "pointblank[postgres]"   # PostgreSQL
-pip install "pointblank[mysql]"      # MySQL
-pip install "pointblank[sqlite]"     # SQLite
-pip install "pointblank[mssql]"      # SQL Server
-pip install "pointblank[snowflake]"  # Snowflake
-pip install "pointblank[bigquery]"   # BigQuery
-pip install "pointblank[databricks]" # Databricks
-pip install "pointblank[pyspark]"    # PySpark
-```
+## त्वरित शुरुआत
 
-अन्य एक्स्ट्रा वैकल्पिक सुविधाएँ जोड़ते हैं, जैसे `generate` (LLM के साथ प्लान का ड्राफ्ट बनाने के लिए), `mcp` (MCP सर्वर), और `otel` (OpenTelemetry)। अधिक जानकारी के लिए [इंस्टॉलेशन गाइड](https://posit-dev.github.io/pointblank/user-guide/getting-started/installation.html) देखें।
-
-## Pointblank क्यों?
-
-- **आपके मौजूदा स्टैक के साथ काम करता है**: Polars, Pandas, PySpark, DuckDB, PostgreSQL, MySQL, SQLite, SQL Server, Snowflake, BigQuery, Databricks, और CSV व Parquet जैसी फ़ाइलों के लिए एक ही API
-- **साझा करने योग्य रिपोर्ट्स**: वैलिडेशन रिपोर्ट्स जो दिखाती हैं कि क्या जाँचा गया और क्या असफल हुआ, उन सहकर्मियों के लिए भी जो कोड नहीं पढ़ते, 40 भाषाओं में
-- **थ्रेशोल्ड और एक्शन्स**: हर स्टेप के लिए 'चेतावनी', 'त्रुटि', और 'गंभीर' स्तर सेट करें, और उनके पार होने पर एक्शन्स (जैसे Slack संदेश) चलाएँ
-- **उपयोग करने योग्य परिणाम**: गिनती, असफल पंक्तियाँ, परिणामों के अनुसार बँटी हुई टेबल, या पूरी रिपोर्ट
-- **कहीं भी चलता है**: नोटबुक, स्क्रिप्ट, CI पाइपलाइन, शेड्यूल्ड जॉब्स में, या कमांड लाइन से
-
-## प्रोडक्शन के लिए वैलिडेशन
-
-प्रोडक्शन पाइपलाइन में वैलिडेशन को आमतौर पर और भी चीज़ों की ज़रूरत होती है: टेबल का नाम, थ्रेशोल्ड, थ्रेशोल्ड पार होने पर एक्शन्स, और ब्रीफ़ (brief) जो बताते हैं कि हर स्टेप क्या जाँचता है।
+यह ऊपर के चित्र वाला वैलिडेशन है। हर चरण टेबल की एक बात जाँचता है, और थ्रेशोल्ड तय करते हैं कि कितने फ़ेल होने वाले मानों से 'warning', 'error' और 'critical' बनते हैं। `lang="hi"` के साथ रिपोर्ट हिन्दी में आती है:
 
 ```python
 import pointblank as pb
-import polars as pl
 
-# अपना डेटा लोड करें
-sales_data = pl.read_csv("sales_data.csv")
+small_table = pb.load_dataset("small_table")
 
 validation = (
-   pb.Validate(
-      data=sales_data,
-      tbl_name="sales_data",           # रिपोर्टिंग के लिए टेबल का नाम
-      label="वास्तविक जगत का उदाहरण.",  # वैलिडेशन के लिए लेबल, रिपोर्ट में दिखता है
-      thresholds=(0.01, 0.02, 0.05),   # चेतावनियों, त्रुटियों और गंभीर समस्याओं के लिए थ्रेशोल्ड
-      actions=pb.Actions(              # 'critical' स्तर पार करने वाले किसी भी स्टेप के लिए एक्शन
-         critical="स्टेप {step} में बड़ी डेटा क्वालिटी समस्या मिली ({time})."
-      ),
-      final_actions=pb.FinalActions(   # पूरा वैलिडेशन हो जाने पर एक्शन
-         pb.send_slack_notification(
-            webhook_url="https://hooks.slack.com/services/your/webhook/url"
-         )
-      ),
-      brief=True,                      # हर स्टेप के लिए स्वचालित रूप से जनरेट किया गया ब्रीफ़
-   )
-   .col_vals_between(            # संख्यात्मक रेंज जाँचें
-      columns=["price", "quantity"],
-      left=0, right=1000
-   )
-   .col_vals_not_null(           # सुनिश्चित करें कि '_id' से समाप्त होने वाले कॉलम में null मान नहीं हैं
-      columns=pb.ends_with("_id")
-   )
-   .col_vals_regex(              # रेगुलर एक्सप्रेशन के साथ पैटर्न वैलिडेट करें
-      columns="email",
-      pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
-   )
-   .col_vals_in_set(             # श्रेणीबद्ध मान जाँचें
-      columns="status",
-      set=["pending", "shipped", "delivered", "returned"]
-   )
-   .conjointly(                  # कई शर्तों को जोड़ें
-      lambda df: pb.expr_col("revenue") == pb.expr_col("price") * pb.expr_col("quantity"),
-      lambda df: pb.expr_col("tax") >= pb.expr_col("revenue") * 0.05
-   )
-   .interrogate()
-)
-```
-
-```
-स्टेप 7 में बड़ी डेटा क्वालिटी समस्या मिली (2025-04-16 15:03:04.685612+00:00).
-```
-
-```python
-# HTML रिपोर्ट प्राप्त करें जिसे आप अपनी टीम के साथ साझा कर सकें
-validation.get_tabular_report().show("browser")
-```
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-sales-data.png" width="800px">
-</div>
-
-```python
-# एक विशिष्ट स्टेप से असफल रिकॉर्ड्स की रिपोर्ट प्राप्त करें
-validation.get_step_report(i=3).show("browser")  # स्टेप 3 से असफल रिकॉर्ड्स प्राप्त करें
-```
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-step-report.png" width="800px">
-</div>
-
-<br>
-
-## LLM के साथ प्लान का ड्राफ्ट बनाना
-
-यदि आपको पता नहीं है कि किसी टेबल के साथ कहाँ से शुरू करें, तो [`DraftValidation`](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/draft-validation.html) एक LLM से आपके लिए प्लान का ड्राफ्ट बनवा सकता है। यह मॉडल को पूरी टेबल के बजाय टेबल का सारांश भेजता है (इसके कॉलम और उनके प्रकार, गुम मानों की संख्या जैसे आँकड़े, और हर कॉलम के कुछ मान), और बदले में एक वैलिडेशन प्लान प्राप्त करता है:
-
-```python
-import pointblank as pb
-
-# अपना डेटा लोड करें
-data = pb.load_dataset("game_revenue")              # एक नमूना डेटासेट
-
-# वैलिडेशन प्लान जनरेट करने के लिए DraftValidation का उपयोग करें
-pb.DraftValidation(data=data, model="anthropic:claude-opus-4-6")
-```
-
-आउटपुट एक ऐसा प्लान है जिसे आप जैसा है वैसा ही चला सकते हैं:
-
-```python
-import pointblank as pb
-
-# वैलिडेशन प्लान
-validation = (
-    pb.Validate(
-        data=data,
-        label="Draft Validation",
-        thresholds=pb.Thresholds(warning=0.10, error=0.25, critical=0.35)
-    )
-    .col_vals_in_set(columns="item_type", set=["iap", "ad"])
-    .col_vals_gt(columns="item_revenue", value=0)
-    .col_vals_between(columns="session_duration", left=3.2, right=41.0)
-    .col_count_match(count=11)
-    .row_count_match(count=2000)
+    pb.Validate(small_table, thresholds=(1, 3, 5), lang="hi")
+    .col_vals_gt("d", 100)
+    .col_vals_le("c", 5)
+    .col_vals_regex("b", r"^\d-[a-z]{3}-\d{3}$")
+    .col_vals_ge("a", 3)
+    .col_vals_not_null("c")
+    .col_vals_in_set("f", ["low", "mid", "high"])
     .rows_distinct()
     .interrogate()
 )
@@ -233,306 +102,336 @@ validation = (
 validation
 ```
 
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-draft-validation-report.png" width="800px">
-</div>
+नोटबुक में `validation` रिपोर्ट दिखाता है (अन्य जगहों पर, `validation.get_tabular_report().show("browser")` उसे ब्राउज़र में खोलता है):
 
-<br>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/report.hi.png" width="100%" alt="त्वरित शुरुआत के लिए Pointblank की वैलिडेशन रिपोर्ट, हिन्दी में। सात चरणों में से हर एक की पंक्ति में चरण का मेथड और कॉलम, जिन मानों से तुलना होती है, उसकी 13 टेस्ट इकाइयाँ, और पास तथा फ़ेल होने वालों की संख्या और अनुपात, पार किए गए warning, error और critical थ्रेशोल्ड के लिए भरे हुए गोले, और फ़ेल होने वाली पंक्तियाँ डाउनलोड करने के लिए एक CSV बटन दिखता है। हर पंक्ति के बाईं ओर एक रंगीन पट्टी उसकी स्थिति बताती है: पास होने वाले तीन के लिए हरी, critical col_vals_le चरण के लिए लाल, col_vals_ge की error के लिए पीली और दो warning के लिए धूसर।">
+</p>
 
-ड्राफ्ट एक शुरुआती बिंदु है। इसे कॉपी करें, फिर डेटा के बारे में आप जो जानते हैं उसके अनुसार स्टेप्स जोड़ें, हटाएँ और बदलें। किसी मौजूदा प्लान को सामान्य भाषा में लिखे निर्देश से बदलने के लिए, [AI वैलिडेशन एडिटर](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/ai-validation-editor.html) का उपयोग करें।
-
-## YAML कॉन्फ़िगरेशन
-
-उन टीमों के लिए जिन्हें पोर्टेबल, वर्जन-नियंत्रित वैलिडेशन वर्कफ़्लो की आवश्यकता है, Pointblank YAML कॉन्फ़िगरेशन फ़ाइलों का समर्थन करता है। इससे विभिन्न वातावरणों और टीम के सदस्यों के बीच वैलिडेशन लॉजिक साझा करना आसान हो जाता है, और सभी एक ही नियमों का उपयोग करते हैं।
-
-**validation.yaml**
-
-```yaml
-validate:
-  data: small_table
-  tbl_name: "small_table"
-  label: "शुरुआती वैलिडेशन"
-
-steps:
-  - col_vals_gt:
-      columns: "d"
-      value: 100
-  - col_vals_le:
-      columns: "c"
-      value: 5
-  - col_exists:
-      columns: ["date", "date_time"]
-```
-
-**YAML वैलिडेशन निष्पादित करें**
+रिपोर्ट का हर नतीजा कोड में भी उपलब्ध है:
 
 ```python
-import pointblank as pb
-
-# YAML कॉन्फ़िगरेशन से वैलिडेशन चलाएं
-validation = pb.yaml_interrogate("validation.yaml")
-
-# किसी भी अन्य वैलिडेशन की तरह परिणाम प्राप्त करें
-validation.get_tabular_report().show()
+validation.get_step_report(i=2)                  # चरण 2 में फ़ेल होने वाली पंक्तियाँ, संदर्भ सहित
+validation.get_data_extracts(i=2, frame=True)    # वही पंक्तियाँ, DataFrame के रूप में
+validation.get_sundered_data(type="pass")        # हर चरण में पास होने वाली पंक्तियाँ
+validation.all_passed()                          # False
 ```
 
-यह दृष्टिकोण इनके लिए उपयुक्त है:
+[Pointblank के साथ शुरुआत करें →](https://posit-dev.github.io/pointblank/user-guide/getting-started/quickstart.html)
 
-- **CI/CD पाइपलाइन्स**: अपने कोड के साथ वैलिडेशन नियम स्टोर करें
-- **टीम सहयोग**: पठनीय प्रारूप में वैलिडेशन लॉजिक साझा करें
-- **वातावरण स्थिरता**: डेवलपमेंट, स्टेजिंग और प्रोडक्शन में समान वैलिडेशन का उपयोग करें
-- **दस्तावेज़ीकरण**: YAML फ़ाइलें आपकी डेटा क्वालिटी आवश्यकताओं के जीवित दस्तावेज़ीकरण के रूप में काम करती हैं
+## हर तरह की जाँच के लिए एक मेथड
 
-## कमांड लाइन इंटरफेस (CLI)
+Pointblank में 68 वैलिडेशन मेथड हैं, तुलनाओं और पैटर्न से लेकर एग्रीगेट, डेटा की ताज़गी, आउटलायर, ज्यामिति, और मॉडल को ट्रेन करने वाले टेक्स्ट की गुणवत्ता तक। हर मेथड एक साथ कई कॉलम जाँच सकता है, पंक्तियों के हर समूह के लिए अलग से चल सकता है, या टेबल की रूपांतरित प्रति को जाँच सकता है।
 
-Pointblank में `pb` नामक एक शक्तिशाली CLI उपयोगिता शामिल है जो आपको कमांड लाइन से सीधे डेटा वैलिडेशन वर्कफ़्लो चलाने देती है। यह CI/CD पाइपलाइनों, शेड्यूल्ड डेटा क्वालिटी जाँचों, या त्वरित वैलिडेशन कार्यों के लिए उपयुक्त है।
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="सभी 68 वैलिडेशन मेथड नौ रंगीन समूहों में: तुलनाएँ (8, जैसे col_vals_gt और col_vals_between), सेट और पैटर्न (6, जैसे col_vals_in_set और col_vals_regex), लुप्त मान (9), रुझान और आउटलायर (4), पंक्तियाँ और टेबल (9, जैसे rows_distinct, col_schema_match और tbl_match), कस्टम और AI (5, जैसे col_vals_expr, col_vals_sql और prompt), एग्रीगेट (15, col_sum, col_avg और col_sd परिवार), टेक्स्ट और ML (8, जैसे col_vals_text_quality और col_vals_no_pii) और भू-स्थानिक (4)।">
+  </picture>
+</p>
 
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-complete-workflow.gif" width="100%">
-</div>
-
-**अपने डेटा की खोज करें**
-
-```bash
-# अपने डेटा का त्वरित पूर्वावलोकन प्राप्त करें
-pb preview small_table
-
-# GitHub URLs से डेटा पूर्वावलोकन
-pb preview "https://github.com/user/repo/blob/main/data.csv"
-
-# Parquet फाइलों में गुम मानों की जांच करें
-pb missing data.parquet
-
-# डेटाबेस कनेक्शन से कॉलम सारांश जनरेट करें
-pb scan "duckdb:///data/sales.ddb::customers"
-```
-
-**आवश्यक वैलिडेशन चलाएं**
-
-```bash
-# YAML कॉन्फ़िगरेशन फ़ाइल से वैलिडेशन चलाएं
-pb run validation.yaml
-
-# Python फ़ाइल से वैलिडेशन चलाएं
-pb run validation.py
-
-# डुप्लिकेट पंक्तियों की जांच करें
-pb validate small_table --check rows-distinct
-
-# GitHub से सीधे डेटा वैलिडेट करें
-pb validate "https://github.com/user/repo/blob/main/sales.csv" --check col-vals-not-null --column customer_id
-
-# Parquet डेटासेट में null मान न होने की पुष्टि करें
-pb validate "data/*.parquet" --check col-vals-not-null --column a
-
-# डिबगिंग के लिए असफल डेटा निकालें
-pb validate small_table --check col-vals-gt --column a --value 5 --show-extract
-```
-
-**CI/CD के साथ एकीकृत करें**
-
-```bash
-# एकल-पंक्ति वैलिडेशन में स्वचालन के लिए एक्जिट कोड का उपयोग करें (0 = पास, 1 = फेल)
-pb validate small_table --check rows-distinct --exit-code
-
-# एक्जिट कोड के साथ वैलिडेशन वर्कफ़्लो चलाएं
-pb run validation.yaml --exit-code
-pb run validation.py --exit-code
-```
-
-CLI को काम करते हुए दिखाने वाली कुछ टर्मिनल रिकॉर्डिंग देखने के लिए नीचे दिए गए शीर्षकों पर क्लिक करें:
-
-<details>
-<summary>Pointblank CLI के साथ शुरुआत</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-getting-started.gif" width="100%">
-</div>
-
-</details>
-<details>
-<summary>डेटा की खोज करना</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-data-exploration.gif" width="100%">
-</div>
-
-</details>
-<details>
-<summary>CLI के साथ डेटा वैलिडेट करना</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-essential-validations.gif" width="100%">
-</div>
-
-</details>
-<details>
-<summary>CLI में Polars का उपयोग करना</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-using-polars.gif" width="100%">
-</div>
-
-</details>
-<details>
-<summary>Pointblank को CI/CD के साथ एकीकृत करना</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-cicd-workflows.gif" width="100%">
-</div>
-
-</details>
-
-## यथार्थवादी टेस्ट डेटा जनरेट करें
-
-अपने वैलिडेशन वर्कफ़्लो के लिए टेस्ट डेटा चाहिए? `generate_dataset()` फ़ंक्शन एक स्कीमा से यथार्थवादी, लोकेल-अवेयर सिंथेटिक डेटा बनाता है। यह प्रोडक्शन डेटा के बिना पाइपलाइन विकसित करने, दोहराए जा सकने वाले डेटा के साथ CI टेस्ट चलाने, या असली डेटा उपलब्ध होने से पहले किसी वर्कफ़्लो का प्रोटोटाइप बनाने के लिए उपयोगी है।
+यह एक गेम के अंदर की खरीदारी वाली टेबल के लिए योजना है। इसके थ्रेशोल्ड फ़ेल होने वाले मानों के अनुपात हैं (1%, 5% और 10%), और एक एक्शन हर उस चरण की सूचना देता है जो warning ट्रिगर करता है:
 
 ```python
-import pointblank as pb
-
-# फ़ील्ड बाधाओं के साथ स्कीमा परिभाषित करें
-schema = pb.Schema(
-    user_id=pb.int_field(min_val=1, unique=True),
-    name=pb.string_field(preset="name"),
-    email=pb.string_field(preset="email"),
-    age=pb.int_field(min_val=18, max_val=100),
-    status=pb.string_field(allowed=["active", "pending", "inactive"]),
-)
-
-# 10 पंक्तियों का यथार्थवादी टेस्ट डेटा जनरेट करें
-data = pb.generate_dataset(schema, n=10, seed=23)
-
-pb.preview(data)
-```
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-data-generation.png" width="800px">
-</div>
-
-<br>
-
-जनरेटर में ये सुविधाएँ हैं:
-
-- **50 से अधिक प्रीसेट**: `"name"`, `"email"`, `"address"`, `"phone_number"`, और `"user_agent"` जैसे यथार्थवादी मान, जो एक पंक्ति के भीतर आपस में मेल खाते हैं (ईमेल पता नाम से बनाया जाता है)
-- **100 देशों का डेटा**: लोकेल-विशिष्ट मान (उदा., जर्मन पतों के लिए `country="DE"`), एक देश से या कई देशों के मिश्रण से
-- **फ़ील्ड बाधाएँ**: रेंज, पैटर्न, विशिष्टता, गुम मान, और अनुमत मान
-- **कई आउटपुट प्रारूप**: डिफ़ॉल्ट रूप से Polars DataFrames, या Pandas (`output="pandas"`) या शब्दकोश (`output="dict"`)
-
-इससे ऐसा टेस्ट डेटा जनरेट करना आसान हो जाता है जो आपके वैलिडेशन नियमों से मेल खाता हो। एक [pytest fixture](https://posit-dev.github.io/pointblank/user-guide/test-data-generation/pytest-fixture.html) हर टेस्ट को उसका अपना दोहराए जा सकने वाला डेटा देता है। जब सिंथेटिक डेटा किसी असली टेबल की जगह लेता है, तो [`check_synthetic()`](https://posit-dev.github.io/pointblank/user-guide/table-comparison/checking-synthetic-data.html) दोनों की तुलना करता है: हर कॉलम का वितरण कितना मेल खाता है, पंक्तियाँ कितनी विविध हैं, और क्या कोई पंक्ति असली पंक्तियों की प्रतिलिपि है।
-
-## मॉडल ट्रेनिंग के लिए डेटा की जाँच
-
-एक मॉडल अपने ट्रेनिंग डेटा की हर चीज़ से सीखता है, जिसमें बॉयलरप्लेट (boilerplate), डुप्लिकेट, और टेस्ट सेट की वे पंक्तियाँ भी शामिल हैं जो उसमें घुस आई हों। Pointblank में इन समस्याओं के लिए वैलिडेशन मेथड्स और स्टेप बंडल हैं। ये सामान्य वैलिडेशन स्टेप्स हैं, इसलिए इनके साथ भी किसी अन्य स्टेप की तरह रिपोर्ट्स, थ्रेशोल्ड और एक्शन्स मिलते हैं।
-
-```python
-import pointblank as pb
 import polars as pl
+import pointblank as pb
 
-# एक लैंग्वेज मॉडल की ट्रेनिंग के लिए वेब दस्तावेज़ों का कॉर्पस, हर पंक्ति में एक
-corpus = pl.read_parquet("web_corpus.parquet")
+game_revenue = pb.load_dataset("game_revenue")
 
 validation = (
-    pb.Validate(data=corpus, tbl_name="web_corpus")
-    .col_vals_text_quality(columns="text")  # Gopher मॉडलों के क्वालिटी फ़िल्टर
-    .rows_near_distinct(columns="text")     # लगभग एक जैसे दस्तावेज़
-    .col_vals_no_pii(columns="text")        # ईमेल पते, फ़ोन और कार्ड नंबर
+    pb.Validate(
+        game_revenue,
+        tbl_name="game_revenue",
+        thresholds=(0.01, 0.05, 0.10),
+        actions=pb.Actions(warning="Step {step} ({type}): {n_failed} of {n} test units failed."),
+    )
+    .col_vals_not_null(pb.ends_with("_id"))                    # हर मेल खाते कॉलम के लिए एक चरण
+    .col_vals_regex("player_id", r"^[A-Z]{12}\d{3}$")
+    .col_vals_gt("item_revenue", 0, segments="item_type")      # हर आइटम प्रकार के लिए एक चरण
+    .col_vals_expr(pl.col("time") >= pl.col("session_start"))  # कोई भी Polars एक्सप्रेशन
+    .col_vals_not_outlier("session_duration", method="iqr")
+    .rows_distinct(["player_id", "session_id", "time"])
+    .col_sum_gt("item_revenue", 5_000)
+    .interrogate()
+)
+```
+
+```text
+Step 8 (rows_distinct): 22 of 2000 test units failed.
+```
+
+एक्शन कोई भी फ़ंक्शन हो सकता है, और `FinalActions` पूरे वैलिडेशन के ख़त्म होने पर एक चलाता है: `pb.send_slack_notification()` नतीजों को Slack पर पोस्ट करता है, और `pb.emit_otel()` उन्हें OpenTelemetry के ज़रिए Grafana, Datadog और अन्य मॉनिटरिंग टूल को भेजता है।
+
+[वैलिडेशन मेथड →](https://posit-dev.github.io/pointblank/user-guide/validation-plan/validation-methods.html) · [थ्रेशोल्ड →](https://posit-dev.github.io/pointblank/user-guide/validation-plan/thresholds.html) · [एक्शन →](https://posit-dev.github.io/pointblank/user-guide/validation-plan/actions.html)
+
+## कोई भी टेबल, और हर तरह का नतीजा
+
+योजना इस बात पर निर्भर नहीं करती कि डेटा कहाँ है। `Validate()` को एक DataFrame, एक फ़ाइल या फ़ाइल पैटर्न, या किसी डेटाबेस की टेबल दें, और जाँचें [Narwhals](https://github.com/narwhals-dev/narwhals) और [Ibis](https://github.com/ibis-project/ibis) के ज़रिए वहीं चलती हैं जहाँ डेटा है। फिर नतीजे उस रूप में पाएँ जिसकी अगले चरण को ज़रूरत है।
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/backends.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/backends.light.svg" width="100%" alt="तेरह तरह का डेटा एक ही योजना pb.Validate(data) में आता है: Polars, Pandas और PySpark DataFrame, CSV और Parquet फ़ाइलें, और DuckDB, PostgreSQL, MySQL, SQLite, SQL Server, Snowflake, BigQuery और Databricks की टेबलें। उससे नौ तरह के नतीजे निकलते हैं: वैलिडेशन रिपोर्ट, हर चरण की रिपोर्ट, फ़ेल होने वाली पंक्तियाँ, पास और फ़ेल पंक्तियों में बँटा डेटा, गुणवत्ता के हर आयाम के स्कोर, JSON नतीजे, एक डेटा कार्ड, Slack या OpenTelemetry अलर्ट, और CI के लिए पास या फ़ेल।">
+  </picture>
+</p>
+
+```python
+pb.Validate("sales.csv")                         # एक CSV या Parquet फ़ाइल, या फ़ाइल पैटर्न
+pb.Validate("duckdb:///warehouse.ddb::orders")   # किसी डेटाबेस की टेबल
+pb.Validate(spark.table("orders"))               # एक PySpark DataFrame
+```
+
+रिपोर्टें 40 भाषाओं में उपलब्ध हैं (`lang="hi"`, `lang="ja"`, ...), और एक वैलिडेशन टेबल को पूर्णता और वैधता जैसे गुणवत्ता आयामों पर स्कोर कर सकता है, अपने नतीजों की तुलना पिछले रनों से कर सकता है, या डेटासेट का वर्णन एक डेटा कार्ड में कर सकता है।
+
+[वैलिडेशन रिपोर्ट →](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/validation-reports.html) · [चरण रिपोर्ट →](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/step-reports.html) · [गुणवत्ता स्कोर →](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/quality-dimensions-and-scoring.html)
+
+## दो टेबलों के बीच क्या बदला, यह पता करें
+
+`pb.compare()` एक की (key) के आधार पर दो टेबलों की पंक्तियों का मिलान करता है और गायब, अतिरिक्त और बदली हुई पंक्तियाँ ढूँढता है, अलग मानों तक। यह वह जाँच है जो पाइपलाइन को रीफ़ैक्टर करने, टेबल को माइग्रेट करने या नया एक्सट्रैक्ट मिलने के बाद चलानी चाहिए।
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/compare.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/compare.light.svg" width="100%" alt="ऑर्डर की दो टेबलों पर pb.compare(source, target, keys='order_id')। पंक्तियाँ order_id से मिलाई गई हैं: ऑर्डर 1001, 1004 और 1005 मेल खाते हैं, ऑर्डर 1002 की राशि 40.50 से 45.50 हो गई, ऑर्डर 1003 टार्गेट में गायब है और ऑर्डर 1006 अतिरिक्त है। फ़ैसले वाला कार्ड DIFFERENT दिखाता है, 6 में से 3 पंक्तियाँ फ़ेल, 3 मेल खाती, 1 बदली, 1 गायब और 1 अतिरिक्त, और «1 of the 12 compared values differs»।">
+  </picture>
+</p>
+
+```python
+source = pl.DataFrame(
+    {
+        "order_id": [1001, 1002, 1003, 1004, 1005],
+        "customer": ["Ana", "Ben", "Cho", "Dev", "Eli"],
+        "amount": [25.00, 40.50, 12.75, 99.99, 5.00],
+        "status": ["shipped", "shipped", "pending", "shipped", "cancelled"],
+    }
+)
+target = pl.DataFrame(
+    {
+        "order_id": [1001, 1002, 1004, 1005, 1006],
+        "customer": ["Ana", "Ben", "Dev", "Eli", "Fay"],
+        "amount": [25.00, 45.50, 99.99, 5.00, 18.25],
+        "status": ["shipped", "shipped", "shipped", "cancelled", "pending"],
+    }
+)
+
+comparison = pb.compare(source, target, keys="order_id")
+comparison.status_counts
+```
+
+```text
+{'match': 3, 'changed': 1, 'missing': 1, 'extra': 1, 'dup_key': 0}
+```
+
+तुलनाएँ टॉलरेंस, नाम बदले कॉलम, और मेमोरी से बड़ी टेबलों को संभालती हैं। यही तुलना एक वैलिडेशन चरण भी है (`tbl_match()`, और मेल खाने चाहिए ऐसे योग के लिए `tbl_reconcile()`), और `pb compare` इसे शेल में चलाता है।
+
+[टेबलों की तुलना →](https://posit-dev.github.io/pointblank/user-guide/table-comparison/comparing-tables.html) · [बड़ी फ़ाइलें →](https://posit-dev.github.io/pointblank/user-guide/table-comparison/comparing-large-files.html)
+
+## YAML और कमांड लाइन
+
+एक योजना उस कोड के बगल में एक YAML फ़ाइल में रह सकती है जिसकी वह रक्षा करती है। यह फिर से त्वरित शुरुआत की योजना है:
+
+```yaml
+tbl: small_table
+thresholds:
+  warning: 1
+  error: 3
+  critical: 5
+steps:
+  - col_vals_gt:
+      columns: d
+      value: 100
+  - col_vals_le:
+      columns: c
+      value: 5
+  - col_vals_regex:
+      columns: b
+      pattern: '^\d-[a-z]{3}-\d{3}$'
+  - col_vals_ge:
+      columns: a
+      value: 3
+  - col_vals_not_null:
+      columns: c
+  - col_vals_in_set:
+      columns: f
+      set: [low, mid, high]
+  - rows_distinct
+```
+
+`pb.yaml_interrogate("validation.yaml")` इसे Python से चलाता है, और `pb` कमांड इसे शेल या CI जॉब से चलाता है, जहाँ एग्ज़िट कोड बिल्ड को फ़ेल कर देता है:
+
+```bash
+pb run validation.yaml --fail-on critical
+```
+
+<div align="center">
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-complete-workflow.gif" width="100%" alt="pb कमांड के साथ एक टर्मिनल सत्र: एक टेबल का पूर्वावलोकन, उसका स्कैन, उसके लुप्त मानों की रिपोर्ट, और वैलिडेशन चलाना।">
+</div>
+
+`pb` कमांड टेबलों का पूर्वावलोकन (`pb preview`) भी करता है, उनकी प्रोफ़ाइल बनाता है (`pb scan`), उनके लुप्त मानों का नक्शा बनाता है (`pb missing`), एक बार की जाँचें चलाता है (`pb validate data.csv --check rows-distinct`), टेबलों की तुलना करता है (`pb compare`) और कई रनों पर रिपोर्ट देता है (`pb report`)। साझा जाँचों को [Hydra](https://posit-dev.github.io/pointblank/user-guide/yaml/hydra-composition.html) से हिस्सों को जोड़कर बनाया जा सकता है।
+
+<details>
+<summary>और टर्मिनल रिकॉर्डिंग</summary>
+
+<br>
+
+**CLI के साथ शुरुआत**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-getting-started.gif" width="100%" alt="pb कमांड के साथ शुरुआत।">
+
+**डेटा की खोज**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-data-exploration.gif" width="100%" alt="pb preview, pb scan और pb missing से डेटा की खोज।">
+
+**डेटा का वैलिडेशन**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-essential-validations.gif" width="100%" alt="pb validate से वैलिडेशन चलाना।">
+
+**Polars का उपयोग**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-using-polars.gif" width="100%" alt="pb pl से Polars एक्सप्रेशन चलाना।">
+
+**CI/CD वर्कफ़्लो**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-cicd-workflows.gif" width="100%" alt="CI जॉब में pb के एग्ज़िट कोड का उपयोग।">
+
+</details>
+
+[YAML वर्कफ़्लो →](https://posit-dev.github.io/pointblank/user-guide/yaml/yaml-validation-workflows.html) · [`pb` CLI →](https://posit-dev.github.io/pointblank/user-guide/the-pointblank-cli/)
+
+## LLM के साथ वैलिडेशन
+
+पता नहीं किसी टेबल के साथ कहाँ से शुरू करें? `DraftValidation` टेबल का सारांश (टेबल ख़ुद नहीं) एक LLM को भेजता है और एक योजना वापस पाता है जिसे आप जैसी है वैसी चला सकते हैं, या बदल सकते हैं:
+
+```python
+pb.DraftValidation(game_revenue, model="anthropic:claude-opus-5")
+```
+
+`EditValidation` (और शेल में `pb edit`) सामान्य भाषा में दिए गए निर्देश से मौजूदा योजना को संशोधित करता है, और वैलिडेशन मेथड `prompt()` हर पंक्ति को ऐसे नियम के अनुसार जाँचता है जिसे कोड में लिखना कठिन है: उदाहरण के लिए, «समीक्षा की रेटिंग उसके टेक्स्ट से मेल खाती है»। [MCP सर्वर](https://posit-dev.github.io/pointblank/user-guide/integrations/mcp-quick-start.html) के साथ, VS Code या Positron में एक AI सहायक आपके लिए डेटा का वैलिडेशन कर सकता है।
+
+[योजनाएँ तैयार करना →](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/draft-validation.html) · [वैलिडेशन एडिटर →](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/ai-validation-editor.html)
+
+## मॉडल ट्रेन करने के लिए डेटा
+
+एक मॉडल अपने ट्रेनिंग डेटा की हर चीज़ से सीखता है: घिसा-पिटा टेक्स्ट, डुप्लिकेट, और टेस्ट सेट की कोई भी पंक्ति जो उसमें आ गई हो। Pointblank की ट्रेनिंग डेटा जाँचें सामान्य वैलिडेशन चरण हैं, जिनकी रिपोर्ट, थ्रेशोल्ड और एक्शन बाकी चरणों जैसे ही हैं:
+
+```python
+corpus = pl.read_parquet("web_corpus.parquet")   # हर पंक्ति में एक दस्तावेज़
+
+validation = (
+    pb.Validate(corpus, tbl_name="web_corpus")
+    .col_vals_text_quality("text")   # Gopher मॉडलों के गुणवत्ता फ़िल्टर
+    .rows_near_distinct("text")      # लगभग एक जैसे दस्तावेज़
+    .col_vals_no_pii("text")         # ईमेल पते, फ़ोन और कार्ड नंबर
     .interrogate()
 )
 
-# पास होने वाले दस्तावेज़ रखें, लगभग-डुप्लिकेट के हर समूह की एक प्रति के साथ
+# पास होने वाले दस्तावेज़, लगभग-डुप्लिकेट के हर समूह की एक प्रति के साथ
 clean = validation.get_sundered_data(type="pass", duplicates="keep_first")
 ```
 
-किसी मॉडल का निष्पक्ष मूल्यांकन तभी होता है जब उसके स्प्लिट (split) स्वतंत्र हों और एक जैसे हों। `check_splits()` फ़ंक्शन बाद के स्प्लिट की उन पंक्तियों को खोजता है जो पहले के स्प्लिट में भी हैं, उन लेबल्स को जो किसी स्प्लिट से गायब हैं, और उन कॉलम्स को जिनका वितरण स्प्लिट्स के बीच बदल जाता है:
+`check_splits()` टेस्ट सेट की उन पंक्तियों को ढूँढता है जो ट्रेनिंग सेट में भी हैं, और उन लेबल और वितरणों को जो स्प्लिट के बीच अलग हैं। `Ablation` मॉडल को उन पंक्तियों के बिना ट्रेन करके पता लगाता है कि किसी चरण में फ़ेल होने वाली पंक्तियाँ सच में मॉडल को नुकसान पहुँचाती हैं या नहीं, और एक डेटा कार्ड (`to_data_card()`) वैलिडेशन को सबूत के रूप में लेकर डेटासेट का वर्णन करता है।
+
+[टेक्स्ट जाँचें →](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/text-checks.html) · [RAG जाँचें →](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/rag-checks.html) · [स्प्लिट की जाँच →](https://posit-dev.github.io/pointblank/user-guide/table-comparison/checking-splits.html) · [डेटा एब्लेशन →](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/data-ablation.html)
+
+## यथार्थवादी टेस्ट डेटा
+
+`generate_dataset()` एक स्कीमा से सिंथेटिक डेटा बनाता है, प्रोडक्शन डेटा के बिना पाइपलाइनों के लिए और उन टेस्ट के लिए जिन्हें अपना डेटा चाहिए। इसके 54 प्रीसेट नाम, पते, ईमेल, फ़ोन नंबर और बहुत कुछ देते हैं, जो एक पंक्ति के भीतर आपस में संगत होते हैं, 100 देशों में से किसी के लिए भी या उनके मिश्रण के लिए:
 
 ```python
-check = pb.check_splits(
-    train=train, valid=valid, test=test, columns="text", label="topic", near=True
+schema = pb.Schema(
+    name=pb.string_field(preset="name"),
+    email=pb.string_field(preset="email"),
+    city=pb.string_field(preset="city"),
+    plan=pb.string_field(allowed=["free", "pro", "team"]),
 )
 
-print("\n".join(check.issues))
+pb.generate_dataset(schema, n=6, seed=1, country=["DE", "JP", "BR", "KE"])
 ```
 
-```
-2 rows of 'test' (0.7%) are also in 'train' (1 the same and 1 nearly the same).
-'test' has no rows with the label 'returns' of 'train'.
-The shares of the labels of 'test' differ from those of 'train' (PSI 1.75).
-The distribution of 'wait_days' in 'test' differs from that in 'train' (PSI 0.798).
+```text
+shape: (6, 4)
+┌─────────────────┬──────────────────────────┬────────────┬──────┐
+│ name            ┆ email                    ┆ city       ┆ plan │
+│ ---             ┆ ---                      ┆ ---        ┆ ---  │
+│ str             ┆ str                      ┆ str        ┆ str  │
+╞═════════════════╪══════════════════════════╪════════════╪══════╡
+│ Hiroko Iwata    ┆ hiwata@softbank.ne.jp    ┆ Kitakyushu ┆ free │
+│ Yuko Miki       ┆ y_miki@docomo.ne.jp      ┆ Tokyo      ┆ free │
+│ Nzioki Githui   ┆ nzioki991@icloud.com     ┆ Nanyuki    ┆ free │
+│ Bastian Neuhaus ┆ b_neuhaus@yahoo.de       ┆ Cologne    ┆ free │
+│ Patrícia Mendes ┆ patricia192@yahoo.com.br ┆ Campinas   ┆ pro  │
+│ Nicole Schmidt  ┆ n_schmidt@arcor.de       ┆ Duisburg   ┆ team │
+└─────────────────┴──────────────────────────┴────────────┴──────┘
 ```
 
-किसी जाँच में असफल होने का मतलब हमेशा यह नहीं होता कि वे पंक्तियाँ मॉडल को नुकसान पहुँचाती हैं। `Ablation` इसे प्रयोग से परखता है। यह हर स्टेप की असफल पंक्तियों के बिना मॉडल को ट्रेन करता है, हर संस्करण की तुलना ऐसे संस्करण से करता है जिससे उतनी ही यादृच्छिक पंक्तियाँ हटाई गई हों, और बताता है कि पंक्तियाँ हटाने से मदद मिलती है, नुकसान होता है, या कोई स्पष्ट अंतर नहीं पड़ता:
+एक pytest फ़िक्स्चर हर टेस्ट को अपना दोहराने योग्य डेटा देता है, और `check_synthetic()` मापता है कि सिंथेटिक डेटा असली टेबल की जगह कितनी अच्छी तरह ले सकता है।
+
+[टेस्ट डेटा बनाना →](https://posit-dev.github.io/pointblank/user-guide/test-data-generation/generating-test-data.html) · [pytest फ़िक्स्चर →](https://posit-dev.github.io/pointblank/user-guide/test-data-generation/pytest-fixture.html)
+
+## कॉन्ट्रैक्ट और पाइपलाइन
+
+एक डेटा कॉन्ट्रैक्ट किसी टेबल के स्कीमा और नियमों को एक पोर्टेबल ऑब्जेक्ट में इकट्ठा करता है, जिसे YAML में लिखा जा सकता है, वर्शन कंट्रोल में रखा जा सकता है, और जहाँ भी टेबल कोई सीमा पार करे वहाँ लागू किया जा सकता है:
 
 ```python
-def evaluate(train, *, seed):
-    ...  # `train` पर मॉडल ट्रेन करें और held-out डेटा पर उसका स्कोर लौटाएँ
-
-ablation = (
-    pb.Ablation(validation, evaluate=evaluate, metric="accuracy")
-    .drop_each()  # हर स्टेप की असफल पंक्तियों के बिना एक संस्करण
-    .drop_all()   # किसी भी स्टेप में असफल पंक्तियों के बिना एक संस्करण
-    .run()
+contract = pb.Contract(
+    name="orders",
+    schema=pb.Schema(order_id="Int64", customer="String", amount="Float64", status="String"),
+    steps=[
+        pb.Step("col_vals_gt", columns="amount", value=0),
+        pb.Step("col_vals_in_set", columns="status", set=["pending", "shipped", "cancelled"]),
+        pb.Step("rows_distinct", columns_subset="order_id"),
+    ],
 )
+
+contract.validate(target)
 ```
 
-यूज़र गाइड में ट्रेनिंग डेटा के लिए और भी बहुत कुछ है:
+कॉन्ट्रैक्ट JSON Schema, Frictionless, dbt और ODCS से इंपोर्ट किए जा सकते हैं। एक `Pipeline` किसी ट्रांसफ़ॉर्मेशन के इनपुट पर एक कॉन्ट्रैक्ट और उसके आउटपुट पर दूसरा लागू करती है, और एक `Standard` किसी डायरेक्टरी या डेटाबेस की हर टेबल पर वही नियम लागू करता है।
 
-- **[टेक्स्ट जाँच](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/text-checks.html)**: हर दस्तावेज़ की भाषा, टोकनाइज़र के टोकन में उसकी लंबाई, और फ़ाइन-ट्यूनिंग के लिए चैट वार्तालापों का प्रारूप
-- **[RAG जाँच](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/rag-checks.html)**: रिट्रीवल कॉर्पस के चंक (chunk) और उसके इवैल्युएशन सेट के प्रश्न
-- **[स्कोर-आधारित वैलिडेशन](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/scored-validation.html)**: किसी मॉडल द्वारा हर पंक्ति को दिए गए स्कोर की जाँच, जैसे एम्बेडिंग समानता, कोई क्लासिफ़ायर, या किसी लैंग्वेज मॉडल की परप्लेक्सिटी
-- **[स्प्लिट्स की जाँच](https://posit-dev.github.io/pointblank/user-guide/table-comparison/checking-splits.html)** और **[डेटा एब्लेशन](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/data-ablation.html)**: ऊपर दिए उदाहरणों की पूरी गाइड
-- **[डेटा कार्ड](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/data-cards.html)**: किसी डेटासेट का वर्णन करने वाला कार्ड, जिसमें वैलिडेशन के परिणाम उसकी क्वालिटी के प्रमाण होते हैं
+[डेटा कॉन्ट्रैक्ट →](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/contracts.html) · [पाइपलाइन →](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/pipelines.html) · [डेटा मानक →](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/data-standards.html)
 
-## Pointblank और क्या करता है
+## और भी बहुत कुछ
 
-- **[सेगमेंटेशन](https://posit-dev.github.io/pointblank/user-guide/validation-plan/segmentation.html)**: पंक्तियों के हर समूह के लिए, जैसे हर क्षेत्र या हर महीने के लिए, एक स्टेप अलग से चलाएँ
-- **[कोडेड गुम मान](https://posit-dev.github.io/pointblank/user-guide/validation-plan/validation-methods.html#structured-missingness-with-missing)**: `MissingSpec` के साथ `-99` या `"refused"` जैसे कोड को कारण के अनुसार गुम मान मानें
-- **[LLM के साथ वैलिडेशन](https://posit-dev.github.io/pointblank/user-guide/validation-plan/validation-methods.html#validating-with-natural-language-prompts)**: `prompt()` के साथ सामान्य भाषा में लिखे नियम के अनुसार पंक्तियों की जाँच करें
-- **[पुन: प्रयोज्य स्टेप्स](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/composable-steps.html)** और **[प्लान सीरियलाइज़ेशन](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/plan-serialization.html)**: प्लानों के बीच स्टेप्स के सेट साझा करें, और किसी प्लान को Python कोड या YAML के रूप में लिखें
-- **[क्वालिटी आयाम और हेल्थ स्कोर](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/quality-dimensions-and-scoring.html)**: पूर्णता, वैधता, विशिष्टता और अन्य आयामों के स्कोर, जिन्हें टेबल के एक स्कोर में जोड़ा जाता है
-- **[डेटा कॉन्ट्रैक्ट्स](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/contracts.html)** और **[पाइपलाइन्स](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/pipelines.html)**: किसी टेबल का स्कीमा और नियम एक पोर्टेबल कॉन्ट्रैक्ट में, जिसे किसी ट्रांसफ़ॉर्मेशन के इनपुट और आउटपुट पर लागू किया जाता है
-- **[टेबल तुलना](https://posit-dev.github.io/pointblank/user-guide/table-comparison/comparing-tables.html)**: `pb.compare()` के साथ किसी टेबल के दो संस्करणों के बीच गायब, अतिरिक्त, या बदली हुई पंक्तियाँ खोजें
-- **[प्रोफ़ाइल और ड्रिफ़्ट](https://posit-dev.github.io/pointblank/user-guide/data-inspection/col-summary-tbl.html#comparing-profiles-for-drift)**: `DataScan` से किसी टेबल की प्रोफ़ाइल बनाएँ, उसे सहेजें, और बाद के संस्करणों की उससे तुलना करें
-- **[मेटाडेटा इम्पोर्ट](https://posit-dev.github.io/pointblank/user-guide/metadata-import/metadata-import.html)** और **[CDISC वैलिडेशन](https://posit-dev.github.io/pointblank/user-guide/metadata-import/cdisc-validation.html)**: SPSS, Stata, SAS, Frictionless, और Define-XML मेटाडेटा को वैलिडेशन में बदलें, और क्लिनिकल डेटा को CDISC मानकों के अनुसार जाँचें
-- **[MCP सर्वर](https://posit-dev.github.io/pointblank/user-guide/integrations/mcp-quick-start.html)**: VS Code या Positron में किसी AI असिस्टेंट से कहकर डेटा वैलिडेट करें
-- **[OpenTelemetry](https://posit-dev.github.io/pointblank/user-guide/integrations/otel-integration.html)**: वैलिडेशन परिणामों को Grafana, Datadog, और अन्य मॉनिटरिंग टूल्स पर भेजें
+| | |
+| --- | --- |
+| **डेटा निरीक्षण** | `preview()`, `col_summary_tbl()` और `missing_vals_tbl()` वैलिडेशन से पहले टेबल दिखाते हैं, और `DataScan` उसकी प्रोफ़ाइल बनाता है और संस्करणों के बीच ड्रिफ़्ट पकड़ता है ([गाइड](https://posit-dev.github.io/pointblank/user-guide/data-inspection/col-summary-tbl.html)) |
+| **सेगमेंट** | हर क्षेत्र, महीने या पंक्तियों के किसी अन्य समूह के लिए चरण को अलग से चलाना ([गाइड](https://posit-dev.github.io/pointblank/user-guide/validation-plan/segmentation.html)) |
+| **कोड किए गए लुप्त मान** | `MissingSpec` के साथ `-99` या `"refused"` जैसे कोड को कारण के अनुसार लुप्त मानना ([गाइड](https://posit-dev.github.io/pointblank/user-guide/validation-plan/validation-methods.html#structured-missingness-with-missing)) |
+| **नेस्टेड डेटा** | struct कॉलम के फ़ील्ड और लिस्ट की लंबाई और तत्वों की जाँच ([गाइड](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/nested-data.html)) |
+| **भू-स्थानिक डेटा** | जाँचना कि निर्देशांक और ज्यामितियाँ वैध हैं, किसी क्षेत्र के भीतर हैं, और अपेक्षित CRS में हैं ([गाइड](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/geospatial-data.html)) |
+| **इतिहास और रुझान** | हर रन की तुलना पिछले रनों से करना और अपने सामान्य मानों से हटने वाले मापों को चिह्नित करना ([गाइड](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/comparing-with-earlier-runs.html)) |
+| **कई वैलिडेशन** | वैलिडेशनों के एक समूह पर एक साथ, या `pb report` से निर्धारित जॉब की परिणाम फ़ाइलों पर रिपोर्ट देना ([गाइड](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/multiple-validations.html)) |
+| **दोबारा उपयोग योग्य योजनाएँ** | योजनाओं के बीच चरण साझा करना, और योजना को Python या YAML में लिखना ([गाइड](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/composable-steps.html)) |
+| **मेटाडेटा इंपोर्ट** | SPSS, Stata, SAS, Frictionless और Define-XML मेटाडेटा को वैलिडेशन में बदलना ([गाइड](https://posit-dev.github.io/pointblank/user-guide/metadata-import/metadata-import.html)) |
+| **क्लिनिकल डेटा** | SDTM और ADaM डेटासेट को CDISC मानकों के अनुसार जाँचना और सबमिशन के लिए अनुरूपता नियम चलाना ([गाइड](https://posit-dev.github.io/pointblank/user-guide/metadata-import/cdisc-validation.html)) |
+| **मॉनिटरिंग** | OpenTelemetry के ज़रिए नतीजे Grafana, Datadog और अन्य टूल को भेजना ([गाइड](https://posit-dev.github.io/pointblank/user-guide/integrations/otel-integration.html)) |
+| **ccflow** | [ccflow](https://github.com/Point72/ccflow) वर्कफ़्लो में वैलिडेशन को मॉडल के रूप में चलाना ([गाइड](https://posit-dev.github.io/pointblank/user-guide/integrations/ccflow-integration.html)) |
 
-## दस्तावेज़ीकरण और उदाहरण
-
-हमारी [दस्तावेज़ीकरण साइट](https://posit-dev.github.io/pointblank) पर जाएँ:
-
-- [यूज़र गाइड](https://posit-dev.github.io/pointblank/user-guide/)
-- [API संदर्भ](https://posit-dev.github.io/pointblank/reference/)
-- [उदाहरण](https://posit-dev.github.io/pointblank/examples/)
+[उपयोगकर्ता गाइड](https://posit-dev.github.io/pointblank/user-guide/) इन सब को कवर करती है, [डेमो](https://posit-dev.github.io/pointblank/examples/) इन्हें काम करते हुए दिखाते हैं, और [API संदर्भ](https://posit-dev.github.io/pointblank/reference/) हर फ़ंक्शन का दस्तावेज़ है।
 
 ## समुदाय से जुड़ें
 
-हम आपसे सुनना पसंद करेंगे! हमसे जुड़ें:
+हम आपसे सुनना चाहेंगे:
 
-- [GitHub Issues](https://github.com/posit-dev/pointblank/issues) बग रिपोर्ट और फीचर अनुरोधों के लिए
-- [_Discord सर्वर_](https://discord.com/invite/YH7CybCNCQ) चर्चाओं और सहायता के लिए
+- बग रिपोर्ट और फ़ीचर अनुरोधों के लिए [GitHub Issues](https://github.com/posit-dev/pointblank/issues)
+- चर्चा और मदद के लिए [Discord](https://discord.com/invite/YH7CybCNCQ)
 
-Pointblank के विकास में योगदान देने के कई तरीके हैं। कुछ योगदान सरल होते हैं (जैसे टाइपो ठीक करना, दस्तावेज़ीकरण में सुधार करना, या फीचर अनुरोधों या समस्याओं के लिए इश्यू दर्ज करना) और कुछ में अधिक समय और ध्यान लगता है (जैसे प्रश्नों के उत्तर देना और कोड परिवर्तनों के साथ PR सबमिट करना)। आप जो भी मदद कर सकें, उसकी बहुत सराहना की जाती है! [योगदान दिशानिर्देश](https://github.com/posit-dev/pointblank/blob/main/CONTRIBUTING.md) बताते हैं कि शुरुआत कैसे करें।
-
-## तकनीकी विवरण
-
-Pointblank, Polars और Pandas DataFrames के साथ काम करने के लिए [Narwhals](https://github.com/narwhals-dev/narwhals) का उपयोग करता है, और डेटाबेस व फ़ाइल फ़ॉर्मेट सपोर्ट के लिए [Ibis](https://github.com/ibis-project/ibis) के साथ एकीकृत होता है। यह PySpark DataFrames को भी वैलिडेट करता है। इससे इन सभी स्रोतों से आने वाले टेबुलर डेटा को वैलिडेट करने के लिए एक ही API मिलता है।
+योगदान करने के कई तरीके हैं। कुछ में कुछ मिनट लगते हैं (टाइपो ठीक करना, दस्तावेज़ सुधारना, किसी फ़ीचर या समस्या के लिए issue खोलना) और कुछ में ज़्यादा समय (सवालों के जवाब देना, या कोड बदलावों वाला PR भेजना)। हर मदद की बहुत सराहना की जाती है! [योगदान दिशानिर्देश](https://github.com/posit-dev/pointblank/blob/main/CONTRIBUTING.md) बताते हैं कि शुरुआत कैसे करें।
 
 ## R के लिए Pointblank
 
-R के लिए भी Pointblank का एक संस्करण है, जो 2017 से उपलब्ध है और R समुदाय में व्यापक रूप से उपयोग किया जाता है। आप इसे https://github.com/rstudio/pointblank पर पा सकते हैं।
+Pointblank का एक R संस्करण भी है, जो 2017 से उपलब्ध है और R समुदाय में व्यापक रूप से उपयोग होता है। यह [rstudio/pointblank](https://github.com/rstudio/pointblank) पर है।
 
 ## आचार संहिता
 
-कृपया ध्यान दें कि Pointblank प्रोजेक्ट [योगदानकर्ता आचार संहिता](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) के साथ जारी किया गया है। <br>इस प्रोजेक्ट में भाग लेकर, आप इसके नियमों का पालन करने के लिए सहमत होते हैं।
+कृपया ध्यान दें कि Pointblank परियोजना एक [योगदानकर्ता आचार संहिता](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) के साथ जारी की गई है। इस परियोजना में भाग लेकर आप इसकी शर्तों का पालन करने के लिए सहमत होते हैं।
 
-## 📄 लाइसेंस
+## लाइसेंस
 
-Pointblank, MIT लाइसेंस के अंतर्गत लाइसेंस प्राप्त है।
+Pointblank MIT लाइसेंस के अंतर्गत लाइसेंस प्राप्त है।
 
 © Posit Software, PBC.
 
-## 🏛️ गवर्नेंस
+## शासन
 
-इस प्रोजेक्ट का मुख्य रूप से रखरखाव
-[Rich Iannone](https://bsky.app/profile/richmeister.bsky.social) द्वारा किया जाता है। अन्य लेखक कभी-कभी
-इन कार्यों में सहायता कर सकते हैं।
+इस परियोजना का रखरखाव मुख्य रूप से [Rich Iannone](https://bsky.app/profile/richmeister.bsky.social) द्वारा किया जाता है। अन्य लेखक कभी-कभी इनमें से कुछ कार्यों में मदद कर सकते हैं।
