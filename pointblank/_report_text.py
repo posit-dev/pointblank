@@ -143,13 +143,14 @@ class Localizer:
         """A share as a percentage (e.g., `"12.5%"`)."""
         return self.marks(f"{share:.{digits}%}")
 
-    def pct_bounded(self, share: float) -> str:
+    def pct_bounded(self, share: float, digits: _Int = 1) -> str:
         """A share as a percentage, without rounding to 100% or 0% unless it's exact."""
-        if 0 < share < 0.001:
-            return "<" + self.marks("0.1%")
-        if 0.999 < share < 1:
-            return ">" + self.marks("99.9%")
-        return self.pct(share)
+        step = 10**-digits / 100
+        if 0 < share < step:
+            return "<" + self.marks(f"{step:.{digits}%}")
+        if 1 - step < share < 1:
+            return ">" + self.marks(f"{1 - step:.{digits}%}")
+        return self.pct(share, digits)
 
     def interval(self, lower: str, upper: str) -> str:
         """An interval, as `[lower, upper]` (or `[lower; upper]`, if the decimal mark is `,`)."""
