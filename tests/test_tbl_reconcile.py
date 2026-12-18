@@ -246,7 +246,7 @@ def test_reports():
     )
     report = v.get_tabular_report().as_raw_html()
     assert "EXTERNAL TABLE" in report
-    assert "sum &middot; by region &middot; tol" in report
+    assert "sum&nbsp;&middot; by&nbsp;region&nbsp;&middot; tol" in report
 
     step_report = v.get_step_report(i=1).as_raw_html()
     assert "tbl_reconcile(" in step_report
