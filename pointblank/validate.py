@@ -5690,7 +5690,16 @@ def _validation_info_to_step(
     elif at in ("tbl_match", "tbl_reconcile"):
         values = cast(dict[str, Any], vi.values or {})
         tbl_compare = values.get("tbl_compare")
-        if isinstance(tbl_compare, str):
+        if isinstance(tbl_compare, str) and _has_password(tbl_compare):
+            params["tbl_compare"] = _placeholder(
+                tbl_compare,
+                code="your_comparison_table",
+                note=(
+                    f"Step '{at}' compares against a connection string with a password, which "
+                    "isn't written out; a placeholder was emitted and must be edited manually."
+                ),
+            )
+        elif isinstance(tbl_compare, str):
             # A file path or connection string round-trips as-is
             params["tbl_compare"] = tbl_compare
         else:
@@ -5722,7 +5731,17 @@ def _validation_info_to_step(
         values = cast(dict[str, Any], vi.values or {})
         params["columns"] = values.get("columns", vi.column)
         ref_table = values.get("ref_table")
-        if isinstance(ref_table, (str, Path)):
+        if isinstance(ref_table, str) and _has_password(ref_table):
+            params["ref_table"] = _placeholder(
+                ref_table,
+                code="your_reference_table",
+                note=(
+                    "Step 'col_vals_in_table' checks against a connection string with a "
+                    "password, which isn't written out; a placeholder was emitted and must be "
+                    "edited manually."
+                ),
+            )
+        elif isinstance(ref_table, (str, Path)):
             # A file path or connection string round-trips as-is
             params["ref_table"] = str(ref_table)
         else:
@@ -5846,7 +5865,19 @@ def _validation_info_to_step(
         values = cast(dict[str, Any], vi.values or {})
         runs: list[Any] = []
         for i, run in enumerate(values.get("runs") or [], start=1):
-            if isinstance(run, (str, Path)):
+            if isinstance(run, str) and _has_password(run):
+                runs.append(
+                    _placeholder(
+                        run,
+                        code=f"your_reference_run_{i}",
+                        note=(
+                            f"Step 'col_vals_within_runs' has a reference run ({i}) that is a "
+                            "connection string with a password, which isn't written out; a "
+                            "placeholder was emitted and must be edited manually."
+                        ),
+                    )
+                )
+            elif isinstance(run, (str, Path)):
                 # A file path or connection string round-trips as-is
                 runs.append(str(run))
             else:
@@ -6238,6 +6269,21 @@ _REFERENCE_PLACEHOLDER_NOTE = (
     "The `reference=` table is an in-memory table that cannot be serialized; the placeholder "
     "`your_reference_data` was emitted and must be replaced with the reference data."
 )
+
+_REFERENCE_PASSWORD_NOTE = (
+    "The `reference=` connection string has a password, so it isn't written out; the placeholder "
+    "`your_reference_data` was emitted and must be replaced with the reference data."
+)
+
+
+def _has_password(source: str) -> bool:
+    """
+    Whether a data source is a connection string with a password (e.g.,
+    `postgresql://user:secret@host/db::table`), which isn't written out by `to_code()` or
+    `to_yaml()`, since the code or the YAML may be shared.
+    """
+    return re.search(r"://[^/@]*:[^/@]*@", source) is not None
+
 
 _HISTORY_PLACEHOLDER_NOTE = (
     "The `history=` value is a `MultiValidate` object that cannot be serialized; the placeholder "
@@ -26802,8 +26848,10 @@ class Validate:
             The validation plan as a block of Python code. The data source is rendered as the
             placeholder `your_data`, since the original data variable name is not known to the
             plan. Reference data given as a file path or connection string is written out as-is;
-            an in-memory reference table becomes the placeholder `your_reference_data` (with a
-            warning). Values such as `Decimal("2.2")` or `datetime.time(9, 30)` are written as
+            an in-memory reference table, or a connection string with a password, becomes the
+            placeholder `your_reference_data` (with a warning). The same goes for the tables of
+            steps such as [`tbl_match()`](`pointblank.Validate.tbl_match`), which become
+            placeholders like `your_comparison_table`. Values such as `Decimal("2.2")` or `datetime.time(9, 30)` are written as
             Python expressions, and the code starts with the imports they need.
 
         Notes on Fidelity
@@ -26915,16 +26963,21 @@ class Validate:
                 validate_args.append((f"{attr}={json.dumps(value)}", None))
         if self.consumers is not None:
             validate_args.append((f"consumers={_render_code_value(self.consumers)}", None))
-        if self._reference_source is not None:
-            validate_args.append((f"reference={json.dumps(self._reference_source)}", None))
-        elif self.reference is not None:
+        reference_source = self._reference_source
+        if reference_source is not None and not _has_password(reference_source):
+            validate_args.append((f"reference={json.dumps(reference_source)}", None))
+        elif self.reference is not None or reference_source is not None:
             validate_args.append(
                 (
                     "reference=your_reference_data",
                     "  # Replace your_reference_data with the actual reference table",
                 )
             )
-            warnings_out.append(_REFERENCE_PLACEHOLDER_NOTE)
+            warnings_out.append(
+                _REFERENCE_PLACEHOLDER_NOTE
+                if reference_source is None
+                else _REFERENCE_PASSWORD_NOTE
+            )
         history = _history_source(self.history)
         if history is not None:
             validate_args.append((f"history={_render_code_value(history)}", None))
@@ -26989,7 +27042,7 @@ class Validate:
             before passing the YAML to `yaml_interrogate()`. The `reference` field is written the
             same way as in [`to_code()`](`pointblank.Validate.to_code`): a file path
             or connection string as-is, and the placeholder `your_reference_data` (with a
-            warning) for an in-memory table.
+            warning) for an in-memory table or a connection string with a password.
 
         Notes on Fidelity
         -----------------
@@ -27056,8 +27109,7 @@ class Validate:
 
         config: dict[str, Any] = {}
         data_source = getattr(self, "_data_source", None)
-        # (a connection string with a password isn't written out, since the YAML may be shared)
-        if data_source is not None and not re.search(r"://[^/@]*:[^/@]*@", data_source):
+        if data_source is not None and not _has_password(data_source):
             config["tbl"] = data_source
         else:
             config["tbl"] = self.tbl_name if self.tbl_name is not None else "your_data"
@@ -27083,11 +27135,16 @@ class Validate:
                 config[attr] = value
         if self.consumers is not None:
             config["consumers"] = self.consumers
-        if self._reference_source is not None:
-            config["reference"] = self._reference_source
-        elif self.reference is not None:
+        reference_source = self._reference_source
+        if reference_source is not None and not _has_password(reference_source):
+            config["reference"] = reference_source
+        elif self.reference is not None or reference_source is not None:
             config["reference"] = "your_reference_data"
-            warnings_out.append(_REFERENCE_PLACEHOLDER_NOTE)
+            warnings_out.append(
+                _REFERENCE_PLACEHOLDER_NOTE
+                if reference_source is None
+                else _REFERENCE_PASSWORD_NOTE
+            )
         history = _history_source(self.history)
         if history is not None:
             config["history"] = history
@@ -30261,6 +30318,13 @@ class Validate:
         else:
             column_position = None
 
+        # The types to show for the geometry columns (which are `Binary` columns of WKB in the
+        # extract of a database table, and in a table of WKB)
+        dtype_labels = {
+            **(_ibis_geometry_labels(step_data) or {}),
+            **_wkb_geometry_labels(step_data, assertion_type, column),
+        } or None
+
         # Create a table with a sample of ten rows, highlighting the column of interest (only the
         # report of a row-based step that passed uses it; that of a failing step shows its extract,
         # which can have a column made by `pre=`)
@@ -30270,7 +30334,7 @@ class Validate:
             "col_missing_consistent",
             "rows_distinct",
         ]:
-            tbl_preview = preview(
+            tbl_preview = _generate_display_table(
                 data=step_data,
                 columns_subset=columns_subset,
                 n_head=5,
@@ -30278,6 +30342,7 @@ class Validate:
                 limit=10,
                 min_tbl_width=600,
                 incl_header=False,
+                dtype_labels=dtype_labels,
             )
 
         # If no rows were extracted, create a message to indicate that no rows were extracted
@@ -30314,7 +30379,7 @@ class Validate:
                 limit=limit,
                 lang=lang,
                 locale=locale,
-                dtype_labels=_ibis_geometry_labels(step_data),
+                dtype_labels=dtype_labels,
             )
 
         elif assertion_type == "rows_distinct":
@@ -35327,7 +35392,7 @@ def _add_report_step_text(
             "col_vals_geo_type",
             "col_geo_crs_match",
         ]:
-            values_upd.append(_geo_values_text(assertion_type[i], value))
+            values_upd.append(_geo_values_text(assertion_type[i], value, lang))
 
         elif assertion_type[i] in ["prompt"]:  # pragma: no cover
             # For AI validation, show only the prompt, not the full config
@@ -36977,16 +37042,18 @@ def _geo_types(types: Any) -> list[str]:
     return resolved
 
 
-def _geo_values_text(assertion_type: str, value: dict[str, Any]) -> str:
+def _geo_values_text(assertion_type: str, value: dict[str, Any], lang: str = "en") -> str:
     """
-    Get the VALUES cell of a geospatial step: `VALID`, the types, the region, or the CRS, with a
-    badge for each option that isn't the default.
+    Get the VALUES cell of a geospatial step: `VALID`, the types, the region (with "or" in the
+    language of the report), or the CRS, with a badge for each option that isn't the default.
     """
-    main, badges = _geo_values_parts(assertion_type, value)
+    main, badges = _geo_values_parts(assertion_type, value, lang)
     return _html_text(main) + "".join(_badge(badge) for badge in badges)
 
 
-def _geo_values_parts(assertion_type: str, value: dict[str, Any]) -> tuple[str, list[str]]:
+def _geo_values_parts(
+    assertion_type: str, value: dict[str, Any], lang: str = "en"
+) -> tuple[str, list[str]]:
     """
     Get the values of a geospatial step as plain text, for the report and the CLI: the main value
     (`VALID`, the types, the region, or the CRS) and the options that aren't the default.
@@ -37007,8 +37074,7 @@ def _geo_values_parts(assertion_type: str, value: dict[str, Any]) -> tuple[str, 
         if value.get("exact"):
             badges.append("EXACT")
     else:
-        region = value["region"]
-        main = getattr(region, "label", str(region))
+        main = _geo_region_label(value["region"], lang)
         if not value.get("boundary", True):
             badges.append("INTERIOR")
     if value.get("format"):
@@ -38343,6 +38409,34 @@ def _ibis_geometry_labels(data: Any) -> dict[str, str] | None:
         }
     except Exception:  # pragma: no cover
         return None
+
+
+def _wkb_geometry_labels(data: Any, assertion_type: str, column: Any) -> dict[str, str]:
+    """
+    The type to show for a column of WKB (a `Binary` column) in a step report, if the step read
+    it as geometries (as a geospatial step, or a measure such as `pb.geo.area()`): `geometry`.
+    A `Binary` column that a step didn't read is shown as it is, since it may not be WKB.
+    """
+    if isinstance(column, GeoMeasure):
+        name = column.column
+    elif isinstance(column, str) and assertion_type in (
+        "col_vals_geo_valid",
+        "col_vals_geo_type",
+        "col_vals_geo_in_region",
+    ):
+        name = column
+    else:
+        return {}
+    try:
+        dtype = nw.from_native(data).collect_schema().get(name)
+        if isinstance(dtype, nw.Unknown) and hasattr(getattr(data, "schema", None), "field"):
+            # (Narwhals gives an Arrow `large_binary` column as `Unknown`)
+            is_binary = str(data.schema.field(name).type) in ("large_binary", "binary_view")
+        else:
+            is_binary = dtype == nw.Binary
+    except Exception:  # pragma: no cover
+        return {}
+    return {name: "geometry"} if is_binary else {}
 
 
 def _step_report_row_based(
