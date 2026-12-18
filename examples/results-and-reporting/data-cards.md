@@ -46,7 +46,7 @@ The data has 10 rows and 4 columns.
 
 ## Data Quality
 
-The data was validated with Pointblank 0.1.dev1+g46fed325e on 2026-12-18: 1 of 4 checks passed for every row (or other test unit).
+The data was validated with Pointblank 0.1.dev1+g26710a311 on 2026-12-18: 1 of 4 checks passed for every row (or other test unit).
 
 The health score (the share of the test units that passed, from 0 to 100) is **80.0**.
 
@@ -92,7 +92,7 @@ The validation found problems in 3 of 4 checks (see *Data Quality*): 1 test unit
 
 Support Analytics
 
-*This card was made with [Pointblank](https://posit-dev.github.io/pointblank/) 0.1.dev1+g46fed325e.*
+*This card was made with [Pointblank](https://posit-dev.github.io/pointblank/) 0.1.dev1+g26710a311.*
 ```
 
 ```python
