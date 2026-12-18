@@ -1,5 +1,59 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="The Pointblank wordmark rising over a grid of points, while a red scan line sweeps across it and turns the points that pass green and leaves the failing ones red. Below it: 'Data validation for Python, with reports everyone can read', then 68 validation methods, 11 data backends, 40 report languages and 100 countries of test data, then pip install pointblank.">
+  </picture>
+</p>
+
+<p align="center">
+<a href="https://pypi.org/project/pointblank/"><img src="https://img.shields.io/pypi/v/pointblank?logo=python&logoColor=white&color=orange" alt="PyPI"></a>
+<a href="https://anaconda.org/conda-forge/pointblank"><img src="https://img.shields.io/conda/vn/conda-forge/pointblank.svg" alt="Conda"></a>
+<a href="https://pypi.org/project/pointblank/"><img src="https://img.shields.io/pypi/pyversions/pointblank.svg" alt="Python versions"></a>
+<a href="https://pypistats.org/packages/pointblank"><img src="https://img.shields.io/pypi/dm/pointblank" alt="Downloads"></a>
+<a href="https://github.com/posit-dev/pointblank/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License"></a>
+<a href="https://github.com/posit-dev/pointblank/actions/workflows/ci-tests.yaml"><img src="https://github.com/posit-dev/pointblank/actions/workflows/ci-tests.yaml/badge.svg?branch=main" alt="CI"></a>
+<a href="https://codecov.io/gh/posit-dev/pointblank"><img src="https://img.shields.io/codecov/c/github/posit-dev/pointblank/main.svg" alt="Coverage"></a>
+<a href="https://discord.com/invite/YH7CybCNCQ"><img src="https://img.shields.io/discord/1345877328982446110?color=%237289da&label=Discord" alt="Discord"></a>
+</p>
+
+<p align="center">
+  <a href="https://posit-dev.github.io/pointblank/"><strong>Documentation</strong></a> ·
+  <a href="https://posit-dev.github.io/pointblank/user-guide/">User Guide</a> ·
+  <a href="https://posit-dev.github.io/pointblank/reference/">API Reference</a> ·
+  <a href="https://posit-dev.github.io/pointblank/examples/">Demos</a> ·
+  <a href="https://posit-dev.github.io/pointblank/user-guide/the-pointblank-cli/">CLI</a> ·
+  <a href="https://rich-iannone.github.io/pointblank-the-complete-guide/">The Book</a>
+</p>
+
+<p align="center">
+  <sub>
+  <a href="translations/README.fr.md">Français</a> ·
+  <a href="translations/README.de.md">Deutsch</a> ·
+  <a href="translations/README.it.md">Italiano</a> ·
+  <a href="translations/README.es.md">Español</a> ·
+  <a href="translations/README.pt-BR.md">Português</a> ·
+  <a href="translations/README.nl.md">Nederlands</a> ·
+  <a href="translations/README.zh-CN.md">简体中文</a> ·
+  <a href="translations/README.ja.md">日本語</a> ·
+  <a href="translations/README.ko.md">한국어</a> ·
+  <a href="translations/README.hi.md">हिन्दी</a> ·
+  <a href="translations/README.ar.md">العربية</a>
+  </sub>
+</p>
+
+**Pointblank** is a data validation library for Python. You write down what your data should look like as a plan of validation steps, Pointblank checks every value against it, and the results come back as **a report that everyone can read**: the people who wrote the checks, the people who own the data, and the people who only need to know whether it's fit to use.
+
+The same plan runs on Polars and Pandas, on PySpark, and on tables in DuckDB, PostgreSQL, Snowflake, BigQuery and other databases, where the checks run in the database itself. From there it goes as far as you need: thresholds and alerts, YAML and a command line for pipelines, table comparison, data contracts, test data for 100 countries, checks for training data, and plans drafted by an LLM.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/interrogate.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/interrogate.light.svg" width="100%" alt="A validation of small_table in three panels. On the left, the plan: pb.Validate(small_table, thresholds=(1, 3, 5)) with seven steps and .interrogate(). In the middle, the table's 13 rows, where each step lights up its column and marks the failing values in red, and a dashed outline marks the two rows that aren't distinct. On the right, the report fills in a row per step: col_vals_le on c fails 8 of 13 and is critical, col_vals_ge on a fails 4 and is an error, col_vals_not_null and rows_distinct fail 2 each and are warnings, and the other three pass.">
+  </picture>
+</p>
+
 > [!TIP]
-> **📖 [Pointblank: The Complete Guide](https://rich-iannone.github.io/pointblank-the-complete-guide/)**: A comprehensive (and free!) book on data validation with Pointblank is now being written. Follow along and learn everything from first steps to advanced validation patterns and AI-assisted workflows.
+> **📖 [Pointblank: The Complete Guide](https://rich-iannone.github.io/pointblank-the-complete-guide/)** is a free book on data validation with Pointblank, now being written. It covers everything from first steps to advanced validation patterns and AI-assisted workflows.
 
 <details>
 <summary>📊 Book chapter progress</summary>
@@ -67,234 +121,46 @@ Marketing: `░░░░░░░░░░░░░░░` 0%<br>
 
 </details>
 
-<div align="center">
-
-<a href="https://posit-dev.github.io/pointblank/"><img src="https://posit-dev.github.io/pointblank/assets/pointblank_logo.svg" width="85%"/></a>
-
-_Data validation toolkit for assessing and monitoring data quality._
-
-[![Python Versions](https://img.shields.io/pypi/pyversions/pointblank.svg)](https://pypi.python.org/pypi/pointblank)
-[![PyPI](https://img.shields.io/pypi/v/pointblank)](https://pypi.org/project/pointblank/#history)
-[![PyPI Downloads](https://img.shields.io/pypi/dm/pointblank)](https://pypistats.org/packages/pointblank)
-[![Conda Version](https://img.shields.io/conda/vn/conda-forge/pointblank.svg)](https://anaconda.org/conda-forge/pointblank)
-[![License](https://img.shields.io/github/license/posit-dev/pointblank)](https://img.shields.io/github/license/posit-dev/pointblank)
-
-[![CI Build](https://github.com/posit-dev/pointblank/actions/workflows/ci-tests.yaml/badge.svg)](https://github.com/posit-dev/pointblank/actions/workflows/ci-tests.yaml)
-[![Codecov branch](https://img.shields.io/codecov/c/github/posit-dev/pointblank/main.svg)](https://codecov.io/gh/posit-dev/pointblank)
-[![Repo Status](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
-[![Documentation](https://img.shields.io/badge/docs-project_website-blue.svg)](https://posit-dev.github.io/pointblank/)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/posit-dev/pointblank)
-
-[![Contributors](https://img.shields.io/github/contributors/posit-dev/pointblank)](https://github.com/posit-dev/pointblank/graphs/contributors)
-[![Discord](https://img.shields.io/discord/1345877328982446110?color=%237289da&label=Discord)](https://discord.com/invite/YH7CybCNCQ)
-[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-v2.1%20adopted-ff69b4.svg)](https://www.contributor-covenant.org/version/2/1/code_of_conduct.html)
-
-</div>
-
-<div align="center">
-   <a href="translations/README.fr.md">Français</a> |
-   <a href="translations/README.de.md">Deutsch</a> |
-   <a href="translations/README.it.md">Italiano</a> |
-   <a href="translations/README.es.md">Español</a> |
-   <a href="translations/README.pt-BR.md">Português</a> |
-   <a href="translations/README.nl.md">Nederlands</a> |
-   <a href="translations/README.zh-CN.md">简体中文</a> |
-   <a href="translations/README.ja.md">日本語</a> |
-   <a href="translations/README.ko.md">한국어</a> |
-   <a href="translations/README.hi.md">हिन्दी</a> |
-   <a href="translations/README.ar.md">العربية</a>
-</div>
-
-<br>
-
-Pointblank is a data validation library for Python. You describe what your data should look like in a validation plan, Pointblank checks the data against it, and the results come back as a report that's easy to read and to share. Data quality then becomes something the whole team can discuss, not just a list of errors in a log.
-
-The same plan works on Polars and Pandas DataFrames, on database tables (DuckDB, PostgreSQL, Snowflake, BigQuery, and others), and on PySpark. After a validation, you can look at the failing rows, split the table into the rows that pass and the rows that fail, or act when too many rows fail.
-
-## Getting Started
-
-Every validation follows the same pattern: (1) start with `Validate`, (2) add validation steps, and (3) finish with `interrogate()`.
-
-```python
-import pointblank as pb
-
-validation = (
-   pb.Validate(data=pb.load_dataset(dataset="small_table"))
-   .col_vals_gt(columns="d", value=100)             # Validate values > 100
-   .col_vals_le(columns="c", value=5)               # Validate values <= 5
-   .col_exists(columns=["date", "date_time"])       # Check columns exist
-   .interrogate()                                   # Execute and collect results
-)
-
-# Get the validation report from the REPL with:
-validation.get_tabular_report().show()
-
-# From a notebook simply use:
-validation
-```
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-tabular-report.png" width="800px">
-</div>
-
-<br>
-
-Once you have an interrogated `validation` object, you can:
-
-- get a [report for a single step](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/step-reports.html) that shows the failing rows
-- [extract the failing rows](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/extracts.html) for debugging
-- [split the table](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/sundering.html) into the rows that pass and the rows that fail
-
 ## Installation
-
-You can install Pointblank using pip:
 
 ```bash
 pip install pointblank
 ```
 
-You can also install Pointblank from Conda-Forge by using:
+or, from conda-forge:
 
 ```bash
 conda install conda-forge::pointblank
 ```
 
-If you don't have Polars or Pandas installed, you'll need to install one of them to use Pointblank.
+Pointblank needs Python 3.10 or later, and a DataFrame library to work with. Extras add one, or the backend for a database:
 
 ```bash
-pip install "pointblank[pl]" # Install Pointblank with Polars
-pip install "pointblank[pd]" # Install Pointblank with Pandas
+pip install "pointblank[pl]"         # with Polars
+pip install "pointblank[pd]"         # with Pandas
+pip install "pointblank[duckdb]"     # DuckDB (and likewise postgres, mysql, sqlite, mssql,
+                                     # snowflake, bigquery, databricks and pyspark)
 ```
 
-To validate tables in a database, install Pointblank with the Ibis backend for it (or with PySpark, for Spark DataFrames):
+Other extras turn on features: `generate` (plans drafted by an LLM), `mcp` (the MCP server), `otel` (OpenTelemetry), `geo` (geospatial checks), `cdisc` (clinical data standards) and `hydra` (composed YAML configs). The [installation guide](https://posit-dev.github.io/pointblank/user-guide/getting-started/installation.html) has the full list.
 
-```bash
-pip install "pointblank[duckdb]"     # DuckDB
-pip install "pointblank[postgres]"   # PostgreSQL
-pip install "pointblank[mysql]"      # MySQL
-pip install "pointblank[sqlite]"     # SQLite
-pip install "pointblank[mssql]"      # SQL Server
-pip install "pointblank[snowflake]"  # Snowflake
-pip install "pointblank[bigquery]"   # BigQuery
-pip install "pointblank[databricks]" # Databricks
-pip install "pointblank[pyspark]"    # PySpark
-```
+## Quick Start
 
-Other extras add optional features, such as `generate` (for drafting plans with an LLM), `mcp` (the MCP server), and `otel` (OpenTelemetry). See the [installation guide](https://posit-dev.github.io/pointblank/user-guide/getting-started/installation.html) for more.
-
-## Why Pointblank?
-
-- **Works with your existing stack**: one API for Polars, Pandas, PySpark, DuckDB, PostgreSQL, MySQL, SQLite, SQL Server, Snowflake, BigQuery, Databricks, and files like CSV and Parquet
-- **Reports to share**: validation reports that show what was checked and what failed, for colleagues who don't read code, in 40 languages
-- **Thresholds and actions**: set 'warning', 'error', and 'critical' levels for each step, and run actions (like a Slack message) when they're exceeded
-- **Results you can use**: counts, failing rows, the table split by the results, or a full report
-- **Runs anywhere**: in notebooks, scripts, CI pipelines, scheduled jobs, or from the command line
-
-## A Validation for Production
-
-A validation in a production pipeline usually needs more: a name for the table, thresholds, actions when the thresholds are exceeded, and briefs that say what each step checks.
+This is the validation in the figure above. Each step checks one thing about the table, and the thresholds say how many failing values make a 'warning', an 'error' and a 'critical':
 
 ```python
 import pointblank as pb
-import polars as pl
 
-# Load your data
-sales_data = pl.read_csv("sales_data.csv")
+small_table = pb.load_dataset("small_table")
 
 validation = (
-   pb.Validate(
-      data=sales_data,
-      tbl_name="sales_data",           # Name of the table for reporting
-      label="Real-world example.",     # Label for the validation, appears in reports
-      thresholds=(0.01, 0.02, 0.05),   # Thresholds for warnings, errors, and critical issues
-      actions=pb.Actions(              # An action for any step that exceeds the 'critical' level
-         critical="Major data quality issue found in step {step} ({time})."
-      ),
-      final_actions=pb.FinalActions(   # An action once the whole validation is done
-         pb.send_slack_notification(
-            webhook_url="https://hooks.slack.com/services/your/webhook/url"
-         )
-      ),
-      brief=True,                      # A generated brief for each step
-   )
-   .col_vals_between(            # Check numeric ranges
-      columns=["price", "quantity"],
-      left=0, right=1000
-   )
-   .col_vals_not_null(           # Ensure that columns ending with '_id' don't have null values
-      columns=pb.ends_with("_id")
-   )
-   .col_vals_regex(              # Validate patterns with regex
-      columns="email",
-      pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
-   )
-   .col_vals_in_set(             # Check categorical values
-      columns="status",
-      set=["pending", "shipped", "delivered", "returned"]
-   )
-   .conjointly(                  # Combine multiple conditions
-      lambda df: pb.expr_col("revenue") == pb.expr_col("price") * pb.expr_col("quantity"),
-      lambda df: pb.expr_col("tax") >= pb.expr_col("revenue") * 0.05
-   )
-   .interrogate()
-)
-```
-
-```
-Major data quality issue found in step 7 (2025-04-16 15:03:04.685612+00:00).
-```
-
-```python
-# Get an HTML report you can share with your team
-validation.get_tabular_report().show("browser")
-```
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-sales-data.png" width="800px">
-</div>
-
-```python
-# Get a report of failing records from a specific step
-validation.get_step_report(i=3).show("browser")  # Get failing records from step 3
-```
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-step-report.png" width="800px">
-</div>
-
-<br>
-
-## Drafting a Plan with an LLM
-
-If you're not sure where to start with a table, [`DraftValidation`](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/draft-validation.html) can have an LLM draft a plan for you. It sends the model a summary of the table (its columns and their types, statistics like the number of missing values, and a few values from each column) rather than the whole table, and gets back a validation plan:
-
-```python
-import pointblank as pb
-
-# Load your data
-data = pb.load_dataset("game_revenue")              # A sample dataset
-
-# Use DraftValidation to generate a validation plan
-pb.DraftValidation(data=data, model="anthropic:claude-opus-4-6")
-```
-
-The output is a plan that you can run as it is:
-
-```python
-import pointblank as pb
-
-# The validation plan
-validation = (
-    pb.Validate(
-        data=data,
-        label="Draft Validation",
-        thresholds=pb.Thresholds(warning=0.10, error=0.25, critical=0.35)
-    )
-    .col_vals_in_set(columns="item_type", set=["iap", "ad"])
-    .col_vals_gt(columns="item_revenue", value=0)
-    .col_vals_between(columns="session_duration", left=3.2, right=41.0)
-    .col_count_match(count=11)
-    .row_count_match(count=2000)
+    pb.Validate(small_table, thresholds=(1, 3, 5))
+    .col_vals_gt("d", 100)
+    .col_vals_le("c", 5)
+    .col_vals_regex("b", r"^\d-[a-z]{3}-\d{3}$")
+    .col_vals_ge("a", 3)
+    .col_vals_not_null("c")
+    .col_vals_in_set("f", ["low", "mid", "high"])
     .rows_distinct()
     .interrogate()
 )
@@ -302,307 +168,336 @@ validation = (
 validation
 ```
 
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-draft-validation-report.png" width="800px">
-</div>
+In a notebook, `validation` shows the report (elsewhere, `validation.get_tabular_report().show("browser")` opens it in a browser):
 
-<br>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/report.png" width="100%" alt="Pointblank's validation report for the Quick Start. A row for each of the seven steps shows the step's method and column, the values it checks against, its 13 test units and the number and share that pass and fail, filled circles for the warning, error and critical thresholds it exceeded, and a CSV button to download its failing rows. A colored strip on the left of each row gives its status: green for the three that pass, red for the critical col_vals_le step, yellow for the col_vals_ge error, and gray for the two warnings.">
+</p>
 
-A draft is a starting point. Copy it, then add, remove, and adjust steps for what you know about the data. To change an existing plan with an instruction in plain English, use the [AI validation editor](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/ai-validation-editor.html).
-
-## YAML Configuration
-
-For teams that need portable, version-controlled validation workflows, Pointblank supports YAML configuration files. This makes it easy to share validation logic across different environments and team members, ensuring everyone is on the same page.
-
-**validation.yaml**
-
-```yaml
-validate:
-  data: small_table
-  tbl_name: "small_table"
-  label: "Getting started validation"
-
-steps:
-  - col_vals_gt:
-      columns: "d"
-      value: 100
-  - col_vals_le:
-      columns: "c"
-      value: 5
-  - col_exists:
-      columns: ["date", "date_time"]
-```
-
-**Execute the YAML validation**
+Every result in the report can be had in code, too:
 
 ```python
-import pointblank as pb
-
-# Run validation from YAML configuration
-validation = pb.yaml_interrogate("validation.yaml")
-
-# Get the results just like any other validation
-validation.get_tabular_report().show()
+validation.get_step_report(i=2)                  # step 2's failing rows, in context
+validation.get_data_extracts(i=2, frame=True)    # the same rows, as a DataFrame
+validation.get_sundered_data(type="pass")        # the rows that pass every step
+validation.all_passed()                          # False
 ```
 
-This approach is suitable for:
+[Get started with Pointblank →](https://posit-dev.github.io/pointblank/user-guide/getting-started/quickstart.html)
 
-- **CI/CD pipelines**: Store validation rules alongside your code
-- **Team collaboration**: Share validation logic in a readable format
-- **Environment consistency**: Use the same validation across dev, staging, and production
-- **Documentation**: YAML files serve as living documentation of your data quality requirements
+## A method for every kind of check
 
-## Command Line Interface (CLI)
+Pointblank has 68 validation methods, from comparisons and patterns to aggregates, freshness, outliers, geometries and the quality of text for training a model. Each one can check many columns at once, run separately for each group of rows, or check a transformed copy of the table.
 
-Pointblank includes a powerful CLI utility called `pb` that lets you run data validation workflows directly from the command line. Perfect for CI/CD pipelines, scheduled data quality checks, or quick validation tasks.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="All 68 validation methods in nine colored groups: Comparisons (8, such as col_vals_gt and col_vals_between), Sets and patterns (6, such as col_vals_in_set and col_vals_regex), Missing values (9), Trends and outliers (4), Rows and tables (9, such as rows_distinct, col_schema_match and tbl_match), Custom and AI (5, such as col_vals_expr, col_vals_sql and prompt), Aggregates (15, the col_sum, col_avg and col_sd families), Text and ML (8, such as col_vals_text_quality and col_vals_no_pii), and Geospatial (4).">
+  </picture>
+</p>
 
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-complete-workflow.gif" width="100%">
-</div>
-
-**Explore Your Data**
-
-```bash
-# Get a quick preview of your data
-pb preview small_table
-
-# Preview data from GitHub URLs
-pb preview "https://github.com/user/repo/blob/main/data.csv"
-
-# Check for missing values in Parquet files
-pb missing data.parquet
-
-# Generate column summaries from database connections
-pb scan "duckdb:///data/sales.ddb::customers"
-```
-
-**Run Essential Validations**
-
-```bash
-# Run validation from YAML configuration file
-pb run validation.yaml
-
-# Run validation from Python file
-pb run validation.py
-
-# Check for duplicate rows
-pb validate small_table --check rows-distinct
-
-# Validate data directly from GitHub
-pb validate "https://github.com/user/repo/blob/main/sales.csv" --check col-vals-not-null --column customer_id
-
-# Verify no null values in Parquet datasets
-pb validate "data/*.parquet" --check col-vals-not-null --column a
-
-# Extract failing data for debugging
-pb validate small_table --check col-vals-gt --column a --value 5 --show-extract
-```
-
-**Integrate with CI/CD**
-
-```bash
-# Use exit codes for automation in one-liner validations (0 = pass, 1 = fail)
-pb validate small_table --check rows-distinct --exit-code
-
-# Run validation workflows with exit codes
-pb run validation.yaml --exit-code
-pb run validation.py --exit-code
-```
-
-Click the following headings to see some terminal recordings of the CLI in action:
-
-<details>
-<summary>Getting Started with the Pointblank CLI</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-getting-started.gif" width="100%">
-</div>
-
-</details>
-<details>
-<summary>Doing Some Data Exploration</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-data-exploration.gif" width="100%">
-</div>
-
-</details>
-<details>
-<summary>Validating Data with the CLI</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-essential-validations.gif" width="100%">
-</div>
-
-</details>
-<details>
-<summary>Using Polars in the CLI</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-using-polars.gif" width="100%">
-</div>
-
-</details>
-<details>
-<summary>Integrating Pointblank with CI/CD</summary>
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-cicd-workflows.gif" width="100%">
-</div>
-
-</details>
-
-## Generate Realistic Test Data
-
-Need test data for your validation workflows? The `generate_dataset()` function creates realistic, locale-aware synthetic data from a schema. It's useful for developing pipelines without production data, running CI tests with reproducible data, or prototyping a workflow before the real data is available.
+Here's a plan for a table of in-game purchases. Its thresholds are shares of failing values (1%, 5% and 10%), and an action reports any step that sets off a warning:
 
 ```python
-import pointblank as pb
-
-# Define a schema with field constraints
-schema = pb.Schema(
-    user_id=pb.int_field(min_val=1, unique=True),
-    name=pb.string_field(preset="name"),
-    email=pb.string_field(preset="email"),
-    age=pb.int_field(min_val=18, max_val=100),
-    status=pb.string_field(allowed=["active", "pending", "inactive"]),
-)
-
-# Generate 10 rows of realistic test data
-data = pb.generate_dataset(schema, n=10, seed=23)
-
-pb.preview(data)
-```
-
-<div align="center">
-<img src="https://posit-dev.github.io/pointblank/assets/pointblank-data-generation.png" width="800px">
-</div>
-
-<br>
-
-The generator has:
-
-- **Over 50 presets**: realistic values like `"name"`, `"email"`, `"address"`, `"phone_number"`, and `"user_agent"`, which agree with each other within a row (the email address is made from the name)
-- **Data for 100 countries**: locale-specific values (e.g., `country="DE"` for German addresses), from one country or a mix of them
-- **Field constraints**: ranges, patterns, uniqueness, missing values, and allowed values
-- **Several output formats**: Polars DataFrames by default, or Pandas (`output="pandas"`) or dictionaries (`output="dict"`)
-
-This makes it easy to generate test data that matches your validation rules. A [pytest fixture](https://posit-dev.github.io/pointblank/user-guide/test-data-generation/pytest-fixture.html) gives each test its own reproducible data. When synthetic data stands in for a real table, [`check_synthetic()`](https://posit-dev.github.io/pointblank/user-guide/table-comparison/checking-synthetic-data.html) compares the two: how closely each column's distribution matches, how varied the rows are, and whether any rows are copies of real ones.
-
-## Check Data for Model Training
-
-A model learns from everything in its training data, including the boilerplate, the duplicates, and any rows of the test set that leaked in. Pointblank has validation methods and step bundles for these problems. They're ordinary validation steps, so they come with the same reports, thresholds, and actions as any other.
-
-```python
-import pointblank as pb
 import polars as pl
+import pointblank as pb
 
-# A corpus of web documents for training a language model, one per row
-corpus = pl.read_parquet("web_corpus.parquet")
+game_revenue = pb.load_dataset("game_revenue")
 
 validation = (
-    pb.Validate(data=corpus, tbl_name="web_corpus")
-    .col_vals_text_quality(columns="text")  # The quality filters of the Gopher models
-    .rows_near_distinct(columns="text")     # Documents that are nearly the same
-    .col_vals_no_pii(columns="text")        # Email addresses, phone and card numbers
+    pb.Validate(
+        game_revenue,
+        tbl_name="game_revenue",
+        thresholds=(0.01, 0.05, 0.10),
+        actions=pb.Actions(warning="Step {step} ({type}): {n_failed} of {n} test units failed."),
+    )
+    .col_vals_not_null(pb.ends_with("_id"))                    # a step for each matching column
+    .col_vals_regex("player_id", r"^[A-Z]{12}\d{3}$")
+    .col_vals_gt("item_revenue", 0, segments="item_type")      # a step for each type of item
+    .col_vals_expr(pl.col("time") >= pl.col("session_start"))  # any Polars expression
+    .col_vals_not_outlier("session_duration", method="iqr")
+    .rows_distinct(["player_id", "session_id", "time"])
+    .col_sum_gt("item_revenue", 5_000)
+    .interrogate()
+)
+```
+
+```text
+Step 8 (rows_distinct): 22 of 2000 test units failed.
+```
+
+An action can be any function, and `FinalActions` runs one when the whole validation is done: `pb.send_slack_notification()` posts the results to Slack, and `pb.emit_otel()` sends them to Grafana, Datadog and other monitoring tools through OpenTelemetry.
+
+[Validation methods →](https://posit-dev.github.io/pointblank/user-guide/validation-plan/validation-methods.html) · [Thresholds →](https://posit-dev.github.io/pointblank/user-guide/validation-plan/thresholds.html) · [Actions →](https://posit-dev.github.io/pointblank/user-guide/validation-plan/actions.html)
+
+## Any table, and every kind of result
+
+A plan doesn't depend on where the data is. Pass `Validate()` a DataFrame, a file or a glob of files, or a table in a database, and the checks run where the data lives, through [Narwhals](https://github.com/narwhals-dev/narwhals) and [Ibis](https://github.com/ibis-project/ibis). Then take the results in whatever form the next step needs.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/backends.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/backends.light.svg" width="100%" alt="Thirteen kinds of data flowing into a single pb.Validate(data) plan: Polars, Pandas and PySpark DataFrames, CSV and Parquet files, and DuckDB, PostgreSQL, MySQL, SQLite, SQL Server, Snowflake, BigQuery and Databricks tables. Out of it flow nine kinds of result: the validation report, a report for each step, the failing rows, the data split into passing and failing rows, scores by quality dimension, results as JSON, a data card, alerts on Slack or OpenTelemetry, and a pass or fail for CI.">
+  </picture>
+</p>
+
+```python
+pb.Validate("sales.csv")                         # a CSV or Parquet file, or a glob of them
+pb.Validate("duckdb:///warehouse.ddb::orders")   # a table in a database
+pb.Validate(spark.table("orders"))               # a PySpark DataFrame
+```
+
+Reports come in 40 languages (`lang="fr"`, `lang="ja"`, ...), and a validation can score the table on quality dimensions like completeness and validity, compare its results with earlier runs, or describe the dataset in a data card.
+
+[Validation reports →](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/validation-reports.html) · [Step reports →](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/step-reports.html) · [Quality scores →](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/quality-dimensions-and-scoring.html)
+
+## Find what changed between two tables
+
+`pb.compare()` lines up the rows of two tables by a key and finds the rows that are missing, extra or changed, down to the values that differ. It's the check to run after refactoring a pipeline, migrating a table, or receiving a new extract.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/compare.dark.svg">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/compare.light.svg" width="100%" alt="pb.compare(source, target, keys='order_id') on two tables of orders. The rows are lined up by order_id: orders 1001, 1004 and 1005 match, the amount of order 1002 changed from 40.50 to 45.50, order 1003 is missing from the target, and order 1006 is extra. A verdict card reads DIFFERENT, 3 of 6 rows fail, with counts of 3 matching, 1 changed, 1 missing and 1 extra, and '1 of the 12 compared values differs'.">
+  </picture>
+</p>
+
+```python
+source = pl.DataFrame(
+    {
+        "order_id": [1001, 1002, 1003, 1004, 1005],
+        "customer": ["Ana", "Ben", "Cho", "Dev", "Eli"],
+        "amount": [25.00, 40.50, 12.75, 99.99, 5.00],
+        "status": ["shipped", "shipped", "pending", "shipped", "cancelled"],
+    }
+)
+target = pl.DataFrame(
+    {
+        "order_id": [1001, 1002, 1004, 1005, 1006],
+        "customer": ["Ana", "Ben", "Dev", "Eli", "Fay"],
+        "amount": [25.00, 45.50, 99.99, 5.00, 18.25],
+        "status": ["shipped", "shipped", "shipped", "cancelled", "pending"],
+    }
+)
+
+comparison = pb.compare(source, target, keys="order_id")
+comparison.status_counts
+```
+
+```text
+{'match': 3, 'changed': 1, 'missing': 1, 'extra': 1, 'dup_key': 0}
+```
+
+Comparisons handle tolerances, renamed columns and tables too large for memory. The same comparison is a validation step (`tbl_match()`, and `tbl_reconcile()` for totals that should agree), and `pb compare` runs it in a shell.
+
+[Comparing tables →](https://posit-dev.github.io/pointblank/user-guide/table-comparison/comparing-tables.html) · [Large files →](https://posit-dev.github.io/pointblank/user-guide/table-comparison/comparing-large-files.html)
+
+## YAML and the command line
+
+A plan can live in a YAML file next to the code it guards. This is the Quick Start again:
+
+```yaml
+tbl: small_table
+thresholds:
+  warning: 1
+  error: 3
+  critical: 5
+steps:
+  - col_vals_gt:
+      columns: d
+      value: 100
+  - col_vals_le:
+      columns: c
+      value: 5
+  - col_vals_regex:
+      columns: b
+      pattern: '^\d-[a-z]{3}-\d{3}$'
+  - col_vals_ge:
+      columns: a
+      value: 3
+  - col_vals_not_null:
+      columns: c
+  - col_vals_in_set:
+      columns: f
+      set: [low, mid, high]
+  - rows_distinct
+```
+
+`pb.yaml_interrogate("validation.yaml")` runs it from Python, and the `pb` command runs it from a shell or a CI job, where the exit code fails the build:
+
+```bash
+pb run validation.yaml --fail-on critical
+```
+
+<div align="center">
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-complete-workflow.gif" width="100%" alt="A terminal session with the pb command: previewing a table, scanning it, reporting its missing values and running validations on it.">
+</div>
+
+The `pb` command also previews tables (`pb preview`), profiles them (`pb scan`), maps their missing values (`pb missing`), runs one-off checks (`pb validate data.csv --check rows-distinct`), compares tables (`pb compare`) and reports on many runs (`pb report`). Shared checks can be composed from parts with [Hydra](https://posit-dev.github.io/pointblank/user-guide/yaml/hydra-composition.html).
+
+<details>
+<summary>More terminal recordings</summary>
+
+<br>
+
+**Getting started with the CLI**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-getting-started.gif" width="100%" alt="Getting started with the pb command.">
+
+**Exploring data**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-data-exploration.gif" width="100%" alt="Exploring data with pb preview, pb scan and pb missing.">
+
+**Validating data**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-essential-validations.gif" width="100%" alt="Running validations with pb validate.">
+
+**Using Polars**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-using-polars.gif" width="100%" alt="Running Polars expressions with pb pl.">
+
+**CI/CD workflows**
+
+<img src="https://posit-dev.github.io/pointblank/assets/termshow/cli-cicd-workflows.gif" width="100%" alt="Using exit codes from pb in a CI job.">
+
+</details>
+
+[YAML workflows →](https://posit-dev.github.io/pointblank/user-guide/yaml/yaml-validation-workflows.html) · [The `pb` CLI →](https://posit-dev.github.io/pointblank/user-guide/the-pointblank-cli/)
+
+## Validation with an LLM
+
+Not sure where to start with a table? `DraftValidation` sends an LLM a summary of the table (rather than the table itself) and gets back a plan you can run as it is, or adjust:
+
+```python
+pb.DraftValidation(game_revenue, model="anthropic:claude-opus-5")
+```
+
+`EditValidation` (and `pb edit` in a shell) revises an existing plan from an instruction in plain English, and the `prompt()` validation method checks each row against a rule that's hard to write as code: "the review's rating matches its text", say. With the [MCP server](https://posit-dev.github.io/pointblank/user-guide/integrations/mcp-quick-start.html), an AI assistant in VS Code or Positron can validate data for you.
+
+[Drafting plans →](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/draft-validation.html) · [The validation editor →](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/ai-validation-editor.html)
+
+## Data for training models
+
+A model learns from everything in its training data: the boilerplate, the duplicates, and any rows of the test set that leaked in. Pointblank's checks for training data are ordinary validation steps, with the same reports, thresholds and actions as any other:
+
+```python
+corpus = pl.read_parquet("web_corpus.parquet")   # a document per row
+
+validation = (
+    pb.Validate(corpus, tbl_name="web_corpus")
+    .col_vals_text_quality("text")   # the quality filters of the Gopher models
+    .rows_near_distinct("text")      # documents that are nearly the same
+    .col_vals_no_pii("text")         # email addresses, phone and card numbers
     .interrogate()
 )
 
-# Keep the documents that pass, with one copy of each group of near duplicates
+# The documents that pass, with one copy of each group of near duplicates
 clean = validation.get_sundered_data(type="pass", duplicates="keep_first")
 ```
 
-A model is judged fairly only if its splits are independent and alike. The `check_splits()` function looks for rows of a later split that are also in an earlier one, labels that are missing from a split, and columns whose distributions drift between splits:
+`check_splits()` looks for rows of a test set that are also in the training set, and for labels and distributions that differ between splits. `Ablation` finds out whether a step's failing rows actually hurt the model, by training it without them, and a data card (`to_data_card()`) describes the dataset with the validation as its evidence.
+
+[Text checks →](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/text-checks.html) · [RAG checks →](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/rag-checks.html) · [Checking splits →](https://posit-dev.github.io/pointblank/user-guide/table-comparison/checking-splits.html) · [Data ablation →](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/data-ablation.html)
+
+## Realistic test data
+
+`generate_dataset()` makes synthetic data from a schema, for pipelines without production data and for tests that need data of their own. Its 54 presets give names, addresses, emails, phone numbers and more that agree within a row, for any of 100 countries or a mix of them:
 
 ```python
-check = pb.check_splits(
-    train=train, valid=valid, test=test, columns="text", label="topic", near=True
+schema = pb.Schema(
+    name=pb.string_field(preset="name"),
+    email=pb.string_field(preset="email"),
+    city=pb.string_field(preset="city"),
+    plan=pb.string_field(allowed=["free", "pro", "team"]),
 )
 
-print("\n".join(check.issues))
+pb.generate_dataset(schema, n=6, seed=1, country=["DE", "JP", "BR", "KE"])
 ```
 
-```
-2 rows of 'test' (0.7%) are also in 'train' (1 the same and 1 nearly the same).
-'test' has no rows with the label 'returns' of 'train'.
-The shares of the labels of 'test' differ from those of 'train' (PSI 1.75).
-The distribution of 'wait_days' in 'test' differs from that in 'train' (PSI 0.798).
+```text
+shape: (6, 4)
+┌─────────────────┬──────────────────────────┬────────────┬──────┐
+│ name            ┆ email                    ┆ city       ┆ plan │
+│ ---             ┆ ---                      ┆ ---        ┆ ---  │
+│ str             ┆ str                      ┆ str        ┆ str  │
+╞═════════════════╪══════════════════════════╪════════════╪══════╡
+│ Hiroko Iwata    ┆ hiwata@softbank.ne.jp    ┆ Kitakyushu ┆ free │
+│ Yuko Miki       ┆ y_miki@docomo.ne.jp      ┆ Tokyo      ┆ free │
+│ Nzioki Githui   ┆ nzioki991@icloud.com     ┆ Nanyuki    ┆ free │
+│ Bastian Neuhaus ┆ b_neuhaus@yahoo.de       ┆ Cologne    ┆ free │
+│ Patrícia Mendes ┆ patricia192@yahoo.com.br ┆ Campinas   ┆ pro  │
+│ Nicole Schmidt  ┆ n_schmidt@arcor.de       ┆ Duisburg   ┆ team │
+└─────────────────┴──────────────────────────┴────────────┴──────┘
 ```
 
-Failing a check doesn't always mean that the rows hurt the model. An `Ablation` tests this by experiment. It trains the model without each step's failing rows, compares each version with one that has the same number of random rows removed, and reports whether removing the rows helps, hurts, or makes no clear difference:
+A pytest fixture gives each test its own reproducible data, and `check_synthetic()` measures how closely synthetic data stands in for a real table.
+
+[Generating test data →](https://posit-dev.github.io/pointblank/user-guide/test-data-generation/generating-test-data.html) · [The pytest fixture →](https://posit-dev.github.io/pointblank/user-guide/test-data-generation/pytest-fixture.html)
+
+## Contracts and pipelines
+
+A data contract puts a table's schema and rules in one portable object, which can be written to YAML, kept in version control and enforced wherever the table crosses a boundary:
 
 ```python
-def evaluate(train, *, seed):
-    ...  # Train the model on `train` and return its score on held-out data
-
-ablation = (
-    pb.Ablation(validation, evaluate=evaluate, metric="accuracy")
-    .drop_each()  # A version without the failing rows of each step
-    .drop_all()   # A version without the rows that fail any step
-    .run()
+contract = pb.Contract(
+    name="orders",
+    schema=pb.Schema(order_id="Int64", customer="String", amount="Float64", status="String"),
+    steps=[
+        pb.Step("col_vals_gt", columns="amount", value=0),
+        pb.Step("col_vals_in_set", columns="status", set=["pending", "shipped", "cancelled"]),
+        pb.Step("rows_distinct", columns_subset="order_id"),
+    ],
 )
+
+contract.validate(target)
 ```
 
-There's more for training data in the User Guide:
+Contracts can be imported from JSON Schema, Frictionless, dbt and ODCS. A `Pipeline` enforces one contract on the input of a transformation and another on its output, and a `Standard` applies the same rules to every table in a directory or a database.
 
-- **[Text checks](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/text-checks.html)**: the language of each document, its length in a tokenizer's tokens, and the format of chat conversations for fine-tuning
-- **[RAG checks](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/rag-checks.html)**: the chunks of a retrieval corpus and the questions of its evaluation set
-- **[Scored validation](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/scored-validation.html)**: checks of each row's score from a model, such as an embedding similarity, a classifier, or a language model's perplexity
-- **[Checking splits](https://posit-dev.github.io/pointblank/user-guide/table-comparison/checking-splits.html)** and **[data ablation](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/data-ablation.html)**: the full guides to the examples above
-- **[Data cards](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/data-cards.html)**: a card describing a dataset, with the validation's results as the evidence of its quality
+[Data contracts →](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/contracts.html) · [Pipelines →](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/pipelines.html) · [Data standards →](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/data-standards.html)
 
-## More of What Pointblank Does
+## And more
 
-- **[Segmentation](https://posit-dev.github.io/pointblank/user-guide/validation-plan/segmentation.html)**: run a step separately for each group of rows, like each region or each month
-- **[Coded missing values](https://posit-dev.github.io/pointblank/user-guide/validation-plan/validation-methods.html#structured-missingness-with-missing)**: treat codes like `-99` or `"refused"` as missing, by reason, with `MissingSpec`
-- **[Validation with an LLM](https://posit-dev.github.io/pointblank/user-guide/validation-plan/validation-methods.html#validating-with-natural-language-prompts)**: check rows against a rule written in plain English, with `prompt()`
-- **[Geospatial data](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/geospatial-data.html)**: check that coordinates and geometries are valid and inside a region (a bounding box, a country, or a table of polygons), and that a layer is in the expected CRS
-- **[Reusable steps](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/composable-steps.html)** and **[plan serialization](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/plan-serialization.html)**: share sets of steps between plans, and write a plan out as Python code or YAML
-- **[Quality dimensions and health scores](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/quality-dimensions-and-scoring.html)**: scores for completeness, validity, uniqueness, and other dimensions, rolled up into one score for the table
-- **[Data contracts](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/contracts.html)** and **[pipelines](https://posit-dev.github.io/pointblank/user-guide/contracts-and-pipelines/pipelines.html)**: the schema and rules of a table in one portable contract, enforced on the input and output of a transformation
-- **[Table comparison](https://posit-dev.github.io/pointblank/user-guide/table-comparison/comparing-tables.html)**: find the rows that are missing, extra, or changed between two versions of a table, with `pb.compare()`
-- **[Profiles and drift](https://posit-dev.github.io/pointblank/user-guide/data-inspection/col-summary-tbl.html#comparing-profiles-for-drift)**: profile a table with `DataScan`, save the profile, and compare later versions with it
-- **[Metadata import](https://posit-dev.github.io/pointblank/user-guide/metadata-import/metadata-import.html)** and **[CDISC validation](https://posit-dev.github.io/pointblank/user-guide/metadata-import/cdisc-validation.html)**: turn SPSS, Stata, SAS, Frictionless, and Define-XML metadata into validations, and check clinical data against the CDISC standards
-- **[MCP server](https://posit-dev.github.io/pointblank/user-guide/integrations/mcp-quick-start.html)**: validate data by asking an AI assistant, in VS Code or Positron
-- **[OpenTelemetry](https://posit-dev.github.io/pointblank/user-guide/integrations/otel-integration.html)**: send validation results to Grafana, Datadog, and other monitoring tools
+| | |
+| --- | --- |
+| **Data inspection** | `preview()`, `col_summary_tbl()` and `missing_vals_tbl()` show a table before you validate it, and `DataScan` profiles it and spots drift between versions ([guide](https://posit-dev.github.io/pointblank/user-guide/data-inspection/col-summary-tbl.html)) |
+| **Segments** | Run a step separately for each region, month or other group of rows ([guide](https://posit-dev.github.io/pointblank/user-guide/validation-plan/segmentation.html)) |
+| **Coded missing values** | Treat codes like `-99` or `"refused"` as missing, by reason, with `MissingSpec` ([guide](https://posit-dev.github.io/pointblank/user-guide/validation-plan/validation-methods.html#structured-missingness-with-missing)) |
+| **Nested data** | Check the fields of struct columns and the lengths and elements of lists ([guide](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/nested-data.html)) |
+| **Geospatial data** | Check that coordinates and geometries are valid, inside a region, and in the expected CRS ([guide](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/geospatial-data.html)) |
+| **History and trends** | Compare each run with earlier ones, and flag measures that drift from their usual values ([guide](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/comparing-with-earlier-runs.html)) |
+| **Many validations** | Report on a set of validations together, or on the results files of scheduled jobs with `pb report` ([guide](https://posit-dev.github.io/pointblank/user-guide/post-interrogation/multiple-validations.html)) |
+| **Reusable plans** | Share steps between plans, and write a plan out as Python or YAML ([guide](https://posit-dev.github.io/pointblank/user-guide/advanced-validation/composable-steps.html)) |
+| **Metadata import** | Turn SPSS, Stata, SAS, Frictionless and Define-XML metadata into validations ([guide](https://posit-dev.github.io/pointblank/user-guide/metadata-import/metadata-import.html)) |
+| **Clinical data** | Check SDTM and ADaM datasets against the CDISC standards, and run submission conformance rules ([guide](https://posit-dev.github.io/pointblank/user-guide/metadata-import/cdisc-validation.html)) |
+| **Monitoring** | Send results to Grafana, Datadog and other tools through OpenTelemetry ([guide](https://posit-dev.github.io/pointblank/user-guide/integrations/otel-integration.html)) |
+| **ccflow** | Run a validation as a model in a [ccflow](https://github.com/Point72/ccflow) workflow ([guide](https://posit-dev.github.io/pointblank/user-guide/integrations/ccflow-integration.html)) |
 
-## Documentation and Examples
+The [User Guide](https://posit-dev.github.io/pointblank/user-guide/) covers all of this, the [Demos](https://posit-dev.github.io/pointblank/examples/) show it at work, and the [API Reference](https://posit-dev.github.io/pointblank/reference/) documents every function.
 
-Visit our [documentation site](https://posit-dev.github.io/pointblank) for:
+## Join the community
 
-- [The User Guide](https://posit-dev.github.io/pointblank/user-guide/)
-- [API reference](https://posit-dev.github.io/pointblank/reference/)
-- [Examples](https://posit-dev.github.io/pointblank/examples/)
-
-## Join the Community
-
-We'd love to hear from you! Connect with us:
+We'd love to hear from you:
 
 - [GitHub Issues](https://github.com/posit-dev/pointblank/issues) for bug reports and feature requests
-- [_Discord server_](https://discord.com/invite/YH7CybCNCQ) for discussions and help
+- [Discord](https://discord.com/invite/YH7CybCNCQ) for discussions and help
 
-There are many ways to contribute to the development of Pointblank. Some contributions are simple (like fixing typos, improving the documentation, or filing issues for feature requests or problems) and others take more time and care (like answering questions and submitting PRs with code changes). Anything you can do to help is very much appreciated! The [contributing guidelines](https://github.com/posit-dev/pointblank/blob/main/CONTRIBUTING.md) explain how to get started.
-
-## Technical Details
-
-Pointblank uses [Narwhals](https://github.com/narwhals-dev/narwhals) to work with Polars and Pandas DataFrames, and integrates with [Ibis](https://github.com/ibis-project/ibis) for database and file format support. It also validates PySpark DataFrames. This gives one API for validating tabular data from all of these sources.
+There are many ways to contribute. Some take a few minutes (fixing a typo, improving the documentation, filing an issue for a feature or a problem) and others take more time (answering questions, or submitting a PR with code changes). Anything you can do is very much appreciated! The [contributing guidelines](https://github.com/posit-dev/pointblank/blob/main/CONTRIBUTING.md) explain how to get started.
 
 ## Pointblank for R
 
-There's also a version of Pointblank for R, which has been around since 2017 and is widely used in the R community. You can find it at https://github.com/rstudio/pointblank.
+There's also a version of Pointblank for R, which has been around since 2017 and is widely used in the R community. It's at [rstudio/pointblank](https://github.com/rstudio/pointblank).
 
 ## Code of Conduct
 
-Please note that the Pointblank project is released with a [contributor code of conduct](https://www.contributor-covenant.org/version/2/1/code_of_conduct/). <br>By participating in this project you agree to abide by its terms.
+Please note that the Pointblank project is released with a [contributor code of conduct](https://www.contributor-covenant.org/version/2/1/code_of_conduct/). By participating in this project you agree to abide by its terms.
 
-## 📄 License
+## License
 
 Pointblank is licensed under the MIT license.
 
 © Posit Software, PBC.
 
-## 🏛️ Governance
+## Governance
 
-This project is primarily maintained by
-[Rich Iannone](https://bsky.app/profile/richmeister.bsky.social). Other authors may occasionally
-assist with some of these duties.
+This project is primarily maintained by [Rich Iannone](https://bsky.app/profile/richmeister.bsky.social). Other authors may occasionally assist with some of these duties.
