@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="482" viewBox="0 0 960 482" role="img" aria-label="All 68 validation methods, by kind: Comparisons (8): col_vals_gt, col_vals_lt, col_vals_ge, col_vals_le, col_vals_eq, col_vals_ne, col_vals_between, col_vals_outside; Sets and patterns (6): col_vals_in_set, col_vals_not_in_set, col_vals_regex, col_vals_str_len, col_vals_within_spec, col_vals_in_table; Missing values (9): col_vals_null, col_vals_not_null, col_vals_blank, col_vals_not_blank, col_pct_null, col_pct_missing, col_missing_coded, col_missing_only_coded, col_missing_consistent; Trends and outliers (4): col_vals_increasing, col_vals_decreasing, col_vals_not_outlier, col_vals_within_runs; Rows and tables (9): rows_distinct, rows_complete, col_exists, col_schema_match, col_count_match, row_count_match, data_freshness, tbl_match, tbl_reconcile; Custom and AI (5): col_vals_expr, col_vals_sql, conjointly, specially, prompt; Aggregates (15): col_sum_gt, col_sum_lt, col_sum_ge, col_sum_le, col_sum_eq, col_avg_gt, col_avg_lt, col_avg_ge, col_avg_le, col_avg_eq, col_sd_gt, col_sd_lt, col_sd_ge, col_sd_le, col_sd_eq; Text and ML (8): col_vals_scored, rows_near_distinct, rows_not_contaminated, col_vals_chat_format, col_vals_text_quality, col_vals_in_language, col_vals_token_len, col_vals_no_pii; Geospatial (4): col_vals_geo_valid, col_vals_geo_in_region, col_vals_geo_type, col_geo_crs_match.">
+<title>All 68 validation methods, by kind: Comparisons (8): col_vals_gt, col_vals_lt, col_vals_ge, col_vals_le, col_vals_eq, col_vals_ne, col_vals_between, col_vals_outside; Sets and patterns (6): col_vals_in_set, col_vals_not_in_set, col_vals_regex, col_vals_str_len, col_vals_within_spec, col_vals_in_table; Missing values (9): col_vals_null, col_vals_not_null, col_vals_blank, col_vals_not_blank, col_pct_null, col_pct_missing, col_missing_coded, col_missing_only_coded, col_missing_consistent; Trends and outliers (4): col_vals_increasing, col_vals_decreasing, col_vals_not_outlier, col_vals_within_runs; Rows and tables (9): rows_distinct, rows_complete, col_exists, col_schema_match, col_count_match, row_count_match, data_freshness, tbl_match, tbl_reconcile; Custom and AI (5): col_vals_expr, col_vals_sql, conjointly, specially, prompt; Aggregates (15): col_sum_gt, col_sum_lt, col_sum_ge, col_sum_le, col_sum_eq, col_avg_gt, col_avg_lt, col_avg_ge, col_avg_le, col_avg_eq, col_sd_gt, col_sd_lt, col_sd_ge, col_sd_le, col_sd_eq; Text and ML (8): col_vals_scored, rows_near_distinct, rows_not_contaminated, col_vals_chat_format, col_vals_text_quality, col_vals_in_language, col_vals_token_len, col_vals_no_pii; Geospatial (4): col_vals_geo_valid, col_vals_geo_in_region, col_vals_geo_type, col_geo_crs_match.</title>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }
+.mono { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+.draw { stroke-dasharray: 1;
+        animation: draw var(--d, .8s) var(--t, 0s) cubic-bezier(.6,0,.3,1) both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.fade { animation: fade .6s var(--t, 0s) ease-out both; }
+@keyframes fade { from { opacity: 0; } }
+.rise { animation: rise .7s cubic-bezier(.2,.8,.2,1) var(--t, 0s) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.pop { transform-box: fill-box; transform-origin: center;
+       animation: pop .5s cubic-bezier(.3,1.6,.5,1) var(--t, 0s) both; }
+@keyframes pop { from { transform: scale(0); } }
+.ping { opacity: 0; transform-box: fill-box; transform-origin: center;
+        animation: ping var(--d) ease-out var(--t) infinite; }
+@keyframes ping { 0% { opacity: .9; transform: scale(1); }
+                  14%, 100% { opacity: 0; transform: scale(3.2); } }
+.glow { opacity: 0; animation: glow var(--d) ease-in-out var(--t) infinite; }
+@keyframes glow { 0%, 100% { opacity: 0; } 6% { opacity: 1; } 16% { opacity: 0; } }
+.flash { opacity: 0; animation: flash var(--d) linear var(--t) forwards; }
+@keyframes flash { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+.blip { opacity: 0; animation: blip var(--d, .5s) ease-out var(--t) forwards; }
+@keyframes blip { 25% { opacity: 1; } 100% { opacity: 0; } }
+.sweep { opacity: 0; animation: sweep var(--d) linear var(--t) forwards; }
+@keyframes sweep { 0%, 94% { opacity: 1; }
+                   100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)); } }
+.flow { stroke-dasharray: .06 2; stroke-dashoffset: .1;
+        animation: flow var(--d) linear var(--t) infinite; }
+@keyframes flow { 0% { stroke-dashoffset: .1; } 55%, 100% { stroke-dashoffset: -1.1; } }
+.pulse { transform-box: fill-box; transform-origin: center;
+         animation: pulse var(--d) ease-in-out var(--t) infinite; }
+@keyframes pulse { 0%, 45%, 100% { transform: scale(1); } 20% { transform: scale(1.45); } }
+.blink { animation: blink 20s linear var(--t) infinite; }
+@keyframes blink { 0%, 60%, 75%, 100% { fill: #FF3B30; }
+                   65% { fill: #888888; } 70% { fill: #FFCC00; } }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+  .flow, .sweep { display: none; }
+}
+</style>
+<defs></defs>
+<rect x="0.5" y="0.5" width="959" height="481" rx="14" fill="#0d1117" stroke="#30363d"/>
+<g class="rise" style="--t:0.05s"><text x="24" y="40" font-size="26" font-weight="700" fill="#FF3B30">68</text><text x="66" y="40" font-size="15" font-weight="500" fill="#9198a1">validation methods, for every kind of check</text></g>
+<g class="rise" style="--t:0.20s"><circle cx="29" cy="78" r="4.5" fill="#6CA0D6"/><text x="40" y="82.5" font-size="12.5" font-weight="700" fill="#e6edf3">Comparisons</text><text x="198" y="82.5" font-size="12" text-anchor="end" fill="#6e7681">8</text></g>
+<g class="pop" style="--t:0.30s"><rect x="24" y="96" width="174" height="19" rx="4" fill="#6CA0D6" stroke="#6CA0D6" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="109.5" font-size="11" fill="#e6edf3">col_vals_gt</text></g>
+<g class="pop" style="--t:0.34s"><rect x="24" y="119" width="174" height="19" rx="4" fill="#6CA0D6" stroke="#6CA0D6" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="132.5" font-size="11" fill="#e6edf3">col_vals_lt</text></g>
+<g class="pop" style="--t:0.37s"><rect x="24" y="142" width="174" height="19" rx="4" fill="#6CA0D6" stroke="#6CA0D6" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="155.5" font-size="11" fill="#e6edf3">col_vals_ge</text></g>
+<g class="pop" style="--t:0.41s"><rect x="24" y="165" width="174" height="19" rx="4" fill="#6CA0D6" stroke="#6CA0D6" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="178.5" font-size="11" fill="#e6edf3">col_vals_le</text></g>
+<g class="pop" style="--t:0.44s"><rect x="24" y="188" width="174" height="19" rx="4" fill="#6CA0D6" stroke="#6CA0D6" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="201.5" font-size="11" fill="#e6edf3">col_vals_eq</text></g>
+<g class="pop" style="--t:0.48s"><rect x="24" y="211" width="174" height="19" rx="4" fill="#6CA0D6" stroke="#6CA0D6" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="224.5" font-size="11" fill="#e6edf3">col_vals_ne</text></g>
+<g class="pop" style="--t:0.51s"><rect x="24" y="234" width="174" height="19" rx="4" fill="#6CA0D6" stroke="#6CA0D6" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="247.5" font-size="11" fill="#e6edf3">col_vals_between</text></g>
+<g class="pop" style="--t:0.55s"><rect x="24" y="257" width="174" height="19" rx="4" fill="#6CA0D6" stroke="#6CA0D6" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="270.5" font-size="11" fill="#e6edf3">col_vals_outside</text></g>
+<g class="rise" style="--t:0.52s"><circle cx="29" cy="304" r="4.5" fill="#6CC28F"/><text x="40" y="308.5" font-size="12.5" font-weight="700" fill="#e6edf3">Sets and patterns</text><text x="198" y="308.5" font-size="12" text-anchor="end" fill="#6e7681">6</text></g>
+<g class="pop" style="--t:0.62s"><rect x="24" y="322" width="174" height="19" rx="4" fill="#6CC28F" stroke="#6CC28F" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="335.5" font-size="11" fill="#e6edf3">col_vals_in_set</text></g>
+<g class="pop" style="--t:0.66s"><rect x="24" y="345" width="174" height="19" rx="4" fill="#6CC28F" stroke="#6CC28F" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="358.5" font-size="11" fill="#e6edf3">col_vals_not_in_set</text></g>
+<g class="pop" style="--t:0.69s"><rect x="24" y="368" width="174" height="19" rx="4" fill="#6CC28F" stroke="#6CC28F" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="381.5" font-size="11" fill="#e6edf3">col_vals_regex</text></g>
+<g class="pop" style="--t:0.72s"><rect x="24" y="391" width="174" height="19" rx="4" fill="#6CC28F" stroke="#6CC28F" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="404.5" font-size="11" fill="#e6edf3">col_vals_str_len</text></g>
+<g class="pop" style="--t:0.76s"><rect x="24" y="414" width="174" height="19" rx="4" fill="#6CC28F" stroke="#6CC28F" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="427.5" font-size="11" fill="#e6edf3">col_vals_within_spec</text></g>
+<g class="pop" style="--t:0.80s"><rect x="24" y="437" width="174" height="19" rx="4" fill="#6CC28F" stroke="#6CC28F" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="32" y="450.5" font-size="11" fill="#e6edf3">col_vals_in_table</text></g>
+<g class="rise" style="--t:0.84s"><circle cx="213" cy="78" r="4.5" fill="#E39C5E"/><text x="224" y="82.5" font-size="12.5" font-weight="700" fill="#e6edf3">Missing values</text><text x="382" y="82.5" font-size="12" text-anchor="end" fill="#6e7681">9</text></g>
+<g class="pop" style="--t:0.94s"><rect x="208" y="96" width="174" height="19" rx="4" fill="#E39C5E" stroke="#E39C5E" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="216" y="109.5" font-size="11" fill="#e6edf3">col_vals_null</text></g>
+<g class="pop" style="--t:0.98s"><rect x="208" y="119" width="174" height="19" rx="4" fill="#E39C5E" stroke="#E39C5E" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="216" y="132.5" font-size="11" fill="#e6edf3">col_vals_not_null</text></g>
+<g class="pop" style="--t:1.01s"><rect x="208" y="142" width="174" height="19" rx="4" fill="#E39C5E" stroke="#E39C5E" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="216" y="155.5" font-size="11" fill="#e6edf3">col_vals_blank</text></g>
+<g class="pop" style="--t:1.05s"><rect x="208" y="165" width="174" height="19" rx="4" fill="#E39C5E" stroke="#E39C5E" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="216" y="178.5" font-size="11" fill="#e6edf3">col_vals_not_blank</text></g>
+<g class="pop" style="--t:1.08s"><rect x="208" y="188" width="174" height="19" rx="4" fill="#E39C5E" stroke="#E39C5E" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="216" y="201.5" font-size="11" fill="#e6edf3">col_pct_null</text></g>
+<g class="pop" style="--t:1.11s"><rect x="208" y="211" width="174" height="19" rx="4" fill="#E39C5E" stroke="#E39C5E" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="216" y="224.5" font-size="11" fill="#e6edf3">col_pct_missing</text></g>
+<g class="pop" style="--t:1.15s"><rect x="208" y="234" width="174" height="19" rx="4" fill="#E39C5E" stroke="#E39C5E" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="216" y="247.5" font-size="11" fill="#e6edf3">col_missing_coded</text></g>
+<g class="pop" style="--t:1.19s"><rect x="208" y="257" width="174" height="19" rx="4" fill="#E39C5E" stroke="#E39C5E" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="216" y="270.5" font-size="11" fill="#e6edf3">col_missing_only_coded</text></g>
+<g class="pop" style="--t:1.22s"><rect x="208" y="280" width="174" height="19" rx="4" fill="#E39C5E" stroke="#E39C5E" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="216" y="293.5" font-size="11" fill="#e6edf3">col_missing_consistent</text></g>
+<g class="rise" style="--t:1.16s"><circle cx="213" cy="327" r="4.5" fill="#5CC4C4"/><text x="224" y="331.5" font-size="12.5" font-weight="700" fill="#e6edf3">Trends and outliers</text><text x="382" y="331.5" font-size="12" text-anchor="end" fill="#6e7681">4</text></g>
+<g class="pop" style="--t:1.26s"><rect x="208" y="345" width="174" height="19" rx="4" fill="#5CC4C4" stroke="#5CC4C4" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="216" y="358.5" font-size="11" fill="#e6edf3">col_vals_increasing</text></g>
+<g class="pop" style="--t:1.29s"><rect x="208" y="368" width="174" height="19" rx="4" fill="#5CC4C4" stroke="#5CC4C4" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="216" y="381.5" font-size="11" fill="#e6edf3">col_vals_decreasing</text></g>
+<g class="pop" style="--t:1.33s"><rect x="208" y="391" width="174" height="19" rx="4" fill="#5CC4C4" stroke="#5CC4C4" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="216" y="404.5" font-size="11" fill="#e6edf3">col_vals_not_outlier</text></g>
+<g class="pop" style="--t:1.36s"><rect x="208" y="414" width="174" height="19" rx="4" fill="#5CC4C4" stroke="#5CC4C4" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="216" y="427.5" font-size="11" fill="#e6edf3">col_vals_within_runs</text></g>
+<g class="rise" style="--t:1.48s"><circle cx="397" cy="78" r="4.5" fill="#B394DD"/><text x="408" y="82.5" font-size="12.5" font-weight="700" fill="#e6edf3">Rows and tables</text><text x="566" y="82.5" font-size="12" text-anchor="end" fill="#6e7681">9</text></g>
+<g class="pop" style="--t:1.58s"><rect x="392" y="96" width="174" height="19" rx="4" fill="#B394DD" stroke="#B394DD" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="109.5" font-size="11" fill="#e6edf3">rows_distinct</text></g>
+<g class="pop" style="--t:1.61s"><rect x="392" y="119" width="174" height="19" rx="4" fill="#B394DD" stroke="#B394DD" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="132.5" font-size="11" fill="#e6edf3">rows_complete</text></g>
+<g class="pop" style="--t:1.65s"><rect x="392" y="142" width="174" height="19" rx="4" fill="#B394DD" stroke="#B394DD" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="155.5" font-size="11" fill="#e6edf3">col_exists</text></g>
+<g class="pop" style="--t:1.69s"><rect x="392" y="165" width="174" height="19" rx="4" fill="#B394DD" stroke="#B394DD" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="178.5" font-size="11" fill="#e6edf3">col_schema_match</text></g>
+<g class="pop" style="--t:1.72s"><rect x="392" y="188" width="174" height="19" rx="4" fill="#B394DD" stroke="#B394DD" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="201.5" font-size="11" fill="#e6edf3">col_count_match</text></g>
+<g class="pop" style="--t:1.76s"><rect x="392" y="211" width="174" height="19" rx="4" fill="#B394DD" stroke="#B394DD" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="224.5" font-size="11" fill="#e6edf3">row_count_match</text></g>
+<g class="pop" style="--t:1.79s"><rect x="392" y="234" width="174" height="19" rx="4" fill="#B394DD" stroke="#B394DD" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="247.5" font-size="11" fill="#e6edf3">data_freshness</text></g>
+<g class="pop" style="--t:1.83s"><rect x="392" y="257" width="174" height="19" rx="4" fill="#B394DD" stroke="#B394DD" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="270.5" font-size="11" fill="#e6edf3">tbl_match</text></g>
+<g class="pop" style="--t:1.86s"><rect x="392" y="280" width="174" height="19" rx="4" fill="#B394DD" stroke="#B394DD" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="293.5" font-size="11" fill="#e6edf3">tbl_reconcile</text></g>
+<g class="rise" style="--t:1.80s"><circle cx="397" cy="327" r="4.5" fill="#E07AA6"/><text x="408" y="331.5" font-size="12.5" font-weight="700" fill="#e6edf3">Custom and AI</text><text x="566" y="331.5" font-size="12" text-anchor="end" fill="#6e7681">5</text></g>
+<g class="pop" style="--t:1.90s"><rect x="392" y="345" width="174" height="19" rx="4" fill="#E07AA6" stroke="#E07AA6" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="358.5" font-size="11" fill="#e6edf3">col_vals_expr</text></g>
+<g class="pop" style="--t:1.94s"><rect x="392" y="368" width="174" height="19" rx="4" fill="#E07AA6" stroke="#E07AA6" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="381.5" font-size="11" fill="#e6edf3">col_vals_sql</text></g>
+<g class="pop" style="--t:1.97s"><rect x="392" y="391" width="174" height="19" rx="4" fill="#E07AA6" stroke="#E07AA6" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="404.5" font-size="11" fill="#e6edf3">conjointly</text></g>
+<g class="pop" style="--t:2.01s"><rect x="392" y="414" width="174" height="19" rx="4" fill="#E07AA6" stroke="#E07AA6" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="427.5" font-size="11" fill="#e6edf3">specially</text></g>
+<g class="pop" style="--t:2.04s"><rect x="392" y="437" width="174" height="19" rx="4" fill="#E07AA6" stroke="#E07AA6" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="400" y="450.5" font-size="11" fill="#e6edf3">prompt</text></g>
+<g class="rise" style="--t:2.12s"><circle cx="581" cy="78" r="4.5" fill="#A3A3B8"/><text x="592" y="82.5" font-size="12.5" font-weight="700" fill="#e6edf3">Aggregates</text><text x="750" y="82.5" font-size="12" text-anchor="end" fill="#6e7681">15</text></g>
+<g class="pop" style="--t:2.22s"><rect x="576" y="96" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="109.5" font-size="11" fill="#e6edf3">col_sum_gt</text></g>
+<g class="pop" style="--t:2.26s"><rect x="576" y="119" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="132.5" font-size="11" fill="#e6edf3">col_sum_lt</text></g>
+<g class="pop" style="--t:2.29s"><rect x="576" y="142" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="155.5" font-size="11" fill="#e6edf3">col_sum_ge</text></g>
+<g class="pop" style="--t:2.33s"><rect x="576" y="165" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="178.5" font-size="11" fill="#e6edf3">col_sum_le</text></g>
+<g class="pop" style="--t:2.36s"><rect x="576" y="188" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="201.5" font-size="11" fill="#e6edf3">col_sum_eq</text></g>
+<g class="pop" style="--t:2.40s"><rect x="576" y="211" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="224.5" font-size="11" fill="#e6edf3">col_avg_gt</text></g>
+<g class="pop" style="--t:2.43s"><rect x="576" y="234" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="247.5" font-size="11" fill="#e6edf3">col_avg_lt</text></g>
+<g class="pop" style="--t:2.47s"><rect x="576" y="257" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="270.5" font-size="11" fill="#e6edf3">col_avg_ge</text></g>
+<g class="pop" style="--t:2.50s"><rect x="576" y="280" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="293.5" font-size="11" fill="#e6edf3">col_avg_le</text></g>
+<g class="pop" style="--t:2.54s"><rect x="576" y="303" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="316.5" font-size="11" fill="#e6edf3">col_avg_eq</text></g>
+<g class="pop" style="--t:2.57s"><rect x="576" y="326" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="339.5" font-size="11" fill="#e6edf3">col_sd_gt</text></g>
+<g class="pop" style="--t:2.61s"><rect x="576" y="349" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="362.5" font-size="11" fill="#e6edf3">col_sd_lt</text></g>
+<g class="pop" style="--t:2.64s"><rect x="576" y="372" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="385.5" font-size="11" fill="#e6edf3">col_sd_ge</text></g>
+<g class="pop" style="--t:2.68s"><rect x="576" y="395" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="408.5" font-size="11" fill="#e6edf3">col_sd_le</text></g>
+<g class="pop" style="--t:2.71s"><rect x="576" y="418" width="174" height="19" rx="4" fill="#A3A3B8" stroke="#A3A3B8" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="584" y="431.5" font-size="11" fill="#e6edf3">col_sd_eq</text></g>
+<g class="rise" style="--t:2.44s"><circle cx="765" cy="78" r="4.5" fill="#D9B23A"/><text x="776" y="82.5" font-size="12.5" font-weight="700" fill="#e6edf3">Text and ML</text><text x="934" y="82.5" font-size="12" text-anchor="end" fill="#6e7681">8</text></g>
+<g class="pop" style="--t:2.54s"><rect x="760" y="96" width="174" height="19" rx="4" fill="#D9B23A" stroke="#D9B23A" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="768" y="109.5" font-size="11" fill="#e6edf3">col_vals_scored</text></g>
+<g class="pop" style="--t:2.58s"><rect x="760" y="119" width="174" height="19" rx="4" fill="#D9B23A" stroke="#D9B23A" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="768" y="132.5" font-size="11" fill="#e6edf3">rows_near_distinct</text></g>
+<g class="pop" style="--t:2.61s"><rect x="760" y="142" width="174" height="19" rx="4" fill="#D9B23A" stroke="#D9B23A" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="768" y="155.5" font-size="11" fill="#e6edf3">rows_not_contaminated</text></g>
+<g class="pop" style="--t:2.65s"><rect x="760" y="165" width="174" height="19" rx="4" fill="#D9B23A" stroke="#D9B23A" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="768" y="178.5" font-size="11" fill="#e6edf3">col_vals_chat_format</text></g>
+<g class="pop" style="--t:2.68s"><rect x="760" y="188" width="174" height="19" rx="4" fill="#D9B23A" stroke="#D9B23A" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="768" y="201.5" font-size="11" fill="#e6edf3">col_vals_text_quality</text></g>
+<g class="pop" style="--t:2.72s"><rect x="760" y="211" width="174" height="19" rx="4" fill="#D9B23A" stroke="#D9B23A" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="768" y="224.5" font-size="11" fill="#e6edf3">col_vals_in_language</text></g>
+<g class="pop" style="--t:2.75s"><rect x="760" y="234" width="174" height="19" rx="4" fill="#D9B23A" stroke="#D9B23A" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="768" y="247.5" font-size="11" fill="#e6edf3">col_vals_token_len</text></g>
+<g class="pop" style="--t:2.79s"><rect x="760" y="257" width="174" height="19" rx="4" fill="#D9B23A" stroke="#D9B23A" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="768" y="270.5" font-size="11" fill="#e6edf3">col_vals_no_pii</text></g>
+<g class="rise" style="--t:2.76s"><circle cx="765" cy="304" r="4.5" fill="#8DB55A"/><text x="776" y="308.5" font-size="12.5" font-weight="700" fill="#e6edf3">Geospatial</text><text x="934" y="308.5" font-size="12" text-anchor="end" fill="#6e7681">4</text></g>
+<g class="pop" style="--t:2.86s"><rect x="760" y="322" width="174" height="19" rx="4" fill="#8DB55A" stroke="#8DB55A" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="768" y="335.5" font-size="11" fill="#e6edf3">col_vals_geo_valid</text></g>
+<g class="pop" style="--t:2.90s"><rect x="760" y="345" width="174" height="19" rx="4" fill="#8DB55A" stroke="#8DB55A" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="768" y="358.5" font-size="11" fill="#e6edf3">col_vals_geo_in_region</text></g>
+<g class="pop" style="--t:2.93s"><rect x="760" y="368" width="174" height="19" rx="4" fill="#8DB55A" stroke="#8DB55A" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="768" y="381.5" font-size="11" fill="#e6edf3">col_vals_geo_type</text></g>
+<g class="pop" style="--t:2.97s"><rect x="760" y="391" width="174" height="19" rx="4" fill="#8DB55A" stroke="#8DB55A" fill-opacity=".16" stroke-opacity=".45"/><text class="mono" x="768" y="404.5" font-size="11" fill="#e6edf3">col_geo_crs_match</text></g>
+<rect class="glow" x="207" y="164" width="176" height="21" rx="5" fill="none" stroke="#E39C5E" stroke-width="2" style="--t:6.30s;--d:8.01s"/>
+<rect class="glow" x="391" y="436" width="176" height="21" rx="5" fill="none" stroke="#E07AA6" stroke-width="2" style="--t:7.29s;--d:10.86s"/>
+<rect class="glow" x="759" y="233" width="176" height="21" rx="5" fill="none" stroke="#D9B23A" stroke-width="2" style="--t:9.31s;--d:12.60s"/>
+<rect class="glow" x="207" y="413" width="176" height="21" rx="5" fill="none" stroke="#5CC4C4" stroke-width="2" style="--t:5.80s;--d:8.50s"/>
+<rect class="glow" x="575" y="279" width="176" height="21" rx="5" fill="none" stroke="#A3A3B8" stroke-width="2" style="--t:7.06s;--d:9.07s"/>
+<rect class="glow" x="575" y="187" width="176" height="21" rx="5" fill="none" stroke="#A3A3B8" stroke-width="2" style="--t:8.36s;--d:8.41s"/>
+<rect class="glow" x="759" y="344" width="176" height="21" rx="5" fill="none" stroke="#8DB55A" stroke-width="2" style="--t:5.38s;--d:8.44s"/>
+<rect class="glow" x="575" y="417" width="176" height="21" rx="5" fill="none" stroke="#A3A3B8" stroke-width="2" style="--t:4.75s;--d:8.73s"/>
+<rect class="glow" x="391" y="95" width="176" height="21" rx="5" fill="none" stroke="#B394DD" stroke-width="2" style="--t:9.27s;--d:10.81s"/>
+<rect class="glow" x="391" y="164" width="176" height="21" rx="5" fill="none" stroke="#B394DD" stroke-width="2" style="--t:11.20s;--d:11.98s"/>
+<rect class="glow" x="23" y="344" width="176" height="21" rx="5" fill="none" stroke="#6CC28F" stroke-width="2" style="--t:10.30s;--d:9.02s"/>
+<rect class="glow" x="391" y="390" width="176" height="21" rx="5" fill="none" stroke="#E07AA6" stroke-width="2" style="--t:8.08s;--d:10.60s"/>
+<rect class="glow" x="23" y="321" width="176" height="21" rx="5" fill="none" stroke="#6CC28F" stroke-width="2" style="--t:7.79s;--d:12.89s"/>
+<rect class="glow" x="575" y="394" width="176" height="21" rx="5" fill="none" stroke="#A3A3B8" stroke-width="2" style="--t:5.84s;--d:10.36s"/>
+</svg>
