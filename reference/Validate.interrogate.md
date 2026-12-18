@@ -4,7 +4,7 @@ Execute each validation step against the table and store the results.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L22995-L25259)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L22996-L25260)
 
 ```python
 Validate.interrogate(

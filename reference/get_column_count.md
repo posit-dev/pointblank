@@ -4,7 +4,7 @@ Get the number of columns in a table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L4544-L4712)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L4545-L4713)
 
 ```python
 get_column_count(data)

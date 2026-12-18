@@ -316,7 +316,12 @@ import pointblank as pb
 
 (
     pb.Validate(data="corpus.parquet")
-    .col_vals_scored(columns="text", scorer=pb.scorers.langid(expected="en"), min_val=0.5, cache=".scores")
+    .col_vals_scored(
+        columns="text",
+        scorer=pb.scorers.langid(expected="en"),
+        min_val=0.5,
+        cache=".scores",
+    )
     .interrogate()
 )
 ```

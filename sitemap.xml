@@ -3469,7 +3469,19 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/advanced-topics/generating-test-data.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/pointblank/examples/advanced-topics/mutate-table-in-step.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/advanced-topics/nested-data.html</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
@@ -3481,7 +3493,19 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/advanced-topics/segmented-validation.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/pointblank/examples/advanced-topics/using-parquet-data.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/advanced-topics/yaml-validation.html</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
@@ -3493,7 +3517,19 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/column-value-checks/check-column-aggregates.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/pointblank/examples/column-value-checks/checks-for-missing.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/column-value-checks/coded-missing-values.html</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
@@ -3535,13 +3571,49 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/column-value-checks/finding-outliers.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/pointblank/examples/column-value-checks/numeric-comparisons.html</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/column-value-checks/ordered-values-and-string-lengths.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/pointblank/examples/column-value-checks/set-membership.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/comparing-tables/checking-splits.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/comparing-tables/checking-synthetic-data.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/comparing-tables/matching-two-tables.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/comparing-tables/reconciling-aggregates.html</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
@@ -3589,7 +3661,19 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/results-and-reporting/data-cards.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/pointblank/examples/results-and-reporting/data-extracts.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/results-and-reporting/quality-scorecard.html</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
@@ -3608,6 +3692,24 @@
   </url>
   <url>
     <loc>https://posit-dev.github.io/pointblank/examples/results-and-reporting/sundered-data.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/text-and-training-data/chat-datasets.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/text-and-training-data/near-duplicates-and-contamination.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/pointblank/examples/text-and-training-data/text-checks.html</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
