@@ -375,3 +375,13 @@ def test_check_splits_reads_files(tmp_path):
     check = pb.check_splits(train=_TRAIN, test=str(path), columns="text")
 
     assert check.overlap[0]["exact"] == 1
+
+
+def test_report_label_shares_dont_round_to_zero():
+    """A label with a few rows is shown as `<1%`, not as `0%` (which reads as a missing label)."""
+    train = pl.DataFrame({"text": [f"row {k}" for k in range(300)], "topic": ["a"] * 300})
+    test = pl.DataFrame({"text": [f"new {k}" for k in range(300)], "topic": ["a"] * 299 + ["b"]})
+
+    html = pb.check_splits(train=train, test=test, label="topic").get_tabular_report().as_raw_html()
+
+    assert "a &gt;99% · b &lt;1%" in html
