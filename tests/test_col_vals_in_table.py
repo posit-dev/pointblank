@@ -738,3 +738,30 @@ def test_ref_table_that_cannot_be_loaded_is_eval_error(ref_table, note):
     assert step.eval_error is True
     assert note in step.notes["eval_error"]["text"]
     assert v.n_passed(i=2, scalar=True) == 3
+
+
+# ── Reports ───────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "columns, ref_column, badge, assertion",
+    [
+        ("k", "kk", "in:&nbsp;kk<", "k &isin; ref_table.kk<"),
+        (["k", "j"], ["kk", "jj"], "in:&nbsp;kk,&nbsp;jj<", "(k, j) &isin; ref_table.(kk, jj)<"),
+    ],
+)
+def test_reports_show_reference_columns(columns, ref_column, badge, assertion):
+    """The VALUES cell and the step report's assertion name the reference table's columns."""
+    tbl = pl.DataFrame({"k": ["x", "y", "z"], "j": [1, 2, 3]})
+    ref = pl.DataFrame({"kk": ["x", "y"], "jj": [1, 2]})
+
+    v = (
+        pb.Validate(data=tbl)
+        .col_vals_in_table(columns=columns, ref_table=ref, ref_column=ref_column)
+        .interrogate()
+    )
+
+    report = v.get_tabular_report().as_raw_html()
+    assert "EXTERNAL TABLE" + "<br/>" in report
+    assert badge in report
+    assert assertion in v.get_step_report(i=1).as_raw_html()

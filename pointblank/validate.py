@@ -144,6 +144,7 @@ from pointblank._nested import (
     add_field_columns,
     column_expr,
     combine_elements,
+    path_root,
 )
 from pointblank._results_file import (
     StoredValue,
@@ -30315,6 +30316,9 @@ class Validate:
             column_position = data_columns.index(column) + 1 if column in data_columns else None
         elif isinstance(column, list) and all(col in data_columns for col in column):
             column_position = [data_columns.index(col) + 1 for col in column]
+        elif isinstance(column, ListElements) and (root := path_root(data_columns, column.column)):
+            # (the list column whose elements a `pb.elements()` step checked)
+            column_position = data_columns.index(root) + 1
         else:
             column_position = None
 
@@ -30368,7 +30372,12 @@ class Validate:
                 column=column,
                 column_position=column_position,
                 columns_subset=columns_subset,
-                values=values,
+                # (the settings of a sequence check are kept in its `val_info`)
+                values=(
+                    step_info.val_info
+                    if assertion_type in ["col_vals_increasing", "col_vals_decreasing"]
+                    else values
+                ),
                 inclusive=inclusive,
                 n=n,
                 n_failed=n_failed,
@@ -30494,6 +30503,14 @@ class Validate:
             legend_html = _missing_legend_html(step_spec)
             if legend_html and hasattr(step_report, "tab_source_note"):
                 step_report = step_report.tab_source_note(source_note=html(legend_html))
+
+        # A segmented step checked only the rows of its segment, so the report says which (as the
+        # SEGMENT label of the validation report does)
+        if step_info.segments is not None and header is not None:
+            if hasattr(step_report, "tab_source_note"):
+                step_report = cast(Any, step_report).tab_source_note(
+                    source_note=html(_step_report_segment_html(step_info.segments))
+                )
 
         # A step with a baseline gets a note on where the baseline came from, with the values of
         # the earlier runs it was found from
@@ -34227,6 +34244,34 @@ def _tbl_match_values_json(validation_info: Any) -> dict[str, Any]:
     return out
 
 
+def _spec_badge(parts: list[str]) -> str:
+    """
+    The badge of the settings of a `tbl_match()` or `tbl_reconcile()` step, e.g. `key: id · tol`.
+    Where the VALUES cell is too narrow for it, it wraps after a `·` (not within a setting).
+    """
+    text = "&nbsp;&middot; ".join(part.replace(" ", "&nbsp;") for part in parts)
+    return (
+        "<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; "
+        f"color: #5A6B7B; white-space: normal;'>{text}</span>"
+    )
+
+
+def _in_table_ref_columns(values: Any) -> list[str]:
+    """The columns of the reference table that a `col_vals_in_table()` step looks in."""
+    ref_column = values.get("ref_column") if isinstance(values, dict) else None
+    if not ref_column:
+        return []
+    return [ref_column] if isinstance(ref_column, str) else [str(col) for col in ref_column]
+
+
+def _in_table_spec_badge(values: Any) -> str:
+    """A compact in-cell badge for a `col_vals_in_table()` step, e.g. `in: order_id`."""
+    ref_columns = _in_table_ref_columns(values)
+    if not ref_columns:
+        return ""  # pragma: no cover
+    return _spec_badge(["in: " + ", ".join(html_module.escape(col) for col in ref_columns)])
+
+
 def _tbl_reconcile_spec_badge(values: Any) -> str:
     """
     A compact in-cell badge for a `tbl_reconcile()` step, e.g. `sum · by region · tol`.
@@ -34253,10 +34298,7 @@ def _tbl_reconcile_spec_badge(values: Any) -> str:
         parts.append("tol")
     if (values.get("partitions") or 1) > 1:
         parts.append(f"{values['partitions']} partitions")
-    return (
-        "<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; "
-        "color: #5A6B7B;'>" + " &middot; ".join(parts) + "</span>"
-    )
+    return _spec_badge(parts)
 
 
 def _tbl_match_spec_badge(values: Any) -> str:
@@ -34290,10 +34332,7 @@ def _tbl_match_spec_badge(values: Any) -> str:
         parts.append(f"{values['partitions']} partitions")
     if not parts:
         return ""
-    return (
-        "<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; "
-        "color: #5A6B7B;'>" + " &middot; ".join(parts) + "</span>"
-    )
+    return _spec_badge(parts)
 
 
 def _validation_info_as_dict(validation_info: list[_ValidationInfo]) -> dict:
@@ -35004,6 +35043,28 @@ def _segment_label(segments: Any) -> str:
     return str(segments)
 
 
+def _computed_column_shown(column: Any, shown_columns: list[str]) -> list[str]:
+    """
+    The column to highlight for a `pb.list_len()` or a `pb.elements()` step: the computed column,
+    if it's shown, or else the list column that it reads (e.g., `items` for `"items.price"`).
+    `column` is the step's `(computed_name, source)` pair.
+    """
+    computed_name, source = column
+    root = path_root(shown_columns, source)
+    return [c for c in [computed_name, root] if c is not None and c in shown_columns][:1]
+
+
+def _step_report_segment_html(segments: Any) -> str:
+    """The note of the step report of a segmented step, with the segment of the rows it checked."""
+    segment_label = html_module.escape(_segment_label(segments), quote=False)
+    return (
+        "<div style='font-size: 12px; color: darkblue;'>"
+        "<strong><span style='font-family: Helvetica, arial, sans-serif;'>"
+        f"SEGMENT&nbsp;&nbsp;</span></strong><code>{segment_label}</code>"
+        "</div>"
+    )
+
+
 def _add_report_step_text(
     validation_info: list[_ValidationInfo],
     validation_info_dict: dict[str, Any],
@@ -35087,6 +35148,8 @@ def _add_report_step_text(
             "col_schema_match",
             "row_count_match",
             "col_count_match",
+            "tbl_match",
+            "tbl_reconcile",
         ]:
             column_text = "&mdash;"
         elif assertion_type[i] in [
@@ -35322,11 +35385,12 @@ def _add_report_step_text(
         elif assertion_type[i] in ["col_vals_sql"]:
             values_upd.append(_sql_values_text(value))
 
-        elif assertion_type[i] in [
-            "col_vals_increasing",
-            "col_vals_decreasing",
-        ]:  # pragma: no cover
-            values_upd.append("")  # pragma: no cover
+        elif assertion_type[i] in ["col_vals_increasing", "col_vals_decreasing"]:
+            values_upd.append(
+                _sequence_values_text(
+                    assertion_type[i], cast(dict[str, Any], validation_info[i].val_info)
+                )
+            )
 
         elif assertion_type[i] in ["row_count_match", "col_count_match"]:
             count = _html_text(str(values[i]["count"]))
@@ -35336,6 +35400,9 @@ def _add_report_step_text(
                 count = f"&ne; {count}"
 
             values_upd.append(count)
+
+        elif assertion_type[i] in ["col_vals_in_table"]:
+            values_upd.append("EXTERNAL TABLE" + _in_table_spec_badge(values[i]))
 
         elif assertion_type[i] in ["tbl_match"]:
             values_upd.append("EXTERNAL TABLE" + _tbl_match_spec_badge(values[i]))
@@ -35349,7 +35416,10 @@ def _add_report_step_text(
         elif assertion_type[i] in ["col_vals_regex"]:
             pattern = value["pattern"]
 
-            values_upd.append(_html_text(str(pattern)))
+            values_upd.append(
+                _html_text(str(pattern))
+                + (_badge("MUST NOT MATCH") if value.get("inverse") else "")
+            )
 
         elif assertion_type[i] in ["col_vals_within_spec"]:  # pragma: no cover
             spec = value["spec"]  # pragma: no cover
@@ -36525,6 +36595,39 @@ def _outlier_values_text(value: dict[str, Any]) -> str:
     if value.get("window") is not None:
         text += _badge(f"WINDOW {value['window']}")
     return text
+
+
+def _sequence_settings(assertion_type: str, val_info: dict[str, Any] | None) -> list[str]:
+    """
+    The settings of a `col_vals_increasing()` or `col_vals_decreasing()` step that differ from
+    the defaults, e.g., `["by date", "stationary ok", "drop ≤ 5"]`.
+    """
+    info = val_info or {}
+    parts = []
+    order_by = info.get("order_by")
+    if order_by:
+        order_by = [order_by] if isinstance(order_by, str) else list(order_by)
+        parts.append("by " + ", ".join(str(col) for col in order_by))
+    if info.get("allow_stationary"):
+        parts.append("stationary ok")
+    increasing = assertion_type == "col_vals_increasing"
+    tol = info.get("decreasing_tol" if increasing else "increasing_tol")
+    if tol:
+        parts.append(f"{'drop' if increasing else 'rise'} ≤ {tol:,.6g}")
+    return parts
+
+
+def _sequence_values_text(assertion_type: str, val_info: dict[str, Any] | None) -> str:
+    """Get the VALUES cell of a `col_vals_increasing()` or `col_vals_decreasing()` step."""
+    parts = _sequence_settings(assertion_type, val_info)
+    if not parts:
+        return "&mdash;"
+    # The badges are in capitals, but not the names of the `order_by=` columns; the settings are
+    # the cell's only text, so the first badge doesn't start with a line break
+    badges = [
+        _badge("BY " + part[3:] if part.startswith("by ") else part.upper()) for part in parts
+    ]
+    return "".join(badges).removeprefix("<br/>")
 
 
 def _create_outlier_note(info: dict[str, Any], na_pass: bool = False) -> tuple[str, str]:
@@ -38511,9 +38614,8 @@ def _step_report_row_based(
         text = f"{column_text} &NotElement; {{{elements}}}"
     elif assertion_type == "col_vals_regex":
         pattern = html_module.escape(str(values["pattern"]))
-        text = STEP_REPORT_TEXT["column_matches_regex"][lang].format(
-            column=column_text, values=pattern
-        )
+        key = "column_not_matches_regex" if values.get("inverse") else "column_matches_regex"
+        text = STEP_REPORT_TEXT[key][lang].format(column=column_text, values=pattern)
     elif assertion_type == "col_vals_null":
         text = STEP_REPORT_TEXT["column_is_null"][lang].format(column=column_text)
     elif assertion_type == "col_vals_not_null":
@@ -38582,6 +38684,18 @@ def _step_report_row_based(
             text = f"{_contamination_ngram(values)}-grams({cols}) &cap; {reference} = &empty;"
     elif assertion_type == "col_vals_not_outlier":
         text = f"{column_text} not an outlier ({html_module.escape(_outlier_method_text(values))})"
+    elif assertion_type == "col_vals_in_table":
+        columns = [column] if isinstance(column, str) else list(column)
+        cols = html_module.escape(", ".join(str(col) for col in columns))
+        ref = html_module.escape(", ".join(_in_table_ref_columns(values)))
+        if len(columns) > 1:
+            cols, ref = f"({cols})", f"({ref})"
+        text = f"{cols} &isin; ref_table.{ref}"
+    elif assertion_type in ["col_vals_increasing", "col_vals_decreasing"]:
+        # (`values` is the step's `val_info`, which holds its settings)
+        direction = "increasing" if assertion_type == "col_vals_increasing" else "decreasing"
+        settings = html_module.escape(", ".join(_sequence_settings(assertion_type, values)))
+        text = f"{column_text} {direction}" + (f" ({settings})" if settings else "")
     elif assertion_type == "col_vals_within_runs":
         n_runs = len(values.get("runs") or [])
         text = (
@@ -38616,7 +38730,7 @@ def _step_report_row_based(
         preview_tbl_columns = tbl_preview._boxhead._get_columns()
         preview_tbl_has_target_column = column in preview_tbl_columns
         if computed:
-            column = cast(Any, [c for c in column if c in preview_tbl_columns][:1])
+            column = cast(Any, _computed_column_shown(column, preview_tbl_columns))
             preview_tbl_has_target_column = bool(column)
         elif assertion_type in ("col_vals_scored", "rows_near_distinct", "rows_not_contaminated"):
             # The columns that were checked
@@ -38727,7 +38841,7 @@ def _step_report_row_based(
             extract_tbl = extract_tbl.fmt(fns=_measure_cell_text, columns=measure)
         extract_tbl_has_target_column = column in extract_tbl_columns
         if computed:
-            column = cast(Any, [c for c in column if c in extract_tbl_columns][:1])
+            column = cast(Any, _computed_column_shown(column, extract_tbl_columns))
             extract_tbl_has_target_column = bool(column)
         elif assertion_type == "col_vals_scored":
             # The columns that were scored, and their scores
@@ -39108,13 +39222,17 @@ def _step_report_aggregate(
     else:
         difference = None  # pragma: no cover
 
-    # Format tolerance for display
-    if tol == 0:
+    # Format tolerance for display: a value below 1 is a fraction of the target, so it's shown as a
+    # percentage (`tol=0.1` is 10%, not an amount of 0.1)
+    def _tol_text(t: Any) -> str:
+        return f"{t * 100:.4g}%" if 0 < t < 1 else f"{t:,.6g}"
+
+    if tol == 0 or tol == (0, 0):
         tol_display = "&mdash;"
     elif isinstance(tol, tuple):
-        tol_display = f"(-{tol[0]}, +{tol[1]})"  # pragma: no cover
+        tol_display = f"(-{_tol_text(tol[0])}, +{_tol_text(tol[1])})"
     else:
-        tol_display = f"&plusmn;{tol}"
+        tol_display = f"&plusmn;{_tol_text(tol)}"
 
     # Format difference with sign
     if difference is not None:
@@ -40012,6 +40130,15 @@ def _step_report_schema(
     data_type_str = STEP_REPORT_TEXT["schema_data_type"][lang]
     supplied_column_schema_str = STEP_REPORT_TEXT["supplied_column_schema"][lang]
 
+    # A column given by a field function (e.g., `int_field()`) is shown with the field's dtype, not
+    # with the field's options for generating data
+    from pointblank.field import Field
+
+    supplied_schema = [
+        (col[0], col[1].dtype, *col[2:]) if len(col) > 1 and isinstance(col[1], Field) else col
+        for col in expect_schema
+    ]
+
     step_report = (
         # (the cells of the column names and the table's dtypes are left unformatted, so their text
         # is escaped; the others hold HTML)
@@ -40080,7 +40207,7 @@ def _step_report_schema(
                 "<div style='border-style: solid; border-width: thin; border-color: lightblue; "
                 "padding-left: 2px; padding-right: 2px; padding-bottom: 3px;'><code "
                 "style='color: #303030; font-family: monospace; font-size: 8px;'>"
-                f"{html_module.escape(str(expect_schema), quote=False)}</code></div>"
+                f"{html_module.escape(str(supplied_schema), quote=False)}</code></div>"
             )
         )
         .tab_options(source_notes_font_size="12px")

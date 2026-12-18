@@ -1944,6 +1944,10 @@ def _literal_code(value: Any) -> str:
         return json.dumps(value, ensure_ascii=False)
     if isinstance(value, list):
         return "[" + ", ".join(_literal_code(item) for item in value) + "]"
+    if isinstance(value, tuple):
+        # e.g., a `(column, value)` segment
+        items = [_literal_code(item) for item in value]
+        return "(" + ", ".join(items) + ("," if len(items) == 1 else "") + ")"
     if isinstance(value, dict):
         items = (f"{_literal_code(k)}: {_literal_code(v)}" for k, v in value.items())
         return "{" + ", ".join(items) + "}"
@@ -3202,8 +3206,7 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
                 param_parts.append(f"{key}={str(value)}")
             elif isinstance(value, tuple):
                 # Handle tuples like `inclusive=(False, True)`
-                tuple_str = "(" + ", ".join([_value_code(item) for item in value]) + ")"
-                param_parts.append(f"{key}={tuple_str}")
+                param_parts.append(f"{key}={_literal_code(value)}")
             elif isinstance(value, list):
                 # Handle lists/tuples (like `set=` parameter)
                 param_parts.append(f"{key}={_literal_code(value)}")
@@ -3216,7 +3219,14 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
 
         if param_parts:
             params_str = ", ".join(param_parts)
-            code_lines.append(f"    .{method_name}({params_str})")
+            step_line = f"    .{method_name}({params_str})"
+            if len(step_line) > 100 and not any("\n" in part for part in param_parts):
+                # Too long for one line: put each argument on its own line
+                code_lines.append(f"    .{method_name}(")
+                code_lines += [f"        {part}," for part in param_parts]
+                code_lines.append("    )")
+            else:
+                code_lines.append(step_line)
         else:
             code_lines.append(f"    .{method_name}()")
 

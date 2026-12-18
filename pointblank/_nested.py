@@ -8,7 +8,7 @@ import narwhals as nw
 from pointblank.column import ColumnLiteral
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
     from narwhals.dtypes import DType
 
@@ -158,6 +158,21 @@ class ListColumnError(Exception):
         else:
             message = f"`{column}` isn't a list column."
         super().__init__(message)
+
+
+def path_root(columns: Iterable[str], name: str) -> str | None:
+    """
+    The column of a table that a name is or starts with (e.g., `"items"` for `"items.price"`), as
+    in `list_path()`, or `None` if there's no such column.
+    """
+    columns = set(columns)
+    if name in columns:
+        return name
+    parts = name.split(".")
+    for k in range(len(parts) - 1, 0, -1):
+        if ".".join(parts[:k]) in columns:
+            return ".".join(parts[:k])
+    return None
 
 
 def list_path(schema: Mapping[str, DType], name: str) -> tuple[nw.Expr, list[str]]:

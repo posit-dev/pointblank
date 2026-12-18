@@ -24564,6 +24564,26 @@ def test_aggregate_step_report_col_avg(tbl_type) -> None:
     assert "TOL" in html_tol
 
 
+@pytest.mark.parametrize(
+    "tol, expected",
+    [
+        (0.1, "±10%"),
+        (2, "±2"),
+        ((0.05, 3), "(-5%, +3)"),
+        ((0.25, 0.5), "(-25%, +50%)"),
+    ],
+)
+def test_aggregate_step_report_tolerance_text(tol, expected) -> None:
+    """A tolerance below 1 is a fraction of the target, so it's shown as a percentage."""
+
+    small_table = load_dataset(dataset="small_table", tbl_type="polars")
+
+    validation = Validate(small_table).col_sum_eq(columns="a", value=40, tol=tol).interrogate()
+    html = validation.get_step_report(i=1).as_raw_html()
+
+    assert expected in html
+
+
 @pytest.mark.parametrize("tbl_type", ["polars", "pandas"])
 def test_aggregate_step_report_col_sd(tbl_type) -> None:
     """Test that `get_step_report()` works for col_sd_* validations."""

@@ -1006,9 +1006,9 @@ def test_yaml_with_points():
     """
     validation = pb.yaml_interrogate(yaml_str)
     assert [_units(validation, i) for i in (1, 2)] == [(13, 0), (8, 5)]
-    assert 'columns=pb.geo.point(lon="a", lat="c"), region=[0, 0, 5, 10]' in pb.yaml_to_python(
-        yaml_str
-    )
+    assert (
+        '        columns=pb.geo.point(lon="a", lat="c"),\n        region=[0, 0, 5, 10],\n'
+    ) in pb.yaml_to_python(yaml_str)
 
 
 def test_results_file_round_trip(tmp_path):

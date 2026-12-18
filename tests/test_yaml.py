@@ -1941,8 +1941,10 @@ def test_yaml_to_python_conjointly_validation():
     assert 'tbl_name="Conjointly Test"' in python_code
     assert 'label="Test conjointly conversion"' in python_code
     assert (
-        ".conjointly(lambda df: df['d'] > df['a'], lambda df: df['a'] > 0, "
-        "lambda df: df['a'] + df['d'] < 12000, "
+        "    .conjointly(\n"
+        "        lambda df: df['d'] > df['a'],\n"
+        "        lambda df: df['a'] > 0,\n"
+        "        lambda df: df['a'] + df['d'] < 12000,\n"
     ) in python_code
     assert 'brief="All conditions must pass jointly"' in python_code
     assert "thresholds=pb.Thresholds(warning=0.1, error=0.2)" in python_code
@@ -5885,14 +5887,49 @@ def test_roundtrip_conjointly():
     """
     python_code = yaml_to_python(yaml_content)
     assert (
-        ".conjointly(lambda df: pl.col('d') > pl.col('a'), lambda df: pl.col('a') > 2, "
-        "thresholds=pb.Thresholds(warning=1))"
+        "    .conjointly(\n"
+        "        lambda df: pl.col('d') > pl.col('a'),\n"
+        "        lambda df: pl.col('a') > 2,\n"
+        "        thresholds=pb.Thresholds(warning=1),\n"
+        "    )"
     ) in python_code
 
     yaml_result = yaml_interrogate(yaml_content, allow_python=True)
     python_result = _exec_yaml_to_python(yaml_content)
     _compare_validation_results(yaml_result, python_result)
     assert not python_result.validation_info[0].all_passed
+
+
+def test_yaml_to_python_wraps_long_steps_and_quotes_segments():
+    """A step too long for one line has an argument per line, and segments use double quotes."""
+    yaml_content = """
+    tbl: small_table
+    steps:
+    - col_vals_le:
+        columns: c
+        value: 9
+        segments: [[f, high]]
+        brief: The value of c is never above 9 in the rows where f is high
+    - col_vals_gt:
+        columns: d
+        value: 100
+        segments: [[f, [low, mid]]]
+    """
+    python_code = yaml_to_python(yaml_content)
+    assert (
+        "    .col_vals_le(\n"
+        '        columns="c",\n'
+        "        value=9,\n"
+        '        segments=[("f", "high")],\n'
+        '        brief="The value of c is never above 9 in the rows where f is high",\n'
+        "    )\n"
+    ) in python_code
+    assert '    .col_vals_gt(columns="d", value=100, segments=[("f", ["low", "mid"])])\n' in (
+        python_code
+    )
+    assert all(len(line) <= 100 for line in python_code.splitlines())
+
+    _compare_validation_results(yaml_interrogate(yaml_content), _exec_yaml_to_python(yaml_content))
 
 
 def test_yaml_interrogate_with_reference():

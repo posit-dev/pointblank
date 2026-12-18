@@ -611,3 +611,31 @@ def test_pandas_object_date_column_with_nulls():
         # pandas 2 can't, and the step is an evaluation error
         note = _eval_error_note(tbl, "col_vals_increasing")
         assert "can't be put in order" in note
+
+
+@pytest.mark.parametrize(
+    "method, kwargs, values_html, assertion_text",
+    [
+        ("col_vals_increasing", {}, "&mdash;", "a increasing<"),
+        (
+            "col_vals_increasing",
+            {"order_by": "t", "allow_stationary": True, "decreasing_tol": 5},
+            "BY t<",
+            "a increasing (by t, stationary ok, drop ≤ 5)",
+        ),
+        (
+            "col_vals_decreasing",
+            {"increasing_tol": 0.5},
+            "RISE ≤ 0.5",
+            "a decreasing (rise ≤ 0.5)",
+        ),
+    ],
+)
+def test_report_shows_settings(method, kwargs, values_html, assertion_text):
+    """The report's VALUES cell and the step report's assertion show the step's settings."""
+    tbl = pl.DataFrame({"t": [3, 1, 2], "a": [2, 9, 5]})
+
+    validation = getattr(pb.Validate(tbl), method)(columns="a", **kwargs).interrogate()
+
+    assert values_html in validation.get_tabular_report().as_raw_html()
+    assert assertion_text in validation.get_step_report(i=1).as_raw_html()

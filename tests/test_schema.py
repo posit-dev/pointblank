@@ -605,6 +605,19 @@ def test_col_schema_match_with_dtype_objects(schema):
     assert Validate(tbl).col_schema_match(schema).interrogate().all_passed()
 
 
+def test_col_schema_match_step_report_shows_field_dtypes():
+    # The supplied schema below the step report gives a `Field`'s dtype, not all of its options
+    tbl = pl.DataFrame({"a": [1.0], "b": ["x"], "c": [1]})
+    schema = Schema(
+        a=float_field(min_val=0, precision=2), b=string_field(preset="email"), c="Int64"
+    )
+    report = Validate(tbl).col_schema_match(schema).interrogate().get_step_report(i=1)
+    html_text = report.as_raw_html()
+    assert "[('a', 'Float64'), ('b', 'String'), ('c', 'Int64')]" in html_text
+    assert "FloatField" not in html_text
+    assert "preset" not in html_text
+
+
 def test_col_schema_match_with_dtype_object_mismatch():
     tbl = pl.DataFrame({"a": [1.0], "b": ["x"]})
     schema = Schema(a=pl.Int64, b=pl.String)

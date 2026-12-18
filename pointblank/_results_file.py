@@ -582,6 +582,10 @@ def _step_record(step: Any) -> dict[str, Any]:
         record["comparison"] = (
             None if comparison is None else _encode(comparison.to_dict(samples=False))
         )
+    elif step.assertion_type in ("col_vals_increasing", "col_vals_decreasing"):
+        # The settings of the step (`allow_stationary=`, the tolerance, and `order_by=`), which the
+        # report shows
+        record["sequence"] = _encode(step.val_info)
     elif step.assertion_type == "col_vals_scored" and isinstance(values, dict):
         # The report shows the label of the scorer
         scorer = values.get("scorer")
@@ -700,6 +704,8 @@ def _validation_from_valid_record(record: dict[str, Any], format_version: int) -
         comparison = step_record.get("comparison")
         if comparison is not None:
             step.val_info = {"comparison": _StoredComparison(_decode(comparison))}
+        if step_record.get("sequence") is not None:
+            step.val_info = _decode(step_record["sequence"])
         steps.append(step)
     validation.validation_info = steps
 

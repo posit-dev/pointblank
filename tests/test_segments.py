@@ -561,3 +561,21 @@ def test_segments_invalid_value_is_rejected(segments):
         Validate(data=df).col_vals_gt("x", 0, segments=segments)
     with pytest.raises(ValueError, match="`segments=` must be a column name"):
         Validate(data=df).rows_distinct(segments=segments)
+
+
+def test_segments_step_report_shows_segment():
+    df = pl.DataFrame({"x": [1, -2, 3, 4], "g": ["a", "b", "a", "c"]})
+    validation = (
+        Validate(data=df)
+        .col_vals_gt("x", 0, segments="g")
+        .col_vals_gt("x", 0, segments=("g", seg_group([["a", "b"]])))
+        .rows_distinct(segments="g")
+        .col_vals_gt("x", 0)
+        .interrogate()
+    )
+
+    assert "</span></strong><code>g / a</code>" in validation.get_step_report(i=1).as_raw_html()
+    assert "<code>g / ['a', 'b']</code>" in validation.get_step_report(i=4).as_raw_html()
+    assert "<code>g / a</code>" in validation.get_step_report(i=5).as_raw_html()
+    assert "SEGMENT" not in validation.get_step_report(i=8).as_raw_html()
+    assert "SEGMENT" not in validation.get_step_report(i=1, header=None).as_raw_html()
