@@ -12,7 +12,8 @@ Run from the repository root, after changing anything here or anything the figur
 - `backends`: one plan running on DataFrames, files and databases, and what comes out of it
 - `compare`: two tables lined up by key, as `pb.compare()` sees them
 
-With `--report`, it also draws `report.png`, the Quick Start's validation report, which needs
+With `--report`, it also draws `report.png`, the Quick Start's validation report, and a
+`report.{language}.png` in the language of each translated README (`translations/`). These need
 nokap (`pip install nokap`) for its headless browser.
 
 The numbers are Pointblank's, computed when the script runs, and `tests/test_readme.py` checks
@@ -253,6 +254,28 @@ PLAN = [
     "    .interrogate()",
     ")",
 ]
+
+# The translated READMEs (`translations/README.{suffix}.md`), and the language of their reports
+TRANSLATIONS = {
+    "fr": "fr",
+    "de": "de",
+    "it": "it",
+    "es": "es",
+    "pt-BR": "pt",
+    "nl": "nl",
+    "zh-CN": "zh-Hans",
+    "ja": "ja",
+    "ko": "ko",
+    "hi": "hi",
+    "ar": "ar",
+}
+
+
+def plan(lang: str | None = None) -> list[str]:
+    """The Quick Start's code, with its report in `lang` (as in the translated READMEs)."""
+    if lang is None:
+        return PLAN
+    return [line.replace("(1, 3, 5))", f'(1, 3, 5), lang="{lang}")') for line in PLAN]
 
 
 @functools.cache
@@ -1406,18 +1429,21 @@ def figures() -> dict[str, str]:
 
 
 def report() -> None:
-    """Draws `report.png`, the Quick Start's validation report, with nokap (a headless browser)."""
+    """Draws the Quick Start's validation reports with nokap (a headless browser)."""
     import nokap
 
     pb.config(report_incl_footer_timings=False)
-    html = quick_start()["validation"].get_tabular_report().as_raw_html()
-    page = (
-        '<!doctype html><html><body style="margin:0;background:#ffffff">'
-        f'<div id="report" style="display:inline-block;padding:4px 24px 20px">{html}</div>'
-        "</body></html>"
-    )
-    path = nokap.from_html(page, OUT / "report.png", selector="#report", zoom=2)
-    print(f"wrote {Path(path).relative_to(ROOT)} ({Path(path).stat().st_size / 1024:.1f} KB)")
+    small_table = pb.load_dataset("small_table")
+    for suffix, lang in {"": None, **{f".{s}": lang for s, lang in TRANSLATIONS.items()}}.items():
+        validation = eval("\n".join(plan(lang)), {"pb": pb, "small_table": small_table})
+        html = validation.get_tabular_report().as_raw_html()
+        page = (
+            '<!doctype html><html><body style="margin:0;background:#ffffff">'
+            f'<div id="report" style="display:inline-block;padding:4px 24px 20px">{html}</div>'
+            "</body></html>"
+        )
+        path = Path(nokap.from_html(page, OUT / f"report{suffix}.png", selector="#report", zoom=2))
+        print(f"wrote {path.relative_to(ROOT)} ({path.stat().st_size / 1024:.1f} KB)")
 
 
 def main() -> None:
