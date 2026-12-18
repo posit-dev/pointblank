@@ -1118,6 +1118,23 @@ def test_col_vals_no_pii_missing_values_and_settings():
     assert validation.validation_info[0].dimension == "privacy"
 
 
+def test_col_vals_no_pii_reports_say_values_must_not_match():
+    validation = (
+        pb.Validate(data=_TICKETS)
+        .col_vals_no_pii(columns="text", entities="email")
+        .col_vals_regex(columns="text", pattern="^[A-Z]")
+        .interrogate()
+    )
+
+    report = validation.get_tabular_report().as_raw_html()
+    assert report.count("MUST NOT MATCH") == 1
+
+    assert "text doesn't match regex" in validation.get_step_report(i=1).as_raw_html()
+    assert "text matches regex ^[A-Z]" in validation.get_step_report(i=2).as_raw_html()
+    french = pb.Validate(data=_TICKETS, lang="fr").col_vals_no_pii(columns="text").interrogate()
+    assert "ne correspond pas à" in french.get_step_report(i=1).as_raw_html()
+
+
 @pytest.mark.parametrize(
     "kwargs, error, message",
     [
