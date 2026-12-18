@@ -1,0 +1,101 @@
+---
+title: "Coded Missing Values"
+description: "Checking columns that record missing values with codes like -99 rather than nulls."
+notebook-links: false
+page-navigation: false
+toc: false
+html-table-processing: none
+---
+
+<p style="text-transform: uppercase;">Validation of survey answers that code their missing values:</p>
+
+```{python}
+#| echo: false
+
+import pointblank as pb
+import polars as pl
+
+survey = pl.DataFrame(
+    {
+        "respondent": list(range(1, 11)),
+        "age": [34, -98, 41, None, 29, -99, 55, -95, 38, 132],
+        "income": [52000, -99, 61000, -98, -98, 48000, -98, -97, 75000, 39000],
+    }
+)
+
+codes = pb.MissingSpec(
+    reasons={-99: "not_asked", -98: "refused", -97: "dont_know"},
+    categories={"nonresponse": ["refused", "dont_know"]},
+)
+
+validation = (
+    pb.Validate(data=survey, tbl_name="survey", label="Survey answers")
+    .col_missing_coded(columns="age", missing=codes)
+    .col_missing_only_coded(
+        columns="age", missing=codes, min_val=0, max_val=120
+    )
+    .col_vals_ge(columns="income", value=0, missing=codes)
+    .col_pct_missing(columns="income", missing=codes, max_pct=0.5)
+    .col_pct_missing(
+        columns="income", missing=codes, category="nonresponse", max_pct=0.25
+    )
+    .interrogate()
+)
+
+validation
+```
+
+<br>
+<p style="text-transform: uppercase;">Report for *Step 2*, where the ages are real or coded:</p>
+
+```{python}
+#| echo: false
+validation.get_step_report(i=2)
+```
+
+```python
+import pointblank as pb
+import polars as pl
+
+survey = pl.DataFrame(
+    {
+        "respondent": list(range(1, 11)),
+        "age": [34, -98, 41, None, 29, -99, 55, -95, 38, 132],
+        "income": [52000, -99, 61000, -98, -98, 48000, -98, -97, 75000, 39000],
+    }
+)
+
+# The codes that stand for a missing value, each with its reason
+codes = pb.MissingSpec(
+    reasons={-99: "not_asked", -98: "refused", -97: "dont_know"},
+    categories={"nonresponse": ["refused", "dont_know"]},
+)
+
+validation = (
+    pb.Validate(data=survey, tbl_name="survey", label="Survey answers")
+    .col_missing_coded(columns="age", missing=codes)                # STEP 1: a null with no reason
+    .col_missing_only_coded(                                        # STEP 2: code -95, age 132
+        columns="age", missing=codes, min_val=0, max_val=120
+    )
+    .col_vals_ge(columns="income", value=0, missing=codes)          # STEP 3: the codes are skipped
+    .col_pct_missing(columns="income", missing=codes, max_pct=0.5)  # STEP 4: 50%, at the limit
+    .col_pct_missing(                                               # STEP 5: 40% didn't answer
+        columns="income", missing=codes, category="nonresponse", max_pct=0.25
+    )
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=2)
+```
+
+<details>
+<summary>Preview of Input Table</summary>
+
+```{python}
+# | echo: false
+pb.preview(survey)
+```
+
+</details>
