@@ -1,0 +1,150 @@
+---
+title: "Data Cards"
+description: "Writing a data card for a dataset, with the evidence of its validation."
+notebook-links: false
+page-navigation: false
+toc: false
+html-table-processing: none
+---
+
+<p style="text-transform: uppercase;">Validation of a dataset of questions to a support team:</p>
+
+```{python}
+#| echo: false
+
+import pointblank as pb
+import polars as pl
+
+questions = pl.DataFrame(
+    {
+        "question_id": list(range(1, 11)),
+        "lang": ["en", "en", "en", "en", "en", "en", "de", "de", "de", "de"],
+        "question": [
+            "How do I reset my password?",
+            "Can I pay by bank transfer?",
+            "Where can I download my invoices?",
+            None,
+            "How do I add a team member?",
+            "How do I add a team member?",
+            "Wie setze ich mein Passwort zurück?",
+            "Kann ich per Überweisung bezahlen?",
+            None,
+            "Wie lange werden meine Daten gespeichert?",
+        ],
+        "topic": [
+            "account", "billing", "billing", "account", "team",
+            "team", "account", "billing", "privacy", "privacy",
+        ],
+    }
+)
+
+topics = ["account", "billing", "team", "privacy"]
+
+validation = (
+    pb.Validate(
+        data=questions,
+        tbl_name="support_questions",
+        label="Support questions",
+        owner="Support Analytics",
+        consumers=["Help Center Search", "Support Assistant"],
+        version="2026.12",
+    )
+    .col_vals_not_null(columns="question", segments="lang")
+    .col_vals_in_set(columns="topic", set=topics)
+    .rows_distinct(columns_subset="question")
+    .interrogate()
+)
+
+validation
+```
+
+<br>
+<p style="text-transform: uppercase;">The data card for the dataset (the README of a Hugging Face dataset):</p>
+
+```{python}
+#| echo: false
+card = validation.to_data_card(
+    description="Questions that customers asked the support team, labeled by topic.",
+    license="cc-by-4.0",
+    language=["en", "de"],
+    source="The support inbox, from January to November 2026, with personal details removed.",
+    column_descriptions={
+        "lang": "The language of the question.",
+        "topic": "The topic that the support team gave the question.",
+    },
+    by="lang",
+)
+
+print(card)
+```
+
+```python
+import pointblank as pb
+import polars as pl
+
+questions = pl.DataFrame(
+    {
+        "question_id": list(range(1, 11)),
+        "lang": ["en", "en", "en", "en", "en", "en", "de", "de", "de", "de"],
+        "question": [
+            "How do I reset my password?",
+            "Can I pay by bank transfer?",
+            "Where can I download my invoices?",
+            None,
+            "How do I add a team member?",
+            "How do I add a team member?",
+            "Wie setze ich mein Passwort zurück?",
+            "Kann ich per Überweisung bezahlen?",
+            None,
+            "Wie lange werden meine Daten gespeichert?",
+        ],
+        "topic": [
+            "account", "billing", "billing", "account", "team",
+            "team", "account", "billing", "privacy", "privacy",
+        ],
+    }
+)
+
+topics = ["account", "billing", "team", "privacy"]
+
+validation = (
+    pb.Validate(
+        data=questions,
+        tbl_name="support_questions",
+        label="Support questions",
+        owner="Support Analytics",                              # the card's contact
+        consumers=["Help Center Search", "Support Assistant"],  # and uses
+        version="2026.12",
+    )
+    .col_vals_not_null(columns="question", segments="lang")  # STEPS 1-2: for each language
+    .col_vals_in_set(columns="topic", set=topics)            # STEP 3: known topics
+    .rows_distinct(columns_subset="question")                # STEP 4: no repeats
+    .interrogate()
+)
+```
+
+```python
+card = validation.to_data_card(
+    description="Questions that customers asked the support team, labeled by topic.",
+    license="cc-by-4.0",
+    language=["en", "de"],
+    source="The support inbox, from January to November 2026, with personal details removed.",
+    column_descriptions={
+        "lang": "The language of the question.",
+        "topic": "The topic that the support team gave the question.",
+    },
+    by="lang",
+)
+
+print(card)
+```
+
+<details>
+<summary>Preview of Input Table</summary>
+
+```{python}
+# | echo: false
+pb.preview(questions)
+```
+
+</details>
