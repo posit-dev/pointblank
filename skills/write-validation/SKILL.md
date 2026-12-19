@@ -106,6 +106,7 @@ skills/write-validation/
 | Geometry column in the right CRS  | `col_geo_crs_match`                  |
 | Coordinates precise enough        | `col_vals_geo_precision`             |
 | No rows stacked at one location   | `col_vals_geo_not_stacked`           |
+| No bad GPS fixes along a track    | `col_vals_geo_speed` (`max_speed=`, `order_by=`, `by=`) |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.

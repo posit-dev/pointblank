@@ -175,6 +175,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                         na_pass=False, ...)
 .col_vals_geo_not_stacked(columns, max_rows=1, decimals=None,
                           format=None, na_pass=False, ...)
+.col_vals_geo_speed(columns, max_speed, order_by, by=None, units="km/h",
+                    format=None, na_pass=False, ...)
 .col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
 ```
 
@@ -203,7 +205,17 @@ less fails coordinates that are all multiples of 10, 100, ...), such as
 a point geocoded only to a town. `col_vals_geo_not_stacked()` fails the
 rows at a location that has more than `max_rows` rows (points rounded
 to `decimals`, or geometries compared in 2D after normalizing), and its
-note names the locations with the most rows.
+note names the locations with the most rows. `col_vals_geo_speed()`
+fails the rows of a track (the rows with the same `by` values, in the
+order of `order_by`, a datetime column or a numeric one of seconds)
+faster than `max_speed` (`units` is `"km/h"`, `"m/s"`, `"mph"`, or
+`"kn"`) from the row before them, or at the same time somewhere else,
+which finds bad GPS fixes; a bad fix also fails the row after it (a
+spike, which the note counts). Distances in longitude and latitude are
+chords of the great circle, and in a projected CRS, straight lines in
+its unit; a geometry column must hold points. The step report shows
+`pb_prev_x_`, `pb_prev_y_`, `pb_distance_`, `pb_time_` (seconds), and
+`pb_speed_`.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.
