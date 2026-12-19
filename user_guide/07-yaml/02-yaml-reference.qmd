@@ -607,6 +607,7 @@ path of a `.geojson` file. A table of polygons can only be given in Python.
 - col_vals_geo_type:
     columns: geometry                  # REQUIRED: Geometry column(s)
     types: [Polygon, MultiPolygon]     # REQUIRED: Geometry type(s)
+    dims: xy                           # OPTIONAL: xy, xyz, xym, or xyzm
     format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
     na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
     brief: "Zones are polygons"        # OPTIONAL: Step description
@@ -1436,6 +1437,7 @@ columns: pb.elements("items.price")  # A field of the elements of a list of stru
 columns: pb.geo.point(lon="lon", lat="lat")
 columns: pb.geo.area("geometry")
 columns: pb.geo.n_points("geometry")
+columns: pb.geo.inscribed_radius("geometry")
 ```
 
 A column with exactly the name given is used if there is one, so a column whose name has a dot
@@ -1444,7 +1446,8 @@ string, so it needs nothing more. `pb.list_len()` and `pb.elements()` are writte
 Python, and don't need `allow_python=True`. See the
 [Checking Nested Data](../02-advanced-validation/11-nested-data.qmd) page for what each one checks.
 The same goes for `pb.geo.point()` and the measures `pb.geo.area()`, `pb.geo.length()`,
-`pb.geo.n_points()`, `pb.geo.x()`, and `pb.geo.y()` (see
+`pb.geo.n_points()`, `pb.geo.x()`, `pb.geo.y()`, `pb.geo.inscribed_radius()`, and
+`pb.geo.clearance()` (see
 [Validating Geospatial Data](../02-advanced-validation/12-geospatial-data.qmd)).
 
 ## Parameter Details
@@ -1597,8 +1600,9 @@ numbers, lists, and so on), so they work without `allow_python=True`:
 - `pb.where()` (a SQL filter for `pre`)
 - `pb.list_len()` and `pb.elements()` (the lengths or the elements of a list column, for
   `columns`)
-- `pb.geo.point()`, `pb.geo.area()`, `pb.geo.length()`, `pb.geo.n_points()`, `pb.geo.x()`, and
-  `pb.geo.y()` (a point, or a measure of a geometry column, for `columns`)
+- `pb.geo.point()`, `pb.geo.area()`, `pb.geo.length()`, `pb.geo.n_points()`, `pb.geo.x()`,
+  `pb.geo.y()`, `pb.geo.inscribed_radius()`, and `pb.geo.clearance()` (a point, or a measure of a
+  geometry column, for `columns`)
 - the column selectors: `pb.starts_with()`, `pb.ends_with()`, `pb.contains()`, `pb.matches()`,
   `pb.everything()`, `pb.first_n()`, and `pb.last_n()` (combined with `&`, `|`, `-`, and `~` if you
   like)
