@@ -83,14 +83,17 @@ _PARQUET_CRS: dict[int, tuple[weakref.ref, dict[str, Any], dict[str, str]]] = {}
 
 
 def _shapely_or_none() -> Any:
-    """shapely 2.1 or later, or `None` if it isn't installed."""
+    """
+    shapely 2.1.1 or later, or `None` if it isn't installed (2.1.0's `from_ragged_array()`
+    decodes the bundled country boundaries wrongly).
+    """
     try:
         # pyrefly: ignore[missing-import]  # optional dependency
         import shapely
     except ImportError:
         return None
-    version = re.match(r"(\d+)\.(\d+)", shapely.__version__)
-    if version is None or (int(version[1]), int(version[2])) < (2, 1):
+    version = re.match(r"(\d+)\.(\d+)(?:\.(\d+))?", shapely.__version__)
+    if version is None or tuple(int(v or 0) for v in version.groups()) < (2, 1, 1):
         return None
     return shapely
 
@@ -100,7 +103,7 @@ def require_shapely(step: str) -> Any:
     shapely = _shapely_or_none()
     if shapely is None:
         raise StepEvaluationError(
-            f"{step}() needs shapely 2.1 or later to check geometries: install it with "
+            f"{step}() needs shapely 2.1.1 or later to check geometries: install it with "
             f"{GEO_INSTALL_HINT}."
         )
     return shapely
