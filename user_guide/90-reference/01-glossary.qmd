@@ -424,10 +424,12 @@ Geospatial check
   column (with `geo.point()`), or a column of geometries. `~~pointblank.Validate.col_vals_geo_valid()`
   checks that each is valid, `~~pointblank.Validate.col_vals_geo_in_region()` that it's inside a
   region (such as a country or a table of polygons), `~~pointblank.Validate.col_vals_geo_type()`
-  that it's of the expected type (and, with `dims=`, has the expected dimensions), and
-  `~~pointblank.Validate.col_geo_crs_match()` that the column has the expected **CRS**. Measures
-  such as `geo.area()` are checked with the comparison methods. See also **antimeridian**,
-  **Null Island**, **orientation**, **sliver**, and **WKT and WKB**. [Learn
+  that it's of the expected type (and, with `dims=`, has the expected dimensions),
+  `~~pointblank.Validate.col_geo_crs_match()` that the column has the expected **CRS**,
+  `~~pointblank.Validate.col_vals_geo_precision()` that it has a coordinate with enough decimals,
+  and `~~pointblank.Validate.col_vals_geo_not_stacked()` that it isn't at a **stacked location**.
+  Measures such as `geo.area()` are checked with the comparison methods. See also
+  **antimeridian**, **Null Island**, **orientation**, **sliver**, and **WKT and WKB**. [Learn
   more](../advanced-validation/geospatial-data.qmd).
 
 Global settings
@@ -835,6 +837,16 @@ SQL check
   database's SQL, or Spark SQL), and it can be kept in a YAML configuration without Python code.
   Added with `~~pointblank.Validate.col_vals_sql()`. See also **expression check**. [Learn
   more](../advanced-validation/expressions.qmd#checks-written-in-sql).
+
+Stacked location
+: A location that many rows of a table share, such as the point a geocoder gives for a town or a
+  country when it can't match an address, or a default location that was filled in. Such points are
+  valid and often in the right region, but they usually have fewer decimals than the others.
+  `~~pointblank.Validate.col_vals_geo_not_stacked()` fails the rows at a location with more than
+  `max_rows=` rows (after rounding the coordinates, with `decimals=`), and
+  `~~pointblank.Validate.col_vals_geo_precision()` fails the points with too few decimals. See also
+  **geospatial check**. [Learn
+  more](../advanced-validation/geospatial-data.qmd#precision-and-stacked-locations).
 
 Status check
 : A method that tells you how a validation went, as `True` or `False`, without stopping your code.
