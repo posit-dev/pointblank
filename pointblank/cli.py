@@ -910,6 +910,8 @@ def _display_validation_summary(validation: Any) -> None:
                         "col_vals_geo_valid",
                         "col_vals_geo_in_region",
                         "col_vals_geo_type",
+                        "col_vals_geo_precision",
+                        "col_vals_geo_not_stacked",
                         "col_geo_crs_match",
                     ):
                         # As in the report (escaped, since a region such as `bbox [...]` has `[`)
