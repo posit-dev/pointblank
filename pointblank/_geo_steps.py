@@ -194,14 +194,22 @@ def _bbox_expr(x: nw.Expr, y: nw.Expr, bbox: tuple, boundary: bool) -> nw.Expr:
 
 def _value_counts(nw_tbl: Any, column: str) -> dict[Any, int]:
     """The number of rows with each value of a column (with `None` for the missing values)."""
-    counted = nw_tbl.group_by(column, drop_null_keys=False).agg(nw.len().alias("pb_n_"))
+    return {values[0]: n for values, n in _combination_counts(nw_tbl, [column]).items()}
+
+
+def _combination_counts(nw_tbl: Any, columns: list[str]) -> dict[tuple, int]:
+    """
+    The number of rows with each combination of the values of text columns (with `None` for the
+    missing values), in one query.
+    """
+    counted = nw_tbl.group_by(*columns, drop_null_keys=False).agg(nw.len().alias("pb_n_"))
     if isinstance(counted, nw.LazyFrame):
         counted = counted.collect()
-    counts: dict[Any, int] = {}
+    counts: dict[tuple, int] = {}
     for row in counted.rows(named=True):
         # (pandas gives NaN for a missing string)
-        value = row[column] if isinstance(row[column], str) else None
-        counts[value] = counts.get(value, 0) + int(row["pb_n_"])
+        values = tuple(row[c] if isinstance(row[c], str) else None for c in columns)
+        counts[values] = counts.get(values, 0) + int(row["pb_n_"])
     return counts
 
 
@@ -1033,13 +1041,18 @@ def _duckdb_spatial(native: Any) -> bool:
 
 def _duckdb_has_scale(native: Any) -> bool:
     """Whether the DuckDB database of an Ibis table has `ST_Scale()` (from spatial 1.3)."""
+    return _duckdb_has_function(native, "ST_Scale")
+
+
+def _duckdb_has_function(native: Any, name: str) -> bool:
+    """Whether the DuckDB database of an Ibis table has the function `name`."""
     import ibis
 
     try:
         # (a DuckDB backend has `raw_sql()`, which the base class of backends doesn't)
         backend: Any = ibis.get_backend(native)
         found = backend.raw_sql(
-            "SELECT 1 FROM duckdb_functions() WHERE function_name = 'ST_Scale' LIMIT 1"
+            f"SELECT 1 FROM duckdb_functions() WHERE function_name = '{name}' LIMIT 1"
         ).fetchall()
     except Exception:  # pragma: no cover
         return False
@@ -1405,6 +1418,18 @@ _TYPE_NAMES = {name.lower(): name for name in (*GEO_TYPES, "LinearRing")}
 # `empty` or `undecodable`); it's taken off once the step's counts are made
 TYPE_COLUMN = "pb_geo_type_"
 
+# The dimensions that `dims=` takes, in the order of shapely's `has_z() + 2 * has_m()`
+DIMS = ("xy", "xyz", "xym", "xyzm")
+
+# The dimensions by the codes of DuckDB's `ST_ZMFlag()` and PostGIS's `ST_Zmflag()`
+_ZM_FLAGS = {0: "xy", 1: "xym", 2: "xyz", 3: "xyzm"}
+
+# The columns of the results of a `col_vals_geo_type()` step with each geometry's dimensions,
+# and whether its Z values are all 0 (`zero`, or `nonzero`, for one with Z); they're taken off with
+# `TYPE_COLUMN`
+DIMS_COLUMN = "pb_geo_dims_"
+Z_COLUMN = "pb_geo_z_"
+
 # The lowercase names of the types by shapely's type ids
 _SHAPELY_TYPES = (
     "point",
@@ -1443,12 +1468,73 @@ def _geometry_types(geometries: Geometries) -> Any:
     return types
 
 
+def _geometry_dims(geometries: Geometries) -> tuple[Any, Any]:
+    """
+    The dimensions of each geometry (`xy`, `xyz`, `xym`, or `xyzm`), and whether the Z values of
+    one with Z are all 0 (`zero`) or not (`nonzero`), with shapely; `None` for an empty geometry.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    values = geometries.values
+    dims = np.full(len(values), None, dtype=object)
+    z_values = np.full(len(values), None, dtype=object)
+    present = np.array([value is not None for value in values], dtype=bool)
+    geoms = values[present]
+    if len(geoms):
+        has_z = shapely.has_z(geoms)
+        found = np.array(DIMS, dtype=object)[has_z.astype(int) + 2 * shapely.has_m(geoms)]
+        empty = shapely.is_empty(geoms)
+        found[empty] = None
+        dims[present] = found
+        with_z = has_z & ~empty
+        if with_z.any():
+            coords, index = shapely.get_coordinates(
+                geoms[with_z], include_z=True, return_index=True
+            )
+            nonzero = np.zeros(int(with_z.sum()), dtype=bool)
+            # (a NaN Z isn't 0)
+            np.logical_or.at(nonzero, index, coords[:, 2] != 0)
+            found_z = np.full(len(geoms), None, dtype=object)
+            found_z[with_z] = np.where(nonzero, "nonzero", "zero")
+            z_values[present] = found_z
+    return dims, z_values
+
+
 def _sql_geometry_type(expr: Any, backend: str) -> Any:
     import ibis
 
     geometry = _sql_geometry(expr, backend)
     is_empty = sql_function(backend, "is_empty", "boolean")(geometry)
     return ibis.cases((is_empty, ibis.literal("empty")), else_=_sql_type_name(geometry, backend))
+
+
+def _sql_geometry_dims(expr: Any, backend: str) -> tuple[Any, Any]:
+    """The dimensions of each geometry, and whether its Z values are all 0, in the database."""
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    geometry = _sql_geometry(expr, backend)
+    is_empty = sql_function(backend, "is_empty", "boolean")(geometry)
+    # (DuckDB's `ST_ZMFlag()` and PostGIS's `ST_Zmflag()` give 0 for XY, 1 for XYM, 2 for XYZ,
+    # and 3 for XYZM)
+    flag = _st("ST_ZMFlag", (dt.geometry,), dt.int32)(geometry)
+    dims = ibis.cases(
+        *((~is_empty & (flag == code), ibis.literal(name)) for code, name in _ZM_FLAGS.items())
+    )
+    # (`ST_ZMin()` and `ST_ZMax()` are null for a geometry without Z in DuckDB, and 0 in PostGIS,
+    # so they're only taken with Z)
+    z_min, z_max = (
+        _st(name, (dt.geometry,), dt.float64)(geometry) for name in ("ST_ZMin", "ST_ZMax")
+    )
+    has_z = ~is_empty & ((flag == 2) | (flag == 3))
+    z_values = ibis.cases(
+        (has_z & (z_min == 0) & (z_max == 0), ibis.literal("zero")),
+        (has_z, ibis.literal("nonzero")),
+    )
+    return dims, z_values
 
 
 def _sql_type_name(geometry: Any, backend: str) -> Any:
@@ -1466,42 +1552,86 @@ def _sql_type_name(geometry: Any, backend: str) -> Any:
 
 
 def interrogate_geo_type(
-    tbl: Any, column: str, types: list[str], format: str | None, na_pass: bool
+    tbl: Any,
+    column: str,
+    types: list[str],
+    format: str | None,
+    na_pass: bool,
+    dims: str | None = None,
 ) -> tuple[Any, dict[str, Any]]:
     """
-    Check that the type of each geometry of a column is one of `types` (names in `GEO_TYPES`). An
-    empty geometry, or one that can't be decoded, is treated as missing, so `na_pass` decides.
+    Check that the type of each geometry of a column is one of `types` (names in `GEO_TYPES`),
+    and, with `dims`, that it has those dimensions (`xy`, `xyz`, `xym`, or `xyzm`). An empty
+    geometry, or one that can't be decoded, is treated as missing, so `na_pass` decides.
 
     Returns the results table and, for the step's note, the number of geometries of each type
-    (lowercase, with `empty` and `undecodable`).
+    (lowercase, with `empty` and `undecodable`), the number with each dimensions, and the numbers
+    of geometries with Z whose Z values are all 0 and of those whose aren't.
     """
     step = "col_vals_geo_type"
     nw_tbl = nw.from_native(tbl)
     was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
+    added = {TYPE_COLUMN: "string", DIMS_COLUMN: "string", Z_COLUMN: "string"}
     _check_step_columns(nw_tbl, [column], step, TYPE_COLUMN)
+
+    def compute(geometries: Geometries) -> dict[str, Any]:
+        found_dims, z_values = _geometry_dims(geometries)
+        return {
+            TYPE_COLUMN: _geometry_types(geometries),
+            DIMS_COLUMN: found_dims,
+            Z_COLUMN: z_values,
+        }
+
+    def compute_sql(expr: Any, backend: str) -> dict[str, Any]:
+        found_dims, z_values = _sql_geometry_dims(expr, backend)
+        return {
+            TYPE_COLUMN: _sql_geometry_type(expr, backend),
+            DIMS_COLUMN: found_dims,
+            Z_COLUMN: z_values,
+        }
 
     results = with_geo_values(
         nw_tbl,
         column,
         step=step,
-        added={TYPE_COLUMN: "string"},
-        compute=lambda geometries: {TYPE_COLUMN: _geometry_types(geometries)},
-        compute_sql=lambda expr, backend: {TYPE_COLUMN: _sql_geometry_type(expr, backend)},
+        added=added,
+        compute=compute,
+        compute_sql=compute_sql,
         format=format,
     )
     type_col = nw.col(TYPE_COLUMN)
+    passes = type_col.is_in([name.lower() for name in types])
+    if dims is not None:
+        passes = passes & (nw.col(DIMS_COLUMN) == dims)
     results = results.with_columns(
         pb_is_good_=nw.when(type_col.is_null() | type_col.is_in(["empty", "undecodable"]))
         .then(nw.lit(na_pass))
-        .otherwise(type_col.is_in([name.lower() for name in types]))
+        .otherwise(passes)
     )
-    counts = _value_counts(results, TYPE_COLUMN)
+    counts = _combination_counts(results, list(added))
+    allowed = [name.lower() for name in types]
+    types_found: dict[str, int] = {}
+    dims_found: dict[str, int] = {}
+    z_found: dict[str, int] = {}
+    # (the dimensions of the geometries that have an allowed type but fail for their dimensions)
+    other_dims: dict[str, int] = {}
+    for (name, found_dims, z_value), n in counts.items():
+        for found, key in ((types_found, name), (dims_found, found_dims), (z_found, z_value)):
+            if key is not None:
+                found[key] = found.get(key, 0) + n
+        if dims is not None and name in allowed and found_dims not in (None, dims):
+            other_dims[found_dims] = other_dims.get(found_dims, 0) + n
     info = {
-        "types": {name: n for name, n in counts.items() if name is not None},
-        "n_missing": counts.get(None, 0),
-        "allowed": [name.lower() for name in types],
+        "types": types_found,
+        "n_missing": sum(n for (name, _, _), n in counts.items() if name is None),
+        "allowed": allowed,
+        "dims": dims_found,
+        "wanted_dims": dims,
+        "other_dims": other_dims,
+        "n_zero_z": z_found.get("zero", 0),
+        "n_nonzero_z": z_found.get("nonzero", 0),
     }
-    results = results.drop(TYPE_COLUMN)
+    results = results.drop(list(added))
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
 
 
@@ -1717,7 +1847,8 @@ def interrogate_geo_crs(tbl: Any, column: str, crs: Any, exact: bool) -> dict[st
 
 
 # ---------------------------------------------------------------------------------------------
-# `pb.geo.area()`, `length()`, `n_points()`, `x()`, and `y()`
+# `pb.geo.area()`, `length()`, `n_points()`, `x()`, `y()`, `inscribed_radius()`, and
+# `clearance()`
 # ---------------------------------------------------------------------------------------------
 
 # The type of the values of each measure
@@ -1727,10 +1858,17 @@ MEASURE_TYPES = {
     "n_points": "int64",
     "x": "float64",
     "y": "float64",
+    "inscribed_radius": "float64",
+    "clearance": "float64",
 }
 
+# The measures in the units of the CRS, which are in degrees in a geographic CRS (`x()` and `y()`
+# are too, but as coordinates they're meant to be)
+MEASURES_WITH_UNITS = ("area", "length", "inscribed_radius", "clearance")
+
 # The column with why a geometry has no measure (`empty`, `undecodable`, `not_point` for `x()`
-# and `y()`, or `out_of_range` for a geodesic one); it's taken off once it's counted
+# and `y()`, `not_polygon` for `inscribed_radius()`, `no_clearance` for a single point, or
+# `out_of_range` for a geodesic one); it's taken off once it's counted
 _MEASURE_FLAG = "pb_geo_flag_"
 
 
@@ -1815,12 +1953,18 @@ def _measures(geometries: Geometries, measure: str, geod: Any = None) -> tuple[A
     # pyrefly: ignore[missing-import]  # optional dependency
     import shapely
 
+    def inscribed_radius(geoms: Any) -> Any:
+        # (the circle is given as a line from its centre to the nearest point of the boundary)
+        return shapely.length(shapely.maximum_inscribed_circle(geoms))
+
     functions = {
         "area": shapely.area,
         "length": shapely.length,
         "n_points": shapely.get_num_coordinates,
         "x": shapely.get_x,
         "y": shapely.get_y,
+        "inscribed_radius": inscribed_radius,
+        "clearance": shapely.minimum_clearance,
     }
     values = geometries.values
     measured = np.full(len(values), None, dtype=object)
@@ -1836,6 +1980,10 @@ def _measures(geometries: Geometries, measure: str, geod: Any = None) -> tuple[A
             point = shapely.get_type_id(geoms) == 0
             flag[usable & ~point] = "not_point"
             usable &= point
+        elif measure == "inscribed_radius":
+            polygonal = np.isin(shapely.get_type_id(geoms), (3, 6))
+            flag[usable & ~polygonal] = "not_polygon"
+            usable &= polygonal
         if geod is not None:
             # (NaN coordinates are out of range too)
             xmin, ymin, xmax, ymax = shapely.bounds(geoms).T
@@ -1848,6 +1996,11 @@ def _measures(geometries: Geometries, measure: str, geod: Any = None) -> tuple[A
                 found[usable] = _geodesic_measures(geoms[usable], measure, geod).tolist()
             else:
                 found[usable] = functions[measure](geoms[usable]).tolist()
+        if measure == "clearance":
+            # (a geometry of a single point has no clearance, which shapely gives as infinite)
+            single = np.array([value == np.inf for value in found], dtype=bool)
+            found[single] = None
+            flag[single] = "no_clearance"
         if measure == "area":
             # (an invalid polygon, such as a bow tie, has an area, but it may be wrong; it's
             # flagged for the note, and keeps its area)
@@ -1900,6 +2053,25 @@ def _sql_geodesic(expr: Any, backend: str, measure: str) -> Any:
     return parts.map(part_measure).sums()
 
 
+def _sql_inscribed_radius(geometry: Any, backend: str) -> Any:
+    """
+    The radius of the largest circle inside a polygon, from `ST_MaximumInscribedCircle()`, which
+    gives the circle's centre, the nearest point of the boundary, and the radius.
+    """
+    import ibis.expr.datatypes as dt
+
+    circle_type = dt.Struct.from_tuples(
+        [("center", dt.geometry), ("nearest", dt.geometry), ("radius", dt.float64)]
+    )
+    circle = _st("ST_MaximumInscribedCircle", (dt.geometry,), circle_type)(geometry)
+    if backend == "postgres":
+        # (Ibis takes a field of a PostgreSQL record by its position, as `f3`, but PostGIS's has
+        # names, so the field is taken from the record as JSON)
+        record = _st("to_jsonb", (circle_type,), dt.JSON(binary=True))(circle)
+        return record["radius"].cast("float64")
+    return circle.radius
+
+
 def _sql_measures(expr: Any, backend: str, measure: str, geodesic: bool = False) -> tuple[Any, Any]:
     import ibis
     import ibis.expr.datatypes as dt
@@ -1925,6 +2097,19 @@ def _sql_measures(expr: Any, backend: str, measure: str, geodesic: bool = False)
         value = ibis.ifelse(
             ~is_empty & is_point, geometry.x() if measure == "x" else geometry.y(), none
         )
+    elif measure == "inscribed_radius":
+        is_polygonal = _sql_type_name(geometry, backend).isin(["polygon", "multipolygon"])
+        cases.append((~is_polygonal, ibis.literal("not_polygon")))
+        # (`ST_MaximumInscribedCircle()` fails on an empty geometry or one that isn't a polygon)
+        value = ibis.ifelse(
+            ~is_empty & is_polygonal, _sql_inscribed_radius(geometry, backend), none
+        )
+    elif measure == "clearance":
+        # (only PostGIS has `ST_MinimumClearance()`: a DuckDB table takes the lookup path; a
+        # geometry of a single point has no clearance, which PostGIS gives as infinite)
+        found = _st("ST_MinimumClearance", (dt.geometry,), dt.float64)(geometry)
+        cases.append((found.isinf(), ibis.literal("no_clearance")))
+        value = ibis.ifelse(is_empty | found.isinf(), none, found)
     elif measure == "length":
         # (`ST_Length()` of a polygon is 0, and its perimeter is shapely's length)
         perimeter = _st("ST_Perimeter", (dt.geometry,), dt.float64)(geometry)
@@ -1945,9 +2130,10 @@ def with_geo_measure(tbl: Any, measure: Any, name: str) -> tuple[Any, dict[str, 
     Add the measure of a `pb.geo.area()` (or `length()`, ...) column to a table, as `name`.
 
     Returns the table (as Narwhals) and, for the step's note, the numbers of geometries with no
-    measure by why (`empty`, `undecodable`, `not_point`, `out_of_range`), the number of invalid
-    geometries (for an area, which may be wrong for them), whether the column's CRS is geographic
-    (for a planar area or length), and whether a geodesic measure was made.
+    measure by why (`empty`, `undecodable`, `not_point`, `not_polygon`, `no_clearance`,
+    `out_of_range`), the number of invalid geometries (for an area, which may be wrong for them),
+    whether the column's CRS is geographic (for a planar measure in the units of the CRS), and
+    whether a geodesic measure was made.
     """
     kind = measure._measure
     step = f"pb.{measure._name}"
@@ -1965,6 +2151,16 @@ def with_geo_measure(tbl: Any, measure: Any, name: str) -> tuple[Any, dict[str, 
         value, flag = _sql_measures(expr, backend, kind, geodesic=geodesic)
         return {name: value, _MEASURE_FLAG: flag}
 
+    def sql_lookup(native: Any, backend: str) -> bool:
+        # (DuckDB has no `ST_MinimumClearance()`, and DuckDB 1.2 no `ST_MaximumInscribedCircle()`,
+        # so their geometries are measured with shapely)
+        if backend != "duckdb":
+            return False
+        return kind == "clearance" or (
+            kind == "inscribed_radius"
+            and not _duckdb_has_function(native, "ST_MaximumInscribedCircle")
+        )
+
     results = with_geo_values(
         nw_tbl,
         measure.column,
@@ -1973,6 +2169,7 @@ def with_geo_measure(tbl: Any, measure: Any, name: str) -> tuple[Any, dict[str, 
         compute=compute,
         compute_sql=compute_sql,
         format=measure.format,
+        sql_lookup=sql_lookup,
     )
     counts = _value_counts(results, _MEASURE_FLAG)
     info = {
@@ -1980,7 +2177,7 @@ def with_geo_measure(tbl: Any, measure: Any, name: str) -> tuple[Any, dict[str, 
         "column": measure.column,
         "flags": {flag: n for flag, n in counts.items() if flag is not None and flag != "invalid"},
         "n_invalid": counts.get("invalid", 0),
-        "geographic": kind in ("area", "length") and not geodesic and is_geographic(crs),
+        "geographic": kind in MEASURES_WITH_UNITS and not geodesic and is_geographic(crs),
         "geodesic": geodesic,
         "has_crs": crs is not None,
         "crs": crs_label(crs),
