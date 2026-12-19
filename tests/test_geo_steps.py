@@ -2593,6 +2593,8 @@ GEO_TEXT_KEYS = {
     "col_vals_geo_in_region_point": ["{column_text}", "{region_text}"],
     "col_vals_geo_type": ["{column_text}", "{types}"],
     "col_geo_crs_match": ["{column_text}", "{crs}"],
+    "col_vals_geo_precision": ["{column_text}", "{min_decimals}"],
+    "col_vals_geo_not_stacked": ["{column_text}", "{max_rows}"],
 }
 
 
@@ -2608,7 +2610,9 @@ def test_translations_are_complete():
                 for placeholder in placeholders:
                     assert placeholder in text, (key, lang, placeholder)
                 # The templates take no other fields
-                text.format(column_text="c", region_text="r", types="t", crs="x")
+                text.format(
+                    column_text="c", region_text="r", types="t", crs="x", min_decimals=1, max_rows=1
+                )
     for key in ("geo_inside_text", "geo_strictly_inside_text", "geo_or_text"):
         assert set(EXPECT_FAIL_TEXT[key]) == languages, key
     for key in ("geo_inside_text", "geo_strictly_inside_text"):
@@ -2621,6 +2625,19 @@ def _fields(text):
     import string
 
     return {field for _, field, _, _ in string.Formatter().parse(text) if field}
+
+
+def test_step_report_translations_are_complete():
+    from pointblank._constants_translations import NOTES_TEXT, STEP_REPORT_TEXT
+
+    languages = set(NOTES_TEXT["step_set_inactive"])
+    keys = [key for key in STEP_REPORT_TEXT if key.startswith("geo_")]
+    assert {"geo_has_precision", "geo_not_stacked"} <= set(keys)
+    for key in keys:
+        assert set(STEP_REPORT_TEXT[key]) == languages, key
+        fields = _fields(STEP_REPORT_TEXT[key]["en"])
+        for lang, text in STEP_REPORT_TEXT[key].items():
+            assert _fields(text) == fields, (key, lang)
 
 
 def test_note_translations_are_complete():
@@ -2854,6 +2871,8 @@ def _every_step(validation, format):
         .col_vals_geo_type("geom", types=["Polygon", "MultiPolygon"], format=format)
         .col_vals_geo_type("geom", types=["Polygon", "MultiPolygon"], format=format, na_pass=True)
         .col_vals_lt(pb.geo.area("geom", format=format), 3, na_pass=True)
+        .col_vals_geo_precision("geom", min_decimals=1, format=format)
+        .col_vals_geo_not_stacked("geom", format=format, na_pass=True)
     )
 
 
@@ -2861,7 +2880,7 @@ def _every_step(validation, format):
 def test_every_kind_of_table(kind):
     validation = _every_step(pb.Validate(_shapes_of_every_kind(kind)), _format(kind))
     validation = validation.interrogate()
-    assert [_units(validation, i) for i in range(1, 8)] == [
+    assert [_units(validation, i) for i in range(1, 10)] == [
         (4, 2),
         (5, 1),
         (3, 3),
@@ -2869,18 +2888,30 @@ def test_every_kind_of_table(kind):
         (2, 4),
         (4, 2),
         (5, 1),
+        (0, 6),
+        (6, 0),
     ]
     assert not any(info.eval_error for info in validation.validation_info)
 
 
 @pytest.mark.parametrize("kind", EVERY_KIND)
 def test_every_kind_of_table_in_segments(kind):
+    format = _format(kind)
     validation = (
         pb.Validate(_shapes_of_every_kind(kind))
-        .col_vals_geo_type("geom", types="Polygon", format=_format(kind), segments=("id", [0, 1]))
+        .col_vals_geo_type("geom", types="Polygon", format=format, segments=("id", [0, 1]))
+        .col_vals_geo_precision("geom", min_decimals=1, format=format, segments=("id", [0, 1]))
+        .col_vals_geo_not_stacked("geom", format=format, segments=("id", [0, 1]))
         .interrogate()
     )
-    assert [_units(validation, i) for i in (1, 2)] == [(1, 0), (0, 1)]
+    assert [_units(validation, i) for i in range(1, 7)] == [
+        (1, 0),
+        (0, 1),
+        (0, 1),
+        (0, 1),
+        (1, 0),
+        (1, 0),
+    ]
 
 
 @pytest.mark.parametrize("kind", EVERY_KIND)
@@ -2906,13 +2937,15 @@ def test_pandas_column_with_no_values(format, n):
         for info in validation.validation_info[1:]:
             assert (info.n, info.eval_error) == (expected.n, expected.eval_error)
         return
-    assert [_units(validation, i) for i in range(2, 9)] == [
+    assert [_units(validation, i) for i in range(2, 11)] == [
         (0, 2),
         (2, 0),
         (0, 2),
         (2, 0),
         (0, 2),
         (2, 0),
+        (2, 0),
+        (0, 2),
         (2, 0),
     ]
     assert not any(info.eval_error for info in validation.validation_info)
@@ -3458,3 +3491,467 @@ def test_column_summary_of_a_pandas_column_of_shapely_geometries():
     tbl = pd.DataFrame({"a": [1, 2], "geom": [Point(0, 0), Point(1, 1)]})
     html = pb.col_summary_tbl(tbl).as_raw_html()
     assert "GEOMETRY" in html and "UNSUPPORTED TYPE" not in html
+
+
+# ---------------------------------------------------------------------------
+# `col_vals_geo_precision()`
+# ---------------------------------------------------------------------------
+
+# Points with 2 decimals, 4 decimals, multiples of 10, multiples of 100, a missing latitude, 1
+# decimal, and coordinates whose decimals a float can't hold exactly
+PRECISE = {
+    "lon": [-79.38, -79.3832, -90.0, 100.0, -75.7, 0.1, 45.42],
+    "lat": [43.65, 43.6532, 40.0, 0.0, None, 0.2, 0.3],
+}
+
+# A point with 2 decimals, a line with 3, a polygon on a grid of 10, a point with decimals only in
+# its Z, a missing value, and an empty polygon
+PRECISE_WKT = [
+    "POINT (1.25 2.5)",
+    "LINESTRING (0 0, 10.125 20)",
+    "POLYGON ((10 10, 20 10, 20 20, 10 10))",
+    "POINT Z (1 2 3.12345)",
+    None,
+    "POLYGON EMPTY",
+]
+
+
+@pytest.mark.parametrize("kind", BACKENDS)
+def test_geo_precision_of_points(kind):
+    validation = (
+        pb.Validate(_table(kind, PRECISE))
+        .col_vals_geo_precision(POINT, min_decimals=2)
+        .col_vals_geo_precision(POINT, min_decimals=3, na_pass=True)
+        .col_vals_geo_precision(POINT, min_decimals=0)
+        .col_vals_geo_precision(POINT, min_decimals=-1)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    assert _units(validation, 1) == (3, 4)
+    assert _note(validation, "geo_precision", 1) == (
+        "3 points have fewer than 2 decimals in every coordinate: 2 with 0 decimals and 1 with 1 "
+        "decimal. 1 row had a missing value and failed."
+    )
+    # (with `na_pass=True`, the missing value passes)
+    assert _units(validation, 2) == (2, 5)
+    assert _units(validation, 3) == (4, 3)
+    assert _note(validation, "geo_precision", 3) == (
+        "2 points have every coordinate a multiple of 10. 1 row had a missing value and failed."
+    )
+    assert _units(validation, 4) == (5, 2)
+    assert _note(validation, "geo_precision", 4) == (
+        "1 point has every coordinate a multiple of 100. 1 row had a missing value and failed."
+    )
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_precision_of_geometries(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=PRECISE_WKT))
+        .col_vals_geo_precision("geom", min_decimals=2, format=format)
+        .col_vals_geo_precision("geom", min_decimals=0, format=format, na_pass=True)
+        .col_vals_geo_precision("geom", min_decimals=-1, format=format)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    # (every vertex of the line counts, and the Z of the point doesn't)
+    assert _units(validation, 1) == (2, 4)
+    assert _note(validation, "geo_precision", 1) == (
+        "2 geometries have fewer than 2 decimals in every coordinate (all have 0 decimals). 1 row "
+        "had an empty geometry; like missing values, it failed. 1 row had a missing value and "
+        "failed."
+    )
+    assert _units(validation, 2) == (5, 1)
+    assert _note(validation, "geo_precision", 2).startswith(
+        "1 geometry has every coordinate a multiple of 10. 1 row had an empty geometry; like "
+        "missing values, it passed with `na_pass=True`."
+    )
+    assert _units(validation, 3) == (4, 2)
+    assert _note(validation, "geo_precision", 3).startswith(
+        "No geometry has every coordinate a multiple of 100."
+    )
+
+
+def test_geo_precision_reasons():
+    tbl = pl.DataFrame({"geom": PRECISE_WKT + ["POINT (1"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_precision("geom", min_decimals=2, format="wkt", na_pass=True)
+        .col_vals_geo_precision("geom", min_decimals=0, format="wkt")
+        .interrogate()
+    )
+    assert _units(validation, 1) == (5, 2)
+    assert _units(validation, 2) == (3, 4)
+    assert _note(validation, "geo_precision", 1) == (
+        "2 geometries have fewer than 2 decimals in every coordinate (all have 0 decimals). 1 row "
+        "had an empty geometry and 1 row had one that can't be decoded; like missing values, they "
+        "passed with `na_pass=True`. 1 row had a missing value and passed with `na_pass=True`."
+    )
+    # (missing, empty, and undecodable rows keep their reasons when they pass)
+    reasons = validation.get_data_extracts(1, frame=True)["pb_reason_"].to_list()
+    assert reasons == ["decimals: 0", "decimals: 0"]
+    reasons = validation.get_data_extracts(2, frame=True)["pb_reason_"].to_list()
+    assert reasons == ["multiple of 10", "missing", "empty", "undecodable"]
+
+
+def test_geo_precision_of_large_and_negative_coordinates():
+    # (a coordinate too large for its decimals to be told is taken to be a whole number, and a
+    # negative one is like a positive one)
+    tbl = pl.DataFrame({"lon": [1e300, -0.125, 1234567.891, -1e-7], "lat": [0.0, -0.5, 0.0, 0.0]})
+    validation = pb.Validate(tbl).col_vals_geo_precision(POINT, min_decimals=3).interrogate()
+    assert _units(validation, 1) == (3, 1)
+    reasons = validation.get_data_extracts(1, frame=True)["pb_reason_"].to_list()
+    assert reasons == ["decimals: 0"]
+
+
+def test_geo_precision_of_an_empty_table_and_all_missing():
+    validation = (
+        pb.Validate(
+            pl.DataFrame({"lon": [], "lat": []}, schema={"lon": pl.Float64, "lat": pl.Float64})
+        )
+        .col_vals_geo_precision(POINT, min_decimals=2)
+        .col_vals_geo_not_stacked(POINT)
+        .interrogate()
+    )
+    # (like the other steps, which have no rows to check)
+    assert [(info.n, info.eval_error) for info in validation.validation_info] == [(0, True)] * 2
+    tbl = pl.DataFrame(
+        {"lon": [None, None], "lat": [1.0, 2.0]}, schema={"lon": pl.Float64, "lat": pl.Float64}
+    )
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_precision(POINT, min_decimals=2)
+        .col_vals_geo_not_stacked(POINT, na_pass=True)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(0, 2), (2, 0)]
+    assert _note(validation, "geo_precision", 1) == (
+        "No point has fewer than 2 decimals in every coordinate. 2 rows had a missing value and "
+        "failed."
+    )
+    assert _note(validation, "geo_not_stacked", 2) == (
+        "No location has more than 1 row. 2 rows had a missing value and passed with "
+        "`na_pass=True`."
+    )
+
+
+@pytest.mark.parametrize(
+    "min_decimals",
+    [2.5, True, "2", 16, -11],
+)
+def test_geo_precision_errors(min_decimals):
+    with pytest.raises(ValueError, match="min_decimals="):
+        pb.Validate(pl.DataFrame(PRECISE)).col_vals_geo_precision(POINT, min_decimals=min_decimals)
+
+
+def test_geo_precision_reports():
+    validation = (
+        pb.Validate(pl.DataFrame(PRECISE))
+        .col_vals_geo_precision(POINT, min_decimals=2, brief=True)
+        .col_vals_geo_precision(
+            "lon",
+            min_decimals=0,
+            pre=lambda _: pl.DataFrame({"lon": ["POINT (10 20)"]}),
+            format="wkt",
+        )
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "Expect that each location in (`lon`, `lat`) has a coordinate with at least 2 decimals."
+    )
+    html = validation.get_tabular_report().as_raw_html()
+    assert "DECIMALS ≥ 2" in html and "DECIMALS ≥ 0" in html
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "has a coordinate with ≥ 2 decimals" in html and "decimals: 0" in html
+    html = validation.get_step_report(i=2).as_raw_html()
+    assert "multiple of 10" in html
+
+
+# ---------------------------------------------------------------------------
+# `col_vals_geo_not_stacked()`
+# ---------------------------------------------------------------------------
+
+# Three rows at the fallback point of a geocoder for the US, two points in Toronto 1 m apart, Paris,
+# a missing longitude, and (0, 0) twice (once as -0.0)
+STACKED = {
+    "lon": [-97.0, -97.0, -97.0, -79.3832, -79.38321, 2.35, None, 0.0, -0.0],
+    "lat": [38.0, 38.0, 38.0, 43.6532, 43.65322, 48.86, 1.0, 0.0, 0.0],
+    "seg": ["a", "a", "b", "a", "a", "b", "b", "a", "b"],
+}
+
+# A square three times (from another vertex, and the other way around), a point in 3D and in 2D,
+# a point 0.0001 from them, a missing value, and an empty polygon
+STACKED_WKT = [
+    "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))",
+    "POLYGON ((1 1, 0 1, 0 0, 1 0, 1 1))",
+    "POLYGON ((0 0, 0 1, 1 1, 1 0, 0 0))",
+    "POINT Z (2 3 4)",
+    "POINT (2 3)",
+    "POINT (2.0001 3)",
+    None,
+    "POLYGON EMPTY",
+]
+
+
+@pytest.mark.parametrize("kind", BACKENDS)
+def test_geo_not_stacked_of_points(kind):
+    validation = (
+        pb.Validate(_table(kind, STACKED))
+        .col_vals_geo_not_stacked(POINT)
+        .col_vals_geo_not_stacked(POINT, max_rows=2, decimals=3)
+        .col_vals_geo_not_stacked(POINT, max_rows=3, na_pass=True)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    assert _units(validation, 1) == (3, 6)
+    assert _note(validation, "geo_not_stacked", 1) == (
+        "5 rows are at 2 locations that have more than 1 row each: 3 at (-97, 38) (in US) and 2 "
+        "at (0, 0). 1 row had a missing value and failed."
+    )
+    # (the points in Toronto are one location to 3 decimals)
+    assert _units(validation, 2) == (5, 4)
+    assert _note(validation, "geo_not_stacked", 2) == (
+        "3 rows are at one location, (-97, 38) (in US), which has more than 2 rows. 1 row had a "
+        "missing value and failed."
+    )
+    assert _units(validation, 3) == (9, 0)
+    assert _note(validation, "geo_not_stacked", 3) == (
+        "No location has more than 3 rows. 1 row had a missing value and passed with "
+        "`na_pass=True`."
+    )
+
+
+def test_geo_not_stacked_of_points_in_segments():
+    validation = (
+        pb.Validate(pl.DataFrame(STACKED))
+        .col_vals_geo_not_stacked(POINT, segments="seg")
+        .interrogate()
+    )
+    # (the rows are counted in each segment)
+    assert [_units(validation, i) for i in (1, 2)] == [(3, 2), (3, 1)]
+
+
+def test_geo_not_stacked_shows_the_most_stacked_locations():
+    lon = [float(k) for k in range(8) for _ in range(k + 2)]
+    validation = (
+        pb.Validate(pl.DataFrame({"lon": lon, "lat": [0.5] * len(lon)}))
+        .col_vals_geo_not_stacked(POINT)
+        .interrogate()
+    )
+    # (only the 5 locations with the most rows are named; the points in the sea are in no country)
+    assert _note(validation, "geo_not_stacked") == (
+        f"{len(lon)} rows are at 8 locations that have more than 1 row each; the 5 with the "
+        "most: 9 at (7, 0.5), 8 at (6, 0.5), 7 at (5, 0.5), 6 at (4, 0.5), and 5 at (3, 0.5)."
+    )
+    info = validation.validation_info[0]
+    assert info.n_failed == len(lon)
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_not_stacked_of_geometries(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=STACKED_WKT))
+        .col_vals_geo_not_stacked("geom", format=format)
+        .col_vals_geo_not_stacked("geom", decimals=3, format=format, na_pass=True)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    # (a polygon is the same whatever vertex its ring starts at and whichever way it goes, and a
+    # point the same in 3D)
+    assert _units(validation, 1) == (1, 7)
+    assert _note(validation, "geo_not_stacked", 1).startswith(
+        "5 rows are at 2 locations that have more than 1 row each: 3 at POLYGON ((0 0, "
+    )
+    assert "and 2 at (2, 3)." in _note(validation, "geo_not_stacked", 1)
+    # (to 3 decimals, the point 0.0001 away is at the same location)
+    assert _units(validation, 2) == (2, 6)
+    assert _note(validation, "geo_not_stacked", 2).startswith("6 rows are at 2 locations")
+    assert "3 at (2, 3)" in _note(validation, "geo_not_stacked", 2)
+
+
+def test_geo_not_stacked_reasons():
+    tbl = pl.DataFrame({"geom": STACKED_WKT + ["POINT (1"]})
+    validation = (
+        pb.Validate(tbl).col_vals_geo_not_stacked("geom", format="wkt", na_pass=True).interrogate()
+    )
+    assert _units(validation, 1) == (4, 5)
+    assert _note(validation, "geo_not_stacked", 1).endswith(
+        "1 row had an empty geometry and 1 row had one that can't be decoded; like missing values, "
+        "they passed with `na_pass=True`. 1 row had a missing value and passed with "
+        "`na_pass=True`."
+    )
+    reasons = validation.get_data_extracts(1, frame=True)["pb_reason_"].to_list()
+    assert reasons == ["stacked: 3 rows"] * 3 + ["stacked: 2 rows"] * 2
+
+
+def test_geo_not_stacked_of_a_projected_crs_has_no_countries():
+    gpd = pytest.importorskip("geopandas")
+    tbl = gpd.GeoDataFrame(geometry=[Point(-97, 38)] * 2, crs="EPSG:3857")
+    validation = pb.Validate(tbl).col_vals_geo_not_stacked("geometry").interrogate()
+    assert _note(validation, "geo_not_stacked") == (
+        "2 rows are at one location, (-97, 38), which has more than 1 row."
+    )
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"max_rows": 0},
+        {"max_rows": 1.5},
+        {"max_rows": True},
+        {"decimals": 1.5},
+        {"decimals": 11},
+        {"decimals": -11},
+    ],
+)
+def test_geo_not_stacked_errors(arguments):
+    with pytest.raises(ValueError, match=f"{next(iter(arguments))}="):
+        pb.Validate(pl.DataFrame(STACKED)).col_vals_geo_not_stacked(POINT, **arguments)
+
+
+def test_geo_not_stacked_reports():
+    validation = (
+        pb.Validate(pl.DataFrame(STACKED))
+        .col_vals_geo_not_stacked(POINT, brief=True)
+        .col_vals_geo_not_stacked(POINT, max_rows=2, decimals=3)
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "Expect that no location in (`lon`, `lat`) has more than 1 rows."
+    )
+    html = validation.get_tabular_report().as_raw_html()
+    assert "≤ 1 ROW" in html and "≤ 2 ROWS" in html and "DECIMALS 3" in html
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "has ≤ 1 rows at each location" in html and "stacked: 3 rows" in html
+
+
+def test_stacked_location_labels_without_shapely():
+    from pointblank._geo_steps import _key_location
+
+    point = shapely.to_wkb(Point(-97, 38), hex=True)
+    square = shapely.to_wkb(box(0, 0, 1, 1), hex=True)
+    big_endian = shapely.to_wkb(Point(1.5, -0.0), hex=True, byte_order=0)
+    assert _key_location(point, None) == ("(-97, 38)", (-97.0, 38.0))
+    assert _key_location(big_endian, None) == ("(1.5, 0)", (1.5, -0.0))
+    assert _key_location(square, None) == ("a Polygon", None)
+    assert _key_location(point, shapely) == ("(-97, 38)", (-97.0, 38.0))
+    assert _key_location(square, shapely)[0].startswith("POLYGON ((")
+
+
+def test_countries_at():
+    from pointblank._geo_region import countries_at
+
+    assert countries_at([]) == []
+    assert countries_at([(-97, 38), (-79.38, 43.65), (0, 0), (2.35, 48.86)]) == [
+        "US",
+        "CA",
+        None,
+        "FR",
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Serialization and translations of `col_vals_geo_precision()` and `col_vals_geo_not_stacked()`
+# ---------------------------------------------------------------------------
+
+
+def _precision_and_stacking():
+    return (
+        pb.Validate(pl.DataFrame(STACKED), tbl_name="stacked")
+        .col_vals_geo_precision(POINT, min_decimals=2)
+        .col_vals_geo_precision(POINT, min_decimals=-1, na_pass=True)
+        .col_vals_geo_not_stacked(POINT)
+        .col_vals_geo_not_stacked(POINT, max_rows=2, decimals=3, na_pass=True)
+    )
+
+
+def test_precision_and_stacking_round_trip(tmp_path):
+    validation = _precision_and_stacking()
+    tbl = pl.DataFrame(STACKED)
+
+    code = validation.to_code()
+    point = 'pb.geo.point(lon="lon", lat="lat")'
+    assert f".col_vals_geo_precision(columns={point}, min_decimals=2)" in code
+    assert f"columns={point}, min_decimals=-1, na_pass=True" in code
+    assert f".col_vals_geo_not_stacked(columns={point})" in code
+    assert f"columns={point}, max_rows=2, decimals=3, na_pass=True" in code
+    namespace = {}
+    exec(code.replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
+    from_code = namespace["validation"].interrogate()
+
+    yaml_str = validation.to_yaml()
+    assert "min_decimals: 2" in yaml_str and "max_rows: 2" in yaml_str
+    from_yaml = pb.yaml_interrogate(yaml_str, set_tbl=tbl)
+
+    interrogated = validation.interrogate()
+    expected = [_units(interrogated, i) for i in range(1, 5)]
+    assert expected == [(3, 6), (7, 2), (3, 6), (6, 3)]
+    assert [_units(from_code, i) for i in range(1, 5)] == expected
+    assert [_units(from_yaml, i) for i in range(1, 5)] == expected
+
+    pb.write_results(interrogated, "stacked.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "stacked.json")
+    assert restored.get_json_report() == interrogated.get_json_report()
+    assert restored.validation_info[3].values == {"max_rows": 2, "decimals": 3, "format": None}
+    assert "DECIMALS 3" in restored.get_tabular_report().as_raw_html()
+
+
+def test_precision_and_stacking_in_steps_collection():
+    steps = (
+        pb.Steps()
+        .col_vals_geo_precision(POINT, min_decimals=2)
+        .col_vals_geo_not_stacked(POINT, max_rows=2, decimals=3)
+    )
+    validation = pb.Validate(pl.DataFrame(STACKED)).add_steps(steps).interrogate()
+    assert [_units(validation, i) for i in (1, 2)] == [(3, 6), (5, 4)]
+
+
+def test_step_keys_of_precision_and_stacking():
+    validation = (
+        pb.Validate(pl.DataFrame(STACKED))
+        .col_vals_geo_precision(POINT, min_decimals=2)
+        .col_vals_geo_precision(POINT, min_decimals=3)
+        .col_vals_geo_not_stacked(POINT)
+        .col_vals_geo_not_stacked(POINT, max_rows=1, decimals=None)
+        .col_vals_geo_not_stacked(POINT, max_rows=2)
+        .col_vals_geo_not_stacked(POINT, decimals=3)
+    )
+    keys = [_key(validation, i) for i in range(1, 7)]
+    assert keys[2] == keys[3]
+    assert len({keys[0], keys[1], keys[2], keys[4], keys[5]}) == 5
+
+
+def test_precision_and_stacking_in_other_languages():
+    validation = (
+        pb.Validate(pl.DataFrame(STACKED), lang="fr")
+        .col_vals_geo_precision(POINT, min_decimals=2)
+        .col_vals_geo_precision(POINT, min_decimals=0)
+        .col_vals_geo_not_stacked(POINT)
+        .col_vals_geo_not_stacked(POINT, max_rows=3, na_pass=True)
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "On s'attend à ce que chaque emplacement de (`lon`, `lat`) ait une coordonnée avec au "
+        "moins 2 décimales."
+    )
+    missing = "Lignes avec une valeur manquante : 1 (en échec)."
+    assert _note(validation, "geo_precision", 1) == (
+        "Lignes avec moins de `min_decimals=2` décimales dans chaque coordonnée : 5. Lignes en "
+        f"échec selon leur nombre de décimales : `decimals: 0`: 5. {missing}"
+    )
+    assert _note(validation, "geo_precision", 2) == (
+        f"Lignes dont chaque coordonnée est un multiple de 10 : 2. {missing}"
+    )
+    assert _note(validation, "geo_not_stacked", 3) == (
+        "Lignes à des emplacements de plus de `max_rows=1` lignes : 5 (emplacements : 2). Les "
+        "emplacements qui ont le plus de lignes : (-97, 38) (US): 3; (0, 0): 2. "
+        f"{missing}"
+    )
+    assert _note(validation, "geo_not_stacked", 4) == (
+        "Lignes à des emplacements de plus de `max_rows=3` lignes : 0 (emplacements : 0). Lignes "
+        "avec une valeur manquante : 1 (réussies avec `na_pass=True`)."
+    )
+    html = validation.get_step_report(i=3).as_raw_html()
+    assert "≤ 1 lignes à chaque emplacement" in html
