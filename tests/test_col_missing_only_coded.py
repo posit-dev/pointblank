@@ -1,8 +1,27 @@
-import polars as pl
+import math
+
 import pandas as pd
+import polars as pl
+import pyarrow as pa
 import pytest
 
 import pointblank as pb
+
+
+def _make_float_tbl(tbl_type: str, data: dict):
+    if tbl_type == "polars":
+        return pl.DataFrame(data)
+    if tbl_type == "polars_lazy":
+        return pl.LazyFrame(data)
+    if tbl_type == "pandas":
+        return pd.DataFrame(data)
+    if tbl_type == "pyarrow":
+        return pa.table({k: pa.array(v, type=pa.float64()) for k, v in data.items()})
+    if tbl_type == "duckdb":
+        import ibis
+
+        return ibis.duckdb.connect().create_table("tbl", pl.DataFrame(data).to_arrow())
+    raise ValueError(tbl_type)
 
 
 @pytest.fixture
@@ -121,3 +140,38 @@ class TestColMissingOnlyCoded:
         info = _info(v)
         assert info.n == 6
         assert info.n_failed == 1  # only -95
+
+    @pytest.mark.parametrize("tbl_type", ["polars", "polars_lazy", "pandas", "pyarrow", "duckdb"])
+    @pytest.mark.parametrize("null_is_missing", [False, True])
+    @pytest.mark.parametrize(
+        "bounds, expected_false, expected_true",
+        [
+            ({"min_val": 0}, (3, 3), (5, 1)),
+            ({"max_val": 120}, (3, 3), (5, 1)),
+            ({"min_val": 0, "max_val": 120}, (2, 4), (4, 2)),
+        ],
+        ids=["min_only", "max_only", "min_and_max"],
+    )
+    def test_nan_in_range_check_cross_backend(
+        self, tbl_type, null_is_missing, bounds, expected_false, expected_true
+    ):
+        spec = pb.MissingSpec(reasons={-99.0: "not_asked"}, null_is_missing=null_is_missing)
+        tbl = _make_float_tbl(tbl_type, {"age": [34.0, -99.0, math.nan, None, -5.0, 200.0]})
+        v = (
+            pb.Validate(data=tbl)
+            .col_missing_only_coded(columns="age", missing=spec, **bounds)
+            .interrogate()
+        )
+        expected = expected_true if null_is_missing else expected_false
+        assert (v.n_passed(i=1, scalar=True), v.n_failed(i=1, scalar=True)) == expected
+
+    @pytest.mark.parametrize("dtype", [pl.Int64, pl.Decimal(10, 2)], ids=["int64", "decimal"])
+    def test_non_float_range_check_with_null_not_missing(self, dtype):
+        spec = pb.MissingSpec(reasons={-99: "not_asked"}, null_is_missing=False)
+        tbl = pl.DataFrame({"age": [34, -99, None, -5]}, schema={"age": dtype})
+        v = (
+            pb.Validate(data=tbl)
+            .col_missing_only_coded(columns="age", missing=spec, min_val=0)
+            .interrogate()
+        )
+        assert (v.n_passed(i=1, scalar=True), v.n_failed(i=1, scalar=True)) == (2, 2)
