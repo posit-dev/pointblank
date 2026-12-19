@@ -860,6 +860,7 @@ class Validate:
         self,
         columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
         types: str | list[str],
+        dims: Literal["xy", "xyz", "xym", "xyzm"] | None = None,
         format: str | None = None,
         na_pass: bool = False,
         pre: Callable | None = None,
