@@ -111,6 +111,8 @@ ASSERTION_TYPE_METHOD_MAP: dict[str, str] = {
     "col_vals_geo_valid": "geo_valid",
     "col_vals_geo_in_region": "geo_in_region",
     "col_vals_geo_type": "geo_type",
+    "col_vals_geo_precision": "geo_precision",
+    "col_vals_geo_not_stacked": "geo_not_stacked",
     "col_geo_crs_match": "geo_crs_match",
     "col_vals_not_outlier": "not_outlier",
     "col_vals_within_runs": "within_runs",
@@ -186,6 +188,8 @@ ASSERTION_TYPE_TO_DIMENSION: dict[str, str] = {
     "col_vals_geo_valid": "validity",
     "col_vals_geo_in_region": "validity",
     "col_vals_geo_type": "validity",
+    "col_vals_geo_precision": "validity",
+    "col_vals_geo_not_stacked": "uniqueness",
     "col_vals_not_outlier": "validity",
     "col_vals_within_runs": "consistency",
     "col_geo_crs_match": "consistency",
@@ -276,6 +280,8 @@ ROW_BASED_VALIDATION_TYPES = [
     "col_vals_geo_valid",
     "col_vals_geo_in_region",
     "col_vals_geo_type",
+    "col_vals_geo_precision",
+    "col_vals_geo_not_stacked",
     "col_vals_not_outlier",
     "col_vals_within_runs",
 ]
@@ -1197,6 +1203,35 @@ SVG_ICONS_FOR_ASSERTION_TYPES: dict[str, str] = {
             <circle id="point" fill="#000000" cx="17" cy="17" r="4.5"></circle>
             <path d="M30,22 L38,12 L46,19 L55,10" id="line" stroke="#000000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
             <path d="M24,55 L19,40 L33.5,30 L48,40 L43,55 Z" id="polygon" stroke="#000000" stroke-width="2" fill="#000000" stroke-linejoin="round"></path>
+        </g>
+    </g>
+</svg>""",
+    "col_vals_geo_precision": """<?xml version="1.0" encoding="UTF-8"?>
+<svg width="67px" height="67px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_geo_precision</title>
+    <g id="Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="col_vals_geo_precision" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
+            <circle id="target" stroke="#000000" stroke-width="2" fill="#FFFFFF" cx="33.5" cy="27" r="14"></circle>
+            <path d="M33.5,9 L33.5,20 M33.5,34 L33.5,45 M15.5,27 L26.5,27 M40.5,27 L51.5,27" id="crosshair" stroke="#000000" stroke-width="2" stroke-linecap="round"></path>
+            <circle id="point" fill="#000000" cx="33.5" cy="27" r="2.5"></circle>
+            <circle id="decimal_point" fill="#000000" cx="17" cy="56" r="1.75"></circle>
+            <path d="M23,49 L23,56 M30,50.5 L30,56 M37,52 L37,56 M44,53.5 L44,56 M51,55 L51,56" id="digits" stroke="#000000" stroke-width="3" stroke-linecap="round"></path>
+        </g>
+    </g>
+</svg>""",
+    "col_vals_geo_not_stacked": """<?xml version="1.0" encoding="UTF-8"?>
+<svg width="67px" height="67px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_geo_not_stacked</title>
+    <g id="Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="col_vals_geo_not_stacked" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
+            <ellipse id="base_1" fill="#000000" opacity="0.25" cx="21" cy="48" rx="7" ry="2.5"></ellipse>
+            <ellipse id="base_2" fill="#000000" opacity="0.25" cx="46" cy="48" rx="7" ry="2.5"></ellipse>
+            <path d="M21,45 C21,45 11,34.6 11,27.3 C11,21.6 15.5,17 21,17 C26.5,17 31,21.6 31,27.3 C31,34.6 21,45 21,45 Z" id="pin_1" stroke="#000000" stroke-width="2" fill="#000000" stroke-linejoin="round"></path>
+            <path d="M46,45 C46,45 36,34.6 36,27.3 C36,21.6 40.5,17 46,17 C51.5,17 56,21.6 56,27.3 C56,34.6 46,45 46,45 Z" id="pin_2" stroke="#000000" stroke-width="2" fill="#FFFFFF" stroke-linejoin="round"></path>
+            <circle id="hole_1" fill="#FFFFFF" cx="21" cy="27" r="3.5"></circle>
+            <circle id="hole_2" fill="#000000" cx="46" cy="27" r="3.5"></circle>
         </g>
     </g>
 </svg>""",
