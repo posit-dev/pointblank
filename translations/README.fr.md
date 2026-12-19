@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="Le logo de Pointblank s'élève au-dessus d'une grille de points, tandis qu'une ligne de balayage rouge la traverse, colore en vert les points qui réussissent et laisse en rouge ceux qui échouent. En dessous : « Data validation for Python, with reports everyone can read », puis 68 méthodes de validation, 11 backends de données, 40 langues de rapport et 100 pays de données de test, puis pip install pointblank.">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="Le logo de Pointblank s'élève au-dessus d'une grille de points, tandis qu'une ligne de balayage rouge la traverse, colore en vert les points qui réussissent et laisse en rouge ceux qui échouent. En dessous : « Data validation for Python, with reports everyone can read », puis 70 méthodes de validation, 11 backends de données, 40 langues de rapport et 100 pays de données de test, puis pip install pointblank.">
   </picture>
 </p>
 
@@ -121,12 +121,12 @@ validation.all_passed()                          # False
 
 ## Une méthode pour chaque type de vérification
 
-Pointblank propose 68 méthodes de validation, des comparaisons et des motifs aux agrégats, à la fraîcheur, aux valeurs aberrantes, aux géométries et à la qualité des textes destinés à entraîner un modèle. Chacune peut vérifier plusieurs colonnes à la fois, s'exécuter séparément pour chaque groupe de lignes, ou vérifier une copie transformée de la table.
+Pointblank propose 70 méthodes de validation, des comparaisons et des motifs aux agrégats, à la fraîcheur, aux valeurs aberrantes, aux géométries et à la qualité des textes destinés à entraîner un modèle. Chacune peut vérifier plusieurs colonnes à la fois, s'exécuter séparément pour chaque groupe de lignes, ou vérifier une copie transformée de la table.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="Les 68 méthodes de validation en neuf groupes de couleur : comparaisons (8, comme col_vals_gt et col_vals_between), ensembles et motifs (6, comme col_vals_in_set et col_vals_regex), valeurs manquantes (9), tendances et valeurs aberrantes (4), lignes et tables (9, comme rows_distinct, col_schema_match et tbl_match), personnalisées et IA (5, comme col_vals_expr, col_vals_sql et prompt), agrégats (15, les familles col_sum, col_avg et col_sd), texte et ML (8, comme col_vals_text_quality et col_vals_no_pii), et géospatial (4).">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="Les 70 méthodes de validation en neuf groupes de couleur : comparaisons (8, comme col_vals_gt et col_vals_between), ensembles et motifs (6, comme col_vals_in_set et col_vals_regex), valeurs manquantes (9), tendances et valeurs aberrantes (4), lignes et tables (9, comme rows_distinct, col_schema_match et tbl_match), personnalisées et IA (5, comme col_vals_expr, col_vals_sql et prompt), agrégats (15, les familles col_sum, col_avg et col_sd), texte et ML (8, comme col_vals_text_quality et col_vals_no_pii), et géospatial (6).">
   </picture>
 </p>
 
