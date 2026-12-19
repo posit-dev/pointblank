@@ -39,7 +39,7 @@
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.4.0&lt;/code&gt;&lt;br&gt;Released 2026-12-14">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.5.0&lt;/code&gt;&lt;br&gt;Released 2026-12-18">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
 <style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
 <noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
@@ -75,7 +75,7 @@
     <li class="nav-item"><a href="../../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="596" data-forks="43"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="596" data-forks="44"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -545,6 +545,11 @@ Checking the CRS
 </a>
 </li>
 <li>
+<a href="#the-antimeridian-winding-and-areas-of-use" class="nav-link" data-scroll-target="#the-antimeridian-winding-and-areas-of-use">
+The Antimeridian, Winding, and Areas of Use
+</a>
+</li>
+<li>
 <a href="#points-in-areas" class="nav-link" data-scroll-target="#points-in-areas">
 Points in Areas
 </a>
@@ -596,7 +601,9 @@ four validation methods for points and geometries, and helpers in <code>pb.geo</
 that a table with locations is validated like any other:</p>
 <ul>
 <li><a href="../../reference/Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link"><code>Validate.col_vals_geo_valid()</code></a> checks that each geometry (or
-point) is valid, isn’t empty, has coordinates in range, and isn’t at (0, 0)</li>
+point) is valid, isn’t empty, has coordinates in range, isn’t at (0, 0), and doesn’t jump across
+the antimeridian (and, if asked, that its polygons are wound one way, and that it’s inside the
+area of use of its CRS)</li>
 <li><a href="../../reference/Validate.col_vals_geo_in_region.html#pointblank.Validate.col_vals_geo_in_region" class="gdls-link"><code>Validate.col_vals_geo_in_region()</code></a> checks that each
 geometry is inside a region: a bounding box, a country, a polygon, or a table of polygons</li>
 <li><a href="../../reference/Validate.col_vals_geo_type.html#pointblank.Validate.col_vals_geo_type" class="gdls-link"><code>Validate.col_vals_geo_type()</code></a> checks the type of each geometry
@@ -3089,6 +3096,570 @@ color-scheme: light;
 
 </div>
 </div>
+</section>
+<section id="the-antimeridian-winding-and-areas-of-use" class="section level1">
+<h1>The Antimeridian, Winding, and Areas of Use</h1>
+<p>A line from one point to the next is drawn straight on the map, so a line in longitude and latitude
+can’t cross the antimeridian (at 180°): a flight from Vancouver to Tokyo, given as its two ends, goes
+the long way around the world, across Canada, Europe, and Asia. A geometry with a jump of more than
+180° from one point to the next fails
+<a href="../../reference/Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link"><code>Validate.col_vals_geo_valid()</code></a>, unless it’s split at 180° as a
+<code>MultiLineString</code> (or a <code>MultiPolygon</code>):</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">routes</span> <span class="hl-operator">=</span> <span class="hl-variable">gpd</span>.<span class="hl-property">GeoDataFrame</span>(
+    {
+        <span class="hl-string">&quot;route&quot;</span>: [<span class="hl-string">&quot;Toronto-Vancouver&quot;</span>, <span class="hl-string">&quot;Vancouver-Tokyo&quot;</span>, <span class="hl-string">&quot;Vancouver-Sydney&quot;</span>],
+        <span class="hl-string">&quot;geometry&quot;</span>: <span class="hl-variable">shapely</span>.<span class="hl-property">from_wkt</span>(
+            [
+                <span class="hl-string">&quot;LINESTRING (-79.63 43.68, -123.18 49.19)&quot;</span>,
+                <span class="hl-string">&quot;LINESTRING (-123.18 49.19, 140.39 35.77)&quot;</span>,
+                <span class="hl-string">&quot;MULTILINESTRING ((-123.18 49.19, -180 -2), (180 -2, 151.18 -33.95))&quot;</span>,
+            ]
+        ),
+    },
+    <span class="hl-variable">crs</span><span class="hl-operator">=</span><span class="hl-string">&quot;EPSG:4326&quot;</span>,
+)
+
+<span class="hl-variable">validation</span> <span class="hl-operator">=</span> (
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">routes</span>, <span class="hl-variable">tbl_name</span><span class="hl-operator">=</span><span class="hl-string">&quot;routes&quot;</span>)
+    .<span class="hl-property">col_vals_geo_valid</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;geometry&quot;</span>)
+    .<span class="hl-property">interrogate</span>()
+)
+
+<span class="hl-variable">validation</span>.<span class="hl-property">get_step_report</span>(<span class="hl-variable">i</span><span class="hl-operator">=</span><span class="hl-number">1</span>)</code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="pb_preview_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_preview_tbl table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_preview_tbl {
+  color-scheme: light;
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+  --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+  --gt-heading-align: left;
+  --gt-column-labels-vlines-style: solid;
+  --gt-column-labels-vlines-width: 1px;
+  --gt-column-labels-vlines-color: #F2F2F2;
+  --gt-table-body-vlines-style: solid;
+  --gt-table-body-vlines-width: 1px;
+  --gt-table-body-vlines-color: #E9E9E9;
+}
+
+#pb_preview_tbl thead, #pb_preview_tbl tbody, #pb_preview_tbl tfoot, #pb_preview_tbl tr, #pb_preview_tbl td, #pb_preview_tbl th { border-style: none; }
+#pb_preview_tbl tr { background-color: transparent; }
+#pb_preview_tbl p { margin: 0; padding: 0; }
+ #pb_preview_tbl .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_preview_tbl .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #pb_preview_tbl .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #pb_preview_tbl .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #pb_preview_tbl .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_preview_tbl .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_preview_tbl .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_preview_tbl .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_preview_tbl .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_preview_tbl .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #pb_preview_tbl .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #pb_preview_tbl .gt_from_md> :first-child { margin-top: 0; }
+ #pb_preview_tbl .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_preview_tbl .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #pb_preview_tbl .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #pb_preview_tbl .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #pb_preview_tbl .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #pb_preview_tbl .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #pb_preview_tbl .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #pb_preview_tbl .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #pb_preview_tbl .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #pb_preview_tbl .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #pb_preview_tbl .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #pb_preview_tbl .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #pb_preview_tbl .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #pb_preview_tbl .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #pb_preview_tbl .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #pb_preview_tbl .gt_left { text-align: left; }
+ #pb_preview_tbl .gt_center { text-align: center; }
+ #pb_preview_tbl .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_preview_tbl .gt_font_normal { font-weight: normal; }
+ #pb_preview_tbl .gt_font_bold { font-weight: bold; }
+ #pb_preview_tbl .gt_font_italic { font-style: italic; }
+ #pb_preview_tbl .gt_super { font-size: 65%; }
+ #pb_preview_tbl .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_preview_tbl .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_preview_tbl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #pb_preview_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_preview_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #pb_preview_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_preview_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_preview_tbl code, body.quarto-dark #pb_preview_tbl code, [data-bs-theme="dark"] #pb_preview_tbl code, body.dark-theme[data-theme="dark"] #pb_preview_tbl code { color: inherit; background-color: #F0F0F0; }
+
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_preview_tbl-title" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:17.8px;"/>
+  <col style="width:127px;"/>
+  <col style="width:250px;"/>
+  <col style="width:306px;"/>
+</colgroup>
+
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="4" class="gt_heading gt_title gt_font_normal" id="pb_preview_tbl-title">Report for Validation Step 1 <span style='color: #CF142B;'>&cross;</span><div style='font-size: 13.6px; '><div style='padding-top: 7px;'>ASSERTION <span style='border-style: solid; border-width: thin; border-color: lightblue; padding-left: 2px; padding-right: 2px;'><code style='color: #303030; background-color: transparent; position: relative; bottom: 1px;'><code style='color: #303030; font-family: monospace; font-size: smaller;'>geometry is valid</code></code></span></div><div style='padding-top: 7px;'><strong>1</strong> / <strong>3</strong> TEST UNIT FAILURES IN COLUMN <strong>2</strong></div><div>EXTRACT OF <strong>1</strong> ROW (WITH <span style='color: #B22222;'>TEST UNIT FAILURES IN RED</span>):</div></div></td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-_row_num_"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-route"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>route</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>str</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" scope="col" id="pb_preview_tbl-geometry"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>geometry</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>geometry[EPSG:4326]</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" scope="col" id="pb_preview_tbl-pb_reason_"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>pb_reason_</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>str</em></div></div></th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: gray; color: light-dark(gray, color-mix(in srgb, gray 35%, currentcolor));font-family: IBM Plex Mono;font-size: 10px; border-right: 2px solid #6699CC80; border-right-color: light-dark(#6699CC80, color-mix(in srgb, #6699CC80 35%, currentcolor));" headers="pb_preview_tbl-_row_num_" class="gt_row gt_right">2</td>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor));" headers="pb_preview_tbl-route" class="gt_row gt_left">Vancouver-Tokyo</td>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: #B22222; background-color: #FFC1C159; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" headers="pb_preview_tbl-geometry" class="gt_row gt_left">LINESTRING (-123.18 49.19, 140.39 35.77)</td>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: #B22222; background-color: #FFC1C159; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" headers="pb_preview_tbl-pb_reason_" class="gt_row gt_left">antimeridian: jump at (-123.18, 49.19)</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+</div>
+<p>The Vancouver-Tokyo route fails with the reason <code>antimeridian: jump at (-123.18, 49.19)</code>, the
+point where the jump starts, and the note says how such a geometry can be split. When the jumps
+are meant (e.g., for a line that’s drawn on a map with its own projection),
+<code>allow_antimeridian_jump=True</code> lets them pass. The check is only made for a column in longitude
+and latitude (or with no CRS, but with coordinates in range).</p>
+<p>Two more checks are made only when they’re asked for. Most tools don’t mind which way the rings of
+a polygon go, but some do: the GeoJSON standard has the outer ring of each polygon go
+counterclockwise and its holes clockwise, and a shapefile has it the other way around. With <code>orientation=&quot;ccw&quot;</code> (or <code>&quot;cw&quot;</code>), a polygon whose rings go the other way
+fails:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python">(
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">zones</span>, <span class="hl-variable">tbl_name</span><span class="hl-operator">=</span><span class="hl-string">&quot;zones&quot;</span>)
+    .<span class="hl-property">col_vals_geo_valid</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;geometry&quot;</span>, <span class="hl-variable">orientation</span><span class="hl-operator">=</span><span class="hl-string">&quot;ccw&quot;</span>)
+    .<span class="hl-property">interrogate</span>()
+)</code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="pb_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_tbl table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_tbl {
+  color-scheme: light;
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+  --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+  --gt-table-font-size: 90%;
+  --gt-heading-align: left;
+}
+
+#pb_tbl thead, #pb_tbl tbody, #pb_tbl tfoot, #pb_tbl tr, #pb_tbl td, #pb_tbl th { border-style: none; }
+#pb_tbl tr { background-color: transparent; }
+#pb_tbl p { margin: 0; padding: 0; }
+ #pb_tbl .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #pb_tbl .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_tbl .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #pb_tbl .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #pb_tbl .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #pb_tbl .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #pb_tbl .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_tbl .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_tbl .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_tbl .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_tbl .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_tbl .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #pb_tbl .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #pb_tbl .gt_from_md> :first-child { margin-top: 0; }
+ #pb_tbl .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_tbl .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #pb_tbl .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #pb_tbl .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #pb_tbl .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #pb_tbl .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #pb_tbl .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #pb_tbl .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #pb_tbl .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #pb_tbl .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #pb_tbl .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #pb_tbl .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #pb_tbl .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #pb_tbl .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #pb_tbl .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #pb_tbl .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #pb_tbl .gt_left { text-align: left; }
+ #pb_tbl .gt_center { text-align: center; }
+ #pb_tbl .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_tbl .gt_font_normal { font-weight: normal; }
+ #pb_tbl .gt_font_bold { font-weight: bold; }
+ #pb_tbl .gt_font_italic { font-style: italic; }
+ #pb_tbl .gt_super { font-size: 65%; }
+ #pb_tbl .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #pb_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #pb_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl code, body.quarto-dark #pb_tbl code, [data-bs-theme="dark"] #pb_tbl code, body.dark-theme[data-theme="dark"] #pb_tbl code { color: inherit; background-color: #F0F0F0; }
+
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:4px;"/>
+  <col style="width:35px;"/>
+  <col style="width:190px;"/>
+  <col style="width:120px;"/>
+  <col style="width:120px;"/>
+  <col style="width:50px;"/>
+  <col style="width:50px;"/>
+  <col style="width:60px;"/>
+  <col style="width:60px;"/>
+  <col style="width:60px;"/>
+  <col style="width:30px;"/>
+  <col style="width:30px;"/>
+  <col style="width:30px;"/>
+  <col style="width:65px;"/>
+</colgroup>
+
+<thead>
+
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-status_color"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-i"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-type_upd">STEP</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-columns_upd">COLUMNS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-values_upd">VALUES</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-tbl">TBL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-eval">EVAL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-test_units">UNITS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-pass">PASS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-fail">FAIL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-w_upd">W</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-e_upd">E</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-c_upd">C</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-extract_upd">EXT</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C66; color: transparent;font-size: 0px;" headers="pb_tbl-status_color" class="gt_row gt_left">#4CA64C66</td>
+    <td style="height: 40px; color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><?xml version="1.0" encoding="UTF-8"?>
+<svg width="30px" height="30px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_geo_valid</title>
+    <g id="pb_tbl-type_upd-0-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-type_upd-0-col_vals_geo_valid" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl-type_upd-0-rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
+            <path d="M33.5,56 C33.5,56 17,39 17,27 C17,17.9 24.4,10.5 33.5,10.5 C42.6,10.5 50,17.9 50,27 C50,39 33.5,56 33.5,56 Z" id="pb_tbl-type_upd-0-pin" stroke="#000000" stroke-width="2" fill="#000000" stroke-linejoin="round"></path>
+            <path d="M26,27 L31.5,32.5 L41.5,21.5" id="pb_tbl-type_upd-0-check" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 10px; display: inline-block; vertical-align: middle;">
+            <div>col_vals_geo_valid()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">geometry</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">VALID<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; color: #7B68A6;'>CCW</span></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl-tbl-0-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-tbl-0-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl-tbl-0-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl-tbl-0-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl-tbl-0-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">12</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">2<br />0.17</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">10<br />0.83</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLHpvbmUsZ2VvbWV0cnkscGJfcmVhc29uXwoxLFRvcm9udG8sIlBPTFlHT04gKCgtNzguODUwMDAwMDAwMDAwMDEgNDMuNzUsIC03OC44OTU2NzIyODA0OTMyMyA0My41MjAzODk5NDA1ODA5NSwgLTc5LjAyNTczNTkzMTI4ODA3IDQzLjMyNTczNTkzMTI4ODA3LCAtNzkuMjIwMzg5OTQwNTgwOTQgNDMuMTk1NjcyMjgwNDkzMjMsIC03OS40NSA0My4xNSwgLTc5LjY3OTYxMDA1OTQxOTA2IDQzLjE5NTY3MjI4MDQ5MzIzLCAtNzkuODc0MjY0MDY4NzExOTQgNDMuMzI1NzM1OTMxMjg4MDcsIC04MC4wMDQzMjc3MTk1MDY3OCA0My41MjAzODk5NDA1ODA5NSwgLTgwLjA1IDQzLjc1LCAtODAuMDA0MzI3NzE5NTA2NzggNDMuOTc5NjEwMDU5NDE5MDUsIC03OS44NzQyNjQwNjg3MTE5NCA0NC4xNzQyNjQwNjg3MTE5MywgLTc5LjY3OTYxMDA1OTQxOTA2IDQ0LjMwNDMyNzcxOTUwNjc3LCAtNzkuNDUgNDQuMzUsIC03OS4yMjAzODk5NDA1ODA5NCA0NC4zMDQzMjc3MTk1MDY3NywgLTc5LjAyNTczNTkzMTI4ODA3IDQ0LjE3NDI2NDA2ODcxMTkzLCAtNzguODk1NjcyMjgwNDkzMjMgNDMuOTc5NjEwMDU5NDE5MDUsIC03OC44NTAwMDAwMDAwMDAwMSA0My43NSkpIixvcmllbnRhdGlvbjogZXh0ZXJpb3IgcmluZyBjbG9ja3dpc2UKMixIYW1pbHRvbi1OaWFnYXJhLCJQT0xZR09OICgoLTc5LjE0OTk5OTk5OTk5OTk5IDQzLjIsIC03OS4xODA0NDgxODY5OTU0OCA0My4wNDY5MjY2MjcwNTM5NiwgLTc5LjI2NzE1NzI4NzUyNTM4IDQyLjkxNzE1NzI4NzUyNTM4NCwgLTc5LjM5NjkyNjYyNzA1Mzk2IDQyLjgzMDQ0ODE4Njk5NTQ5LCAtNzkuNTUgNDIuODAwMDAwMDAwMDAwMDA0LCAtNzkuNzAzMDczMzcyOTQ2MDQgNDIuODMwNDQ4MTg2OTk1NDksIC03OS44MzI4NDI3MTI0NzQ2MiA0Mi45MTcxNTcyODc1MjUzODQsIC03OS45MTk1NTE4MTMwMDQ1MiA0My4wNDY5MjY2MjcwNTM5NiwgLTc5Ljk1IDQzLjIsIC03OS45MTk1NTE4MTMwMDQ1MiA0My4zNTMwNzMzNzI5NDYwNCwgLTc5LjgzMjg0MjcxMjQ3NDYyIDQzLjQ4Mjg0MjcxMjQ3NDYyLCAtNzkuNzAzMDczMzcyOTQ2MDQgNDMuNTY5NTUxODEzMDA0NTE2LCAtNzkuNTUgNDMuNiwgLTc5LjM5NjkyNjYyNzA1Mzk2IDQzLjU2OTU1MTgxMzAwNDUxNiwgLTc5LjI2NzE1NzI4NzUyNTM4IDQzLjQ4Mjg0MjcxMjQ3NDYyLCAtNzkuMTgwNDQ4MTg2OTk1NDggNDMuMzUzMDczMzcyOTQ2MDQsIC03OS4xNDk5OTk5OTk5OTk5OSA0My4yKSkiLG9yaWVudGF0aW9uOiBleHRlcmlvciByaW5nIGNsb2Nrd2lzZQozLFdhdGVybG9vLCJQT0xZR09OICgoLTgwLjEwMDAwMDAwMDAwMDAxIDQzLjUsIC04MC4xMjI4MzYxNDAyNDY2MiA0My4zODUxOTQ5NzAyOTA0NywgLTgwLjE4Nzg2Nzk2NTY0NDA1IDQzLjI4Nzg2Nzk2NTY0NDAzLCAtODAuMjg1MTk0OTcwMjkwNDggNDMuMjIyODM2MTQwMjQ2NjEsIC04MC40IDQzLjIsIC04MC41MTQ4MDUwMjk3MDk1NCA0My4yMjI4MzYxNDAyNDY2MSwgLTgwLjYxMjEzMjAzNDM1NTk3IDQzLjI4Nzg2Nzk2NTY0NDAzLCAtODAuNjc3MTYzODU5NzUzMzkgNDMuMzg1MTk0OTcwMjkwNDcsIC04MC43IDQzLjUsIC04MC42NzcxNjM4NTk3NTMzOSA0My42MTQ4MDUwMjk3MDk1MywgLTgwLjYxMjEzMjAzNDM1NTk3IDQzLjcxMjEzMjAzNDM1NTk3LCAtODAuNTE0ODA1MDI5NzA5NTQgNDMuNzc3MTYzODU5NzUzMzksIC04MC40IDQzLjgsIC04MC4yODUxOTQ5NzAyOTA0OCA0My43NzcxNjM4NTk3NTMzOSwgLTgwLjE4Nzg2Nzk2NTY0NDA1IDQzLjcxMjEzMjAzNDM1NTk3LCAtODAuMTIyODM2MTQwMjQ2NjIgNDMuNjE0ODA1MDI5NzA5NTMsIC04MC4xMDAwMDAwMDAwMDAwMSA0My41KSkiLG9yaWVudGF0aW9uOiBleHRlcmlvciByaW5nIGNsb2Nrd2lzZQo1LENlbnRyYWwsIlBPTFlHT04gKCgtNzguMiA0NC4zNSwgLTc4LjI2MDg5NjM3Mzk5MDk3IDQ0LjA0Mzg1MzI1NDEwNzkzLCAtNzguNDM0MzE0NTc1MDUwNzYgNDMuNzg0MzE0NTc1MDUwNzY1LCAtNzguNjkzODUzMjU0MTA3OTIgNDMuNjEwODk2MzczOTkwOTc1LCAtNzkgNDMuNTUwMDAwMDAwMDAwMDA0LCAtNzkuMzA2MTQ2NzQ1ODkyMDggNDMuNjEwODk2MzczOTkwOTc1LCAtNzkuNTY1Njg1NDI0OTQ5MjQgNDMuNzg0MzE0NTc1MDUwNzY1LCAtNzkuNzM5MTAzNjI2MDA5MDMgNDQuMDQzODUzMjU0MTA3OTMsIC03OS44IDQ0LjM1LCAtNzkuNzM5MTAzNjI2MDA5MDMgNDQuNjU2MTQ2NzQ1ODkyMDcsIC03OS41NjU2ODU0MjQ5NDkyNCA0NC45MTU2ODU0MjQ5NDkyNCwgLTc5LjMwNjE0Njc0NTg5MjA4IDQ1LjA4OTEwMzYyNjAwOTAzLCAtNzkgNDUuMTUsIC03OC42OTM4NTMyNTQxMDc5MiA0NS4wODkxMDM2MjYwMDkwMywgLTc4LjQzNDMxNDU3NTA1MDc2IDQ0LjkxNTY4NTQyNDk0OTI0LCAtNzguMjYwODk2MzczOTkwOTcgNDQuNjU2MTQ2NzQ1ODkyMDcsIC03OC4yIDQ0LjM1KSkiLG9yaWVudGF0aW9uOiBleHRlcmlvciByaW5nIGNsb2Nrd2lzZQo2LEtpbmdzdG9uLCJQT0xZR09OICgoLTc3LjYgNDQsIC03Ni4zIDQ0LjQsIC03Ni4zIDQ0LCAtNzcuNiA0NC40LCAtNzcuNiA0NCkpIiwiaW52YWxpZDogc2VsZi1pbnRlcnNlY3Rpb24gYXQgKC03Ni45NSwgNDQuMikiCjcsT3R0YXdhLCJQT0xZR09OICgoLTc0LjcgNDUuMywgLTc0Ljc1MzI4NDMyNzI0MjEgNDUuMDMyMTIxNTk3MzQ0NDM1LCAtNzQuOTA1MDI1MjUzMTY5NDMgNDQuODA1MDI1MjUzMTY5NDEsIC03NS4xMzIxMjE1OTczNDQ0NCA0NC42NTMyODQzMjcyNDIxLCAtNzUuNCA0NC41OTk5OTk5OTk5OTk5OTQsIC03NS42Njc4Nzg0MDI2NTU1NyA0NC42NTMyODQzMjcyNDIxLCAtNzUuODk0OTc0NzQ2ODMwNTggNDQuODA1MDI1MjUzMTY5NDEsIC03Ni4wNDY3MTU2NzI3NTc5MSA0NS4wMzIxMjE1OTczNDQ0MzUsIC03Ni4xMDAwMDAwMDAwMDAwMSA0NS4zLCAtNzYuMDQ2NzE1NjcyNzU3OTEgNDUuNTY3ODc4NDAyNjU1NTYsIC03NS44OTQ5NzQ3NDY4MzA1OCA0NS43OTQ5NzQ3NDY4MzA1OCwgLTc1LjY2Nzg3ODQwMjY1NTU3IDQ1Ljk0NjcxNTY3Mjc1NzksIC03NS40IDQ2LCAtNzUuMTMyMTIxNTk3MzQ0NDQgNDUuOTQ2NzE1NjcyNzU3OSwgLTc0LjkwNTAyNTI1MzE2OTQzIDQ1Ljc5NDk3NDc0NjgzMDU4LCAtNzQuNzUzMjg0MzI3MjQyMSA0NS41Njc4Nzg0MDI2NTU1NiwgLTc0LjcgNDUuMykpIixvcmllbnRhdGlvbjogZXh0ZXJpb3IgcmluZyBjbG9ja3dpc2UKOCxNb250csOpYWwsIlBPTFlHT04gKCgtNzMuMSA0NS42LCAtNzMuMTM4MDYwMjMzNzQ0MzUgNDUuNDA4NjU4MjgzODE3NDYsIC03My4yNDY0NDY2MDk0MDY3MiA0NS4yNDY0NDY2MDk0MDY3MjUsIC03My40MDg2NTgyODM4MTc0NSA0NS4xMzgwNjAyMzM3NDQzNTUsIC03My42IDQ1LjEsIC03My43OTEzNDE3MTYxODI1NCA0NS4xMzgwNjAyMzM3NDQzNTUsIC03My45NTM1NTMzOTA1OTMyNyA0NS4yNDY0NDY2MDk0MDY3MjUsIC03NC4wNjE5Mzk3NjYyNTU2MyA0NS40MDg2NTgyODM4MTc0NiwgLTc0LjEgNDUuNiwgLTc0LjA2MTkzOTc2NjI1NTYzIDQ1Ljc5MTM0MTcxNjE4MjU0NCwgLTczLjk1MzU1MzM5MDU5MzI3IDQ1Ljk1MzU1MzM5MDU5MzI4LCAtNzMuNzkxMzQxNzE2MTgyNTQgNDYuMDYxOTM5NzY2MjU1NjUsIC03My42IDQ2LjEsIC03My40MDg2NTgyODM4MTc0NSA0Ni4wNjE5Mzk3NjYyNTU2NSwgLTczLjI0NjQ0NjYwOTQwNjcyIDQ1Ljk1MzU1MzM5MDU5MzI4LCAtNzMuMTM4MDYwMjMzNzQ0MzUgNDUuNzkxMzQxNzE2MTgyNTQ0LCAtNzMuMSA0NS42KSkiLG9yaWVudGF0aW9uOiBleHRlcmlvciByaW5nIGNsb2Nrd2lzZQo5LE1hdXJpY2llLFBPTFlHT04gRU1QVFksZW1wdHkKMTAsUXXDqWJlYywiUE9MWUdPTiAoKC03MC45IDQ2LjgsIC03MC45MjI4MzYxNDAyNDY2MiA0Ni42ODUxOTQ5NzAyOTA0NywgLTcwLjk4Nzg2Nzk2NTY0NDA0IDQ2LjU4Nzg2Nzk2NTY0NDAzLCAtNzEuMDg1MTk0OTcwMjkwNDcgNDYuNTIyODM2MTQwMjQ2NjEsIC03MS4yIDQ2LjUsIC03MS4zMTQ4MDUwMjk3MDk1MyA0Ni41MjI4MzYxNDAyNDY2MSwgLTcxLjQxMjEzMjAzNDM1NTk2IDQ2LjU4Nzg2Nzk2NTY0NDAzLCAtNzEuNDc3MTYzODU5NzUzMzkgNDYuNjg1MTk0OTcwMjkwNDcsIC03MS41IDQ2LjgsIC03MS40NzcxNjM4NTk3NTMzOSA0Ni45MTQ4MDUwMjk3MDk1MywgLTcxLjQxMjEzMjAzNDM1NTk2IDQ3LjAxMjEzMjAzNDM1NTk2NSwgLTcxLjMxNDgwNTAyOTcwOTUzIDQ3LjA3NzE2Mzg1OTc1MzM4NCwgLTcxLjIgNDcuMDk5OTk5OTk5OTk5OTk0LCAtNzEuMDg1MTk0OTcwMjkwNDcgNDcuMDc3MTYzODU5NzUzMzg0LCAtNzAuOTg3ODY3OTY1NjQ0MDQgNDcuMDEyMTMyMDM0MzU1OTY1LCAtNzAuOTIyODM2MTQwMjQ2NjIgNDYuOTE0ODA1MDI5NzA5NTMsIC03MC45IDQ2LjgpKSIsb3JpZW50YXRpb246IGV4dGVyaW9yIHJpbmcgY2xvY2t3aXNlCjExLEVzdHJpZSwiR0VPTUVUUllDT0xMRUNUSU9OIChQT0xZR09OICgoLTcxLjcgNDUuNSwgLTcxLjc0NTY3MjI4MDQ5MzIyIDQ1LjI3MDM4OTk0MDU4MDk1LCAtNzEuODc1NzM1OTMxMjg4MDYgNDUuMDc1NzM1OTMxMjg4MDcsIC03Mi4wNzAzODk5NDA1ODA5NCA0NC45NDU2NzIyODA0OTMyMywgLTcyLjMgNDQuOSwgLTcyLjUyOTYxMDA1OTQxOTA2IDQ0Ljk0NTY3MjI4MDQ5MzIzLCAtNzIuNzI0MjY0MDY4NzExOTMgNDUuMDc1NzM1OTMxMjg4MDcsIC03Mi44NTQzMjc3MTk1MDY3NyA0NS4yNzAzODk5NDA1ODA5NSwgLTcyLjg5OTk5OTk5OTk5OTk5IDQ1LjUsIC03Mi44NTQzMjc3MTk1MDY3NyA0NS43Mjk2MTAwNTk0MTkwNSwgLTcyLjcyNDI2NDA2ODcxMTkzIDQ1LjkyNDI2NDA2ODcxMTkzLCAtNzIuNTI5NjEwMDU5NDE5MDYgNDYuMDU0MzI3NzE5NTA2NzcsIC03Mi4zIDQ2LjEsIC03Mi4wNzAzODk5NDA1ODA5NCA0Ni4wNTQzMjc3MTk1MDY3NywgLTcxLjg3NTczNTkzMTI4ODA2IDQ1LjkyNDI2NDA2ODcxMTkzLCAtNzEuNzQ1NjcyMjgwNDkzMjIgNDUuNzI5NjEwMDU5NDE5MDUsIC03MS43IDQ1LjUpKSwgTElORVNUUklORyAoLTcyLjMgNDUuNSwgLTcxLjUgNDUuMykpIixvcmllbnRhdGlvbjogZXh0ZXJpb3IgcmluZyBjbG9ja3dpc2UK" download="extract_0001.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style='border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;'>
+<strong>Notes</strong>
+<p><span style='font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;'>Step 1</span> <span style='font-family: "IBM Plex Mono", monospace; font-size: smaller;'>(geo_valid)</span> 10 rows aren't valid: 1 invalid (<code>invalid</code>: 1 self-intersection), 1 empty (<code>empty</code>), and 8 wound the wrong way (<code>orientation</code>). The reason for each row is in the <code>pb_reason_</code> column. <code>shapely.orient_polygons()</code> winds polygons counterclockwise (or clockwise, with <code>exterior_cw=True</code>).</span></td></tr></tfoot>
+</table>
+
+</div>
+
+</div>
+</div>
+<p>The zones drawn with <code>buffer()</code> go clockwise, so they fail with the reason
+<code>orientation: exterior ring clockwise</code>, and the note says that <code>shapely.orient_polygons()</code> would
+fix them. The Southwest and Saguenay zones go counterclockwise and pass. A GeoParquet file can
+declare that its polygons go counterclockwise. With no <code>orientation=</code>, the polygons of such a file
+that go clockwise still pass, but the note says how many there are.</p>
+<p>A layer that’s labelled with the wrong CRS keeps its coordinates, so each geometry is still valid.
+With <code>crs_area=True</code>, each geometry must be inside the area of use of its CRS (which needs pyproj).
+Let’s say that the zones were labelled with the CRS of Statistics Canada’s Lambert projection
+(EPSG:3347) without being projected to it, so their coordinates are still in degrees:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python">(
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">zones</span>.<span class="hl-property">set_crs</span>(<span class="hl-string">&quot;EPSG:3347&quot;</span>, <span class="hl-variable">allow_override</span><span class="hl-operator">=</span><span class="hl-constant-builtin">True</span>), <span class="hl-variable">tbl_name</span><span class="hl-operator">=</span><span class="hl-string">&quot;zones&quot;</span>)
+    .<span class="hl-property">col_vals_geo_valid</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;geometry&quot;</span>, <span class="hl-variable">crs_area</span><span class="hl-operator">=</span><span class="hl-constant-builtin">True</span>)
+    .<span class="hl-property">interrogate</span>()
+)</code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="pb_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_tbl table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_tbl {
+  color-scheme: light;
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+  --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+  --gt-table-font-size: 90%;
+  --gt-heading-align: left;
+}
+
+#pb_tbl thead, #pb_tbl tbody, #pb_tbl tfoot, #pb_tbl tr, #pb_tbl td, #pb_tbl th { border-style: none; }
+#pb_tbl tr { background-color: transparent; }
+#pb_tbl p { margin: 0; padding: 0; }
+ #pb_tbl .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #pb_tbl .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_tbl .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #pb_tbl .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #pb_tbl .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #pb_tbl .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #pb_tbl .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_tbl .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_tbl .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_tbl .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_tbl .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_tbl .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #pb_tbl .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #pb_tbl .gt_from_md> :first-child { margin-top: 0; }
+ #pb_tbl .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_tbl .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #pb_tbl .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #pb_tbl .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #pb_tbl .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #pb_tbl .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #pb_tbl .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #pb_tbl .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #pb_tbl .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #pb_tbl .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #pb_tbl .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #pb_tbl .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #pb_tbl .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #pb_tbl .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #pb_tbl .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #pb_tbl .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #pb_tbl .gt_left { text-align: left; }
+ #pb_tbl .gt_center { text-align: center; }
+ #pb_tbl .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_tbl .gt_font_normal { font-weight: normal; }
+ #pb_tbl .gt_font_bold { font-weight: bold; }
+ #pb_tbl .gt_font_italic { font-style: italic; }
+ #pb_tbl .gt_super { font-size: 65%; }
+ #pb_tbl .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #pb_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #pb_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl code, body.quarto-dark #pb_tbl code, [data-bs-theme="dark"] #pb_tbl code, body.dark-theme[data-theme="dark"] #pb_tbl code { color: inherit; background-color: #F0F0F0; }
+
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:4px;"/>
+  <col style="width:35px;"/>
+  <col style="width:190px;"/>
+  <col style="width:120px;"/>
+  <col style="width:120px;"/>
+  <col style="width:50px;"/>
+  <col style="width:50px;"/>
+  <col style="width:60px;"/>
+  <col style="width:60px;"/>
+  <col style="width:60px;"/>
+  <col style="width:30px;"/>
+  <col style="width:30px;"/>
+  <col style="width:30px;"/>
+  <col style="width:65px;"/>
+</colgroup>
+
+<thead>
+
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-status_color"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-i"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-type_upd">STEP</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-columns_upd">COLUMNS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-values_upd">VALUES</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-tbl">TBL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-eval">EVAL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-test_units">UNITS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-pass">PASS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-fail">FAIL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-w_upd">W</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-e_upd">E</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-c_upd">C</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-extract_upd">EXT</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C66; color: transparent;font-size: 0px;" headers="pb_tbl-status_color" class="gt_row gt_left">#4CA64C66</td>
+    <td style="height: 40px; color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><?xml version="1.0" encoding="UTF-8"?>
+<svg width="30px" height="30px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_geo_valid</title>
+    <g id="pb_tbl-type_upd-0-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-type_upd-0-col_vals_geo_valid" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl-type_upd-0-rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
+            <path d="M33.5,56 C33.5,56 17,39 17,27 C17,17.9 24.4,10.5 33.5,10.5 C42.6,10.5 50,17.9 50,27 C50,39 33.5,56 33.5,56 Z" id="pb_tbl-type_upd-0-pin" stroke="#000000" stroke-width="2" fill="#000000" stroke-linejoin="round"></path>
+            <path d="M26,27 L31.5,32.5 L41.5,21.5" id="pb_tbl-type_upd-0-check" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 10px; display: inline-block; vertical-align: middle;">
+            <div>col_vals_geo_valid()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">geometry</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">VALID<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; color: #7B68A6;'>CRS AREA</span></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl-tbl-0-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-tbl-0-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl-tbl-0-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl-tbl-0-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl-tbl-0-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">12</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">0<br />0.00</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">12<br />1.00</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLHpvbmUsZ2VvbWV0cnkscGJfcmVhc29uXwoxLFRvcm9udG8sIlBPTFlHT04gKCgtNzguODUwMDAwMDAwMDAwMDEgNDMuNzUsIC03OC44OTU2NzIyODA0OTMyMyA0My41MjAzODk5NDA1ODA5NSwgLTc5LjAyNTczNTkzMTI4ODA3IDQzLjMyNTczNTkzMTI4ODA3LCAtNzkuMjIwMzg5OTQwNTgwOTQgNDMuMTk1NjcyMjgwNDkzMjMsIC03OS40NSA0My4xNSwgLTc5LjY3OTYxMDA1OTQxOTA2IDQzLjE5NTY3MjI4MDQ5MzIzLCAtNzkuODc0MjY0MDY4NzExOTQgNDMuMzI1NzM1OTMxMjg4MDcsIC04MC4wMDQzMjc3MTk1MDY3OCA0My41MjAzODk5NDA1ODA5NSwgLTgwLjA1IDQzLjc1LCAtODAuMDA0MzI3NzE5NTA2NzggNDMuOTc5NjEwMDU5NDE5MDUsIC03OS44NzQyNjQwNjg3MTE5NCA0NC4xNzQyNjQwNjg3MTE5MywgLTc5LjY3OTYxMDA1OTQxOTA2IDQ0LjMwNDMyNzcxOTUwNjc3LCAtNzkuNDUgNDQuMzUsIC03OS4yMjAzODk5NDA1ODA5NCA0NC4zMDQzMjc3MTk1MDY3NywgLTc5LjAyNTczNTkzMTI4ODA3IDQ0LjE3NDI2NDA2ODcxMTkzLCAtNzguODk1NjcyMjgwNDkzMjMgNDMuOTc5NjEwMDU5NDE5MDUsIC03OC44NTAwMDAwMDAwMDAwMSA0My43NSkpIixkZWdyZWVzCjIsSGFtaWx0b24tTmlhZ2FyYSwiUE9MWUdPTiAoKC03OS4xNDk5OTk5OTk5OTk5OSA0My4yLCAtNzkuMTgwNDQ4MTg2OTk1NDggNDMuMDQ2OTI2NjI3MDUzOTYsIC03OS4yNjcxNTcyODc1MjUzOCA0Mi45MTcxNTcyODc1MjUzODQsIC03OS4zOTY5MjY2MjcwNTM5NiA0Mi44MzA0NDgxODY5OTU0OSwgLTc5LjU1IDQyLjgwMDAwMDAwMDAwMDAwNCwgLTc5LjcwMzA3MzM3Mjk0NjA0IDQyLjgzMDQ0ODE4Njk5NTQ5LCAtNzkuODMyODQyNzEyNDc0NjIgNDIuOTE3MTU3Mjg3NTI1Mzg0LCAtNzkuOTE5NTUxODEzMDA0NTIgNDMuMDQ2OTI2NjI3MDUzOTYsIC03OS45NSA0My4yLCAtNzkuOTE5NTUxODEzMDA0NTIgNDMuMzUzMDczMzcyOTQ2MDQsIC03OS44MzI4NDI3MTI0NzQ2MiA0My40ODI4NDI3MTI0NzQ2MiwgLTc5LjcwMzA3MzM3Mjk0NjA0IDQzLjU2OTU1MTgxMzAwNDUxNiwgLTc5LjU1IDQzLjYsIC03OS4zOTY5MjY2MjcwNTM5NiA0My41Njk1NTE4MTMwMDQ1MTYsIC03OS4yNjcxNTcyODc1MjUzOCA0My40ODI4NDI3MTI0NzQ2MiwgLTc5LjE4MDQ0ODE4Njk5NTQ4IDQzLjM1MzA3MzM3Mjk0NjA0LCAtNzkuMTQ5OTk5OTk5OTk5OTkgNDMuMikpIixkZWdyZWVzCjMsV2F0ZXJsb28sIlBPTFlHT04gKCgtODAuMTAwMDAwMDAwMDAwMDEgNDMuNSwgLTgwLjEyMjgzNjE0MDI0NjYyIDQzLjM4NTE5NDk3MDI5MDQ3LCAtODAuMTg3ODY3OTY1NjQ0MDUgNDMuMjg3ODY3OTY1NjQ0MDMsIC04MC4yODUxOTQ5NzAyOTA0OCA0My4yMjI4MzYxNDAyNDY2MSwgLTgwLjQgNDMuMiwgLTgwLjUxNDgwNTAyOTcwOTU0IDQzLjIyMjgzNjE0MDI0NjYxLCAtODAuNjEyMTMyMDM0MzU1OTcgNDMuMjg3ODY3OTY1NjQ0MDMsIC04MC42NzcxNjM4NTk3NTMzOSA0My4zODUxOTQ5NzAyOTA0NywgLTgwLjcgNDMuNSwgLTgwLjY3NzE2Mzg1OTc1MzM5IDQzLjYxNDgwNTAyOTcwOTUzLCAtODAuNjEyMTMyMDM0MzU1OTcgNDMuNzEyMTMyMDM0MzU1OTcsIC04MC41MTQ4MDUwMjk3MDk1NCA0My43NzcxNjM4NTk3NTMzOSwgLTgwLjQgNDMuOCwgLTgwLjI4NTE5NDk3MDI5MDQ4IDQzLjc3NzE2Mzg1OTc1MzM5LCAtODAuMTg3ODY3OTY1NjQ0MDUgNDMuNzEyMTMyMDM0MzU1OTcsIC04MC4xMjI4MzYxNDAyNDY2MiA0My42MTQ4MDUwMjk3MDk1MywgLTgwLjEwMDAwMDAwMDAwMDAxIDQzLjUpKSIsZGVncmVlcwo0LFNvdXRod2VzdCwiUE9MWUdPTiAoKC04My4zIDQyLjEsIC04MSA0Mi42LCAtODEgNDMuMiwgLTgyLjYgNDMuMiwgLTgzLjMgNDIuNSwgLTgzLjMgNDIuMSkpIixkZWdyZWVzCjUsQ2VudHJhbCwiUE9MWUdPTiAoKC03OC4yIDQ0LjM1LCAtNzguMjYwODk2MzczOTkwOTcgNDQuMDQzODUzMjU0MTA3OTMsIC03OC40MzQzMTQ1NzUwNTA3NiA0My43ODQzMTQ1NzUwNTA3NjUsIC03OC42OTM4NTMyNTQxMDc5MiA0My42MTA4OTYzNzM5OTA5NzUsIC03OSA0My41NTAwMDAwMDAwMDAwMDQsIC03OS4zMDYxNDY3NDU4OTIwOCA0My42MTA4OTYzNzM5OTA5NzUsIC03OS41NjU2ODU0MjQ5NDkyNCA0My43ODQzMTQ1NzUwNTA3NjUsIC03OS43MzkxMDM2MjYwMDkwMyA0NC4wNDM4NTMyNTQxMDc5MywgLTc5LjggNDQuMzUsIC03OS43MzkxMDM2MjYwMDkwMyA0NC42NTYxNDY3NDU4OTIwNywgLTc5LjU2NTY4NTQyNDk0OTI0IDQ0LjkxNTY4NTQyNDk0OTI0LCAtNzkuMzA2MTQ2NzQ1ODkyMDggNDUuMDg5MTAzNjI2MDA5MDMsIC03OSA0NS4xNSwgLTc4LjY5Mzg1MzI1NDEwNzkyIDQ1LjA4OTEwMzYyNjAwOTAzLCAtNzguNDM0MzE0NTc1MDUwNzYgNDQuOTE1Njg1NDI0OTQ5MjQsIC03OC4yNjA4OTYzNzM5OTA5NyA0NC42NTYxNDY3NDU4OTIwNywgLTc4LjIgNDQuMzUpKSIsZGVncmVlcwo2LEtpbmdzdG9uLCJQT0xZR09OICgoLTc3LjYgNDQsIC03Ni4zIDQ0LjQsIC03Ni4zIDQ0LCAtNzcuNiA0NC40LCAtNzcuNiA0NCkpIiwiaW52YWxpZDogc2VsZi1pbnRlcnNlY3Rpb24gYXQgKC03Ni45NSwgNDQuMikiCjcsT3R0YXdhLCJQT0xZR09OICgoLTc0LjcgNDUuMywgLTc0Ljc1MzI4NDMyNzI0MjEgNDUuMDMyMTIxNTk3MzQ0NDM1LCAtNzQuOTA1MDI1MjUzMTY5NDMgNDQuODA1MDI1MjUzMTY5NDEsIC03NS4xMzIxMjE1OTczNDQ0NCA0NC42NTMyODQzMjcyNDIxLCAtNzUuNCA0NC41OTk5OTk5OTk5OTk5OTQsIC03NS42Njc4Nzg0MDI2NTU1NyA0NC42NTMyODQzMjcyNDIxLCAtNzUuODk0OTc0NzQ2ODMwNTggNDQuODA1MDI1MjUzMTY5NDEsIC03Ni4wNDY3MTU2NzI3NTc5MSA0NS4wMzIxMjE1OTczNDQ0MzUsIC03Ni4xMDAwMDAwMDAwMDAwMSA0NS4zLCAtNzYuMDQ2NzE1NjcyNzU3OTEgNDUuNTY3ODc4NDAyNjU1NTYsIC03NS44OTQ5NzQ3NDY4MzA1OCA0NS43OTQ5NzQ3NDY4MzA1OCwgLTc1LjY2Nzg3ODQwMjY1NTU3IDQ1Ljk0NjcxNTY3Mjc1NzksIC03NS40IDQ2LCAtNzUuMTMyMTIxNTk3MzQ0NDQgNDUuOTQ2NzE1NjcyNzU3OSwgLTc0LjkwNTAyNTI1MzE2OTQzIDQ1Ljc5NDk3NDc0NjgzMDU4LCAtNzQuNzUzMjg0MzI3MjQyMSA0NS41Njc4Nzg0MDI2NTU1NiwgLTc0LjcgNDUuMykpIixkZWdyZWVzCjgsTW9udHLDqWFsLCJQT0xZR09OICgoLTczLjEgNDUuNiwgLTczLjEzODA2MDIzMzc0NDM1IDQ1LjQwODY1ODI4MzgxNzQ2LCAtNzMuMjQ2NDQ2NjA5NDA2NzIgNDUuMjQ2NDQ2NjA5NDA2NzI1LCAtNzMuNDA4NjU4MjgzODE3NDUgNDUuMTM4MDYwMjMzNzQ0MzU1LCAtNzMuNiA0NS4xLCAtNzMuNzkxMzQxNzE2MTgyNTQgNDUuMTM4MDYwMjMzNzQ0MzU1LCAtNzMuOTUzNTUzMzkwNTkzMjcgNDUuMjQ2NDQ2NjA5NDA2NzI1LCAtNzQuMDYxOTM5NzY2MjU1NjMgNDUuNDA4NjU4MjgzODE3NDYsIC03NC4xIDQ1LjYsIC03NC4wNjE5Mzk3NjYyNTU2MyA0NS43OTEzNDE3MTYxODI1NDQsIC03My45NTM1NTMzOTA1OTMyNyA0NS45NTM1NTMzOTA1OTMyOCwgLTczLjc5MTM0MTcxNjE4MjU0IDQ2LjA2MTkzOTc2NjI1NTY1LCAtNzMuNiA0Ni4xLCAtNzMuNDA4NjU4MjgzODE3NDUgNDYuMDYxOTM5NzY2MjU1NjUsIC03My4yNDY0NDY2MDk0MDY3MiA0NS45NTM1NTMzOTA1OTMyOCwgLTczLjEzODA2MDIzMzc0NDM1IDQ1Ljc5MTM0MTcxNjE4MjU0NCwgLTczLjEgNDUuNikpIixkZWdyZWVzCjksTWF1cmljaWUsUE9MWUdPTiBFTVBUWSxlbXB0eQoxMCxRdcOpYmVjLCJQT0xZR09OICgoLTcwLjkgNDYuOCwgLTcwLjkyMjgzNjE0MDI0NjYyIDQ2LjY4NTE5NDk3MDI5MDQ3LCAtNzAuOTg3ODY3OTY1NjQ0MDQgNDYuNTg3ODY3OTY1NjQ0MDMsIC03MS4wODUxOTQ5NzAyOTA0NyA0Ni41MjI4MzYxNDAyNDY2MSwgLTcxLjIgNDYuNSwgLTcxLjMxNDgwNTAyOTcwOTUzIDQ2LjUyMjgzNjE0MDI0NjYxLCAtNzEuNDEyMTMyMDM0MzU1OTYgNDYuNTg3ODY3OTY1NjQ0MDMsIC03MS40NzcxNjM4NTk3NTMzOSA0Ni42ODUxOTQ5NzAyOTA0NywgLTcxLjUgNDYuOCwgLTcxLjQ3NzE2Mzg1OTc1MzM5IDQ2LjkxNDgwNTAyOTcwOTUzLCAtNzEuNDEyMTMyMDM0MzU1OTYgNDcuMDEyMTMyMDM0MzU1OTY1LCAtNzEuMzE0ODA1MDI5NzA5NTMgNDcuMDc3MTYzODU5NzUzMzg0LCAtNzEuMiA0Ny4wOTk5OTk5OTk5OTk5OTQsIC03MS4wODUxOTQ5NzAyOTA0NyA0Ny4wNzcxNjM4NTk3NTMzODQsIC03MC45ODc4Njc5NjU2NDQwNCA0Ny4wMTIxMzIwMzQzNTU5NjUsIC03MC45MjI4MzYxNDAyNDY2MiA0Ni45MTQ4MDUwMjk3MDk1MywgLTcwLjkgNDYuOCkpIixkZWdyZWVzCjExLEVzdHJpZSwiR0VPTUVUUllDT0xMRUNUSU9OIChQT0xZR09OICgoLTcxLjcgNDUuNSwgLTcxLjc0NTY3MjI4MDQ5MzIyIDQ1LjI3MDM4OTk0MDU4MDk1LCAtNzEuODc1NzM1OTMxMjg4MDYgNDUuMDc1NzM1OTMxMjg4MDcsIC03Mi4wNzAzODk5NDA1ODA5NCA0NC45NDU2NzIyODA0OTMyMywgLTcyLjMgNDQuOSwgLTcyLjUyOTYxMDA1OTQxOTA2IDQ0Ljk0NTY3MjI4MDQ5MzIzLCAtNzIuNzI0MjY0MDY4NzExOTMgNDUuMDc1NzM1OTMxMjg4MDcsIC03Mi44NTQzMjc3MTk1MDY3NyA0NS4yNzAzODk5NDA1ODA5NSwgLTcyLjg5OTk5OTk5OTk5OTk5IDQ1LjUsIC03Mi44NTQzMjc3MTk1MDY3NyA0NS43Mjk2MTAwNTk0MTkwNSwgLTcyLjcyNDI2NDA2ODcxMTkzIDQ1LjkyNDI2NDA2ODcxMTkzLCAtNzIuNTI5NjEwMDU5NDE5MDYgNDYuMDU0MzI3NzE5NTA2NzcsIC03Mi4zIDQ2LjEsIC03Mi4wNzAzODk5NDA1ODA5NCA0Ni4wNTQzMjc3MTk1MDY3NywgLTcxLjg3NTczNTkzMTI4ODA2IDQ1LjkyNDI2NDA2ODcxMTkzLCAtNzEuNzQ1NjcyMjgwNDkzMjIgNDUuNzI5NjEwMDU5NDE5MDUsIC03MS43IDQ1LjUpKSwgTElORVNUUklORyAoLTcyLjMgNDUuNSwgLTcxLjUgNDUuMykpIixkZWdyZWVzCjEyLFNhZ3VlbmF5LCJQT0xZR09OICgoLTcxLjQgNDguMiwgLTcwLjcgNDguMiwgLTcxLjA1IDQ4LjcsIC03MS40IDQ4LjIpKSIsZGVncmVlcwo=" download="extract_0001.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style='border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;'>
+<strong>Notes</strong>
+<p><span style='font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;'>Step 1</span> <span style='font-family: "IBM Plex Mono", monospace; font-size: smaller;'>(geo_valid)</span> 12 rows aren't valid: 1 invalid (<code>invalid</code>: 1 self-intersection), 1 empty (<code>empty</code>), and 10 apparently in degrees (<code>degrees</code>). The reason for each row is in the <code>pb_reason_</code> column.</span></td></tr></tfoot>
+</table>
+
+</div>
+
+</div>
+</div>
+<p>Every zone that isn’t invalid or empty fails with the reason <code>degrees</code>, since the coordinates of
+a projected CRS are in metres, and coordinates that are all within ±180 and ±90 are much more
+likely to be degrees. A geometry that’s outside the area of use but not in degrees fails with the
+reason <code>crs_area</code>. A column with no CRS can’t be checked in this way, and the note says so.</p>
 </section>
 <section id="points-in-areas" class="section level1">
 <h1>Points in Areas</h1>

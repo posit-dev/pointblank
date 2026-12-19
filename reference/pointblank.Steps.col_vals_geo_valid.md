@@ -4,13 +4,16 @@ Add a `col_vals_geo_valid()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1320-L1365)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1320-L1371)
 
 ```python
 Steps.col_vals_geo_valid(
     columns,
     allow_empty=False,
     allow_null_island=False,
+    allow_antimeridian_jump=False,
+    orientation=None,
+    crs_area=False,
     format=None,
     na_pass=False,
     pre=None,

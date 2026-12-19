@@ -56,6 +56,14 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     plan. With the [EditValidation](../../reference/EditValidation.md#pointblank.EditValidation) class you can see what changed ([diff()](../../reference/pointblank.EditValidation.diff.md) or [review()](../../reference/pointblank.EditValidation.review.md)) and then
     get the new plan with [accept()](../../reference/pointblank.EditValidation.accept.md). It's also available from the **CLI** as `pb edit`. See also
      **DraftValidation**. [Learn more](../advanced-validation/ai-validation-editor.md).
+* Antimeridian
+  - The meridian at 180° of longitude, opposite the prime meridian, where -180 and 180 meet. A line
+    between two points is drawn straight in longitude and latitude, so a line or a polygon that's
+    meant to cross the antimeridian (e.g., a flight from Vancouver to Tokyo) must be split there, or
+    it goes the long way around the world. [col\_vals\_geo\_valid()](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid) fails a jump
+    of more than 180° from one point to the next unless `allow_antimeridian_jump=True`. See also
+     **geospatial check**. [Learn
+    more](../advanced-validation/geospatial-data.md#the-antimeridian-winding-and-areas-of-use).
 * Assertion
   - A way to stop your code when data doesn't pass validation. After building a plan, call
      `assert_passing()` to raise an error if any **test unit** failed, or `assert_below_threshold()`
@@ -343,9 +351,9 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     more](../validation-plan/actions.md).
 * GeoParquet
   - A Parquet file with geometry columns, stored as **WKB**, and metadata that gives the **CRS** of
-    each one. GeoPandas writes one with `to_parquet()`. Given the path of a GeoParquet file,
-    Pointblank reads the geometries and their CRS, so that **geospatial checks** work on it. [Learn
-    more](../advanced-validation/geospatial-data.md#checking-the-crs).
+    each one (and can declare the **orientation** of its polygons). GeoPandas writes one with
+     `to_parquet()`. Given the path of a GeoParquet file, Pointblank reads the geometries and their
+    CRS, so that **geospatial checks** work on it. [Learn more](../advanced-validation/geospatial-data.md#checking-the-crs).
 * Geospatial check
   - A **validation step** on the locations in a table: points made from a longitude and a latitude
     column (with [geo.point()](../../reference/geo.point.md#pointblank.geo.point)), or a column of geometries. [col\_vals\_geo\_valid()](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid)
@@ -353,7 +361,8 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     region (such as a country or a table of polygons), [col\_vals\_geo\_type()](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type)
     that it's of the expected type, and [col\_geo\_crs\_match()](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match) that the column
     has the expected **CRS**. Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison methods.
-    See also **Null Island** and **WKT and WKB**. [Learn more](../advanced-validation/geospatial-data.md).
+    See also **antimeridian**, **Null Island**, **orientation**, and **WKT and WKB**. [Learn
+    more](../advanced-validation/geospatial-data.md).
 * Global settings
   - Default settings that apply to every validation in your Python session, changed with
      `pb.config()`. They control what the **validation report** includes (for example, the header,
@@ -459,6 +468,13 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     pass rates and **threshold** breaches after each validation. This lets you track data quality
     on the same dashboards as the rest of your systems. [Learn
     more](../integrations/otel-integration.md).
+* Orientation (winding order)
+  - The direction that a ring of a polygon goes in: counterclockwise or clockwise. GeoJSON has the
+    outer ring of a polygon go counterclockwise and its holes clockwise, a shapefile has it the other
+    way around, and a **GeoParquet** file can declare it. With `orientation="ccw"` (or `"cw"`),
+     [col\_vals\_geo\_valid()](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid) fails a polygon wound the other way. See also
+     **geospatial check**. [Learn
+    more](../advanced-validation/geospatial-data.md#the-antimeridian-winding-and-areas-of-use).
 * Outlier
   - A value far from the rest of its column, such as a spike in the gradient norm of a training run
     or an amount typed with too many zeros. [col\_vals\_not\_outlier()](../../reference/Validate.col_vals_not_outlier.md#pointblank.Validate.col_vals_not_outlier) fails the

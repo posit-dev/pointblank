@@ -39,7 +39,7 @@
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.4.0&lt;/code&gt;&lt;br&gt;Released 2026-12-14">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.5.0&lt;/code&gt;&lt;br&gt;Released 2026-12-18">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
 <style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
 <noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
@@ -75,7 +75,7 @@
     <li class="nav-item"><a href="../../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="596" data-forks="43"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="596" data-forks="44"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -1216,6 +1216,9 @@ Ibis table, or Spark SQL), so this step doesn’t need <code>allow_python=True</
     <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">geometry</span>                  <span class="hl-comment"># REQUIRED: Geometry column(s), or a point</span>
     <span class="hl-property">allow_empty</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                 <span class="hl-comment"># OPTIONAL: Allow empty geometries (default: false)</span>
     <span class="hl-property">allow_null_island</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>           <span class="hl-comment"># OPTIONAL: Allow geometries at (0, 0) (default: false)</span>
+    <span class="hl-property">allow_antimeridian_jump</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>     <span class="hl-comment"># OPTIONAL: Allow jumps across 180° (default: false)</span>
+    <span class="hl-property">orientation</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">ccw</span>                   <span class="hl-comment"># OPTIONAL: ccw or cw, for the winding of polygons</span>
+    <span class="hl-property">crs_area</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                    <span class="hl-comment"># OPTIONAL: Check the CRS&#39;s area of use (default: false)</span>
     <span class="hl-property">format</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">wkt</span>                        <span class="hl-comment"># OPTIONAL: wkt or wkb for a text or binary column</span>
     <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL values</span>
     <span class="hl-property">thresholds</span><span class="hl-punctuation-delimiter">:</span>                        <span class="hl-comment"># OPTIONAL: Step-level thresholds</span>

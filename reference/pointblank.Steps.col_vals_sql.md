@@ -4,7 +4,7 @@ Add a `col_vals_sql()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1749-L1788)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1755-L1794)
 
 ```python
 Steps.col_vals_sql(

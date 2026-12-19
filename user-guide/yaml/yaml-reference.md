@@ -570,6 +570,9 @@ Ibis table, or Spark SQL), so this step doesn't need `allow_python=True`.
     columns: geometry                  # REQUIRED: Geometry column(s), or a point
     allow_empty: false                 # OPTIONAL: Allow empty geometries (default: false)
     allow_null_island: false           # OPTIONAL: Allow geometries at (0, 0) (default: false)
+    allow_antimeridian_jump: false     # OPTIONAL: Allow jumps across 180° (default: false)
+    orientation: ccw                   # OPTIONAL: ccw or cw, for the winding of polygons
+    crs_area: false                    # OPTIONAL: Check the CRS's area of use (default: false)
     format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
     na_pass: false                     # OPTIONAL: Pass NULL values
     thresholds:                        # OPTIONAL: Step-level thresholds

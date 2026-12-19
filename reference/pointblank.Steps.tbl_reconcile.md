@@ -4,7 +4,7 @@ Add a `tbl_reconcile()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2487-L2534)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2493-L2540)
 
 ```python
 Steps.tbl_reconcile(

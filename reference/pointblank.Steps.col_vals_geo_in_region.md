@@ -4,7 +4,7 @@ Add a `col_vals_geo_in_region()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1367-L1412)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1373-L1418)
 
 ```python
 Steps.col_vals_geo_in_region(

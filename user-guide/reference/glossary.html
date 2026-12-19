@@ -38,7 +38,7 @@
 <script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
-<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.4.0&lt;/code&gt;&lt;br&gt;Released 2026-12-14">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.5.0&lt;/code&gt;&lt;br&gt;Released 2026-12-18">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
 <style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
 <noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
@@ -74,7 +74,7 @@
     <li class="nav-item"><a href="../../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="596" data-forks="43"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="596" data-forks="44"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -601,6 +601,16 @@ plan. With the <a href="../../reference/EditValidation.html#pointblank.EditValid
 get the new plan with <a href="../../reference/pointblank.EditValidation.accept.html" class="gdls-link gdls-code">accept()</a>. It’s also available from the <strong>CLI</strong> as <code>pb edit</code>. See also
  <strong>DraftValidation</strong>. <a href="../advanced-validation/ai-validation-editor.html">Learn more</a>.
 </dd>
+<dt>Antimeridian</dt>
+<dd>
+The meridian at 180° of longitude, opposite the prime meridian, where -180 and 180 meet. A line
+between two points is drawn straight in longitude and latitude, so a line or a polygon that’s
+meant to cross the antimeridian (e.g., a flight from Vancouver to Tokyo) must be split there, or
+it goes the long way around the world. <a href="../../reference/Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link gdls-code">col_vals_geo_valid()</a> fails a jump
+of more than 180° from one point to the next unless <code>allow_antimeridian_jump=True</code>. See also
+ <strong>geospatial check</strong>. <a href="../advanced-validation/geospatial-data.html#the-antimeridian-winding-and-areas-of-use">Learn
+more</a>.
+</dd>
 <dt>Assertion</dt>
 <dd>
 A way to stop your code when data doesn’t pass validation. After building a plan, call
@@ -993,9 +1003,9 @@ more</a>.
 <dt>GeoParquet</dt>
 <dd>
 A Parquet file with geometry columns, stored as <strong>WKB</strong>, and metadata that gives the <strong>CRS</strong> of
-each one. GeoPandas writes one with <code>to_parquet()</code>. Given the path of a GeoParquet file,
-Pointblank reads the geometries and their CRS, so that <strong>geospatial checks</strong> work on it. <a href="../advanced-validation/geospatial-data.html#checking-the-crs">Learn
-more</a>.
+each one (and can declare the <strong>orientation</strong> of its polygons). GeoPandas writes one with
+ <code>to_parquet()</code>. Given the path of a GeoParquet file, Pointblank reads the geometries and their
+CRS, so that <strong>geospatial checks</strong> work on it. <a href="../advanced-validation/geospatial-data.html#checking-the-crs">Learn more</a>.
 </dd>
 <dt>Geospatial check</dt>
 <dd>
@@ -1005,7 +1015,8 @@ checks that each is valid, <a href="../../reference/Validate.col_vals_geo_in_reg
 region (such as a country or a table of polygons), <a href="../../reference/Validate.col_vals_geo_type.html#pointblank.Validate.col_vals_geo_type" class="gdls-link gdls-code">col_vals_geo_type()</a>
 that it’s of the expected type, and <a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link gdls-code">col_geo_crs_match()</a> that the column
 has the expected <strong>CRS</strong>. Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison methods.
-See also <strong>Null Island</strong> and <strong>WKT and WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn more</a>.
+See also <strong>antimeridian</strong>, <strong>Null Island</strong>, <strong>orientation</strong>, and <strong>WKT and WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
+more</a>.
 </dd>
 <dt>Global settings</dt>
 <dd>
@@ -1150,6 +1161,15 @@ OpenTelemetry is a widely used standard for sending measurements from programs t
 tools such as Grafana or Datadog. Adding <a href="../../reference/emit_otel.html#pointblank.emit_otel" class="gdls-link gdls-code">emit_otel()</a> as a <strong>final action</strong> sends numbers like
 pass rates and <strong>threshold</strong> breaches after each validation. This lets you track data quality
 on the same dashboards as the rest of your systems. <a href="../integrations/otel-integration.html">Learn
+more</a>.
+</dd>
+<dt>Orientation (winding order)</dt>
+<dd>
+The direction that a ring of a polygon goes in: counterclockwise or clockwise. GeoJSON has the
+outer ring of a polygon go counterclockwise and its holes clockwise, a shapefile has it the other
+way around, and a <strong>GeoParquet</strong> file can declare it. With <code>orientation=&quot;ccw&quot;</code> (or <code>&quot;cw&quot;</code>),
+ <a href="../../reference/Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link gdls-code">col_vals_geo_valid()</a> fails a polygon wound the other way. See also
+ <strong>geospatial check</strong>. <a href="../advanced-validation/geospatial-data.html#the-antimeridian-winding-and-areas-of-use">Learn
 more</a>.
 </dd>
 <dt>Outlier</dt>
