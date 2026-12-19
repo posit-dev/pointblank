@@ -438,7 +438,7 @@ def _sql_parts(geometry: Any, backend: str, dimension: int) -> Any:
     dump = _st(
         "ST_Dump",
         (dt.geometry,),
-        dt.Array(dt.Struct({"geom": dt.geometry, "path": dt.Array(dt.int32)})),
+        _dump_type(),
     )
     dimension_of = _st("ST_Dimension", (dt.geometry,), dt.int32)
     return (
@@ -446,6 +446,14 @@ def _sql_parts(geometry: Any, backend: str, dimension: int) -> Any:
         .filter(lambda part: dimension_of(part.geom) == dimension)
         .map(lambda part: part.geom)
     )
+
+
+def _dump_type() -> Any:
+    """The type of DuckDB's `ST_Dump()`: an array of the parts, with the path to each."""
+    import ibis.expr.datatypes as dt
+
+    path = dt.Array(value_type=dt.int32)
+    return dt.Array(value_type=dt.Struct.from_tuples([("geom", dt.geometry), ("path", path)]))
 
 
 def _sql_each(parts: Any, backend: str, function: Callable[[Any], Any]) -> Any:
@@ -458,7 +466,7 @@ def _sql_each(parts: Any, backend: str, function: Callable[[Any], Any]) -> Any:
         nth = _st("ST_GeometryN", (dt.geometry, dt.int32), dt.geometry)
         # (the names of the lambdas' parameters are those of the SQL, which mustn't be the same as
         # those of a lambda in `function`)
-        return ibis.range(1, count(parts) + 1).map(
+        return ibis.range(1, count(parts) + 1, 1).map(
             lambda part_number: function(nth(parts, part_number.cast("int32")))
         )
     return parts.map(function)
@@ -509,11 +517,12 @@ def _sql_orientation_reason(geometry: Any, backend: str, orientation: str) -> An
 
             # (from the first point, so that the products are of small numbers)
             one = ibis.literal(1)
-            area = ibis.range(1, n_points(ring)).map(
-                lambda i: (x(i) - x(one)) * (y(i + 1) - y(one))
-                - (x(i + 1) - x(one)) * (y(i) - y(one))
-            )
-            return area.sums() > 0
+
+            def cross(i: Any) -> Any:
+                return (x(i) - x(one)) * (y(i + 1) - y(one)) - (x(i + 1) - x(one)) * (y(i) - y(one))
+
+            area: Any = ibis.range(1, n_points(ring), 1).map(cross).sums()
+            return area > 0
 
         want = orientation == "ccw"
         exterior_wrong = (
@@ -524,10 +533,10 @@ def _sql_orientation_reason(geometry: Any, backend: str, orientation: str) -> An
         # (a hole wound the wrong way)
         wrong = (
             polygons.map(
-                lambda polygon: ibis.range(1, n_holes(polygon) + 1)
+                lambda polygon: ibis.range(1, n_holes(polygon) + 1, 1)
                 .map(lambda k: ccw(nth_hole(polygon, k.cast("int32"))) == want)
                 .anys()
-                .fill_null(False)
+                .fill_null(ibis.literal(False))
             )
             .anys()
             .fill_null(False)
@@ -608,7 +617,7 @@ def _sql_antimeridian_reason(geometry: Any, backend: str) -> Any:
             )
             return ibis.cases((((x2 - x1).abs() > 180) & ~polar & ~along, text), else_=none)
 
-        return _sql_first_text(ibis.range(1, n_points(line)), jump_at, backend)
+        return _sql_first_text(ibis.range(1, n_points(line), 1), jump_at, backend)
 
     def first(parts: Any) -> Any:
         """The reason of the first of the parts (of `_sql_parts()`) that has a jump."""
@@ -616,7 +625,7 @@ def _sql_antimeridian_reason(geometry: Any, backend: str) -> Any:
             count = _st("ST_NumGeometries", (G,), dt.int64)
             nth = _st("ST_GeometryN", (G, dt.int32), G)
             return _sql_first_text(
-                ibis.range(1, count(parts) + 1),
+                ibis.range(1, count(parts) + 1, 1),
                 lambda part_number: first_jump(nth(parts, part_number.cast("int32"))),
                 backend,
             )
@@ -628,7 +637,7 @@ def _sql_antimeridian_reason(geometry: Any, backend: str) -> Any:
         # (the boundary of the polygons is all their rings, as a multi-part line)
         rings = boundary(polygons)
     else:
-        dump = _st("ST_Dump", (G,), dt.Array(dt.Struct({"geom": G, "path": dt.Array(dt.int32)})))
+        dump = _st("ST_Dump", (G,), _dump_type())
         rings = polygons.map(lambda polygon: dump(boundary(polygon)).map(lambda r: r.geom))
         rings = rings.flatten()
     return ibis.coalesce(first(lines), first(rings))
@@ -721,7 +730,8 @@ def _crs_area_box(crs: Any, step: str) -> tuple[float, float, float, float] | No
         return None
     if not all(abs(v) < float("inf") for v in box):
         return None
-    return tuple(float(v) for v in box)
+    west, south, east, north = (float(v) for v in box)
+    return west, south, east, north
 
 
 def interrogate_geo_valid(
@@ -757,7 +767,7 @@ def interrogate_geo_valid(
         geographic = True
     else:
         _check_step_columns(nw_tbl, [column], step, REASON_COLUMN)
-        crs = column_crs(nw_tbl, column)
+        crs = _column_or_database_crs(nw_tbl, column)
         geographic = is_geographic(crs)
         orientation = config.get("orientation")
         antimeridian = None
@@ -1620,6 +1630,27 @@ def _database_crs(native: Any, column: str, backend: str) -> tuple[list[Any], st
         # (an SRID of 0 is no SRID)
         return sorted(f"EPSG:{srid}" for srid in found if srid), name
     return sorted(found), name
+
+
+def _column_or_database_crs(nw_tbl: Any, column: str) -> Any:
+    """
+    The CRS of a geometry column (see `column_crs()`), or, for an Ibis column whose type has none
+    (such as PostGIS's plain `geometry` type), the CRS that all of its geometries have in the
+    database. `None` if they have none, or don't all have the same one.
+    """
+    from pointblank._geo import _native_kind
+
+    crs = column_crs(nw_tbl, column)
+    if crs is not None or _native_kind(nw_tbl, column) != SQL:
+        return crs
+    import ibis
+
+    native = nw_tbl.to_native()
+    backend = ibis.get_backend(native).name
+    if backend not in SQL_BACKENDS:
+        return None
+    found, _ = _database_crs(native, column, backend)
+    return found[0] if len(found) == 1 else None
 
 
 def interrogate_geo_crs(tbl: Any, column: str, crs: Any, exact: bool) -> dict[str, Any]:
