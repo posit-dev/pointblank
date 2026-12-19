@@ -164,7 +164,8 @@ is an evaluation error. Outside Polars, an aggregate must be a window
 point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
 
 .col_vals_geo_valid(columns, allow_empty=False, allow_null_island=False,
-                    format=None, na_pass=False, ...)
+                    allow_antimeridian_jump=False, orientation=None,
+                    crs_area=False, format=None, na_pass=False, ...)
 .col_vals_geo_in_region(columns, region, boundary=True, format=None,
                         na_pass=False, ...)
 .col_vals_geo_type(columns, types, format=None, na_pass=False, ...)
@@ -182,7 +183,11 @@ in any of them). The measures `pb.geo.area()`, `length()`,
 range methods, and are in the units of the CRS (`area()` and `length()`
 take `geodesic=True` for metres, from longitudes and latitudes). `crs`
 matches by authority code (EPSG:4326 also matches OGC:CRS84 unless
-`exact=True`).
+`exact=True`). `col_vals_geo_valid()` fails a jump of more than 180° in
+longitude (unless `allow_antimeridian_jump=True`), polygons wound the
+other way with `orientation="ccw"` or `"cw"`, and geometries outside
+the CRS's area of use with `crs_area=True` (needs pyproj); the reason
+for each failing row is in the step report's `pb_reason_` column.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.
