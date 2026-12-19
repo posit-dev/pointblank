@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 import functools
 import json
 import os
@@ -3955,3 +3956,486 @@ def test_precision_and_stacking_in_other_languages():
     )
     html = validation.get_step_report(i=3).as_raw_html()
     assert "≤ 1 lignes à chaque emplacement" in html
+
+
+# ---------------------------------------------------------------------------
+# `col_vals_geo_speed()`
+# ---------------------------------------------------------------------------
+
+
+def _tracks(stops):
+    # The columns of tracks of `(van, seconds, lon, lat)` stops, with the times as datetimes (in
+    # `time`) and as seconds (in `secs`)
+    t0 = datetime.datetime(2024, 1, 1, 12)
+    return {
+        "van": [stop[0] for stop in stops],
+        "time": [
+            None if stop[1] is None else t0 + datetime.timedelta(seconds=stop[1]) for stop in stops
+        ],
+        "secs": [stop[1] for stop in stops],
+        "lon": [stop[2] for stop in stops],
+        "lat": [stop[3] for stop in stops],
+    }
+
+
+# Van `b` twice at one place at one time, then 1 m/s, then at that time 100 m away; van `a` at
+# 67 km/h, a bad fix 1 degree east (and back: a spike), and 67 km/h again; a row with no van; and
+# a missing longitude
+TRACKS = _tracks(
+    [
+        ("b", 0, 10.0, 10.0),
+        ("b", 0, 10.0, 10.0),
+        ("b", 30, 10.001, 10.0),
+        ("b", 30, 10.002, 10.0),
+        ("a", 0, 0.0, 0.0),
+        ("a", 60, 0.0, 0.01),
+        ("a", 120, 1.0, 0.01),
+        ("a", 180, 0.0, 0.02),
+        ("a", 240, 0.0, 0.03),
+        (None, 0, 5.0, 5.0),
+        ("a", 300, None, 3.0),
+    ]
+)
+
+TRACKS_NOTE = (
+    "2 rows are faster than 150 km/h from the row before them on their track (the fastest at "
+    "6,672 km/h). 1 row is at the same time as the row before it on its track, but in another "
+    "place. 1 row fails right after a failing row on its track, as the row after a single bad "
+    "point (a spike) does: check the row before first."
+)
+
+
+@pytest.mark.parametrize("kind", BACKENDS)
+def test_geo_speed_of_points(kind):
+    validation = (
+        pb.Validate(_table(kind, TRACKS))
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="time", by="van")
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="secs", by="van", na_pass=True)
+        .col_vals_geo_speed(POINT, max_speed=5000, order_by="time", by=["van"], units="mph")
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    assert _units(validation, 1) == (6, 5)
+    assert _note(validation, "geo_speed", 1) == (
+        f"{TRACKS_NOTE} 2 rows had a missing value and failed."
+    )
+    # (a missing van is a missing value too)
+    assert _units(validation, 2) == (8, 3)
+    assert _note(validation, "geo_speed", 2) == (
+        f"{TRACKS_NOTE} 2 rows had a missing value and passed with `na_pass=True`."
+    )
+    # (the fastest, 4,146 mph, is slow enough)
+    assert _units(validation, 3) == (8, 3)
+    assert _note(validation, "geo_speed", 3) == (
+        "1 row is at the same time as the row before it on its track, but in another place. 2 "
+        "rows had a missing value and failed."
+    )
+
+
+@pytest.mark.parametrize("kind", ["polars", "pandas", "pyarrow", "duckdb", "sqlite"])
+def test_geo_speed_with_missing_times(kind):
+    data = _tracks([("a", 0, 0.0, 0.0), ("a", None, 1.0, 0.0), ("a", 60, 0.0, 0.01)])
+    if kind == "sqlite":
+        # (a table with a missing datetime, which `create_table()` can't make in SQLite)
+        ibis = pytest.importorskip("ibis")
+        con = ibis.sqlite.connect()
+        con.raw_sql("CREATE TABLE t (van TEXT, time TIMESTAMP, secs REAL, lon REAL, lat REAL)")
+        rows = [
+            (van, None if time is None else time.isoformat(sep=" "), secs, lon, lat)
+            for van, time, secs, lon, lat in zip(*data.values())
+        ]
+        con.con.executemany("INSERT INTO t VALUES (?, ?, ?, ?, ?)", rows)
+        tbl = con.table("t")
+    else:
+        tbl = _table(kind, data)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="time")
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="secs", na_pass=True)
+        .interrogate()
+    )
+    # (the row with no time is left off the track, so the row after it follows the first)
+    assert [_units(validation, i) for i in (1, 2)] == [(2, 1), (3, 0)]
+    assert _note(validation, "geo_speed", 1) == (
+        "No row is faster than 150 km/h from the row before it on its track. 1 row had a missing "
+        "value and failed."
+    )
+
+
+def test_geo_speed_of_one_track():
+    data = _tracks([("a", 0, 0.0, 0.0), ("b", 60, 1.0, 0.0), ("a", 120, 0.0, 0.01)])
+    validation = (
+        pb.Validate(pl.DataFrame(data))
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="time")
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="time", by="van")
+        .interrogate()
+    )
+    # (without `by=`, the rows are one track; with it, each van has a track of its own)
+    assert [_units(validation, i) for i in (1, 2)] == [(1, 2), (3, 0)]
+    assert _note(validation, "geo_speed", 1) == (
+        "2 rows are faster than 150 km/h from the row before them on their track (the fastest at "
+        "6,672 km/h). 1 row fails right after a failing row on its track, as the row after a single "
+        "bad point (a spike) does: check the row before first."
+    )
+
+
+def test_geo_speed_in_segments():
+    validation = (
+        pb.Validate(pl.DataFrame(TRACKS))
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="time", by="van", segments="van")
+        .interrogate()
+    )
+    # (the rows of each van, with no row of a missing van)
+    assert [_units(validation, i) for i in (1, 2)] == [(3, 3), (3, 1)]
+
+
+# The points 1 s apart (by `id`): 11 m/s, a bad fix 1.1 km away (and back: a spike), a missing
+# value, and an empty point
+SPEED_WKT = [
+    "POINT (0 0)",
+    "POINT (0 0.0001)",
+    "POINT (0.01 0.0001)",
+    None,
+    "POINT EMPTY",
+    "POINT (0 0.0003)",
+]
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_speed_of_geometries(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=SPEED_WKT))
+        .col_vals_geo_speed("geom", max_speed=50, order_by="id", units="m/s", format=format)
+        .col_vals_geo_speed(
+            "geom", max_speed=2000, order_by="id", units="m/s", format=format, na_pass=True
+        )
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    assert _units(validation, 1) == (2, 4)
+    assert _note(validation, "geo_speed", 1) == (
+        "2 rows are faster than 50 m/s from the row before them on their track (the fastest at "
+        "1,112 m/s). 1 row fails right after a failing row on its track, as the row after a single "
+        "bad point (a spike) does: check the row before first. 1 row had an empty geometry; like "
+        "missing values, it failed. 1 row had a missing value and failed."
+    )
+    assert _units(validation, 2) == (6, 0)
+
+
+def test_geo_speed_reasons_and_results_columns():
+    tbl = pl.DataFrame({"id": range(8), "geom": SPEED_WKT + ["POINT (200 0)", "POINT (1"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_speed("geom", max_speed=50, order_by="id", units="m/s", format="wkt")
+        .interrogate()
+    )
+    assert _units(validation) == (2, 6)
+    assert _note(validation, "geo_speed").endswith(
+        "1 row had a point out of the range of longitude and latitude, so it failed and was left "
+        "off its track. 1 row had an empty geometry and 1 row had one that can't be decoded; like "
+        "missing values, they failed. 1 row had a missing value and failed."
+    )
+    extract = validation.get_data_extracts(1, frame=True)
+    assert extract.columns == [
+        "_row_num_",
+        "id",
+        "geom",
+        "pb_prev_x_",
+        "pb_prev_y_",
+        "pb_distance_",
+        "pb_time_",
+        "pb_speed_",
+        "pb_reason_",
+    ]
+    assert extract["pb_reason_"].to_list() == [
+        "too fast",
+        "missing",
+        "empty",
+        "too fast",
+        "out of range",
+        "undecodable",
+    ]
+    # (the row after the gap is measured from the last point on its track, 3 s before)
+    fast = extract.filter(pl.col("id") == 5).row(0, named=True)
+    assert (fast["pb_prev_x_"], fast["pb_prev_y_"], fast["pb_time_"]) == (0.01, 0.0001, 3.0)
+    assert fast["pb_distance_"] == pytest.approx(1112, rel=1e-3)
+    assert fast["pb_speed_"] == pytest.approx(1112 / 3, rel=1e-3)
+
+
+def test_geo_speed_of_points_out_of_range():
+    tbl = pl.DataFrame({"lon": [0.0, 200.0, 0.0001], "lat": [0.0, 0.0, 0.0], "t": [0, 1, 2]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_speed(POINT, max_speed=50, order_by="t", units="m/s")
+        .interrogate()
+    )
+    # (the point after it follows the first, 11 m away in 2 s)
+    assert _units(validation) == (2, 1)
+    assert _note(validation, "geo_speed") == (
+        "No row is faster than 50 m/s from the row before it on its track. 1 row had a point out "
+        "of the range of longitude and latitude, so it failed and was left off its track."
+    )
+
+
+def test_geo_speed_of_a_projected_crs():
+    gpd = pytest.importorskip("geopandas")
+    pytest.importorskip("pyproj")
+    # (in EPSG:2227, in US survey feet, 100 ft a second is 30.48 m/s)
+    tbl = gpd.GeoDataFrame(
+        {"t": [0, 1, 2]}, geometry=[Point(0, 0), Point(100, 0), Point(100, 0)], crs="EPSG:2227"
+    )
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_speed("geometry", max_speed=30, order_by="t", units="m/s")
+        .col_vals_geo_speed("geometry", max_speed=31, order_by="t", units="m/s")
+        .col_vals_geo_speed("geometry", max_speed=100, order_by="t")
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2, 3)] == [(2, 1), (3, 0), (2, 1)]
+    assert _note(validation, "geo_speed", 1) == (
+        "1 row is faster than 30 m/s from the row before it on its track (at 30.5 m/s)."
+    )
+    assert _note(validation, "geo_speed", 3) == (
+        "1 row is faster than 100 km/h from the row before it on its track (at 110 km/h)."
+    )
+    extract = validation.get_data_extracts(1, frame=True)
+    assert extract["pb_distance_"].to_list() == [pytest.approx(30.48, rel=1e-5)]
+
+
+def test_geo_speed_of_a_projected_crs_needs_pyproj(monkeypatch):
+    gpd = pytest.importorskip("geopandas")
+    _no_pyproj(monkeypatch)
+    tbl = gpd.GeoDataFrame({"t": [0, 1]}, geometry=[Point(0, 0), Point(100, 0)], crs="EPSG:2227")
+    validation = (
+        pb.Validate(tbl).col_vals_geo_speed("geometry", max_speed=30, order_by="t").interrogate()
+    )
+    assert "needs pyproj for the unit of the CRS of 'geometry' (EPSG:2227)" in _note(
+        validation, "eval_error"
+    )
+
+
+def test_geo_speed_of_geometries_that_arent_points():
+    tbl = pl.DataFrame({"t": [0, 1], "geom": ["LINESTRING (0 0, 1 1)", "POINT (0 0)"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_speed("geom", max_speed=30, order_by="t", format="wkt")
+        .interrogate()
+    )
+    assert _note(validation, "eval_error") == (
+        "col_vals_geo_speed() measures the speed between points, but 1 geometry of 'geom' isn't a "
+        "point: give it `pb.geo.point()` of the longitude and latitude columns, or the centroids "
+        "of the geometries (e.g., with `pre=`)."
+    )
+
+
+def test_geo_speed_of_an_empty_table_and_all_missing():
+    schema = {"lon": pl.Float64, "lat": pl.Float64, "t": pl.Int64}
+    validation = (
+        pb.Validate(pl.DataFrame({"lon": [], "lat": [], "t": []}, schema=schema))
+        .col_vals_geo_speed(POINT, max_speed=30, order_by="t")
+        .interrogate()
+    )
+    # (like the other steps, which have no rows to check)
+    assert (validation.validation_info[0].n, validation.validation_info[0].eval_error) == (0, True)
+    tbl = pl.DataFrame({"lon": [None, None], "lat": [1.0, 2.0], "t": [0, 1]}, schema=schema)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_speed(POINT, max_speed=30, order_by="t")
+        .col_vals_geo_speed(POINT, max_speed=30, order_by="t", na_pass=True)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(0, 2), (2, 0)]
+    assert _note(validation, "geo_speed", 1) == (
+        "No row is faster than 30 km/h from the row before it on its track. 2 rows had a missing "
+        "value and failed."
+    )
+
+
+@pytest.mark.parametrize(
+    "arguments, text",
+    [
+        ({"order_by": "time"}, "The column 'time' of the col_vals_geo_speed() step isn't in"),
+        ({"by": "van"}, "The column 'van' of the col_vals_geo_speed() step isn't in"),
+        ({"order_by": "name"}, "(in `order_by=`) isn't a datetime or numeric column (it's String)"),
+    ],
+)
+def test_geo_speed_columns_that_cant_be_used(arguments, text):
+    tbl = pl.DataFrame({"lon": [0.0, 1.0], "lat": [0.0, 0.0], "t": [0, 1], "name": ["a", "b"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_speed(POINT, max_speed=30, **({"order_by": "t"} | arguments))
+        .interrogate()
+    )
+    assert text in _note(validation, "eval_error")
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"max_speed": 0},
+        {"max_speed": -1},
+        {"max_speed": True},
+        {"max_speed": float("inf")},
+        {"max_speed": "150"},
+        {"order_by": ""},
+        {"order_by": ["time"]},
+        {"by": 1},
+        {"by": ["van", ""]},
+        {"by": "time"},
+        {"units": "kph"},
+    ],
+)
+def test_geo_speed_errors(arguments):
+    with pytest.raises(ValueError, match=f"{next(iter(arguments))}="):
+        pb.Validate(pl.DataFrame(TRACKS)).col_vals_geo_speed(
+            POINT, **({"max_speed": 150, "order_by": "time"} | arguments)
+        )
+
+
+def test_geo_speed_reports():
+    validation = (
+        pb.Validate(pl.DataFrame(TRACKS))
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="time", by="van", brief=True)
+        .col_vals_geo_speed(POINT, max_speed=12.5, order_by="secs", units="kn")
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "Expect that the points of (`lon`, `lat`) move no faster than 150 km/h along each track."
+    )
+    html = validation.get_tabular_report().as_raw_html()
+    assert "≤ 150 km/h" in html and "BY time" in html and "PER van" in html
+    assert "≤ 12.5 kn" in html and "BY secs" in html
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "moves at ≤ 150 km/h" in html and "too fast" in html and "same time" in html
+    assert all(name in html for name in _geo_steps.SPEED_COLUMNS)
+
+
+def test_result_columns_of_geo_speed():
+    from pointblank._utils import _RESULT_COLUMNS
+    from pointblank.validate import _TEXT_CHECK_RESULT_COLUMNS
+
+    assert set(_geo_steps.SPEED_COLUMNS) <= set(_RESULT_COLUMNS)
+    assert _TEXT_CHECK_RESULT_COLUMNS["col_vals_geo_speed"] == (
+        *_geo_steps.SPEED_COLUMNS,
+        "pb_reason_",
+    )
+
+
+def test_geo_speed_in_pyspark():
+    if os.environ.get("SKIP_PYSPARK_TESTS", "").lower() in ("true", "1", "yes"):
+        pytest.skip("PySpark tests disabled via SKIP_PYSPARK_TESTS environment variable")
+    pytest.importorskip("pyspark")
+    from pyspark.sql import SparkSession
+
+    try:
+        spark = (
+            SparkSession.builder.appName("PointblankGeoStepTests")
+            .master("local[1]")
+            .config("spark.ui.enabled", "false")
+            .config("spark.sql.shuffle.partitions", "2")
+            .getOrCreate()
+        )
+    except Exception:  # pragma: no cover
+        pytest.skip("PySpark can't start")
+    rows = list(zip(*(TRACKS[name] for name in ("van", "time", "secs", "lon", "lat"))))
+    tbl = spark.createDataFrame(
+        rows, "van string, time timestamp, secs int, lon double, lat double"
+    )
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="time", by="van")
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="secs", by="van", na_pass=True)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(6, 5), (8, 3)]
+    assert _note(validation, "geo_speed", 1).startswith(TRACKS_NOTE)
+
+
+def _speeds():
+    return (
+        pb.Validate(pl.DataFrame(TRACKS), tbl_name="tracks")
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="time", by="van")
+        .col_vals_geo_speed(
+            POINT, max_speed=20, order_by="secs", by=["van"], units="kn", na_pass=True
+        )
+    )
+
+
+def test_geo_speed_round_trip(tmp_path):
+    validation = _speeds()
+    tbl = pl.DataFrame(TRACKS)
+
+    code = validation.to_code()
+    point = 'pb.geo.point(lon="lon", lat="lat")'
+    assert f'.col_vals_geo_speed(columns={point}, max_speed=150, order_by="time", by="van")' in code
+    assert 'max_speed=20, order_by="secs", by="van", units="kn", na_pass=True' in code
+    namespace = {}
+    exec(code.replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
+    from_code = namespace["validation"].interrogate()
+
+    yaml_str = validation.to_yaml()
+    assert "max_speed: 150" in yaml_str and "order_by: secs" in yaml_str and "units: kn" in yaml_str
+    from_yaml = pb.yaml_interrogate(yaml_str, set_tbl=tbl)
+
+    interrogated = validation.interrogate()
+    expected = [_units(interrogated, i) for i in (1, 2)]
+    assert expected == [(6, 5), (6, 5)]
+    assert [_units(from_code, i) for i in (1, 2)] == expected
+    assert [_units(from_yaml, i) for i in (1, 2)] == expected
+
+    pb.write_results(interrogated, "tracks.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "tracks.json")
+    assert restored.get_json_report() == interrogated.get_json_report()
+    assert restored.validation_info[1].values == {
+        "max_speed": 20,
+        "order_by": "secs",
+        "by": ["van"],
+        "units": "kn",
+        "format": None,
+    }
+    assert "PER van" in restored.get_tabular_report().as_raw_html()
+
+
+def test_geo_speed_in_steps_collection_and_step_keys():
+    steps = pb.Steps().col_vals_geo_speed(POINT, max_speed=150, order_by="time", by="van")
+    validation = pb.Validate(pl.DataFrame(TRACKS)).add_steps(steps).interrogate()
+    assert _units(validation) == (6, 5)
+    validation = (
+        pb.Validate(pl.DataFrame(TRACKS))
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="time")
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="time", by=None, units="km/h")
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="secs")
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="time", by="van")
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="time", units="mph")
+        .col_vals_geo_speed(POINT, max_speed=100, order_by="time")
+    )
+    keys = [_key(validation, i) for i in range(1, 7)]
+    assert keys[0] == keys[1]
+    assert len({keys[0], *keys[2:]}) == 5
+
+
+def test_geo_speed_in_other_languages():
+    validation = (
+        pb.Validate(pl.DataFrame(TRACKS), lang="fr")
+        .col_vals_geo_speed(POINT, max_speed=150, order_by="time", by="van", brief=True)
+        .col_vals_geo_speed(POINT, max_speed=150000, order_by="time", by="van", na_pass=True)
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "On s'attend à ce que les points de (`lon`, `lat`) ne se déplacent pas plus vite que "
+        "150 km/h le long de chaque trajet."
+    )
+    assert _note(validation, "geo_speed", 1) == (
+        "Lignes plus rapides que 150 km/h depuis la ligne précédente de leur trajet : 2 (la plus "
+        "rapide : 6 672 km/h). Lignes au même moment que la ligne précédente de leur trajet, "
+        "à un autre endroit : 1. Lignes qui échouent juste après une ligne en échec de leur "
+        "trajet, comme la ligne qui suit un seul point erroné (un pic) : 1. Lignes avec une "
+        "valeur manquante : 2 (en échec)."
+    )
+    assert _note(validation, "geo_speed", 2) == (
+        "Lignes au même moment que la ligne précédente de leur trajet, à un autre endroit : 1. "
+        "Lignes avec une valeur manquante : 2 (réussies avec `na_pass=True`)."
+    )
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "se déplace à ≤ 150 km/h" in html

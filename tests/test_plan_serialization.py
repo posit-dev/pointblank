@@ -605,6 +605,13 @@ def _serialization_cases(ref_path):
         "col_vals_geo_not_stacked": lambda v: v.col_vals_geo_not_stacked(
             columns="b", max_rows=2, decimals=3, format="wkt"
         ),
+        "col_vals_geo_speed": lambda v: v.col_vals_geo_speed(
+            columns=pb.geo.point(lon="a", lat="c"),
+            max_speed=50,
+            order_by="date_time",
+            by="f",
+            units="mph",
+        ),
         "col_count_match": lambda v: v.col_count_match(count=7, inverse=True),
         "row_count_match": lambda v: v.row_count_match(count=10, tol=3),
         "col_schema_match": lambda v: v.col_schema_match(
