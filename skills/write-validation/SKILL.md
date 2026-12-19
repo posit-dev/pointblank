@@ -104,6 +104,8 @@ skills/write-validation/
 | Locations inside a region         | `col_vals_geo_in_region` (bbox, country code, polygon, or a table of polygons) |
 | Geometries of the expected type   | `col_vals_geo_type`                  |
 | Geometry column in the right CRS  | `col_geo_crs_match`                  |
+| Coordinates precise enough        | `col_vals_geo_precision`             |
+| No rows stacked at one location   | `col_vals_geo_not_stacked`           |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -267,6 +269,9 @@ point = pb.geo.point(lon="lon", lat="lat")
     .col_vals_geo_valid(columns=point)
     # A country code, a bbox (xmin, ymin, xmax, ymax), WKT, or a GeoDataFrame
     .col_vals_geo_in_region(columns=point, region="CA")
+    # Not geocoded only to a town, and not many at one location
+    .col_vals_geo_precision(columns=point, min_decimals=3)
+    .col_vals_geo_not_stacked(columns=point, max_rows=2)
     .interrogate()
 )
 

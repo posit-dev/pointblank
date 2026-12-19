@@ -171,6 +171,10 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
 .col_vals_geo_type(columns, types, dims=None, format=None, na_pass=False,
                    ...)
 .col_geo_crs_match(columns, crs, exact=False, ...)    # one test unit
+.col_vals_geo_precision(columns, min_decimals, format=None,
+                        na_pass=False, ...)
+.col_vals_geo_not_stacked(columns, max_rows=1, decimals=None,
+                          format=None, na_pass=False, ...)
 .col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
 ```
 
@@ -193,6 +197,13 @@ longitude (unless `allow_antimeridian_jump=True`), polygons wound the
 other way with `orientation="ccw"` or `"cw"`, and geometries outside
 the CRS's area of use with `crs_area=True` (needs pyproj); the reason
 for each failing row is in the step report's `pb_reason_` column.
+`col_vals_geo_precision()` fails a geometry whose x and y coordinates
+all have fewer than `min_decimals` decimals (a `min_decimals` of 0 or
+less fails coordinates that are all multiples of 10, 100, ...), such as
+a point geocoded only to a town. `col_vals_geo_not_stacked()` fails the
+rows at a location that has more than `max_rows` rows (points rounded
+to `decimals`, or geometries compared in 2D after normalizing), and its
+note names the locations with the most rows.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.

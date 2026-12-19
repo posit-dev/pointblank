@@ -5958,6 +5958,20 @@ def _validation_info_to_step(
             params["dims"] = values["dims"]
         if values.get("format") is not None:
             params["format"] = values["format"]
+    elif at == "col_vals_geo_precision":
+        _columns_param()
+        values = cast(dict[str, Any], vi.values or {})
+        params["min_decimals"] = values.get("min_decimals")
+        if values.get("format") is not None:
+            params["format"] = values["format"]
+    elif at == "col_vals_geo_not_stacked":
+        _columns_param()
+        values = cast(dict[str, Any], vi.values or {})
+        if values.get("max_rows", 1) != 1:
+            params["max_rows"] = values["max_rows"]
+        for key in ("decimals", "format"):
+            if values.get(key) is not None:
+                params[key] = values[key]
     elif at == "col_geo_crs_match":
         _columns_param()
         values = cast(dict[str, Any], vi.values or {})
@@ -19708,6 +19722,490 @@ class Validate:
 
         return self
 
+    def col_vals_geo_precision(
+        self,
+        columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals,
+        min_decimals: int,
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether coordinates have enough decimals.
+
+        The `col_vals_geo_precision()` validation method checks that each geometry (or point) of
+        a column has a coordinate with at least `min_decimals=` decimals. Coordinates are often
+        rounded on their way into a table: by a geocoder that gives only a postcode's location, by
+        a spreadsheet's display format, or by an export that writes 2 decimals. Rounded points are
+        still valid and in the right country, but they're kilometres from where they should be.
+        Each row is a test unit.
+
+        The decimals of a coordinate are the fewest that it can be written with, so `43.10` has 1.
+        A coordinate is compared with its rounded value to within a tolerance that grows with its
+        size, so that a float's error (as in `0.1 + 0.2`) doesn't count as decimals. A geometry
+        fails only when every one of its x and y coordinates has fewer than `min_decimals`
+        decimals: a point with one coordinate that happens to be round (such as one on the prime
+        meridian) passes. Z and M values aren't checked.
+
+        The decimals are in the units of the coordinates. In degrees of latitude (and of
+        longitude at the equator), they give these distances:
+
+        | Decimals | Degrees  | Distance |
+        |----------|----------|----------|
+        | 0        | 1        | 111 km   |
+        | 1        | 0.1      | 11 km    |
+        | 2        | 0.01     | 1.1 km   |
+        | 3        | 0.001    | 110 m    |
+        | 4        | 0.0001   | 11 m     |
+        | 5        | 0.00001  | 1.1 m    |
+        | 6        | 0.000001 | 11 cm    |
+
+        For coordinates in metres (or feet), `min_decimals=0` or less checks for coordinates that
+        were rounded to tens, hundreds, and so on: a geometry fails with `min_decimals=0` when
+        every coordinate is a multiple of 10, and with `min_decimals=-1` when every one is a
+        multiple of 100.
+
+        An empty geometry, or a value that can't be decoded as one, is treated as missing, so it
+        passes or fails as `na_pass=` says. The reason that a row fails is in a column of the
+        results called `pb_reason_` (e.g., `decimals: 2`, or `multiple of 100`), and the step's
+        note says how many rows fail with each number of decimals.
+
+        The column can also be a point made from two numeric columns with
+        [`geo.point()`](`pointblank.geo.point`), which is checked with comparisons that run on
+        every backend, and need nothing installed. Geometry columns in memory are checked with
+        shapely (`pip install "pointblank[geo]"`). The geometry column of a DuckDB or PostGIS
+        table is checked in the database, and its binary or text columns have their distinct
+        values decoded and checked.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns, or
+            [`geo.point()`](`pointblank.geo.point`) for a point made from a longitude and a
+            latitude column. If multiple columns are supplied or resolved, there will be a
+            separate validation step generated for each column. A geometry column is a
+            GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
+            text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+        min_decimals
+            The fewest decimals that one of the x and y coordinates of each geometry must have, as
+            a whole number from -10 to 15 (e.g., `4` for points in degrees to about 11 m). With
+            `0` or less, a geometry fails when every coordinate is a multiple of
+            `10 ** (1 - min_decimals)`.
+        format
+            How the geometries of a column of text or binary values are written: `"wkt"` for
+            text (which is required, since a text column isn't taken to hold geometries
+            otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+            the column's type.
+        na_pass
+            Should a missing value pass? An empty geometry, or a value that can't be decoded as
+            one, is treated as missing. The default is `False`.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list).
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"validity"`. This label appears in the validation report and feeds the
+            overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `min_decimals=` isn't a whole number from -10 to 15, or if `format=` isn't `None`,
+            `"wkt"`, or `"wkb"`, or if it's given for a [`geo.point()`](`pointblank.geo.point`).
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        For the examples here, we'll use a small table of delivery addresses, with their
+        longitudes and latitudes in two columns. Two of the addresses were geocoded by a service
+        that rounds to 2 decimals.
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        addresses = pl.DataFrame(
+            {
+                "address": ["12 King St", "40 Bay St", "7 Elm Ave", "88 Front St"],
+                "lon": [-79.38412, -79.38, -79.39856, -79.37],
+                "lat": [43.64885, 43.65, 43.67123, 43.64],
+            }
+        )
+        ```
+
+        Let's validate that each location has 4 decimals or more, which is about 11 m:
+
+        ```{python}
+        validation = (
+            pb.Validate(data=addresses)
+            .col_vals_geo_precision(columns=pb.geo.point(lon="lon", lat="lat"), min_decimals=4)
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        The two rounded addresses fail, and the step's note says that both have 2 decimals. The
+        step report shows the reason for each failing row in the `pb_reason_` column.
+
+        ```{python}
+        validation.get_step_report(i=1)
+        ```
+
+        A geometry column is checked in the same way, with every vertex of a line or a polygon
+        counted. Here are parcels in metres (in a projected CRS), one of which was snapped to a
+        grid of 10 m, which `min_decimals=0` finds:
+
+        ```{python}
+        parcels = pl.DataFrame(
+            {
+                "parcel": ["A", "B"],
+                "outline": [
+                    "POLYGON ((630084.2 4833438.7, 630120.5 4833438.7, 630120.5 4833470.1, 630084.2 4833438.7))",
+                    "POLYGON ((630150 4833440, 630190 4833440, 630190 4833470, 630150 4833440))",
+                ],
+            }
+        )
+
+        (
+            pb.Validate(data=parcels)
+            .col_vals_geo_precision(columns="outline", min_decimals=0, format="wkt")
+            .interrogate()
+        )
+        ```
+
+        Parcel B fails, since every one of its coordinates is a multiple of 10, and its reason is
+        `multiple of 10`.
+        """
+
+        assertion_type = _get_fn_name()
+
+        if (
+            isinstance(min_decimals, bool)
+            or not isinstance(min_decimals, int)
+            or not -10 <= min_decimals <= 15
+        ):
+            raise ValueError(
+                f"`min_decimals=` must be a whole number from -10 to 15, not {min_decimals!r}."
+            )
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        resolved_columns = _geo_step_columns(columns, format=format)
+        _check_pre(pre=pre)
+        _check_thresholds(thresholds=thresholds)
+        _check_active_input(param=active, param_name="active")
+
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        values = {"min_decimals": min_decimals, "format": format}
+
+        for column in resolved_columns:
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                values=dict(values),
+                na_pass=na_pass,
+                pre=pre,
+                segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
+    def col_vals_geo_not_stacked(
+        self,
+        columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals,
+        max_rows: int = 1,
+        decimals: int | None = None,
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether too many rows share a location.
+
+        The `col_vals_geo_not_stacked()` validation method checks that no more than `max_rows=`
+        rows have the location of each geometry (or point) of a column. A row fails when more
+        rows than that are at its location. Each row is a test unit.
+
+        Many rows at one point are the mark of a fallback: a geocoder that gives the centre of a
+        postcode, a city, or a country when it can't find an address, or an IP lookup that puts
+        every unknown address at a default point. Each of those rows is a valid point in the
+        right country, so the fault shows up only as rows stacked at one place. The step's note
+        lists the 5 locations with the most rows, with the country of the bundled boundaries that
+        each point is in (with shapely, for coordinates in longitude and latitude), which makes a
+        fallback easy to recognize.
+
+        Points are at the same location when their x and y are equal, and with `decimals=`,
+        when they're equal once rounded to that many decimals, so that points a few metres apart
+        count as one. Rounding to a grid can split a cluster that straddles a grid line, so
+        points just either side of it stay apart; a coarser `decimals=` (fewer decimals) joins
+        more of them. Geometries are at the same location when they're the same geometry,
+        whatever the start of their rings or the order of their parts (they're compared in
+        their normalized form), with their coordinates snapped to a grid of `10 ** -decimals`
+        with `decimals=`. Z and M values aren't part of a location.
+
+        The default, `max_rows=1`, asks for every location to be distinct. Some locations are
+        rightly shared: the flats of one building usually have its point, and so a table of
+        addresses needs a higher `max_rows=`. With `segments=`, the rows are counted within each
+        segment.
+
+        An empty geometry, or a value that can't be decoded as one, is treated as missing, so it
+        passes or fails as `na_pass=` says, and it isn't counted at any location. The reason that
+        a row fails is in a column of the results called `pb_reason_`, with the number of rows
+        at its location (e.g., `stacked: 12 rows`).
+
+        The column can also be a point made from two numeric columns with
+        [`geo.point()`](`pointblank.geo.point`), which is counted on every backend, and needs
+        nothing installed. Geometry columns in memory are compared with shapely
+        (`pip install "pointblank[geo]"`). The geometry column of a DuckDB or PostGIS table is
+        compared in the database, and its binary or text columns have their distinct values
+        decoded and compared.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns, or
+            [`geo.point()`](`pointblank.geo.point`) for a point made from a longitude and a
+            latitude column. If multiple columns are supplied or resolved, there will be a
+            separate validation step generated for each column. A geometry column is a
+            GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
+            text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+        max_rows
+            The most rows that can be at one location, as a whole number of at least 1. The
+            default is `1`, with which every location must be distinct.
+        decimals
+            The number of decimals to round the coordinates to before comparing locations, as a
+            whole number from -10 to 10 (e.g., `4` for points in degrees to about 11 m, or `-1`
+            for coordinates in metres to 10 m). The default, `None`, compares the coordinates as
+            they are.
+        format
+            How the geometries of a column of text or binary values are written: `"wkt"` for
+            text (which is required, since a text column isn't taken to hold geometries
+            otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+            the column's type.
+        na_pass
+            Should a missing value pass? An empty geometry, or a value that can't be decoded as
+            one, is treated as missing. The default is `False`.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list).
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"uniqueness"`. This label appears in the validation report and feeds the
+            overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `max_rows=` isn't a whole number of at least 1, if `decimals=` isn't `None` or a
+            whole number from -10 to 10, or if `format=` isn't `None`, `"wkt"`, or `"wkb"`, or if
+            it's given for a [`geo.point()`](`pointblank.geo.point`).
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        For the examples here, we'll use a small table of customers, with the locations that a
+        geocoder gave for their addresses. The geocoder couldn't find three of the addresses,
+        and gave each of them its fallback point for the United States, at (-97, 38).
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        customers = pl.DataFrame(
+            {
+                "customer": ["Ames", "Baker", "Chen", "Diaz", "Evans", "Ford"],
+                "lon": [-93.61981, -97.0, -96.79702, -97.0, -97.0, -95.36938],
+                "lat": [42.03471, 38.0, 32.77666, 38.0, 38.0, 29.76043],
+            }
+        )
+        ```
+
+        Let's validate that no two customers are at the same location:
+
+        ```{python}
+        validation = (
+            pb.Validate(data=customers)
+            .col_vals_geo_not_stacked(columns=pb.geo.point(lon="lon", lat="lat"))
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        The three customers at the fallback point fail, and the step's note says that they're
+        at (-97, 38), in the US. The step report shows the number of rows at each failing row's
+        location in the `pb_reason_` column.
+
+        ```{python}
+        validation.get_step_report(i=1)
+        ```
+
+        For a table of addresses, where the flats of a building share its point, a few rows at
+        one location are expected. With `max_rows=2`, two customers can share a location, and
+        with `decimals=3`, points within about 100 m of each other count as one:
+
+        ```{python}
+        (
+            pb.Validate(data=customers)
+            .col_vals_geo_not_stacked(
+                columns=pb.geo.point(lon="lon", lat="lat"), max_rows=2, decimals=3
+            )
+            .interrogate()
+        )
+        ```
+
+        The three customers at the fallback point still fail, since three rows are more than
+        `max_rows=2`.
+        """
+
+        assertion_type = _get_fn_name()
+
+        if isinstance(max_rows, bool) or not isinstance(max_rows, int) or max_rows < 1:
+            raise ValueError(f"`max_rows=` must be a whole number of at least 1, not {max_rows!r}.")
+        if decimals is not None and (
+            isinstance(decimals, bool) or not isinstance(decimals, int) or not -10 <= decimals <= 10
+        ):
+            raise ValueError(
+                f"`decimals=` must be None or a whole number from -10 to 10, not {decimals!r}."
+            )
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        resolved_columns = _geo_step_columns(columns, format=format)
+        _check_pre(pre=pre)
+        _check_thresholds(thresholds=thresholds)
+        _check_active_input(param=active, param_name="active")
+
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        values = {"max_rows": max_rows, "decimals": decimals, "format": format}
+
+        for column in resolved_columns:
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                values=dict(values),
+                na_pass=na_pass,
+                pre=pre,
+                segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
     def col_vals_text_quality(
         self,
         columns: str | list[str],
@@ -24314,6 +24812,49 @@ class Validate:
                         )
                         validation._add_note(
                             key="geo_type", markdown=geo_note_html, text=geo_note_text
+                        )
+
+                    elif assertion_type == "col_vals_geo_precision":
+                        na_pass = cast(bool, na_pass)
+                        from pointblank._geo_steps import interrogate_geo_precision
+
+                        results_tbl, validation.val_info = interrogate_geo_precision(
+                            tbl=data_tbl_step,
+                            column=cast("str | GeoPoint", column),
+                            min_decimals=value["min_decimals"],
+                            format=value.get("format"),
+                            na_pass=na_pass,
+                        )
+                        geo_note_html, geo_note_text = _create_geo_precision_note(
+                            validation.val_info,
+                            na_pass=na_pass,
+                            lang=self._normalized_lang(),
+                            locale=self._normalized_locale(),
+                        )
+                        validation._add_note(
+                            key="geo_precision", markdown=geo_note_html, text=geo_note_text
+                        )
+
+                    elif assertion_type == "col_vals_geo_not_stacked":
+                        na_pass = cast(bool, na_pass)
+                        from pointblank._geo_steps import interrogate_geo_not_stacked
+
+                        results_tbl, validation.val_info = interrogate_geo_not_stacked(
+                            tbl=data_tbl_step,
+                            column=cast("str | GeoPoint", column),
+                            max_rows=value["max_rows"],
+                            decimals=value.get("decimals"),
+                            format=value.get("format"),
+                            na_pass=na_pass,
+                        )
+                        geo_note_html, geo_note_text = _create_geo_not_stacked_note(
+                            validation.val_info,
+                            na_pass=na_pass,
+                            lang=self._normalized_lang(),
+                            locale=self._normalized_locale(),
+                        )
+                        validation._add_note(
+                            key="geo_not_stacked", markdown=geo_note_html, text=geo_note_text
                         )
 
                     elif assertion_type == "col_geo_crs_match":
@@ -32937,6 +33478,8 @@ def _create_autobrief_or_failure_text(
         "col_vals_geo_valid",
         "col_vals_geo_in_region",
         "col_vals_geo_type",
+        "col_vals_geo_precision",
+        "col_vals_geo_not_stacked",
         "col_geo_crs_match",
     ):
         return _create_text_geo(
@@ -33808,12 +34351,17 @@ def _create_text_geo(
     from pointblank._geo import crs_label
 
     type_ = _expect_failure_type(for_failure=for_failure)
-    if isinstance(column, GeoPoint):
-        # (only `col_vals_geo_valid()` and `col_vals_geo_in_region()` take a point)
+    if isinstance(column, GeoPoint) and assertion_type in (
+        "col_vals_geo_valid",
+        "col_vals_geo_in_region",
+    ):
+        # (the briefs of the other steps that take a point read the same for a geometry)
         key, column_text = (
             f"{assertion_type}_point_{type_}_text",
             f"(`{column.lon}`, `{column.lat}`)",
         )
+    elif isinstance(column, GeoPoint):
+        key, column_text = f"{assertion_type}_{type_}_text", f"(`{column.lon}`, `{column.lat}`)"
     else:
         key, column_text = f"{assertion_type}_{type_}_text", f"`{column}`"
 
@@ -33835,6 +34383,8 @@ def _create_text_geo(
         region_text=region_text,
         types=types_text,
         crs=crs_label(values.get("crs")) if "crs" in values else "",
+        min_decimals=values.get("min_decimals"),
+        max_rows=values.get("max_rows"),
     )
 
 
@@ -35602,6 +36152,8 @@ def _add_report_step_text(
             "col_vals_geo_valid",
             "col_vals_geo_in_region",
             "col_vals_geo_type",
+            "col_vals_geo_precision",
+            "col_vals_geo_not_stacked",
             "col_geo_crs_match",
         ]:
             values_upd.append(_geo_values_text(assertion_type[i], value, lang))
@@ -37301,7 +37853,8 @@ def _geo_dims(dims: Any) -> Literal["xy", "xyz", "xym", "xyzm"] | None:
 def _geo_values_text(assertion_type: str, value: dict[str, Any], lang: str = "en") -> str:
     """
     Get the VALUES cell of a geospatial step: `VALID`, the types, the region (with "or" in the
-    language of the report), or the CRS, with a badge for each option that isn't the default.
+    language of the report), the decimals, the rows at a location, or the CRS, with a badge for
+    each option that isn't the default.
     """
     main, badges = _geo_values_parts(assertion_type, value, lang)
     return _html_text(main) + "".join(_badge(badge) for badge in badges)
@@ -37312,7 +37865,8 @@ def _geo_values_parts(
 ) -> tuple[str, list[str]]:
     """
     Get the values of a geospatial step as plain text, for the report and the CLI: the main value
-    (`VALID`, the types, the region, or the CRS) and the options that aren't the default.
+    (`VALID`, the types, the region, the decimals, the rows at a location, or the CRS) and the
+    options that aren't the default.
     """
     from pointblank._geo import crs_label
 
@@ -37333,6 +37887,13 @@ def _geo_values_parts(
         main = ", ".join(value["types"])
         if value.get("dims"):
             main += f" ({str(value['dims']).upper()})"
+    elif assertion_type == "col_vals_geo_precision":
+        main = f"DECIMALS ≥ {value['min_decimals']}"
+    elif assertion_type == "col_vals_geo_not_stacked":
+        max_rows = value.get("max_rows", 1)
+        main = f"≤ {max_rows} {'ROW' if max_rows == 1 else 'ROWS'}"
+        if value.get("decimals") is not None:
+            badges.append(f"DECIMALS {value['decimals']}")
     elif assertion_type == "col_geo_crs_match":
         main = crs_label(value["crs"]) or "CRS"
         if value.get("exact"):
@@ -37608,6 +38169,132 @@ def _create_geo_type_note(
             f'{found} written as 3D: `dims="xy"` would fail {it}, and a `force_2d()` (of GeoPandas '
             "or shapely) in `pre=` would drop the Z."
         )
+    outcome = _geo_outcome(na_pass)
+    unusable = _geo_unusable_sentence(n_empty, n_undecodable, outcome)
+    if unusable:
+        sentences.append(unusable)
+    if n_missing:
+        sentences.append(f"{_plural(n_missing, 'row')} had a missing value and {outcome}.")
+    text = " ".join(sentences)
+    return _note_html(text), text
+
+
+def _create_geo_precision_note(
+    info: dict[str, Any], na_pass: bool = False, lang: str = "en", locale: str = "en"
+) -> tuple[str, str]:
+    """
+    Create the note of a `col_vals_geo_precision()` step (HTML and plain text): how many rows fail
+    with each number of decimals (or as multiples of 10, 100, ...), and the empty, undecodable, and
+    missing values.
+    """
+    if lang != "en":
+        text = _geo_precision_note_text(info, na_pass, _GeoNoteText(lang, locale))
+        return _note_html(text), text
+
+    found = info.get("decimals") or {}
+    n_fail = sum(found.values())
+    min_decimals = info["min_decimals"]
+    noun, nouns = ("point", "points") if info.get("point") else ("geometry", "geometries")
+    n_empty = info.get("n_empty", 0)
+    n_undecodable = info.get("n_undecodable", 0)
+    n_missing = info.get("n_missing", 0)
+    # ("every point has ..." would be wrong of the rows that failed)
+    failed = n_empty or n_undecodable or n_missing
+    if min_decimals <= 0:
+        multiple = f"a multiple of {10 ** (1 - min_decimals):,}"
+        if n_fail:
+            has = "has" if n_fail == 1 else "have"
+            sentences = [f"{_plural(n_fail, noun, nouns)} {has} every coordinate {multiple}."]
+        elif failed:
+            sentences = [f"No {noun} has every coordinate {multiple}."]
+        else:
+            sentences = [f"Every {noun} has a coordinate that isn't {multiple}."]
+    else:
+        wanted = _plural(min_decimals, "decimal")
+        if n_fail:
+            has = "has" if n_fail == 1 else "have"
+            parts = [
+                f"{n:,} with {_plural(d, 'decimal')}"
+                for d, n in sorted(found.items(), key=lambda item: (-item[1], -item[0]))
+            ]
+            fewer = f"{_plural(n_fail, noun, nouns)} {has} fewer than {wanted} in every coordinate"
+            if len(found) == 1:
+                (only,) = found
+                each = "it has" if n_fail == 1 else "all have"
+                sentences = [f"{fewer} ({each} {_plural(only, 'decimal')})."]
+            else:
+                sentences = [f"{fewer}: {_join_and(parts)}."]
+        elif failed:
+            sentences = [f"No {noun} has fewer than {wanted} in every coordinate."]
+        else:
+            sentences = [f"Every {noun} has a coordinate with at least {wanted}."]
+    outcome = _geo_outcome(na_pass)
+    unusable = _geo_unusable_sentence(n_empty, n_undecodable, outcome)
+    if unusable:
+        sentences.append(unusable)
+    if n_missing:
+        sentences.append(f"{_plural(n_missing, 'row')} had a missing value and {outcome}.")
+    text = " ".join(sentences)
+    return _note_html(text), text
+
+
+def _stacked_location_text(location: dict[str, Any]) -> str:
+    """A location in the note of a `col_vals_geo_not_stacked()` step, with its country."""
+    text = str(location["location"])
+    if location.get("country"):
+        text += f" (in {location['country']})"
+    return text
+
+
+def _create_geo_not_stacked_note(
+    info: dict[str, Any], na_pass: bool = False, lang: str = "en", locale: str = "en"
+) -> tuple[str, str]:
+    """
+    Create the note of a `col_vals_geo_not_stacked()` step (HTML and plain text): how many rows are
+    at locations with more than `max_rows=` rows, and how many such locations there are, with the
+    ones with the most rows (and their countries); and the empty, undecodable, and missing values.
+    """
+    from pointblank._geo_steps import STACKED_SHOWN
+
+    if lang != "en":
+        text = _geo_not_stacked_note_text(info, na_pass, _GeoNoteText(lang, locale))
+        return _note_html(text), text
+
+    n_stacked = info.get("n_stacked", 0)
+    n_locations = info.get("n_locations", 0)
+    max_rows = info.get("max_rows", 1)
+    noun = "point" if info.get("point") else "geometry"
+    n_empty = info.get("n_empty", 0)
+    n_undecodable = info.get("n_undecodable", 0)
+    n_missing = info.get("n_missing", 0)
+    over = f"more than {_plural(max_rows, 'row')}"
+    if not n_stacked:
+        failed = n_empty or n_undecodable or n_missing
+        if max_rows == 1 and not failed:
+            sentences = [f"Every {noun} is at a location of its own."]
+        else:
+            sentences = [f"No location has {over}."]
+    else:
+        listed = [
+            f"{location['n']:,} at {_stacked_location_text(location)}"
+            for location in info.get("locations") or []
+        ]
+        if n_locations == 1:
+            location = (info.get("locations") or [{"location": "one location"}])[0]
+            sentences = [
+                f"{n_stacked:,} rows are at one location, {_stacked_location_text(location)}, "
+                f"which has {over}."
+            ]
+        elif n_locations <= STACKED_SHOWN:
+            sentences = [
+                f"{n_stacked:,} rows are at {n_locations:,} locations that have {over} each: "
+                f"{_join_and(listed)}."
+            ]
+        else:
+            sentences = [
+                f"{n_stacked:,} rows are at {n_locations:,} locations that have {over} each; the "
+                f"{len(listed)} with the most: {_join_and(listed)}."
+            ]
     outcome = _geo_outcome(na_pass)
     unusable = _geo_unusable_sentence(n_empty, n_undecodable, outcome)
     if unusable:
@@ -37914,6 +38601,68 @@ def _geo_type_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) ->
     zero_z = _geo_zero_z(info)
     if zero_z:
         sentences.append(t("zero_z", n=t.count(zero_z)))
+    sentences += t.missing_sentences(info, n_empty, n_undecodable, na_pass)
+    return t.join(sentences)
+
+
+def _geo_precision_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) -> str:
+    from pointblank._geo_steps import decimals_reason
+
+    found = info.get("decimals") or {}
+    n_fail = sum(found.values())
+    min_decimals = info["min_decimals"]
+    n_empty = info.get("n_empty", 0)
+    n_undecodable = info.get("n_undecodable", 0)
+    failed = n_fail or n_empty or n_undecodable or info.get("n_missing", 0)
+    if min_decimals <= 0:
+        multiple = t.count(10 ** (1 - min_decimals))
+        if failed:
+            sentences = [t("precision_multiple", n=t.count(n_fail), multiple=multiple)]
+        else:
+            sentences = [t("precision_every_multiple", multiple=multiple)]
+    elif failed:
+        sentences = [t("precision_fewer", n=t.count(n_fail), min_decimals=min_decimals)]
+        if n_fail:
+            # (by the reasons of the rows, e.g., "`decimals: 2`: 31; `decimals: 1`: 4")
+            listed = sorted(found.items(), key=lambda item: (-item[1], -item[0]))
+            parts = t.counts([(f"`{decimals_reason(d)}`", n) for d, n in listed])
+            sentences.append(t("precision_by_decimals", parts=parts))
+    else:
+        sentences = [t("precision_every", min_decimals=min_decimals)]
+    sentences += t.missing_sentences(info, n_empty, n_undecodable, na_pass)
+    return t.join(sentences)
+
+
+def _geo_not_stacked_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) -> str:
+    n_stacked = info.get("n_stacked", 0)
+    max_rows = info.get("max_rows", 1)
+    n_empty = info.get("n_empty", 0)
+    n_undecodable = info.get("n_undecodable", 0)
+    if n_stacked or n_empty or n_undecodable or info.get("n_missing", 0):
+        sentences = [
+            t(
+                "stacked",
+                n=t.count(n_stacked),
+                max_rows=max_rows,
+                locations=t.count(info.get("n_locations", 0)),
+            )
+        ]
+        locations = info.get("locations") or []
+        if locations:
+            # (e.g., "(-97, 38) (US): 1,204; (2.35, 48.85) (FR): 20")
+            top = t.counts(
+                [
+                    (
+                        f"{location['location']}"
+                        + (f" ({location['country']})" if location.get("country") else ""),
+                        location["n"],
+                    )
+                    for location in locations
+                ]
+            )
+            sentences.append(t("stacked_most", top=top))
+    else:
+        sentences = [t("stacked_none", max_rows=max_rows)]
     sentences += t.missing_sentences(info, n_empty, n_undecodable, na_pass)
     return t.join(sentences)
 
@@ -38742,7 +39491,13 @@ def _check_step_report_extract(
 
 
 # The geospatial steps that check each row (a `pb.geo.point()` is the columns of its point)
-_GEO_ROW_STEPS = ("col_vals_geo_valid", "col_vals_geo_in_region", "col_vals_geo_type")
+_GEO_ROW_STEPS = (
+    "col_vals_geo_valid",
+    "col_vals_geo_in_region",
+    "col_vals_geo_type",
+    "col_vals_geo_precision",
+    "col_vals_geo_not_stacked",
+)
 
 
 # The column that the results of each text check add, which is shown in its step report
@@ -38752,6 +39507,8 @@ _TEXT_CHECK_RESULT_COLUMNS = {
     "col_vals_chat_format": "pb_reason_",
     "col_vals_geo_valid": "pb_reason_",
     "col_vals_geo_in_region": "pb_reason_",
+    "col_vals_geo_precision": "pb_reason_",
+    "col_vals_geo_not_stacked": "pb_reason_",
 }
 
 
@@ -38792,6 +39549,8 @@ def _wkb_geometry_labels(data: Any, assertion_type: str, column: Any) -> dict[st
         "col_vals_geo_valid",
         "col_vals_geo_type",
         "col_vals_geo_in_region",
+        "col_vals_geo_precision",
+        "col_vals_geo_not_stacked",
     ):
         name = column
     else:
@@ -38981,6 +39740,14 @@ def _step_report_row_based(
         dims = f" ({str(values['dims']).upper()})" if values.get("dims") else ""
         text = STEP_REPORT_TEXT["geo_is_type"][lang].format(
             column=column_text, types=f"{{{types}}}{dims}"
+        )
+    elif assertion_type == "col_vals_geo_precision":
+        text = STEP_REPORT_TEXT["geo_has_precision"][lang].format(
+            column=column_text, min_decimals=values.get("min_decimals")
+        )
+    elif assertion_type == "col_vals_geo_not_stacked":
+        text = STEP_REPORT_TEXT["geo_not_stacked"][lang].format(
+            column=column_text, max_rows=values.get("max_rows", 1)
         )
     else:
         # Fallback for any other assertion type: show the assertion type name

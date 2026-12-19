@@ -127,6 +127,34 @@ def countries_unbuffered(codes: tuple[str, ...]) -> Any:
     return boundary
 
 
+@functools.cache
+def _boundaries_tree() -> tuple[Any, list[str]]:
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    boundaries = _boundaries()
+    return shapely.STRtree(list(boundaries.values())), list(boundaries)
+
+
+def countries_at(points: list[tuple[float, float]]) -> list[str | None]:
+    """
+    The code of the country whose bundled boundary (without the buffer) has each point (longitude
+    and latitude), or `None` for a point in none of them.
+    """
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    if not points:
+        return []
+    tree, codes = _boundaries_tree()
+    found: list[str | None] = [None] * len(points)
+    point_index, boundary_index = tree.query(shapely.points(points), predicate="intersects")
+    for k, b in zip(point_index.tolist(), boundary_index.tolist()):
+        if found[k] is None:
+            found[k] = codes[b]
+    return found
+
+
 # ---------------------------------------------------------------------------------------------
 # Regions
 # ---------------------------------------------------------------------------------------------

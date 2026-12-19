@@ -1464,6 +1464,98 @@ class Steps:
             dimension=dimension,
         )
 
+    def col_vals_geo_precision(
+        self,
+        columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals,
+        min_decimals: int,
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Steps:
+        """Add a `col_vals_geo_precision()` step to the collection.
+
+        The step records a call to
+        [`Validate.col_vals_geo_precision()`](`pointblank.Validate.col_vals_geo_precision`), which checks whether each location has a coordinate with
+        at least `min_decimals` decimals. It takes the same arguments as that method, so see its reference page
+        for what each one does. Nothing is checked when the step is recorded: it runs when the
+        collection is added to a validation with
+        [`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+        interrogated.
+
+        Returns
+        -------
+        Steps
+            This same `Steps` object, with the new step added at the end, so that calls
+            can be chained.
+        """
+        return self._add(
+            "col_vals_geo_precision",
+            columns=columns,
+            min_decimals=min_decimals,
+            format=format,
+            na_pass=na_pass,
+            pre=pre,
+            segments=segments,
+            thresholds=thresholds,
+            actions=actions,
+            brief=brief,
+            active=active,
+            dimension=dimension,
+        )
+
+    def col_vals_geo_not_stacked(
+        self,
+        columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals,
+        max_rows: int = 1,
+        decimals: int | None = None,
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Steps:
+        """Add a `col_vals_geo_not_stacked()` step to the collection.
+
+        The step records a call to
+        [`Validate.col_vals_geo_not_stacked()`](`pointblank.Validate.col_vals_geo_not_stacked`), which checks whether no location is shared by more than
+        `max_rows` rows. It takes the same arguments as that method, so see its reference page
+        for what each one does. Nothing is checked when the step is recorded: it runs when the
+        collection is added to a validation with
+        [`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+        interrogated.
+
+        Returns
+        -------
+        Steps
+            This same `Steps` object, with the new step added at the end, so that calls
+            can be chained.
+        """
+        return self._add(
+            "col_vals_geo_not_stacked",
+            columns=columns,
+            max_rows=max_rows,
+            decimals=decimals,
+            format=format,
+            na_pass=na_pass,
+            pre=pre,
+            segments=segments,
+            thresholds=thresholds,
+            actions=actions,
+            brief=brief,
+            active=active,
+            dimension=dimension,
+        )
+
     def col_geo_crs_match(
         self,
         columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,

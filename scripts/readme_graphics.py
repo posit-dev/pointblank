@@ -423,6 +423,8 @@ CATALOG = {
         "col_vals_geo_in_region",
         "col_vals_geo_type",
         "col_geo_crs_match",
+        "col_vals_geo_precision",
+        "col_vals_geo_not_stacked",
     ],
 }
 

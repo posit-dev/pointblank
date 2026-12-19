@@ -25,7 +25,7 @@ longitude get swapped, a minus sign is lost, a missing location is filled in wit
 address is matched to a town of the same name in another country, the outline of a polygon crosses
 itself, or a layer is saved in another coordinate reference system (CRS), which puts every geometry
 in the wrong place. Each of these still looks like a valid number to a range check. Pointblank has
-four validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
+six validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
 that a table with locations is validated like any other:
 
 - [`Validate.col_vals_geo_valid()`](`Validate.col_vals_geo_valid`) checks that each geometry (or
@@ -38,6 +38,10 @@ that a table with locations is validated like any other:
   (e.g., that each one is a polygon), and if asked, its dimensions
 - [`Validate.col_geo_crs_match()`](`Validate.col_geo_crs_match`) checks the CRS of a geometry
   column
+- [`Validate.col_vals_geo_precision()`](`Validate.col_vals_geo_precision`) checks that each
+  geometry has a coordinate with enough decimals (so it wasn't rounded, or geocoded only to a town)
+- [`Validate.col_vals_geo_not_stacked()`](`Validate.col_vals_geo_not_stacked`) checks that no more
+  than so many rows are at the same location (such as the fallback point of a geocoder)
 
 The checks of points made from two numeric columns need nothing installed. Geometries in memory,
 and regions other than bounding boxes, need shapely, which comes with pyproj in the `geo` extra
@@ -523,6 +527,67 @@ it must be strictly inside it. The region is read when the step is made, so a mi
 an unknown country code or malformed WKT) is an error at once, and the coordinates of the
 geometries must be in the CRS of the region. Country codes and points are in WGS 84.
 
+## Precision and Stacked Locations
+
+A geocoder that can't match an address to a building often gives the location of the street, the
+town, or the country instead, with a valid point that's in the right region. Such points have
+fewer decimals than the others, and many rows share each one. Here are the customers of the
+delivery company, three of whose addresses were geocoded only to Toronto (to one decimal), and one
+only to Montréal:
+
+```{python}
+customers = pl.DataFrame(
+    [
+        ("C01", 43.65107, -79.34702),
+        ("C02", 43.70011, -79.41630),
+        ("C03", 43.7, -79.4),
+        ("C04", 43.64256, -79.38706),
+        ("C05", 43.7, -79.4),
+        ("C06", 45.42153, -75.69719),
+        ("C07", 43.7, -79.4),
+        ("C08", 45.5, -73.6),
+        ("C09", 46.81388, -71.20798),
+        ("C10", 43.65107, -79.34702),
+        ("C11", 43.65121, -79.34688),
+        ("C12", 45.50169, -73.56725),
+    ],
+    schema=["customer", "lat", "lon"],
+    orient="row",
+)
+
+validation = (
+    pb.Validate(data=customers, tbl_name="customers")
+    .col_vals_geo_precision(columns=point, min_decimals=3)
+    .col_vals_geo_not_stacked(columns=point)
+    .col_vals_geo_not_stacked(columns=point, max_rows=2, decimals=3)
+    .interrogate()
+)
+
+validation
+```
+
+A point passes the first step when its longitude or its latitude has at least three decimals (about
+100 m), so the four points geocoded to a city fail, and the note counts the decimals they have. The
+decimals are those of the number, so a coordinate stored as `43.7000` has one. A geometry passes
+when any of its X and Y coordinates has enough decimals (Z and M aren't checked). A `min_decimals=`
+of 0 or less checks for coordinates that are all multiples of 10, 100, and so on, which is how a
+layer in metres looks after it's been rounded to the nearest 10 m.
+
+The second step fails each row that's at a location with more than one row: the three customers at
+Toronto's point and the two at the same address (C01 and C10, two flats of one building). Its note
+names the locations with the most rows (up to five), and the country of each:
+
+```{python}
+validation.get_step_report(i=2)
+```
+
+With `max_rows=2`, a location can have two rows, and with `decimals=3`, the coordinates are rounded
+to three decimals first, so that points a few metres apart are at the same location. In the third
+step, C11, which is about 20 m from C01, makes a third row at that building, so all three fail.
+Geometries are compared in 2D, after their coordinates are rounded (with `decimals=`) and they're
+normalized, so a polygon is at the same location as the one it copies, whichever vertex its rings
+start at and whichever way they go.
+
 ## In Polars
 
 A Polars table can hold geometries as WKB, in a `Binary` column, or as WKT, in a `String` column
@@ -666,8 +731,8 @@ maps and the routing that use it.
 
 These aren't supported at present:
 
-- checks across the rows of a table, such as zones that overlap each other, or near-duplicate
-  geometries;
+- checks across the rows of a table, such as zones that overlap each other, other than the check
+  of rows at the same location;
 - a region given in each row (e.g., the country that a row's address should be in);
 - the native GeoArrow types (such as GeoPolars' `PointXY`) in a PyArrow table, which can be
   converted to WKB first, or read into Polars with GeoPolars.

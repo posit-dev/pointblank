@@ -1,10 +1,12 @@
 """
-The checks of `col_vals_geo_valid()`, `col_vals_geo_type()`, `col_vals_geo_in_region()`, and
-`col_geo_crs_match()`, and the measures of `pb.geo.area()` and the other `pb.geo` measures.
+The checks of `col_vals_geo_valid()`, `col_vals_geo_type()`, `col_vals_geo_in_region()`,
+`col_geo_crs_match()`, `col_vals_geo_precision()`, and `col_vals_geo_not_stacked()`, and the
+measures of `pb.geo.area()` and the other `pb.geo` measures.
 
 The column of a step is a geometry column (see `pointblank._geo`) or a `pb.geo.point()` of two
-numeric columns. The checks of points that need no geometry (the range, the (0, 0) check, and a
-bounding box) are Narwhals comparisons, on every backend. A polygon region is checked with a
+numeric columns. The checks of points that need no geometry (the range, the (0, 0) check, a
+bounding box, the decimals, and the rows at each location) are Narwhals expressions, on every
+backend. A polygon region is checked with a
 prepared shapely geometry in memory, and in the database by joining each geometry to its cell of
 the region's grid (see `pointblank._geo_region.grid_cells()`).
 """
@@ -29,6 +31,7 @@ from pointblank._geo import (
     column_crs,
     column_orientation,
     crs_label,
+    geometries_as_text,
     geometry_kind,
     require_shapely,
     sql_function,
@@ -158,11 +161,12 @@ def _point_exprs(nw_tbl: Any, point: GeoPoint, step: str) -> tuple[nw.Expr, nw.E
 def _first_case(cases: list[tuple[nw.Expr, str]]) -> nw.Expr:
     """The code of the first case that holds (null if none does)."""
     # (a `when()` without `otherwise()` gives the nulls: a null literal is the text "None" with
-    # pandas in older Narwhals)
+    # pandas in older Narwhals; and a condition that's null is taken to be false, since with
+    # PyArrow in older Narwhals it gives a null rather than the `otherwise()`)
     condition, code = cases[-1]
     expr = nw.when(condition).then(nw.lit(code))
     for condition, code in reversed(cases[:-1]):
-        expr = nw.when(condition).then(nw.lit(code)).otherwise(expr)
+        expr = nw.when(condition.fill_null(False)).then(nw.lit(code)).otherwise(expr)
     return expr
 
 
@@ -1632,6 +1636,499 @@ def interrogate_geo_type(
         "n_nonzero_z": z_found.get("nonzero", 0),
     }
     results = results.drop(list(added))
+    return _lazy_if_needed(results, was_polars_lazy).to_native(), info
+
+
+# ---------------------------------------------------------------------------------------------
+# `col_vals_geo_precision()`
+# ---------------------------------------------------------------------------------------------
+
+# The column of the results of a `col_vals_geo_precision()` step with the number of decimals of
+# each geometry (or point), from `decimals_floor()` to `min_decimals` (for that many or more); it's
+# taken off once the step's counts are made
+DECIMALS_COLUMN = "pb_geo_decimals_"
+
+# The column of the results of a `col_vals_geo_precision()` or `col_vals_geo_not_stacked()` step
+# that says which geometries are empty (`empty`) or can't be decoded (`undecodable`); it's taken
+# off with the others
+UNUSABLE_COLUMN = "pb_geo_unusable_"
+
+# A coordinate times a power of 10 that's this large is taken to be a whole number (as a float it
+# nearly is, and Narwhals rounds to an integer type on Ibis, which it would overflow)
+_WHOLE_ABOVE = 1e15
+
+
+def decimals_floor(min_decimals: int) -> int:
+    """
+    The fewest decimals that a coordinate is counted with for `min_decimals`: 0 (a whole number),
+    or for a `min_decimals` of 0 or less, one less than it (a multiple of `10 ** (1 - min_decimals)`).
+    """
+    return min(0, min_decimals - 1)
+
+
+def decimals_reason(decimals: int) -> str:
+    """The reason of a row whose coordinates have `decimals` decimals (as `decimals_floor()`)."""
+    return f"decimals: {decimals}" if decimals >= 0 else f"multiple of {10**-decimals}"
+
+
+def _tolerance(v: Any) -> Any:
+    # (relative, since the float error of a coordinate times a power of 10 grows with it)
+    return 1e-9 + 1e-12 * v.abs()
+
+
+def _np_decimals(values: Any, min_decimals: int) -> Any:
+    """The decimals of each coordinate (from `decimals_floor()` to `min_decimals`), in NumPy."""
+    import numpy as np
+
+    found = np.full(len(values), min_decimals, dtype=np.int64)
+    undecided = np.ones(len(values), dtype=bool)
+    for d in range(decimals_floor(min_decimals), min_decimals):
+        v = values * 10.0**d
+        with np.errstate(invalid="ignore"):
+            whole = (np.abs(v) >= _WHOLE_ABOVE) | (
+                np.abs(v - np.round(v)) < 1e-9 + 1e-12 * np.abs(v)
+            )
+        found[undecided & whole] = d
+        undecided &= ~whole
+    return found
+
+
+def _nw_decimals(x: nw.Expr, min_decimals: int) -> nw.Expr:
+    """The decimals of a coordinate (from `decimals_floor()` to `min_decimals`), in Narwhals."""
+    found = nw.lit(min_decimals, dtype=nw.Int64())
+    for d in reversed(range(decimals_floor(min_decimals), min_decimals)):
+        v = x * 10.0**d
+        small = nw.when(v.abs() < _WHOLE_ABOVE).then(v).otherwise(nw.lit(0.0))
+        whole = (small - small.round(0)).abs() < _tolerance(v)
+        found = nw.when(whole).then(nw.lit(d, dtype=nw.Int64())).otherwise(found)
+    return found
+
+
+def _sql_decimals(x: Any, min_decimals: int) -> Any:
+    """The decimals of a coordinate (from `decimals_floor()` to `min_decimals`), in the database."""
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    # (`round()` of a float is a float in both databases, where Ibis's casts it to an integer)
+    round_float = _st("round", (dt.float64,), dt.float64)
+    cases = []
+    for d in range(decimals_floor(min_decimals), min_decimals):
+        v = x * 10.0**d
+        whole = (v.abs() >= _WHOLE_ABOVE) | ((v - round_float(v)).abs() < _tolerance(v))
+        cases.append((whole, ibis.literal(d, type="int64")))
+    return ibis.cases(*cases, else_=ibis.literal(min_decimals, type="int64"))
+
+
+def _geometry_decimals(geometries: Geometries, min_decimals: int) -> dict[str, Any]:
+    """
+    The decimals of each geometry (the most of any of its x and y coordinates), and which are
+    empty or can't be decoded, with shapely.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    values = geometries.values
+    decimals = np.full(len(values), None, dtype=object)
+    unusable = np.full(len(values), None, dtype=object)
+    present = np.array([value is not None for value in values], dtype=bool)
+    geoms = values[present]
+    if len(geoms):
+        empty = shapely.is_empty(geoms)
+        coords, index = shapely.get_coordinates(geoms, return_index=True)
+        found = np.full(len(geoms), decimals_floor(min_decimals), dtype=np.int64)
+        if len(coords):
+            per_point = np.maximum(
+                _np_decimals(coords[:, 0], min_decimals), _np_decimals(coords[:, 1], min_decimals)
+            )
+            np.maximum.at(found, index, per_point)
+        found_decimals = found.astype(object)
+        found_decimals[empty] = None
+        decimals[present] = found_decimals
+        found_unusable = np.full(len(geoms), None, dtype=object)
+        found_unusable[empty] = "empty"
+        unusable[present] = found_unusable
+    unusable[geometries.undecodable] = "undecodable"
+    return {DECIMALS_COLUMN: decimals, UNUSABLE_COLUMN: unusable}
+
+
+def _sql_points(geometry: Any, backend: str) -> Any:
+    """The points of a geometry (all its vertices), as `_sql_parts()` gives parts."""
+    import ibis.expr.datatypes as dt
+
+    points = _st("ST_Points", (dt.geometry,), dt.geometry)(geometry)
+    if backend == "postgres":
+        return points
+    return _st("ST_Dump", (dt.geometry,), _dump_type())(points).map(
+        lambda point_part: point_part.geom
+    )
+
+
+def _sql_geometry_decimals(expr: Any, backend: str, min_decimals: int) -> dict[str, Any]:
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    geometry = _sql_geometry(expr, backend)
+    is_empty = sql_function(backend, "is_empty", "boolean")(geometry)
+    x_of = _st("ST_X", (dt.geometry,), dt.float64)
+    y_of = _st("ST_Y", (dt.geometry,), dt.float64)
+    per_point = _sql_each(
+        _sql_points(geometry, backend),
+        backend,
+        lambda point: ibis.greatest(
+            _sql_decimals(x_of(point), min_decimals), _sql_decimals(y_of(point), min_decimals)
+        ),
+    )
+    return {
+        DECIMALS_COLUMN: ibis.cases((~is_empty, per_point.maxs())),
+        UNUSABLE_COLUMN: ibis.cases((is_empty, ibis.literal("empty"))),
+    }
+
+
+def interrogate_geo_precision(
+    tbl: Any, column: str | GeoPoint, min_decimals: int, format: str | None, na_pass: bool
+) -> tuple[Any, dict[str, Any]]:
+    """
+    Check that each geometry (or point) of a column has a coordinate with at least `min_decimals`
+    decimals (for a `min_decimals` of 0 or less, a coordinate that isn't a multiple of
+    `10 ** (1 - min_decimals)`). The x and y coordinates are checked, and not Z or M. An empty
+    geometry, or one that can't be decoded, is treated as missing, so `na_pass` decides.
+
+    The reason each row fails is in the `pb_reason_` column of the results (see
+    `decimals_reason()`). Returns the results table and, for the step's note, the number of
+    failing rows with each number of decimals.
+    """
+    step = "col_vals_geo_precision"
+    nw_tbl = nw.from_native(tbl)
+    was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
+    added = {DECIMALS_COLUMN: "int64", UNUSABLE_COLUMN: "string"}
+
+    if isinstance(column, GeoPoint):
+        for name in (*added, REASON_COLUMN):
+            _check_step_columns(nw_tbl, column.columns, step, name)
+        lon, lat, missing = _point_exprs(nw_tbl, column, step)
+        # (not `max_horizontal()`, which in older Narwhals with pandas refuses two expressions of
+        # literals, both named "literal")
+        lon_decimals, lat_decimals = (
+            _nw_decimals(lon, min_decimals),
+            _nw_decimals(lat, min_decimals),
+        )
+        decimals = nw.when(lon_decimals >= lat_decimals).then(lon_decimals).otherwise(lat_decimals)
+        results = nw_tbl.with_columns(
+            nw.when(~missing).then(decimals).alias(DECIMALS_COLUMN),
+            nw.lit(None, dtype=nw.String()).alias(UNUSABLE_COLUMN),
+        )
+    else:
+        _check_step_columns(nw_tbl, [column], step, REASON_COLUMN)
+        results = with_geo_values(
+            nw_tbl,
+            column,
+            step=step,
+            added=added,
+            compute=lambda geometries: _geometry_decimals(geometries, min_decimals),
+            compute_sql=lambda expr, backend: _sql_geometry_decimals(expr, backend, min_decimals),
+            format=format,
+        )
+        missing = nw.col(column).is_null()
+
+    decimals_col = nw.col(DECIMALS_COLUMN)
+    unusable_col = nw.col(UNUSABLE_COLUMN)
+    floor = decimals_floor(min_decimals)
+    reasons = [
+        (missing, MISSING_REASON),
+        (unusable_col == "empty", "empty"),
+        (unusable_col == "undecodable", "undecodable"),
+        *((decimals_col == d, decimals_reason(d)) for d in range(floor, min_decimals)),
+    ]
+    results = results.with_columns(
+        _first_case(reasons).alias(REASON_COLUMN),
+        pb_is_good_=nw.when(decimals_col.is_null())
+        .then(nw.lit(na_pass))
+        .otherwise(decimals_col >= min_decimals),
+    )
+    counts = _value_counts(results, REASON_COLUMN)
+    info = {
+        "decimals": {
+            d: counts[decimals_reason(d)]
+            for d in range(floor, min_decimals)
+            if counts.get(decimals_reason(d))
+        },
+        "min_decimals": min_decimals,
+        "n_missing": counts.get(MISSING_REASON, 0),
+        "n_empty": counts.get("empty", 0),
+        "n_undecodable": counts.get("undecodable", 0),
+        "point": isinstance(column, GeoPoint),
+    }
+    results = results.drop(list(added))
+    return _lazy_if_needed(results, was_polars_lazy).to_native(), info
+
+
+# ---------------------------------------------------------------------------------------------
+# `col_vals_geo_not_stacked()`
+# ---------------------------------------------------------------------------------------------
+
+# The columns of the results of a `col_vals_geo_not_stacked()` step with each row's location (the
+# x and y of a point, rounded to `decimals=`, or the normalized WKB of a geometry, as hex text, in
+# the first), the location with its missing values filled in and whether it's missing (which the
+# rows are counted by), and the number of rows at it; they're taken off once the step's counts are
+# made
+KEY_COLUMN = "pb_geo_key_"
+KEY_Y_COLUMN = "pb_geo_key_y_"
+FILLED_COLUMNS = {KEY_COLUMN: "pb_geo_key_filled_", KEY_Y_COLUMN: "pb_geo_key_y_filled_"}
+KEY_MISSING_COLUMN = "pb_geo_key_missing_"
+COUNT_COLUMN = "pb_geo_n_"
+
+# The number of the most stacked locations that the note gives
+STACKED_SHOWN = 5
+
+
+def _point_key(x: nw.Expr, decimals: int | None) -> nw.Expr:
+    # (a coordinate rounded to `decimals` is kept as a whole number of `10 ** -decimals`, so that
+    # equal ones are equal as floats; adding 0.0 makes -0.0 the same as 0.0; and the cast is for
+    # PostGIS, where `round()` gives a numeric, which comes back as decimals)
+    if decimals is not None:
+        x = (x * 10.0**decimals).round(0).cast(nw.Float64())
+    return x + 0.0
+
+
+def _geometry_keys(geometries: Geometries, decimals: int | None) -> dict[str, Any]:
+    """
+    The location of each geometry: the WKB of it in 2D, with its coordinates on the grid of
+    `decimals` (if given), normalized (so that the start of a ring and the order of the parts don't
+    matter), as hex text; with which are empty or can't be decoded, with shapely.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    values = geometries.values
+    keys = np.full(len(values), None, dtype=object)
+    unusable = np.full(len(values), None, dtype=object)
+    present = np.array([value is not None for value in values], dtype=bool)
+    geoms = values[present]
+    if len(geoms):
+        empty = shapely.is_empty(geoms)
+        flat = shapely.force_2d(geoms)
+        if decimals is not None:
+            flat = shapely.set_precision(flat, 10.0**-decimals)
+        found = shapely.to_wkb(shapely.normalize(flat), hex=True).astype(object)
+        found[empty] = None
+        keys[present] = found
+        found_unusable = np.full(len(geoms), None, dtype=object)
+        found_unusable[empty] = "empty"
+        unusable[present] = found_unusable
+    unusable[geometries.undecodable] = "undecodable"
+    return {KEY_COLUMN: keys, UNUSABLE_COLUMN: unusable}
+
+
+def _sql_geometry_keys(expr: Any, backend: str, decimals: int | None) -> dict[str, Any]:
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    G = dt.geometry
+    geometry = _sql_geometry(expr, backend)
+    is_empty = sql_function(backend, "is_empty", "boolean")(geometry)
+    flat = _st("ST_Force2D", (G,), G)(geometry)
+    if decimals is not None:
+        flat = _st("ST_ReducePrecision", (G, dt.float64), G)(flat, 10.0**-decimals)
+    normalized = _st("ST_Normalize", (G,), G)(flat)
+    if backend == "postgres":
+        as_binary = _st("ST_AsBinary", (G,), dt.binary)
+        key = _st("encode", (dt.binary, dt.string), dt.string)(as_binary(normalized), "hex")
+    else:
+        key = _st("ST_AsHEXWKB", (G,), dt.string)(normalized)
+    return {
+        KEY_COLUMN: ibis.cases((~is_empty, key)),
+        UNUSABLE_COLUMN: ibis.cases((is_empty, ibis.literal("empty"))),
+    }
+
+
+def _number_text(value: float) -> str:
+    text = f"{value:.12g}"
+    return "0" if text == "-0" else text
+
+
+def _key_location(key: str, shapely: Any) -> tuple[str, tuple[float, float] | None]:
+    """
+    The text of a geometry's location from its key (its WKB as hex): `(x, y)` for a point, and
+    abbreviated WKT for others (or the type, without shapely); with the point, if it's one.
+    """
+    data = bytes.fromhex(key)
+    if shapely is not None:
+        geometry = shapely.from_wkb(data)
+        if shapely.get_type_id(geometry) == 0 and not shapely.is_empty(geometry):
+            x, y = shapely.get_x(geometry), shapely.get_y(geometry)
+            return f"({_number_text(x)}, {_number_text(y)})", (float(x), float(y))
+        return geometries_as_text([geometry], shapely)[0], None
+    import struct
+
+    order = "<" if data[0] == 1 else ">"
+    (code,) = struct.unpack(f"{order}I", data[1:5])
+    if code == 1 and len(data) == 21:
+        x, y = struct.unpack(f"{order}dd", data[5:21])
+        return f"({_number_text(x)}, {_number_text(y)})", (x, y)
+    names = {1: "Point", 2: "LineString", 3: "Polygon", 4: "MultiPoint", 5: "MultiLineString"}
+    names.update({6: "MultiPolygon", 7: "GeometryCollection"})
+    return f"a {names.get(code % 1000, 'geometry')}", None
+
+
+def _stacked_locations(
+    stacked: Any, keys: list[str], point: bool, decimals: int | None, in_lon_lat: bool
+) -> tuple[int, list[dict[str, Any]]]:
+    """
+    The number of locations of the rows in `stacked` (those over `max_rows`), and the
+    `STACKED_SHOWN` of them with the most rows: the text of each, its number of rows, and the
+    country of the bundled boundaries that it's in, for a point in longitude and latitude (with
+    shapely).
+    """
+    from pointblank._geo import _shapely_or_none
+
+    grouped = stacked.group_by(*keys).agg(nw.len().alias("pb_n_"))
+    n_locations = grouped.select(nw.len().alias("pb_n_"))
+    if isinstance(n_locations, nw.LazyFrame):
+        n_locations = n_locations.collect()
+    n_locations = int(n_locations.item(0, "pb_n_") or 0)
+    if not n_locations:
+        return 0, []
+    top = grouped.sort(["pb_n_", *keys], descending=[True] + [False] * len(keys)).head(
+        STACKED_SHOWN
+    )
+    if isinstance(top, nw.LazyFrame):
+        top = top.collect()
+    shapely = _shapely_or_none()
+    locations: list[dict[str, Any]] = []
+    xys: list[tuple[float, float] | None] = []
+    for row in top.rows(named=True):
+        if point:
+            scale = 1.0 if decimals is None else 10.0**decimals
+            x, y = float(row[KEY_COLUMN]) / scale, float(row[KEY_Y_COLUMN]) / scale
+            text, xy = f"({_number_text(x)}, {_number_text(y)})", (x, y)
+        else:
+            text, xy = _key_location(str(row[KEY_COLUMN]), shapely)
+        locations.append({"location": text, "n": int(row["pb_n_"]), "country": None})
+        xys.append(xy)
+    if shapely is not None and in_lon_lat:
+        from pointblank._geo_region import countries_at
+
+        in_range = [
+            (k, xy)
+            for k, xy in enumerate(xys)
+            if xy is not None and -180 <= xy[0] <= 180 and -90 <= xy[1] <= 90
+        ]
+        codes = countries_at([xy for _, xy in in_range])
+        for (k, _), code in zip(in_range, codes):
+            locations[k]["country"] = code
+    return n_locations, locations
+
+
+def interrogate_geo_not_stacked(
+    tbl: Any,
+    column: str | GeoPoint,
+    max_rows: int,
+    decimals: int | None,
+    format: str | None,
+    na_pass: bool,
+) -> tuple[Any, dict[str, Any]]:
+    """
+    Check that no more than `max_rows` rows have the location of each geometry (or point) of a
+    column: the same point (with its coordinates rounded to `decimals`, if given), or the same
+    geometry, whatever the start of its rings or the order of its parts (with its coordinates on
+    the grid of `decimals`). Z and M aren't part of a location. An empty geometry, or one that can't
+    be decoded, is treated as missing, so `na_pass` decides.
+
+    The reason each row fails is in the `pb_reason_` column of the results (`stacked: 12 rows`).
+    Returns the results table and, for the step's note, the number of failing rows, the number of
+    their locations, and the locations with the most rows (see `_stacked_locations()`).
+    """
+    step = "col_vals_geo_not_stacked"
+    nw_tbl = nw.from_native(tbl)
+    was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
+    added = [
+        KEY_COLUMN,
+        KEY_Y_COLUMN,
+        *FILLED_COLUMNS.values(),
+        KEY_MISSING_COLUMN,
+        UNUSABLE_COLUMN,
+        COUNT_COLUMN,
+        REASON_COLUMN,
+    ]
+    point = isinstance(column, GeoPoint)
+
+    if isinstance(column, GeoPoint):
+        for name in added:
+            _check_step_columns(nw_tbl, column.columns, step, name)
+        lon, lat, missing = _point_exprs(nw_tbl, column, step)
+        results = nw_tbl.with_columns(
+            nw.when(~missing).then(_point_key(lon, decimals)).alias(KEY_COLUMN),
+            nw.when(~missing).then(_point_key(lat, decimals)).alias(KEY_Y_COLUMN),
+            nw.lit(None, dtype=nw.String()).alias(UNUSABLE_COLUMN),
+        )
+        keys = [KEY_COLUMN, KEY_Y_COLUMN]
+        fill: float | str = 0.0
+        in_lon_lat = True
+    else:
+        for name in added:
+            _check_step_columns(nw_tbl, [column], step, name)
+        crs = _column_or_database_crs(nw_tbl, column)
+        results = with_geo_values(
+            nw_tbl,
+            column,
+            step=step,
+            added={KEY_COLUMN: "string", UNUSABLE_COLUMN: "string"},
+            compute=lambda geometries: _geometry_keys(geometries, decimals),
+            compute_sql=lambda expr, backend: _sql_geometry_keys(expr, backend, decimals),
+            format=format,
+        )
+        missing = nw.col(column).is_null()
+        keys = [KEY_COLUMN]
+        fill = ""
+        # (a column with no CRS is taken to be in longitude and latitude if its points are in
+        # range)
+        in_lon_lat = crs is None or is_geographic(crs)
+
+    # (the rows are counted by keys with no missing values, since `over()` of a missing key gives
+    # the counts in the wrong rows, or fails, with pandas and PyArrow in older Narwhals)
+    key_missing = nw.col(KEY_COLUMN).is_null()
+    filled = [FILLED_COLUMNS[key] for key in keys]
+    results = results.with_columns(
+        *(nw.col(key).fill_null(fill).alias(FILLED_COLUMNS[key]) for key in keys),
+        key_missing.alias(KEY_MISSING_COLUMN),
+    ).with_columns(nw.len().over(*filled, KEY_MISSING_COLUMN).alias(COUNT_COLUMN))
+    count = nw.col(COUNT_COLUMN)
+    is_stacked = ~key_missing & (count > max_rows)
+    unusable_col = nw.col(UNUSABLE_COLUMN)
+    stacked_reason = nw.concat_str([nw.lit("stacked: "), count.cast(nw.String()), nw.lit(" rows")])
+    results = results.with_columns(
+        nw.when(missing)
+        .then(nw.lit(MISSING_REASON))
+        .otherwise(
+            nw.when(~unusable_col.is_null())
+            .then(unusable_col)
+            .otherwise(nw.when(is_stacked).then(stacked_reason))
+        )
+        .alias(REASON_COLUMN),
+        pb_is_good_=nw.when(key_missing).then(nw.lit(na_pass)).otherwise(count <= max_rows),
+    )
+    n_locations, locations = _stacked_locations(
+        results.filter(is_stacked), keys, point, decimals, in_lon_lat
+    )
+    unusable = _value_counts(results, UNUSABLE_COLUMN)
+    info = {
+        "n_stacked": _count(results, is_stacked),
+        "n_locations": n_locations,
+        "locations": locations,
+        "max_rows": max_rows,
+        "decimals": decimals,
+        "n_missing": _count(results, missing),
+        "n_empty": unusable.get("empty", 0),
+        "n_undecodable": unusable.get("undecodable", 0),
+        "point": point,
+    }
+    results = results.drop([KEY_COLUMN, *filled, KEY_MISSING_COLUMN, UNUSABLE_COLUMN, COUNT_COLUMN])
+    if point:
+        results = results.drop(KEY_Y_COLUMN)
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
 
 

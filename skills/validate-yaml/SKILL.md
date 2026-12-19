@@ -278,6 +278,13 @@ steps:
   - col_geo_crs_match:
       columns: geometry
       crs: EPSG:4326
+  - col_vals_geo_precision:
+      columns: pb.geo.point(lon="lon", lat="lat")
+      min_decimals: 3
+  - col_vals_geo_not_stacked:
+      columns: pb.geo.point(lon="lon", lat="lat")
+      max_rows: 2
+      decimals: 4  # Optional: round the coordinates first
 
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:
