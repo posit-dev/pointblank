@@ -4,7 +4,7 @@ Get the area of each geometry of a column, as the column of a validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L248-L377)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L264-L393)
 
 ```python
 geo.area(

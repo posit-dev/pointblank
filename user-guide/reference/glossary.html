@@ -74,7 +74,7 @@
     <li class="nav-item"><a href="../../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="596" data-forks="44"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="44"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -1013,9 +1013,10 @@ A <strong>validation step</strong> on the locations in a table: points made from
 column (with <a href="../../reference/geo.point.html#pointblank.geo.point" class="gdls-link gdls-code">geo.point()</a>), or a column of geometries. <a href="../../reference/Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link gdls-code">col_vals_geo_valid()</a>
 checks that each is valid, <a href="../../reference/Validate.col_vals_geo_in_region.html#pointblank.Validate.col_vals_geo_in_region" class="gdls-link gdls-code">col_vals_geo_in_region()</a> that it’s inside a
 region (such as a country or a table of polygons), <a href="../../reference/Validate.col_vals_geo_type.html#pointblank.Validate.col_vals_geo_type" class="gdls-link gdls-code">col_vals_geo_type()</a>
-that it’s of the expected type, and <a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link gdls-code">col_geo_crs_match()</a> that the column
-has the expected <strong>CRS</strong>. Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison methods.
-See also <strong>antimeridian</strong>, <strong>Null Island</strong>, <strong>orientation</strong>, and <strong>WKT and WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
+that it’s of the expected type (and, with <code>dims=</code>, has the expected dimensions), and
+ <a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link gdls-code">col_geo_crs_match()</a> that the column has the expected <strong>CRS</strong>. Measures
+such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison methods. See also <strong>antimeridian</strong>,
+ <strong>Null Island</strong>, <strong>orientation</strong>, <strong>sliver</strong>, and <strong>WKT and WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
 more</a>.
 </dd>
 <dt>Global settings</dt>
@@ -1436,6 +1437,16 @@ effect of removing them all. A step’s Shapley value is its average effect when
 every combination of the other steps, and the values of all the steps add up to the total.
  <a href="../../reference/Ablation.shapley.html#pointblank.Ablation.shapley" class="gdls-link gdls-code">Ablation.shapley()</a> adds the variants that are needed, and <a href="../../reference/Ablation.get_shapley.html#pointblank.Ablation.get_shapley" class="gdls-link gdls-code">Ablation.get_shapley()</a> gives the
 values as a table. <a href="../post-interrogation/data-ablation.html#sharing-the-effect-among-the-steps">Learn
+more</a>.
+</dd>
+<dt>Sliver</dt>
+<dd>
+A thin polygon left where two shapes should have met but don’t quite, such as a gap between two
+parcels. A sliver is valid, and a long one can have the area of a small parcel, but its inscribed
+radius (the radius of the largest circle inside it) is half its width, so
+ <a href="../../reference/geo.inscribed_radius.html#pointblank.geo.inscribed_radius" class="gdls-link gdls-code">geo.inscribed_radius()</a> in a comparison method finds it. A spike (a vertex far out on a thin
+wedge) is valid too, but has a small minimum clearance, which <a href="../../reference/geo.clearance.html#pointblank.geo.clearance" class="gdls-link gdls-code">geo.clearance()</a> measures. See
+also <strong>geospatial check</strong>. <a href="../advanced-validation/geospatial-data.html#dimensions-slivers-and-spikes">Learn
 more</a>.
 </dd>
 <dt>Source and target</dt>

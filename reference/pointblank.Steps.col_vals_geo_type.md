@@ -4,12 +4,13 @@ Add a `col_vals_geo_type()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1420-L1463)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1420-L1465)
 
 ```python
 Steps.col_vals_geo_type(
     columns,
     types,
+    dims=None,
     format=None,
     na_pass=False,
     pre=None,

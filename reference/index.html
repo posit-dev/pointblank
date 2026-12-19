@@ -76,7 +76,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="596" data-forks="44"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="44"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -606,7 +606,7 @@ Validate whether text has no personal information.
 <section id="geospatial" class="section level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="geospatial">Geospatial</h2>
 <div class="doc-description">
-<p>These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with <a href="geo.point.html#pointblank.geo.point" class="gdls-link gdls-code">geo.point()</a>: whether each is valid, whether it’s inside a region (a bounding box, a country, or any polygon), whether it’s of the expected types, and whether the column is in the expected CRS. The measures of geometries (<a href="geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a>, <a href="geo.length.html#pointblank.geo.length" class="gdls-link gdls-code">geo.length()</a>, <a href="geo.n_points.html#pointblank.geo.n_points" class="gdls-link gdls-code">geo.n_points()</a>, <a href="geo.x.html#pointblank.geo.x" class="gdls-link gdls-code">geo.x()</a>, and <a href="geo.y.html#pointblank.geo.y" class="gdls-link gdls-code">geo.y()</a>) can be checked with the comparison methods.</p>
+<p>These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with <a href="geo.point.html#pointblank.geo.point" class="gdls-link gdls-code">geo.point()</a>: whether each is valid, whether it’s inside a region (a bounding box, a country, or any polygon), whether it’s of the expected types, and whether the column is in the expected CRS. The measures of geometries (<a href="geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a>, <a href="geo.length.html#pointblank.geo.length" class="gdls-link gdls-code">geo.length()</a>, <a href="geo.n_points.html#pointblank.geo.n_points" class="gdls-link gdls-code">geo.n_points()</a>, <a href="geo.x.html#pointblank.geo.x" class="gdls-link gdls-code">geo.x()</a>, <a href="geo.y.html#pointblank.geo.y" class="gdls-link gdls-code">geo.y()</a>, <a href="geo.inscribed_radius.html#pointblank.geo.inscribed_radius" class="gdls-link gdls-code">geo.inscribed_radius()</a>, and <a href="geo.clearance.html#pointblank.geo.clearance" class="gdls-link gdls-code">geo.clearance()</a>) can be checked with the comparison methods.</p>
 </div>
 <dl>
 <dt><a href="Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="doc-function doc-label doc-label-method">Validate.col_vals_geo_valid()</a></dt>
@@ -648,6 +648,14 @@ Get the x coordinate (the longitude) of each point of a column, as the column of
 <dt><a href="geo.y.html#pointblank.geo.y" class="doc-function doc-label doc-label-function">geo.y()</a></dt>
 <dd>
 Get the y coordinate (the latitude) of each point of a column, as the column of a validation step.
+</dd>
+<dt><a href="geo.inscribed_radius.html#pointblank.geo.inscribed_radius" class="doc-function doc-label doc-label-function">geo.inscribed_radius()</a></dt>
+<dd>
+Get the radius of the largest circle inside each polygon of a column, as the column of a validation step.
+</dd>
+<dt><a href="geo.clearance.html#pointblank.geo.clearance" class="doc-function doc-label doc-label-function">geo.clearance()</a></dt>
+<dd>
+Get the minimum clearance of each geometry of a column, as the column of a validation step.
 </dd>
 </dl>
 </section>

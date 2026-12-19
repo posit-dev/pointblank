@@ -359,9 +359,10 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     column (with [geo.point()](../../reference/geo.point.md#pointblank.geo.point)), or a column of geometries. [col\_vals\_geo\_valid()](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid)
     checks that each is valid, [col\_vals\_geo\_in\_region()](../../reference/Validate.col_vals_geo_in_region.md#pointblank.Validate.col_vals_geo_in_region) that it's inside a
     region (such as a country or a table of polygons), [col\_vals\_geo\_type()](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type)
-    that it's of the expected type, and [col\_geo\_crs\_match()](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match) that the column
-    has the expected **CRS**. Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison methods.
-    See also **antimeridian**, **Null Island**, **orientation**, and **WKT and WKB**. [Learn
+    that it's of the expected type (and, with `dims=`, has the expected dimensions), and
+     [col\_geo\_crs\_match()](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match) that the column has the expected **CRS**. Measures
+    such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison methods. See also **antimeridian**,
+     **Null Island**, **orientation**, **sliver**, and **WKT and WKB**. [Learn
     more](../advanced-validation/geospatial-data.md).
 * Global settings
   - Default settings that apply to every validation in your Python session, changed with
@@ -677,6 +678,14 @@ shown in `code`. Terms in **bold** have their own entry on this page.
      [Ablation.shapley()](../../reference/Ablation.shapley.md#pointblank.Ablation.shapley) adds the variants that are needed, and [Ablation.get\_shapley()](../../reference/Ablation.get_shapley.md#pointblank.Ablation.get_shapley) gives the
     values as a table. [Learn
     more](../post-interrogation/data-ablation.md#sharing-the-effect-among-the-steps).
+* Sliver
+  - A thin polygon left where two shapes should have met but don't quite, such as a gap between two
+    parcels. A sliver is valid, and a long one can have the area of a small parcel, but its inscribed
+    radius (the radius of the largest circle inside it) is half its width, so
+     [geo.inscribed\_radius()](../../reference/geo.inscribed_radius.md#pointblank.geo.inscribed_radius) in a comparison method finds it. A spike (a vertex far out on a thin
+    wedge) is valid too, but has a small minimum clearance, which [geo.clearance()](../../reference/geo.clearance.md#pointblank.geo.clearance) measures. See
+    also **geospatial check**. [Learn
+    more](../advanced-validation/geospatial-data.md#dimensions-slivers-and-spikes).
 * Source and target
   - The two sides of a **table comparison** or a **pipeline**. In a table comparison, the source is
     the table you start from and the target is the one checked against it. With

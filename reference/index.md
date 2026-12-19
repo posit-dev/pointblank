@@ -180,7 +180,7 @@ Validation steps are sequential validations on the target data. Call [Validate](
 
 ## Geospatial
 
-These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with [geo.point()](geo.point.md#pointblank.geo.point): whether each is valid, whether it's inside a region (a bounding box, a country, or any polygon), whether it's of the expected types, and whether the column is in the expected CRS. The measures of geometries ([geo.area()](geo.area.md#pointblank.geo.area), [geo.length()](geo.length.md#pointblank.geo.length), [geo.n\_points()](geo.n_points.md#pointblank.geo.n_points), [geo.x()](geo.x.md#pointblank.geo.x), and [geo.y()](geo.y.md#pointblank.geo.y)) can be checked with the comparison methods.
+These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with [geo.point()](geo.point.md#pointblank.geo.point): whether each is valid, whether it's inside a region (a bounding box, a country, or any polygon), whether it's of the expected types, and whether the column is in the expected CRS. The measures of geometries ([geo.area()](geo.area.md#pointblank.geo.area), [geo.length()](geo.length.md#pointblank.geo.length), [geo.n\_points()](geo.n_points.md#pointblank.geo.n_points), [geo.x()](geo.x.md#pointblank.geo.x), [geo.y()](geo.y.md#pointblank.geo.y), [geo.inscribed\_radius()](geo.inscribed_radius.md#pointblank.geo.inscribed_radius), and [geo.clearance()](geo.clearance.md#pointblank.geo.clearance)) can be checked with the comparison methods.
 
 ::: {.definition-list}
 
@@ -204,6 +204,10 @@ These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, 
   - Get the x coordinate (the longitude) of each point of a column, as the column of a validation step.
 * [geo.y()](geo.y.md#pointblank.geo.y)
   - Get the y coordinate (the latitude) of each point of a column, as the column of a validation step.
+* [geo.inscribed\_radius()](geo.inscribed_radius.md#pointblank.geo.inscribed_radius)
+  - Get the radius of the largest circle inside each polygon of a column, as the column of a validation step.
+* [geo.clearance()](geo.clearance.md#pointblank.geo.clearance)
+  - Get the minimum clearance of each geometry of a column, as the column of a validation step.
 
 :::
 

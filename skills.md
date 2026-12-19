@@ -844,7 +844,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                     crs_area=False, format=None, na_pass=False, ...)
 .col_vals_geo_in_region(columns, region, boundary=True, format=None,
                         na_pass=False, ...)
-.col_vals_geo_type(columns, types, format=None, na_pass=False, ...)
+.col_vals_geo_type(columns, types, dims=None, format=None, na_pass=False,
+                   ...)
 .col_geo_crs_match(columns, crs, exact=False, ...)    # one test unit
 .col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
 ```
@@ -854,10 +855,14 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
 or a `pb.geo.point()`. `region` is a bbox `(xmin, ymin, xmax, ymax)`,
 an ISO country code (`"CA"`), WKT, GeoJSON, a `.geojson` path, a
 shapely geometry, or a table of polygons (a geometry passes when it's
-in any of them). The measures `pb.geo.area()`, `length()`,
-`n_points()`, `x()`, and `y()` go in `columns=` of the comparison and
-range methods, and are in the units of the CRS (`area()` and `length()`
-take `geodesic=True` for metres, from longitudes and latitudes). `crs`
+in any of them). `dims` is `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`
+(without it, the note flags geometries whose Z values are all 0). The
+measures `pb.geo.area()`, `length()`, `n_points()`, `x()`, `y()`,
+`inscribed_radius()` (slivers: half the width of a thin polygon), and
+`clearance()` (spikes and near-duplicate vertices) go in `columns=` of
+the comparison and range methods, and are in the units of the CRS
+(`area()` and `length()` take `geodesic=True` for metres, from
+longitudes and latitudes). `crs`
 matches by authority code (EPSG:4326 also matches OGC:CRS84 unless
 `exact=True`). `col_vals_geo_valid()` fails a jump of more than 180° in
 longitude (unless `allow_antimeridian_jump=True`), polygons wound the

@@ -75,7 +75,7 @@
     <li class="nav-item"><a href="../../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="596" data-forks="44"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="44"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -1239,6 +1239,7 @@ path of a <code>.geojson</code> file. A table of polygons can only be given in P
 <div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_vals_geo_type</span><span class="hl-punctuation-delimiter">:</span>
     <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">geometry</span>                  <span class="hl-comment"># REQUIRED: Geometry column(s)</span>
     <span class="hl-property">types</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-punctuation-bracket">[</span><span class="hl-string">Polygon</span><span class="hl-punctuation-delimiter">,</span> <span class="hl-string">MultiPolygon</span><span class="hl-punctuation-bracket">]</span>     <span class="hl-comment"># REQUIRED: Geometry type(s)</span>
+    <span class="hl-property">dims</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">xy</span>                           <span class="hl-comment"># OPTIONAL: xy, xyz, xym, or xyzm</span>
     <span class="hl-property">format</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">wkt</span>                        <span class="hl-comment"># OPTIONAL: wkt or wkb for a text or binary column</span>
     <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL (and empty) geometries</span>
     <span class="hl-property">brief</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;Zones are polygons&quot;</span>        <span class="hl-comment"># OPTIONAL: Step description</span></code></pre></div>
@@ -1936,14 +1937,16 @@ lists its steps one by one, and a bundle there is an error.</p>
 <span class="hl-comment"># A point made from longitude and latitude columns, and the measures of geometries</span>
 <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.point(lon=&quot;lon&quot;, lat=&quot;lat&quot;)</span>
 <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.area(&quot;geometry&quot;)</span>
-<span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.n_points(&quot;geometry&quot;)</span></code></pre></div>
+<span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.n_points(&quot;geometry&quot;)</span>
+<span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.inscribed_radius(&quot;geometry&quot;)</span></code></pre></div>
 <p>A column with exactly the name given is used if there is one, so a column whose name has a dot
 keeps its meaning; otherwise a name with dots is a path to a field of a struct column. A path is a
 string, so it needs nothing more. <code>pb.list_len()</code> and <code>pb.elements()</code> are written as they are in
 Python, and don’t need <code>allow_python=True</code>. See the
 <a href="../advanced-validation/nested-data.html">Checking Nested Data</a> page for what each one checks.
 The same goes for <code>pb.geo.point()</code> and the measures <code>pb.geo.area()</code>, <code>pb.geo.length()</code>,
-<code>pb.geo.n_points()</code>, <code>pb.geo.x()</code>, and <code>pb.geo.y()</code> (see
+<code>pb.geo.n_points()</code>, <code>pb.geo.x()</code>, <code>pb.geo.y()</code>, <code>pb.geo.inscribed_radius()</code>, and
+<code>pb.geo.clearance()</code> (see
 <a href="../advanced-validation/geospatial-data.html">Validating Geospatial Data</a>).</p>
 </section>
 <section id="parameter-details" class="section level1">
@@ -2072,8 +2075,9 @@ numbers, lists, and so on), so they work without <code>allow_python=True</code>:
 <li><code>pb.where()</code> (a SQL filter for <code>pre</code>)</li>
 <li><code>pb.list_len()</code> and <code>pb.elements()</code> (the lengths or the elements of a list column, for
 <code>columns</code>)</li>
-<li><code>pb.geo.point()</code>, <code>pb.geo.area()</code>, <code>pb.geo.length()</code>, <code>pb.geo.n_points()</code>, <code>pb.geo.x()</code>, and
-<code>pb.geo.y()</code> (a point, or a measure of a geometry column, for <code>columns</code>)</li>
+<li><code>pb.geo.point()</code>, <code>pb.geo.area()</code>, <code>pb.geo.length()</code>, <code>pb.geo.n_points()</code>, <code>pb.geo.x()</code>,
+<code>pb.geo.y()</code>, <code>pb.geo.inscribed_radius()</code>, and <code>pb.geo.clearance()</code> (a point, or a measure of a
+geometry column, for <code>columns</code>)</li>
 <li>the column selectors: <code>pb.starts_with()</code>, <code>pb.ends_with()</code>, <code>pb.contains()</code>, <code>pb.matches()</code>,
 <code>pb.everything()</code>, <code>pb.first_n()</code>, and <code>pb.last_n()</code> (combined with <code>&amp;</code>, <code>|</code>, <code>-</code>, and <code>~</code> if you
 like)</li>

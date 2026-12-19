@@ -4,7 +4,7 @@ Add a `row_count_match()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2267-L2306)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2269-L2308)
 
 ```python
 Steps.row_count_match(

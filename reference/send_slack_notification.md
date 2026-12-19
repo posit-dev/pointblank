@@ -159,7 +159,7 @@ Would send to Slack:
 • Level: critical
 • Step: 2
 • Column: amount
-• Time: 2026-12-19 06:05:52.970687
+• Time: 2026-12-19 15:02:09.283808
 ==============
 ```
 
@@ -191,7 +191,7 @@ Would send to Slack:
 • Highest Severity: critical
 • Total Steps: 2
 • Failed Steps: 2
-• Time: 2026-12-19 06:05:52.983952
+• Time: 2026-12-19 15:02:09.298392
 ==============
 ```
 

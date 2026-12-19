@@ -5044,7 +5044,7 @@ interrogated.
     can be chained.
 :::
 
-col_vals_geo_type(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, types: str | list[str], format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_geo_type(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, types: str | list[str], dims: Literal['xy', 'xyz', 'xym', 'xyzm'] | None = None, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_geo_type()` step to the collection.
 
@@ -21437,7 +21437,7 @@ phone number in step 2, and the card number in step 3.
 
 ## Geospatial
 
-These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with `geo.point()`: whether each is valid, whether it's inside a region (a bounding box, a country, or any polygon), whether it's of the expected types, and whether the column is in the expected CRS. The measures of geometries (`geo.area()`, `geo.length()`, `geo.n_points()`, `geo.x()`, and `geo.y()`) can be checked with the comparison methods.
+These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with `geo.point()`: whether each is valid, whether it's inside a region (a bounding box, a country, or any polygon), whether it's of the expected types, and whether the column is in the expected CRS. The measures of geometries (`geo.area()`, `geo.length()`, `geo.n_points()`, `geo.x()`, `geo.y()`, `geo.inscribed_radius()`, and `geo.clearance()`) can be checked with the comparison methods.
 
 
 
@@ -21945,7 +21945,7 @@ validation
 
 Toronto and Montréal are in the box, while Vancouver and Halifax are outside it.
 
-col_vals_geo_type(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, types: str | list[str], format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_geo_type(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, types: str | list[str], dims: Literal['xy', 'xyz', 'xym', 'xyzm'] | None = None, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate whether geometries are of the given types.
 
@@ -21959,9 +21959,16 @@ column of stores holds only points. Each row is a test unit. The types are
 type: list both `"Polygon"` and `"MultiPolygon"` when both are allowed, as they often are
 (a country with islands is a multipolygon).
 
+With `dims=`, each geometry must have those dimensions too: `"xy"` for 2D geometries,
+`"xyz"` for ones with a Z (a height), `"xym"` for ones with an M (a measure, such as the
+distance along a route), and `"xyzm"` for both. Without it, the step's note says when every
+geometry with Z has Z values of 0 only, since that's most often a 2D geometry that was
+written as 3D (by a GPS export or a CAD drawing, say), which some tools reject and others
+handle differently from a 2D one.
+
 An empty geometry, or a value that can't be decoded as one, is treated as missing, so it
 passes or fails as `na_pass=` says. The step's note says how many geometries have each
-type that isn't allowed.
+type that isn't allowed, and how many have other dimensions than `dims=`.
 
 Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
 The geometry column of a DuckDB or PostGIS table is checked in the database (with
@@ -21984,6 +21991,11 @@ and checked.
 `<code>`{=html}[types]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\]]{.doc-parameter-annotation}`</code>`{=html}
 
 :   The allowed type, or a list of them (e.g., `["Polygon", "MultiPolygon"]`).
+
+`<code>`{=html}[dims]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Literal](`typing.Literal`){.gd-type-link}\[[&quot;xy&quot;]{.st}, [&quot;xyz&quot;]{.st}, [&quot;xym&quot;]{.st}, [&quot;xyzm&quot;]{.st}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   The dimensions that each geometry must have: `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`
+    (in any case). The default, `None`, allows any.
 
 `<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -22060,8 +22072,9 @@ and checked.
 ::: {.doc-definition-items}
 `<code>`{=html} [[ValueError](`ValueError`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
 
-:   If `types=` is empty or has a type that isn't one of the geometry types, if `format=`
-    isn't `None`, `"wkt"`, or `"wkb"`, or if a column is a
+:   If `types=` is empty or has a type that isn't one of the geometry types, if `dims=`
+    isn't `None`, `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`, if `format=` isn't `None`,
+    `"wkt"`, or `"wkb"`, or if a column is a
     [`geo.point()`](`pointblank.geo.point`), which is always a point.
 :::
 
@@ -22109,6 +22122,34 @@ validation
 
 The Hilltop park fails, and the step's note says that its outline is a LineString. With
 `types="Polygon"` alone, the Harbour Islands park would fail too.
+
+Next, a table of survey plots, two of which came from a GPS export that wrote each corner
+with a height of 0. Let's validate that each plot is a 2D polygon, with `dims="xy"`:
+
+```{python}
+plots = pl.DataFrame(
+    {
+        "plot": ["A", "B", "C"],
+        "boundary": [
+            "POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0))",
+            "POLYGON Z ((5 0 0, 9 0 0, 9 4 0, 5 4 0, 5 0 0))",
+            "POLYGON Z ((10 0 0, 14 0 0, 14 4 0, 10 4 0, 10 0 0))",
+        ],
+    }
+)
+
+validation = (
+    pb.Validate(data=plots)
+    .col_vals_geo_type(columns="boundary", types="Polygon", dims="xy", format="wkt")
+    .interrogate()
+)
+
+validation
+```
+
+Plots B and C fail, and the note says that they're XYZ. Without `dims=`, all three plots
+would pass, but the note would say that every Z value of the geometries with Z is 0, which
+is the sign of 2D geometries written as 3D.
 
 col_geo_crs_match(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, crs: Any, exact: bool = False, pre: Callable | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
@@ -22914,6 +22955,210 @@ validation
 ```
 
 The Tromsø station fails, with a latitude of 96.65 that's a typo for 69.65.
+
+inscribed_radius(column: str, *, format: str | None = None) -> GeoInscribedRadius
+
+Get the radius of the largest circle inside each polygon of a column, as the column of a validation step.
+
+::: {.doc-text}
+
+Given to the `columns=` argument of a comparison method (e.g.,
+[`Validate.col_vals_ge()`](`pointblank.Validate.col_vals_ge`)),
+`pb.geo.inscribed_radius("outline")` makes the step check how wide each row's polygon is at
+its widest: the radius of the largest circle that fits inside it. A sliver (a thin polygon
+left between two shapes that should meet) has a radius of half its width, however long it
+is, so a minimum radius finds slivers that a minimum area misses. The radius of a
+multipolygon is that of its widest part. A geometry that isn't a polygon or a multipolygon has
+no inscribed radius, so it passes or fails as `na_pass=` says, and the step's note says how
+many there were.
+
+The radius is found to within a thousandth of the width or height of the polygon's bounds
+(as shapely's `maximum_inscribed_circle()` and the database's `ST_MaximumInscribedCircle()`
+find it), so compare it with a minimum that isn't too close to the radius of a good polygon.
+It's in the units of the column's CRS: metres for most projected CRSs, but degrees for a
+geographic one (such as WGS 84), and the step's note says so. For radii in metres, project the
+geometries first (e.g., with `to_crs()` in a `pre=` function).
+
+The measure is computed from the geometries of the column when the step is interrogated, and
+the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+note says how many there were. Geometry columns in memory are measured with shapely
+(`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
+database (DuckDB 1.2, which has no `ST_MaximumInscribedCircle()`, has its distinct geometries
+measured with shapely).
+
+The step is shown as `inscribed_radius(outline)` in the reports.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[column]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+    GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+    DuckDB or PostGIS table.
+
+`<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   How the geometries of a column of text or binary values are written: `"wkt"` for text
+    (which is required, since a text column isn't taken to hold geometries otherwise) or
+    `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[GeoInscribedRadius](`pointblank.geo.GeoInscribedRadius`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The inscribed radii, for the `columns=` argument of a comparison method.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Here's a table of delivery zones, with their outlines as WKT text in metres. The third zone is
+a sliver, 200 metres long but only 1 metre wide, left where two zones should have met:
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+zones = pl.DataFrame(
+    {
+        "zone": ["north", "south", "gap"],
+        "outline": [
+            "POLYGON ((0 0, 100 0, 100 60, 0 60, 0 0))",
+            "POLYGON ((100 0, 140 0, 140 40, 100 40, 100 0))",
+            "POLYGON ((0 60, 200 60, 200 61, 0 61, 0 60))",
+        ],
+    }
+)
+```
+
+Let's check that each zone is at least 10 metres wide, as an inscribed radius of at least 5
+metres:
+
+```{python}
+validation = (
+    pb.Validate(data=zones)
+    .col_vals_ge(columns=pb.geo.inscribed_radius("outline", format="wkt"), value=5)
+    .interrogate()
+)
+
+validation
+```
+
+The north zone has a radius of 30 metres and the south zone 20, while the sliver, with a
+radius of half a metre, fails. Its area of 200 square metres would pass a check of a
+minimum area of 100.
+
+clearance(column: str, *, format: str | None = None) -> GeoClearance
+
+Get the minimum clearance of each geometry of a column, as the column of a validation step.
+
+::: {.doc-text}
+
+Given to the `columns=` argument of a comparison method (e.g.,
+[`Validate.col_vals_ge()`](`pointblank.Validate.col_vals_ge`)), `pb.geo.clearance("outline")`
+makes the step check the minimum clearance of each row's geometry: the smallest distance that
+a vertex can be moved before the geometry becomes invalid, which is about the shortest
+distance between a vertex and another vertex or edge that it isn't next to. Spikes (a vertex
+far out on a thin wedge), near-duplicate vertices, and slivers all give a small clearance,
+which a validity check doesn't catch, and which can make a geometry invalid once its
+coordinates are rounded (e.g., when it's written to a file with fewer decimals).
+
+A geometry of a single point has no clearance, so it passes or fails as `na_pass=` says, and
+the step's note says how many there were. The clearance is in the units of the column's CRS:
+metres for most projected CRSs, but degrees for a geographic one (such as WGS 84), and the
+step's note says so. For clearances in metres, project the geometries first (e.g., with
+`to_crs()` in a `pre=` function).
+
+The measure is computed from the geometries of the column when the step is interrogated, and
+the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+note says how many there were. Geometry columns in memory are measured with shapely
+(`pip install "pointblank[geo]"`), and the geometry column of a PostGIS table in the database
+(with `ST_MinimumClearance()`). DuckDB has no such function, so the distinct geometries of a
+DuckDB table are measured with shapely, and the measures joined back to the table.
+
+The step is shown as `clearance(outline)` in the reports.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[column]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+    GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+    DuckDB or PostGIS table.
+
+`<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   How the geometries of a column of text or binary values are written: `"wkt"` for text
+    (which is required, since a text column isn't taken to hold geometries otherwise) or
+    `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[GeoClearance](`pointblank.geo.GeoClearance`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The minimum clearances, for the `columns=` argument of a comparison method.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Here's a table of building footprints, with their outlines as WKT text in metres. The second
+has a spike, from a vertex digitized 10 metres out, and the third a vertex 1 millimetre from
+a corner:
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+buildings = pl.DataFrame(
+    {
+        "building": ["depot", "office", "shed"],
+        "outline": [
+            "POLYGON ((20 0, 30 0, 30 10, 20 10, 20 0))",
+            "POLYGON ((0 0, 10 0, 10 10, 5.01 10, 5 20, 4.99 10, 0 10, 0 0))",
+            "POLYGON ((40 0, 50 0, 50 0.001, 50 10, 40 10, 40 0))",
+        ],
+    }
+)
+```
+
+Let's check that each footprint has a clearance of at least 10 centimetres:
+
+```{python}
+validation = (
+    pb.Validate(data=buildings)
+    .col_vals_ge(columns=pb.geo.clearance("outline", format="wkt"), value=0.1)
+    .interrogate()
+)
+
+validation
+```
+
+The depot's square has a clearance of 10 metres and passes. The office's spike is 2
+centimetres wide at its base and the shed's extra vertex is 1 millimetre from the corner, so
+both fail, though each is a valid polygon.
 
 
 ## Aggregation Steps
@@ -59858,7 +60103,9 @@ A point made from a longitude column and a latitude column is given to `columns=
 [`geo.point()`](`pointblank.geo.point`) (e.g., `columns=pb.geo.point(lon="lon", lat="lat")`),
 and the measures of a geometry column with [`geo.area()`](`pointblank.geo.area`),
 [`geo.length()`](`pointblank.geo.length`), [`geo.n_points()`](`pointblank.geo.n_points`),
-[`geo.x()`](`pointblank.geo.x`), and [`geo.y()`](`pointblank.geo.y`) (e.g.,
+[`geo.x()`](`pointblank.geo.x`), [`geo.y()`](`pointblank.geo.y`),
+[`geo.inscribed_radius()`](`pointblank.geo.inscribed_radius`), and
+[`geo.clearance()`](`pointblank.geo.clearance`) (e.g.,
 `columns=pb.geo.area("geometry")` in [`Validate.col_vals_gt()`](`Validate.col_vals_gt`)). The
 [Validating Geospatial Data](../02-advanced-validation/12-geospatial-data.qmd) page has the
 details.
@@ -65656,7 +65903,7 @@ that a table with locations is validated like any other:
 - [`Validate.col_vals_geo_in_region()`](`Validate.col_vals_geo_in_region`) checks that each
   geometry is inside a region: a bounding box, a country, a polygon, or a table of polygons
 - [`Validate.col_vals_geo_type()`](`Validate.col_vals_geo_type`) checks the type of each geometry
-  (e.g., that each one is a polygon)
+  (e.g., that each one is a polygon), and if asked, its dimensions
 - [`Validate.col_geo_crs_match()`](`Validate.col_geo_crs_match`) checks the CRS of a geometry
   column
 
@@ -65866,8 +66113,12 @@ ring is counted), and the empty zone has none.
 [`geo.n_points()`](`pointblank.geo.n_points`) is one of the measures in `pb.geo`, which are given
 to `columns=` of a comparison method (e.g., [`Validate.col_vals_ge()`](`Validate.col_vals_ge`) or
 [`Validate.col_vals_between()`](`Validate.col_vals_between`)). The others are
-[`geo.area()`](`pointblank.geo.area`), [`geo.length()`](`pointblank.geo.length`), and the
-coordinates of points, [`geo.x()`](`pointblank.geo.x`) and [`geo.y()`](`pointblank.geo.y`).
+[`geo.area()`](`pointblank.geo.area`), [`geo.length()`](`pointblank.geo.length`), the
+coordinates of points, [`geo.x()`](`pointblank.geo.x`) and [`geo.y()`](`pointblank.geo.y`), and
+two measures of thin or spiky shapes,
+[`geo.inscribed_radius()`](`pointblank.geo.inscribed_radius`) and
+[`geo.clearance()`](`pointblank.geo.clearance`) (see
+[Dimensions, Slivers, and Spikes](#dimensions-slivers-and-spikes)).
 
 An area or a length is in the units of the CRS, so in WGS 84 it's in degrees (whose size changes
 with the latitude), and the step's note says so. To check the areas in square metres, the zones can
@@ -66040,6 +66291,80 @@ Every zone that isn't invalid or empty fails with the reason `degrees`, since th
 a projected CRS are in metres, and coordinates that are all within ±180 and ±90 are much more
 likely to be degrees. A geometry that's outside the area of use but not in degrees fails with the
 reason `crs_area`. A column with no CRS can't be checked in this way, and the note says so.
+
+## Dimensions, Slivers, and Spikes
+
+A geometry can have a Z coordinate (a height) and an M coordinate (a measure, such as the distance
+along a road) as well as its X and Y. Some tools can't read a geometry with Z or M, and some write
+2D geometries as 3D, with a Z of 0 everywhere. Here are four survey plots, two of which were
+exported from a CAD program in that way:
+
+```{python}
+plots = pl.DataFrame(
+    {
+        "plot": ["A", "B", "C", "D"],
+        "outline": [
+            "POLYGON ((0 0, 50 0, 50 40, 0 40, 0 0))",
+            "POLYGON Z ((50 0 0, 90 0 0, 90 40 0, 50 40 0, 50 0 0))",
+            "POLYGON Z ((0 40 0, 50 40 0, 50 80 0, 0 80 0, 0 40 0))",
+            "POLYGON ((50 40, 90 40, 90 80, 50 80, 50 40))",
+        ],
+    }
+)
+
+validation = (
+    pb.Validate(data=plots, tbl_name="plots")
+    .col_vals_geo_type(columns="outline", types="Polygon", format="wkt")
+    .col_vals_geo_type(columns="outline", types="Polygon", format="wkt", dims="xy")
+    .interrogate()
+)
+
+validation
+```
+
+Every plot is a polygon, so the first step passes, but its note says that the two plots with Z
+have Z values of 0 only, so they may be 2D geometries written as 3D. With `dims="xy"`, the second
+step checks the dimensions too, and those two plots fail (the note counts the dimensions that were
+found). `dims=` can be `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`. A `force_2d()` (of GeoPandas or
+shapely) in `pre=` would drop the Z before the checks.
+
+A sliver is a thin polygon, left where two shapes should have met but don't quite. It's a valid
+polygon, and if it's long enough, its area can be as large as that of a small plot. Its inscribed
+radius, the radius of the largest circle that fits inside it, is half its width however long it is,
+so a minimum radius finds it. A spike, from a vertex digitized far out on a thin wedge, is also
+valid, but it has a small minimum clearance: the smallest distance that a vertex can be moved
+before the geometry becomes invalid. Here, plot G is a sliver half a metre wide, and plot H has a
+spike:
+
+```{python}
+plots = pl.DataFrame(
+    {
+        "plot": ["E", "F", "G", "H"],
+        "outline": [
+            "POLYGON ((0 0, 50 0, 50 40, 0 40, 0 0))",
+            "POLYGON ((50 0, 90 0, 90 40, 50 40, 50 0))",
+            "POLYGON ((0 40, 90 40, 90 40.5, 0 40.5, 0 40))",
+            "POLYGON ((0 50, 40 50, 40 90, 20.01 90, 20 110, 19.99 90, 0 90, 0 50))",
+        ],
+    }
+)
+
+(
+    pb.Validate(data=plots, tbl_name="plots")
+    .col_vals_geo_valid(columns="outline", format="wkt")
+    .col_vals_ge(columns=pb.geo.area("outline", format="wkt"), value=25)
+    .col_vals_ge(columns=pb.geo.inscribed_radius("outline", format="wkt"), value=2)
+    .col_vals_ge(columns=pb.geo.clearance("outline", format="wkt"), value=0.1)
+    .interrogate()
+)
+```
+
+Every plot is valid, and the sliver's area of 45 square metres passes the check of a minimum area.
+Its inscribed radius of 0.25 metres fails the third step, while the others have a radius of 20
+metres. The spike is 2 centimetres wide at its base, so plot H fails the fourth step. A small
+clearance can also make a geometry invalid once its coordinates are rounded (e.g., when it's
+written to a file with fewer decimals). Both measures are in the units of the CRS, like an area,
+so project geometries in longitude and latitude first.
 
 ## Points in Areas
 
@@ -74940,6 +75265,7 @@ path of a `.geojson` file. A table of polygons can only be given in Python.
 - col_vals_geo_type:
     columns: geometry                  # REQUIRED: Geometry column(s)
     types: [Polygon, MultiPolygon]     # REQUIRED: Geometry type(s)
+    dims: xy                           # OPTIONAL: xy, xyz, xym, or xyzm
     format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
     na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
     brief: "Zones are polygons"        # OPTIONAL: Step description
@@ -75769,6 +76095,7 @@ columns: pb.elements("items.price")  # A field of the elements of a list of stru
 columns: pb.geo.point(lon="lon", lat="lat")
 columns: pb.geo.area("geometry")
 columns: pb.geo.n_points("geometry")
+columns: pb.geo.inscribed_radius("geometry")
 ```
 
 A column with exactly the name given is used if there is one, so a column whose name has a dot
@@ -75777,7 +76104,8 @@ string, so it needs nothing more. `pb.list_len()` and `pb.elements()` are writte
 Python, and don't need `allow_python=True`. See the
 [Checking Nested Data](../02-advanced-validation/11-nested-data.qmd) page for what each one checks.
 The same goes for `pb.geo.point()` and the measures `pb.geo.area()`, `pb.geo.length()`,
-`pb.geo.n_points()`, `pb.geo.x()`, and `pb.geo.y()` (see
+`pb.geo.n_points()`, `pb.geo.x()`, `pb.geo.y()`, `pb.geo.inscribed_radius()`, and
+`pb.geo.clearance()` (see
 [Validating Geospatial Data](../02-advanced-validation/12-geospatial-data.qmd)).
 
 ## Parameter Details
@@ -75930,8 +76258,9 @@ numbers, lists, and so on), so they work without `allow_python=True`:
 - `pb.where()` (a SQL filter for `pre`)
 - `pb.list_len()` and `pb.elements()` (the lengths or the elements of a list column, for
   `columns`)
-- `pb.geo.point()`, `pb.geo.area()`, `pb.geo.length()`, `pb.geo.n_points()`, `pb.geo.x()`, and
-  `pb.geo.y()` (a point, or a measure of a geometry column, for `columns`)
+- `pb.geo.point()`, `pb.geo.area()`, `pb.geo.length()`, `pb.geo.n_points()`, `pb.geo.x()`,
+  `pb.geo.y()`, `pb.geo.inscribed_radius()`, and `pb.geo.clearance()` (a point, or a measure of a
+  geometry column, for `columns`)
 - the column selectors: `pb.starts_with()`, `pb.ends_with()`, `pb.contains()`, `pb.matches()`,
   `pb.everything()`, `pb.first_n()`, and `pb.last_n()` (combined with `&`, `|`, `-`, and `~` if you
   like)
@@ -84512,9 +84841,10 @@ Geospatial check
   column (with `geo.point()`), or a column of geometries. `~~pointblank.Validate.col_vals_geo_valid()`
   checks that each is valid, `~~pointblank.Validate.col_vals_geo_in_region()` that it's inside a
   region (such as a country or a table of polygons), `~~pointblank.Validate.col_vals_geo_type()`
-  that it's of the expected type, and `~~pointblank.Validate.col_geo_crs_match()` that the column
-  has the expected **CRS**. Measures such as `geo.area()` are checked with the comparison methods.
-  See also **antimeridian**, **Null Island**, **orientation**, and **WKT and WKB**. [Learn
+  that it's of the expected type (and, with `dims=`, has the expected dimensions), and
+  `~~pointblank.Validate.col_geo_crs_match()` that the column has the expected **CRS**. Measures
+  such as `geo.area()` are checked with the comparison methods. See also **antimeridian**,
+  **Null Island**, **orientation**, **sliver**, and **WKT and WKB**. [Learn
   more](../advanced-validation/geospatial-data.qmd).
 
 Global settings
@@ -84883,6 +85213,15 @@ Shapley value
   `Ablation.shapley()` adds the variants that are needed, and `Ablation.get_shapley()` gives the
   values as a table. [Learn
   more](../post-interrogation/data-ablation.qmd#sharing-the-effect-among-the-steps).
+
+Sliver
+: A thin polygon left where two shapes should have met but don't quite, such as a gap between two
+  parcels. A sliver is valid, and a long one can have the area of a small parcel, but its inscribed
+  radius (the radius of the largest circle inside it) is half its width, so
+  `geo.inscribed_radius()` in a comparison method finds it. A spike (a vertex far out on a thin
+  wedge) is valid too, but has a small minimum clearance, which `geo.clearance()` measures. See
+  also **geospatial check**. [Learn
+  more](../advanced-validation/geospatial-data.qmd#dimensions-slivers-and-spikes).
 
 Source and target
 : The two sides of a **table comparison** or a **pipeline**. In a table comparison, the source is

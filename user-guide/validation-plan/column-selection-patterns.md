@@ -342,7 +342,9 @@ A point made from a longitude column and a latitude column is given to `columns=
 [`geo.point()`](../../reference/geo.point.md#pointblank.geo.point) (e.g., `columns=pb.geo.point(lon="lon", lat="lat")`),
 and the measures of a geometry column with [`geo.area()`](../../reference/geo.area.md#pointblank.geo.area),
 [`geo.length()`](../../reference/geo.length.md#pointblank.geo.length), [`geo.n_points()`](../../reference/geo.n_points.md#pointblank.geo.n_points),
-[`geo.x()`](../../reference/geo.x.md#pointblank.geo.x), and [`geo.y()`](../../reference/geo.y.md#pointblank.geo.y) (e.g.,
+[`geo.x()`](../../reference/geo.x.md#pointblank.geo.x), [`geo.y()`](../../reference/geo.y.md#pointblank.geo.y),
+[`geo.inscribed_radius()`](../../reference/geo.inscribed_radius.md#pointblank.geo.inscribed_radius), and
+[`geo.clearance()`](../../reference/geo.clearance.md#pointblank.geo.clearance) (e.g.,
 `columns=pb.geo.area("geometry")` in [`Validate.col_vals_gt()`](../../reference/Validate.col_vals_gt.md#pointblank.Validate.col_vals_gt)). The
 [Validating Geospatial Data](../advanced-validation/geospatial-data.md) page has the
 details.

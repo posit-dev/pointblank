@@ -201,7 +201,7 @@
 - [Validate.col_vals_no_pii](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_no_pii.md): Validate whether text has no personal information
 
 #### Geospatial
-> These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with `geo.point()`: whether each is valid, whether it's inside a region (a bounding box, a country, or any polygon), whether it's of the expected types, and whether the column is in the expected CRS. The measures of geometries (`geo.area()`, `geo.length()`, `geo.n_points()`, `geo.x()`, and `geo.y()`) can be checked with the comparison methods.
+> These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with `geo.point()`: whether each is valid, whether it's inside a region (a bounding box, a country, or any polygon), whether it's of the expected types, and whether the column is in the expected CRS. The measures of geometries (`geo.area()`, `geo.length()`, `geo.n_points()`, `geo.x()`, `geo.y()`, `geo.inscribed_radius()`, and `geo.clearance()`) can be checked with the comparison methods.
 
 - [Validate.col_vals_geo_valid](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_valid.md): Validate whether geometries (or points) are valid
 - [Validate.col_vals_geo_in_region](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_in_region.md): Validate whether geometries (or points) are inside a region
@@ -213,6 +213,8 @@
 - [geo.n_points](https://posit-dev.github.io/pointblank/reference/geo.n_points.md): Get the number of points of each geometry of a column, as the column of a validation step
 - [geo.x](https://posit-dev.github.io/pointblank/reference/geo.x.md): Get the x coordinate (the longitude) of each point of a column, as the column of a validation step
 - [geo.y](https://posit-dev.github.io/pointblank/reference/geo.y.md): Get the y coordinate (the latitude) of each point of a column, as the column of a validation step
+- [geo.inscribed_radius](https://posit-dev.github.io/pointblank/reference/geo.inscribed_radius.md): Get the radius of the largest circle inside each polygon of a column, as the column of a validation step
+- [geo.clearance](https://posit-dev.github.io/pointblank/reference/geo.clearance.md): Get the minimum clearance of each geometry of a column, as the column of a validation step
 
 #### Aggregation Steps
 > These validation methods check aggregated column values (sums, averages, standard deviations) against fixed values or column references.

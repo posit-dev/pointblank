@@ -4,7 +4,7 @@ Get the length of each geometry of a column, as the column of a validation step.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L380-L511)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/geo.py#L396-L527)
 
 ```python
 geo.length(

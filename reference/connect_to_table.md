@@ -4,7 +4,7 @@ Connect to a database table using a connection string.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L6449-L6634)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L6451-L6636)
 
 ```python
 connect_to_table(connection_string)

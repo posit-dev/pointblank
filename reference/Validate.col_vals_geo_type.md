@@ -4,12 +4,13 @@ Validate whether geometries are of the given types.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19043-L19230)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19045-L19273)
 
 ```python
 Validate.col_vals_geo_type(
     columns,
     types,
+    dims=None,
     format=None,
     na_pass=False,
     pre=None,
@@ -30,9 +31,16 @@ column of stores holds only points. Each row is a test unit. The types are
 type: list both `"Polygon"` and `"MultiPolygon"` when both are allowed, as they often are
 (a country with islands is a multipolygon).
 
+With `dims=`, each geometry must have those dimensions too: `"xy"` for 2D geometries,
+`"xyz"` for ones with a Z (a height), `"xym"` for ones with an M (a measure, such as the
+distance along a route), and `"xyzm"` for both. Without it, the step's note says when every
+geometry with Z has Z values of 0 only, since that's most often a 2D geometry that was
+written as 3D (by a GPS export or a CAD drawing, say), which some tools reject and others
+handle differently from a 2D one.
+
 An empty geometry, or a value that can't be decoded as one, is treated as missing, so it
 passes or fails as `na_pass=` says. The step's note says how many geometries have each
-type that isn't allowed.
+type that isn't allowed, and how many have other dimensions than `dims=`.
 
 Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
 The geometry column of a DuckDB or PostGIS table is checked in the database (with
@@ -52,6 +60,9 @@ and checked.
     spatial type of a DuckDB or PostGIS table.
 * `types: str | list[str]`
   - The allowed type, or a list of them (e.g., `["Polygon", "MultiPolygon"]`).
+* `dims: Literal["xy", "xyz", "xym", "xyzm"] | None = None`
+  - The dimensions that each geometry must have: `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`
+    (in any case). The default, `None`, allows any.
 * `format: str | None = None`
   - How the geometries of a column of text or binary values are written: `"wkt"` for
     text (which is required, since a text column isn't taken to hold geometries
@@ -112,8 +123,9 @@ and checked.
 ::: {.definition-list}
 
 * `ValueError`
-  - If `types=` is empty or has a type that isn't one of the geometry types, if `format=`
-    isn't `None`, `"wkt"`, or `"wkb"`, or if a column is a
+  - If `types=` is empty or has a type that isn't one of the geometry types, if `dims=`
+    isn't `None`, `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`, if `format=` isn't `None`,
+    `"wkt"`, or `"wkb"`, or if a column is a
     [`geo.point()`](geo.point.md#pointblank.geo.point), which is always a point.
 
 :::
@@ -157,3 +169,33 @@ validation
 
 The Hilltop park fails, and the step's note says that its outline is a LineString. With
 `types="Polygon"` alone, the Harbour Islands park would fail too.
+
+Next, a table of survey plots, two of which came from a GPS export that wrote each corner
+with a height of 0. Let's validate that each plot is a 2D polygon, with `dims="xy"`:
+
+```{.python .cell-code}
+plots = pl.DataFrame(
+    {
+        "plot": ["A", "B", "C"],
+        "boundary": [
+            "POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0))",
+            "POLYGON Z ((5 0 0, 9 0 0, 9 4 0, 5 4 0, 5 0 0))",
+            "POLYGON Z ((10 0 0, 14 0 0, 14 4 0, 10 4 0, 10 0 0))",
+        ],
+    }
+)
+
+validation = (
+    pb.Validate(data=plots)
+    .col_vals_geo_type(columns="boundary", types="Polygon", dims="xy", format="wkt")
+    .interrogate()
+)
+
+validation
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Plots B and C fail, and the note says that they're XYZ. Without `dims=`, all three plots
+would pass, but the note would say that every Z value of the geometries with Z is 0, which
+is the sign of 2D geometries written as 3D.
