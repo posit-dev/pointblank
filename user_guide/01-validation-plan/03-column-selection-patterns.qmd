@@ -339,7 +339,9 @@ A point made from a longitude column and a latitude column is given to `columns=
 [`geo.point()`](`pointblank.geo.point`) (e.g., `columns=pb.geo.point(lon="lon", lat="lat")`),
 and the measures of a geometry column with [`geo.area()`](`pointblank.geo.area`),
 [`geo.length()`](`pointblank.geo.length`), [`geo.n_points()`](`pointblank.geo.n_points`),
-[`geo.x()`](`pointblank.geo.x`), and [`geo.y()`](`pointblank.geo.y`) (e.g.,
+[`geo.x()`](`pointblank.geo.x`), [`geo.y()`](`pointblank.geo.y`),
+[`geo.inscribed_radius()`](`pointblank.geo.inscribed_radius`), and
+[`geo.clearance()`](`pointblank.geo.clearance`) (e.g.,
 `columns=pb.geo.area("geometry")` in [`Validate.col_vals_gt()`](`Validate.col_vals_gt`)). The
 [Validating Geospatial Data](../02-advanced-validation/12-geospatial-data.qmd) page has the
 details.

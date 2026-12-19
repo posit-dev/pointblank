@@ -376,7 +376,8 @@ reference:
         with `geo.point()`: whether each is valid, whether it's inside a region (a bounding box, a
         country, or any polygon), whether it's of the expected types, and whether the column is in
         the expected CRS. The measures of geometries (`geo.area()`, `geo.length()`,
-        `geo.n_points()`, `geo.x()`, and `geo.y()`) can be checked with the comparison methods.
+        `geo.n_points()`, `geo.x()`, `geo.y()`, `geo.inscribed_radius()`, and `geo.clearance()`)
+        can be checked with the comparison methods.
       contents:
         - Validate.col_vals_geo_valid
         - Validate.col_vals_geo_in_region
@@ -388,6 +389,8 @@ reference:
         - geo.n_points
         - geo.x
         - geo.y
+        - geo.inscribed_radius
+        - geo.clearance
 
     - title: Aggregation Steps
       desc: >

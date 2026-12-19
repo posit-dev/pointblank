@@ -4,8 +4,8 @@ Helpers for the geospatial validation methods.
 `point()` makes a point from two numeric columns, for the `columns=` argument of
 [`Validate.col_vals_geo_valid()`](`pointblank.Validate.col_vals_geo_valid`) and
 [`Validate.col_vals_geo_in_region()`](`pointblank.Validate.col_vals_geo_in_region`). `area()`,
-`length()`, `n_points()`, `x()`, and `y()` make a measure of each geometry of a column, for the
-`columns=` argument of the comparison methods (e.g.,
+`length()`, `n_points()`, `x()`, `y()`, `inscribed_radius()`, and `clearance()` make a measure of
+each geometry of a column, for the `columns=` argument of the comparison methods (e.g.,
 [`Validate.col_vals_gt()`](`pointblank.Validate.col_vals_gt`)).
 """
 
@@ -16,7 +16,7 @@ from typing import Any, ClassVar
 
 from pointblank._nested import ListColumn
 
-__all__ = ["point", "area", "length", "n_points", "x", "y"]
+__all__ = ["point", "area", "length", "n_points", "x", "y", "inscribed_radius", "clearance"]
 
 
 class GeoPoint:
@@ -153,8 +153,8 @@ def point(*, lon: str, lat: str) -> GeoPoint:
 
 class GeoMeasure(ListColumn):
     """
-    A measure of each geometry of a column (see `area()`, `length()`, `n_points()`, `x()`, and
-    `y()`), which a step checks as a numeric column.
+    A measure of each geometry of a column (see `area()`, `length()`, `n_points()`, `x()`, `y()`,
+    `inscribed_radius()`, and `clearance()`), which a step checks as a numeric column.
 
     It's a `ListColumn`, like `pb.list_len()`, so that the methods that take a computed column
     take it too. It's written out as `pb.geo.area("geometry")`, and shown as `area(geometry)` in
@@ -243,6 +243,22 @@ class GeoY(GeoMeasure):
     __slots__ = ()
     _name = "geo.y"
     _measure = "y"
+
+
+class GeoInscribedRadius(GeoMeasure):
+    """The radius of the largest circle inside each polygon (see `inscribed_radius()`)."""
+
+    __slots__ = ()
+    _name = "geo.inscribed_radius"
+    _measure = "inscribed_radius"
+
+
+class GeoClearance(GeoMeasure):
+    """The minimum clearance of each geometry (see `clearance()`)."""
+
+    __slots__ = ()
+    _name = "geo.clearance"
+    _measure = "clearance"
 
 
 def area(column: str, *, format: str | None = None, geodesic: bool = False) -> GeoArea:
@@ -750,3 +766,192 @@ def y(column: str, *, format: str | None = None) -> GeoY:
     The Tromsø station fails, with a latitude of 96.65 that's a typo for 69.65.
     """
     return GeoY(column, format=format)
+
+
+def inscribed_radius(column: str, *, format: str | None = None) -> GeoInscribedRadius:
+    """
+    Get the radius of the largest circle inside each polygon of a column, as the column of a
+    validation step.
+
+    Given to the `columns=` argument of a comparison method (e.g.,
+    [`Validate.col_vals_ge()`](`pointblank.Validate.col_vals_ge`)),
+    `pb.geo.inscribed_radius("outline")` makes the step check how wide each row's polygon is at
+    its widest: the radius of the largest circle that fits inside it. A sliver (a thin polygon
+    left between two shapes that should meet) has a radius of half its width, however long it
+    is, so a minimum radius finds slivers that a minimum area misses. The radius of a
+    multipolygon is that of its widest part. A geometry that isn't a polygon or a multipolygon has
+    no inscribed radius, so it passes or fails as `na_pass=` says, and the step's note says how
+    many there were.
+
+    The radius is found to within a thousandth of the width or height of the polygon's bounds
+    (as shapely's `maximum_inscribed_circle()` and the database's `ST_MaximumInscribedCircle()`
+    find it), so compare it with a minimum that isn't too close to the radius of a good polygon.
+    It's in the units of the column's CRS: metres for most projected CRSs, but degrees for a
+    geographic one (such as WGS 84), and the step's note says so. For radii in metres, project the
+    geometries first (e.g., with `to_crs()` in a `pre=` function).
+
+    The measure is computed from the geometries of the column when the step is interrogated, and
+    the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+    empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+    note says how many there were. Geometry columns in memory are measured with shapely
+    (`pip install "pointblank[geo]"`), and the geometry column of a DuckDB or PostGIS table in the
+    database (DuckDB 1.2, which has no `ST_MaximumInscribedCircle()`, has its distinct geometries
+    measured with shapely).
+
+    The step is shown as `inscribed_radius(outline)` in the reports.
+
+    Parameters
+    ----------
+    column
+        The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+        GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+        DuckDB or PostGIS table.
+    format
+        How the geometries of a column of text or binary values are written: `"wkt"` for text
+        (which is required, since a text column isn't taken to hold geometries otherwise) or
+        `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+
+    Returns
+    -------
+    GeoInscribedRadius
+        The inscribed radii, for the `columns=` argument of a comparison method.
+
+    Examples
+    --------
+    ```{python}
+    #| echo: false
+    #| output: false
+    import pointblank as pb
+    pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+    ```
+
+    Here's a table of delivery zones, with their outlines as WKT text in metres. The third zone is
+    a sliver, 200 metres long but only 1 metre wide, left where two zones should have met:
+
+    ```{python}
+    import pointblank as pb
+    import polars as pl
+
+    zones = pl.DataFrame(
+        {
+            "zone": ["north", "south", "gap"],
+            "outline": [
+                "POLYGON ((0 0, 100 0, 100 60, 0 60, 0 0))",
+                "POLYGON ((100 0, 140 0, 140 40, 100 40, 100 0))",
+                "POLYGON ((0 60, 200 60, 200 61, 0 61, 0 60))",
+            ],
+        }
+    )
+    ```
+
+    Let's check that each zone is at least 10 metres wide, as an inscribed radius of at least 5
+    metres:
+
+    ```{python}
+    validation = (
+        pb.Validate(data=zones)
+        .col_vals_ge(columns=pb.geo.inscribed_radius("outline", format="wkt"), value=5)
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    The north zone has a radius of 30 metres and the south zone 20, while the sliver, with a
+    radius of half a metre, fails. Its area of 200 square metres would pass a check of a
+    minimum area of 100.
+    """
+    return GeoInscribedRadius(column, format=format)
+
+
+def clearance(column: str, *, format: str | None = None) -> GeoClearance:
+    """
+    Get the minimum clearance of each geometry of a column, as the column of a validation step.
+
+    Given to the `columns=` argument of a comparison method (e.g.,
+    [`Validate.col_vals_ge()`](`pointblank.Validate.col_vals_ge`)), `pb.geo.clearance("outline")`
+    makes the step check the minimum clearance of each row's geometry: the smallest distance that
+    a vertex can be moved before the geometry becomes invalid, which is about the shortest
+    distance between a vertex and another vertex or edge that it isn't next to. Spikes (a vertex
+    far out on a thin wedge), near-duplicate vertices, and slivers all give a small clearance,
+    which a validity check doesn't catch, and which can make a geometry invalid once its
+    coordinates are rounded (e.g., when it's written to a file with fewer decimals).
+
+    A geometry of a single point has no clearance, so it passes or fails as `na_pass=` says, and
+    the step's note says how many there were. The clearance is in the units of the column's CRS:
+    metres for most projected CRSs, but degrees for a geographic one (such as WGS 84), and the
+    step's note says so. For clearances in metres, project the geometries first (e.g., with
+    `to_crs()` in a `pre=` function).
+
+    The measure is computed from the geometries of the column when the step is interrogated, and
+    the step checks it as a numeric column. A missing geometry has no measure, and neither does an
+    empty one or one that can't be decoded: they pass or fail as `na_pass=` says, and the step's
+    note says how many there were. Geometry columns in memory are measured with shapely
+    (`pip install "pointblank[geo]"`), and the geometry column of a PostGIS table in the database
+    (with `ST_MinimumClearance()`). DuckDB has no such function, so the distinct geometries of a
+    DuckDB table are measured with shapely, and the measures joined back to the table.
+
+    The step is shown as `clearance(outline)` in the reports.
+
+    Parameters
+    ----------
+    column
+        The name of the geometry column: a GeoPandas `GeoSeries`, a column of WKB (binary) or
+        GeoArrow values, a column of WKT text (with `format="wkt"`), or the spatial type of a
+        DuckDB or PostGIS table.
+    format
+        How the geometries of a column of text or binary values are written: `"wkt"` for text
+        (which is required, since a text column isn't taken to hold geometries otherwise) or
+        `"wkb"` for binary values. The default, `None`, finds the format from the column's type.
+
+    Returns
+    -------
+    GeoClearance
+        The minimum clearances, for the `columns=` argument of a comparison method.
+
+    Examples
+    --------
+    ```{python}
+    #| echo: false
+    #| output: false
+    import pointblank as pb
+    pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+    ```
+
+    Here's a table of building footprints, with their outlines as WKT text in metres. The second
+    has a spike, from a vertex digitized 10 metres out, and the third a vertex 1 millimetre from
+    a corner:
+
+    ```{python}
+    import pointblank as pb
+    import polars as pl
+
+    buildings = pl.DataFrame(
+        {
+            "building": ["depot", "office", "shed"],
+            "outline": [
+                "POLYGON ((20 0, 30 0, 30 10, 20 10, 20 0))",
+                "POLYGON ((0 0, 10 0, 10 10, 5.01 10, 5 20, 4.99 10, 0 10, 0 0))",
+                "POLYGON ((40 0, 50 0, 50 0.001, 50 10, 40 10, 40 0))",
+            ],
+        }
+    )
+    ```
+
+    Let's check that each footprint has a clearance of at least 10 centimetres:
+
+    ```{python}
+    validation = (
+        pb.Validate(data=buildings)
+        .col_vals_ge(columns=pb.geo.clearance("outline", format="wkt"), value=0.1)
+        .interrogate()
+    )
+
+    validation
+    ```
+
+    The depot's square has a clearance of 10 metres and passes. The office's spike is 2
+    centimetres wide at its base and the shed's extra vertex is 1 millimetre from the corner, so
+    both fail, though each is a valid polygon.
+    """
+    return GeoClearance(column, format=format)

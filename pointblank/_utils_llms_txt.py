@@ -177,6 +177,8 @@ def _get_api_text() -> str:
         "geo.n_points",
         "geo.x",
         "geo.y",
+        "geo.inscribed_radius",
+        "geo.clearance",
     ]
 
     segments_exported = [

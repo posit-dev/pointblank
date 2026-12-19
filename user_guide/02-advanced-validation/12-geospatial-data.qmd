@@ -35,7 +35,7 @@ that a table with locations is validated like any other:
 - [`Validate.col_vals_geo_in_region()`](`Validate.col_vals_geo_in_region`) checks that each
   geometry is inside a region: a bounding box, a country, a polygon, or a table of polygons
 - [`Validate.col_vals_geo_type()`](`Validate.col_vals_geo_type`) checks the type of each geometry
-  (e.g., that each one is a polygon)
+  (e.g., that each one is a polygon), and if asked, its dimensions
 - [`Validate.col_geo_crs_match()`](`Validate.col_geo_crs_match`) checks the CRS of a geometry
   column
 
@@ -245,8 +245,12 @@ ring is counted), and the empty zone has none.
 [`geo.n_points()`](`pointblank.geo.n_points`) is one of the measures in `pb.geo`, which are given
 to `columns=` of a comparison method (e.g., [`Validate.col_vals_ge()`](`Validate.col_vals_ge`) or
 [`Validate.col_vals_between()`](`Validate.col_vals_between`)). The others are
-[`geo.area()`](`pointblank.geo.area`), [`geo.length()`](`pointblank.geo.length`), and the
-coordinates of points, [`geo.x()`](`pointblank.geo.x`) and [`geo.y()`](`pointblank.geo.y`).
+[`geo.area()`](`pointblank.geo.area`), [`geo.length()`](`pointblank.geo.length`), the
+coordinates of points, [`geo.x()`](`pointblank.geo.x`) and [`geo.y()`](`pointblank.geo.y`), and
+two measures of thin or spiky shapes,
+[`geo.inscribed_radius()`](`pointblank.geo.inscribed_radius`) and
+[`geo.clearance()`](`pointblank.geo.clearance`) (see
+[Dimensions, Slivers, and Spikes](#dimensions-slivers-and-spikes)).
 
 An area or a length is in the units of the CRS, so in WGS 84 it's in degrees (whose size changes
 with the latitude), and the step's note says so. To check the areas in square metres, the zones can
@@ -419,6 +423,80 @@ Every zone that isn't invalid or empty fails with the reason `degrees`, since th
 a projected CRS are in metres, and coordinates that are all within ±180 and ±90 are much more
 likely to be degrees. A geometry that's outside the area of use but not in degrees fails with the
 reason `crs_area`. A column with no CRS can't be checked in this way, and the note says so.
+
+## Dimensions, Slivers, and Spikes
+
+A geometry can have a Z coordinate (a height) and an M coordinate (a measure, such as the distance
+along a road) as well as its X and Y. Some tools can't read a geometry with Z or M, and some write
+2D geometries as 3D, with a Z of 0 everywhere. Here are four survey plots, two of which were
+exported from a CAD program in that way:
+
+```{python}
+plots = pl.DataFrame(
+    {
+        "plot": ["A", "B", "C", "D"],
+        "outline": [
+            "POLYGON ((0 0, 50 0, 50 40, 0 40, 0 0))",
+            "POLYGON Z ((50 0 0, 90 0 0, 90 40 0, 50 40 0, 50 0 0))",
+            "POLYGON Z ((0 40 0, 50 40 0, 50 80 0, 0 80 0, 0 40 0))",
+            "POLYGON ((50 40, 90 40, 90 80, 50 80, 50 40))",
+        ],
+    }
+)
+
+validation = (
+    pb.Validate(data=plots, tbl_name="plots")
+    .col_vals_geo_type(columns="outline", types="Polygon", format="wkt")
+    .col_vals_geo_type(columns="outline", types="Polygon", format="wkt", dims="xy")
+    .interrogate()
+)
+
+validation
+```
+
+Every plot is a polygon, so the first step passes, but its note says that the two plots with Z
+have Z values of 0 only, so they may be 2D geometries written as 3D. With `dims="xy"`, the second
+step checks the dimensions too, and those two plots fail (the note counts the dimensions that were
+found). `dims=` can be `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`. A `force_2d()` (of GeoPandas or
+shapely) in `pre=` would drop the Z before the checks.
+
+A sliver is a thin polygon, left where two shapes should have met but don't quite. It's a valid
+polygon, and if it's long enough, its area can be as large as that of a small plot. Its inscribed
+radius, the radius of the largest circle that fits inside it, is half its width however long it is,
+so a minimum radius finds it. A spike, from a vertex digitized far out on a thin wedge, is also
+valid, but it has a small minimum clearance: the smallest distance that a vertex can be moved
+before the geometry becomes invalid. Here, plot G is a sliver half a metre wide, and plot H has a
+spike:
+
+```{python}
+plots = pl.DataFrame(
+    {
+        "plot": ["E", "F", "G", "H"],
+        "outline": [
+            "POLYGON ((0 0, 50 0, 50 40, 0 40, 0 0))",
+            "POLYGON ((50 0, 90 0, 90 40, 50 40, 50 0))",
+            "POLYGON ((0 40, 90 40, 90 40.5, 0 40.5, 0 40))",
+            "POLYGON ((0 50, 40 50, 40 90, 20.01 90, 20 110, 19.99 90, 0 90, 0 50))",
+        ],
+    }
+)
+
+(
+    pb.Validate(data=plots, tbl_name="plots")
+    .col_vals_geo_valid(columns="outline", format="wkt")
+    .col_vals_ge(columns=pb.geo.area("outline", format="wkt"), value=25)
+    .col_vals_ge(columns=pb.geo.inscribed_radius("outline", format="wkt"), value=2)
+    .col_vals_ge(columns=pb.geo.clearance("outline", format="wkt"), value=0.1)
+    .interrogate()
+)
+```
+
+Every plot is valid, and the sliver's area of 45 square metres passes the check of a minimum area.
+Its inscribed radius of 0.25 metres fails the third step, while the others have a radius of 20
+metres. The spike is 2 centimetres wide at its base, so plot H fails the fourth step. A small
+clearance can also make a geometry invalid once its coordinates are rounded (e.g., when it's
+written to a file with fewer decimals). Both measures are in the units of the CRS, like an area,
+so project geometries in longitude and latitude first.
 
 ## Points in Areas
 

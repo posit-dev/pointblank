@@ -1500,11 +1500,11 @@ SHAPE_KINDS = [
 ]
 
 
-def _shapes(kind, crs=None):
-    ids = list(range(len(SHAPES_WKT)))
+def _shapes(kind, crs=None, wkts=SHAPES_WKT):
+    ids = list(range(len(wkts)))
     if kind == "wkt":
-        return pl.DataFrame({"id": ids, "geom": SHAPES_WKT})
-    geometries = [None if wkt is None else shapely.from_wkt(wkt) for wkt in SHAPES_WKT]
+        return pl.DataFrame({"id": ids, "geom": wkts})
+    geometries = [None if wkt is None else shapely.from_wkt(wkt) for wkt in wkts]
     wkb = [None if g is None else shapely.to_wkb(g) for g in geometries]
     if kind == "wkb":
         return pl.DataFrame({"id": ids, "geom": wkb}, schema={"id": pl.Int64, "geom": pl.Binary})
@@ -1530,7 +1530,7 @@ def _shapes(kind, crs=None):
         con.create_table("shapes", pd.DataFrame({"id": ids, "geom": wkb}))
         return con.table("shapes")
     # (in PostGIS, `crs=` is an SRID)
-    return _geometry_table(kind, "shapes", SHAPES_WKT, srid=crs)
+    return _geometry_table(kind, "shapes", wkts, srid=crs)
 
 
 def _format(kind):
@@ -1606,6 +1606,112 @@ def test_geo_type_reports():
     step_report = validation.get_step_report(i=1).as_raw_html()
     assert "is a {Polygon, MultiPolygon}" in step_report
     assert "LINESTRING" in step_report
+
+
+# 2D, 3D (with Z values of 0, and not), measured, and 4D polygons, a 3D point, a missing value,
+# and an empty 3D polygon, as WKT
+DIMS_WKT = [
+    "POLYGON ((0 0, 2 0, 2 2, 0 0))",
+    "POLYGON Z ((0 0 0, 2 0 0, 2 2 0, 0 0 0))",
+    "POLYGON Z ((0 0 1, 2 0 1, 2 2 1, 0 0 1))",
+    "POLYGON M ((0 0 5, 2 0 5, 2 2 5, 0 0 5))",
+    "POLYGON ZM ((0 0 0 5, 2 0 0 5, 2 2 0 5, 0 0 0 5))",
+    "POINT Z (1 2 3)",
+    None,
+    "POLYGON Z EMPTY",
+]
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_type_dims(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=DIMS_WKT))
+        .col_vals_geo_type("geom", types="Polygon", dims="xyz", format=format)
+        .col_vals_geo_type("geom", types="Polygon", dims="xy", format=format, na_pass=True)
+        .col_vals_geo_type("geom", types=["Polygon", "Point"], dims="xyzm", format=format)
+        .col_vals_geo_type("geom", types="Polygon", format=format)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in range(1, 5)] == [(2, 6), (3, 5), (1, 7), (5, 3)]
+    missing = (
+        " 1 row had an empty geometry; like missing values, it failed. 1 row had a missing value "
+        "and failed."
+    )
+    assert _note(validation, "geo_type", 1) == (
+        "1 geometry has another type: 1 Point. 3 geometries of an allowed type have dimensions "
+        "other than XYZ: 1 XY, 1 XYM, and 1 XYZM." + missing
+    )
+    assert _note(validation, "geo_type", 3) == (
+        "No geometry has another type. 5 geometries of an allowed type have dimensions other than "
+        "XYZM: 3 XYZ, 1 XY, and 1 XYM." + missing
+    )
+    # (without `dims=`, there's no note on the Z values of 0, since one polygon's aren't)
+    assert _note(validation, "geo_type", 4) == "1 geometry has another type: 1 Point." + missing
+    info = validation.validation_info[3].val_info
+    assert info["dims"] == {"xy": 1, "xyz": 3, "xym": 1, "xyzm": 1}
+    assert (info["n_zero_z"], info["n_nonzero_z"]) == (2, 2)
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_type_zero_z(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=[DIMS_WKT[0], DIMS_WKT[1], DIMS_WKT[4], None]))
+        .col_vals_geo_type("geom", types="Polygon", format=format, na_pass=True)
+        .col_vals_geo_type("geom", types="Polygon", format=format, dims="xy")
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(4, 0), (1, 3)]
+    assert _note(validation, "geo_type", 1) == (
+        "No geometry has another type. All 2 geometries with Z have Z values of 0 only, so they "
+        'may be 2D geometries written as 3D: `dims="xy"` would fail them, and a `force_2d()` (of '
+        "GeoPandas or shapely) in `pre=` would drop the Z. 1 row had a missing value and passed "
+        "with `na_pass=True`."
+    )
+    # (with `dims=`, the dimensions are checked, so there's no note on them)
+    assert "Z values of 0" not in _note(validation, "geo_type", 2)
+
+    one = (
+        pb.Validate(_shapes(kind, wkts=DIMS_WKT[:2]))
+        .col_vals_geo_type("geom", types="Polygon", format=format)
+        .interrogate()
+    )
+    assert _note(one, "geo_type") == (
+        "Every geometry has one of the types. The geometry with Z has Z values of 0 only, so it "
+        'may be a 2D geometry written as 3D: `dims="xy"` would fail it, and a `force_2d()` (of '
+        "GeoPandas or shapely) in `pre=` would drop the Z."
+    )
+
+
+def test_geo_type_dims_in_any_case():
+    validation = pb.Validate(_shapes("wkt")).col_vals_geo_type(
+        "geom", types="Polygon", dims="XYZ", format="wkt"
+    )
+    assert validation.validation_info[0].values["dims"] == "xyz"
+
+
+@pytest.mark.parametrize("dims", ["xyzt", "", 3, ["xy"]])
+def test_geo_type_dims_errors(dims):
+    with pytest.raises(ValueError, match="dims="):
+        pb.Validate(_shapes("wkt")).col_vals_geo_type(
+            "geom", types="Polygon", dims=dims, format="wkt"
+        )
+
+
+def test_geo_type_dims_reports():
+    validation = (
+        pb.Validate(_shapes("wkt", wkts=DIMS_WKT))
+        .col_vals_geo_type("geom", types=["Polygon", "MultiPolygon"], dims="xyz", format="wkt")
+        .col_vals_geo_type("geom", types="Polygon", dims="xy", format="wkt", brief=True)
+        .interrogate()
+    )
+    assert validation.validation_info[1].autobrief == (
+        "Expect that each geometry in `geom` is a Polygon (XY)."
+    )
+    html = validation.get_tabular_report().as_raw_html()
+    assert "Polygon, MultiPolygon (XYZ)" in html
+    assert "is a {Polygon, MultiPolygon} (XYZ)" in validation.get_step_report(i=1).as_raw_html()
 
 
 # ---------------------------------------------------------------------------
@@ -1900,7 +2006,7 @@ def test_measures_in_steps(kind):
     # (a PostGIS geography is in EPSG:4326, so its areas are in square degrees)
     degrees = (
         " The areas are in square degrees, since the CRS of `geom` (EPSG:4326) is geographic: "
-        "project the geometries first (e.g., with `to_crs()` in `pre=`) for areas in metres."
+        "project the geometries first (e.g., with `to_crs()` in `pre=`) for areas in square metres."
         if kind == "postgis-geography"
         else ""
     )
@@ -1932,7 +2038,7 @@ def test_measures_in_geographic_crs():
     )
     assert _note(validation, "geo_measure", 1) == (
         "The areas are in square degrees, since the CRS of `geom` (EPSG:4326) is geographic: "
-        "project the geometries first (e.g., with `to_crs()` in `pre=`) for areas in metres."
+        "project the geometries first (e.g., with `to_crs()` in `pre=`) for areas in square metres."
     )
     assert "lengths are in degrees" in _note(validation, "geo_measure", 2)
     assert "geo_measure" not in (validation.validation_info[2].notes or {})
@@ -2150,6 +2256,120 @@ def test_measure_columns_that_are_errors():
         pb.Validate(tbl).col_vals_between(pb.geo.x("geom"), 0, POINT)
 
 
+# The inscribed radius and the clearance of each of the shapes (the radius of the triangles is
+# found to within a thousandth of their size, which differs a little between the backends)
+SHAPE_MEASURES = {
+    "inscribed_radius": [1.0, (2 - 2**0.5) / 2, None, None, None, None],
+    "clearance": [2.0, 2**0.5 / 2, 1.0, None, None, None],
+}
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+@pytest.mark.parametrize("name", list(SHAPE_MEASURES))
+def test_shape_measures(kind, name):
+    measure = getattr(pb.geo, name)("geom", format=_format(kind))
+    values, info = _measured(_shapes(kind), measure)
+    assert [value is None for value in values] == [v is None for v in SHAPE_MEASURES[name]]
+    assert [value for value in values if value is not None] == pytest.approx(
+        [value for value in SHAPE_MEASURES[name] if value is not None], rel=1e-2
+    )
+    flag = {"not_polygon": 2} if name == "inscribed_radius" else {"no_clearance": 1}
+    assert info["flags"] == {"empty": 1, **flag}
+
+
+@pytest.mark.parametrize("name", list(SHAPE_MEASURES))
+def test_shape_measures_through_shapely_on_duckdb(monkeypatch, name):
+    # (DuckDB 1.2 has no `ST_MaximumInscribedCircle()`, and no version has a clearance function,
+    # so their geometries are read as WKB and measured with shapely)
+    monkeypatch.setattr("pointblank._geo_steps._duckdb_has_function", lambda native, name: False)
+    values, info = _measured(_shapes("duckdb"), getattr(pb.geo, name)("geom"))
+    assert values[:2] == pytest.approx(SHAPE_MEASURES[name][:2], rel=1e-2)
+    assert values[2:] == SHAPE_MEASURES[name][2:]
+    assert info["flags"]["empty"] == 1
+
+
+def test_shape_measures_of_other_geometries():
+    wkts = [
+        # (the largest part's radius, and a radius that's limited by a hole)
+        "MULTIPOLYGON (((0 0, 4 0, 4 4, 0 4, 0 0)), ((10 10, 11 10, 11 11, 10 11, 10 10)))",
+        "POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0), (4 4, 6 4, 6 6, 4 6, 4 4))",
+        # (a clearance of 0.001 for a vertex that's almost on an edge)
+        "POLYGON ((40 0, 50 0, 50 0.001, 50 10, 40 10, 40 0))",
+        "GEOMETRYCOLLECTION (POINT (1 1), POLYGON ((0 0, 1 0, 1 1, 0 0)))",
+        "MULTIPOINT ((0 0), (3 4))",
+    ]
+    tbl = pl.DataFrame({"id": range(len(wkts)), "geom": wkts})
+    radii, info = _measured(tbl, pb.geo.inscribed_radius("geom", format="wkt"))
+    assert radii[:3] == pytest.approx([2.0, 4 * 2**0.5 / (1 + 2**0.5), 5.0], rel=1e-2)
+    assert radii[3:] == [None, None]
+    assert info["flags"] == {"not_polygon": 2}
+    clearances, info = _measured(tbl, pb.geo.clearance("geom", format="wkt"))
+    assert clearances[2:] == pytest.approx([0.001, 2**0.5 / 2, 5.0])
+    assert not info["flags"]
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_shape_measures_in_steps(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind))
+        .col_vals_ge(pb.geo.inscribed_radius("geom", format=format), 0.5)
+        .col_vals_ge(pb.geo.clearance("geom", format=format), 0.8, na_pass=True)
+        .col_sum_gt(pb.geo.clearance("geom", format=format), 3)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2, 3)] == [(1, 5), (5, 1), (1, 0)]
+
+    def degrees(nouns):
+        # (a PostGIS geography is in EPSG:4326, so its measures are in degrees)
+        if kind != "postgis-geography":
+            return ""
+        return (
+            f" The {nouns} are in degrees, since the CRS of `geom` (EPSG:4326) is geographic: "
+            f"project the geometries first (e.g., with `to_crs()` in `pre=`) for {nouns} in metres."
+        )
+
+    assert _note(validation, "geo_measure", 1) == (
+        "`geom` had 1 empty geometry and 2 that aren't polygons, with no inscribed radius; they "
+        "failed." + degrees("inscribed radii")
+    )
+    assert _note(validation, "geo_measure", 2) == (
+        "`geom` had 1 empty geometry and 1 of a single point, with no clearance; they passed with "
+        "`na_pass=True`." + degrees("clearances")
+    )
+    assert _note(validation, "geo_measure", 3) == (
+        "`geom` had 1 empty geometry and 1 of a single point, with no clearance; they were left "
+        "out." + degrees("clearances")
+    )
+
+
+def test_shape_measures_in_geographic_crs():
+    pytest.importorskip("pyproj")
+    validation = (
+        pb.Validate(_shapes("geopandas", crs="EPSG:4326").iloc[:2])
+        .col_vals_le(pb.geo.inscribed_radius("geom"), 10)
+        .col_vals_le(pb.geo.clearance("geom"), 10)
+        .interrogate()
+    )
+    assert _note(validation, "geo_measure", 1) == (
+        "The inscribed radii are in degrees, since the CRS of `geom` (EPSG:4326) is geographic: "
+        "project the geometries first (e.g., with `to_crs()` in `pre=`) for inscribed radii in "
+        "metres."
+    )
+    assert "The clearances are in degrees" in _note(validation, "geo_measure", 2)
+
+
+def test_shape_measure_helpers():
+    radius = pb.geo.inscribed_radius("geom", format="wkt")
+    assert str(radius) == "inscribed_radius(geom)"
+    assert repr(radius) == 'pb.geo.inscribed_radius("geom", format="wkt")'
+    assert repr(pb.geo.clearance("geom")) == 'pb.geo.clearance("geom")'
+    assert radius != pb.geo.clearance("geom", format="wkt")
+    assert pickle.loads(pickle.dumps(radius)) == radius
+    with pytest.raises(ValueError, match="format="):
+        pb.geo.clearance("geom", format="geojson")
+
+
 def test_measure_reports():
     validation = (
         pb.Validate(_shapes("wkt"))
@@ -2203,6 +2423,59 @@ def test_types_crs_and_measures_round_trip():
     expected = [_units(validation.interrogate(), i) for i in range(1, 8)]
     assert [_units(from_code, i) for i in range(1, 8)] == expected
     assert [_units(from_yaml, i) for i in range(1, 8)] == expected
+
+
+def _dims_and_shape_measures():
+    return (
+        pb.Validate(_shapes("wkt", wkts=DIMS_WKT), tbl_name="shapes")
+        .col_vals_geo_type("geom", types="Polygon", dims="xyz", format="wkt")
+        .col_vals_geo_type(
+            "geom", types=["Polygon", "Point"], dims="xy", format="wkt", na_pass=True
+        )
+        .col_vals_ge(pb.geo.inscribed_radius("geom", format="wkt"), 0.5, na_pass=True)
+        .col_vals_ge(pb.geo.clearance("geom", format="wkt"), 1)
+    )
+
+
+def test_dims_and_shape_measures_round_trip(tmp_path):
+    validation = _dims_and_shape_measures()
+    tbl = _shapes("wkt", wkts=DIMS_WKT)
+
+    code = validation.to_code()
+    assert '.col_vals_geo_type(columns="geom", types="Polygon", dims="xyz", format="wkt")' in code
+    assert 'columns=pb.geo.inscribed_radius("geom", format="wkt"), value=0.5' in code
+    assert 'columns=pb.geo.clearance("geom", format="wkt"), value=1' in code
+    namespace = {}
+    exec(code.replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
+    from_code = namespace["validation"].interrogate()
+
+    yaml_str = validation.to_yaml()
+    assert "dims: xyz" in yaml_str
+    assert 'columns: pb.geo.inscribed_radius("geom", format="wkt")' in yaml_str
+    from_yaml = pb.yaml_interrogate(yaml_str, set_tbl=tbl)
+
+    interrogated = validation.interrogate()
+    expected = [_units(interrogated, i) for i in range(1, 5)]
+    assert expected == [(2, 6), (3, 5), (8, 0), (5, 3)]
+    assert [_units(from_code, i) for i in range(1, 5)] == expected
+    assert [_units(from_yaml, i) for i in range(1, 5)] == expected
+
+    pb.write_results(interrogated, "shapes.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "shapes.json")
+    assert restored.get_json_report() == interrogated.get_json_report()
+    assert restored.validation_info[0].values["dims"] == "xyz"
+    assert restored.validation_info[2].column == pb.geo.inscribed_radius("geom", format="wkt")
+    assert "(XYZ)" in restored.get_tabular_report().as_raw_html()
+
+
+def test_dims_and_shape_measures_in_steps_collection():
+    steps = (
+        pb.Steps()
+        .col_vals_geo_type("geom", types="Polygon", dims="xyz", format="wkt")
+        .col_vals_ge(pb.geo.clearance("geom", format="wkt"), 1)
+    )
+    validation = pb.Validate(_shapes("wkt", wkts=DIMS_WKT)).add_steps(steps).interrogate()
+    assert [_units(validation, i) for i in (1, 2)] == [(2, 6), (5, 3)]
 
 
 def test_crs_as_projjson_round_trip(monkeypatch):
@@ -2293,6 +2566,24 @@ def test_step_keys_of_types_and_crs():
     # The types can be given in any order (and in any case), and a CRS in any form
     assert keys[0] == keys[1] and keys[2] == keys[3] and keys[0] != keys[2]
     assert keys[4] == keys[5] and len({keys[4], keys[6], keys[7]}) == 3
+
+
+def test_step_keys_of_dims():
+    validation = (
+        pb.Validate(_shapes("wkt"))
+        .col_vals_geo_type("geom", types="Polygon", format="wkt")
+        .col_vals_geo_type("geom", types="Polygon", dims=None, format="wkt")
+        .col_vals_geo_type("geom", types="Polygon", dims="xy", format="wkt")
+        .col_vals_geo_type("geom", types="Polygon", dims="XY", format="wkt")
+        .col_vals_geo_type("geom", types="Polygon", dims="xyz", format="wkt")
+    )
+    keys = [_key(validation, i) for i in range(1, 6)]
+    # (a step without `dims=` keeps the key it had before there was a `dims=`, since it isn't in
+    # the step's code)
+    without = pb.Validate(_shapes("wkt")).col_vals_geo_type("geom", types="Polygon", format="wkt")
+    assert "dims" not in without.to_code()
+    assert keys[0] == keys[1] and keys[2] == keys[3]
+    assert len({keys[0], keys[2], keys[4]}) == 3
 
 
 GEO_TEXT_KEYS = {
@@ -2443,6 +2734,36 @@ def test_notes_in_other_languages():
     html = validation.get_tabular_report().as_raw_html()
     assert "<strong>Notes</strong>" in html and "Étape 2" in html
     assert "Step 2" not in html
+
+
+def test_dims_and_shape_measure_notes_in_other_languages():
+    tbl = pl.DataFrame({"geom": DIMS_WKT})
+    points = pl.DataFrame({"geom": ["POINT (1 2)", "POLYGON ((0 0, 1 0, 1 1, 0 0))"]})
+    validation = (
+        pb.Validate(tbl, lang="fr")
+        .col_vals_geo_type("geom", types="Polygon", format="wkt", dims="xyz")
+        .col_vals_geo_type("geom", types="Polygon", format="wkt", pre=lambda t: t.head(2))
+        .col_vals_gt(pb.geo.inscribed_radius("geom", format="wkt"), 0)
+        .col_vals_gt(pb.geo.clearance("geom", format="wkt"), 0, pre=lambda _: points)
+        .interrogate()
+    )
+    assert _note(validation, "geo_type", 1) == (
+        "Géométries d'un autre type : 1 (Point: 1). Géométries de ces types avec d'autres "
+        "dimensions que XYZ : 3 (XY: 1; XYM: 1; XYZM: 1). Lignes avec une géométrie vide : 1 "
+        "(en échec). Lignes avec une valeur manquante : 1 (en échec)."
+    )
+    assert _note(validation, "geo_type", 2) == (
+        "Chaque géométrie est de l'un des types. Géométries avec des valeurs Z toutes nulles : 1. "
+        'Il peut s\'agir de géométries 2D écrites en 3D : `dims="xy"` les ferait échouer, et un '
+        "`force_2d()` (de GeoPandas ou de shapely) dans `pre=` supprimerait le Z."
+    )
+    assert _note(validation, "geo_measure", 3) == (
+        "Géométries de `geom` sans valeur de `pb.geo.inscribed_radius()` (en échec) : vide: 1; "
+        "pas un polygone: 1."
+    )
+    assert _note(validation, "geo_measure", 4) == (
+        "Géométries de `geom` sans valeur de `pb.geo.clearance()` (en échec) : un seul point: 1."
+    )
 
 
 def test_notes_in_other_languages_format_counts_for_the_locale():

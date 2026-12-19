@@ -424,9 +424,10 @@ Geospatial check
   column (with `geo.point()`), or a column of geometries. `~~pointblank.Validate.col_vals_geo_valid()`
   checks that each is valid, `~~pointblank.Validate.col_vals_geo_in_region()` that it's inside a
   region (such as a country or a table of polygons), `~~pointblank.Validate.col_vals_geo_type()`
-  that it's of the expected type, and `~~pointblank.Validate.col_geo_crs_match()` that the column
-  has the expected **CRS**. Measures such as `geo.area()` are checked with the comparison methods.
-  See also **antimeridian**, **Null Island**, **orientation**, and **WKT and WKB**. [Learn
+  that it's of the expected type (and, with `dims=`, has the expected dimensions), and
+  `~~pointblank.Validate.col_geo_crs_match()` that the column has the expected **CRS**. Measures
+  such as `geo.area()` are checked with the comparison methods. See also **antimeridian**,
+  **Null Island**, **orientation**, **sliver**, and **WKT and WKB**. [Learn
   more](../advanced-validation/geospatial-data.qmd).
 
 Global settings
@@ -795,6 +796,15 @@ Shapley value
   `Ablation.shapley()` adds the variants that are needed, and `Ablation.get_shapley()` gives the
   values as a table. [Learn
   more](../post-interrogation/data-ablation.qmd#sharing-the-effect-among-the-steps).
+
+Sliver
+: A thin polygon left where two shapes should have met but don't quite, such as a gap between two
+  parcels. A sliver is valid, and a long one can have the area of a small parcel, but its inscribed
+  radius (the radius of the largest circle inside it) is half its width, so
+  `geo.inscribed_radius()` in a comparison method finds it. A spike (a vertex far out on a thin
+  wedge) is valid too, but has a small minimum clearance, which `geo.clearance()` measures. See
+  also **geospatial check**. [Learn
+  more](../advanced-validation/geospatial-data.qmd#dimensions-slivers-and-spikes).
 
 Source and target
 : The two sides of a **table comparison** or a **pipeline**. In a table comparison, the source is

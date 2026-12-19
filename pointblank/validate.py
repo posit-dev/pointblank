@@ -5954,6 +5954,8 @@ def _validation_info_to_step(
         values = cast(dict[str, Any], vi.values or {})
         types = list(values.get("types", []))
         params["types"] = types[0] if len(types) == 1 else types
+        if values.get("dims") is not None:
+            params["dims"] = values["dims"]
         if values.get("format") is not None:
             params["format"] = values["format"]
     elif at == "col_geo_crs_match":
@@ -19044,6 +19046,7 @@ class Validate:
         self,
         columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
         types: str | list[str],
+        dims: Literal["xy", "xyz", "xym", "xyzm"] | None = None,
         format: str | None = None,
         na_pass: bool = False,
         pre: Callable | None = None,
@@ -19065,9 +19068,16 @@ class Validate:
         type: list both `"Polygon"` and `"MultiPolygon"` when both are allowed, as they often are
         (a country with islands is a multipolygon).
 
+        With `dims=`, each geometry must have those dimensions too: `"xy"` for 2D geometries,
+        `"xyz"` for ones with a Z (a height), `"xym"` for ones with an M (a measure, such as the
+        distance along a route), and `"xyzm"` for both. Without it, the step's note says when every
+        geometry with Z has Z values of 0 only, since that's most often a 2D geometry that was
+        written as 3D (by a GPS export or a CAD drawing, say), which some tools reject and others
+        handle differently from a 2D one.
+
         An empty geometry, or a value that can't be decoded as one, is treated as missing, so it
         passes or fails as `na_pass=` says. The step's note says how many geometries have each
-        type that isn't allowed.
+        type that isn't allowed, and how many have other dimensions than `dims=`.
 
         Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
         The geometry column of a DuckDB or PostGIS table is checked in the database (with
@@ -19085,6 +19095,9 @@ class Validate:
             spatial type of a DuckDB or PostGIS table.
         types
             The allowed type, or a list of them (e.g., `["Polygon", "MultiPolygon"]`).
+        dims
+            The dimensions that each geometry must have: `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`
+            (in any case). The default, `None`, allows any.
         format
             How the geometries of a column of text or binary values are written: `"wkt"` for
             text (which is required, since a text column isn't taken to hold geometries
@@ -19137,8 +19150,9 @@ class Validate:
         Raises
         ------
         ValueError
-            If `types=` is empty or has a type that isn't one of the geometry types, if `format=`
-            isn't `None`, `"wkt"`, or `"wkb"`, or if a column is a
+            If `types=` is empty or has a type that isn't one of the geometry types, if `dims=`
+            isn't `None`, `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`, if `format=` isn't `None`,
+            `"wkt"`, or `"wkb"`, or if a column is a
             [`geo.point()`](`pointblank.geo.point`), which is always a point.
 
         Examples
@@ -19185,6 +19199,34 @@ class Validate:
 
         The Hilltop park fails, and the step's note says that its outline is a LineString. With
         `types="Polygon"` alone, the Harbour Islands park would fail too.
+
+        Next, a table of survey plots, two of which came from a GPS export that wrote each corner
+        with a height of 0. Let's validate that each plot is a 2D polygon, with `dims="xy"`:
+
+        ```{python}
+        plots = pl.DataFrame(
+            {
+                "plot": ["A", "B", "C"],
+                "boundary": [
+                    "POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0))",
+                    "POLYGON Z ((5 0 0, 9 0 0, 9 4 0, 5 4 0, 5 0 0))",
+                    "POLYGON Z ((10 0 0, 14 0 0, 14 4 0, 10 4 0, 10 0 0))",
+                ],
+            }
+        )
+
+        validation = (
+            pb.Validate(data=plots)
+            .col_vals_geo_type(columns="boundary", types="Polygon", dims="xy", format="wkt")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Plots B and C fail, and the note says that they're XYZ. Without `dims=`, all three plots
+        would pass, but the note would say that every Z value of the geometries with Z is 0, which
+        is the sign of 2D geometries written as 3D.
         """
 
         assertion_type = _get_fn_name()
@@ -19197,6 +19239,7 @@ class Validate:
                 "is always a point."
             )
         types = _geo_types(types)
+        dims = _geo_dims(dims)
         _check_pre(pre=pre)
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
@@ -19208,7 +19251,7 @@ class Validate:
         )
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
-        values = {"types": types, "format": format}
+        values = {"types": types, "dims": dims, "format": format}
 
         for column in resolved_columns:
             val_info = _ValidationInfo(
@@ -24261,6 +24304,7 @@ class Validate:
                             types=value["types"],
                             format=value.get("format"),
                             na_pass=na_pass,
+                            dims=value.get("dims"),
                         )
                         geo_note_html, geo_note_text = _create_geo_type_note(
                             validation.val_info,
@@ -33783,6 +33827,8 @@ def _create_text_geo(
     if len(types) > 1:
         or_text = EXPECT_FAIL_TEXT["geo_or_text"][lang]
         types_text = ", ".join(types[:-1]) + f" {or_text} " + types[-1]
+    if values.get("dims"):
+        types_text += f" ({str(values['dims']).upper()})"
 
     return EXPECT_FAIL_TEXT[key][lang].format(
         column_text=column_text,
@@ -37241,6 +37287,17 @@ def _geo_types(types: Any) -> list[str]:
     return resolved
 
 
+def _geo_dims(dims: Any) -> Literal["xy", "xyz", "xym", "xyzm"] | None:
+    """Check the `dims=` of a `col_vals_geo_type()` step, and get it in lowercase."""
+    from pointblank._geo_steps import DIMS
+
+    if dims is None:
+        return None
+    if not isinstance(dims, str) or dims.lower() not in DIMS:
+        raise ValueError(f'`dims=` must be None, "xy", "xyz", "xym", or "xyzm", not {dims!r}.')
+    return cast(Literal["xy", "xyz", "xym", "xyzm"], dims.lower())
+
+
 def _geo_values_text(assertion_type: str, value: dict[str, Any], lang: str = "en") -> str:
     """
     Get the VALUES cell of a geospatial step: `VALID`, the types, the region (with "or" in the
@@ -37274,6 +37331,8 @@ def _geo_values_parts(
             badges.append("CRS AREA")
     elif assertion_type == "col_vals_geo_type":
         main = ", ".join(value["types"])
+        if value.get("dims"):
+            main += f" ({str(value['dims']).upper()})"
     elif assertion_type == "col_geo_crs_match":
         main = crs_label(value["crs"]) or "CRS"
         if value.get("exact"):
@@ -37473,12 +37532,24 @@ def _geo_unusable_sentence(n_empty: int, n_undecodable: int, outcome: str) -> st
     return f"{_join_and(parts)}; like missing values, {they} {outcome}."
 
 
+def _geo_zero_z(info: dict[str, Any]) -> int:
+    """
+    The number of geometries with Z of a `col_vals_geo_type()` step without `dims=`, if all of their
+    Z values are 0 (and otherwise 0, which leaves out the note on them).
+    """
+    if info.get("wanted_dims") is not None or info.get("n_nonzero_z", 0):
+        return 0
+    return info.get("n_zero_z", 0)
+
+
 def _create_geo_type_note(
     info: dict[str, Any], na_pass: bool = False, lang: str = "en", locale: str = "en"
 ) -> tuple[str, str]:
     """
     Create the note of a `col_vals_geo_type()` step (HTML and plain text): how many geometries
-    have each type that isn't allowed, and the empty, undecodable, and missing values.
+    have each type that isn't allowed, how many have other dimensions than `dims=`, and the empty,
+    undecodable, and missing values. Without `dims=`, it also says when every geometry with Z has
+    Z values of 0, which is a 2D geometry written as a 3D one, as often as not.
     """
     from pointblank._geo_steps import type_name
 
@@ -37497,9 +37568,10 @@ def _create_geo_type_note(
     n_empty = types.get("empty", 0)
     n_undecodable = types.get("undecodable", 0)
     n_missing = info.get("n_missing", 0)
+    other_dims = info.get("other_dims") or {}
     if not n_other:
         # ("every geometry has one of the types" would be wrong of the rows that failed)
-        failed = n_empty or n_undecodable or n_missing
+        failed = n_empty or n_undecodable or n_missing or other_dims
         sentences = [
             "No geometry has another type." if failed else "Every geometry has one of the types."
         ]
@@ -37510,6 +37582,32 @@ def _create_geo_type_note(
             f"{_plural(n_other, 'geometry', 'geometries')} {has} another type: "
             f"{_join_and([f'{n:,} {type_name(name)}' for name, n in listed])}."
         ]
+    if other_dims:
+        n_dims = sum(other_dims.values())
+        listed = sorted(other_dims.items(), key=lambda item: (-item[1], item[0]))
+        sentences.append(
+            f"{_plural(n_dims, 'geometry', 'geometries')} of an allowed type "
+            f"{'has' if n_dims == 1 else 'have'} dimensions other than "
+            f"{str(info['wanted_dims']).upper()}: "
+            f"{_join_and([f'{n:,} {name.upper()}' for name, n in listed])}."
+        )
+    zero_z = _geo_zero_z(info)
+    if zero_z:
+        if zero_z == 1:
+            found, it = (
+                "The geometry with Z has Z values of 0 only, so it may be a 2D geometry",
+                "it",
+            )
+        else:
+            found = (
+                f"All {zero_z:,} geometries with Z have Z values of 0 only, so they may be 2D "
+                "geometries"
+            )
+            it = "them"
+        sentences.append(
+            f'{found} written as 3D: `dims="xy"` would fail {it}, and a `force_2d()` (of GeoPandas '
+            "or shapely) in `pre=` would drop the Z."
+        )
     outcome = _geo_outcome(na_pass)
     unusable = _geo_unusable_sentence(n_empty, n_undecodable, outcome)
     if unusable:
@@ -37579,6 +37677,8 @@ _MEASURE_NOUNS = {
     "n_points": ("number of points", "numbers of points"),
     "x": ("x coordinate", "x coordinates"),
     "y": ("y coordinate", "y coordinates"),
+    "inscribed_radius": ("inscribed radius", "inscribed radii"),
+    "clearance": ("clearance", "clearances"),
 }
 
 
@@ -37587,8 +37687,8 @@ def _create_geo_measure_note(
 ) -> tuple[str, str]:
     """
     Create the note of a step on a `pb.geo` measure (HTML and plain text): the geometries with no
-    measure (empty, undecodable, not a point, or out of range for a geodesic one), the units of an
-    area or a length in a geographic CRS, and the CRS taken for a geodesic one of a column with
+    measure (empty, undecodable, not a point or a polygon, of a single point, or out of range for a
+    geodesic one), the units of an area or a length in a geographic CRS, and the CRS taken for a geodesic one of a column with
     none. `na_pass` is `None` for an aggregate, which leaves them out. The text is empty if there's
     nothing to say.
     """
@@ -37608,6 +37708,12 @@ def _create_geo_measure_note(
     for n, one, many in (
         (flags.get("undecodable", 0), "that can't be decoded", "that can't be decoded"),
         (flags.get("not_point", 0), "that isn't a point", "that aren't points"),
+        (flags.get("not_polygon", 0), "that isn't a polygon", "that aren't polygons"),
+        (
+            flags.get("no_clearance", 0),
+            "of a single point",
+            "of a single point",
+        ),
         (
             flags.get("out_of_range", 0),
             "with a coordinate out of range",
@@ -37637,11 +37743,13 @@ def _create_geo_measure_note(
         )
 
     if info.get("geographic"):
-        units = "square degrees" if measure == "area" else "degrees"
+        units, metres = (
+            ("square degrees", "square metres") if measure == "area" else ("degrees", "metres")
+        )
         sentences.append(
             f"The {nouns} are in {units}, since the CRS of `{column}` ({info.get('crs')}) is "
             f"geographic: project the geometries first (e.g., with `to_crs()` in `pre=`) for "
-            f"{nouns} in metres."
+            f"{nouns} in {metres}."
         )
     elif info.get("geodesic") and not info.get("has_crs"):
         units = "square metres" if measure == "area" else "metres"
@@ -37784,7 +37892,8 @@ def _geo_type_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) ->
     n_other = sum(others.values())
     n_empty = types.get("empty", 0)
     n_undecodable = types.get("undecodable", 0)
-    if not n_other and (n_empty or n_undecodable or info.get("n_missing", 0)):
+    other_dims = info.get("other_dims") or {}
+    if not n_other and (n_empty or n_undecodable or info.get("n_missing", 0) or other_dims):
         sentences = [t("type_other_none", n=t.count(0))]
     elif not n_other:
         sentences = [t("type_every")]
@@ -37792,6 +37901,19 @@ def _geo_type_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) ->
         listed = sorted(others.items(), key=lambda item: (-item[1], item[0]))
         listed_text = t.counts([(type_name(name), n) for name, n in listed])
         sentences = [t("type_other", n=t.count(n_other), types=listed_text)]
+    if other_dims:
+        listed = sorted(other_dims.items(), key=lambda item: (-item[1], item[0]))
+        sentences.append(
+            t(
+                "type_dims",
+                n=t.count(sum(other_dims.values())),
+                dims=str(info["wanted_dims"]).upper(),
+                found=t.counts([(name.upper(), n) for name, n in listed]),
+            )
+        )
+    zero_z = _geo_zero_z(info)
+    if zero_z:
+        sentences.append(t("zero_z", n=t.count(zero_z)))
     sentences += t.missing_sentences(info, n_empty, n_undecodable, na_pass)
     return t.join(sentences)
 
@@ -37821,14 +37943,19 @@ def _geo_crs_note_text(info: dict[str, Any], column: Any, t: _GeoNoteText) -> st
     return t("crs_not", column=column, actual=actual, expected=expected)
 
 
+# The reasons that a geometry has no `pb.geo` measure that are only for some measures (their labels
+# are the `geo_note_flag_` texts)
+_MEASURE_FLAGS = ("not_point", "not_polygon", "no_clearance")
+
+
 def _geo_measure_note_text(info: dict[str, Any], na_pass: bool | None, t: _GeoNoteText) -> str:
     measure = info["measure"]
     column = info["column"]
     flags = info.get("flags") or {}
     sentences = []
     parts = [
-        (t(f"reason_{flag}" if flag != "not_point" else "flag_not_point"), flags[flag])
-        for flag in ("empty", "undecodable", "not_point", "out_of_range")
+        (t(f"flag_{flag}" if flag in _MEASURE_FLAGS else f"reason_{flag}"), flags[flag])
+        for flag in ("empty", "undecodable", *_MEASURE_FLAGS, "out_of_range")
         if flags.get(flag)
     ]
     if parts:
@@ -37844,10 +37971,12 @@ def _geo_measure_note_text(info: dict[str, Any], na_pass: bool | None, t: _GeoNo
     n_invalid = info.get("n_invalid", 0)
     if n_invalid:
         sentences.append(t("measure_invalid", column=column, n=t.count(n_invalid)))
-    # (only areas and lengths have units)
+    # (only areas, lengths, inscribed radii, and clearances have units, and the geodesic measures
+    # are areas and lengths)
     units = "area" if measure == "area" else "length"
     if info.get("geographic"):
-        sentences.append(t(f"degrees_{units}", column=column, crs=info.get("crs")))
+        key = measure if measure in ("inscribed_radius", "clearance") else units
+        sentences.append(t(f"degrees_{key}", column=column, crs=info.get("crs")))
     elif info.get("geodesic") and not info.get("has_crs"):
         sentences.append(t(f"geodesic_{units}", column=column))
     return t.join(sentences)
@@ -38849,8 +38978,9 @@ def _step_report_row_based(
         text = STEP_REPORT_TEXT[key][lang].format(column=column_text, region=label)
     elif assertion_type == "col_vals_geo_type":
         types = html_module.escape(", ".join(values.get("types") or []))
+        dims = f" ({str(values['dims']).upper()})" if values.get("dims") else ""
         text = STEP_REPORT_TEXT["geo_is_type"][lang].format(
-            column=column_text, types=f"{{{types}}}"
+            column=column_text, types=f"{{{types}}}{dims}"
         )
     else:
         # Fallback for any other assertion type: show the assertion type name
