@@ -287,6 +287,411 @@ def test_geo_valid_step_report_has_the_reasons():
 
 
 # ---------------------------------------------------------------------------
+# `col_vals_geo_valid()`: the antimeridian, orientation, and the CRS's area of use
+# ---------------------------------------------------------------------------
+
+# A route from Tokyo to San Francisco and a polygon around Fiji with their longitudes wrapped, a
+# route from London to New York, a box of the whole world, a box from -179° to 179° (whose top
+# and bottom edges can't be told from jumps), a multi-part line, a collection with a jump in both
+# its polygon and its line (the line's is given), and a point
+ANTIMERIDIAN_WKT = [
+    "LINESTRING (139.7 35.7, -122.4 37.8)",
+    "POLYGON ((177 -17, 179.9 -17, -179.5 -16.5, -179.5 -18, 177 -18, 177 -17))",
+    "LINESTRING (-0.45 51.47, -73.78 40.64)",
+    "POLYGON ((-180 -90, 180 -90, 180 90, -180 90, -180 -90))",
+    "POLYGON ((-179 -85, 179 -85, 179 85, -179 85, -179 -85))",
+    "MULTILINESTRING ((0 0, 1 1), (170 0, -170 0))",
+    "GEOMETRYCOLLECTION (POLYGON ((170 0, -170 0, -170 1, 170 0)), LINESTRING (170 5, -170 5))",
+    "POINT (179 0)",
+]
+ANTIMERIDIAN_REASONS = {
+    0: "antimeridian: jump at (139.7, 35.7)",
+    1: "antimeridian: jump at (179.9, -17)",
+    4: "antimeridian: jump at (-179, -85)",
+    5: "antimeridian: jump at (170, 0)",
+    6: "antimeridian: jump at (170, 5)",
+}
+
+# A square with a hole wound each way, a multipolygon with a clockwise part, a clockwise square,
+# a line, and a collection with a clockwise triangle
+ORIENTATION_WKT = [
+    "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0), (0.2 0.2, 0.2 0.4, 0.4 0.4, 0.4 0.2, 0.2 0.2))",
+    "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0), (0.2 0.2, 0.4 0.2, 0.4 0.4, 0.2 0.4, 0.2 0.2))",
+    "MULTIPOLYGON (((0 0, 1 0, 1 1, 0 0)), ((5 5, 5 6, 6 6, 5 5)))",
+    "POLYGON ((0 0, 0 1, 1 1, 1 0, 0 0))",
+    "LINESTRING (0 0, 1 1)",
+    "GEOMETRYCOLLECTION (POINT (1 1), POLYGON ((0 0, 0 1, 1 1, 0 0)))",
+]
+ORIENTATION_REASONS = {
+    "ccw": {
+        1: "orientation: hole counterclockwise",
+        2: "orientation: exterior ring clockwise",
+        3: "orientation: exterior ring clockwise",
+        5: "orientation: exterior ring clockwise",
+    },
+    "cw": {k: "orientation: exterior ring counterclockwise" for k in (0, 1, 2)},
+}
+
+GEOMETRY_KINDS = ["wkt", "wkb", "geopandas", "pyarrow", "duckdb", "postgis"]
+
+
+def _geometries(kind, wkts, crs=None):
+    # A table of geometries with an `id` column, in one of the `GEOMETRY_KINDS` (in PostGIS, `crs=`
+    # is an SRID; DuckDB tables have no CRS)
+    ids = list(range(len(wkts)))
+    if kind == "wkt":
+        return pl.DataFrame({"id": ids, "geom": wkts})
+    geometries = [None if wkt is None else shapely.from_wkt(wkt) for wkt in wkts]
+    wkb = [None if g is None else shapely.to_wkb(g) for g in geometries]
+    if kind == "wkb":
+        return pl.DataFrame({"id": ids, "geom": wkb}, schema={"id": pl.Int64, "geom": pl.Binary})
+    if kind == "geopandas":
+        gpd = pytest.importorskip("geopandas")
+        return gpd.GeoDataFrame({"id": ids}, geometry=geometries, crs=crs).rename_geometry("geom")
+    if kind == "pyarrow":
+        pa = pytest.importorskip("pyarrow")
+        metadata = {"ARROW:extension:name": "geoarrow.wkb"}
+        if crs is not None:
+            metadata["ARROW:extension:metadata"] = json.dumps({"crs": crs})
+        geom = pa.field("geom", pa.binary(), metadata=metadata)
+        return pa.Table.from_arrays(
+            [pa.array(ids), pa.array(wkb, type=pa.binary())],
+            schema=pa.schema([pa.field("id", pa.int64()), geom]),
+        )
+    return _geometry_table(kind, "geoms", wkts, srid=crs)
+
+
+def _failing_reasons(validation, i=1):
+    # The reasons of the failing rows, by their `id`
+    nw = pytest.importorskip("narwhals")
+    extract = nw.from_native(validation.get_data_extracts(i=i, frame=True), eager_only=True)
+    return dict(zip(extract["id"].to_list(), extract["pb_reason_"].to_list()))
+
+
+@pytest.mark.parametrize("kind", GEOMETRY_KINDS)
+def test_geo_valid_antimeridian(kind):
+    tbl = _geometries(kind, ANTIMERIDIAN_WKT)
+    format = "wkt" if kind == "wkt" else None
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_valid("geom", format=format)
+        .col_vals_geo_valid("geom", allow_antimeridian_jump=True, format=format)
+        .interrogate()
+    )
+    assert _units(validation) == (3, 5)
+    assert _failing_reasons(validation) == ANTIMERIDIAN_REASONS
+    assert _units(validation, 2) == (8, 0)
+    assert "5 rows aren't valid: 5 with a jump across the antimeridian (`antimeridian`)." in (
+        _note(validation, "geo_valid")
+    )
+    assert "use `allow_antimeridian_jump=True` if the jumps are meant." in (
+        _note(validation, "geo_valid")
+    )
+
+
+@pytest.mark.parametrize("kind", ["geopandas", "postgis"])
+def test_geo_valid_antimeridian_in_a_crs(kind):
+    pytest.importorskip("pyproj")
+    geographic = _geometries(kind, ANTIMERIDIAN_WKT, crs=4326)
+    projected = _geometries(kind, ANTIMERIDIAN_WKT, crs=3857)
+    assert _units(pb.Validate(geographic).col_vals_geo_valid("geom").interrogate()) == (3, 5)
+    # (in a projected CRS, a difference of more than 180 in x is no jump)
+    assert _units(pb.Validate(projected).col_vals_geo_valid("geom").interrogate()) == (8, 0)
+
+
+@pytest.mark.parametrize("kind", ["wkt", "duckdb", "postgis"])
+def test_geo_valid_antimeridian_with_no_crs_out_of_range(kind):
+    # (with no CRS, coordinates outside [-180, 180] x [-90, 90] aren't longitudes and latitudes)
+    wkts = ["LINESTRING (500000 4000000, 100 4000000)", "LINESTRING (170 0, -170 0)"]
+    format = "wkt" if kind == "wkt" else None
+    validation = (
+        pb.Validate(_geometries(kind, wkts)).col_vals_geo_valid("geom", format=format).interrogate()
+    )
+    assert _failing_reasons(validation) == {1: "antimeridian: jump at (170, 0)"}
+
+
+@pytest.mark.parametrize("orientation", ["ccw", "cw"])
+@pytest.mark.parametrize("kind", GEOMETRY_KINDS)
+def test_geo_valid_orientation(kind, orientation):
+    tbl = _geometries(kind, ORIENTATION_WKT)
+    format = "wkt" if kind == "wkt" else None
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_valid("geom", orientation=orientation, format=format)
+        .col_vals_geo_valid("geom", format=format)
+        .interrogate()
+    )
+    expected = ORIENTATION_REASONS[orientation]
+    assert _units(validation) == (len(ORIENTATION_WKT) - len(expected), len(expected))
+    assert _failing_reasons(validation) == expected
+    assert "`shapely.orient_polygons()` winds polygons counterclockwise" in (
+        _note(validation, "geo_valid")
+    )
+    # (without `orientation=`, it isn't checked)
+    assert _units(validation, 2) == (len(ORIENTATION_WKT), 0)
+
+
+def test_geo_valid_orientation_comes_after_the_other_reasons():
+    wkts = [
+        "POLYGON ((0 0, 1 1, 0 1, 1 0, 0 0))",
+        "POLYGON EMPTY",
+        "POLYGON ((0 0, 0 1, 1 1, 0 0))",
+    ]
+    validation = (
+        pb.Validate(_geometries("wkt", wkts))
+        .col_vals_geo_valid("geom", orientation="ccw", format="wkt")
+        .interrogate()
+    )
+    reasons = _failing_reasons(validation)
+    assert reasons[0].startswith("invalid") and reasons[1] == "empty"
+    assert reasons[2] == "orientation: exterior ring clockwise"
+
+
+def _sf_points():
+    # San Francisco in California zone III in US feet (EPSG:2227) and in metres (EPSG:26943),
+    # and in longitude and latitude
+    from pyproj import Transformer
+
+    lonlat = (-122.4194, 37.7749)
+    feet = Transformer.from_crs(4326, 2227, always_xy=True).transform(*lonlat)
+    metres = Transformer.from_crs(4326, 26943, always_xy=True).transform(*lonlat)
+    return [f"POINT ({x} {y})" for x, y in (feet, metres, lonlat)]
+
+
+@pytest.mark.parametrize("kind", ["geopandas", "postgis"])
+def test_geo_valid_crs_area(kind):
+    pytest.importorskip("pyproj")
+    wkts = _sf_points()
+    validation = (
+        pb.Validate(_geometries(kind, wkts, crs=2227))
+        .col_vals_geo_valid("geom", crs_area=True)
+        .col_vals_geo_valid("geom")
+        .interrogate()
+    )
+    # (the point in metres is outside the area of use in feet, and the one in degrees is near
+    # (0, 0))
+    assert _failing_reasons(validation) == {
+        1: "crs_area: outside the area of use of EPSG:2227",
+        2: "degrees",
+    }
+    assert _note(validation, "geo_valid") == (
+        "2 rows aren't valid: 1 apparently in degrees (`degrees`) and 1 outside the CRS's area of "
+        "use (`crs_area`). The reason for each row is in the `pb_reason_` column."
+    )
+    assert _units(validation, 2) == (3, 0)
+    # (and in metres, the point in feet is outside)
+    in_metres = _geometries(kind, wkts, crs=26943)
+    validation = pb.Validate(in_metres).col_vals_geo_valid("geom", crs_area=True).interrogate()
+    assert _failing_reasons(validation) == {
+        0: "crs_area: outside the area of use of EPSG:26943",
+        2: "degrees",
+    }
+
+
+def test_geo_valid_crs_area_in_a_geographic_crs():
+    pytest.importorskip("pyproj")
+    tbl = _geometries("geopandas", ["POINT (-122.4 37.8)"], crs=4326)
+    validation = pb.Validate(tbl).col_vals_geo_valid("geom", crs_area=True).interrogate()
+    assert _units(validation) == (1, 0)
+    assert _note(validation, "geo_valid") == "Every geometry is valid."
+
+
+@pytest.mark.parametrize("kind", ["wkt", "duckdb"])
+def test_geo_valid_crs_area_with_no_crs(kind):
+    format = "wkt" if kind == "wkt" else None
+    tbl = _geometries(kind, ["POINT (1 2)", "POINT (500000 4000000)"])
+    validation = (
+        pb.Validate(tbl).col_vals_geo_valid("geom", crs_area=True, format=format).interrogate()
+    )
+    assert _units(validation) == (2, 0)
+    assert _note(validation, "geo_valid") == (
+        "Every geometry is valid. The CRS's area of use wasn't checked, since the column has no "
+        "CRS."
+    )
+
+
+def test_geo_valid_crs_area_unknown():
+    pyproj = pytest.importorskip("pyproj")
+    crs = pyproj.CRS("+proj=laea +lat_0=60 +lon_0=10 +datum=WGS84 +units=m")
+    assert crs.area_of_use is None
+    tbl = _geometries("geopandas", ["POINT (1 2)"], crs=crs)
+    validation = pb.Validate(tbl).col_vals_geo_valid("geom", crs_area=True).interrogate()
+    assert _units(validation) == (1, 0)
+    assert _note(validation, "geo_valid").endswith("isn't known, so it wasn't checked.")
+
+
+def test_geo_valid_crs_area_needs_pyproj(monkeypatch):
+    _no_pyproj(monkeypatch)
+    tbl = _geometries("pyarrow", ["POINT (1 2)"], crs="EPSG:2227")
+    validation = pb.Validate(tbl).col_vals_geo_valid("geom", crs_area=True).interrogate()
+    assert validation.validation_info[0].eval_error
+    assert "col_vals_geo_valid(crs_area=True) needs pyproj" in _note(validation, "eval_error")
+
+
+def _geoparquet(tmp_path, wkts, orientation="counterclockwise"):
+    # A GeoParquet file whose metadata declares the orientation of its polygons
+    gpd = pytest.importorskip("geopandas")
+    pq = pytest.importorskip("pyarrow.parquet")
+    path = tmp_path / "areas.parquet"
+    gdf = gpd.GeoDataFrame(
+        {"id": range(len(wkts))}, geometry=shapely.from_wkt(wkts), crs="EPSG:4326"
+    )
+    gdf.to_parquet(path)
+    table = pq.read_table(path)
+    metadata = dict(table.schema.metadata)
+    geo = json.loads(metadata[b"geo"])
+    geo["columns"]["geometry"]["orientation"] = orientation
+    metadata[b"geo"] = json.dumps(geo).encode()
+    pq.write_table(table.replace_schema_metadata(metadata), path)
+    return path
+
+
+@pytest.mark.parametrize("reader", ["path", "pyarrow"])
+def test_geo_valid_declared_geoparquet_orientation(tmp_path, reader):
+    pq = pytest.importorskip("pyarrow.parquet")
+    path = _geoparquet(tmp_path, ORIENTATION_WKT[:4])
+    tbl = str(path) if reader == "path" else pq.read_table(path)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_valid("geometry")
+        .col_vals_geo_valid("geometry", orientation="ccw")
+        .interrogate()
+    )
+    # (the polygons that break the declared orientation pass, but the note counts them)
+    assert _units(validation) == (4, 0)
+    assert _note(validation, "geo_valid") == (
+        "Every geometry is valid. 3 geometries have polygons that aren't wound counterclockwise, "
+        'as the GeoParquet file declares; they passed, but fail with `orientation="ccw"`.'
+    )
+    assert _units(validation, 2) == (1, 3)
+    assert "GeoParquet" not in _note(validation, "geo_valid", 2)
+
+
+def test_geo_valid_declared_geoparquet_orientation_kept_by_its_polygons(tmp_path):
+    path = _geoparquet(tmp_path, ORIENTATION_WKT[:1])
+    validation = pb.Validate(str(path)).col_vals_geo_valid("geometry").interrogate()
+    assert _note(validation, "geo_valid") == "Every geometry is valid."
+
+
+def test_geoparquet_orientations():
+    from pointblank import _geo
+
+    geo = {"columns": {"a": {"orientation": "counterclockwise"}, "b": {}, "c": None}}
+    assert _geo._geoparquet_orientations({"geo": json.dumps(geo)}) == {"a": "ccw"}
+    assert _geo._geoparquet_orientations({"geo": "not JSON"}) == {}
+    assert _geo._geoparquet_orientations(None) == {}
+
+
+def test_geo_valid_reasons_notes_in_other_languages():
+    tbl = _geometries("wkt", [ANTIMERIDIAN_WKT[0], ORIENTATION_WKT[3]])
+    validation = (
+        pb.Validate(tbl, lang="fr")
+        .col_vals_geo_valid("geom", orientation="ccw", crs_area=True, format="wkt")
+        .interrogate()
+    )
+    assert _note(validation, "geo_valid") == (
+        "Lignes non valides : 2 (avec un saut par-dessus l'antiméridien (`antimeridian`): 1; "
+        "orienté dans le mauvais sens (`orientation`): 1). La raison pour chaque ligne figure "
+        "dans la colonne `pb_reason_`. Découpez une géométrie qui saute par-dessus l'antiméridien "
+        "à 180° (p. ex. avec `fix_polygon()` ou `fix_line_string()` du paquet `antimeridian`), ou "
+        "utilisez `allow_antimeridian_jump=True` si les sauts sont voulus. "
+        "`shapely.orient_polygons()` oriente les polygones dans le sens antihoraire (ou horaire, "
+        "avec `exterior_cw=True`). La zone d'utilisation du SRC n'a pas été vérifiée, car la "
+        "colonne n'a pas de SRC."
+    )
+
+
+def test_geo_valid_reasons_badges_and_brief():
+    tbl = _geometries("wkt", ORIENTATION_WKT)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_valid(
+            "geom", allow_antimeridian_jump=True, orientation="cw", crs_area=True, format="wkt"
+        )
+        .interrogate()
+    )
+    html = validation.get_tabular_report().as_raw_html()
+    for badge in ("ALLOW ANTIMERIDIAN", "CW", "CRS AREA"):
+        assert badge in html
+    assert "pb_reason_" in validation.get_step_report(i=1).as_raw_html()
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"orientation": "up"},
+        {"orientation": "CCW"},
+        {"allow_antimeridian_jump": "yes"},
+        {"crs_area": 1},
+    ],
+)
+def test_geo_valid_reasons_errors(kwargs):
+    with pytest.raises(ValueError):
+        pb.Validate(pl.DataFrame({"geom": ["POINT (1 2)"]})).col_vals_geo_valid("geom", **kwargs)
+
+
+def test_geo_valid_reasons_round_trip(tmp_path):
+    tbl = _geometries("wkt", ANTIMERIDIAN_WKT + ORIENTATION_WKT)
+    validation = (
+        pb.Validate(tbl, tbl_name="geoms")
+        .col_vals_geo_valid("geom", format="wkt")
+        .col_vals_geo_valid("geom", allow_antimeridian_jump=True, format="wkt")
+        .col_vals_geo_valid("geom", orientation="ccw", crs_area=True, format="wkt")
+    )
+    code = validation.to_code()
+    # (the options at their defaults aren't written)
+    assert '.col_vals_geo_valid(columns="geom", format="wkt")' in code
+    assert "allow_antimeridian_jump=True, format=" in code
+    assert 'crs_area=True, orientation="ccw", format="wkt"' in code
+    namespace = {}
+    exec(code.replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
+    from_code = namespace["validation"].interrogate()
+
+    yaml_str = validation.to_yaml()
+    assert "allow_antimeridian_jump: true" in yaml_str
+    assert "orientation: ccw" in yaml_str
+    assert "crs_area: true" in yaml_str
+    from_yaml = pb.yaml_interrogate(yaml_str, set_tbl=tbl)
+
+    validation = validation.interrogate()
+    expected = [_units(validation, i) for i in (1, 2, 3)]
+    assert expected == [(9, 5), (14, 0), (5, 9)]
+    assert [_units(from_code, i) for i in (1, 2, 3)] == expected
+    assert [_units(from_yaml, i) for i in (1, 2, 3)] == expected
+
+    pb.write_results(validation, "geo.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "geo.json")
+    assert restored.get_json_report() == validation.get_json_report()
+    assert restored.validation_info[2].values["orientation"] == "ccw"
+
+
+def test_geo_valid_reasons_in_steps():
+    tbl = _geometries("wkt", ORIENTATION_WKT)
+    steps = pb.Steps().col_vals_geo_valid("geom", orientation="cw", format="wkt")
+    validation = pb.Validate(tbl).add_steps(steps).interrogate()
+    assert _units(validation) == (3, 3)
+
+
+def test_flat_parts_keep_the_order_of_the_parts():
+    geoms = shapely.from_wkt(
+        [
+            "GEOMETRYCOLLECTION (POINT (1 1), MULTILINESTRING ((0 0, 1 1), (2 2, 3 3)), "
+            "POINT (4 4))",
+            "POINT (5 5)",
+        ]
+    )
+    parts, owner = _geo_steps._flat_parts(geoms)
+    assert [part.wkt for part in parts] == [
+        "POINT (1 1)",
+        "LINESTRING (0 0, 1 1)",
+        "LINESTRING (2 2, 3 3)",
+        "POINT (4 4)",
+        "POINT (5 5)",
+    ]
+    assert owner.tolist() == [0, 0, 0, 0, 1]
+
+
+# ---------------------------------------------------------------------------
 # `col_vals_geo_in_region()` with points
 # ---------------------------------------------------------------------------
 

@@ -29,7 +29,9 @@ four validation methods for points and geometries, and helpers in `pb.geo` for t
 that a table with locations is validated like any other:
 
 - [`Validate.col_vals_geo_valid()`](`Validate.col_vals_geo_valid`) checks that each geometry (or
-  point) is valid, isn't empty, has coordinates in range, and isn't at (0, 0)
+  point) is valid, isn't empty, has coordinates in range, isn't at (0, 0), and doesn't jump across
+  the antimeridian (and, if asked, that its polygons are wound one way, and that it's inside the
+  area of use of its CRS)
 - [`Validate.col_vals_geo_in_region()`](`Validate.col_vals_geo_in_region`) checks that each
   geometry is inside a region: a bounding box, a country, a polygon, or a table of polygons
 - [`Validate.col_vals_geo_type()`](`Validate.col_vals_geo_type`) checks the type of each geometry
@@ -341,6 +343,82 @@ schema = pb.Schema(columns=[("zone", "String"), ("geometry", "geometry[EPSG:4326
     .interrogate()
 )
 ```
+
+## The Antimeridian, Winding, and Areas of Use
+
+A line from one point to the next is drawn straight on the map, so a line in longitude and latitude
+can't cross the antimeridian (at 180°): a flight from Vancouver to Tokyo, given as its two ends, goes
+the long way around the world, across Canada, Europe, and Asia. A geometry with a jump of more than
+180° from one point to the next fails
+[`Validate.col_vals_geo_valid()`](`Validate.col_vals_geo_valid`), unless it's split at 180° as a
+`MultiLineString` (or a `MultiPolygon`):
+
+```{python}
+routes = gpd.GeoDataFrame(
+    {
+        "route": ["Toronto-Vancouver", "Vancouver-Tokyo", "Vancouver-Sydney"],
+        "geometry": shapely.from_wkt(
+            [
+                "LINESTRING (-79.63 43.68, -123.18 49.19)",
+                "LINESTRING (-123.18 49.19, 140.39 35.77)",
+                "MULTILINESTRING ((-123.18 49.19, -180 -2), (180 -2, 151.18 -33.95))",
+            ]
+        ),
+    },
+    crs="EPSG:4326",
+)
+
+validation = (
+    pb.Validate(data=routes, tbl_name="routes")
+    .col_vals_geo_valid(columns="geometry")
+    .interrogate()
+)
+
+validation.get_step_report(i=1)
+```
+
+The Vancouver-Tokyo route fails with the reason `antimeridian: jump at (-123.18, 49.19)`, the
+point where the jump starts, and the note says how such a geometry can be split. When the jumps
+are meant (e.g., for a line that's drawn on a map with its own projection),
+`allow_antimeridian_jump=True` lets them pass. The check is only made for a column in longitude
+and latitude (or with no CRS, but with coordinates in range).
+
+Two more checks are made only when they're asked for. Most tools don't mind which way the rings of
+a polygon go, but some do: the GeoJSON standard has the outer ring of each polygon go
+counterclockwise and its holes clockwise, and a shapefile has it the other way around. With `orientation="ccw"` (or `"cw"`), a polygon whose rings go the other way
+fails:
+
+```{python}
+(
+    pb.Validate(data=zones, tbl_name="zones")
+    .col_vals_geo_valid(columns="geometry", orientation="ccw")
+    .interrogate()
+)
+```
+
+The zones drawn with `buffer()` go clockwise, so they fail with the reason
+`orientation: exterior ring clockwise`, and the note says that `shapely.orient_polygons()` would
+fix them. The Southwest and Saguenay zones go counterclockwise and pass. A GeoParquet file can
+declare that its polygons go counterclockwise. With no `orientation=`, the polygons of such a file
+that go clockwise still pass, but the note says how many there are.
+
+A layer that's labelled with the wrong CRS keeps its coordinates, so each geometry is still valid.
+With `crs_area=True`, each geometry must be inside the area of use of its CRS (which needs pyproj).
+Let's say that the zones were labelled with the CRS of Statistics Canada's Lambert projection
+(EPSG:3347) without being projected to it, so their coordinates are still in degrees:
+
+```{python}
+(
+    pb.Validate(data=zones.set_crs("EPSG:3347", allow_override=True), tbl_name="zones")
+    .col_vals_geo_valid(columns="geometry", crs_area=True)
+    .interrogate()
+)
+```
+
+Every zone that isn't invalid or empty fails with the reason `degrees`, since the coordinates of
+a projected CRS are in metres, and coordinates that are all within ±180 and ±90 are much more
+likely to be degrees. A geometry that's outside the area of use but not in degrees fails with the
+reason `crs_area`. A column with no CRS can't be checked in this way, and the note says so.
 
 ## Points in Areas
 

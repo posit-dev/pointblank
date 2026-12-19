@@ -11,7 +11,10 @@ the region's grid (see `pointblank._geo_region.grid_cells()`).
 
 from __future__ import annotations
 
+import functools
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 import narwhals as nw
@@ -24,6 +27,7 @@ from pointblank._geo import (
     Geometries,
     _is_missing,
     column_crs,
+    column_orientation,
     crs_label,
     geometry_kind,
     require_shapely,
@@ -65,16 +69,33 @@ REGION_REASONS = {
 MISSING_REASON = "missing"
 
 # The reasons that a geometry fails `col_vals_geo_valid()`, by code, in the order they're checked
-# (an invalid geometry's reason is `invalid: ` and the kind of problem that shapely or the database
-# finds, with where it is, e.g., `invalid: self-intersection at (0.5, 0.5)`, where the database
-# says; a missing value's reason is `missing`, which isn't counted with these)
+# (a reason can have a detail after the code: an invalid geometry's is the kind of problem that
+# shapely or the database finds, with where it is, e.g., `invalid: self-intersection at (0.5,
+# 0.5)`, where the database says, and the others are as `antimeridian: jump at (179.9, -17)`,
+# `orientation: exterior ring clockwise`, and `crs_area: outside the area of use of EPSG:2227`; a
+# missing value's reason is `missing`, which isn't counted with these)
 VALID_REASONS = {
     "undecodable": "can't be decoded",
     "invalid": "invalid",
     "empty": "empty",
     "out_of_range": "out of range",
     "null_island": "at (0, 0)",
+    "antimeridian": "with a jump across the antimeridian",
+    "orientation": "wound the wrong way",
+    "degrees": "apparently in degrees",
+    "crs_area": "outside the CRS's area of use",
 }
+
+# The reasons of a polygon wound the wrong way, by the orientation that `orientation=` asks for:
+# that of an exterior ring, and that of a hole (a polygon with both gets the first)
+ORIENTATION_REASONS = {
+    "ccw": ("orientation: exterior ring clockwise", "orientation: hole counterclockwise"),
+    "cw": ("orientation: exterior ring counterclockwise", "orientation: hole clockwise"),
+}
+
+# The latitude from which both ends of a segment are taken to be at a pole, where a segment can
+# cross every longitude (as along the edge of Antarctica)
+_POLAR_LATITUDE = 89.999
 
 # The geographic CRSs known without pyproj
 _GEOGRAPHIC_CRS = {
@@ -204,8 +225,126 @@ def _lazy_if_needed(results: Any, was_polars_lazy: bool) -> Any:
 # ---------------------------------------------------------------------------------------------
 
 
-def _valid_reasons(geometries: Geometries, config: dict[str, Any], geographic: bool) -> Any:
-    """The reason that each geometry is invalid (or `None`), with shapely."""
+@dataclass(frozen=True)
+class ValidChecks:
+    """
+    What `col_vals_geo_valid()` checks of the geometries of a column (see `VALID_REASONS`), from
+    the step's options and the column's CRS.
+    """
+
+    allow_empty: bool = False
+    allow_null_island: bool = False
+    # (whether the coordinates must be in [-180, 180] x [-90, 90])
+    geographic: bool = False
+    # (`"geographic"`, `"unknown"` for a column with no CRS, whose geometries are checked when
+    # their coordinates are in range, or `None` for no check)
+    antimeridian: str | None = None
+    orientation: str | None = None
+    # (the orientation that a GeoParquet file declares, whose polygons that break it are counted
+    # but don't fail, when `orientation=` isn't given)
+    declared: str | None = None
+    # (the area of use of a projected CRS, in its units, and the name of the CRS, with
+    # `crs_area=True`)
+    crs_box: tuple[float, float, float, float] | None = None
+    crs_name: str | None = None
+
+
+# The column of the results of a `col_vals_geo_valid()` step that says which polygons break the
+# orientation that a GeoParquet file declares; it's taken off once it's counted
+DECLARED_COLUMN = "pb_geo_declared_"
+
+
+def _flat_parts(geoms: Any) -> tuple[Any, Any]:
+    """
+    The points, lines, and polygons that geometries are made of, in order (with the parts of a
+    multi-part geometry or a collection where it was), and the index of the geometry of each.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    parts, owner = shapely.get_parts(geoms, return_index=True)
+    while (nested := shapely.get_type_id(parts) >= 4).any():
+        inner, k = shapely.get_parts(parts[nested], return_index=True)
+        # (a stable sort by the position of each part, or of the part that it's in)
+        order = np.argsort(
+            np.concatenate([np.flatnonzero(~nested), np.flatnonzero(nested)[k]]), kind="stable"
+        )
+        parts = np.concatenate([parts[~nested], inner])[order]
+        owner = np.concatenate([owner[~nested], owner[nested][k]])[order]
+    return parts, owner
+
+
+def _orientation_reasons(geoms: Any, orientation: str) -> Any:
+    """
+    The reason that each geometry's polygons are wound the wrong way for `orientation` (`"ccw"`
+    for counterclockwise exterior rings and clockwise holes, or `"cw"`), or `None`.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    reasons = np.full(len(geoms), None, dtype=object)
+    parts, owner = _flat_parts(geoms)
+    polygons = shapely.get_type_id(parts) == 3
+    rings, polygon = shapely.get_rings(parts[polygons], return_index=True)
+    if not len(rings):
+        return reasons
+    ring_owner = owner[polygons][polygon]
+    # (the first ring of each polygon is its exterior)
+    exterior = np.concatenate([[True], polygon[1:] != polygon[:-1]])
+    ccw = shapely.is_ccw(rings)
+    wrong = np.where(exterior, ccw != (orientation == "ccw"), ccw == (orientation == "ccw"))
+    exterior_reason, hole_reason = ORIENTATION_REASONS[orientation]
+    reasons[ring_owner[wrong & ~exterior]] = hole_reason
+    reasons[ring_owner[wrong & exterior]] = exterior_reason
+    return reasons
+
+
+def _antimeridian_reasons(geoms: Any) -> Any:
+    """
+    The reason of each geometry with a segment that jumps across the antimeridian (more than 180
+    degrees of longitude), with where the first such segment starts, or `None`. A segment with both
+    ends at a pole, or both on the antimeridian (as the edge of a box of the world has), passes.
+    The lines come before the rings of the polygons.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    reasons = np.full(len(geoms), None, dtype=object)
+    parts, owner = _flat_parts(geoms)
+    types = shapely.get_type_id(parts)
+    polygons = types == 3
+    linear = (types == 1) | (types == 2)
+    rings, polygon = shapely.get_rings(parts[polygons], return_index=True)
+    lines = np.concatenate([parts[linear], rings])
+    line_owner = np.concatenate([owner[linear], owner[polygons][polygon]])
+    coords, line = shapely.get_coordinates(lines, return_index=True)
+    if len(coords) < 2:
+        return reasons
+    x, y = coords[:, 0], coords[:, 1]
+    with np.errstate(invalid="ignore"):
+        polar = (np.abs(y[:-1]) >= _POLAR_LATITUDE) & (np.abs(y[1:]) >= _POLAR_LATITUDE)
+        along = (np.abs(x[:-1]) == 180) & (np.abs(x[1:]) == 180)
+        jump = (line[1:] == line[:-1]) & (np.abs(np.diff(x)) > 180) & ~polar & ~along
+    starts = np.flatnonzero(jump)
+    if not len(starts):
+        return reasons
+    # (the first segment of each geometry that jumps)
+    owners, first = np.unique(line_owner[line[starts]], return_index=True)
+    reasons[owners] = [f"antimeridian: jump at ({x[k]:.6g}, {y[k]:.6g})" for k in starts[first]]
+    return reasons
+
+
+def _valid_reasons(geometries: Geometries, checks: ValidChecks) -> dict[str, Any]:
+    """
+    The reason that each geometry is invalid (or `None`), with shapely, and with a declared
+    orientation (see `ValidChecks.declared`), whether each one breaks it.
+    """
     import numpy as np
 
     # pyrefly: ignore[missing-import]  # optional dependency
@@ -213,34 +352,55 @@ def _valid_reasons(geometries: Geometries, config: dict[str, Any], geographic: b
 
     values = geometries.values
     reasons = np.full(len(values), None, dtype=object)
+    declared = np.full(len(values), None, dtype=object)
     present = np.array([value is not None for value in values], dtype=bool)
     geoms = values[present]
     found = np.full(len(geoms), None, dtype=object)
     if len(geoms):
         empty = shapely.is_empty(geoms)
         bounds = shapely.bounds(geoms)
+        xmin, ymin, xmax, ymax = bounds.T
         with np.errstate(invalid="ignore"):
             at_origin = ~empty & np.all(bounds == 0, axis=1)
-            out_of_range = ~empty & (
-                (bounds[:, 0] < -180)
-                | (bounds[:, 2] > 180)
-                | (bounds[:, 1] < -90)
-                | (bounds[:, 3] > 90)
-            )
+            out_of_range = ~empty & ((xmin < -180) | (xmax > 180) | (ymin < -90) | (ymax > 90))
+            in_range = ~empty & ~out_of_range
+            wide = ~empty & (xmax - xmin > 180)
         # (in reverse order of the checks, so that the first that fails is kept)
-        if not config["allow_null_island"]:
+        if checks.crs_box is not None:
+            x0, y0, x1, y1 = checks.crs_box
+            with np.errstate(invalid="ignore"):
+                outside = ~empty & ((xmin < x0) | (xmax > x1) | (ymin < y0) | (ymax > y1))
+            found[outside] = f"crs_area: outside the area of use of {checks.crs_name}"
+            found[in_range] = "degrees"
+        if checks.orientation is not None:
+            wound = _orientation_reasons(geoms, checks.orientation)
+            found[wound != None] = wound[wound != None]  # noqa: E711
+        if checks.antimeridian is not None:
+            # (only a geometry over 180 degrees wide can have such a segment)
+            candidates = np.flatnonzero(
+                wide & in_range if checks.antimeridian == "unknown" else wide
+            )
+            if len(candidates):
+                jumps = _antimeridian_reasons(geoms[candidates])
+                found[candidates[jumps != None]] = jumps[jumps != None]  # noqa: E711
+        if not checks.allow_null_island:
             found[at_origin] = "null_island"
-        if geographic:
+        if checks.geographic:
             found[out_of_range] = "out_of_range"
-        if not config["allow_empty"]:
+        if not checks.allow_empty:
             found[empty] = "empty"
         invalid = ~shapely.is_valid(geoms)
         found[invalid] = [
             invalid_reason(reason) for reason in shapely.is_valid_reason(geoms[invalid])
         ]
+        if checks.declared is not None:
+            declared[present] = _orientation_reasons(geoms, checks.declared) != None  # noqa: E711
     reasons[present] = found
     reasons[geometries.undecodable] = "undecodable"
-    return reasons
+    computed = {REASON_COLUMN: reasons}
+    if checks.declared is not None:
+        computed[DECLARED_COLUMN] = declared
+    return computed
 
 
 _GEOS_REASON = re.compile(r"^\s*(?P<kind>[^\[]*?)\s*(\[(?P<x>\S+)\s+(?P<y>\S+)(\s+\S+)?\])?\s*$")
@@ -264,7 +424,228 @@ def invalid_reason(reason: str | None) -> str:
     return text
 
 
-def _sql_valid_reason(expr: Any, backend: str, config: dict[str, Any], geographic: bool) -> Any:
+def _sql_parts(geometry: Any, backend: str, dimension: int) -> Any:
+    """
+    The lines (`dimension` 1) or polygons (2) that a geometry is made of, in order: an array of
+    them in DuckDB, and a multi-part geometry of them in PostGIS (whose `ST_CollectionExtract()`
+    gives all those of a collection, where DuckDB's gives a single geometry as it is).
+    """
+    import ibis.expr.datatypes as dt
+
+    if backend == "postgres":
+        extract = _st("ST_CollectionExtract", (dt.geometry, dt.int32), dt.geometry)
+        return extract(geometry, dimension + 1)
+    dump = _st(
+        "ST_Dump",
+        (dt.geometry,),
+        _dump_type(),
+    )
+    dimension_of = _st("ST_Dimension", (dt.geometry,), dt.int32)
+    return (
+        dump(geometry)
+        .filter(lambda part: dimension_of(part.geom) == dimension)
+        .map(lambda part: part.geom)
+    )
+
+
+def _dump_type() -> Any:
+    """The type of DuckDB's `ST_Dump()`: an array of the parts, with the path to each."""
+    import ibis.expr.datatypes as dt
+
+    path = dt.Array(value_type=dt.int32)
+    return dt.Array(value_type=dt.Struct.from_tuples([("geom", dt.geometry), ("path", path)]))
+
+
+def _sql_each(parts: Any, backend: str, function: Callable[[Any], Any]) -> Any:
+    """An array of `function` of each of the parts of `_sql_parts()` (or of the rings of them)."""
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    if backend == "postgres":
+        count = _st("ST_NumGeometries", (dt.geometry,), dt.int64)
+        nth = _st("ST_GeometryN", (dt.geometry, dt.int32), dt.geometry)
+        # (the names of the lambdas' parameters are those of the SQL, which mustn't be the same as
+        # those of a lambda in `function`)
+        return ibis.range(1, count(parts) + 1, 1).map(
+            lambda part_number: function(nth(parts, part_number.cast("int32")))
+        )
+    return parts.map(function)
+
+
+def _sql_orientation_reason(geometry: Any, backend: str, orientation: str) -> Any:
+    """
+    The reason of a geometry whose polygons are wound the wrong way for `orientation` (see
+    `ORIENTATION_REASONS`), or `NULL`: PostGIS checks a polygon with `ST_IsPolygonCCW()` (or
+    `ST_IsPolygonCW()`) and its exterior ring against that of `ST_ForcePolygonCCW()`, and DuckDB
+    sums the cross products of the edges of each ring (twice its signed area).
+    """
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    G = dt.geometry
+    exterior_ring = _st("ST_ExteriorRing", (G,), G)
+    exterior_reason, hole_reason = ORIENTATION_REASONS[orientation]
+    polygons = _sql_parts(geometry, backend, 2)
+
+    if backend == "postgres":
+        suffix = orientation.upper()
+        is_oriented = _st(f"ST_IsPolygon{suffix}", (G,), dt.boolean)
+        force = _st(f"ST_ForcePolygon{suffix}", (G,), G)
+        same = _st("ST_OrderingEquals", (G, G), dt.boolean)
+        exterior_wrong = _sql_each(
+            polygons,
+            backend,
+            lambda polygon: ~same(exterior_ring(polygon), exterior_ring(force(polygon))),
+        )
+        exterior_wrong = exterior_wrong.anys().fill_null(False)
+        # (with every exterior ring as it should be, a hole wound the wrong way)
+        wrong = ~is_oriented(polygons).fill_null(True)
+    else:
+        n_points = _st("ST_NPoints", (G,), dt.int64)
+        # (the holes are the rings of the boundary after the first, since the spatial extension
+        # of DuckDB 1.2 has no `ST_InteriorRingN()`)
+        boundary = _st("ST_Boundary", (G,), G)
+        dump = _st("ST_Dump", (G,), _dump_type())
+        nth_point = _st("ST_PointN", (G, dt.int32), G)
+        x_of = _st("ST_X", (G,), dt.float64)
+        y_of = _st("ST_Y", (G,), dt.float64)
+
+        def ccw(ring: Any) -> Any:
+            def x(i: Any) -> Any:
+                return x_of(nth_point(ring, i.cast("int32")))
+
+            def y(i: Any) -> Any:
+                return y_of(nth_point(ring, i.cast("int32")))
+
+            # (from the first point, so that the products are of small numbers)
+            one = ibis.literal(1)
+
+            def cross(i: Any) -> Any:
+                return (x(i) - x(one)) * (y(i + 1) - y(one)) - (x(i + 1) - x(one)) * (y(i) - y(one))
+
+            area: Any = ibis.range(1, n_points(ring), 1).map(cross).sums()
+            return area > 0
+
+        want = orientation == "ccw"
+        exterior_wrong = (
+            polygons.map(lambda polygon: ccw(exterior_ring(polygon)) != want)
+            .anys()
+            .fill_null(False)
+        )
+        # (a hole wound the wrong way)
+        wrong = (
+            polygons.map(
+                lambda polygon: dump(boundary(polygon))[1:]
+                .map(lambda hole_part: ccw(hole_part.geom) == want)
+                .anys()
+                .fill_null(ibis.literal(False))
+            )
+            .anys()
+            .fill_null(False)
+        )
+    return ibis.cases(
+        (exterior_wrong, ibis.literal(exterior_reason)),
+        (wrong, ibis.literal(hole_reason)),
+        else_=ibis.literal(None, type="string"),
+    )
+
+
+def _sql_coordinate(x: Any, backend: str) -> Any:
+    """A coordinate as text, as `{x:.6g}` gives it in Python (for one of at most 180 or so)."""
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    if backend == "postgres":
+        # (rounded to 6 significant digits, as a float8, which Postgres writes in its shortest
+        # form; 0 is rounded to many digits, which leaves it 0)
+        log10 = _st("log", (dt.float64,), dt.float64)
+        round_to = _st("round", (dt.decimal, dt.int32), dt.decimal)
+        digits = (5 - log10(ibis.greatest(x.abs(), 1e-300)).floor()).cast("int32")
+        return round_to(x.cast("decimal"), digits).cast("float64").cast("string")
+    return _st("format", (dt.string, dt.float64), dt.string)("{:.6g}", x)
+
+
+def _sql_first_text(numbers: Any, text_of: Callable[[Any], Any], backend: str) -> Any:
+    """
+    The first text that isn't `NULL` of `text_of` each of `numbers` (an array of integers, in
+    order), or `NULL`. In Postgres, it's the smallest of them with its number before it, rather
+    than one taken from an array by its index, which Ibis gets wrong for Postgres. (The names of
+    the parameters of `text_of` are those of the SQL, which must be different for each level.)
+    """
+    import ibis.expr.datatypes as dt
+
+    if backend == "postgres":
+        # (with the name of the parameter of `text_of`, which Ibis reads from its signature)
+        @functools.wraps(text_of)
+        def keyed(*args: Any, **kwargs: Any) -> Any:
+            (number,) = (*args, *kwargs.values())
+            return number.cast("string").lpad(10, "0") + text_of(number)
+
+        # (Postgres's `substr()` counts from 1)
+        substr = _st("substr", (dt.string, dt.int32), dt.string)
+        return substr(numbers.map(keyed).mins(), 11)
+    return numbers.map(text_of).filter(lambda text: text.notnull())[0]
+
+
+def _sql_antimeridian_reason(geometry: Any, backend: str) -> Any:
+    """
+    The reason of a geometry with a segment that jumps across the antimeridian, with where the
+    first one starts (see `_antimeridian_reasons()`), or `NULL`.
+    """
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    G = dt.geometry
+    n_points = _st("ST_NPoints", (G,), dt.int64)
+    nth_point = _st("ST_PointN", (G, dt.int32), G)
+    x_of = _st("ST_X", (G,), dt.float64)
+    y_of = _st("ST_Y", (G,), dt.float64)
+    boundary = _st("ST_Boundary", (G,), G)
+    none = ibis.literal(None, type="string")
+
+    def first_jump(line: Any) -> Any:
+        def jump_at(point_number: Any) -> Any:
+            a = nth_point(line, point_number.cast("int32"))
+            b = nth_point(line, (point_number + 1).cast("int32"))
+            x1, y1, x2, y2 = x_of(a), y_of(a), x_of(b), y_of(b)
+            polar = (y1.abs() >= _POLAR_LATITUDE) & (y2.abs() >= _POLAR_LATITUDE)
+            along = (x1.abs() == 180) & (x2.abs() == 180)
+            text = (
+                ibis.literal("antimeridian: jump at (")
+                + _sql_coordinate(x1, backend)
+                + ", "
+                + _sql_coordinate(y1, backend)
+                + ")"
+            )
+            return ibis.cases((((x2 - x1).abs() > 180) & ~polar & ~along, text), else_=none)
+
+        return _sql_first_text(ibis.range(1, n_points(line), 1), jump_at, backend)
+
+    def first(parts: Any) -> Any:
+        """The reason of the first of the parts (of `_sql_parts()`) that has a jump."""
+        if backend == "postgres":
+            count = _st("ST_NumGeometries", (G,), dt.int64)
+            nth = _st("ST_GeometryN", (G, dt.int32), G)
+            return _sql_first_text(
+                ibis.range(1, count(parts) + 1, 1),
+                lambda part_number: first_jump(nth(parts, part_number.cast("int32"))),
+                backend,
+            )
+        return parts.map(first_jump).filter(lambda line_text: line_text.notnull())[0]
+
+    lines = _sql_parts(geometry, backend, 1)
+    polygons = _sql_parts(geometry, backend, 2)
+    if backend == "postgres":
+        # (the boundary of the polygons is all their rings, as a multi-part line)
+        rings = boundary(polygons)
+    else:
+        dump = _st("ST_Dump", (G,), _dump_type())
+        rings = polygons.map(lambda polygon: dump(boundary(polygon)).map(lambda r: r.geom))
+        rings = rings.flatten()
+    return ibis.coalesce(first(lines), first(rings))
+
+
+def _sql_valid_reason(expr: Any, backend: str, checks: ValidChecks) -> Any:
     import ibis
     import ibis.expr.datatypes as dt
 
@@ -284,24 +665,75 @@ def _sql_valid_reason(expr: Any, backend: str, config: dict[str, Any], geographi
         sql_function(backend, name, "float64")(expr)
         for name in ("x_min", "x_max", "y_min", "y_max")
     )
+    none = ibis.literal(None, type="string")
+    in_range = ~is_empty & (xmin >= -180) & (xmax <= 180) & (ymin >= -90) & (ymax <= 90)
+    # (the reasons of the checks in order, each `NULL` if the geometry passes it: the first that
+    # isn't is the geometry's reason, and the ones after it aren't evaluated)
     cases = [(~is_valid, invalid)]
-    if not config["allow_empty"]:
+    if not checks.allow_empty:
         cases.append((is_empty, ibis.literal("empty")))
-    if geographic:
+    if checks.geographic:
         cases.append(
             (
                 (xmin < -180) | (xmax > 180) | (ymin < -90) | (ymax > 90),
                 ibis.literal("out_of_range"),
             )
         )
-    if not config["allow_null_island"]:
+    if not checks.allow_null_island:
         cases.append(
             (
                 ~is_empty & (xmin == 0) & (xmax == 0) & (ymin == 0) & (ymax == 0),
                 ibis.literal("null_island"),
             )
         )
-    return ibis.cases(*cases, else_=ibis.literal(None, type="string"))
+    reasons = [ibis.cases(*cases, else_=none)]
+    if checks.antimeridian is not None:
+        # (only a geometry over 180 degrees wide can have such a segment)
+        wide = ~is_empty & (xmax - xmin > 180)
+        if checks.antimeridian == "unknown":
+            wide = wide & in_range
+        reasons.append(ibis.cases((wide, _sql_antimeridian_reason(expr, backend)), else_=none))
+    if checks.orientation is not None:
+        reasons.append(_sql_orientation_reason(expr, backend, checks.orientation))
+    if checks.crs_box is not None:
+        x0, y0, x1, y1 = checks.crs_box
+        outside = ~is_empty & ((xmin < x0) | (xmax > x1) | (ymin < y0) | (ymax > y1))
+        reasons.append(
+            ibis.cases(
+                (in_range, ibis.literal("degrees")),
+                (outside, ibis.literal(f"crs_area: outside the area of use of {checks.crs_name}")),
+                else_=none,
+            )
+        )
+    return reasons[0] if len(reasons) == 1 else ibis.coalesce(*reasons)
+
+
+def _crs_area_box(crs: Any, step: str) -> tuple[float, float, float, float] | None:
+    """
+    The area of use of a projected CRS, in its own units (as the bounds of the transformed
+    longitude and latitude bounds of the area that pyproj has), or `None` if pyproj has none.
+    """
+    pyproj = _pyproj_or_none()
+    if pyproj is None:
+        raise StepEvaluationError(
+            f"{step}(crs_area=True) needs pyproj to find the area of use of a projected CRS: "
+            f"install it with {GEO_INSTALL_HINT}."
+        )
+    try:
+        projected = _pyproj_crs(pyproj, crs)
+        area = projected.area_of_use
+        if area is None:
+            return None
+        transformer = pyproj.Transformer.from_crs("EPSG:4326", projected, always_xy=True)
+        box = transformer.transform_bounds(
+            area.west, area.south, area.east, area.north, densify_pts=21
+        )
+    except Exception:
+        return None
+    if not all(abs(v) < float("inf") for v in box):
+        return None
+    west, south, east, north = (float(v) for v in box)
+    return west, south, east, north
 
 
 def interrogate_geo_valid(
@@ -311,14 +743,21 @@ def interrogate_geo_valid(
     Check that each geometry (or point) of a column is valid: that it decodes, is valid (as
     `shapely.is_valid()` and `ST_IsValid()` say), isn't empty (unless `allow_empty`), isn't at
     (0, 0) (unless `allow_null_island`), and, for a point or in a geographic CRS, has its
-    coordinates in [-180, 180] x [-90, 90].
+    coordinates in [-180, 180] x [-90, 90]. A geometry in a geographic CRS (or in none, with its
+    coordinates in that range) mustn't have a segment that jumps across the antimeridian (unless
+    `allow_antimeridian_jump`), the polygons must be wound as `orientation` says (if it's given),
+    and with `crs_area`, a geometry in a projected CRS must be in the CRS's area of use (and not
+    apparently in degrees).
 
     The reason each geometry fails is in the `pb_reason_` column of the results (see
-    `VALID_REASONS`). Returns the results table and the counts of each reason for the step's note.
+    `VALID_REASONS`). Returns the results table and the counts of each reason for the step's note,
+    with the polygons that break the orientation that a GeoParquet file declares (when
+    `orientation` isn't given), and why the area of use wasn't checked.
     """
     step = "col_vals_geo_valid"
     nw_tbl = nw.from_native(tbl)
     was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
+    info: dict[str, Any] = {}
 
     if isinstance(column, GeoPoint):
         _check_step_columns(nw_tbl, column.columns, step, REASON_COLUMN)
@@ -330,21 +769,51 @@ def interrogate_geo_valid(
         geographic = True
     else:
         _check_step_columns(nw_tbl, [column], step, REASON_COLUMN)
-        geographic = is_geographic(column_crs(nw_tbl, column))
+        crs = _column_or_database_crs(nw_tbl, column)
+        geographic = is_geographic(crs)
+        orientation = config.get("orientation")
+        antimeridian = None
+        if not config.get("allow_antimeridian_jump", False):
+            antimeridian = "unknown" if crs is None else "geographic" if geographic else None
+        crs_box = None
+        if config.get("crs_area", False):
+            if crs is None:
+                info["crs_area_skipped"] = "no_crs"
+            elif not geographic:
+                crs_box = _crs_area_box(crs, step)
+                if crs_box is None:
+                    info["crs_area_skipped"] = "unknown"
+                    info["crs"] = crs_label(crs)
+        checks = ValidChecks(
+            allow_empty=config["allow_empty"],
+            allow_null_island=config["allow_null_island"],
+            geographic=geographic,
+            antimeridian=antimeridian,
+            orientation=orientation,
+            declared=column_orientation(nw_tbl, column) if orientation is None else None,
+            crs_box=crs_box,
+            crs_name=crs_label(crs),
+        )
+        added = {REASON_COLUMN: "string"}
+        if checks.declared is not None:
+            added[DECLARED_COLUMN] = "boolean"
         results = with_geo_values(
             nw_tbl,
             column,
             step=step,
-            added={REASON_COLUMN: "string"},
-            compute=lambda geometries: {
-                REASON_COLUMN: _valid_reasons(geometries, config, geographic)
-            },
+            added=added,
+            compute=lambda geometries: _valid_reasons(geometries, checks),
             compute_sql=lambda expr, backend: {
-                REASON_COLUMN: _sql_valid_reason(expr, backend, config, geographic)
+                REASON_COLUMN: _sql_valid_reason(expr, backend, checks)
             },
             format=config.get("format"),
         )
         missing = nw.col(column).is_null()
+        if checks.declared is not None:
+            info["n_declared_orientation"] = _count(
+                results, nw.col(DECLARED_COLUMN).fill_null(False)
+            )
+            results = results.drop(DECLARED_COLUMN)
 
     results = results.with_columns(
         nw.when(missing)
@@ -363,6 +832,7 @@ def interrogate_geo_valid(
         "n_missing": _count(results, missing),
         "point": isinstance(column, GeoPoint),
         "geographic": geographic,
+        **info,
     }
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
 
@@ -1164,6 +1634,27 @@ def _database_crs(native: Any, column: str, backend: str) -> tuple[list[Any], st
     return sorted(found), name
 
 
+def _column_or_database_crs(nw_tbl: Any, column: str) -> Any:
+    """
+    The CRS of a geometry column (see `column_crs()`), or, for an Ibis column whose type has none
+    (such as PostGIS's plain `geometry` type), the CRS that all of its geometries have in the
+    database. `None` if they have none, or don't all have the same one.
+    """
+    from pointblank._geo import _native_kind
+
+    crs = column_crs(nw_tbl, column)
+    if crs is not None or _native_kind(nw_tbl, column) != SQL:
+        return crs
+    import ibis
+
+    native = nw_tbl.to_native()
+    backend = ibis.get_backend(native).name
+    if backend not in SQL_BACKENDS:
+        return None
+    found, _ = _database_crs(native, column, backend)
+    return found[0] if len(found) == 1 else None
+
+
 def interrogate_geo_crs(tbl: Any, column: str, crs: Any, exact: bool) -> dict[str, Any]:
     """
     Check that the CRS of a geometry column is `crs`: with `exact=False`, a CRS with the same
@@ -1285,12 +1776,7 @@ def _geodesic_measures(geoms: Any, measure: str, geod: Any) -> Any:
     # pyrefly: ignore[missing-import]  # optional dependency
     import shapely
 
-    # The points, lines, and polygons that the geometries are made of, with the geometry of each
-    parts, owner = shapely.get_parts(geoms, return_index=True)
-    while (nested := shapely.get_type_id(parts) >= 4).any():
-        inner, k = shapely.get_parts(parts[nested], return_index=True)
-        parts = np.concatenate([parts[~nested], inner])
-        owner = np.concatenate([owner[~nested], owner[nested][k]])
+    parts, owner = _flat_parts(geoms)
     types = shapely.get_type_id(parts)
     polygons = types == 3
     rings, polygon = shapely.get_rings(parts[polygons], return_index=True)

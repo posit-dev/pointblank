@@ -5925,9 +5925,11 @@ def _validation_info_to_step(
         _columns_param()
         values = cast(dict[str, Any], vi.values or {})
         if at == "col_vals_geo_valid":
-            for key in ("allow_empty", "allow_null_island"):
+            for key in ("allow_empty", "allow_null_island", "allow_antimeridian_jump", "crs_area"):
                 if values.get(key):
                     params[key] = True
+            if values.get("orientation") is not None:
+                params["orientation"] = values["orientation"]
         else:
             region = values.get("region")
             literal = _region_literal(region)
@@ -18734,6 +18736,9 @@ class Validate:
         columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals,
         allow_empty: bool = False,
         allow_null_island: bool = False,
+        allow_antimeridian_jump: bool = False,
+        orientation: Literal["ccw", "cw"] | None = None,
+        crs_area: bool = False,
         format: str | None = None,
         na_pass: bool = False,
         pre: Callable | None = None,
@@ -18752,7 +18757,13 @@ class Validate:
         it's valid in the sense of the OGC Simple Features standard, as `shapely.is_valid()` and
         the database's `ST_IsValid()` say: a polygon with a ring that crosses itself, for example,
         isn't. In a geographic CRS (such as WGS 84), the coordinates must also be in
-        [-180, 180] for the longitude and [-90, 90] for the latitude. Each row is a test unit.
+        [-180, 180] for the longitude and [-90, 90] for the latitude, and no segment can jump
+        across the antimeridian. Each row is a test unit.
+
+        Some problems are checked only when they're asked for: that polygons are wound in a
+        given direction (with `orientation=`), and that geometries in a projected CRS are inside
+        the CRS's area of use (with `crs_area=True`). The CRS of a PostGIS column is the SRID of
+        its type, or else the SRID that all of its geometries have.
 
         The column can also be a point made from two numeric columns with
         [`geo.point()`](`pointblank.geo.point`), whose coordinates are always checked for their
@@ -18774,6 +18785,26 @@ class Validate:
         allow_null_island
             Can a geometry be at exactly (0, 0)? The default is `False`, since a location of
             (0, 0) is usually a missing one.
+        allow_antimeridian_jump
+            Can a segment of a geometry jump more than 180 degrees of longitude? The default is
+            `False`, since such a segment is almost always one that crosses the antimeridian (at
+            180°) with its longitudes wrapped, so that it goes the long way around the world
+            instead. It's checked in a geographic CRS, and in a column with no CRS whose
+            geometries have their coordinates in [-180, 180] × [-90, 90], but not in a projected
+            CRS or for a [`geo.point()`](`pointblank.geo.point`).
+        orientation
+            The direction that the rings of polygons must be wound in: `"ccw"` for exterior rings
+            counterclockwise and holes clockwise (as RFC 7946 has for GeoJSON), or `"cw"` for the
+            reverse (as shapefiles and d3-geo have). The orientation is that of the coordinates
+            as given, in x and y. Geometries that aren't polygons pass. The default, `None`,
+            doesn't check it.
+        crs_area
+            Must a geometry in a projected CRS be inside the CRS's area of use? With `True`, a
+            geometry fails if its bounds are outside the area of use that pyproj has for the
+            CRS (in the CRS's units), or if they're within 180 × 90 units of (0, 0), which
+            usually means that the coordinates are longitudes and latitudes. It needs pyproj,
+            and isn't checked in a geographic CRS (where the range is) or in a column with no
+            CRS (the step's note says so). The default is `False`.
         format
             How the geometries of a column of text or binary values are written: `"wkt"` for
             text (which is required, since a text column isn't taken to hold geometries
@@ -18826,7 +18857,8 @@ class Validate:
         ------
         ValueError
             If `format=` isn't `None`, `"wkt"`, or `"wkb"`, or if it's given for a
-            [`geo.point()`](`pointblank.geo.point`).
+            [`geo.point()`](`pointblank.geo.point`), or if `orientation=` isn't `None`, `"ccw"`,
+            or `"cw"`.
 
         The Reasons
         -----------
@@ -18841,7 +18873,31 @@ class Validate:
         - `out_of_range`: a coordinate is outside [-180, 180] × [-90, 90] (for a point, or for a
           geometry in a geographic CRS)
         - `null_island`: the geometry is at exactly (0, 0) (unless `allow_null_island=True`)
+        - `antimeridian`: a segment jumps more than 180° of longitude, away from the poles
+          (unless `allow_antimeridian_jump=True`), with where the first one starts (e.g.,
+          `antimeridian: jump at (179.9, -17)`); the lines of a geometry are looked at before the
+          rings of its polygons
+        - `orientation`: a polygon is wound the other way from `orientation=` (e.g.,
+          `orientation: exterior ring clockwise`, or `orientation: hole counterclockwise` when
+          the exterior rings are right)
+        - `degrees`: with `crs_area=True`, the geometry is within 180 × 90 units of (0, 0) in a
+          projected CRS, so its coordinates are probably longitudes and latitudes
+        - `crs_area`: with `crs_area=True`, the geometry is outside the area of use of its
+          projected CRS (e.g., `crs_area: outside the area of use of EPSG:2227`)
         - `missing`: the value is missing (unless `na_pass=True`)
+
+        A segment with both ends at a pole (at a latitude of 89.999° or more), or with both on
+        the antimeridian (at -180 or 180), doesn't jump: such segments run along the edge of
+        Antarctica and of a box of the whole world (e.g., one from -85° to 85°, as Web Mercator
+        has it). A box that's nearly as wide, such as one from -179° to 179°, does fail, since
+        its top and bottom edges can't be told from jumps.
+
+        Without `orientation=`, the polygons of a column read from a GeoParquet file whose
+        metadata declares them counterclockwise are checked against it, and the step's note
+        says how many break it, but they don't fail. The area of use catches coordinates in
+        the wrong units or CRS when they're far from where the CRS applies, but not those in a
+        neighbouring UTM zone, coordinates in UTM labelled as Web Mercator (whose area of use is
+        the whole world), or a shift between datums.
 
         Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
         The geometry column of a DuckDB or PostGIS table is checked in the database, and its
@@ -18900,12 +18956,49 @@ class Validate:
         ```
 
         Only the first parcel, a simple square, passes.
+
+        Here's a table of flight routes as lines of longitude and latitude, and of the polygons
+        of the areas that they serve. The route from Tokyo to San Francisco crosses the Pacific,
+        but its longitudes go from 139.7 to -122.4, so as a line in x and y it goes the long way
+        around the world. The second area is wound clockwise.
+
+        ```{python}
+        routes = pl.DataFrame(
+            {
+                "route": ["HND-SFO", "LHR-JFK"],
+                "path": [
+                    "LINESTRING (139.7 35.7, -122.4 37.8)",
+                    "LINESTRING (-0.45 51.47, -73.78 40.64)",
+                ],
+                "area": [
+                    "POLYGON ((139 35, 141 35, 141 37, 139 37, 139 35))",
+                    "POLYGON ((-1 51, -1 52, 0 52, 0 51, -1 51))",
+                ],
+            }
+        )
+
+        (
+            pb.Validate(data=routes)
+            .col_vals_geo_valid(columns="path", format="wkt")
+            .col_vals_geo_valid(columns="area", orientation="ccw", format="wkt")
+            .interrogate()
+        )
+        ```
+
+        The first step fails for the route across the Pacific, with the reason
+        `antimeridian: jump at (139.7, 35.7)`: it should be split into two lines at 180°. The
+        second step fails for the area wound clockwise, since `orientation="ccw"` asks for
+        counterclockwise exterior rings, as GeoJSON has them.
         """
 
         assertion_type = _get_fn_name()
 
         _check_boolean_input(param=allow_empty, param_name="allow_empty")
         _check_boolean_input(param=allow_null_island, param_name="allow_null_island")
+        _check_boolean_input(param=allow_antimeridian_jump, param_name="allow_antimeridian_jump")
+        _check_boolean_input(param=crs_area, param_name="crs_area")
+        if orientation is not None and orientation not in ("ccw", "cw"):
+            raise ValueError(f'`orientation=` must be None, "ccw", or "cw", not {orientation!r}.')
         _check_boolean_input(param=na_pass, param_name="na_pass")
         resolved_columns = _geo_step_columns(columns, format=format)
         _check_pre(pre=pre)
@@ -18922,6 +19015,9 @@ class Validate:
         values = {
             "allow_empty": allow_empty,
             "allow_null_island": allow_null_island,
+            "allow_antimeridian_jump": allow_antimeridian_jump,
+            "orientation": orientation,
+            "crs_area": crs_area,
             "format": format,
         }
 
@@ -37170,6 +37266,12 @@ def _geo_values_parts(
             badges.append("ALLOW EMPTY")
         if value.get("allow_null_island"):
             badges.append("ALLOW (0, 0)")
+        if value.get("allow_antimeridian_jump"):
+            badges.append("ALLOW ANTIMERIDIAN")
+        if value.get("orientation"):
+            badges.append(str(value["orientation"]).upper())
+        if value.get("crs_area"):
+            badges.append("CRS AREA")
     elif assertion_type == "col_vals_geo_type":
         main = ", ".join(value["types"])
     elif assertion_type == "col_geo_crs_match":
@@ -37234,11 +37336,35 @@ def _create_geo_valid_note(
             f"{_plural(n, 'row')} {verb}: {_join_and(parts)}. The reason for each row is in the "
             "`pb_reason_` column."
         ]
+    if by_code.get("antimeridian"):
+        sentences.append(
+            "A geometry with a jump across the antimeridian goes the long way around the world: "
+            "split it at 180° (e.g., with `fix_polygon()` or `fix_line_string()` of the "
+            "`antimeridian` package), or use `allow_antimeridian_jump=True` if the jumps are "
+            "meant."
+        )
+    if by_code.get("orientation"):
+        sentences.append(
+            "`shapely.orient_polygons()` winds polygons counterclockwise (or clockwise, with "
+            "`exterior_cw=True`)."
+        )
+    n_declared = info.get("n_declared_orientation", 0)
+    if n_declared:
+        have = "has polygons that aren't" if n_declared == 1 else "have polygons that aren't"
+        sentences.append(
+            f"{_plural(n_declared, 'geometry', 'geometries')} {have} wound counterclockwise, as "
+            'the GeoParquet file declares; they passed, but fail with `orientation="ccw"`.'
+        )
     n_missing = info.get("n_missing", 0)
     if n_missing:
         sentences.append(
             f"{_plural(n_missing, 'row')} had a missing value and {_geo_outcome(na_pass)}."
         )
+    skipped = info.get("crs_area_skipped")
+    if skipped == "no_crs":
+        sentences.append("The CRS's area of use wasn't checked, since the column has no CRS.")
+    elif skipped == "unknown":
+        sentences.append(f"The area of use of {info.get('crs')} isn't known, so it wasn't checked.")
     text = " ".join(sentences)
     return _note_html(text), text
 
@@ -37598,7 +37724,18 @@ def _geo_valid_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) -
                 part += f" ({t.counts([(kind.lower(), count) for kind, count in listed])})"
             parts.append(part)
         sentences = [t("not_valid", n=t.count(n), reasons="; ".join(parts))]
+    if by_code.get("antimeridian"):
+        sentences.append(t("antimeridian_fix"))
+    if by_code.get("orientation"):
+        sentences.append(t("orientation_fix"))
+    if info.get("n_declared_orientation", 0):
+        sentences.append(t("geoparquet_orientation", n=t.count(info["n_declared_orientation"])))
     sentences += t.missing_sentences(info, 0, 0, na_pass)
+    skipped = info.get("crs_area_skipped")
+    if skipped == "no_crs":
+        sentences.append(t("crs_area_no_crs"))
+    elif skipped == "unknown":
+        sentences.append(t("crs_area_unknown", crs=info.get("crs")))
     return t.join(sentences)
 
 

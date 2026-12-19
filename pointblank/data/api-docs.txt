@@ -14459,7 +14459,7 @@ col_vals_chat_format(self, columns: 'str | list[str] | Column | ColumnSelector |
         between the user and the assistant.
         
 
-col_vals_geo_valid(self, columns: 'str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals', allow_empty: 'bool' = False, allow_null_island: 'bool' = False, format: 'str | None' = None, na_pass: 'bool' = False, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+col_vals_geo_valid(self, columns: 'str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals', allow_empty: 'bool' = False, allow_null_island: 'bool' = False, allow_antimeridian_jump: 'bool' = False, orientation: "Literal['ccw', 'cw'] | None" = None, crs_area: 'bool' = False, format: 'str | None' = None, na_pass: 'bool' = False, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
 
         Validate whether geometries (or points) are valid.
 
@@ -14468,7 +14468,13 @@ col_vals_geo_valid(self, columns: 'str | list[str] | GeoPoint | Column | ColumnS
         it's valid in the sense of the OGC Simple Features standard, as `shapely.is_valid()` and
         the database's `ST_IsValid()` say: a polygon with a ring that crosses itself, for example,
         isn't. In a geographic CRS (such as WGS 84), the coordinates must also be in
-        [-180, 180] for the longitude and [-90, 90] for the latitude. Each row is a test unit.
+        [-180, 180] for the longitude and [-90, 90] for the latitude, and no segment can jump
+        across the antimeridian. Each row is a test unit.
+
+        Some problems are checked only when they're asked for: that polygons are wound in a
+        given direction (with `orientation=`), and that geometries in a projected CRS are inside
+        the CRS's area of use (with `crs_area=True`). The CRS of a PostGIS column is the SRID of
+        its type, or else the SRID that all of its geometries have.
 
         The column can also be a point made from two numeric columns with
         [`geo.point()`](`pointblank.geo.point`), whose coordinates are always checked for their
@@ -14490,6 +14496,26 @@ col_vals_geo_valid(self, columns: 'str | list[str] | GeoPoint | Column | ColumnS
         allow_null_island
             Can a geometry be at exactly (0, 0)? The default is `False`, since a location of
             (0, 0) is usually a missing one.
+        allow_antimeridian_jump
+            Can a segment of a geometry jump more than 180 degrees of longitude? The default is
+            `False`, since such a segment is almost always one that crosses the antimeridian (at
+            180°) with its longitudes wrapped, so that it goes the long way around the world
+            instead. It's checked in a geographic CRS, and in a column with no CRS whose
+            geometries have their coordinates in [-180, 180] × [-90, 90], but not in a projected
+            CRS or for a [`geo.point()`](`pointblank.geo.point`).
+        orientation
+            The direction that the rings of polygons must be wound in: `"ccw"` for exterior rings
+            counterclockwise and holes clockwise (as RFC 7946 has for GeoJSON), or `"cw"` for the
+            reverse (as shapefiles and d3-geo have). The orientation is that of the coordinates
+            as given, in x and y. Geometries that aren't polygons pass. The default, `None`,
+            doesn't check it.
+        crs_area
+            Must a geometry in a projected CRS be inside the CRS's area of use? With `True`, a
+            geometry fails if its bounds are outside the area of use that pyproj has for the
+            CRS (in the CRS's units), or if they're within 180 × 90 units of (0, 0), which
+            usually means that the coordinates are longitudes and latitudes. It needs pyproj,
+            and isn't checked in a geographic CRS (where the range is) or in a column with no
+            CRS (the step's note says so). The default is `False`.
         format
             How the geometries of a column of text or binary values are written: `"wkt"` for
             text (which is required, since a text column isn't taken to hold geometries
@@ -14542,7 +14568,8 @@ col_vals_geo_valid(self, columns: 'str | list[str] | GeoPoint | Column | ColumnS
         ------
         ValueError
             If `format=` isn't `None`, `"wkt"`, or `"wkb"`, or if it's given for a
-            [`geo.point()`](`pointblank.geo.point`).
+            [`geo.point()`](`pointblank.geo.point`), or if `orientation=` isn't `None`, `"ccw"`,
+            or `"cw"`.
 
         The Reasons
         -----------
@@ -14552,11 +14579,36 @@ col_vals_geo_valid(self, columns: 'str | list[str] | GeoPoint | Column | ColumnS
 
         - `undecodable`: the value can't be decoded as a geometry (e.g., it's malformed WKT)
         - `invalid`: the geometry isn't valid; shapely gives the kind of problem and where it is
-          (e.g., `invalid: Self-intersection[0.5 0.5]`), and so does PostGIS
+          (e.g., `invalid: self-intersection at (0.5, 0.5)`), and so do DuckDB and PostGIS
         - `empty`: the geometry is empty (unless `allow_empty=True`)
         - `out_of_range`: a coordinate is outside [-180, 180] × [-90, 90] (for a point, or for a
           geometry in a geographic CRS)
         - `null_island`: the geometry is at exactly (0, 0) (unless `allow_null_island=True`)
+        - `antimeridian`: a segment jumps more than 180° of longitude, away from the poles
+          (unless `allow_antimeridian_jump=True`), with where the first one starts (e.g.,
+          `antimeridian: jump at (179.9, -17)`); the lines of a geometry are looked at before the
+          rings of its polygons
+        - `orientation`: a polygon is wound the other way from `orientation=` (e.g.,
+          `orientation: exterior ring clockwise`, or `orientation: hole counterclockwise` when
+          the exterior rings are right)
+        - `degrees`: with `crs_area=True`, the geometry is within 180 × 90 units of (0, 0) in a
+          projected CRS, so its coordinates are probably longitudes and latitudes
+        - `crs_area`: with `crs_area=True`, the geometry is outside the area of use of its
+          projected CRS (e.g., `crs_area: outside the area of use of EPSG:2227`)
+        - `missing`: the value is missing (unless `na_pass=True`)
+
+        A segment with both ends at a pole (at a latitude of 89.999° or more), or with both on
+        the antimeridian (at -180 or 180), doesn't jump: such segments run along the edge of
+        Antarctica and of a box of the whole world (e.g., one from -85° to 85°, as Web Mercator
+        has it). A box that's nearly as wide, such as one from -179° to 179°, does fail, since
+        its top and bottom edges can't be told from jumps.
+
+        Without `orientation=`, the polygons of a column read from a GeoParquet file whose
+        metadata declares them counterclockwise are checked against it, and the step's note
+        says how many break it, but they don't fail. The area of use catches coordinates in
+        the wrong units or CRS when they're far from where the CRS applies, but not those in a
+        neighbouring UTM zone, coordinates in UTM labelled as Web Mercator (whose area of use is
+        the whole world), or a shift between datums.
 
         Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
         The geometry column of a DuckDB or PostGIS table is checked in the database, and its
@@ -14608,6 +14660,39 @@ col_vals_geo_valid(self, columns: 'str | list[str] | GeoPoint | Column | ColumnS
         ```
 
         Only the first parcel, a simple square, passes.
+
+        Here's a table of flight routes as lines of longitude and latitude, and of the polygons
+        of the areas that they serve. The route from Tokyo to San Francisco crosses the Pacific,
+        but its longitudes go from 139.7 to -122.4, so as a line in x and y it goes the long way
+        around the world. The second area is wound clockwise.
+
+        ```python
+        routes = pl.DataFrame(
+            {
+                "route": ["HND-SFO", "LHR-JFK"],
+                "path": [
+                    "LINESTRING (139.7 35.7, -122.4 37.8)",
+                    "LINESTRING (-0.45 51.47, -73.78 40.64)",
+                ],
+                "area": [
+                    "POLYGON ((139 35, 141 35, 141 37, 139 37, 139 35))",
+                    "POLYGON ((-1 51, -1 52, 0 52, 0 51, -1 51))",
+                ],
+            }
+        )
+
+        (
+            pb.Validate(data=routes)
+            .col_vals_geo_valid(columns="path", format="wkt")
+            .col_vals_geo_valid(columns="area", orientation="ccw", format="wkt")
+            .interrogate()
+        )
+        ```
+
+        The first step fails for the route across the Pacific, with the reason
+        `antimeridian: jump at (139.7, 35.7)`: it should be split into two lines at 180°. The
+        second step fails for the area wound clockwise, since `orientation="ccw"` asks for
+        counterclockwise exterior rings, as GeoJSON has them.
         
 
 col_vals_geo_in_region(self, columns: 'str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals', region: 'Any', boundary: 'bool' = True, format: 'str | None' = None, na_pass: 'bool' = False, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
