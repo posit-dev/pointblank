@@ -71,8 +71,10 @@ _SQL_FUNCTIONS = {
 WKT_LIMIT = 60
 
 # The CRS of the geometry columns of the tables read from GeoParquet files (from the file's `geo`
-# metadata), by the `id()` of the table, with a weak reference to the table
-_PARQUET_CRS: dict[int, tuple[weakref.ref, dict[str, Any]]] = {}
+# metadata), by the `id()` of the table, with a weak reference to the table and the orientation
+# that the file declares of the polygons of each column that has one (see
+# `_geoparquet_orientations()`)
+_PARQUET_CRS: dict[int, tuple[weakref.ref, dict[str, Any], dict[str, str]]] = {}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -81,13 +83,14 @@ _PARQUET_CRS: dict[int, tuple[weakref.ref, dict[str, Any]]] = {}
 
 
 def _shapely_or_none() -> Any:
-    """shapely 2.0 or later, or `None` if it isn't installed."""
+    """shapely 2.1 or later, or `None` if it isn't installed."""
     try:
         # pyrefly: ignore[missing-import]  # optional dependency
         import shapely
     except ImportError:
         return None
-    if int(shapely.__version__.split(".")[0]) < 2:
+    version = re.match(r"(\d+)\.(\d+)", shapely.__version__)
+    if version is None or (int(version[1]), int(version[2])) < (2, 1):
         return None
     return shapely
 
@@ -97,7 +100,7 @@ def require_shapely(step: str) -> Any:
     shapely = _shapely_or_none()
     if shapely is None:
         raise StepEvaluationError(
-            f"{step}() needs shapely 2.0 or later to check geometries: install it with "
+            f"{step}() needs shapely 2.1 or later to check geometries: install it with "
             f"{GEO_INSTALL_HINT}."
         )
     return shapely
@@ -603,17 +606,44 @@ def _geoparquet_columns(metadata: dict | None) -> dict[str, Any]:
         return {}
 
 
+def _geoparquet_orientations(metadata: dict | None) -> dict[str, str]:
+    """
+    The orientation that a GeoParquet file's `geo` metadata declares of the polygons of each
+    geometry column that has one: `"ccw"` for `"counterclockwise"`, the only one there is
+    (exterior rings counterclockwise and holes clockwise).
+    """
+    if not metadata or "geo" not in metadata:
+        return {}
+    try:
+        geo = json.loads(metadata["geo"])
+        return {
+            name: "ccw"
+            for name, info in (geo.get("columns") or {}).items()
+            if isinstance(info, dict) and info.get("orientation") == "counterclockwise"
+        }
+    except Exception:
+        return {}
+
+
 def remember_parquet_crs(tbl: Any, path: Any) -> Any:
-    """Keep the CRS of the geometry columns of a table read from a GeoParquet file."""
-    return _remember_crs(tbl, _geoparquet_columns(_parquet_metadata(path)))
+    """
+    Keep the CRS of the geometry columns of a table read from a GeoParquet file (and the
+    orientation that the file declares of their polygons).
+    """
+    metadata = _parquet_metadata(path)
+    return _remember_crs(tbl, _geoparquet_columns(metadata), _geoparquet_orientations(metadata))
 
 
 def keep_parquet_crs(source: Any, copy: Any) -> Any:
     """Keep the CRS remembered for a table read from a GeoParquet file with a copy of it."""
-    return copy if copy is source else _remember_crs(copy, _remembered_crs(source))
+    if copy is source:
+        return copy
+    return _remember_crs(copy, _remembered_crs(source), _remembered_orientations(source))
 
 
-def _remember_crs(tbl: Any, columns: dict[str, Any]) -> Any:
+def _remember_crs(
+    tbl: Any, columns: dict[str, Any], orientations: dict[str, str] | None = None
+) -> Any:
     if not columns:
         return tbl
     key = id(tbl)
@@ -621,15 +651,42 @@ def _remember_crs(tbl: Any, columns: dict[str, Any]) -> Any:
         ref = weakref.ref(tbl, lambda _: _PARQUET_CRS.pop(key, None))
     except TypeError:  # pragma: no cover
         return tbl
-    _PARQUET_CRS[key] = (ref, columns)
+    _PARQUET_CRS[key] = (ref, columns, orientations or {})
     return tbl
 
 
-def _remembered_crs(native: Any) -> dict[str, Any]:
+def _remembered_entry(native: Any) -> tuple[Any, dict[str, Any], dict[str, str]] | None:
     entry = _PARQUET_CRS.get(id(native))
     if entry is None or entry[0]() is not native:
-        return {}
-    return entry[1]
+        return None
+    return entry
+
+
+def _remembered_crs(native: Any) -> dict[str, Any]:
+    entry = _remembered_entry(native)
+    return {} if entry is None else entry[1]
+
+
+def _remembered_orientations(native: Any) -> dict[str, str]:
+    entry = _remembered_entry(native)
+    return {} if entry is None else entry[2]
+
+
+def column_orientation(tbl: Any, column: str) -> str | None:
+    """
+    The orientation that a GeoParquet file declares of the polygons of a geometry column
+    (`"ccw"`), for a table that Pointblank read from the file or a PyArrow table read from it, or
+    `None`.
+    """
+    native = nw.to_native(tbl) if isinstance(tbl, (nw.DataFrame, nw.LazyFrame)) else tbl
+    if is_polars_dataframe(native) or is_polars_lazyframe(native):
+        return _remembered_orientations(native).get(column)
+    if is_pyarrow_table(native):
+        metadata = {
+            key.decode(): value.decode() for key, value in (native.schema.metadata or {}).items()
+        }
+        return _geoparquet_orientations(metadata).get(column)
+    return None
 
 
 def _crs_from_extension_metadata(metadata: str | None) -> Any:
