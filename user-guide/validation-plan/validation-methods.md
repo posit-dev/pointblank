@@ -119,8 +119,11 @@ These methods check individual values within columns against specific criteria:
 
 * **Geospatial checks** ([`Validate.col_vals_geo_valid()`](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid),
   [`Validate.col_vals_geo_in_region()`](../../reference/Validate.col_vals_geo_in_region.md#pointblank.Validate.col_vals_geo_in_region),
-  [`Validate.col_vals_geo_type()`](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type)) for checking that points and
-  geometries are valid, inside a region, and of the expected type (see
+  [`Validate.col_vals_geo_type()`](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type),
+  [`Validate.col_vals_geo_precision()`](../../reference/Validate.col_vals_geo_precision.md#pointblank.Validate.col_vals_geo_precision),
+  [`Validate.col_vals_geo_not_stacked()`](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked)) for checking that
+  points and geometries are valid, inside a region, of the expected type, precise enough, and not
+  stacked at the same location (see
   [Validating Geospatial Data](../advanced-validation/geospatial-data.md))
 
 Now let's look at some key examples from select categories of column value validations.

@@ -4,7 +4,7 @@ Add a `col_vals_token_len()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1625-L1672)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1717-L1764)
 
 ```python
 Steps.col_vals_token_len(

@@ -359,10 +359,12 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     column (with [geo.point()](../../reference/geo.point.md#pointblank.geo.point)), or a column of geometries. [col\_vals\_geo\_valid()](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid)
     checks that each is valid, [col\_vals\_geo\_in\_region()](../../reference/Validate.col_vals_geo_in_region.md#pointblank.Validate.col_vals_geo_in_region) that it's inside a
     region (such as a country or a table of polygons), [col\_vals\_geo\_type()](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type)
-    that it's of the expected type (and, with `dims=`, has the expected dimensions), and
-     [col\_geo\_crs\_match()](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match) that the column has the expected **CRS**. Measures
-    such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison methods. See also **antimeridian**,
-     **Null Island**, **orientation**, **sliver**, and **WKT and WKB**. [Learn
+    that it's of the expected type (and, with `dims=`, has the expected dimensions),
+     [col\_geo\_crs\_match()](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match) that the column has the expected **CRS**,
+     [col\_vals\_geo\_precision()](../../reference/Validate.col_vals_geo_precision.md#pointblank.Validate.col_vals_geo_precision) that it has a coordinate with enough decimals,
+    and [col\_vals\_geo\_not\_stacked()](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked) that it isn't at a **stacked location**.
+    Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison methods. See also
+     **antimeridian**, **Null Island**, **orientation**, **sliver**, and **WKT and WKB**. [Learn
     more](../advanced-validation/geospatial-data.md).
 * Global settings
   - Default settings that apply to every validation in your Python session, changed with
@@ -712,6 +714,15 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     database's SQL, or Spark SQL), and it can be kept in a YAML configuration without Python code.
     Added with [col\_vals\_sql()](../../reference/Validate.col_vals_sql.md#pointblank.Validate.col_vals_sql). See also **expression check**. [Learn
     more](../advanced-validation/expressions.md#checks-written-in-sql).
+* Stacked location
+  - A location that many rows of a table share, such as the point a geocoder gives for a town or a
+    country when it can't match an address, or a default location that was filled in. Such points are
+    valid and often in the right region, but they usually have fewer decimals than the others.
+     [col\_vals\_geo\_not\_stacked()](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked) fails the rows at a location with more than
+     `max_rows=` rows (after rounding the coordinates, with `decimals=`), and
+     [col\_vals\_geo\_precision()](../../reference/Validate.col_vals_geo_precision.md#pointblank.Validate.col_vals_geo_precision) fails the points with too few decimals. See also
+     **geospatial check**. [Learn
+    more](../advanced-validation/geospatial-data.md#precision-and-stacked-locations).
 * Status check
   - A method that tells you how a validation went, as `True` or `False`, without stopping your code.
     [`all_passed()`](../../reference/Validate.all_passed.md#pointblank.Validate.all_passed) tells you whether every **test unit** passed, and

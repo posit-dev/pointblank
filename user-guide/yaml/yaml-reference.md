@@ -618,6 +618,29 @@ path of a `.geojson` file. A table of polygons can only be given in Python.
     brief: "Zones are in WGS 84"       # OPTIONAL: Step description
 ```
 
+[col\_vals\_geo\_precision](../../reference/Validate.col_vals_geo_precision.md#pointblank.Validate.col_vals_geo_precision): does each geometry have enough decimals?
+
+```yaml
+- col_vals_geo_precision:
+    columns: pb.geo.point(lon="lon", lat="lat")  # REQUIRED: Geometry column(s), or a point
+    min_decimals: 3                    # REQUIRED: Decimals of the most precise coordinate
+    format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
+    na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
+    brief: "Customers are geocoded"    # OPTIONAL: Step description
+```
+
+[col\_vals\_geo\_not\_stacked](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked): are too many rows at the same location?
+
+```yaml
+- col_vals_geo_not_stacked:
+    columns: pb.geo.point(lon="lon", lat="lat")  # REQUIRED: Geometry column(s), or a point
+    max_rows: 1                        # OPTIONAL: Rows allowed at a location (default: 1)
+    decimals: 3                        # OPTIONAL: Round the coordinates first
+    format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
+    na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
+    brief: "No stacked customers"      # OPTIONAL: Step description
+```
+
 Neither these steps nor the `pb.geo` helpers need `allow_python=True`. See the
 [Validating Geospatial Data](../advanced-validation/geospatial-data.md) page for what each
 one checks.

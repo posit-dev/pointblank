@@ -4,7 +4,7 @@ Validate whether the text of rows has no near duplicates.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L17995-L18227)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18009-L18241)
 
 ```python
 Validate.rows_near_distinct(

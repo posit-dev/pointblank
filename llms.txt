@@ -201,12 +201,14 @@
 - [Validate.col_vals_no_pii](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_no_pii.md): Validate whether text has no personal information
 
 #### Geospatial
-> These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with `geo.point()`: whether each is valid, whether it's inside a region (a bounding box, a country, or any polygon), whether it's of the expected types, and whether the column is in the expected CRS. The measures of geometries (`geo.area()`, `geo.length()`, `geo.n_points()`, `geo.x()`, `geo.y()`, `geo.inscribed_radius()`, and `geo.clearance()`) can be checked with the comparison methods.
+> These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with `geo.point()`: whether each is valid, whether it's inside a region (a bounding box, a country, or any polygon), whether it's of the expected types, whether the column is in the expected CRS, whether its coordinates have enough decimals, and whether too many rows share a location. The measures of geometries (`geo.area()`, `geo.length()`, `geo.n_points()`, `geo.x()`, `geo.y()`, `geo.inscribed_radius()`, and `geo.clearance()`) can be checked with the comparison methods.
 
 - [Validate.col_vals_geo_valid](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_valid.md): Validate whether geometries (or points) are valid
 - [Validate.col_vals_geo_in_region](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_in_region.md): Validate whether geometries (or points) are inside a region
 - [Validate.col_vals_geo_type](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_type.md): Validate whether geometries are of the given types
 - [Validate.col_geo_crs_match](https://posit-dev.github.io/pointblank/reference/Validate.col_geo_crs_match.md): Validate whether the CRS of a geometry column is the expected one
+- [Validate.col_vals_geo_precision](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_precision.md): Validate whether coordinates have enough decimals
+- [Validate.col_vals_geo_not_stacked](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_not_stacked.md): Validate whether too many rows share a location
 - [geo.point](https://posit-dev.github.io/pointblank/reference/geo.point.md): Make a point from a longitude and a latitude column, as the column of a validation step
 - [geo.area](https://posit-dev.github.io/pointblank/reference/geo.area.md): Get the area of each geometry of a column, as the column of a validation step
 - [geo.length](https://posit-dev.github.io/pointblank/reference/geo.length.md): Get the length of each geometry of a column, as the column of a validation step

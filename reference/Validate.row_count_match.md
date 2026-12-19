@@ -4,7 +4,7 @@ Validate whether the row count of the table matches a specified count.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20691-L20955)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21189-L21453)
 
 ```python
 Validate.row_count_match(

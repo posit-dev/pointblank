@@ -1013,10 +1013,12 @@ A <strong>validation step</strong> on the locations in a table: points made from
 column (with <a href="../../reference/geo.point.html#pointblank.geo.point" class="gdls-link gdls-code">geo.point()</a>), or a column of geometries. <a href="../../reference/Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link gdls-code">col_vals_geo_valid()</a>
 checks that each is valid, <a href="../../reference/Validate.col_vals_geo_in_region.html#pointblank.Validate.col_vals_geo_in_region" class="gdls-link gdls-code">col_vals_geo_in_region()</a> that it’s inside a
 region (such as a country or a table of polygons), <a href="../../reference/Validate.col_vals_geo_type.html#pointblank.Validate.col_vals_geo_type" class="gdls-link gdls-code">col_vals_geo_type()</a>
-that it’s of the expected type (and, with <code>dims=</code>, has the expected dimensions), and
- <a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link gdls-code">col_geo_crs_match()</a> that the column has the expected <strong>CRS</strong>. Measures
-such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison methods. See also <strong>antimeridian</strong>,
- <strong>Null Island</strong>, <strong>orientation</strong>, <strong>sliver</strong>, and <strong>WKT and WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
+that it’s of the expected type (and, with <code>dims=</code>, has the expected dimensions),
+ <a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link gdls-code">col_geo_crs_match()</a> that the column has the expected <strong>CRS</strong>,
+ <a href="../../reference/Validate.col_vals_geo_precision.html#pointblank.Validate.col_vals_geo_precision" class="gdls-link gdls-code">col_vals_geo_precision()</a> that it has a coordinate with enough decimals,
+and <a href="../../reference/Validate.col_vals_geo_not_stacked.html#pointblank.Validate.col_vals_geo_not_stacked" class="gdls-link gdls-code">col_vals_geo_not_stacked()</a> that it isn’t at a <strong>stacked location</strong>.
+Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison methods. See also
+ <strong>antimeridian</strong>, <strong>Null Island</strong>, <strong>orientation</strong>, <strong>sliver</strong>, and <strong>WKT and WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
 more</a>.
 </dd>
 <dt>Global settings</dt>
@@ -1481,6 +1483,17 @@ A <strong>validation step</strong> that checks each row against a condition writ
  <code>end_date &gt;= start_date</code>. The condition is run in the table’s own SQL (Polars SQL, the
 database’s SQL, or Spark SQL), and it can be kept in a YAML configuration without Python code.
 Added with <a href="../../reference/Validate.col_vals_sql.html#pointblank.Validate.col_vals_sql" class="gdls-link gdls-code">col_vals_sql()</a>. See also <strong>expression check</strong>. <a href="../advanced-validation/expressions.html#checks-written-in-sql">Learn
+more</a>.
+</dd>
+<dt>Stacked location</dt>
+<dd>
+A location that many rows of a table share, such as the point a geocoder gives for a town or a
+country when it can’t match an address, or a default location that was filled in. Such points are
+valid and often in the right region, but they usually have fewer decimals than the others.
+ <a href="../../reference/Validate.col_vals_geo_not_stacked.html#pointblank.Validate.col_vals_geo_not_stacked" class="gdls-link gdls-code">col_vals_geo_not_stacked()</a> fails the rows at a location with more than
+ <code>max_rows=</code> rows (after rounding the coordinates, with <code>decimals=</code>), and
+ <a href="../../reference/Validate.col_vals_geo_precision.html#pointblank.Validate.col_vals_geo_precision" class="gdls-link gdls-code">col_vals_geo_precision()</a> fails the points with too few decimals. See also
+ <strong>geospatial check</strong>. <a href="../advanced-validation/geospatial-data.html#precision-and-stacked-locations">Learn
 more</a>.
 </dd>
 <dt>Status check</dt>

@@ -92,7 +92,7 @@ skills/pointblank/
 | Score rows with a model/function     | `col_vals_scored`, `pb.scorers`           |
 | Check text quality, language, PII    | `col_vals_text_quality`, `col_vals_in_language`, `col_vals_no_pii` |
 | Check text, chat, or RAG data        | `col_vals_token_len`, `col_vals_chat_format`, `pb.rag` |
-| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `pb.geo` |
+| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `col_vals_geo_precision`, `col_vals_geo_not_stacked`, `pb.geo` |
 | Reuse a bundle of steps              | `Steps`, `add_steps`                      |
 | Select columns by pattern            | `starts_with`, `contains`, `matches`      |
 | Set failure thresholds               | `Thresholds`                              |
@@ -847,6 +847,10 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
 .col_vals_geo_type(columns, types, dims=None, format=None, na_pass=False,
                    ...)
 .col_geo_crs_match(columns, crs, exact=False, ...)    # one test unit
+.col_vals_geo_precision(columns, min_decimals, format=None,
+                        na_pass=False, ...)
+.col_vals_geo_not_stacked(columns, max_rows=1, decimals=None,
+                          format=None, na_pass=False, ...)
 .col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
 ```
 
@@ -869,6 +873,13 @@ longitude (unless `allow_antimeridian_jump=True`), polygons wound the
 other way with `orientation="ccw"` or `"cw"`, and geometries outside
 the CRS's area of use with `crs_area=True` (needs pyproj); the reason
 for each failing row is in the step report's `pb_reason_` column.
+`col_vals_geo_precision()` fails a geometry whose x and y coordinates
+all have fewer than `min_decimals` decimals (a `min_decimals` of 0 or
+less fails coordinates that are all multiples of 10, 100, ...), such as
+a point geocoded only to a town. `col_vals_geo_not_stacked()` fails the
+rows at a location that has more than `max_rows` rows (points rounded
+to `decimals`, or geometries compared in 2D after normalizing), and its
+note names the locations with the most rows.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.
@@ -1196,6 +1207,8 @@ skills/write-validation/
 | Locations inside a region         | `col_vals_geo_in_region` (bbox, country code, polygon, or a table of polygons) |
 | Geometries of the expected type   | `col_vals_geo_type`                  |
 | Geometry column in the right CRS  | `col_geo_crs_match`                  |
+| Coordinates precise enough        | `col_vals_geo_precision`             |
+| No rows stacked at one location   | `col_vals_geo_not_stacked`           |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -1359,6 +1372,9 @@ point = pb.geo.point(lon="lon", lat="lat")
     .col_vals_geo_valid(columns=point)
     # A country code, a bbox (xmin, ymin, xmax, ymax), WKT, or a GeoDataFrame
     .col_vals_geo_in_region(columns=point, region="CA")
+    # Not geocoded only to a town, and not many at one location
+    .col_vals_geo_precision(columns=point, min_decimals=3)
+    .col_vals_geo_not_stacked(columns=point, max_rows=2)
     .interrogate()
 )
 
@@ -2262,6 +2278,13 @@ steps:
   - col_geo_crs_match:
       columns: geometry
       crs: EPSG:4326
+  - col_vals_geo_precision:
+      columns: pb.geo.point(lon="lon", lat="lat")
+      min_decimals: 3
+  - col_vals_geo_not_stacked:
+      columns: pb.geo.point(lon="lon", lat="lat")
+      max_rows: 2
+      decimals: 4  # Optional: round the coordinates first
 
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:
@@ -2557,6 +2580,8 @@ forms:
 | `region`         | A country code (`CA`), a bbox list `[xmin, ymin, xmax, ymax]`, WKT, GeoJSON, or a `.geojson` path (`col_vals_geo_in_region`) |
 | `types`          | A geometry type or a list of them, e.g. `[Polygon, MultiPolygon]` (`col_vals_geo_type`) |
 | `crs`            | A CRS such as `EPSG:4326`, `OGC:CRS84`, or `4326` (`col_geo_crs_match`) |
+| `min_decimals`   | The decimals that a coordinate must have, e.g. `3` (`col_vals_geo_precision`) |
+| `max_rows`, `decimals` | The rows allowed at a location, and the decimals to round to first (`col_vals_geo_not_stacked`) |
 
 The adapters for `scorer:` are `embedding_similarity`, `reranker`,
 `classifier`, `langid`, `perplexity`, `text_stat`, and `token_count`.

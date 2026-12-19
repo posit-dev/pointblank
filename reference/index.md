@@ -180,7 +180,7 @@ Validation steps are sequential validations on the target data. Call [Validate](
 
 ## Geospatial
 
-These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with [geo.point()](geo.point.md#pointblank.geo.point): whether each is valid, whether it's inside a region (a bounding box, a country, or any polygon), whether it's of the expected types, and whether the column is in the expected CRS. The measures of geometries ([geo.area()](geo.area.md#pointblank.geo.area), [geo.length()](geo.length.md#pointblank.geo.length), [geo.n\_points()](geo.n_points.md#pointblank.geo.n_points), [geo.x()](geo.x.md#pointblank.geo.x), [geo.y()](geo.y.md#pointblank.geo.y), [geo.inscribed\_radius()](geo.inscribed_radius.md#pointblank.geo.inscribed_radius), and [geo.clearance()](geo.clearance.md#pointblank.geo.clearance)) can be checked with the comparison methods.
+These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, and the spatial types of DuckDB and PostGIS) and points made from longitude and latitude columns with [geo.point()](geo.point.md#pointblank.geo.point): whether each is valid, whether it's inside a region (a bounding box, a country, or any polygon), whether it's of the expected types, whether the column is in the expected CRS, whether its coordinates have enough decimals, and whether too many rows share a location. The measures of geometries ([geo.area()](geo.area.md#pointblank.geo.area), [geo.length()](geo.length.md#pointblank.geo.length), [geo.n\_points()](geo.n_points.md#pointblank.geo.n_points), [geo.x()](geo.x.md#pointblank.geo.x), [geo.y()](geo.y.md#pointblank.geo.y), [geo.inscribed\_radius()](geo.inscribed_radius.md#pointblank.geo.inscribed_radius), and [geo.clearance()](geo.clearance.md#pointblank.geo.clearance)) can be checked with the comparison methods.
 
 ::: {.definition-list}
 
@@ -192,6 +192,10 @@ These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, 
   - Validate whether geometries are of the given types.
 * [Validate.col\_geo\_crs\_match()](Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match)
   - Validate whether the CRS of a geometry column is the expected one.
+* [Validate.col\_vals\_geo\_precision()](Validate.col_vals_geo_precision.md#pointblank.Validate.col_vals_geo_precision)
+  - Validate whether coordinates have enough decimals.
+* [Validate.col\_vals\_geo\_not\_stacked()](Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked)
+  - Validate whether too many rows share a location.
 * [geo.point()](geo.point.md#pointblank.geo.point)
   - Make a point from a longitude and a latitude column, as the column of a validation step.
 * [geo.area()](geo.area.md#pointblank.geo.area)
