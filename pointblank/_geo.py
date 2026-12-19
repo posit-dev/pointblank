@@ -437,6 +437,7 @@ def with_geo_values(
     compute: Callable[[Geometries], dict[str, Any]],
     compute_sql: Callable[[Any, str], dict[str, Any]] | None = None,
     format: str | None = None,
+    sql_lookup: Callable[[Any, str], bool] | None = None,
 ) -> Any:
     """
     Add columns computed from the geometries of `column`.
@@ -445,7 +446,9 @@ def with_geo_values(
     `"string"`). `compute` gets the decoded `Geometries` and gives the values of each new column,
     one for each geometry; a missing geometry gets `None` whatever it gives. On an Ibis table with
     a spatial type, `compute_sql` gets the column's expression and the name of the backend, and
-    gives an expression for each new column instead.
+    gives an expression for each new column instead. When `sql_lookup` (given the Ibis table and
+    the backend) is true, as for a function the database lacks, the spatial column is read as WKB
+    and computed with shapely, as a binary column is.
 
     An eager table is computed in place, and a Polars LazyFrame collects only the column. The
     binary and text columns of an Ibis table or a PySpark DataFrame have their distinct values
@@ -463,6 +466,12 @@ def with_geo_values(
         import ibis
 
         backend = ibis.get_backend(native).name
+        if backend in SQL_BACKENDS and sql_lookup is not None and sql_lookup(native, backend):
+            _check_step_columns(nw_tbl, [column], step, _WKB_COLUMN)
+            wkb = _sql_wkb(native[column], backend)
+            with_wkb = nw.from_native(native.mutate(**{_WKB_COLUMN: wkb}))
+            results = _with_lookup_values(with_wkb, _WKB_COLUMN, WKB, step, added, compute)
+            return results.drop(_WKB_COLUMN)
         if compute_sql is None or backend not in SQL_BACKENDS:
             raise StepEvaluationError(
                 f"{step}() can't check the geometry column {column!r} of a {backend} table."
@@ -481,6 +490,45 @@ def with_geo_values(
         computed = _computed_values(compute, decode(values, kind, shapely), added)
         return _with_eager_columns(nw_tbl, computed)
 
+    return _with_lookup_values(nw_tbl, column, kind, step, added, compute)
+
+
+# The column of the WKB of a spatial column whose values are computed with shapely (see
+# `with_geo_values()`); it's taken off once they're joined to the table
+_WKB_COLUMN = "pb_geo_wkb_"
+
+
+def _sql_wkb(expr: Any, backend: str) -> Any:
+    """The WKB of a spatial column, with its Z and M, as a binary column."""
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    def builtin(name: str, input: Any, output: Any) -> Any:
+        # pyrefly: ignore[no-matching-overload]  # the overloads don't cover `signature=`
+        return ibis.udf.scalar.builtin(lambda value: None, name=name, signature=((input,), output))
+
+    if backend == "duckdb":
+        # (Ibis compiles no `as_binary()` for DuckDB, and DuckDB 1.2's `ST_AsWKB()` gives a
+        # `WKB_BLOB`, which can't be joined to a `BLOB`)
+        return builtin("from_hex", dt.string, dt.binary)(
+            builtin("ST_AsHEXWKB", dt.geometry, dt.string)(expr)
+        )
+    return builtin("ST_AsBinary", dt.geometry, dt.binary)(expr)
+
+
+def _with_lookup_values(
+    nw_tbl: Any,
+    column: str,
+    kind: str,
+    step: str,
+    added: dict[str, str],
+    compute: Callable[[Geometries], dict[str, Any]],
+) -> Any:
+    """
+    Add columns computed from the distinct geometries of `column` of a lazy table, decoded with
+    shapely, by joining a lookup table of their values to it on its own backend.
+    """
+    shapely = require_shapely(step)
     _check_lazy_backend(nw_tbl, step)
     distinct = _distinct_with_counts(nw_tbl, [column])
     geometries = decode([row[column] for row, _ in distinct], kind, shapely)
