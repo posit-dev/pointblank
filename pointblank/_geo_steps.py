@@ -161,11 +161,12 @@ def _point_exprs(nw_tbl: Any, point: GeoPoint, step: str) -> tuple[nw.Expr, nw.E
 def _first_case(cases: list[tuple[nw.Expr, str]]) -> nw.Expr:
     """The code of the first case that holds (null if none does)."""
     # (a `when()` without `otherwise()` gives the nulls: a null literal is the text "None" with
-    # pandas in older Narwhals)
+    # pandas in older Narwhals; and a condition that's null is taken to be false, since with
+    # PyArrow in older Narwhals it gives a null rather than the `otherwise()`)
     condition, code = cases[-1]
     expr = nw.when(condition).then(nw.lit(code))
     for condition, code in reversed(cases[:-1]):
-        expr = nw.when(condition).then(nw.lit(code)).otherwise(expr)
+        expr = nw.when(condition.fill_null(False)).then(nw.lit(code)).otherwise(expr)
     return expr
 
 
@@ -1807,9 +1808,13 @@ def interrogate_geo_precision(
         for name in (*added, REASON_COLUMN):
             _check_step_columns(nw_tbl, column.columns, step, name)
         lon, lat, missing = _point_exprs(nw_tbl, column, step)
-        decimals = nw.max_horizontal(
-            _nw_decimals(lon, min_decimals), _nw_decimals(lat, min_decimals)
+        # (not `max_horizontal()`, which in older Narwhals with pandas refuses two expressions of
+        # literals, both named "literal")
+        lon_decimals, lat_decimals = (
+            _nw_decimals(lon, min_decimals),
+            _nw_decimals(lat, min_decimals),
         )
+        decimals = nw.when(lon_decimals >= lat_decimals).then(lon_decimals).otherwise(lat_decimals)
         results = nw_tbl.with_columns(
             nw.when(~missing).then(decimals).alias(DECIMALS_COLUMN),
             nw.lit(None, dtype=nw.String()).alias(UNUSABLE_COLUMN),
@@ -1865,9 +1870,13 @@ def interrogate_geo_precision(
 
 # The columns of the results of a `col_vals_geo_not_stacked()` step with each row's location (the
 # x and y of a point, rounded to `decimals=`, or the normalized WKB of a geometry, as hex text, in
-# the first), and the number of rows at it; they're taken off once the step's counts are made
+# the first), the location with its missing values filled in and whether it's missing (which the
+# rows are counted by), and the number of rows at it; they're taken off once the step's counts are
+# made
 KEY_COLUMN = "pb_geo_key_"
 KEY_Y_COLUMN = "pb_geo_key_y_"
+FILLED_COLUMNS = {KEY_COLUMN: "pb_geo_key_filled_", KEY_Y_COLUMN: "pb_geo_key_y_filled_"}
+KEY_MISSING_COLUMN = "pb_geo_key_missing_"
 COUNT_COLUMN = "pb_geo_n_"
 
 # The number of the most stacked locations that the note gives
@@ -1876,9 +1885,10 @@ STACKED_SHOWN = 5
 
 def _point_key(x: nw.Expr, decimals: int | None) -> nw.Expr:
     # (a coordinate rounded to `decimals` is kept as a whole number of `10 ** -decimals`, so that
-    # equal ones are equal as floats; adding 0.0 makes -0.0 the same as 0.0)
+    # equal ones are equal as floats; adding 0.0 makes -0.0 the same as 0.0; and the cast is for
+    # PostGIS, where `round()` gives a numeric, which comes back as decimals)
     if decimals is not None:
-        x = (x * 10.0**decimals).round(0)
+        x = (x * 10.0**decimals).round(0).cast(nw.Float64())
     return x + 0.0
 
 
@@ -2035,7 +2045,15 @@ def interrogate_geo_not_stacked(
     step = "col_vals_geo_not_stacked"
     nw_tbl = nw.from_native(tbl)
     was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
-    added = [KEY_COLUMN, KEY_Y_COLUMN, UNUSABLE_COLUMN, COUNT_COLUMN, REASON_COLUMN]
+    added = [
+        KEY_COLUMN,
+        KEY_Y_COLUMN,
+        *FILLED_COLUMNS.values(),
+        KEY_MISSING_COLUMN,
+        UNUSABLE_COLUMN,
+        COUNT_COLUMN,
+        REASON_COLUMN,
+    ]
     point = isinstance(column, GeoPoint)
 
     if isinstance(column, GeoPoint):
@@ -2048,6 +2066,7 @@ def interrogate_geo_not_stacked(
             nw.lit(None, dtype=nw.String()).alias(UNUSABLE_COLUMN),
         )
         keys = [KEY_COLUMN, KEY_Y_COLUMN]
+        fill: float | str = 0.0
         in_lon_lat = True
     else:
         for name in added:
@@ -2064,12 +2083,19 @@ def interrogate_geo_not_stacked(
         )
         missing = nw.col(column).is_null()
         keys = [KEY_COLUMN]
+        fill = ""
         # (a column with no CRS is taken to be in longitude and latitude if its points are in
         # range)
         in_lon_lat = crs is None or is_geographic(crs)
 
-    results = results.with_columns(nw.len().over(*keys).alias(COUNT_COLUMN))
+    # (the rows are counted by keys with no missing values, since `over()` of a missing key gives
+    # the counts in the wrong rows, or fails, with pandas and PyArrow in older Narwhals)
     key_missing = nw.col(KEY_COLUMN).is_null()
+    filled = [FILLED_COLUMNS[key] for key in keys]
+    results = results.with_columns(
+        *(nw.col(key).fill_null(fill).alias(FILLED_COLUMNS[key]) for key in keys),
+        key_missing.alias(KEY_MISSING_COLUMN),
+    ).with_columns(nw.len().over(*filled, KEY_MISSING_COLUMN).alias(COUNT_COLUMN))
     count = nw.col(COUNT_COLUMN)
     is_stacked = ~key_missing & (count > max_rows)
     unusable_col = nw.col(UNUSABLE_COLUMN)
@@ -2100,7 +2126,7 @@ def interrogate_geo_not_stacked(
         "n_undecodable": unusable.get("undecodable", 0),
         "point": point,
     }
-    results = results.drop([KEY_COLUMN, UNUSABLE_COLUMN, COUNT_COLUMN])
+    results = results.drop([KEY_COLUMN, *filled, KEY_MISSING_COLUMN, UNUSABLE_COLUMN, COUNT_COLUMN])
     if point:
         results = results.drop(KEY_Y_COLUMN)
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
