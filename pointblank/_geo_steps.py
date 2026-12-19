@@ -502,8 +502,10 @@ def _sql_orientation_reason(geometry: Any, backend: str, orientation: str) -> An
         wrong = ~is_oriented(polygons).fill_null(True)
     else:
         n_points = _st("ST_NPoints", (G,), dt.int64)
-        n_holes = _st("ST_NumInteriorRings", (G,), dt.int64)
-        nth_hole = _st("ST_InteriorRingN", (G, dt.int32), G)
+        # (the holes are the rings of the boundary after the first, since the spatial extension
+        # of DuckDB 1.2 has no `ST_InteriorRingN()`)
+        boundary = _st("ST_Boundary", (G,), G)
+        dump = _st("ST_Dump", (G,), _dump_type())
         nth_point = _st("ST_PointN", (G, dt.int32), G)
         x_of = _st("ST_X", (G,), dt.float64)
         y_of = _st("ST_Y", (G,), dt.float64)
@@ -533,8 +535,8 @@ def _sql_orientation_reason(geometry: Any, backend: str, orientation: str) -> An
         # (a hole wound the wrong way)
         wrong = (
             polygons.map(
-                lambda polygon: ibis.range(1, n_holes(polygon) + 1, 1)
-                .map(lambda k: ccw(nth_hole(polygon, k.cast("int32"))) == want)
+                lambda polygon: dump(boundary(polygon))[1:]
+                .map(lambda hole_part: ccw(hole_part.geom) == want)
                 .anys()
                 .fill_null(ibis.literal(False))
             )
