@@ -18762,7 +18762,8 @@ class Validate:
 
         Some problems are checked only when they're asked for: that polygons are wound in a
         given direction (with `orientation=`), and that geometries in a projected CRS are inside
-        the CRS's area of use (with `crs_area=True`).
+        the CRS's area of use (with `crs_area=True`). The CRS of a PostGIS column is the SRID of
+        its type, or else the SRID that all of its geometries have.
 
         The column can also be a point made from two numeric columns with
         [`geo.point()`](`pointblank.geo.point`), whose coordinates are always checked for their
