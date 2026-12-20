@@ -1607,6 +1607,52 @@ class Steps:
             dimension=dimension,
         )
 
+    def col_vals_geo_not_overlapping(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        max_overlap: float = 0,
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Steps:
+        """Add a `col_vals_geo_not_overlapping()` step to the collection.
+
+        The step records a call to
+        [`Validate.col_vals_geo_not_overlapping()`](`pointblank.Validate.col_vals_geo_not_overlapping`),
+        which checks whether the polygon of each row overlaps that of another row by more than
+        `max_overlap`. It takes the same arguments as that method, so see its reference page for
+        what each one does. Nothing is checked when the step is recorded: it runs when the
+        collection is added to a validation with
+        [`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+        interrogated.
+
+        Returns
+        -------
+        Steps
+            This same `Steps` object, with the new step added at the end, so that calls
+            can be chained.
+        """
+        return self._add(
+            "col_vals_geo_not_overlapping",
+            columns=columns,
+            max_overlap=max_overlap,
+            format=format,
+            na_pass=na_pass,
+            pre=pre,
+            segments=segments,
+            thresholds=thresholds,
+            actions=actions,
+            brief=brief,
+            active=active,
+            dimension=dimension,
+        )
+
     def col_geo_crs_match(
         self,
         columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
