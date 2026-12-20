@@ -5984,6 +5984,13 @@ def _validation_info_to_step(
             params["units"] = values["units"]
         if values.get("format") is not None:
             params["format"] = values["format"]
+    elif at == "col_vals_geo_not_overlapping":
+        _columns_param()
+        values = cast(dict[str, Any], vi.values or {})
+        if values.get("max_overlap", 0) != 0:
+            params["max_overlap"] = values["max_overlap"]
+        if values.get("format") is not None:
+            params["format"] = values["format"]
     elif at == "col_geo_crs_match":
         _columns_param()
         values = cast(dict[str, Any], vi.values or {})
@@ -20490,6 +20497,244 @@ class Validate:
 
         return self
 
+    def col_vals_geo_not_overlapping(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        max_overlap: float = 0,
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether the polygons of a column overlap each other.
+
+        The `col_vals_geo_not_overlapping()` validation method checks that the polygon of each
+        row doesn't overlap the polygon of any other row. A row fails when its polygon shares an
+        area of more than `max_overlap=` with that of another row. Each row is a test unit.
+
+        Polygons that should tile an area without gaps or overlaps (land parcels, sales
+        territories, school catchments, or census tracts) often don't: a boundary digitized twice
+        leaves a sliver where two polygons overlap, a polygon loaded twice overlaps its copy, and
+        a polygon drawn over its neighbour claims the same ground twice. Each such polygon is
+        valid on its own, so only comparing it to the other rows finds the fault.
+
+        Two polygons overlap when their interiors meet, so polygons that only touch (along an
+        edge, or at a corner) pass. A polygon inside another overlaps it, and the copies of a
+        polygon overlap each other in their whole area, so they all fail. An invalid polygon
+        (such as one whose boundary crosses itself) is made valid before it's compared, and
+        multipolygons are compared as a whole. With `segments=`, each segment's polygons are
+        compared apart.
+
+        The default, `max_overlap=0`, fails any overlap at all. A tolerance lets through the
+        slivers that come from coordinates rounded or snapped a little differently. The area is in
+        the units of the CRS, squared: square metres for a CRS in metres, and square degrees for
+        coordinates in longitude and latitude, which shrink away from the equator (to give the
+        tolerance in square metres, transform the column to a CRS in metres with `pre=`).
+
+        A geometry that isn't a polygon or a multipolygon, an empty geometry, or a value that
+        can't be decoded as one, is treated as missing, so it passes or fails as `na_pass=` says,
+        and it isn't compared to the other rows. The reason that a row fails is in a column of the
+        results called `pb_reason_`, with the number of other rows that its polygon overlaps and
+        the area of its largest overlap (e.g., `overlap: 2 rows, largest 12.5`). The step's note
+        gives the number of pairs of rows that overlap and lists the 5 largest overlaps, each
+        with a point inside it (and, for coordinates in longitude and latitude, the country of the
+        bundled boundaries that the point is in, with shapely).
+
+        Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`).
+        The geometry column of a DuckDB or PostGIS table is compared in the database, with its
+        polygons paired by their bounds (in DuckDB) or by the column's spatial index (in
+        PostGIS), and its binary or text columns have their distinct values decoded and compared.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+            multiple columns are supplied or resolved, there will be a separate validation step
+            generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
+            WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
+            spatial type of a DuckDB or PostGIS table.
+        max_overlap
+            The largest area that a polygon can share with that of another row, in the units of
+            the CRS, squared, as a number of at least 0. The default is `0`, with which polygons
+            can only touch.
+        format
+            How the geometries of a column of text or binary values are written: `"wkt"` for
+            text (which is required, since a text column isn't taken to hold geometries
+            otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+            the column's type.
+        na_pass
+            Should a missing value pass? A geometry that isn't a polygon or a multipolygon, an
+            empty geometry, or a value that can't be decoded as one, is treated as missing. The
+            default is `False`.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list).
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"consistency"`. This label appears in the validation report and feeds
+            the overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `max_overlap=` isn't a number of at least 0, if `format=` isn't `None`, `"wkt"`, or
+            `"wkb"`, or if a column is a [`geo.point()`](`pointblank.geo.point`).
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        For the examples here, we'll use a small table of land parcels, with their outlines in a
+        local survey grid in metres. Parcel `B` was drawn 5 m over parcel `A`, and parcel `E`
+        was digitized 0.1 m over its neighbour `D`.
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        parcels = pl.DataFrame(
+            {
+                "parcel": ["A", "B", "C", "D", "E"],
+                "outline": [
+                    "POLYGON ((1000 2000, 1100 2000, 1100 2050, 1000 2050, 1000 2000))",
+                    "POLYGON ((1095 2000, 1200 2000, 1200 2050, 1095 2050, 1095 2000))",
+                    "POLYGON ((1200 2000, 1300 2000, 1300 2050, 1200 2050, 1200 2000))",
+                    "POLYGON ((1000 2050, 1100 2050, 1100 2100, 1000 2100, 1000 2050))",
+                    "POLYGON ((1099.9 2050, 1200 2050, 1200 2100, 1099.9 2100, 1099.9 2050))",
+                ],
+            }
+        )
+        ```
+
+        Let's validate that no two parcels overlap:
+
+        ```{python}
+        validation = (
+            pb.Validate(data=parcels)
+            .col_vals_geo_not_overlapping(columns="outline", format="wkt")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Four parcels fail: `A` and `B`, which share 250 m², and `D` and `E`, which share a
+        sliver of 5 m². Parcel `C` only touches `B`, so it passes. The step report shows the
+        number of other parcels that each failing parcel overlaps, and the area of its largest
+        overlap:
+
+        ```{python}
+        validation.get_step_report(i=1)
+        ```
+
+        A sliver as small as that of `D` and `E` usually comes from a boundary digitized twice
+        rather than from two claims to the same ground. With `max_overlap=10`, overlaps of up to
+        10 m² pass:
+
+        ```{python}
+        (
+            pb.Validate(data=parcels)
+            .col_vals_geo_not_overlapping(columns="outline", max_overlap=10, format="wkt")
+            .interrogate()
+        )
+        ```
+
+        Only `A` and `B` fail now, since their overlap of 250 m² is more than the tolerance.
+        """
+
+        assertion_type = _get_fn_name()
+
+        if (
+            isinstance(max_overlap, bool)
+            or not isinstance(max_overlap, (int, float))
+            or not math.isfinite(max_overlap)
+            or max_overlap < 0
+        ):
+            raise ValueError(f"`max_overlap=` must be a number of at least 0, not {max_overlap!r}.")
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        resolved_columns = _geo_step_columns(columns, format=format)
+        if any(isinstance(c, GeoPoint) for c in resolved_columns):
+            raise ValueError(
+                "`col_vals_geo_not_overlapping()` checks a geometry column of polygons, not a "
+                "`pb.geo.point()`, which is always a point."
+            )
+        _check_pre(pre=pre)
+        _check_thresholds(thresholds=thresholds)
+        _check_active_input(param=active, param_name="active")
+
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        values = {"max_overlap": max_overlap, "format": format}
+
+        for column in resolved_columns:
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                values=dict(values),
+                na_pass=na_pass,
+                pre=pre,
+                segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
     def col_vals_text_quality(
         self,
         columns: str | list[str],
@@ -25163,6 +25408,28 @@ class Validate:
                         )
                         validation._add_note(
                             key="geo_speed", markdown=geo_note_html, text=geo_note_text
+                        )
+
+                    elif assertion_type == "col_vals_geo_not_overlapping":
+                        na_pass = cast(bool, na_pass)
+                        from pointblank._geo_pairs import interrogate_geo_not_overlapping
+
+                        results_tbl, validation.val_info = interrogate_geo_not_overlapping(
+                            tbl=data_tbl_step,
+                            column=cast(str, column),
+                            max_overlap=value.get("max_overlap", 0),
+                            format=value.get("format"),
+                            na_pass=na_pass,
+                        )
+                        geo_note_html, geo_note_text = _create_geo_not_overlapping_note(
+                            validation.val_info,
+                            column=cast(str, column),
+                            na_pass=na_pass,
+                            lang=self._normalized_lang(),
+                            locale=self._normalized_locale(),
+                        )
+                        validation._add_note(
+                            key="geo_not_overlapping", markdown=geo_note_html, text=geo_note_text
                         )
 
                     elif assertion_type == "col_geo_crs_match":
@@ -33790,6 +34057,7 @@ def _create_autobrief_or_failure_text(
         "col_vals_geo_precision",
         "col_vals_geo_not_stacked",
         "col_vals_geo_speed",
+        "col_vals_geo_not_overlapping",
         "col_geo_crs_match",
     ):
         return _create_text_geo(
@@ -34696,6 +34964,7 @@ def _create_text_geo(
         min_decimals=values.get("min_decimals"),
         max_rows=values.get("max_rows"),
         max_speed=_geo_speed_text(values),
+        max_overlap=_geo_overlap_text(values),
     )
 
 
@@ -36476,6 +36745,7 @@ def _add_report_step_text(
             "col_vals_geo_precision",
             "col_vals_geo_not_stacked",
             "col_vals_geo_speed",
+            "col_vals_geo_not_overlapping",
             "col_geo_crs_match",
         ]:
             values_upd.append(_geo_values_text(assertion_type[i], value, lang))
@@ -38187,8 +38457,8 @@ def _geo_values_parts(
 ) -> tuple[str, list[str]]:
     """
     Get the values of a geospatial step as plain text, for the report and the CLI: the main value
-    (`VALID`, the types, the region, the decimals, the rows at a location, the speed, or the CRS)
-    and the options that aren't the default.
+    (`VALID`, the types, the region, the decimals, the rows at a location, the speed, the
+    overlap, or the CRS) and the options that aren't the default.
     """
     from pointblank._geo import crs_label
 
@@ -38222,6 +38492,12 @@ def _geo_values_parts(
         badges.append(f"BY {value['order_by']}")
         if value.get("by"):
             badges.append(f"PER {', '.join(value['by'])}")
+    elif assertion_type == "col_vals_geo_not_overlapping":
+        # (e.g., `NO OVERLAP`, or `OVERLAP ≤ 10` with a tolerance)
+        if value.get("max_overlap", 0):
+            main = f"OVERLAP ≤ {_geo_overlap_text(value)}"
+        else:
+            main = "NO OVERLAP"
     elif assertion_type == "col_geo_crs_match":
         main = crs_label(value["crs"]) or "CRS"
         if value.get("exact"):
@@ -38702,6 +38978,83 @@ def _create_geo_speed_note(
     return _note_html(text), text
 
 
+def _geo_overlap_text(values: dict) -> str:
+    """The `max_overlap=` of a `col_vals_geo_not_overlapping()` step, as it was given."""
+    overlap = values.get("max_overlap", 0)
+    return str(int(overlap)) if float(overlap).is_integer() else f"{overlap:g}"
+
+
+def _create_geo_not_overlapping_note(
+    info: dict[str, Any],
+    column: str,
+    na_pass: bool = False,
+    lang: str = "en",
+    locale: str = "en",
+) -> tuple[str, str]:
+    """
+    Create the note of a `col_vals_geo_not_overlapping()` step (HTML and plain text): how many rows
+    overlap another row by more than `max_overlap=`, in how many pairs of rows, with the largest
+    overlaps of two different polygons (and their countries); how many rows are copies of another
+    row's polygon; and the geometries that aren't polygons and the empty, undecodable, and missing
+    values.
+    """
+    from pointblank._geo_pairs import _area_text
+
+    if lang != "en":
+        text = _geo_not_overlapping_note_text(info, column, na_pass, _GeoNoteText(lang, locale))
+        return _note_html(text), text
+
+    n_overlapping = info.get("n_overlapping", 0)
+    n_copies = info.get("n_copies", 0)
+    n_not_polygon = info.get("n_not_polygon", 0)
+    n_empty = info.get("n_empty", 0)
+    n_undecodable = info.get("n_undecodable", 0)
+    n_missing = info.get("n_missing", 0)
+    max_overlap = info.get("max_overlap", 0)
+    over = f" by an area of more than {_geo_overlap_text(info)}" if max_overlap else ""
+    if n_overlapping:
+        # (a row overlaps another row, which overlaps it in turn, so there are at least two)
+        sentences = [
+            f"{n_overlapping:,} rows have a polygon that overlaps that of another row{over} "
+            f"({_plural(info.get('n_pairs', 0), 'pair')} of rows)."
+        ]
+        listed = [
+            f"{_area_text(pair['area'])} at {_stacked_location_text(pair)}"
+            for pair in info.get("pairs") or []
+        ]
+        largest = f"The {len(listed)} largest" if info.get("more_pairs") else "The largest"
+        if len(listed) == 1:
+            sentences.append(f"The largest overlap of two different polygons: {listed[0]}.")
+        elif listed:
+            sentences.append(f"{largest} overlaps of two different polygons: {_join_and(listed)}.")
+    else:
+        sentences = [f"No polygon overlaps that of another row{over}."]
+    if n_copies:
+        has, it = ("has", "it overlaps") if n_copies == 1 else ("have", "they overlap")
+        sentences.append(
+            f"{_plural(n_copies, 'row')} {has} the same polygon as another row, which {it} in "
+            "its whole area."
+        )
+    outcome = _geo_outcome(na_pass)
+    if n_not_polygon:
+        it = "it" if n_not_polygon == 1 else "they"
+        sentences.append(
+            f"{_plural(n_not_polygon, 'row')} had a geometry that isn't a polygon or a "
+            f"multipolygon; like missing values, {it} {outcome}."
+        )
+    unusable = _geo_unusable_sentence(n_empty, n_undecodable, outcome)
+    if unusable:
+        sentences.append(unusable)
+    if n_missing:
+        sentences.append(f"{_plural(n_missing, 'row')} had a missing value and {outcome}.")
+    if info.get("geographic") and (n_overlapping or max_overlap):
+        sentences.append(
+            NOTES_TEXT["geo_note_degrees_area"]["en"].format(column=column, crs=info.get("crs"))
+        )
+    text = " ".join(sentences)
+    return _note_html(text), text
+
+
 # Why a geometry column has no CRS, by the kind of column (or the database)
 _NO_CRS_REASONS = {
     "text": "it's a column of text",
@@ -39083,6 +39436,48 @@ def _geo_speed_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) -
     n_empty = info.get("n_empty", 0)
     n_undecodable = info.get("n_undecodable", 0)
     sentences += t.missing_sentences(info, n_empty, n_undecodable, na_pass)
+    return t.join(sentences)
+
+
+def _geo_not_overlapping_note_text(
+    info: dict[str, Any], column: str, na_pass: bool, t: _GeoNoteText
+) -> str:
+    from pointblank._geo_pairs import _area_text
+
+    n_overlapping = info.get("n_overlapping", 0)
+    max_overlap = _geo_overlap_text(info)
+    if n_overlapping:
+        sentences = [
+            t(
+                "overlap",
+                n=t.count(n_overlapping),
+                pairs=t.count(info.get("n_pairs", 0)),
+                max_overlap=max_overlap,
+            )
+        ]
+        pairs = info.get("pairs") or []
+        if pairs:
+            # (e.g., "(1097.5, 2025): 250; (-97.1, 38.2) (US): 0.5")
+            top = "; ".join(
+                f"{pair['location']}"
+                + (f" ({pair['country']})" if pair.get("country") else "")
+                + f": {_area_text(pair['area'])}"
+                for pair in pairs
+            )
+            sentences.append(t("overlap_most", top=top))
+    else:
+        sentences = [t("overlap_none", max_overlap=max_overlap)]
+    if info.get("n_copies", 0):
+        sentences.append(t("overlap_copies", n=t.count(info["n_copies"])))
+    if info.get("n_not_polygon", 0):
+        sentences.append(
+            t("overlap_not_polygon", n=t.count(info["n_not_polygon"]), outcome=t.outcome(na_pass))
+        )
+    sentences += t.missing_sentences(
+        info, info.get("n_empty", 0), info.get("n_undecodable", 0), na_pass
+    )
+    if info.get("geographic") and (n_overlapping or info.get("max_overlap", 0)):
+        sentences.append(t("degrees_area", column=column, crs=info.get("crs")))
     return t.join(sentences)
 
 
@@ -39917,6 +40312,7 @@ _GEO_ROW_STEPS = (
     "col_vals_geo_precision",
     "col_vals_geo_not_stacked",
     "col_vals_geo_speed",
+    "col_vals_geo_not_overlapping",
 )
 
 
@@ -39930,6 +40326,7 @@ _TEXT_CHECK_RESULT_COLUMNS: dict[str, str | tuple[str, ...]] = {
     "col_vals_geo_in_region": "pb_reason_",
     "col_vals_geo_precision": "pb_reason_",
     "col_vals_geo_not_stacked": "pb_reason_",
+    "col_vals_geo_not_overlapping": "pb_reason_",
     # (the point before each row on its track, the distance and the time to it, and the speed: the
     # `SPEED_COLUMNS` of `pointblank._geo_steps`)
     "col_vals_geo_speed": (
@@ -39983,6 +40380,7 @@ def _wkb_geometry_labels(data: Any, assertion_type: str, column: Any) -> dict[st
         "col_vals_geo_precision",
         "col_vals_geo_not_stacked",
         "col_vals_geo_speed",
+        "col_vals_geo_not_overlapping",
     ):
         name = column
     else:
@@ -40184,6 +40582,10 @@ def _step_report_row_based(
     elif assertion_type == "col_vals_geo_speed":
         text = STEP_REPORT_TEXT["geo_speed"][lang].format(
             column=column_text, max_speed=_geo_speed_text(values)
+        )
+    elif assertion_type == "col_vals_geo_not_overlapping":
+        text = STEP_REPORT_TEXT["geo_not_overlapping"][lang].format(
+            column=column_text, max_overlap=_geo_overlap_text(values)
         )
     else:
         # Fallback for any other assertion type: show the assertion type name
