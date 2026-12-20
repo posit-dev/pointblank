@@ -5991,6 +5991,13 @@ def _validation_info_to_step(
             params["max_overlap"] = values["max_overlap"]
         if values.get("format") is not None:
             params["format"] = values["format"]
+    elif at == "col_vals_geo_coverage":
+        _columns_param()
+        values = cast(dict[str, Any], vi.values or {})
+        if values.get("gap_width", 0) != 0:
+            params["gap_width"] = values["gap_width"]
+        if values.get("format") is not None:
+            params["format"] = values["format"]
     elif at == "col_geo_crs_match":
         _columns_param()
         values = cast(dict[str, Any], vi.values or {})
@@ -20735,6 +20742,254 @@ class Validate:
 
         return self
 
+    def col_vals_geo_coverage(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        gap_width: float = 0,
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether the polygons of a column form a valid coverage.
+
+        The `col_vals_geo_coverage()` validation method checks that the polygons of a column fit
+        together as a coverage: a set of polygons that meet only along shared edges, with the same
+        vertices on both sides of each edge. A row fails when the edges of its polygon aren't valid
+        in the coverage. Each row is a test unit.
+
+        Polygons that tile an area (land parcels, administrative areas, or zones that should leave
+        no ground uncovered and none claimed twice) are often digitized apart, so neighbours that
+        look as if they meet don't quite: one edge runs a little over its neighbour's, or stops a
+        little short of it, or meets it with vertices that the neighbour doesn't have. GEOS's
+        coverage operations (such as simplifying the polygons together, or merging them) need a
+        valid coverage, and give gaps or overlaps for one that isn't valid.
+
+        A polygon's edges are invalid where they cross into another polygon, and where they meet
+        a neighbour's edges without sharing its vertices. This is stricter than having no overlaps
+        and no gaps: two polygons that meet along an edge, with a vertex in the middle of the
+        edge on only one side, don't overlap, but their edges are invalid. With `gap_width=`, the
+        edges that border a gap between polygons narrower than `gap_width` are invalid too.
+
+        A gap is only found when `gap_width` is less than the width of the polygons around it.
+        With a larger `gap_width`, the results stop making sense: the gap can go unfound, or the
+        space around the polygons can be taken for a gap, so that their outer edges fail. The
+        copies of a polygon (the same polygon in more than one row) all fail,
+        since each lies over the others, with all of its edges invalid. An invalid
+        polygon (such as one whose boundary crosses itself) is made valid before it's checked,
+        and multipolygons are checked as a whole. With `segments=`, each segment's polygons are
+        checked as a coverage of their own.
+
+        Where only overlaps matter (as for polygons digitized apart, whose vertices rarely
+        match), use
+        [`col_vals_geo_not_overlapping()`](`pointblank.Validate.col_vals_geo_not_overlapping`),
+        which lets polygons meet along any edges, and has a tolerance for small overlaps. To
+        make the polygons a valid coverage, clean them with shapely's `coverage_clean()` (shapely
+        2.2 with GEOS 3.14) or DuckDB's `ST_CoverageClean()` (DuckDB 1.5), which snap their
+        vertices together and merge the gaps narrower than a width into a neighbour.
+
+        A geometry that isn't a polygon or a multipolygon, an empty geometry, or a value that
+        can't be decoded as one, is treated as missing, so it passes or fails as `na_pass=` says,
+        and it isn't part of the coverage. The reason that a row fails is in a column of the
+        results called `pb_reason_`, with the length of its invalid edges and where they start
+        (e.g., `coverage: invalid edges 1.99 long, from (0.99, 0)`). The step's note lists the 5
+        polygons with the longest invalid edges (and, for coordinates in longitude and latitude,
+        the country of the bundled boundaries where their edges start, with shapely).
+
+        Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
+        The geometry column of a DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS
+        3.4, with GEOS 3.12) is checked in the database, and its binary or text columns, or those
+        of an earlier version, have their distinct values decoded and checked.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+            multiple columns are supplied or resolved, there will be a separate validation step
+            generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
+            WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
+            spatial type of a DuckDB or PostGIS table.
+        gap_width
+            The width of the narrowest gap between polygons that's allowed, in the units of the
+            CRS, as a number of at least 0: the edges of a gap narrower than it are invalid. It
+            must be less than the width of the polygons. The default is `0`, with which gaps
+            aren't checked.
+        format
+            How the geometries of a column of text or binary values are written: `"wkt"` for
+            text (which is required, since a text column isn't taken to hold geometries
+            otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+            the column's type.
+        na_pass
+            Should a missing value pass? A geometry that isn't a polygon or a multipolygon, an
+            empty geometry, or a value that can't be decoded as one, is treated as missing. The
+            default is `False`.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list).
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"consistency"`. This label appears in the validation report and feeds
+            the overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `gap_width=` isn't a number of at least 0, if `format=` isn't `None`, `"wkt"`, or
+            `"wkb"`, or if a column is a [`geo.point()`](`pointblank.geo.point`).
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        For the examples here, we'll use a small table of four land parcels in a 2 × 2 block, with
+        their outlines in a local survey grid in metres. Parcel `D` was digitized apart from the
+        others: its west edge stops 0.2 m short of parcel `C`, so its corner at (1100.2, 2050)
+        lies on the edge of parcel `B` without being one of its vertices.
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        parcels = pl.DataFrame(
+            {
+                "parcel": ["A", "B", "C", "D"],
+                "outline": [
+                    "POLYGON ((1000 2000, 1100 2000, 1100 2050, 1000 2050, 1000 2000))",
+                    "POLYGON ((1100 2000, 1200 2000, 1200 2050, 1100 2050, 1100 2000))",
+                    "POLYGON ((1000 2050, 1100 2050, 1100 2100, 1000 2100, 1000 2050))",
+                    "POLYGON ((1100.2 2050, 1200 2050, 1200 2100, 1100.2 2100, 1100.2 2050))",
+                ],
+            }
+        )
+        ```
+
+        Let's validate that the parcels form a valid coverage:
+
+        ```{python}
+        validation = (
+            pb.Validate(data=parcels)
+            .col_vals_geo_coverage(columns="outline", format="wkt")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Two parcels fail: `D`, whose edges don't share the vertices of `B`'s, and `B`, whose edge
+        along `D` has no vertex where `D`'s corner is. Parcel `C` passes, since the gap between
+        it and `D` isn't checked by default. The step report shows the length of each failing
+        parcel's invalid edges, and where they start:
+
+        ```{python}
+        validation.get_step_report(i=1)
+        ```
+
+        With `gap_width=0.5`, the edges that border a gap narrower than 0.5 m are invalid too:
+
+        ```{python}
+        (
+            pb.Validate(data=parcels)
+            .col_vals_geo_coverage(columns="outline", gap_width=0.5, format="wkt")
+            .interrogate()
+        )
+        ```
+
+        Parcel `C` fails now as well, since its east edge borders the 0.2 m gap.
+        """
+
+        assertion_type = _get_fn_name()
+
+        if (
+            isinstance(gap_width, bool)
+            or not isinstance(gap_width, (int, float))
+            or not math.isfinite(gap_width)
+            or gap_width < 0
+        ):
+            raise ValueError(f"`gap_width=` must be a number of at least 0, not {gap_width!r}.")
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        resolved_columns = _geo_step_columns(columns, format=format)
+        if any(isinstance(c, GeoPoint) for c in resolved_columns):
+            raise ValueError(
+                "`col_vals_geo_coverage()` checks a geometry column of polygons, not a "
+                "`pb.geo.point()`, which is always a point."
+            )
+        _check_pre(pre=pre)
+        _check_thresholds(thresholds=thresholds)
+        _check_active_input(param=active, param_name="active")
+
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        values = {"gap_width": gap_width, "format": format}
+
+        for column in resolved_columns:
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                values=dict(values),
+                na_pass=na_pass,
+                pre=pre,
+                segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
     def col_vals_text_quality(
         self,
         columns: str | list[str],
@@ -25430,6 +25685,28 @@ class Validate:
                         )
                         validation._add_note(
                             key="geo_not_overlapping", markdown=geo_note_html, text=geo_note_text
+                        )
+
+                    elif assertion_type == "col_vals_geo_coverage":
+                        na_pass = cast(bool, na_pass)
+                        from pointblank._geo_pairs import interrogate_geo_coverage
+
+                        results_tbl, validation.val_info = interrogate_geo_coverage(
+                            tbl=data_tbl_step,
+                            column=cast(str, column),
+                            gap_width=value.get("gap_width", 0),
+                            format=value.get("format"),
+                            na_pass=na_pass,
+                        )
+                        geo_note_html, geo_note_text = _create_geo_coverage_note(
+                            validation.val_info,
+                            column=cast(str, column),
+                            na_pass=na_pass,
+                            lang=self._normalized_lang(),
+                            locale=self._normalized_locale(),
+                        )
+                        validation._add_note(
+                            key="geo_coverage", markdown=geo_note_html, text=geo_note_text
                         )
 
                     elif assertion_type == "col_geo_crs_match":
@@ -34058,6 +34335,7 @@ def _create_autobrief_or_failure_text(
         "col_vals_geo_not_stacked",
         "col_vals_geo_speed",
         "col_vals_geo_not_overlapping",
+        "col_vals_geo_coverage",
         "col_geo_crs_match",
     ):
         return _create_text_geo(
@@ -34965,6 +35243,7 @@ def _create_text_geo(
         max_rows=values.get("max_rows"),
         max_speed=_geo_speed_text(values),
         max_overlap=_geo_overlap_text(values),
+        gap_width=_geo_gap_text(values),
     )
 
 
@@ -36746,6 +37025,7 @@ def _add_report_step_text(
             "col_vals_geo_not_stacked",
             "col_vals_geo_speed",
             "col_vals_geo_not_overlapping",
+            "col_vals_geo_coverage",
             "col_geo_crs_match",
         ]:
             values_upd.append(_geo_values_text(assertion_type[i], value, lang))
@@ -38498,6 +38778,11 @@ def _geo_values_parts(
             main = f"OVERLAP ≤ {_geo_overlap_text(value)}"
         else:
             main = "NO OVERLAP"
+    elif assertion_type == "col_vals_geo_coverage":
+        # (e.g., `COVERAGE`, with `GAP 0.5` for a `gap_width=`)
+        main = "COVERAGE"
+        if value.get("gap_width", 0):
+            badges.append(f"GAP {_geo_gap_text(value)}")
     elif assertion_type == "col_geo_crs_match":
         main = crs_label(value["crs"]) or "CRS"
         if value.get("exact"):
@@ -38984,6 +39269,12 @@ def _geo_overlap_text(values: dict) -> str:
     return str(int(overlap)) if float(overlap).is_integer() else f"{overlap:g}"
 
 
+def _geo_gap_text(values: dict) -> str:
+    """The `gap_width=` of a `col_vals_geo_coverage()` step, as it was given."""
+    gap = values.get("gap_width", 0)
+    return str(int(gap)) if float(gap).is_integer() else f"{gap:g}"
+
+
 def _create_geo_not_overlapping_note(
     info: dict[str, Any],
     column: str,
@@ -39050,6 +39341,82 @@ def _create_geo_not_overlapping_note(
     if info.get("geographic") and (n_overlapping or max_overlap):
         sentences.append(
             NOTES_TEXT["geo_note_degrees_area"]["en"].format(column=column, crs=info.get("crs"))
+        )
+    text = " ".join(sentences)
+    return _note_html(text), text
+
+
+def _create_geo_coverage_note(
+    info: dict[str, Any],
+    column: str,
+    na_pass: bool = False,
+    lang: str = "en",
+    locale: str = "en",
+) -> tuple[str, str]:
+    """
+    Create the note of a `col_vals_geo_coverage()` step (HTML and plain text): how many rows have
+    a polygon with invalid edges in the coverage, with the polygons whose invalid edges are the
+    longest (and their countries), and how to fix them; how many rows are copies of another row's
+    polygon; and the geometries that aren't polygons and the empty, undecodable, and missing
+    values.
+    """
+    from pointblank._geo_pairs import _area_text
+
+    if lang != "en":
+        text = _geo_coverage_note_text(info, column, na_pass, _GeoNoteText(lang, locale))
+        return _note_html(text), text
+
+    n_invalid = info.get("n_invalid", 0)
+    n_copies = info.get("n_copies", 0)
+    n_not_polygon = info.get("n_not_polygon", 0)
+    gap_width = info.get("gap_width", 0)
+    gap = f" (with no gap narrower than {_geo_gap_text(info)})" if gap_width else ""
+    if n_invalid:
+        has = "has" if n_invalid == 1 else "have"
+        sentences = [
+            f"{_plural(n_invalid, 'row')} {has} a polygon whose edges aren't valid in a coverage "
+            f"of the column's polygons{gap}."
+        ]
+        listed = [
+            f"{_area_text(edge['length'])} long from {_stacked_location_text(edge)}"
+            for edge in info.get("edges") or []
+        ]
+        if listed:
+            polygons = f"The {len(listed)} polygons" if info.get("more_edges") else "The polygons"
+            if len(listed) == 1:
+                polygons = "The polygon"
+            other = " (other than copies)" if n_copies else ""
+            sentences.append(
+                f"{polygons}{other} with the longest invalid edges: {_join_and(listed)}."
+            )
+        sentences.append(
+            "To make the polygons a valid coverage, clean them with shapely's `coverage_clean()` "
+            "or DuckDB's `ST_CoverageClean()`."
+        )
+    else:
+        sentences = [f"The polygons form a valid coverage{gap}."]
+    if n_copies:
+        has, its = ("has", "its") if n_copies == 1 else ("have", "their")
+        sentences.append(
+            f"{_plural(n_copies, 'row')} {has} the same polygon as another row, so all of {its} "
+            "edges are invalid."
+        )
+    outcome = _geo_outcome(na_pass)
+    if n_not_polygon:
+        it = "it" if n_not_polygon == 1 else "they"
+        sentences.append(
+            f"{_plural(n_not_polygon, 'row')} had a geometry that isn't a polygon or a "
+            f"multipolygon; like missing values, {it} {outcome}."
+        )
+    unusable = _geo_unusable_sentence(info.get("n_empty", 0), info.get("n_undecodable", 0), outcome)
+    if unusable:
+        sentences.append(unusable)
+    n_missing = info.get("n_missing", 0)
+    if n_missing:
+        sentences.append(f"{_plural(n_missing, 'row')} had a missing value and {outcome}.")
+    if info.get("geographic") and (n_invalid or gap_width):
+        sentences.append(
+            NOTES_TEXT["geo_note_degrees_length"]["en"].format(column=column, crs=info.get("crs"))
         )
     text = " ".join(sentences)
     return _note_html(text), text
@@ -39478,6 +39845,42 @@ def _geo_not_overlapping_note_text(
     )
     if info.get("geographic") and (n_overlapping or info.get("max_overlap", 0)):
         sentences.append(t("degrees_area", column=column, crs=info.get("crs")))
+    return t.join(sentences)
+
+
+def _geo_coverage_note_text(
+    info: dict[str, Any], column: str, na_pass: bool, t: _GeoNoteText
+) -> str:
+    from pointblank._geo_pairs import _area_text
+
+    n_invalid = info.get("n_invalid", 0)
+    gap_width = _geo_gap_text(info)
+    if n_invalid:
+        sentences = [t("coverage", n=t.count(n_invalid), gap_width=gap_width)]
+        edges = info.get("edges") or []
+        if edges:
+            # (e.g., "(0.99, 0): 1.99; (-97.1, 38.2) (US): 0.5")
+            top = "; ".join(
+                f"{edge['location']}"
+                + (f" ({edge['country']})" if edge.get("country") else "")
+                + f": {_area_text(edge['length'])}"
+                for edge in edges
+            )
+            sentences.append(t("coverage_most", top=top))
+        sentences.append(t("coverage_fix"))
+    else:
+        sentences = [t("coverage_none", gap_width=gap_width)]
+    if info.get("n_copies", 0):
+        sentences.append(t("coverage_copies", n=t.count(info["n_copies"])))
+    if info.get("n_not_polygon", 0):
+        sentences.append(
+            t("overlap_not_polygon", n=t.count(info["n_not_polygon"]), outcome=t.outcome(na_pass))
+        )
+    sentences += t.missing_sentences(
+        info, info.get("n_empty", 0), info.get("n_undecodable", 0), na_pass
+    )
+    if info.get("geographic") and (n_invalid or info.get("gap_width", 0)):
+        sentences.append(t("degrees_length", column=column, crs=info.get("crs")))
     return t.join(sentences)
 
 
@@ -40313,6 +40716,7 @@ _GEO_ROW_STEPS = (
     "col_vals_geo_not_stacked",
     "col_vals_geo_speed",
     "col_vals_geo_not_overlapping",
+    "col_vals_geo_coverage",
 )
 
 
@@ -40327,6 +40731,7 @@ _TEXT_CHECK_RESULT_COLUMNS: dict[str, str | tuple[str, ...]] = {
     "col_vals_geo_precision": "pb_reason_",
     "col_vals_geo_not_stacked": "pb_reason_",
     "col_vals_geo_not_overlapping": "pb_reason_",
+    "col_vals_geo_coverage": "pb_reason_",
     # (the point before each row on its track, the distance and the time to it, and the speed: the
     # `SPEED_COLUMNS` of `pointblank._geo_steps`)
     "col_vals_geo_speed": (
@@ -40381,6 +40786,7 @@ def _wkb_geometry_labels(data: Any, assertion_type: str, column: Any) -> dict[st
         "col_vals_geo_not_stacked",
         "col_vals_geo_speed",
         "col_vals_geo_not_overlapping",
+        "col_vals_geo_coverage",
     ):
         name = column
     else:
@@ -40586,6 +40992,10 @@ def _step_report_row_based(
     elif assertion_type == "col_vals_geo_not_overlapping":
         text = STEP_REPORT_TEXT["geo_not_overlapping"][lang].format(
             column=column_text, max_overlap=_geo_overlap_text(values)
+        )
+    elif assertion_type == "col_vals_geo_coverage":
+        text = STEP_REPORT_TEXT["geo_coverage"][lang].format(
+            column=column_text, gap_width=_geo_gap_text(values)
         )
     else:
         # Fallback for any other assertion type: show the assertion type name
