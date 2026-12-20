@@ -33,7 +33,9 @@ def regex_ipv6_address() -> str:
 
 def regex_mac() -> str:
     """Regex pattern for MAC address validation."""
-    return r"^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$"
+    # One alternative per separator so that `:` and `-` can't be mixed in the same address
+    # (backreferences would be shorter but aren't supported by the Polars regex engine)
+    return r"^(([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}|([0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2})$"
 
 
 def regex_swift_bic() -> str:

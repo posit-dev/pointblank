@@ -117,6 +117,8 @@ MAC_INVALID = [
     "999999999",
     "01-2d-4c-ef-89-ab-06",
     "text",
+    "01:2d-4c:ef-89:ab",
+    "01-2d-4c-ef-89:ab",
 ]
 
 EMAIL_VALID = [
@@ -427,9 +429,10 @@ def test_phone_validation_invalid():
     assert validation.n_failed(i=1, scalar=True) == len(PHONE_INVALID)
 
 
-def test_mac_validation_valid():
+@pytest.mark.parametrize("frame", [pl.DataFrame, pd.DataFrame], ids=["polars", "pandas"])
+def test_mac_validation_valid(frame):
     """Test valid MAC addresses."""
-    tbl = pl.DataFrame({"mac": MAC_VALID})
+    tbl = frame({"mac": MAC_VALID})
 
     validation = Validate(data=tbl).col_vals_within_spec(columns="mac", spec="mac").interrogate()
 
@@ -437,9 +440,10 @@ def test_mac_validation_valid():
     assert validation.n_failed(i=1, scalar=True) == 0
 
 
-def test_mac_validation_invalid():
+@pytest.mark.parametrize("frame", [pl.DataFrame, pd.DataFrame], ids=["polars", "pandas"])
+def test_mac_validation_invalid(frame):
     """Test invalid MAC addresses."""
-    tbl = pl.DataFrame({"mac": MAC_INVALID})
+    tbl = frame({"mac": MAC_INVALID})
 
     validation = Validate(data=tbl).col_vals_within_spec(columns="mac", spec="mac").interrogate()
 

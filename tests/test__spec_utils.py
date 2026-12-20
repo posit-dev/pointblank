@@ -371,6 +371,9 @@ class TestCheckMac:
     def test_invalid_mac(self):
         assert check_mac(["not-a-mac"]) == [False]
 
+    def test_mixed_separators(self):
+        assert check_mac(["AA:BB-CC:DD-EE:FF", "AA-BB-CC-DD-EE:FF"]) == [False, False]
+
     def test_none_returns_false(self):
         assert check_mac([None]) == [False]
 
