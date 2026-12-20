@@ -1037,9 +1037,10 @@ region (such as a country or a table of polygons), <a href="../../reference/Vali
 that it’s of the expected type (and, with <code>dims=</code>, has the expected dimensions),
  <a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link gdls-code">col_geo_crs_match()</a> that the column has the expected <strong>CRS</strong>,
  <a href="../../reference/Validate.col_vals_geo_precision.html#pointblank.Validate.col_vals_geo_precision" class="gdls-link gdls-code">col_vals_geo_precision()</a> that it has a coordinate with enough decimals,
- <a href="../../reference/Validate.col_vals_geo_not_stacked.html#pointblank.Validate.col_vals_geo_not_stacked" class="gdls-link gdls-code">col_vals_geo_not_stacked()</a> that it isn’t at a <strong>stacked location</strong>, and
+ <a href="../../reference/Validate.col_vals_geo_not_stacked.html#pointblank.Validate.col_vals_geo_not_stacked" class="gdls-link gdls-code">col_vals_geo_not_stacked()</a> that it isn’t at a <strong>stacked location</strong>,
  <a href="../../reference/Validate.col_vals_geo_speed.html#pointblank.Validate.col_vals_geo_speed" class="gdls-link gdls-code">col_vals_geo_speed()</a> that a track’s points move no faster than they can
-(which finds a <strong>bad fix</strong>). Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison
+(which finds a <strong>bad fix</strong>), and <a href="../../reference/Validate.col_vals_geo_not_overlapping.html#pointblank.Validate.col_vals_geo_not_overlapping" class="gdls-link gdls-code">col_vals_geo_not_overlapping()</a> that no
+two polygons share an area (an <strong>overlap</strong>). Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison
 methods. See also <strong>antimeridian</strong>, <strong>area of use</strong>, <strong>Null Island</strong>, <strong>orientation</strong>,
  <strong>sliver</strong>, and <strong>WKT and WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
 more</a>.
@@ -1205,6 +1206,16 @@ or an amount typed with too many zeros. <a href="../../reference/Validate.col_va
 values outside the column’s normal range, found from the values themselves (by default, the
 median plus or minus 3 scaled median absolute deviations, as in <code>pb.anomaly()</code>). With <code>window=</code>,
 each value is compared with the values just before it, for a column that trends. <a href="../validation-plan/validation-methods.html#checking-for-outliers">Learn
+more</a>.
+</dd>
+<dt>Overlap</dt>
+<dd>
+An area that two polygons of a table share, where they should only meet, such as parcels or
+districts that should tile an area. It comes from a polygon drawn over its neighbour, a boundary
+digitized twice, or a polygon loaded twice. Polygons that only touch (along an edge, or at a
+corner) don’t overlap. <a href="../../reference/Validate.col_vals_geo_not_overlapping.html#pointblank.Validate.col_vals_geo_not_overlapping" class="gdls-link gdls-code">col_vals_geo_not_overlapping()</a> fails the rows
+whose polygon overlaps that of another row by more than <code>max_overlap=</code> (an area, in the units of
+the <strong>CRS</strong>, squared). See also <strong>geospatial check</strong> and <strong>sliver</strong>. <a href="../advanced-validation/geospatial-data.html#overlapping-polygons">Learn
 more</a>.
 </dd>
 <dt>Partitions</dt>

@@ -6,7 +6,7 @@ longitude get swapped, a minus sign is lost, a missing location is filled in wit
 address is matched to a town of the same name in another country, the outline of a polygon crosses
 itself, or a layer is saved in another coordinate reference system (CRS), which puts every geometry
 in the wrong place. Each of these still looks like a valid number to a range check. Pointblank has
-seven validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
+eight validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
 that a table with locations is validated like any other:
 
 * [`Validate.col_vals_geo_valid()`](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid) checks that each geometry (or
@@ -25,6 +25,8 @@ that a table with locations is validated like any other:
   than so many rows are at the same location (such as the fallback point of a geocoder)
 * [`Validate.col_vals_geo_speed()`](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed) checks that the points of each
   track (such as a vehicle's pings) move no faster than they can, which catches bad GPS fixes
+* [`Validate.col_vals_geo_not_overlapping()`](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping) checks that
+  no two polygons overlap (such as parcels or districts that should tile an area)
 
 The checks of points made from two numeric columns need nothing installed. Geometries in memory,
 and regions other than bounding boxes, need shapely, which comes with pyproj in the `geo` extra
@@ -676,6 +678,78 @@ Between points in a projected CRS, it's a straight line in the CRS's unit (feet,
 survey feet). A missing point, time, or van fails (or passes with `na_pass=True`) and is left off
 its track, so the next row's speed is from the row before it.
 
+# Overlapping Polygons
+
+The service areas overlap one another, which they're allowed to do, but the delivery districts
+that the company plans its routes by should tile the city, with each street in one district. Here
+are the districts, in UTM zone 17N (EPSG:32617), whose coordinates are in metres. Three things went
+wrong with them: the Centre district was redrawn 200 m into the East district, the boundary
+between the North and North-East districts was digitized twice and is 2 cm off, and the North-West
+district was loaded twice:
+
+```{.python .cell-code}
+districts = gpd.GeoDataFrame(
+    {
+        "district": ["West", "Centre", "East", "North-West", "North", "North-East", "North-West"],
+        "geometry": [
+            shapely.box(620_000, 4_830_000, 625_000, 4_835_000),
+            shapely.box(625_000, 4_830_000, 630_200, 4_835_000),
+            shapely.box(630_000, 4_830_000, 635_000, 4_835_000),
+            shapely.box(620_000, 4_835_000, 625_000, 4_840_000),
+            shapely.box(625_000, 4_835_000, 630_000, 4_840_000),
+            shapely.box(629_999.98, 4_835_000, 635_000, 4_840_000),
+            shapely.box(620_000, 4_835_000, 625_000, 4_840_000),
+        ],
+    },
+    crs="EPSG:32617",
+)
+
+validation = (
+    pb.Validate(data=districts, tbl_name="districts")
+    .col_vals_geo_not_overlapping(columns="geometry")
+    .interrogate()
+)
+
+validation
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Every district fails but West, which only touches its neighbours: two polygons overlap when their
+interiors meet, so a shared edge or corner is fine. The step report gives the number of other
+districts that each failing one overlaps and the area of its largest overlap, and the note lists
+the largest overlaps of two different polygons, each with a point inside it, and counts the rows
+that are copies of another:
+
+```{.python .cell-code}
+validation.get_step_report(i=1)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The copies of North-West overlap in their whole area of 25 km², and Centre and East in 1 km². The
+sliver between North and North-East is only 100 m², which comes from a boundary digitized twice
+rather than from two districts that claim the same streets. With `max_overlap=1000`, overlaps of up
+to 1,000 m² pass:
+
+```{.python .cell-code}
+(
+    pb.Validate(data=districts, tbl_name="districts")
+    .col_vals_geo_not_overlapping(columns="geometry", max_overlap=1000)
+    .interrogate()
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Now North and North-East pass. The tolerance is an area in the units of the CRS, squared, so it's
+in square degrees for geometries in longitude and latitude (and the note says so): project them
+with `pre=` to give it in square metres. An invalid polygon is made valid before it's compared, and
+a geometry that isn't a polygon or a multipolygon is treated as missing. On a DuckDB or PostGIS
+table, the polygons are paired and compared in the database, by their bounds in DuckDB and with
+the column's spatial index in PostGIS, so that a table with many thousands of them doesn't have
+each polygon compared to every other one.
+
 # In Polars
 
 A Polars table can hold geometries as WKB, in a `Binary` column, or as WKT, in a `String` column
@@ -825,8 +899,8 @@ maps and the routing that use it.
 
 These aren't supported at present:
 
-* checks across the rows of a table, such as zones that overlap each other, other than the checks
-  of rows at the same location and of the speeds along a track;
+* other checks across the rows of a table, such as the gaps between polygons that should tile an
+  area;
 * a region given in each row (e.g., the country that a row's address should be in);
 * the native GeoArrow types (such as GeoPolars\' `PointXY`) in a PyArrow table, which can be
   converted to WKB first, or read into Polars with GeoPolars.

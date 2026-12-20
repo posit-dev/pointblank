@@ -4,7 +4,7 @@ Add a `col_count_match()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2500-L2537)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2546-L2583)
 
 ```python
 Steps.col_count_match(

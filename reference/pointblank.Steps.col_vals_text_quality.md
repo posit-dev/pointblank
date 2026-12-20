@@ -4,7 +4,7 @@ Add a `col_vals_text_quality()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1651-L1713)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1697-L1759)
 
 ```python
 Steps.col_vals_text_quality(

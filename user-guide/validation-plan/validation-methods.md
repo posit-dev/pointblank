@@ -122,9 +122,10 @@ These methods check individual values within columns against specific criteria:
   [`Validate.col_vals_geo_type()`](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type),
   [`Validate.col_vals_geo_precision()`](../../reference/Validate.col_vals_geo_precision.md#pointblank.Validate.col_vals_geo_precision),
   [`Validate.col_vals_geo_not_stacked()`](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked),
-  [`Validate.col_vals_geo_speed()`](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed)) for checking that points and
-  geometries are valid, inside a region, of the expected type, precise enough, not stacked at the
-  same location, and not too fast along a track (see
+  [`Validate.col_vals_geo_speed()`](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed),
+  [`Validate.col_vals_geo_not_overlapping()`](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping)) for checking
+  that points and geometries are valid, inside a region, of the expected type, precise enough, not
+  stacked at the same location, not too fast along a track, and not overlapping each other (see
   [Validating Geospatial Data](../advanced-validation/geospatial-data.md))
 
 Now let's look at some key examples from select categories of column value validations.

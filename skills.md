@@ -92,7 +92,7 @@ skills/pointblank/
 | Score rows with a model/function     | `col_vals_scored`, `pb.scorers`           |
 | Check text quality, language, PII    | `col_vals_text_quality`, `col_vals_in_language`, `col_vals_no_pii` |
 | Check text, chat, or RAG data        | `col_vals_token_len`, `col_vals_chat_format`, `pb.rag` |
-| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `col_vals_geo_precision`, `col_vals_geo_not_stacked`, `col_vals_geo_speed`, `pb.geo` |
+| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `col_vals_geo_precision`, `col_vals_geo_not_stacked`, `col_vals_geo_speed`, `col_vals_geo_not_overlapping`, `pb.geo` |
 | Reuse a bundle of steps              | `Steps`, `add_steps`                      |
 | Select columns by pattern            | `starts_with`, `contains`, `matches`      |
 | Set failure thresholds               | `Thresholds`                              |
@@ -853,6 +853,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                           format=None, na_pass=False, ...)
 .col_vals_geo_speed(columns, max_speed, order_by, by=None, units="km/h",
                     format=None, na_pass=False, ...)
+.col_vals_geo_not_overlapping(columns, max_overlap=0, format=None,
+                              na_pass=False, ...)
 .col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
 ```
 
@@ -891,7 +893,13 @@ spike, which the note counts). Distances in longitude and latitude are
 chords of the great circle, and in a projected CRS, straight lines in
 its unit; a geometry column must hold points. The step report shows
 `pb_prev_x_`, `pb_prev_y_`, `pb_distance_`, `pb_time_` (seconds), and
-`pb_speed_`.
+`pb_speed_`. `col_vals_geo_not_overlapping()` fails the rows whose
+polygon shares an area of more than `max_overlap` (in the CRS's units,
+squared) with that of another row; polygons that only touch pass,
+copies fail, invalid polygons are made valid first, and non-polygons
+count as missing. `pb_reason_` has the number of rows overlapped and
+the largest overlap, and the note lists the largest overlaps. DuckDB
+and PostGIS tables are paired in the database.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.
@@ -1222,6 +1230,7 @@ skills/write-validation/
 | Coordinates precise enough        | `col_vals_geo_precision`             |
 | No rows stacked at one location   | `col_vals_geo_not_stacked`           |
 | No bad GPS fixes along a track    | `col_vals_geo_speed` (`max_speed=`, `order_by=`, `by=`) |
+| Polygons don't overlap each other | `col_vals_geo_not_overlapping` (`max_overlap=`) |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -1411,6 +1420,14 @@ point = pb.geo.point(lon="lon", lat="lat")
     .col_vals_gt(columns=pb.geo.area("geometry"), value=0)
     # Slivers: a thin polygon has a small inscribed radius
     .col_vals_ge(columns=pb.geo.inscribed_radius("geometry"), value=0.0001)
+    .interrogate()
+)
+
+(
+    pb.Validate(data=districts)
+    # Polygons that should tile an area: touching passes, sharing an area fails
+    # (`max_overlap=` is an area in the CRS's units, squared)
+    .col_vals_geo_not_overlapping(columns="geometry", max_overlap=1000)
     .interrogate()
 )
 ```
@@ -2327,6 +2344,9 @@ steps:
       max_speed: 150  # In units (km/h by default; or m/s, mph, kn)
       order_by: time
       by: van  # Optional: the column(s) whose values make up a track
+  - col_vals_geo_not_overlapping:
+      columns: geometry
+      max_overlap: 0  # The largest area two polygons can share, in CRS units squared
 
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:
@@ -2627,6 +2647,7 @@ forms:
 | `min_decimals`   | The decimals that a coordinate must have, e.g. `3` (`col_vals_geo_precision`) |
 | `max_rows`, `decimals` | The rows allowed at a location, and the decimals to round to first (`col_vals_geo_not_stacked`) |
 | `max_speed`, `order_by`, `by`, `units` | The fastest speed allowed, the time column, the track column(s), and `km/h`, `m/s`, `mph`, or `kn` (`col_vals_geo_speed`) |
+| `max_overlap`    | The largest area that two polygons can share, in the units of the CRS, squared, e.g. `0` (`col_vals_geo_not_overlapping`) |
 
 The adapters for `scorer:` are `embedding_similarity`, `reranker`,
 `classifier`, `langid`, `perplexity`, `text_stat`, and `token_count`.

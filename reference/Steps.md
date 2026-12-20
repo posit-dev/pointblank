@@ -4,7 +4,7 @@ A reusable collection of validation step definitions.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L25-L2724)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L25-L2770)
 
 ```python
 Steps(steps=None)
@@ -190,61 +190,62 @@ threshold.
 
 ## Functions
 
-| Name                                                                           | Description                                                |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| [col\_vals\_gt()](pointblank.Steps.col_vals_gt.md)                             | Add a `col_vals_gt()` step to the collection.              |
-| [col\_vals\_lt()](pointblank.Steps.col_vals_lt.md)                             | Add a `col_vals_lt()` step to the collection.              |
-| [col\_vals\_ge()](pointblank.Steps.col_vals_ge.md)                             | Add a `col_vals_ge()` step to the collection.              |
-| [col\_vals\_le()](pointblank.Steps.col_vals_le.md)                             | Add a `col_vals_le()` step to the collection.              |
-| [col\_vals\_eq()](pointblank.Steps.col_vals_eq.md)                             | Add a `col_vals_eq()` step to the collection.              |
-| [col\_vals\_ne()](pointblank.Steps.col_vals_ne.md)                             | Add a `col_vals_ne()` step to the collection.              |
-| [col\_vals\_between()](pointblank.Steps.col_vals_between.md)                   | Add a `col_vals_between()` step to the collection.         |
-| [col\_vals\_outside()](pointblank.Steps.col_vals_outside.md)                   | Add a `col_vals_outside()` step to the collection.         |
-| [col\_vals\_in\_set()](pointblank.Steps.col_vals_in_set.md)                    | Add a `col_vals_in_set()` step to the collection.          |
-| [col\_vals\_not\_in\_set()](pointblank.Steps.col_vals_not_in_set.md)           | Add a `col_vals_not_in_set()` step to the collection.      |
-| [col\_vals\_increasing()](pointblank.Steps.col_vals_increasing.md)             | Add a `col_vals_increasing()` step to the collection.      |
-| [col\_vals\_decreasing()](pointblank.Steps.col_vals_decreasing.md)             | Add a `col_vals_decreasing()` step to the collection.      |
-| [col\_vals\_not\_outlier()](pointblank.Steps.col_vals_not_outlier.md)          | Add a `col_vals_not_outlier()` step to the collection.     |
-| [col\_vals\_within\_runs()](pointblank.Steps.col_vals_within_runs.md)          | Add a `col_vals_within_runs()` step to the collection.     |
-| [col\_vals\_null()](pointblank.Steps.col_vals_null.md)                         | Add a `col_vals_null()` step to the collection.            |
-| [col\_vals\_not\_null()](pointblank.Steps.col_vals_not_null.md)                | Add a `col_vals_not_null()` step to the collection.        |
-| [col\_vals\_blank()](pointblank.Steps.col_vals_blank.md)                       | Add a `col_vals_blank()` step to the collection.           |
-| [col\_vals\_not\_blank()](pointblank.Steps.col_vals_not_blank.md)              | Add a `col_vals_not_blank()` step to the collection.       |
-| [col\_vals\_regex()](pointblank.Steps.col_vals_regex.md)                       | Add a `col_vals_regex()` step to the collection.           |
-| [col\_vals\_within\_spec()](pointblank.Steps.col_vals_within_spec.md)          | Add a `col_vals_within_spec()` step to the collection.     |
-| [col\_vals\_str\_len()](pointblank.Steps.col_vals_str_len.md)                  | Add a `col_vals_str_len()` step to the collection.         |
-| [col\_vals\_scored()](pointblank.Steps.col_vals_scored.md)                     | Add a `col_vals_scored()` step to the collection.          |
-| [col\_vals\_chat\_format()](pointblank.Steps.col_vals_chat_format.md)          | Add a `col_vals_chat_format()` step to the collection.     |
-| [col\_vals\_geo\_valid()](pointblank.Steps.col_vals_geo_valid.md)              | Add a `col_vals_geo_valid()` step to the collection.       |
-| [col\_vals\_geo\_in\_region()](pointblank.Steps.col_vals_geo_in_region.md)     | Add a `col_vals_geo_in_region()` step to the collection.   |
-| [col\_vals\_geo\_type()](pointblank.Steps.col_vals_geo_type.md)                | Add a `col_vals_geo_type()` step to the collection.        |
-| [col\_geo\_crs\_match()](pointblank.Steps.col_geo_crs_match.md)                | Add a `col_geo_crs_match()` step to the collection.        |
-| [col\_vals\_geo\_precision()](pointblank.Steps.col_vals_geo_precision.md)      | Add a `col_vals_geo_precision()` step to the collection.   |
-| [col\_vals\_geo\_not\_stacked()](pointblank.Steps.col_vals_geo_not_stacked.md) | Add a `col_vals_geo_not_stacked()` step to the collection. |
-| [col\_vals\_geo\_speed()](pointblank.Steps.col_vals_geo_speed.md)              | Add a `col_vals_geo_speed()` step to the collection.       |
-| [col\_vals\_text\_quality()](pointblank.Steps.col_vals_text_quality.md)        | Add a `col_vals_text_quality()` step to the collection.    |
-| [col\_vals\_in\_language()](pointblank.Steps.col_vals_in_language.md)          | Add a `col_vals_in_language()` step to the collection.     |
-| [col\_vals\_token\_len()](pointblank.Steps.col_vals_token_len.md)              | Add a `col_vals_token_len()` step to the collection.       |
-| [col\_vals\_no\_pii()](pointblank.Steps.col_vals_no_pii.md)                    | Add a `col_vals_no_pii()` step to the collection.          |
-| [col\_vals\_in\_table()](pointblank.Steps.col_vals_in_table.md)                | Add a `col_vals_in_table()` step to the collection.        |
-| [col\_vals\_expr()](pointblank.Steps.col_vals_expr.md)                         | Add a `col_vals_expr()` step to the collection.            |
-| [col\_vals\_sql()](pointblank.Steps.col_vals_sql.md)                           | Add a `col_vals_sql()` step to the collection.             |
-| [col\_exists()](pointblank.Steps.col_exists.md)                                | Add a `col_exists()` step to the collection.               |
-| [col\_pct\_null()](pointblank.Steps.col_pct_null.md)                           | Add a `col_pct_null()` step to the collection.             |
-| [col\_pct\_missing()](pointblank.Steps.col_pct_missing.md)                     | Add a `col_pct_missing()` step to the collection.          |
-| [col\_missing\_coded()](pointblank.Steps.col_missing_coded.md)                 | Add a `col_missing_coded()` step to the collection.        |
-| [col\_missing\_only\_coded()](pointblank.Steps.col_missing_only_coded.md)      | Add a `col_missing_only_coded()` step to the collection.   |
-| [col\_missing\_consistent()](pointblank.Steps.col_missing_consistent.md)       | Add a `col_missing_consistent()` step to the collection.   |
-| [rows\_distinct()](pointblank.Steps.rows_distinct.md)                          | Add a `rows_distinct()` step to the collection.            |
-| [rows\_near\_distinct()](pointblank.Steps.rows_near_distinct.md)               | Add a `rows_near_distinct()` step to the collection.       |
-| [rows\_not\_contaminated()](pointblank.Steps.rows_not_contaminated.md)         | Add a `rows_not_contaminated()` step to the collection.    |
-| [rows\_complete()](pointblank.Steps.rows_complete.md)                          | Add a `rows_complete()` step to the collection.            |
-| [col\_schema\_match()](pointblank.Steps.col_schema_match.md)                   | Add a `col_schema_match()` step to the collection.         |
-| [row\_count\_match()](pointblank.Steps.row_count_match.md)                     | Add a `row_count_match()` step to the collection.          |
-| [col\_count\_match()](pointblank.Steps.col_count_match.md)                     | Add a `col_count_match()` step to the collection.          |
-| [data\_freshness()](pointblank.Steps.data_freshness.md)                        | Add a `data_freshness()` step to the collection.           |
-| [tbl\_match()](pointblank.Steps.tbl_match.md)                                  | Add a `tbl_match()` step to the collection.                |
-| [tbl\_reconcile()](pointblank.Steps.tbl_reconcile.md)                          | Add a `tbl_reconcile()` step to the collection.            |
-| [conjointly()](pointblank.Steps.conjointly.md)                                 | Add a `conjointly()` step to the collection.               |
+| Name                                                                                   | Description                                                    |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [col\_vals\_gt()](pointblank.Steps.col_vals_gt.md)                                     | Add a `col_vals_gt()` step to the collection.                  |
+| [col\_vals\_lt()](pointblank.Steps.col_vals_lt.md)                                     | Add a `col_vals_lt()` step to the collection.                  |
+| [col\_vals\_ge()](pointblank.Steps.col_vals_ge.md)                                     | Add a `col_vals_ge()` step to the collection.                  |
+| [col\_vals\_le()](pointblank.Steps.col_vals_le.md)                                     | Add a `col_vals_le()` step to the collection.                  |
+| [col\_vals\_eq()](pointblank.Steps.col_vals_eq.md)                                     | Add a `col_vals_eq()` step to the collection.                  |
+| [col\_vals\_ne()](pointblank.Steps.col_vals_ne.md)                                     | Add a `col_vals_ne()` step to the collection.                  |
+| [col\_vals\_between()](pointblank.Steps.col_vals_between.md)                           | Add a `col_vals_between()` step to the collection.             |
+| [col\_vals\_outside()](pointblank.Steps.col_vals_outside.md)                           | Add a `col_vals_outside()` step to the collection.             |
+| [col\_vals\_in\_set()](pointblank.Steps.col_vals_in_set.md)                            | Add a `col_vals_in_set()` step to the collection.              |
+| [col\_vals\_not\_in\_set()](pointblank.Steps.col_vals_not_in_set.md)                   | Add a `col_vals_not_in_set()` step to the collection.          |
+| [col\_vals\_increasing()](pointblank.Steps.col_vals_increasing.md)                     | Add a `col_vals_increasing()` step to the collection.          |
+| [col\_vals\_decreasing()](pointblank.Steps.col_vals_decreasing.md)                     | Add a `col_vals_decreasing()` step to the collection.          |
+| [col\_vals\_not\_outlier()](pointblank.Steps.col_vals_not_outlier.md)                  | Add a `col_vals_not_outlier()` step to the collection.         |
+| [col\_vals\_within\_runs()](pointblank.Steps.col_vals_within_runs.md)                  | Add a `col_vals_within_runs()` step to the collection.         |
+| [col\_vals\_null()](pointblank.Steps.col_vals_null.md)                                 | Add a `col_vals_null()` step to the collection.                |
+| [col\_vals\_not\_null()](pointblank.Steps.col_vals_not_null.md)                        | Add a `col_vals_not_null()` step to the collection.            |
+| [col\_vals\_blank()](pointblank.Steps.col_vals_blank.md)                               | Add a `col_vals_blank()` step to the collection.               |
+| [col\_vals\_not\_blank()](pointblank.Steps.col_vals_not_blank.md)                      | Add a `col_vals_not_blank()` step to the collection.           |
+| [col\_vals\_regex()](pointblank.Steps.col_vals_regex.md)                               | Add a `col_vals_regex()` step to the collection.               |
+| [col\_vals\_within\_spec()](pointblank.Steps.col_vals_within_spec.md)                  | Add a `col_vals_within_spec()` step to the collection.         |
+| [col\_vals\_str\_len()](pointblank.Steps.col_vals_str_len.md)                          | Add a `col_vals_str_len()` step to the collection.             |
+| [col\_vals\_scored()](pointblank.Steps.col_vals_scored.md)                             | Add a `col_vals_scored()` step to the collection.              |
+| [col\_vals\_chat\_format()](pointblank.Steps.col_vals_chat_format.md)                  | Add a `col_vals_chat_format()` step to the collection.         |
+| [col\_vals\_geo\_valid()](pointblank.Steps.col_vals_geo_valid.md)                      | Add a `col_vals_geo_valid()` step to the collection.           |
+| [col\_vals\_geo\_in\_region()](pointblank.Steps.col_vals_geo_in_region.md)             | Add a `col_vals_geo_in_region()` step to the collection.       |
+| [col\_vals\_geo\_type()](pointblank.Steps.col_vals_geo_type.md)                        | Add a `col_vals_geo_type()` step to the collection.            |
+| [col\_geo\_crs\_match()](pointblank.Steps.col_geo_crs_match.md)                        | Add a `col_geo_crs_match()` step to the collection.            |
+| [col\_vals\_geo\_precision()](pointblank.Steps.col_vals_geo_precision.md)              | Add a `col_vals_geo_precision()` step to the collection.       |
+| [col\_vals\_geo\_not\_stacked()](pointblank.Steps.col_vals_geo_not_stacked.md)         | Add a `col_vals_geo_not_stacked()` step to the collection.     |
+| [col\_vals\_geo\_speed()](pointblank.Steps.col_vals_geo_speed.md)                      | Add a `col_vals_geo_speed()` step to the collection.           |
+| [col\_vals\_geo\_not\_overlapping()](pointblank.Steps.col_vals_geo_not_overlapping.md) | Add a `col_vals_geo_not_overlapping()` step to the collection. |
+| [col\_vals\_text\_quality()](pointblank.Steps.col_vals_text_quality.md)                | Add a `col_vals_text_quality()` step to the collection.        |
+| [col\_vals\_in\_language()](pointblank.Steps.col_vals_in_language.md)                  | Add a `col_vals_in_language()` step to the collection.         |
+| [col\_vals\_token\_len()](pointblank.Steps.col_vals_token_len.md)                      | Add a `col_vals_token_len()` step to the collection.           |
+| [col\_vals\_no\_pii()](pointblank.Steps.col_vals_no_pii.md)                            | Add a `col_vals_no_pii()` step to the collection.              |
+| [col\_vals\_in\_table()](pointblank.Steps.col_vals_in_table.md)                        | Add a `col_vals_in_table()` step to the collection.            |
+| [col\_vals\_expr()](pointblank.Steps.col_vals_expr.md)                                 | Add a `col_vals_expr()` step to the collection.                |
+| [col\_vals\_sql()](pointblank.Steps.col_vals_sql.md)                                   | Add a `col_vals_sql()` step to the collection.                 |
+| [col\_exists()](pointblank.Steps.col_exists.md)                                        | Add a `col_exists()` step to the collection.                   |
+| [col\_pct\_null()](pointblank.Steps.col_pct_null.md)                                   | Add a `col_pct_null()` step to the collection.                 |
+| [col\_pct\_missing()](pointblank.Steps.col_pct_missing.md)                             | Add a `col_pct_missing()` step to the collection.              |
+| [col\_missing\_coded()](pointblank.Steps.col_missing_coded.md)                         | Add a `col_missing_coded()` step to the collection.            |
+| [col\_missing\_only\_coded()](pointblank.Steps.col_missing_only_coded.md)              | Add a `col_missing_only_coded()` step to the collection.       |
+| [col\_missing\_consistent()](pointblank.Steps.col_missing_consistent.md)               | Add a `col_missing_consistent()` step to the collection.       |
+| [rows\_distinct()](pointblank.Steps.rows_distinct.md)                                  | Add a `rows_distinct()` step to the collection.                |
+| [rows\_near\_distinct()](pointblank.Steps.rows_near_distinct.md)                       | Add a `rows_near_distinct()` step to the collection.           |
+| [rows\_not\_contaminated()](pointblank.Steps.rows_not_contaminated.md)                 | Add a `rows_not_contaminated()` step to the collection.        |
+| [rows\_complete()](pointblank.Steps.rows_complete.md)                                  | Add a `rows_complete()` step to the collection.                |
+| [col\_schema\_match()](pointblank.Steps.col_schema_match.md)                           | Add a `col_schema_match()` step to the collection.             |
+| [row\_count\_match()](pointblank.Steps.row_count_match.md)                             | Add a `row_count_match()` step to the collection.              |
+| [col\_count\_match()](pointblank.Steps.col_count_match.md)                             | Add a `col_count_match()` step to the collection.              |
+| [data\_freshness()](pointblank.Steps.data_freshness.md)                                | Add a `data_freshness()` step to the collection.               |
+| [tbl\_match()](pointblank.Steps.tbl_match.md)                                          | Add a `tbl_match()` step to the collection.                    |
+| [tbl\_reconcile()](pointblank.Steps.tbl_reconcile.md)                                  | Add a `tbl_reconcile()` step to the collection.                |
+| [conjointly()](pointblank.Steps.conjointly.md)                                         | Add a `conjointly()` step to the collection.                   |
 
 :  {.gd-summary-table .caption-top .table}

@@ -4,7 +4,7 @@ Validate whether geometries (or points) are valid.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18762-L19069)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L18769-L19076)
 
 ```python
 Validate.col_vals_geo_valid(

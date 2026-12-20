@@ -655,6 +655,17 @@ path of a `.geojson` file. A table of polygons can only be given in Python.
     brief: "No bad GPS fixes"          # OPTIONAL: Step description
 ```
 
+[col\_vals\_geo\_not\_overlapping](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping): do any polygons overlap each other?
+
+```yaml
+- col_vals_geo_not_overlapping:
+    columns: geometry                  # REQUIRED: Geometry column(s) of polygons
+    max_overlap: 0                     # OPTIONAL: Largest area shared, in CRS units squared
+    format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
+    na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
+    brief: "Districts don't overlap"   # OPTIONAL: Step description
+```
+
 Neither these steps nor the `pb.geo` helpers need `allow_python=True`. See the
 [Validating Geospatial Data](../advanced-validation/geospatial-data.md) page for what each
 one checks.

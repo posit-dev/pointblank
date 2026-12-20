@@ -4,7 +4,7 @@ Add a `rows_near_distinct()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2183-L2228)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2229-L2274)
 
 ```python
 Steps.rows_near_distinct(
