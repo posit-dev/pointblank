@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="점 격자 위로 Pointblank 로고가 떠오르고, 빨간 스캔 라인이 격자를 가로지르며 통과한 점은 초록색으로 바꾸고 실패한 점은 빨간색으로 남깁니다. 그 아래에 「Data validation for Python, with reports everyone can read」, 이어서 72개의 검증 메서드, 11개의 데이터 백엔드, 40개의 보고서 언어, 100개국의 테스트 데이터, 그리고 pip install pointblank.">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="점 격자 위로 Pointblank 로고가 떠오르고, 빨간 스캔 라인이 격자를 가로지르며 통과한 점은 초록색으로 바꾸고 실패한 점은 빨간색으로 남깁니다. 그 아래에 「Data validation for Python, with reports everyone can read」, 이어서 73개의 검증 메서드, 11개의 데이터 백엔드, 40개의 보고서 언어, 100개국의 테스트 데이터, 그리고 pip install pointblank.">
   </picture>
 </p>
 
@@ -121,12 +121,12 @@ validation.all_passed()                          # False
 
 ## 모든 종류의 검사를 위한 메서드
 
-Pointblank에는 72개의 검증 메서드가 있으며, 비교와 패턴에서 집계, 데이터 최신성, 이상값, 지오메트리, 모델 학습에 쓸 텍스트의 품질까지 다룹니다. 각 메서드는 여러 열을 한 번에 검사하거나, 행 그룹마다 따로 실행하거나, 테이블을 변환한 사본을 검사할 수 있습니다.
+Pointblank에는 73개의 검증 메서드가 있으며, 비교와 패턴에서 집계, 데이터 최신성, 이상값, 지오메트리, 모델 학습에 쓸 텍스트의 품질까지 다룹니다. 각 메서드는 여러 열을 한 번에 검사하거나, 행 그룹마다 따로 실행하거나, 테이블을 변환한 사본을 검사할 수 있습니다.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="72개의 검증 메서드 전부를 아홉 개의 색깔 그룹으로 나타낸 그림: 비교(8개, col_vals_gt와 col_vals_between 등), 집합과 패턴(6개, col_vals_in_set과 col_vals_regex 등), 결측값(9개), 추세와 이상값(4개), 행과 테이블(9개, rows_distinct, col_schema_match, tbl_match 등), 사용자 정의와 AI(5개, col_vals_expr, col_vals_sql, prompt 등), 집계(15개, col_sum, col_avg, col_sd 계열), 텍스트와 ML(8개, col_vals_text_quality와 col_vals_no_pii 등), 지리 공간(8개).">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="73개의 검증 메서드 전부를 아홉 개의 색깔 그룹으로 나타낸 그림: 비교(8개, col_vals_gt와 col_vals_between 등), 집합과 패턴(6개, col_vals_in_set과 col_vals_regex 등), 결측값(9개), 추세와 이상값(4개), 행과 테이블(9개, rows_distinct, col_schema_match, tbl_match 등), 사용자 정의와 AI(5개, col_vals_expr, col_vals_sql, prompt 등), 집계(15개, col_sum, col_avg, col_sd 계열), 텍스트와 ML(8개, col_vals_text_quality와 col_vals_no_pii 등), 지리 공간(9개).">
   </picture>
 </p>
 
