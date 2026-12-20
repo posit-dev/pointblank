@@ -416,7 +416,7 @@ Ci piacerebbe sentirvi:
 - [GitHub Issues](https://github.com/posit-dev/pointblank/issues) per segnalazioni di bug e richieste di funzionalità
 - [Discord](https://discord.com/invite/YH7CybCNCQ) per discussioni e aiuto
 
-Ci sono molti modi per contribuire. Alcuni richiedono pochi minuti (correggere un refuso, migliorare la documentazione, aprire una issue per una funzionalità o un problema) e altri più tempo (rispondere alle domande, o inviare una PR con modifiche al codice). Ogni contributo è molto apprezzato! Le [linee guida per i contributi](https://github.com/posit-dev/pointblank/blob/main/CONTRIBUTING.md) spiegano come iniziare.
+Ci sono molti modi per contribuire. Alcuni richiedono pochi minuti (correggere un refuso, migliorare la documentazione, aprire una issue per una funzionalità o un problema) e altri più tempo (rispondere alle domande, o inviare una PR con modifiche al codice). Ogni contributo è molto apprezzato! Le [linee guida per i contributi](https://github.com/posit-dev/pointblank/blob/main/.github/CONTRIBUTING.md) spiegano come iniziare.
 
 ## Pointblank per R
 

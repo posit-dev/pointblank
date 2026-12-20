@@ -416,7 +416,7 @@ We horen graag van u:
 - [GitHub Issues](https://github.com/posit-dev/pointblank/issues) voor bugmeldingen en functieverzoeken
 - [Discord](https://discord.com/invite/YH7CybCNCQ) voor discussies en hulp
 
-Er zijn veel manieren om bij te dragen. Sommige kosten een paar minuten (een typfout verbeteren, de documentatie verbeteren, een issue openen voor een functie of probleem) en andere meer tijd (vragen beantwoorden, of een PR met codewijzigingen insturen). Alle hulp wordt zeer gewaardeerd! De [richtlijnen voor bijdragen](https://github.com/posit-dev/pointblank/blob/main/CONTRIBUTING.md) leggen uit hoe u begint.
+Er zijn veel manieren om bij te dragen. Sommige kosten een paar minuten (een typfout verbeteren, de documentatie verbeteren, een issue openen voor een functie of probleem) en andere meer tijd (vragen beantwoorden, of een PR met codewijzigingen insturen). Alle hulp wordt zeer gewaardeerd! De [richtlijnen voor bijdragen](https://github.com/posit-dev/pointblank/blob/main/.github/CONTRIBUTING.md) leggen uit hoe u begint.
 
 ## Pointblank voor R
 
