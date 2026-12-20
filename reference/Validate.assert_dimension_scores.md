@@ -4,7 +4,7 @@ Raise an `AssertionError` if any dimension's health score falls below a minimum.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28613-L28740)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28921-L29048)
 
 ```python
 Validate.assert_dimension_scores(

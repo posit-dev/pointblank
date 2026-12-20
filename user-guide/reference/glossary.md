@@ -84,6 +84,14 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     and database tables given as a **connection string**. You don't need to tell Pointblank which
     backend you're using, since it works this out from the data you pass in. See also **Narwhals**.
     [Learn more](../getting-started/installation.md).
+* Bad fix
+  - A point of a GPS track that's far from where the device was, from a reflection off a building or
+    a receiver that's lost its satellites. It's valid, in range, and often in the right region, so
+    only the speed it implies gives it away. [col\_vals\_geo\_speed()](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed) fails the
+    rows of a track (the rows with the same `by=` values, in the order of `order_by=`) that are
+    faster than `max_speed=` from the row before them. A single bad fix makes a *spike*: it fails,
+    and so does the row after it, which jumps back. See also **geospatial check**. [Learn
+    more](../advanced-validation/geospatial-data.md#speeds-along-a-track).
 * Blank value
   - A string that's empty (`""`) or holds only whitespace (spaces, tabs, line breaks, and the other
     Unicode whitespace characters), such as a form field left empty. It isn't a null, so
@@ -362,9 +370,11 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     that it's of the expected type (and, with `dims=`, has the expected dimensions),
      [col\_geo\_crs\_match()](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match) that the column has the expected **CRS**,
      [col\_vals\_geo\_precision()](../../reference/Validate.col_vals_geo_precision.md#pointblank.Validate.col_vals_geo_precision) that it has a coordinate with enough decimals,
-    and [col\_vals\_geo\_not\_stacked()](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked) that it isn't at a **stacked location**.
-    Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison methods. See also
-     **antimeridian**, **Null Island**, **orientation**, **sliver**, and **WKT and WKB**. [Learn
+     [col\_vals\_geo\_not\_stacked()](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked) that it isn't at a **stacked location**, and
+     [col\_vals\_geo\_speed()](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed) that a track's points move no faster than they can
+    (which finds a **bad fix**). Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison
+    methods. See also **antimeridian**, **Null Island**, **orientation**, **sliver**, and **WKT and
+    WKB**. [Learn
     more](../advanced-validation/geospatial-data.md).
 * Global settings
   - Default settings that apply to every validation in your Python session, changed with

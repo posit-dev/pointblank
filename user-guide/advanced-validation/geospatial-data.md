@@ -6,7 +6,7 @@ longitude get swapped, a minus sign is lost, a missing location is filled in wit
 address is matched to a town of the same name in another country, the outline of a polygon crosses
 itself, or a layer is saved in another coordinate reference system (CRS), which puts every geometry
 in the wrong place. Each of these still looks like a valid number to a range check. Pointblank has
-six validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
+seven validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
 that a table with locations is validated like any other:
 
 * [`Validate.col_vals_geo_valid()`](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid) checks that each geometry (or
@@ -23,6 +23,8 @@ that a table with locations is validated like any other:
   geometry has a coordinate with enough decimals (so it wasn't rounded, or geocoded only to a town)
 * [`Validate.col_vals_geo_not_stacked()`](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked) checks that no more
   than so many rows are at the same location (such as the fallback point of a geocoder)
+* [`Validate.col_vals_geo_speed()`](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed) checks that the points of each
+  track (such as a vehicle's pings) move no faster than they can, which catches bad GPS fixes
 
 The checks of points made from two numeric columns need nothing installed. Geometries in memory,
 and regions other than bounding boxes, need shapely, which comes with pyproj in the `geo` extra
@@ -613,6 +615,67 @@ Geometries are compared in 2D, after their coordinates are rounded (with `decima
 normalized, so a polygon is at the same location as the one it copies, whichever vertex its rings
 start at and whichever way they go.
 
+# Speeds Along a Track
+
+The delivery vans send their location once a minute. A GPS receiver gets a bad fix now and then
+(from a reflection off a building, say), which puts a point far from the van but still on the map,
+in range, and inside Ontario, so none of the checks so far would catch it. What gives it away is the
+speed the van would need to get there and back. Here are the pings of two vans, the third of van
+`V1` being a bad fix about 34 km east of the others, and van `V2` having sent two pings with the
+same time:
+
+```{.python .cell-code}
+pings = pl.DataFrame(
+    [
+        ("V1", "08:00", 43.6532, -79.3832),
+        ("V1", "08:01", 43.6560, -79.3700),
+        ("V1", "08:02", 43.6600, -78.9500),
+        ("V1", "08:03", 43.6610, -79.3450),
+        ("V1", "08:04", 43.6640, -79.3320),
+        ("V2", "08:00", 43.7000, -79.4000),
+        ("V2", "08:01", 43.7050, -79.3900),
+        ("V2", "08:01", 43.7080, -79.3850),
+        ("V2", "08:02", 43.7100, -79.3800),
+    ],
+    schema=["van", "time", "lat", "lon"],
+    orient="row",
+).with_columns(
+    pl.concat_str(pl.lit("2024-05-01 "), pl.col("time")).str.to_datetime().alias("time")
+)
+
+validation = (
+    pb.Validate(data=pings, tbl_name="pings")
+    .col_vals_geo_speed(columns=point, max_speed=150, order_by="time", by="van")
+    .interrogate()
+)
+
+validation
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Each van's pings make a track (with `by="van"`), in the order of their times (`order_by="time"`),
+and each row's speed is from the point before it on its track. The bad fix fails, and so does the
+ping after it, which jumps back: the note counts that second row as following a failing row, which
+is the mark of a single bad point (a *spike*) rather than a van that really went too fast. The
+second of `V2`\'s pings at 08:01 fails too, since it's somewhere else at the same time. The step
+report has the point before each failing row, the distance to it, the time since it, and the speed:
+
+```{.python .cell-code}
+validation.get_step_report(i=1)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The speeds are in km/h by default, and `units=` can be `"m/s"`, `"mph"`, or `"kn"` (knots), for
+`max_speed=` and for the speeds and distances in the results. The time column is a datetime column,
+or a numeric one of seconds (such as a Unix time). The distance between points in longitude and
+latitude is that through the Earth (the chord of the great circle), which is shorter than the
+great circle by less than 0.1% for points up to 1,000 km apart, so a speed is never overstated.
+Between points in a projected CRS, it's a straight line in the CRS's unit (feet, for a CRS in US
+survey feet). A missing point, time, or van fails (or passes with `na_pass=True`) and is left off
+its track, so the next row's speed is from the row before it.
+
 # In Polars
 
 A Polars table can hold geometries as WKB, in a `Binary` column, or as WKT, in a `String` column
@@ -762,8 +825,8 @@ maps and the routing that use it.
 
 These aren't supported at present:
 
-* checks across the rows of a table, such as zones that overlap each other, other than the check
-  of rows at the same location;
+* checks across the rows of a table, such as zones that overlap each other, other than the checks
+  of rows at the same location and of the speeds along a track;
 * a region given in each row (e.g., the country that a row's address should be in);
 * the native GeoArrow types (such as GeoPolars\' `PointXY`) in a PyArrow table, which can be
   converted to WKB first, or read into Polars with GeoPolars.

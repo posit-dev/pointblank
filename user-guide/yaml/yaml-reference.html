@@ -1264,6 +1264,16 @@ path of a <code>.geojson</code> file. A table of polygons can only be given in P
     <span class="hl-property">format</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">wkt</span>                        <span class="hl-comment"># OPTIONAL: wkt or wkb for a text or binary column</span>
     <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL (and empty) geometries</span>
     <span class="hl-property">brief</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;No stacked customers&quot;</span>      <span class="hl-comment"># OPTIONAL: Step description</span></code></pre></div>
+<p><a href="../../reference/Validate.col_vals_geo_speed.html#pointblank.Validate.col_vals_geo_speed" class="gdls-link gdls-code">col_vals_geo_speed</a>: do the points of each track move too fast?</p>
+<div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_vals_geo_speed</span><span class="hl-punctuation-delimiter">:</span>
+    <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.point(lon=&quot;lon&quot;, lat=&quot;lat&quot;)</span>  <span class="hl-comment"># REQUIRED: Point geometry column(s), or a point</span>
+    <span class="hl-property">max_speed</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-number">150</span>                     <span class="hl-comment"># REQUIRED: Fastest speed allowed, in units</span>
+    <span class="hl-property">order_by</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">time</span>                     <span class="hl-comment"># REQUIRED: Datetime column, or numeric one of seconds</span>
+    <span class="hl-property">by</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">van</span>                            <span class="hl-comment"># OPTIONAL: Column(s) whose values make up a track</span>
+    <span class="hl-property">units</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">km/h</span>                        <span class="hl-comment"># OPTIONAL: km/h, m/s, mph, or kn (default: km/h)</span>
+    <span class="hl-property">format</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">wkt</span>                        <span class="hl-comment"># OPTIONAL: wkt or wkb for a text or binary column</span>
+    <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL (and empty) points</span>
+    <span class="hl-property">brief</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;No bad GPS fixes&quot;</span>          <span class="hl-comment"># OPTIONAL: Step description</span></code></pre></div>
 <p>Neither these steps nor the <code>pb.geo</code> helpers need <code>allow_python=True</code>. See the
 <a href="../advanced-validation/geospatial-data.html">Validating Geospatial Data</a> page for what each
 one checks.</p>

@@ -4,7 +4,7 @@ A reusable collection of validation step definitions.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L25-L2673)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L25-L2724)
 
 ```python
 Steps(steps=None)
@@ -221,6 +221,7 @@ threshold.
 | [col\_geo\_crs\_match()](pointblank.Steps.col_geo_crs_match.md)                | Add a `col_geo_crs_match()` step to the collection.        |
 | [col\_vals\_geo\_precision()](pointblank.Steps.col_vals_geo_precision.md)      | Add a `col_vals_geo_precision()` step to the collection.   |
 | [col\_vals\_geo\_not\_stacked()](pointblank.Steps.col_vals_geo_not_stacked.md) | Add a `col_vals_geo_not_stacked()` step to the collection. |
+| [col\_vals\_geo\_speed()](pointblank.Steps.col_vals_geo_speed.md)              | Add a `col_vals_geo_speed()` step to the collection.       |
 | [col\_vals\_text\_quality()](pointblank.Steps.col_vals_text_quality.md)        | Add a `col_vals_text_quality()` step to the collection.    |
 | [col\_vals\_in\_language()](pointblank.Steps.col_vals_in_language.md)          | Add a `col_vals_in_language()` step to the collection.     |
 | [col\_vals\_token\_len()](pointblank.Steps.col_vals_token_len.md)              | Add a `col_vals_token_len()` step to the collection.       |

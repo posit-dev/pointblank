@@ -4,7 +4,7 @@ Add a `col_exists()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1890-L1922)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1941-L1973)
 
 ```python
 Steps.col_exists(

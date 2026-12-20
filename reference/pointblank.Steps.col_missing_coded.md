@@ -4,7 +4,7 @@ Add a `col_missing_coded()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2005-L2044)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2056-L2095)
 
 ```python
 Steps.col_missing_coded(

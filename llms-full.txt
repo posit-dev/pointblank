@@ -5140,6 +5140,30 @@ interrogated.
     can be chained.
 :::
 
+col_vals_geo_speed(self, columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals, max_speed: float, order_by: str, by: str | list[str] | None = None, units: Literal['km/h', 'm/s', 'mph', 'kn'] = 'km/h', format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+
+Add a `col_vals_geo_speed()` step to the collection.
+
+::: {.doc-text}
+
+The step records a call to
+[`Validate.col_vals_geo_speed()`](`pointblank.Validate.col_vals_geo_speed`), which checks
+whether the points of each track move no faster than `max_speed`. It takes the same
+arguments as that method, so see its reference page for what each one does. Nothing is
+checked when the step is recorded: it runs when the collection is added to a validation
+with [`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+interrogated.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Steps](`pointblank.steps.Steps`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   This same `Steps` object, with the new step added at the end, so that calls
+    can be chained.
+:::
+
 col_vals_text_quality(self, columns: str | list[str], min_words: int | None = 50, max_words: int | None = 100000, min_mean_word_length: float | None = 3, max_mean_word_length: float | None = 10, max_symbol_ratio: float | None = 0.1, max_bullet_lines: float | None = 0.9, max_ellipsis_lines: float | None = 0.3, min_alpha_words: float | None = 0.8, min_stop_words: int | None = 2, max_repeated_lines: float | None = 0.3, stop_words: Sequence[str] | None = None, na_pass: bool = True, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_text_quality()` step to the collection.
@@ -22802,6 +22826,231 @@ with `decimals=3`, points within about 100 m of each other count as one:
 
 The three customers at the fallback point still fail, since three rows are more than
 `max_rows=2`.
+
+col_vals_geo_speed(self, columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals, max_speed: float, order_by: str, by: str | list[str] | None = None, units: Literal['km/h', 'm/s', 'mph', 'kn'] = 'km/h', format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+
+Validate whether the points of a track move faster than they can.
+
+::: {.doc-text}
+
+The `col_vals_geo_speed()` validation method checks the speed from each row's point to the
+one before it on its track: the distance between them divided by the time between them. A
+row fails when its speed is over `max_speed=` (in `units=`). Each row is a test unit.
+
+A track is the rows with the same values of the `by=` columns (e.g., one vehicle's pings),
+in the order of the `order_by=` column, and without `by=`, the whole table is one track.
+The first row of a track has no point before it, so it passes. Two rows of a track at the
+same time fail if they're in different places (an infinite speed), since a duplicated
+timestamp is a fault in itself, and pass if they're in the same place.
+
+A GPS track gets a bad fix now and then: a point that jumps far off the track, from a
+reflection off a building or a receiver that's lost its satellites. Each such point is
+valid and in range, so only its speed gives it away. It makes two rows fail, the jump out
+and the jump back, and the step's note counts these *spikes* (rows that fail after a
+failing row), which are usually a bad point rather than a gap in the track.
+
+The `order_by=` column is a datetime column, or a numeric one of seconds (such as a Unix
+time). The distance between points in longitude and latitude (a
+[`geo.point()`](`pointblank.geo.point`), or a geometry column with a geographic CRS or no
+CRS) is the chord of the great circle between them (on a sphere of the Earth's mean
+radius, 6,371 km), which is a little shorter than the great circle for points far apart
+(by 0.1% at 1,000 km). That between points in another CRS is a straight line in the CRS's
+unit (found with pyproj). The geometries of a geometry column must be points: for other
+geometries, give their centroids (e.g., with `pre=`).
+
+A missing point, time, or `by=` value, an empty point, or a value that can't be decoded as
+one, is treated as missing, so it passes or fails as `na_pass=` says, and the row isn't
+part of its track (the next row's speed is from the row before it). A point out of the
+range of longitude and latitude fails, and isn't part of its track either. The reason
+that a row fails is in a column of the results called `pb_reason_` (`too fast`, `same
+time`, or `out of range`), and the results keep the point before each row on its track
+(`pb_prev_x_` and `pb_prev_y_`), the distance to it (`pb_distance_`, in km for `"km/h"`,
+m for `"m/s"`, miles for `"mph"`, and nautical miles for `"kn"`), the time since it
+(`pb_time_`, in seconds), and the speed (`pb_speed_`), which the step report shows. With
+`segments=`, each segment's tracks are checked apart.
+
+A [`geo.point()`](`pointblank.geo.point`) is checked on every backend, and needs nothing
+installed. Geometry columns in memory are read with shapely
+(`pip install "pointblank[geo]"`). The geometry column of a DuckDB or PostGIS table is
+read in the database, and its binary or text columns have their distinct values decoded.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | [GeoPoint](`pointblank.geo.GeoPoint`){.gd-type-link} | [Column](`pointblank.column.Column`){.gd-type-link} | [ColumnSelector](`pointblank.column.ColumnSelector`){.gd-type-link} | [ColumnSelectorNarwhals](`pointblank.column.ColumnSelectorNarwhals`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A single column or a list of columns to validate. Can also use
+    [`col()`](`pointblank.col`) with column selectors to specify one or more columns, or
+    [`geo.point()`](`pointblank.geo.point`) for a point made from a longitude and a
+    latitude column. If multiple columns are supplied or resolved, there will be a
+    separate validation step generated for each column. A geometry column is a
+    GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
+    text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table, and its
+    geometries must be points.
+
+`<code>`{=html}[max\_speed]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The fastest speed that a row can have, in `units=`, as a number greater than 0.
+
+`<code>`{=html}[order\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The column with the time of each row: a datetime column, or a numeric one of seconds.
+
+`<code>`{=html}[by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   The column (or a list of columns) whose values make up a track, such as the ID of a
+    vehicle. The default, `None`, takes the whole table as one track.
+
+`<code>`{=html}[units]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Literal](`typing.Literal`){.gd-type-link}\[[&quot;km/h&quot;]{.st}, [&quot;m/s&quot;]{.st}, [&quot;mph&quot;]{.st}, [&quot;kn&quot;]{.st}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;km/h&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+
+:   The units of `max_speed=` and of the speeds in the results: `"km/h"` (the default),
+    `"m/s"`, `"mph"` (miles per hour), or `"kn"` (knots).
+
+`<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   How the geometries of a column of text or binary values are written: `"wkt"` for
+    text (which is required, since a text column isn't taken to hold geometries
+    otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+    the column's type.
+
+`<code>`{=html}[na\_pass]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Should a missing value pass? A missing time or `by=` value, an empty geometry, or a
+    value that can't be decoded as one, is treated as missing. The default is `False`.
+
+`<code>`{=html}[pre]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Callable](`typing.Callable`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional preprocessing function or lambda to apply to the data table during
+    interrogation. This function should take a table as input and return a modified table.
+
+`<code>`{=html}[segments]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SegmentSpec](`pointblank._typing.SegmentSpec`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional directive on segmentation, which serves to split a validation step into
+    multiple (one step per segment). Can be a single column name, a tuple that specifies a
+    column name and its corresponding values to segment on, or a combination of both
+    (provided as a list).
+
+`<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[int](`int`){.gd-type-link} | [float](`float`){.gd-type-link} | [bool](`bool`){.gd-type-link} | [tuple](`tuple`){.gd-type-link} | [dict](`dict`){.gd-type-link} | [Thresholds](`pointblank.thresholds.Thresholds`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Set threshold failure levels for reporting and reacting to exceedences of the levels.
+    The thresholds are set at the step level and will override any global thresholds set in
+    `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+    be set locally and global thresholds (if any) will take effect.
+
+`<code>`{=html}[actions]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Actions](`pointblank.thresholds.Actions`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Optional actions to take when the validation step meets or exceeds any set threshold
+    levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+    define the actions.
+
+`<code>`{=html}[brief]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [bool](`bool`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional brief description of the validation step that will be displayed in the
+    reporting table. You can use the templating elements like `"{step}"` to insert
+    the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+    the entire brief will be automatically generated. If `None` (the default) then there
+    won't be a brief.
+
+`<code>`{=html}[active]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link} | [Callable](`typing.Callable`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   A boolean value or callable that determines whether the validation step should be
+    active. Using `False` will make the validation step inactive (still reporting its
+    presence and keeping indexes for the steps unchanged). A callable can also be
+    provided; it will receive the data table as its single argument and must return a
+    boolean value. The callable is evaluated *before* any `pre=` processing.
+
+`<code>`{=html}[dimension]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional data quality dimension to categorize this validation step for health
+    scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+    `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+    dimension is `"validity"`. This label appears in the validation report and feeds the
+    overall and per-dimension health scores.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Validate](`pointblank.validate.Validate`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The `Validate` object with the added validation step.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[ValueError](`ValueError`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   If `max_speed=` isn't a number greater than 0, if `order_by=` isn't a column name, if
+    `by=` isn't `None`, a column name, or a list of them (other than `order_by=`), if
+    `units=` isn't one of `"km/h"`, `"m/s"`, `"mph"`, or `"kn"`, or if `format=` isn't
+    `None`, `"wkt"`, or `"wkb"`, or if it's given for a
+    [`geo.point()`](`pointblank.geo.point`).
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+For the examples here, we'll use a small table of pings from two delivery vans in
+Toronto, one a minute. The third ping of van `A` is a bad fix, about 34 km east of the
+others, and van `B` sent two pings with the same time.
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+pings = pl.DataFrame(
+    {
+        "van": ["A", "A", "A", "A", "A", "B", "B", "B", "B"],
+        "time": [
+            "08:00", "08:01", "08:02", "08:03", "08:04", "08:00", "08:01", "08:01", "08:02"
+        ],
+        "lon": [
+            -79.3832, -79.3700, -78.9500, -79.3450, -79.3320,
+            -79.4000, -79.3900, -79.3850, -79.3800,
+        ],
+        "lat": [43.6532, 43.6560, 43.6600, 43.6610, 43.6640, 43.7000, 43.7050, 43.7080, 43.7100],
+    }
+).with_columns(
+    pl.concat_str(pl.lit("2024-05-01 "), pl.col("time")).str.to_datetime().alias("time")
+)
+```
+
+Let's validate that no van goes faster than 150 km/h:
+
+```{python}
+validation = (
+    pb.Validate(data=pings)
+    .col_vals_geo_speed(
+        columns=pb.geo.point(lon="lon", lat="lat"),
+        max_speed=150,
+        order_by="time",
+        by="van",
+    )
+    .interrogate()
+)
+
+validation
+```
+
+Three rows fail: the jump out to the bad fix of van `A` and the jump back from it, which
+the step's note counts as a spike, and the second of van `B`'s two pings at 08:01. The
+step report shows the point before each failing row, the distance to it, the time since
+it, and the speed:
+
+```{python}
+validation.get_step_report(i=1)
+```
+
+The speed of the jumps is about 2,000 km/h, and that of the ping at the same time as the
+one before is missing, since it has no time to cover its distance in.
 
 point(*, lon: str, lat: str) -> GeoPoint
 
@@ -59015,9 +59264,10 @@ each row against a condition written in SQL
 [`Validate.col_vals_geo_in_region()`](`Validate.col_vals_geo_in_region`),
 [`Validate.col_vals_geo_type()`](`Validate.col_vals_geo_type`),
 [`Validate.col_vals_geo_precision()`](`Validate.col_vals_geo_precision`),
-[`Validate.col_vals_geo_not_stacked()`](`Validate.col_vals_geo_not_stacked`)) for checking that
-points and geometries are valid, inside a region, of the expected type, precise enough, and not
-stacked at the same location (see
+[`Validate.col_vals_geo_not_stacked()`](`Validate.col_vals_geo_not_stacked`),
+[`Validate.col_vals_geo_speed()`](`Validate.col_vals_geo_speed`)) for checking that points and
+geometries are valid, inside a region, of the expected type, precise enough, not stacked at the
+same location, and not too fast along a track (see
 [Validating Geospatial Data](../advanced-validation/geospatial-data.qmd))
 
 Now let's look at some key examples from select categories of column value validations.
@@ -66377,7 +66627,7 @@ longitude get swapped, a minus sign is lost, a missing location is filled in wit
 address is matched to a town of the same name in another country, the outline of a polygon crosses
 itself, or a layer is saved in another coordinate reference system (CRS), which puts every geometry
 in the wrong place. Each of these still looks like a valid number to a range check. Pointblank has
-six validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
+seven validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
 that a table with locations is validated like any other:
 
 - [`Validate.col_vals_geo_valid()`](`Validate.col_vals_geo_valid`) checks that each geometry (or
@@ -66394,6 +66644,8 @@ that a table with locations is validated like any other:
   geometry has a coordinate with enough decimals (so it wasn't rounded, or geocoded only to a town)
 - [`Validate.col_vals_geo_not_stacked()`](`Validate.col_vals_geo_not_stacked`) checks that no more
   than so many rows are at the same location (such as the fallback point of a geocoder)
+- [`Validate.col_vals_geo_speed()`](`Validate.col_vals_geo_speed`) checks that the points of each
+  track (such as a vehicle's pings) move no faster than they can, which catches bad GPS fixes
 
 The checks of points made from two numeric columns need nothing installed. Geometries in memory,
 and regions other than bounding boxes, need shapely, which comes with pyproj in the `geo` extra
@@ -66940,6 +67192,63 @@ Geometries are compared in 2D, after their coordinates are rounded (with `decima
 normalized, so a polygon is at the same location as the one it copies, whichever vertex its rings
 start at and whichever way they go.
 
+## Speeds Along a Track
+
+The delivery vans send their location once a minute. A GPS receiver gets a bad fix now and then
+(from a reflection off a building, say), which puts a point far from the van but still on the map,
+in range, and inside Ontario, so none of the checks so far would catch it. What gives it away is the
+speed the van would need to get there and back. Here are the pings of two vans, the third of van
+`V1` being a bad fix about 34 km east of the others, and van `V2` having sent two pings with the
+same time:
+
+```{python}
+pings = pl.DataFrame(
+    [
+        ("V1", "08:00", 43.6532, -79.3832),
+        ("V1", "08:01", 43.6560, -79.3700),
+        ("V1", "08:02", 43.6600, -78.9500),
+        ("V1", "08:03", 43.6610, -79.3450),
+        ("V1", "08:04", 43.6640, -79.3320),
+        ("V2", "08:00", 43.7000, -79.4000),
+        ("V2", "08:01", 43.7050, -79.3900),
+        ("V2", "08:01", 43.7080, -79.3850),
+        ("V2", "08:02", 43.7100, -79.3800),
+    ],
+    schema=["van", "time", "lat", "lon"],
+    orient="row",
+).with_columns(
+    pl.concat_str(pl.lit("2024-05-01 "), pl.col("time")).str.to_datetime().alias("time")
+)
+
+validation = (
+    pb.Validate(data=pings, tbl_name="pings")
+    .col_vals_geo_speed(columns=point, max_speed=150, order_by="time", by="van")
+    .interrogate()
+)
+
+validation
+```
+
+Each van's pings make a track (with `by="van"`), in the order of their times (`order_by="time"`),
+and each row's speed is from the point before it on its track. The bad fix fails, and so does the
+ping after it, which jumps back: the note counts that second row as following a failing row, which
+is the mark of a single bad point (a *spike*) rather than a van that really went too fast. The
+second of `V2`'s pings at 08:01 fails too, since it's somewhere else at the same time. The step
+report has the point before each failing row, the distance to it, the time since it, and the speed:
+
+```{python}
+validation.get_step_report(i=1)
+```
+
+The speeds are in km/h by default, and `units=` can be `"m/s"`, `"mph"`, or `"kn"` (knots), for
+`max_speed=` and for the speeds and distances in the results. The time column is a datetime column,
+or a numeric one of seconds (such as a Unix time). The distance between points in longitude and
+latitude is that through the Earth (the chord of the great circle), which is shorter than the
+great circle by less than 0.1% for points up to 1,000 km apart, so a speed is never overstated.
+Between points in a projected CRS, it's a straight line in the CRS's unit (feet, for a CRS in US
+survey feet). A missing point, time, or van fails (or passes with `na_pass=True`) and is left off
+its track, so the next row's speed is from the row before it.
+
 ## In Polars
 
 A Polars table can hold geometries as WKB, in a `Binary` column, or as WKT, in a `String` column
@@ -67083,8 +67392,8 @@ maps and the routing that use it.
 
 These aren't supported at present:
 
-- checks across the rows of a table, such as zones that overlap each other, other than the check
-  of rows at the same location;
+- checks across the rows of a table, such as zones that overlap each other, other than the checks
+  of rows at the same location and of the speeds along a track;
 - a region given in each row (e.g., the country that a row's address should be in);
 - the native GeoArrow types (such as GeoPolars' `PointXY`) in a PyArrow table, which can be
   converted to WKB first, or read into Polars with GeoPolars.
@@ -75851,6 +76160,20 @@ path of a `.geojson` file. A table of polygons can only be given in Python.
     format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
     na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
     brief: "No stacked customers"      # OPTIONAL: Step description
+```
+
+`~~pointblank.Validate.col_vals_geo_speed`: do the points of each track move too fast?
+
+```yaml
+- col_vals_geo_speed:
+    columns: pb.geo.point(lon="lon", lat="lat")  # REQUIRED: Point geometry column(s), or a point
+    max_speed: 150                     # REQUIRED: Fastest speed allowed, in units
+    order_by: time                     # REQUIRED: Datetime column, or numeric one of seconds
+    by: van                            # OPTIONAL: Column(s) whose values make up a track
+    units: km/h                        # OPTIONAL: km/h, m/s, mph, or kn (default: km/h)
+    format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
+    na_pass: false                     # OPTIONAL: Pass NULL (and empty) points
+    brief: "No bad GPS fixes"          # OPTIONAL: Step description
 ```
 
 Neither these steps nor the `pb.geo` helpers need `allow_python=True`. See the
@@ -85084,6 +85407,15 @@ Backend
   backend you're using, since it works this out from the data you pass in. See also **Narwhals**.
   [Learn more](../getting-started/installation.qmd).
 
+Bad fix
+: A point of a GPS track that's far from where the device was, from a reflection off a building or
+  a receiver that's lost its satellites. It's valid, in range, and often in the right region, so
+  only the speed it implies gives it away. `~~pointblank.Validate.col_vals_geo_speed()` fails the
+  rows of a track (the rows with the same `by=` values, in the order of `order_by=`) that are
+  faster than `max_speed=` from the row before them. A single bad fix makes a *spike*: it fails,
+  and so does the row after it, which jumps back. See also **geospatial check**. [Learn
+  more](../advanced-validation/geospatial-data.qmd#speeds-along-a-track).
+
 Blank value
 : A string that's empty (`""`) or holds only whitespace (spaces, tabs, line breaks, and the other
   Unicode whitespace characters), such as a form field left empty. It isn't a null, so
@@ -85416,9 +85748,11 @@ Geospatial check
   that it's of the expected type (and, with `dims=`, has the expected dimensions),
   `~~pointblank.Validate.col_geo_crs_match()` that the column has the expected **CRS**,
   `~~pointblank.Validate.col_vals_geo_precision()` that it has a coordinate with enough decimals,
-  and `~~pointblank.Validate.col_vals_geo_not_stacked()` that it isn't at a **stacked location**.
-  Measures such as `geo.area()` are checked with the comparison methods. See also
-  **antimeridian**, **Null Island**, **orientation**, **sliver**, and **WKT and WKB**. [Learn
+  `~~pointblank.Validate.col_vals_geo_not_stacked()` that it isn't at a **stacked location**, and
+  `~~pointblank.Validate.col_vals_geo_speed()` that a track's points move no faster than they can
+  (which finds a **bad fix**). Measures such as `geo.area()` are checked with the comparison
+  methods. See also **antimeridian**, **Null Island**, **orientation**, **sliver**, and **WKT and
+  WKB**. [Learn
   more](../advanced-validation/geospatial-data.qmd).
 
 Global settings

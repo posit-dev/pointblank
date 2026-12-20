@@ -92,7 +92,7 @@ skills/pointblank/
 | Score rows with a model/function     | `col_vals_scored`, `pb.scorers`           |
 | Check text quality, language, PII    | `col_vals_text_quality`, `col_vals_in_language`, `col_vals_no_pii` |
 | Check text, chat, or RAG data        | `col_vals_token_len`, `col_vals_chat_format`, `pb.rag` |
-| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `col_vals_geo_precision`, `col_vals_geo_not_stacked`, `pb.geo` |
+| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `col_vals_geo_precision`, `col_vals_geo_not_stacked`, `col_vals_geo_speed`, `pb.geo` |
 | Reuse a bundle of steps              | `Steps`, `add_steps`                      |
 | Select columns by pattern            | `starts_with`, `contains`, `matches`      |
 | Set failure thresholds               | `Thresholds`                              |
@@ -851,6 +851,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                         na_pass=False, ...)
 .col_vals_geo_not_stacked(columns, max_rows=1, decimals=None,
                           format=None, na_pass=False, ...)
+.col_vals_geo_speed(columns, max_speed, order_by, by=None, units="km/h",
+                    format=None, na_pass=False, ...)
 .col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
 ```
 
@@ -879,7 +881,17 @@ less fails coordinates that are all multiples of 10, 100, ...), such as
 a point geocoded only to a town. `col_vals_geo_not_stacked()` fails the
 rows at a location that has more than `max_rows` rows (points rounded
 to `decimals`, or geometries compared in 2D after normalizing), and its
-note names the locations with the most rows.
+note names the locations with the most rows. `col_vals_geo_speed()`
+fails the rows of a track (the rows with the same `by` values, in the
+order of `order_by`, a datetime column or a numeric one of seconds)
+faster than `max_speed` (`units` is `"km/h"`, `"m/s"`, `"mph"`, or
+`"kn"`) from the row before them, or at the same time somewhere else,
+which finds bad GPS fixes; a bad fix also fails the row after it (a
+spike, which the note counts). Distances in longitude and latitude are
+chords of the great circle, and in a projected CRS, straight lines in
+its unit; a geometry column must hold points. The step report shows
+`pb_prev_x_`, `pb_prev_y_`, `pb_distance_`, `pb_time_` (seconds), and
+`pb_speed_`.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.
@@ -1209,6 +1221,7 @@ skills/write-validation/
 | Geometry column in the right CRS  | `col_geo_crs_match`                  |
 | Coordinates precise enough        | `col_vals_geo_precision`             |
 | No rows stacked at one location   | `col_vals_geo_not_stacked`           |
+| No bad GPS fixes along a track    | `col_vals_geo_speed` (`max_speed=`, `order_by=`, `by=`) |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -2285,6 +2298,11 @@ steps:
       columns: pb.geo.point(lon="lon", lat="lat")
       max_rows: 2
       decimals: 4  # Optional: round the coordinates first
+  - col_vals_geo_speed:
+      columns: pb.geo.point(lon="lon", lat="lat")
+      max_speed: 150  # In units (km/h by default; or m/s, mph, kn)
+      order_by: time
+      by: van  # Optional: the column(s) whose values make up a track
 
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:
@@ -2582,6 +2600,7 @@ forms:
 | `crs`            | A CRS such as `EPSG:4326`, `OGC:CRS84`, or `4326` (`col_geo_crs_match`) |
 | `min_decimals`   | The decimals that a coordinate must have, e.g. `3` (`col_vals_geo_precision`) |
 | `max_rows`, `decimals` | The rows allowed at a location, and the decimals to round to first (`col_vals_geo_not_stacked`) |
+| `max_speed`, `order_by`, `by`, `units` | The fastest speed allowed, the time column, the track column(s), and `km/h`, `m/s`, `mph`, or `kn` (`col_vals_geo_speed`) |
 
 The adapters for `scorer:` are `embedding_similarity`, `reranker`,
 `classifier`, `langid`, `perplexity`, `text_stat`, and `token_count`.

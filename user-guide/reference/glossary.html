@@ -637,6 +637,16 @@ and database tables given as a <strong>connection string</strong>. You don’t n
 backend you’re using, since it works this out from the data you pass in. See also <strong>Narwhals</strong>.
 <a href="../getting-started/installation.html">Learn more</a>.
 </dd>
+<dt>Bad fix</dt>
+<dd>
+A point of a GPS track that’s far from where the device was, from a reflection off a building or
+a receiver that’s lost its satellites. It’s valid, in range, and often in the right region, so
+only the speed it implies gives it away. <a href="../../reference/Validate.col_vals_geo_speed.html#pointblank.Validate.col_vals_geo_speed" class="gdls-link gdls-code">col_vals_geo_speed()</a> fails the
+rows of a track (the rows with the same <code>by=</code> values, in the order of <code>order_by=</code>) that are
+faster than <code>max_speed=</code> from the row before them. A single bad fix makes a <em>spike</em>: it fails,
+and so does the row after it, which jumps back. See also <strong>geospatial check</strong>. <a href="../advanced-validation/geospatial-data.html#speeds-along-a-track">Learn
+more</a>.
+</dd>
 <dt>Blank value</dt>
 <dd>
 A string that’s empty (<code>&quot;&quot;</code>) or holds only whitespace (spaces, tabs, line breaks, and the other
@@ -1016,9 +1026,11 @@ region (such as a country or a table of polygons), <a href="../../reference/Vali
 that it’s of the expected type (and, with <code>dims=</code>, has the expected dimensions),
  <a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link gdls-code">col_geo_crs_match()</a> that the column has the expected <strong>CRS</strong>,
  <a href="../../reference/Validate.col_vals_geo_precision.html#pointblank.Validate.col_vals_geo_precision" class="gdls-link gdls-code">col_vals_geo_precision()</a> that it has a coordinate with enough decimals,
-and <a href="../../reference/Validate.col_vals_geo_not_stacked.html#pointblank.Validate.col_vals_geo_not_stacked" class="gdls-link gdls-code">col_vals_geo_not_stacked()</a> that it isn’t at a <strong>stacked location</strong>.
-Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison methods. See also
- <strong>antimeridian</strong>, <strong>Null Island</strong>, <strong>orientation</strong>, <strong>sliver</strong>, and <strong>WKT and WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
+ <a href="../../reference/Validate.col_vals_geo_not_stacked.html#pointblank.Validate.col_vals_geo_not_stacked" class="gdls-link gdls-code">col_vals_geo_not_stacked()</a> that it isn’t at a <strong>stacked location</strong>, and
+ <a href="../../reference/Validate.col_vals_geo_speed.html#pointblank.Validate.col_vals_geo_speed" class="gdls-link gdls-code">col_vals_geo_speed()</a> that a track’s points move no faster than they can
+(which finds a <strong>bad fix</strong>). Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison
+methods. See also <strong>antimeridian</strong>, <strong>Null Island</strong>, <strong>orientation</strong>, <strong>sliver</strong>, and <strong>WKT and
+WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
 more</a>.
 </dd>
 <dt>Global settings</dt>
