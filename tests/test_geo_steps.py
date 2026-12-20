@@ -2596,6 +2596,7 @@ GEO_TEXT_KEYS = {
     "col_geo_crs_match": ["{column_text}", "{crs}"],
     "col_vals_geo_precision": ["{column_text}", "{min_decimals}"],
     "col_vals_geo_not_stacked": ["{column_text}", "{max_rows}"],
+    "col_vals_geo_not_stacked_within": ["{column_text}", "{max_rows}", "{within}"],
     "col_vals_geo_not_overlapping": ["{column_text}", "{max_overlap}"],
     "col_vals_geo_coverage": ["{column_text}", "{gap_width}"],
 }
@@ -2620,6 +2621,7 @@ def test_translations_are_complete():
                     crs="x",
                     min_decimals=1,
                     max_rows=1,
+                    within=0.1,
                     max_overlap=0,
                     gap_width=0,
                 )
@@ -3853,6 +3855,243 @@ def test_geo_not_stacked_reports():
     assert "has ≤ 1 rows at each location" in html and "stacked: 3 rows" in html
 
 
+# Three points within 0.001 of each other near the fallback point for the US, the two points in
+# Toronto, Paris, a missing longitude, and a line of three points 0.0006 apart (the ends are 0.0012
+# apart, so they aren't near each other)
+NEAR = {
+    "lon": [-97.0004, -97.0006, -97.0001, -79.3832, -79.38321, 2.35, None, 10.0, 10.0006, 10.0012],
+    "lat": [38.0002, 37.9998, 38.0, 43.6532, 43.65322, 48.86, 1.0, 0.5, 0.5, 0.5],
+}
+
+# Two unit squares 0.05 apart and one twice their size around one of them, two lines 0.01 apart
+# (one drawn the other way), a point in 3D and one 0.05 from it, a point far away, a missing value
+# and an empty polygon
+NEAR_WKT = [
+    "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))",
+    "POLYGON ((0.05 0, 1.05 0, 1.05 1, 0.05 1, 0.05 0))",
+    "POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))",
+    "LINESTRING (5 5, 6 5)",
+    "LINESTRING (6 5.01, 5 5.01)",
+    "POINT Z (2 3 4)",
+    "POINT (2.05 3)",
+    "POINT (20 20)",
+    None,
+    "POLYGON EMPTY",
+]
+
+
+@pytest.mark.parametrize("kind", BACKENDS)
+def test_geo_not_stacked_within_of_points(kind):
+    validation = (
+        pb.Validate(_table(kind, NEAR))
+        .col_vals_geo_not_stacked(POINT, within=0.001)
+        .col_vals_geo_not_stacked(POINT, max_rows=2, within=0.001)
+        .col_vals_geo_not_stacked(POINT, max_rows=3, within=0.001, na_pass=True)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    # (the middle point of the line has both ends near it, and each end only the middle one)
+    assert _units(validation, 1) == (1, 9)
+    assert _note(validation, "geo_not_stacked", 1) == (
+        "8 rows have more than 1 row within 0.001 of their location (themselves included). The "
+        "locations with the most rows near them (each farther than 0.001 from the others): 3 at "
+        "(-97.0006, 37.9998) (in US), 3 at (10.0006, 0.5) (in GA), and 2 at (-79.38321, 43.65322) "
+        "(in CA). 1 row had a missing value and failed."
+    )
+    assert _units(validation, 2) == (5, 5)
+    assert _note(validation, "geo_not_stacked", 2).startswith(
+        "4 rows have more than 2 rows within 0.001 of their location (themselves included). "
+    )
+    assert _units(validation, 3) == (10, 0)
+    assert _note(validation, "geo_not_stacked", 3) == (
+        "No location has more than 3 rows within 0.001 of it. 1 row had a missing value and "
+        "passed with `na_pass=True`."
+    )
+
+
+def test_geo_not_stacked_within_reasons_and_order():
+    validation = (
+        pb.Validate(pl.DataFrame(NEAR)).col_vals_geo_not_stacked(POINT, within=0.001).interrogate()
+    )
+    reasons = validation.get_data_extracts(1, frame=True)["pb_reason_"].to_list()
+    # (the rows keep their order)
+    assert reasons == [
+        *["stacked: 3 rows within 0.001"] * 3,
+        *["stacked: 2 rows within 0.001"] * 2,
+        "missing",
+        "stacked: 2 rows within 0.001",
+        "stacked: 3 rows within 0.001",
+        "stacked: 2 rows within 0.001",
+    ]
+
+
+def test_geo_not_stacked_within_of_one_row():
+    tbl = pl.DataFrame({"lon": [10.0, 10.0006, 10.0012], "lat": [0.5] * 3})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_stacked(POINT, max_rows=2, within=0.001)
+        .col_vals_geo_not_stacked(POINT, within=1e-9)
+        .interrogate()
+    )
+    assert _units(validation, 1) == (2, 1)
+    assert _note(validation, "geo_not_stacked", 1) == (
+        "1 row has more than 2 rows within 0.001 of its location (itself included). The location "
+        "with the most rows near it: 3 at (10.0006, 0.5) (in GA)."
+    )
+    assert _note(validation, "geo_not_stacked", 2) == (
+        "No point is within 1e-09 of another row's point."
+    )
+
+
+def test_geo_not_stacked_within_of_points_that_are_the_same():
+    # (equal points are near each other, even at an infinite longitude, and far off ones are
+    # counted too)
+    tbl = pl.DataFrame({"lon": [float("inf"), float("inf"), 1e300, 1e300, 0.0], "lat": [0.0] * 5})
+    validation = pb.Validate(tbl).col_vals_geo_not_stacked(POINT, within=1e-300).interrogate()
+    assert not validation.validation_info[0].eval_error
+    assert _units(validation, 1) == (1, 4)
+
+
+def test_geo_not_stacked_within_shows_spread_out_locations():
+    lon = [float(k) + j * 0.0001 for k in range(8) for j in range(k + 2)]
+    validation = (
+        pb.Validate(pl.DataFrame({"lon": lon, "lat": [0.5] * len(lon)}))
+        .col_vals_geo_not_stacked(POINT, within=0.01)
+        .interrogate()
+    )
+    # (only one point of each cluster is listed, for the 5 clusters with the most rows)
+    assert _note(validation, "geo_not_stacked") == (
+        f"{len(lon)} rows have more than 1 row within 0.01 of their location (themselves "
+        "included). The 5 locations with the most rows near them (each farther than 0.01 from the "
+        "others): 9 at (7, 0.5), 8 at (6, 0.5), 7 at (5, 0.5), 6 at (4, 0.5), and 5 at (3, 0.5)."
+    )
+
+
+def test_geo_not_stacked_within_fetches_more_locations(monkeypatch):
+    import pointblank._geo_steps as geo_steps
+
+    # (with 2 locations fetched at a time, the first fetch has only the first cluster)
+    monkeypatch.setattr(geo_steps, "_FETCHED", 2)
+    lon = [0.0, 0.0001, 0.0002, 0.0003, 0.0004, 1.0, 1.0001]
+    validation = (
+        pb.Validate(pl.DataFrame({"lon": lon, "lat": [0.5] * len(lon)}))
+        .col_vals_geo_not_stacked(POINT, within=0.001)
+        .interrogate()
+    )
+    assert _note(validation, "geo_not_stacked").endswith("5 at (0, 0.5) and 2 at (1, 0.5).")
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_not_stacked_within_of_geometries(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=NEAR_WKT))
+        .col_vals_geo_not_stacked("geom", within=0.1, format=format)
+        .col_vals_geo_not_stacked("geom", within=0.01, format=format, na_pass=True)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    # (the big square covers a unit square, but isn't near it: its far corner is 1.4 away)
+    assert _units(validation, 1) == (2, 8)
+    note = _note(validation, "geo_not_stacked", 1)
+    assert note.startswith(
+        "6 rows have more than 1 row within 0.1 of their location (themselves included). The "
+        "locations with the most rows near them (each farther than 0.1 from the others): 2 at "
+    )
+    for location in ("2 at (2, 3)", "2 at LINESTRING (", "2 at POLYGON ((0 0, "):
+        assert location in note
+    assert note.endswith(
+        "1 row had an empty geometry; like missing values, it failed. 1 row had a missing value "
+        "and failed."
+    )
+    assert _units(validation, 2) == (8, 2)
+    assert _note(validation, "geo_not_stacked", 2).startswith(
+        "2 rows have more than 1 row within 0.01 of their location (themselves included). The "
+        "location with the most rows near it: 2 at LINESTRING ("
+    )
+
+
+def test_geo_not_stacked_within_reasons_of_geometries():
+    tbl = pl.DataFrame({"geom": NEAR_WKT + ["POINT (1"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_stacked("geom", within=0.1, format="wkt", na_pass=True)
+        .interrogate()
+    )
+    assert _units(validation, 1) == (5, 6)
+    reasons = validation.get_data_extracts(1, frame=True)["pb_reason_"].to_list()
+    assert reasons == ["stacked: 2 rows within 0.1"] * 6
+
+
+def test_geo_not_stacked_within_in_duckdb_without_shapely(monkeypatch):
+    pytest.importorskip("ibis")
+    tbl = _shapes("duckdb", wkts=NEAR_WKT)
+    monkeypatch.setattr("pointblank._geo._shapely_or_none", lambda: None)
+    validation = pb.Validate(tbl).col_vals_geo_not_stacked("geom", within=0.1).interrogate()
+    assert not validation.validation_info[0].eval_error
+    assert _units(validation, 1) == (2, 8)
+    # (the point is listed by its coordinates, and the other geometries by their types)
+    note = _note(validation, "geo_not_stacked", 1)
+    assert "2 at (2, 3)" in note and "2 at a LineString" in note and "2 at a Polygon" in note
+
+
+def test_near_keys_without_shapely(monkeypatch):
+    import pointblank._geo as geo
+    from pointblank._geo_pairs import _near_keys
+
+    keys = [
+        shapely.to_wkb(geometry, hex=True)
+        for geometry in (
+            Point(0, 0),
+            Point(0.05, 0),
+            Point(1, 0),
+            box(0, 0, 1, 1),
+            box(0.05, 0, 1.05, 1),
+        )
+    ]
+    near = _near_keys(keys, 0.1)
+    assert near(keys[0], keys[1]) and not near(keys[0], keys[2])
+    assert near(keys[3], keys[4]) and not near(keys[0], keys[3])
+    # (without shapely, only points are compared, and other geometries only to themselves)
+    monkeypatch.setattr(geo, "_shapely_or_none", lambda: None)
+    near = _near_keys(keys, 0.1)
+    assert near(keys[0], keys[1]) and not near(keys[0], keys[2])
+    assert near(keys[3], keys[3]) and not near(keys[3], keys[4])
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"within": 0},
+        {"within": -1},
+        {"within": True},
+        {"within": float("inf")},
+        {"within": float("nan")},
+        {"within": "0.1"},
+        {"within": 0.1, "decimals": 3},
+    ],
+)
+def test_geo_not_stacked_within_errors(arguments):
+    with pytest.raises(ValueError, match="within="):
+        pb.Validate(pl.DataFrame(NEAR)).col_vals_geo_not_stacked(POINT, **arguments)
+
+
+def test_geo_not_stacked_within_reports():
+    validation = (
+        pb.Validate(pl.DataFrame(NEAR))
+        .col_vals_geo_not_stacked(POINT, within=0.001, brief=True)
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "Expect that no location in (`lon`, `lat`) has more than 1 rows within 0.001 of it."
+    )
+    html = validation.get_tabular_report().as_raw_html()
+    assert "≤ 1 ROW" in html and "WITHIN 0.001" in html
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "has ≤ 1 rows within 0.001 of each location" in html
+    assert "stacked: 3 rows within 0.001" in html
+
+
 def test_stacked_location_labels_without_shapely():
     from pointblank._geo_steps import _key_location
 
@@ -3920,8 +4159,46 @@ def test_precision_and_stacking_round_trip(tmp_path):
     pb.write_results(interrogated, "stacked.json", path=tmp_path)
     restored = pb.read_results(tmp_path / "stacked.json")
     assert restored.get_json_report() == interrogated.get_json_report()
-    assert restored.validation_info[3].values == {"max_rows": 2, "decimals": 3, "format": None}
+    assert restored.validation_info[3].values == {
+        "max_rows": 2,
+        "decimals": 3,
+        "within": None,
+        "format": None,
+    }
     assert "DECIMALS 3" in restored.get_tabular_report().as_raw_html()
+
+
+def test_stacking_within_round_trip(tmp_path):
+    validation = (
+        pb.Validate(pl.DataFrame(NEAR), tbl_name="near")
+        .col_vals_geo_not_stacked(POINT, within=0.001)
+        .col_vals_geo_not_stacked(POINT, max_rows=2, within=0.001, na_pass=True)
+    )
+    tbl = pl.DataFrame(NEAR)
+
+    code = validation.to_code()
+    point = 'pb.geo.point(lon="lon", lat="lat")'
+    assert f".col_vals_geo_not_stacked(columns={point}, within=0.001)" in code
+    assert f"columns={point}, max_rows=2, within=0.001, na_pass=True" in code
+    namespace = {}
+    exec(code.replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
+    from_code = namespace["validation"].interrogate()
+
+    yaml_str = validation.to_yaml()
+    assert "within: 0.001" in yaml_str and "decimals" not in yaml_str
+    from_yaml = pb.yaml_interrogate(yaml_str, set_tbl=tbl)
+
+    interrogated = validation.interrogate()
+    expected = [_units(interrogated, i) for i in (1, 2)]
+    assert expected == [(1, 9), (6, 4)]
+    assert [_units(from_code, i) for i in (1, 2)] == expected
+    assert [_units(from_yaml, i) for i in (1, 2)] == expected
+
+    pb.write_results(interrogated, "near.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "near.json")
+    assert restored.get_json_report() == interrogated.get_json_report()
+    assert restored.validation_info[0].values["within"] == 0.001
+    assert "WITHIN 0.001" in restored.get_tabular_report().as_raw_html()
 
 
 def test_precision_and_stacking_in_steps_collection():
@@ -3943,10 +4220,14 @@ def test_step_keys_of_precision_and_stacking():
         .col_vals_geo_not_stacked(POINT, max_rows=1, decimals=None)
         .col_vals_geo_not_stacked(POINT, max_rows=2)
         .col_vals_geo_not_stacked(POINT, decimals=3)
+        .col_vals_geo_not_stacked(POINT, within=None)
+        .col_vals_geo_not_stacked(POINT, within=0.001)
+        .col_vals_geo_not_stacked(POINT, within=0.01)
     )
-    keys = [_key(validation, i) for i in range(1, 7)]
-    assert keys[2] == keys[3]
-    assert len({keys[0], keys[1], keys[2], keys[4], keys[5]}) == 5
+    keys = [_key(validation, i) for i in range(1, 10)]
+    # (a step without `within=` keeps the key it had before there was a `within=`)
+    assert keys[2] == keys[3] == keys[6]
+    assert len({keys[0], keys[1], keys[2], keys[4], keys[5], keys[7], keys[8]}) == 7
 
 
 def test_precision_and_stacking_in_other_languages():
@@ -3981,6 +4262,29 @@ def test_precision_and_stacking_in_other_languages():
     )
     html = validation.get_step_report(i=3).as_raw_html()
     assert "≤ 1 lignes à chaque emplacement" in html
+
+
+def test_stacking_within_in_other_languages():
+    validation = (
+        pb.Validate(pl.DataFrame(NEAR), lang="fr")
+        .col_vals_geo_not_stacked(POINT, within=0.001, brief=True)
+        .col_vals_geo_not_stacked(POINT, max_rows=3, within=0.001, na_pass=True)
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "On s'attend à ce qu'aucun emplacement de (`lon`, `lat`) n'ait plus de 1 lignes à 0.001 ou "
+        "moins de lui."
+    )
+    assert _note(validation, "geo_not_stacked", 1) == (
+        "Lignes ayant plus de `max_rows=1` lignes à 0.001 ou moins de leur emplacement (elles "
+        "comprises) : 8. Les emplacements qui ont le plus de lignes proches (chacun à plus de 0.001 "
+        "des autres) : (-97.0006, 37.9998) (US): 3; (10.0006, 0.5) (GA): 3; (-79.38321, 43.65322) "
+        "(CA): 2. Lignes avec une valeur manquante : 1 (en échec)."
+    )
+    assert _note(validation, "geo_not_stacked", 2) == (
+        "Lignes ayant plus de `max_rows=3` lignes à 0.001 ou moins de leur emplacement (elles "
+        "comprises) : 0. Lignes avec une valeur manquante : 1 (réussies avec `na_pass=True`)."
+    )
 
 
 # ---------------------------------------------------------------------------
