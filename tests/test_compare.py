@@ -994,3 +994,127 @@ def test_repeated_keys_and_columns_are_used_once():
     assert cmp.keys == ["id"]
     assert cmp.compared_columns == ["x"]
     assert cmp.status_counts["changed"] == 1
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_numeric_summary_uses_only_finite_aligned_pairs(backend):
+    source = {
+        "id": [1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10],
+        "amount": [
+            10.0,
+            20.0,
+            30.0,
+            None,
+            100.0,
+            80.0,
+            81.0,
+            float("inf"),
+            float("nan"),
+            -1e308,
+            15.0,
+        ],
+        "category": ["A"] * 11,
+    }
+    target = {
+        "id": [9, 8, 7, 6, 5, 4, 3, 2, 1, 11],
+        "charge": [1e308, 1000.0, 2.0, 90.0, 100.0, 50.0, 30.0, 19.0, 12.0, 200.0],
+        "category": ["B"] * 10,
+    }
+    cmp = compare(
+        _make(backend, source, "numeric_source"),
+        _make(backend, target, "numeric_target"),
+        keys="id",
+        column_map={"amount": "charge"},
+        tolerance={"amount": 2},
+    )
+    [row] = _native_rows(cmp.numeric_summary())
+    assert row["column"] == "amount"
+    assert row["target_column"] == "charge"
+    assert row["n_pairs"] == 4
+    assert row["n_skipped"] == 4
+    assert row["source_min"] == 10
+    assert row["source_max"] == 100
+    assert row["source_mean"] == pytest.approx(40)
+    assert row["target_min"] == 12
+    assert row["target_max"] == 100
+    assert row["target_mean"] == pytest.approx(40.25)
+    assert row["mean_delta"] == pytest.approx(0.25)
+    assert row["mean_abs_delta"] == pytest.approx(0.75)
+    assert row["max_abs_delta"] == 2
+
+
+@pytest.mark.parametrize("backend", ["polars_lazy", "duckdb"])
+def test_numeric_summary_weights_partitions_by_usable_pairs(backend):
+    source = {"id": list(range(25)), "amount": [float(i) for i in range(25)]}
+    target = {
+        "id": list(range(25)),
+        "amount": [None if i % 5 == 0 else float(i + i % 7) for i in range(25)],
+    }
+    src = _make(backend, source, "numeric_partition_source")
+    tgt = _make(backend, target, "numeric_partition_target")
+    plain = _native_rows(compare(src, tgt, keys="id").numeric_summary())
+    chunked = _native_rows(compare(src, tgt, keys="id", partitions=4).numeric_summary())
+    assert len(plain) == len(chunked) == 1
+    for name, value in plain[0].items():
+        assert chunked[0][name] == (pytest.approx(value) if isinstance(value, float) else value)
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+@pytest.mark.parametrize("aligned", [False, True])
+def test_numeric_summary_has_null_statistics_when_no_pairs_are_usable(backend, aligned):
+    src = _make(backend, {"id": [1], "value": [3.0]}, "numeric_empty_source")
+    tgt = _make(
+        backend, {"id": [1 if aligned else 2], "value": [float("inf")]}, "numeric_empty_target"
+    )
+    [row] = _native_rows(compare(src, tgt, keys="id").numeric_summary())
+    assert row["n_pairs"] == 0
+    assert row["n_skipped"] == int(aligned)
+    assert all(
+        value is None for key, value in row.items() if key.endswith(("min", "max", "mean", "delta"))
+    )
+
+
+def test_numeric_summary_supports_positional_and_selected_columns():
+    src = pl.DataFrame({"a": [1, 2], "b": [10, 20]})
+    tgt = pl.DataFrame({"a": [2, 1], "b": [0, 20]})
+    [row] = _native_rows(compare(src, tgt, columns="a").numeric_summary())
+    assert row["column"] == "a"
+    assert row["n_pairs"] == 2
+    assert row["mean_delta"] == 0
+    assert row["mean_abs_delta"] == 1
+
+
+def test_numeric_summary_requires_pairing_and_skips_nonnumeric_columns():
+    src = pl.DataFrame({"category": ["A"]})
+    assert _native_rows(compare(src, src).numeric_summary()) == []
+    with pytest.raises(ValueError, match="requires aligned rows"):
+        compare(src, src, keys="*").numeric_summary()
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_numeric_summary_counts_are_per_column_and_precede_normalization(backend):
+    source = {"id": [1, 2], "weight": [1.01, 2.0], "cost": [None, 7.0]}
+    target = {"id": [1, 2], "weight": [1.04, 2.0], "cost": [5.0, 5.0]}
+    cmp = compare(
+        _make(backend, source, "numeric_columns_source"),
+        _make(backend, target, "numeric_columns_target"),
+        keys="id",
+        normalize={"weight": {"round": 1}},
+    )
+    assert cmp.column_mismatches["weight"] == 0
+    by_name = {row["column"]: row for row in _native_rows(cmp.numeric_summary())}
+    weight, cost = by_name["weight"], by_name["cost"]
+    assert (weight["n_pairs"], weight["n_skipped"]) == (2, 0)
+    assert weight["mean_delta"] == pytest.approx(0.015)
+    assert (cost["n_pairs"], cost["n_skipped"]) == (1, 1)
+    assert cost["mean_delta"] == -2
+
+
+def test_numeric_summary_when_first_usable_column_is_after_100_null_columns():
+    columns = {f"x{i}": pl.Series([None], dtype=pl.Float64) for i in range(100)}
+    source = pl.DataFrame({**columns, "amount": [10.0]})
+    target = pl.DataFrame({**columns, "amount": [15.0]})
+    rows = _native_rows(compare(source, target).numeric_summary())
+    assert len(rows) == 101
+    assert rows[0]["mean_delta"] is None
+    assert rows[-1]["mean_delta"] == 5.0
