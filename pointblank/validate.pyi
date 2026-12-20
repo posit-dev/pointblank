@@ -917,6 +917,7 @@ class Validate:
         columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals,
         max_rows: int = 1,
         decimals: int | None = None,
+        within: float | None = None,
         format: str | None = None,
         na_pass: bool = False,
         pre: Callable | None = None,
