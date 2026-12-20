@@ -426,6 +426,7 @@ CATALOG = {
         "col_vals_geo_precision",
         "col_vals_geo_not_stacked",
         "col_vals_geo_speed",
+        "col_vals_geo_not_overlapping",
     ],
 }
 
@@ -1029,7 +1030,15 @@ def catalog(t: dict[str, str]) -> str:
                         stroke=hue,
                         extra=f' fill-opacity="{t["tint"]}" stroke-opacity=".45"',
                     )
-                    + text(x + 8, y + 13.5, method, size=11, fill=t["ink"], cls="mono")
+                    # (a name longer than 24 characters is set smaller, to fit in its tile)
+                    + text(
+                        x + 8,
+                        y + 13.5,
+                        method,
+                        size=min(11, round(11 * 24 / len(method), 1)),
+                        fill=t["ink"],
+                        cls="mono",
+                    )
                     + "</g>"
                 )
                 y += pitch
