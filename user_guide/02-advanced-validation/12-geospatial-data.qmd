@@ -25,7 +25,7 @@ longitude get swapped, a minus sign is lost, a missing location is filled in wit
 address is matched to a town of the same name in another country, the outline of a polygon crosses
 itself, or a layer is saved in another coordinate reference system (CRS), which puts every geometry
 in the wrong place. Each of these still looks like a valid number to a range check. Pointblank has
-eight validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
+nine validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
 that a table with locations is validated like any other:
 
 - [`Validate.col_vals_geo_valid()`](`Validate.col_vals_geo_valid`) checks that each geometry (or
@@ -46,6 +46,9 @@ that a table with locations is validated like any other:
   track (such as a vehicle's pings) move no faster than they can, which catches bad GPS fixes
 - [`Validate.col_vals_geo_not_overlapping()`](`Validate.col_vals_geo_not_overlapping`) checks that
   no two polygons overlap (such as parcels or districts that should tile an area)
+- [`Validate.col_vals_geo_coverage()`](`Validate.col_vals_geo_coverage`) checks that the polygons
+  of a column form a valid coverage, meeting only along shared edges with the same vertices (and,
+  if asked, with no gaps narrower than a width between them)
 
 The checks of points made from two numeric columns need nothing installed. Geometries in memory,
 and regions other than bounding boxes, need shapely, which comes with pyproj in the `geo` extra
@@ -715,6 +718,76 @@ table, the polygons are paired and compared in the database, by their bounds in 
 the column's spatial index in PostGIS, so that a table with many thousands of them doesn't have
 each polygon compared to every other one.
 
+## Polygons That Tile an Area
+
+Districts that don't overlap can still fail to fit together. GEOS's coverage operations, such as
+simplifying the districts together for a web map or merging them into larger regions, need a valid
+coverage: polygons that meet only along shared edges, with the same vertices on both sides of each
+edge. Let's say the districts were redrawn without the copy of North-West and without the 200 m
+overlap, but two faults are left: the Centre district has a vertex halfway along its east edge
+that East doesn't have, and the North-East district was digitized 2 cm to the east of North, so
+that its corner isn't one of East's vertices and there's a gap of 2 cm between it and North:
+
+```{python}
+districts_fixed = gpd.GeoDataFrame(
+    {
+        "district": ["West", "Centre", "East", "North-West", "North", "North-East"],
+        "geometry": [
+            shapely.box(620_000, 4_830_000, 625_000, 4_835_000),
+            shapely.Polygon(
+                [
+                    (625_000, 4_830_000),
+                    (630_000, 4_830_000),
+                    (630_000, 4_832_500),
+                    (630_000, 4_835_000),
+                    (625_000, 4_835_000),
+                ]
+            ),
+            shapely.box(630_000, 4_830_000, 635_000, 4_835_000),
+            shapely.box(620_000, 4_835_000, 625_000, 4_840_000),
+            shapely.box(625_000, 4_835_000, 630_000, 4_840_000),
+            shapely.box(630_000.02, 4_835_000, 635_000, 4_840_000),
+        ],
+    },
+    crs="EPSG:32617",
+)
+
+validation = (
+    pb.Validate(data=districts_fixed, tbl_name="districts")
+    .col_vals_geo_not_overlapping(columns="geometry")
+    .col_vals_geo_coverage(columns="geometry")
+    .col_vals_geo_coverage(columns="geometry", gap_width=1)
+    .interrogate()
+)
+
+validation
+```
+
+No two districts overlap, so the first step passes, but the second fails Centre, East, and
+North-East: Centre and East meet along an edge whose vertices aren't the same on both sides, and so
+do East and North-East. The step report gives the length of each failing district's invalid edges,
+and where they start:
+
+```{python}
+validation.get_step_report(i=2)
+```
+
+The gap between North and North-East isn't checked by default. With `gap_width=1`, the edges that
+border a gap narrower than 1 m are invalid too, so the third step fails North as well. The width
+is in the units of the CRS, and it must be less than the width of the polygons (here, 5 km): with
+a larger one, the results stop making sense, since a gap can go unfound, or the space around the
+polygons can be taken for a gap. The copies of a polygon fail, with all of their edges invalid,
+and a geometry that isn't a polygon or a multipolygon is treated as missing. To make the polygons a
+valid coverage, clean them with shapely's `coverage_clean()` or DuckDB's `ST_CoverageClean()`,
+which snap their vertices together and merge the narrow gaps into a neighbour. Where only overlaps
+matter (as for polygons digitized apart, whose vertices rarely match),
+[`Validate.col_vals_geo_not_overlapping()`](`Validate.col_vals_geo_not_overlapping`) is the check
+to use.
+
+A DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS 3.4, built with GEOS 3.12) is
+checked in the database. On an earlier version, or on another database, the distinct polygons are
+collected and checked with shapely.
+
 ## In Polars
 
 A Polars table can hold geometries as WKB, in a `Binary` column, or as WKT, in a `String` column
@@ -858,8 +931,8 @@ maps and the routing that use it.
 
 These aren't supported at present:
 
-- other checks across the rows of a table, such as the gaps between polygons that should tile an
-  area;
+- other checks across the rows of a table, such as the distance from each point to its nearest
+  neighbour;
 - a region given in each row (e.g., the country that a row's address should be in);
 - the native GeoArrow types (such as GeoPolars' `PointXY`) in a PyArrow table, which can be
   converted to WKB first, or read into Polars with GeoPolars.
