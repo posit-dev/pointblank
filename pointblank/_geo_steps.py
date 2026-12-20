@@ -9,6 +9,11 @@ bounding box, the decimals, and the rows at each location) are Narwhals expressi
 backend. A polygon region is checked with a
 prepared shapely geometry in memory, and in the database by joining each geometry to its cell of
 the region's grid (see `pointblank._geo_region.grid_cells()`).
+
+The points within `within=` of each other (for `col_vals_geo_not_stacked()`) are found by a join
+in Narwhals too: each distinct location, in its cell of a grid with sides of `within`, is joined
+to the locations in its cell and the 8 around it, and kept if it's near enough. The geometries
+within `within=` of each other are found with the pairs of `pointblank._geo_pairs`.
 """
 
 from __future__ import annotations
@@ -1978,6 +1983,33 @@ def _key_location(key: str, shapely: Any) -> tuple[str, tuple[float, float] | No
     return f"a {names.get(code % 1000, 'geometry')}", None
 
 
+def _with_countries(
+    entries: list[tuple[str, tuple[float, float] | None, int]], in_lon_lat: bool
+) -> list[dict[str, Any]]:
+    """
+    The locations that a note lists, from the text, the point (if it's one), and the number of
+    rows of each, with the country of the bundled boundaries that each point is in, for a point in
+    longitude and latitude (with shapely).
+    """
+    from pointblank._geo import _shapely_or_none
+
+    locations: list[dict[str, Any]] = [
+        {"location": text, "n": n, "country": None} for text, _, n in entries
+    ]
+    if _shapely_or_none() is not None and in_lon_lat:
+        from pointblank._geo_region import countries_at
+
+        in_range = [
+            (k, xy)
+            for k, (_, xy, _) in enumerate(entries)
+            if xy is not None and -180 <= xy[0] <= 180 and -90 <= xy[1] <= 90
+        ]
+        codes = countries_at([xy for _, xy in in_range])
+        for (k, _), code in zip(in_range, codes):
+            locations[k]["country"] = code
+    return locations
+
+
 def _stacked_locations(
     stacked: Any, keys: list[str], point: bool, decimals: int | None, in_lon_lat: bool
 ) -> tuple[int, list[dict[str, Any]]]:
@@ -2002,8 +2034,7 @@ def _stacked_locations(
     if isinstance(top, nw.LazyFrame):
         top = top.collect()
     shapely = _shapely_or_none()
-    locations: list[dict[str, Any]] = []
-    xys: list[tuple[float, float] | None] = []
+    entries: list[tuple[str, tuple[float, float] | None, int]] = []
     for row in top.rows(named=True):
         if point:
             scale = 1.0 if decimals is None else 10.0**decimals
@@ -2011,20 +2042,153 @@ def _stacked_locations(
             text, xy = f"({_number_text(x)}, {_number_text(y)})", (x, y)
         else:
             text, xy = _key_location(str(row[KEY_COLUMN]), shapely)
-        locations.append({"location": text, "n": int(row["pb_n_"]), "country": None})
-        xys.append(xy)
-    if shapely is not None and in_lon_lat:
-        from pointblank._geo_region import countries_at
+        entries.append((text, xy, int(row["pb_n_"])))
+    return n_locations, _with_countries(entries, in_lon_lat)
 
-        in_range = [
-            (k, xy)
-            for k, xy in enumerate(xys)
-            if xy is not None and -180 <= xy[0] <= 180 and -90 <= xy[1] <= 90
+
+# The columns of the join of the point locations on a grid of cells of side `within=` (see
+# `_near_point_counts()`): the cell of a location, and the other location of a pair with its number
+# of rows; and the column of the row numbers of an eager table, which the counts are joined back in
+# the order of
+_CELL_X = "pb_geo_cell_x_"
+_CELL_Y = "pb_geo_cell_y_"
+_NEAR_X = "pb_geo_near_x_"
+_NEAR_Y = "pb_geo_near_y_"
+_NEAR_N = "pb_geo_near_n_"
+_ROW_COLUMN = "pb_geo_row_"
+
+# The number of the locations with the most rows that are first fetched to choose those that the
+# note lists with `within=` (see `spread_out()`), which is multiplied by 8 while too few are found
+_FETCHED = 64
+
+
+def _cell(x: nw.Expr, within: float) -> nw.Expr:
+    # (a coordinate far beyond the others is in the last cell, rather than in one whose number
+    # overflows; a cell number is a whole number, as a float or an integer)
+    return (x / within).clip(-_WHOLE_ABOVE, _WHOLE_ABOVE).floor()
+
+
+def _near_point_counts(results: Any, within: float) -> Any:
+    """
+    The number of rows within `within` of each point location of `results` (in `KEY_COLUMN` and
+    `KEY_Y_COLUMN`), its own included, in `COUNT_COLUMN`: the distinct locations are put in cells
+    of side `within`, each is joined to the locations of the 9 cells around its own, and the pairs
+    are kept by their distance.
+    """
+    x, y = nw.col(KEY_COLUMN), nw.col(KEY_Y_COLUMN)
+    distinct = (
+        results.filter(~x.is_null())
+        .group_by(KEY_COLUMN, KEY_Y_COLUMN)
+        .agg(nw.len().alias(_NEAR_N))
+        .with_columns(_cell(x, within).alias(_CELL_X), _cell(y, within).alias(_CELL_Y))
+    )
+    others = distinct.select(
+        nw.col(_CELL_X), nw.col(_CELL_Y), x.alias(_NEAR_X), y.alias(_NEAR_Y), nw.col(_NEAR_N)
+    )
+    around = nw.concat(
+        [
+            distinct.select(
+                x,
+                y,
+                (nw.col(_CELL_X) + dx).alias(_CELL_X),
+                (nw.col(_CELL_Y) + dy).alias(_CELL_Y),
+            )
+            for dx in (-1, 0, 1)
+            for dy in (-1, 0, 1)
         ]
-        codes = countries_at([xy for _, xy in in_range])
-        for (k, _), code in zip(in_range, codes):
-            locations[k]["country"] = code
-    return n_locations, locations
+    )
+    pairs = around.join(others, on=[_CELL_X, _CELL_Y], how="inner")
+    dx, dy = x - nw.col(_NEAR_X), y - nw.col(_NEAR_Y)
+    # (a location is near itself whatever its coordinates, even infinite ones)
+    near = ((x == nw.col(_NEAR_X)) & (y == nw.col(_NEAR_Y))) | (
+        dx * dx + dy * dy <= within * within
+    )
+    return (
+        pairs.filter(near)
+        .group_by(KEY_COLUMN, KEY_Y_COLUMN)
+        .agg(nw.col(_NEAR_N).sum().alias(COUNT_COLUMN))
+    )
+
+
+def _join_in_order(nw_tbl: Any, other: Any, on: list[str]) -> Any:
+    """
+    The left join of `other` to a table on `on`, with the rows of an eager table or a Polars
+    LazyFrame in their order (a join doesn't keep it with PyArrow, and needn't with Polars).
+    """
+    native = nw_tbl.to_native()
+    if isinstance(nw_tbl, nw.DataFrame):
+        indexed = nw_tbl.with_row_index(_ROW_COLUMN)
+    elif is_polars_lazyframe(native):
+        indexed = nw.from_native(native.with_row_index(_ROW_COLUMN))
+    else:
+        return nw_tbl.join(other, on=on, how="left")
+    return indexed.join(other, on=on, how="left").sort(_ROW_COLUMN).drop(_ROW_COLUMN)
+
+
+def spread_out(
+    fetch: Callable[[int], list[tuple[Any, int]]], near: Callable[[Any, Any], bool]
+) -> list[tuple[Any, int]]:
+    """
+    The locations that the note of a step with `within=` lists: the location with the most rows
+    near it, and then each next one with the most that isn't `near` one already listed, up to
+    `STACKED_SHOWN` of them (and one more, to tell if there are more). `fetch(n)` gives the `n`
+    locations with the most rows near them (those over `max_rows`), each with its number of rows,
+    the most first.
+    """
+    limit = _FETCHED
+    while True:
+        candidates = fetch(limit)
+        listed: list[tuple[Any, int]] = []
+        for candidate in candidates:
+            if not any(near(candidate[0], other[0]) for other in listed):
+                listed.append(candidate)
+                if len(listed) > STACKED_SHOWN:
+                    return listed
+        if len(candidates) < limit:
+            return listed
+        limit *= 8
+
+
+def _spread_out_points(
+    counts: Any, max_rows: int, within: float, in_lon_lat: bool
+) -> list[dict[str, Any]]:
+    """The point locations that the note lists with `within=` (see `spread_out()`)."""
+
+    def fetch(limit: int) -> list[tuple[Any, int]]:
+        top = (
+            counts.filter(nw.col(COUNT_COLUMN) > max_rows)
+            .sort([COUNT_COLUMN, KEY_COLUMN, KEY_Y_COLUMN], descending=[True, False, False])
+            .head(limit)
+        )
+        if isinstance(top, nw.LazyFrame):
+            top = top.collect()
+        return [
+            ((float(row[KEY_COLUMN]), float(row[KEY_Y_COLUMN])), int(row[COUNT_COLUMN]))
+            for row in top.rows(named=True)
+        ]
+
+    def near(a: tuple[float, float], b: tuple[float, float]) -> bool:
+        dx, dy = a[0] - b[0], a[1] - b[1]
+        return a == b or dx * dx + dy * dy <= within * within
+
+    entries: list[tuple[str, tuple[float, float] | None, int]] = [
+        (f"({_number_text(x)}, {_number_text(y)})", (x, y), n)
+        for (x, y), n in spread_out(fetch, near)
+    ]
+    return _with_countries(entries, in_lon_lat)
+
+
+def stacked_reason(count: nw.Expr, within: float | None) -> nw.Expr:
+    """The reason of a row at a location with `count` rows (`stacked: 12 rows within 0.5`)."""
+    # (a count that a join left missing is a float with pandas, so it's made a whole number)
+    end = " rows" if within is None else f" rows within {within_text(within)}"
+    text = count.fill_null(0).cast(nw.Int64()).cast(nw.String())
+    return nw.concat_str([nw.lit("stacked: "), text, nw.lit(end)])
+
+
+def within_text(within: float) -> str:
+    """The `within=` of a `col_vals_geo_not_stacked()` step, as it was given."""
+    return str(int(within)) if float(within).is_integer() else f"{within:g}"
 
 
 def interrogate_geo_not_stacked(
@@ -2034,6 +2198,7 @@ def interrogate_geo_not_stacked(
     decimals: int | None,
     format: str | None,
     na_pass: bool,
+    within: float | None = None,
 ) -> tuple[Any, dict[str, Any]]:
     """
     Check that no more than `max_rows` rows have the location of each geometry (or point) of a
@@ -2042,9 +2207,14 @@ def interrogate_geo_not_stacked(
     the grid of `decimals`). Z and M aren't part of a location. An empty geometry, or one that can't
     be decoded, is treated as missing, so `na_pass` decides.
 
+    With `within`, a row's count is of the rows whose location is within `within` of its own, its
+    own included: points within that distance, and geometries within that Hausdorff distance (each
+    covered by the other's buffer of `within`; see `pointblank._geo_pairs`).
+
     The reason each row fails is in the `pb_reason_` column of the results (`stacked: 12 rows`).
     Returns the results table and, for the step's note, the number of failing rows, the number of
-    their locations, and the locations with the most rows (see `_stacked_locations()`).
+    their locations, and the locations with the most rows (see `_stacked_locations()`, and
+    `spread_out()` with `within`).
     """
     step = "col_vals_geo_not_stacked"
     nw_tbl = nw.from_native(tbl)
@@ -2057,8 +2227,11 @@ def interrogate_geo_not_stacked(
         UNUSABLE_COLUMN,
         COUNT_COLUMN,
         REASON_COLUMN,
+        _ROW_COLUMN,
     ]
     point = isinstance(column, GeoPoint)
+    # (with `within=`, the locations that the note lists; see `spread_out()`)
+    listing: Callable[[], list[dict[str, Any]]] = list
 
     if isinstance(column, GeoPoint):
         for name in added:
@@ -2076,63 +2249,87 @@ def interrogate_geo_not_stacked(
         for name in added:
             _check_step_columns(nw_tbl, [column], step, name)
         crs = _column_or_database_crs(nw_tbl, column)
-        results = with_geo_values(
-            nw_tbl,
-            column,
-            step=step,
-            added={KEY_COLUMN: "string", UNUSABLE_COLUMN: "string"},
-            compute=lambda geometries: _geometry_keys(geometries, decimals),
-            compute_sql=lambda expr, backend: _sql_geometry_keys(expr, backend, decimals),
-            format=format,
-        )
         missing = nw.col(column).is_null()
         keys = [KEY_COLUMN]
         fill = ""
         # (a column with no CRS is taken to be in longitude and latitude if its points are in
         # range)
         in_lon_lat = crs is None or is_geographic(crs)
+        if within is not None:
+            from pointblank._geo_pairs import near_copies
 
-    # (the rows are counted by keys with no missing values, since `over()` of a missing key gives
-    # the counts in the wrong rows, or fails, with pandas and PyArrow in older Narwhals)
-    key_missing = nw.col(KEY_COLUMN).is_null()
-    filled = [FILLED_COLUMNS[key] for key in keys]
-    results = results.with_columns(
-        *(nw.col(key).fill_null(fill).alias(FILLED_COLUMNS[key]) for key in keys),
-        key_missing.alias(KEY_MISSING_COLUMN),
-    ).with_columns(nw.len().over(*filled, KEY_MISSING_COLUMN).alias(COUNT_COLUMN))
+            results, listing = near_copies(nw_tbl, column, within, max_rows, format, in_lon_lat)
+        else:
+            results = with_geo_values(
+                nw_tbl,
+                column,
+                step=step,
+                added={KEY_COLUMN: "string", UNUSABLE_COLUMN: "string"},
+                compute=lambda geometries: _geometry_keys(geometries, decimals),
+                compute_sql=lambda expr, backend: _sql_geometry_keys(expr, backend, decimals),
+                format=format,
+            )
+
     count = nw.col(COUNT_COLUMN)
+    if within is not None:
+        if point:
+            counts = _near_point_counts(results, within)
+            results = _join_in_order(results, counts, keys)
+
+            def listing() -> list[dict[str, Any]]:
+                return _spread_out_points(counts, max_rows, within, in_lon_lat)
+
+        # (a row with no count is missing, empty, or can't be decoded)
+        key_missing = count.is_null()
+    else:
+        # (the rows are counted by keys with no missing values, since `over()` of a missing key
+        # gives the counts in the wrong rows, or fails, with pandas and PyArrow in older Narwhals)
+        key_missing = nw.col(KEY_COLUMN).is_null()
+        filled = [FILLED_COLUMNS[key] for key in keys]
+        results = results.with_columns(
+            *(nw.col(key).fill_null(fill).alias(FILLED_COLUMNS[key]) for key in keys),
+            key_missing.alias(KEY_MISSING_COLUMN),
+        ).with_columns(nw.len().over(*filled, KEY_MISSING_COLUMN).alias(COUNT_COLUMN))
     is_stacked = ~key_missing & (count > max_rows)
     unusable_col = nw.col(UNUSABLE_COLUMN)
-    stacked_reason = nw.concat_str([nw.lit("stacked: "), count.cast(nw.String()), nw.lit(" rows")])
     results = results.with_columns(
         nw.when(missing)
         .then(nw.lit(MISSING_REASON))
         .otherwise(
             nw.when(~unusable_col.is_null())
             .then(unusable_col)
-            .otherwise(nw.when(is_stacked).then(stacked_reason))
+            .otherwise(nw.when(is_stacked).then(stacked_reason(count, within)))
         )
         .alias(REASON_COLUMN),
         pb_is_good_=nw.when(key_missing).then(nw.lit(na_pass)).otherwise(count <= max_rows),
     )
-    n_locations, locations = _stacked_locations(
-        results.filter(is_stacked), keys, point, decimals, in_lon_lat
-    )
+    n_stacked = _count(results, is_stacked)
+    if within is None:
+        n_locations, locations = _stacked_locations(
+            results.filter(is_stacked), keys, point, decimals, in_lon_lat
+        )
+    else:
+        n_locations = None
+        locations = listing() if n_stacked else []
     unusable = _value_counts(results, UNUSABLE_COLUMN)
     info = {
-        "n_stacked": _count(results, is_stacked),
+        "n_stacked": n_stacked,
         "n_locations": n_locations,
-        "locations": locations,
+        "locations": locations[:STACKED_SHOWN],
+        "more_locations": len(locations) > STACKED_SHOWN,
         "max_rows": max_rows,
         "decimals": decimals,
+        "within": within,
         "n_missing": _count(results, missing),
         "n_empty": unusable.get("empty", 0),
         "n_undecodable": unusable.get("undecodable", 0),
         "point": point,
     }
-    results = results.drop([KEY_COLUMN, *filled, KEY_MISSING_COLUMN, UNUSABLE_COLUMN, COUNT_COLUMN])
-    if point:
-        results = results.drop(KEY_Y_COLUMN)
+    present = set(results.collect_schema().names())
+    taken_off = [KEY_COLUMN, KEY_Y_COLUMN, *FILLED_COLUMNS.values(), KEY_MISSING_COLUMN]
+    results = results.drop(
+        [name for name in [*taken_off, UNUSABLE_COLUMN, COUNT_COLUMN] if name in present]
+    )
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
 
 
