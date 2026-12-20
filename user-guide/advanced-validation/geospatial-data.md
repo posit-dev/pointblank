@@ -406,8 +406,8 @@ and latitude (or with no CRS, but with coordinates in range).
 
 Two more checks are made only when they're asked for. Most tools don't mind which way the rings of
 a polygon go, but some do: the GeoJSON standard has the outer ring of each polygon go
-counterclockwise and its holes clockwise, and a shapefile has it the other way around. With `orientation="ccw"` (or `"cw"`), a polygon whose rings go the other way
-fails:
+counterclockwise and its holes clockwise, and a shapefile has it the other way around. With
+`orientation="ccw"` (or `"cw"`), a polygon whose rings go the other way fails:
 
 ```{.python .cell-code}
 (

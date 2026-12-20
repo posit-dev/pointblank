@@ -75,7 +75,7 @@
     <li class="nav-item"><a href="changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="44"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="45"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -227,10 +227,15 @@ Benchmarking &amp; Performance
 <p>Points and geometries can be checked for validity, for being inside a region (a bounding box, a
 country, a polygon, or a table of polygons), for their type, and for the CRS of their column, on
 GeoPandas, Polars, pandas, pyarrow, GeoParquet files, and DuckDB and PostGIS tables. Swapped
-coordinates and lost signs are counted in the notes. What’s left builds on these checks.</p>
+coordinates and lost signs are counted in the notes. Faults in valid geometry are checked too:
+jumps across the antimeridian, the winding order, coordinates outside the CRS’s area of use,
+unexpected Z and M values, slivers and spikes, rounded coordinates, many rows at one location
+(geocoder fallbacks), and GPS tracks that move faster than they can. What’s left builds on these
+checks.</p>
 <ul>
 <li>A region given in each row (e.g., the country named in a row’s address), and on-land checks</li>
-<li>Checks across rows: overlapping polygons and near-duplicate geometries</li>
+<li>Checks across rows: overlapping polygons, gaps in a coverage, near-duplicate geometries, and
+dangling lines in a network</li>
 <li>Maps of the failing rows in step reports</li>
 <li>Checks that run in Spark (rather than on the distinct values collected from it), and BigQuery
 <code>GEOGRAPHY</code> columns</li>

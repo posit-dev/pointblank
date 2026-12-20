@@ -1372,9 +1372,10 @@ A point made from a longitude and a latitude column is given with
 `pb.geo.point()` (keyword-only), and a geometry column (GeoPandas,
 WKB, WKT with `format="wkt"`, GeoArrow, GeoParquet, or a DuckDB or
 PostGIS geometry) by its name. The measures `pb.geo.area()`,
-`length()`, `n_points()`, `x()`, and `y()` go in `columns=` of the
-comparison methods (`area()` and `length()` take `geodesic=True` for
-metres, from longitudes and latitudes):
+`length()`, `n_points()`, `x()`, `y()`, `inscribed_radius()` (half the
+width of a sliver), and `clearance()` (small for spikes) go in
+`columns=` of the comparison methods (`area()` and `length()` take
+`geodesic=True` for metres, from longitudes and latitudes):
 
 ```python
 point = pb.geo.point(lon="lon", lat="lat")
@@ -1392,11 +1393,24 @@ point = pb.geo.point(lon="lon", lat="lat")
 )
 
 (
+    pb.Validate(data=pings)
+    # Bad GPS fixes: faster than 150 km/h from the row before on each van's track
+    .col_vals_geo_speed(columns=point, max_speed=150, order_by="time", by="van")
+    .interrogate()
+)
+
+(
     pb.Validate(data=zones)  # A GeoDataFrame, or the path of a GeoParquet file
-    .col_vals_geo_valid(columns="geometry")
-    .col_vals_geo_type(columns="geometry", types=["Polygon", "MultiPolygon"])
+    # A jump of over 180° fails unless `allow_antimeridian_jump=True`;
+    # `orientation="ccw"` checks the winding (GeoJSON), and `crs_area=True`
+    # the CRS's area of use (needs pyproj)
+    .col_vals_geo_valid(columns="geometry", orientation="ccw")
+    # `dims="xy"` fails geometries with Z or M values
+    .col_vals_geo_type(columns="geometry", types=["Polygon", "MultiPolygon"], dims="xy")
     .col_geo_crs_match(columns="geometry", crs="EPSG:4326")
     .col_vals_gt(columns=pb.geo.area("geometry"), value=0)
+    # Slivers: a thin polygon has a small inscribed radius
+    .col_vals_ge(columns=pb.geo.inscribed_radius("geometry"), value=0.0001)
     .interrogate()
 )
 ```
@@ -1406,8 +1420,9 @@ bbox (`pip install "pointblank[geo]"`). The step report's
 `pb_reason_` column says why each row failed (e.g., a
 self-intersection and where it is), and the note of an in-region step
 counts the failing points that would pass with latitude and longitude
-swapped, or with the sign of a coordinate changed. DuckDB and PostGIS tables are checked in the database; other
-backends collect the distinct values. In a `Schema`, a geometry
+swapped, or with the sign of a coordinate changed. DuckDB and
+PostGIS tables are checked in the database; other backends collect
+the distinct values. In a `Schema`, a geometry
 column's type is `"geometry"` (any CRS) or `"geometry[EPSG:4326]"`.
 
 ### Reusable bundles of steps
@@ -2282,12 +2297,21 @@ steps:
   - col_vals_geo_in_region:
       columns: pb.geo.point(lon="lon", lat="lat")
       region: CA  # Or [xmin, ymin, xmax, ymax], WKT, GeoJSON, or a .geojson path
+  - col_vals_geo_valid:
+      columns: geometry
+      orientation: ccw  # Optional: ccw (GeoJSON) or cw (shapefiles), for polygon rings
+      crs_area: true  # Optional: inside the CRS's area of use (needs pyproj)
+      allow_antimeridian_jump: false  # The default: a jump of over 180° fails
   - col_vals_geo_type:
       columns: geometry
       types: [Polygon, MultiPolygon]
+      dims: xy  # Optional: xy, xyz, xym, or xyzm
   - col_vals_ge:
       columns: pb.geo.n_points("geometry")
       value: 5
+  - col_vals_ge:
+      columns: pb.geo.inscribed_radius("geometry")  # Slivers; or pb.geo.clearance() for spikes
+      value: 2
   - col_geo_crs_match:
       columns: geometry
       crs: EPSG:4326
@@ -2362,7 +2386,8 @@ Always allowed (no `allow_python` needed): `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
 `pb.has_columns()`, `pb.has_rows()`, `pb.where()`, `pb.list_len()`,
 `pb.elements()`, `pb.geo.point()`, the `pb.geo` measures (`area()`,
-`length()`, `n_points()`, `x()`, `y()`), the column selectors,
+`length()`, `n_points()`, `x()`, `y()`, `inscribed_radius()`,
+`clearance()`), the column selectors,
 `Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
 `ZoneInfo(...)`.
 
@@ -2596,7 +2621,8 @@ forms:
 | `condition`      | A SQL condition as a string (`col_vals_sql`; no `allow_python` needed) |
 | `expressions`    | A list of lambda strings (`conjointly`; needs `allow_python=True`) |
 | `region`         | A country code (`CA`), a bbox list `[xmin, ymin, xmax, ymax]`, WKT, GeoJSON, or a `.geojson` path (`col_vals_geo_in_region`) |
-| `types`          | A geometry type or a list of them, e.g. `[Polygon, MultiPolygon]` (`col_vals_geo_type`) |
+| `types`, `dims`  | A geometry type or a list of them, e.g. `[Polygon, MultiPolygon]`, and `xy`, `xyz`, `xym`, or `xyzm` (`col_vals_geo_type`) |
+| `orientation`, `crs_area`, `allow_antimeridian_jump` | `ccw` or `cw` for polygon rings, `true` to check the CRS's area of use (needs pyproj), and `true` to allow jumps of over 180° (`col_vals_geo_valid`) |
 | `crs`            | A CRS such as `EPSG:4326`, `OGC:CRS84`, or `4326` (`col_geo_crs_match`) |
 | `min_decimals`   | The decimals that a coordinate must have, e.g. `3` (`col_vals_geo_precision`) |
 | `max_rows`, `decimals` | The rows allowed at a location, and the decimals to round to first (`col_vals_geo_not_stacked`) |

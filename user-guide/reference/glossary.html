@@ -74,7 +74,7 @@
     <li class="nav-item"><a href="../../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="44"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="45"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -611,6 +611,17 @@ of more than 180° from one point to the next unless <code>allow_antimeridian_ju
  <strong>geospatial check</strong>. <a href="../advanced-validation/geospatial-data.html#the-antimeridian-winding-and-areas-of-use">Learn
 more</a>.
 </dd>
+<dt>Area of use</dt>
+<dd>
+The part of the world that a projected <strong>CRS</strong> is made for, such as California’s third zone for
+ <code>EPSG:2227</code>. Outside it, the projection distorts distances and shapes more than it should. A
+layer labelled with the wrong CRS (e.g., metres labelled as US feet, or degrees labelled as a
+projected CRS) keeps valid geometries, but their coordinates fall outside the area of use of the
+label. With <code>crs_area=True</code>, <a href="../../reference/Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link gdls-code">col_vals_geo_valid()</a> fails them (this needs
+pyproj). It can’t catch a label of the wrong UTM zone, since neighbouring zones have the same
+range of values. See also <strong>geospatial check</strong>. <a href="../advanced-validation/geospatial-data.html#the-antimeridian-winding-and-areas-of-use">Learn
+more</a>.
+</dd>
 <dt>Assertion</dt>
 <dd>
 A way to stop your code when data doesn’t pass validation. After building a plan, call
@@ -1029,8 +1040,8 @@ that it’s of the expected type (and, with <code>dims=</code>, has the expected
  <a href="../../reference/Validate.col_vals_geo_not_stacked.html#pointblank.Validate.col_vals_geo_not_stacked" class="gdls-link gdls-code">col_vals_geo_not_stacked()</a> that it isn’t at a <strong>stacked location</strong>, and
  <a href="../../reference/Validate.col_vals_geo_speed.html#pointblank.Validate.col_vals_geo_speed" class="gdls-link gdls-code">col_vals_geo_speed()</a> that a track’s points move no faster than they can
 (which finds a <strong>bad fix</strong>). Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison
-methods. See also <strong>antimeridian</strong>, <strong>Null Island</strong>, <strong>orientation</strong>, <strong>sliver</strong>, and <strong>WKT and
-WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
+methods. See also <strong>antimeridian</strong>, <strong>area of use</strong>, <strong>Null Island</strong>, <strong>orientation</strong>,
+ <strong>sliver</strong>, and <strong>WKT and WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
 more</a>.
 </dd>
 <dt>Global settings</dt>

@@ -64,6 +64,15 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     of more than 180° from one point to the next unless `allow_antimeridian_jump=True`. See also
      **geospatial check**. [Learn
     more](../advanced-validation/geospatial-data.md#the-antimeridian-winding-and-areas-of-use).
+* Area of use
+  - The part of the world that a projected **CRS** is made for, such as California's third zone for
+     `EPSG:2227`. Outside it, the projection distorts distances and shapes more than it should. A
+    layer labelled with the wrong CRS (e.g., metres labelled as US feet, or degrees labelled as a
+    projected CRS) keeps valid geometries, but their coordinates fall outside the area of use of the
+    label. With `crs_area=True`, [col\_vals\_geo\_valid()](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid) fails them (this needs
+    pyproj). It can't catch a label of the wrong UTM zone, since neighbouring zones have the same
+    range of values. See also **geospatial check**. [Learn
+    more](../advanced-validation/geospatial-data.md#the-antimeridian-winding-and-areas-of-use).
 * Assertion
   - A way to stop your code when data doesn't pass validation. After building a plan, call
      `assert_passing()` to raise an error if any **test unit** failed, or `assert_below_threshold()`
@@ -373,8 +382,8 @@ shown in `code`. Terms in **bold** have their own entry on this page.
      [col\_vals\_geo\_not\_stacked()](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked) that it isn't at a **stacked location**, and
      [col\_vals\_geo\_speed()](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed) that a track's points move no faster than they can
     (which finds a **bad fix**). Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison
-    methods. See also **antimeridian**, **Null Island**, **orientation**, **sliver**, and **WKT and
-    WKB**. [Learn
+    methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
+     **sliver**, and **WKT and WKB**. [Learn
     more](../advanced-validation/geospatial-data.md).
 * Global settings
   - Default settings that apply to every validation in your Python session, changed with

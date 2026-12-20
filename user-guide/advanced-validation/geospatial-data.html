@@ -75,7 +75,7 @@
     <li class="nav-item"><a href="../../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="44"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="45"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -3292,8 +3292,8 @@ are meant (e.g., for a line that’s drawn on a map with its own projection),
 and latitude (or with no CRS, but with coordinates in range).</p>
 <p>Two more checks are made only when they’re asked for. Most tools don’t mind which way the rings of
 a polygon go, but some do: the GeoJSON standard has the outer ring of each polygon go
-counterclockwise and its holes clockwise, and a shapefile has it the other way around. With <code>orientation=&quot;ccw&quot;</code> (or <code>&quot;cw&quot;</code>), a polygon whose rings go the other way
-fails:</p>
+counterclockwise and its holes clockwise, and a shapefile has it the other way around. With
+<code>orientation=&quot;ccw&quot;</code> (or <code>&quot;cw&quot;</code>), a polygon whose rings go the other way fails:</p>
 <div class="cell">
 <div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python">(
     <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">zones</span>, <span class="hl-variable">tbl_name</span><span class="hl-operator">=</span><span class="hl-string">&quot;zones&quot;</span>)
