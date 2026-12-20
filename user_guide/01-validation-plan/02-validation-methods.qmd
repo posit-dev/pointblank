@@ -140,7 +140,7 @@ each row against a condition written in SQL
 [`Validate.col_vals_geo_not_overlapping()`](`Validate.col_vals_geo_not_overlapping`),
 [`Validate.col_vals_geo_coverage()`](`Validate.col_vals_geo_coverage`)) for checking that points
 and geometries are valid, inside a region, of the expected type, precise enough, not stacked at the
-same location, not too fast along a track, not overlapping each other, and fitting together as a
+same location (or near it), not too fast along a track, not overlapping each other, and fitting together as a
 coverage (see
 [Validating Geospatial Data](../advanced-validation/geospatial-data.qmd))
 

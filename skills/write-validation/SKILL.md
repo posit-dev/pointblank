@@ -105,7 +105,7 @@ skills/write-validation/
 | Geometries of the expected type   | `col_vals_geo_type`                  |
 | Geometry column in the right CRS  | `col_geo_crs_match`                  |
 | Coordinates precise enough        | `col_vals_geo_precision`             |
-| No rows stacked at one location   | `col_vals_geo_not_stacked`           |
+| No rows stacked at one location   | `col_vals_geo_not_stacked` (`within=` for near copies) |
 | No bad GPS fixes along a track    | `col_vals_geo_speed` (`max_speed=`, `order_by=`, `by=`) |
 | Polygons don't overlap each other | `col_vals_geo_not_overlapping` (`max_overlap=`) |
 | Polygons form a valid coverage    | `col_vals_geo_coverage` (`gap_width=`) |
@@ -276,6 +276,8 @@ point = pb.geo.point(lon="lon", lat="lat")
     # Not geocoded only to a town, and not many at one location
     .col_vals_geo_precision(columns=point, min_decimals=3)
     .col_vals_geo_not_stacked(columns=point, max_rows=2)
+    # Or near copies: no more than 2 rows within 0.001 degrees (about 110 m) of each row
+    .col_vals_geo_not_stacked(columns=point, max_rows=2, within=0.001)
     .interrogate()
 )
 

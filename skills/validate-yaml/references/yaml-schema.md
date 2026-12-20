@@ -66,7 +66,7 @@ forms:
 | `orientation`, `crs_area`, `allow_antimeridian_jump` | `ccw` or `cw` for polygon rings, `true` to check the CRS's area of use (needs pyproj), and `true` to allow jumps of over 180° (`col_vals_geo_valid`) |
 | `crs`            | A CRS such as `EPSG:4326`, `OGC:CRS84`, or `4326` (`col_geo_crs_match`) |
 | `min_decimals`   | The decimals that a coordinate must have, e.g. `3` (`col_vals_geo_precision`) |
-| `max_rows`, `decimals` | The rows allowed at a location, and the decimals to round to first (`col_vals_geo_not_stacked`) |
+| `max_rows`, `decimals`, `within` | The rows allowed at a location, and the decimals to round to first, or the distance within which rows count as near (not with `decimals`; in the units of the CRS) (`col_vals_geo_not_stacked`) |
 | `max_speed`, `order_by`, `by`, `units` | The fastest speed allowed, the time column, the track column(s), and `km/h`, `m/s`, `mph`, or `kn` (`col_vals_geo_speed`) |
 | `max_overlap`    | The largest area that two polygons can share, in the units of the CRS, squared, e.g. `0` (`col_vals_geo_not_overlapping`) |
 | `gap_width`      | The narrowest gap allowed between polygons, in the units of the CRS (less than the polygons' width), e.g. `0` (`col_vals_geo_coverage`) |

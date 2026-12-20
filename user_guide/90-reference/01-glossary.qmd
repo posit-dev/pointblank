@@ -455,7 +455,8 @@ Geospatial check
   that it's of the expected type (and, with `dims=`, has the expected dimensions),
   `~~pointblank.Validate.col_geo_crs_match()` that the column has the expected **CRS**,
   `~~pointblank.Validate.col_vals_geo_precision()` that it has a coordinate with enough decimals,
-  `~~pointblank.Validate.col_vals_geo_not_stacked()` that it isn't at a **stacked location**,
+  `~~pointblank.Validate.col_vals_geo_not_stacked()` that it isn't at a **stacked location** (or
+  one of its **near copies**),
   `~~pointblank.Validate.col_vals_geo_speed()` that a track's points move no faster than they can
   (which finds a **bad fix**), `~~pointblank.Validate.col_vals_geo_not_overlapping()` that no
   two polygons share an area (an **overlap**), and `~~pointblank.Validate.col_vals_geo_coverage()`
@@ -554,6 +555,15 @@ Narwhals
 : The library Pointblank uses to work with tables from different **backends** in the same way. It's
   why a validation you write once works whether your table is in Polars, Pandas, or a database.
   Pointblank installs it for you, so you won't usually need to use it directly.
+
+Near copy
+: A location that's a few metres from another row's location, where both should be the same point,
+  such as a geocoder's fallback point that's moved a little each time. Rounding the coordinates can
+  put two near copies at different locations, so `~~pointblank.Validate.col_vals_geo_not_stacked()`
+  with `within=` counts the rows within that distance of each row's location instead (two geometries
+  are near each other when every point of each is within it of the other). The counts aren't
+  transitive, since two rows near a third needn't be near each other. See also **stacked
+  location**. [Learn more](../advanced-validation/geospatial-data.qmd#precision-and-stacked-locations).
 
 Near duplicate
 : A row that's almost the same as another, such as two copies of a web page that differ only in a
@@ -886,9 +896,10 @@ Stacked location
   country when it can't match an address, or a default location that was filled in. Such points are
   valid and often in the right region, but they usually have fewer decimals than the others.
   `~~pointblank.Validate.col_vals_geo_not_stacked()` fails the rows at a location with more than
-  `max_rows=` rows (after rounding the coordinates, with `decimals=`), and
+  `max_rows=` rows (after rounding the coordinates, with `decimals=`, or counting the rows within a
+  distance of each row's location, with `within=`), and
   `~~pointblank.Validate.col_vals_geo_precision()` fails the points with too few decimals. See also
-  **geospatial check**. [Learn
+  **geospatial check** and **near copy**. [Learn
   more](../advanced-validation/geospatial-data.qmd#precision-and-stacked-locations).
 
 Status check
