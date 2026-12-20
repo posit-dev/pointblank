@@ -416,7 +416,7 @@ contract.validate(target)
 - [GitHub Issues](https://github.com/posit-dev/pointblank/issues)에서 버그 보고와 기능 요청을
 - [Discord](https://discord.com/invite/YH7CybCNCQ)에서 토론과 도움을
 
-기여하는 방법은 많습니다. 몇 분이면 되는 것(오타 수정, 문서 개선, 기능이나 문제에 대한 issue 작성)도 있고, 시간이 더 드는 것(질문에 답하기, 코드 변경이 담긴 PR 보내기)도 있습니다. 어떤 도움이든 정말 감사합니다! [기여 가이드라인](https://github.com/posit-dev/pointblank/blob/main/CONTRIBUTING.md)에서 시작하는 방법을 설명합니다.
+기여하는 방법은 많습니다. 몇 분이면 되는 것(오타 수정, 문서 개선, 기능이나 문제에 대한 issue 작성)도 있고, 시간이 더 드는 것(질문에 답하기, 코드 변경이 담긴 PR 보내기)도 있습니다. 어떤 도움이든 정말 감사합니다! [기여 가이드라인](https://github.com/posit-dev/pointblank/blob/main/.github/CONTRIBUTING.md)에서 시작하는 방법을 설명합니다.
 
 ## R용 Pointblank
 

@@ -416,7 +416,7 @@ contract.validate(target)
 - [GitHub Issues](https://github.com/posit-dev/pointblank/issues) でバグの報告や機能のリクエストを
 - [Discord](https://discord.com/invite/YH7CybCNCQ) で議論やサポートを
 
-貢献の方法はたくさんあります。数分で済むもの（誤字の修正、ドキュメントの改善、機能や問題についての issue の作成）もあれば、もっと時間のかかるもの（質問への回答、コード変更を含む PR の送信）もあります。どんな助けも大歓迎です！[コントリビューションガイドライン](https://github.com/posit-dev/pointblank/blob/main/CONTRIBUTING.md)で始め方を説明しています。
+貢献の方法はたくさんあります。数分で済むもの（誤字の修正、ドキュメントの改善、機能や問題についての issue の作成）もあれば、もっと時間のかかるもの（質問への回答、コード変更を含む PR の送信）もあります。どんな助けも大歓迎です！[コントリビューションガイドライン](https://github.com/posit-dev/pointblank/blob/main/.github/CONTRIBUTING.md)で始め方を説明しています。
 
 ## R 版 Pointblank
 
