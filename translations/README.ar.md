@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="يظهر شعار Pointblank فوق شبكة من النقاط، بينما يمر خط مسح أحمر عبرها، فيحوّل النقاط الناجحة إلى اللون الأخضر ويترك النقاط الفاشلة حمراء. وتحته: «Data validation for Python, with reports everyone can read»، ثم 70 طريقة تحقق، و11 واجهة خلفية للبيانات، و40 لغة للتقارير، وبيانات اختبار لـ 100 دولة، ثم pip install pointblank.">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="يظهر شعار Pointblank فوق شبكة من النقاط، بينما يمر خط مسح أحمر عبرها، فيحوّل النقاط الناجحة إلى اللون الأخضر ويترك النقاط الفاشلة حمراء. وتحته: «Data validation for Python, with reports everyone can read»، ثم 71 طريقة تحقق، و11 واجهة خلفية للبيانات، و40 لغة للتقارير، وبيانات اختبار لـ 100 دولة، ثم pip install pointblank.">
   </picture>
 </p>
 
@@ -121,12 +121,12 @@ validation.all_passed()                          # False
 
 ## طريقة لكل نوع من الفحوصات
 
-يضم Pointblank ‏70 طريقة تحقق، من المقارنات والأنماط إلى التجميعات، وحداثة البيانات، والقيم الشاذة، والأشكال الهندسية، وجودة النصوص المستخدمة في تدريب نموذج. يمكن لكل طريقة أن تفحص أعمدة كثيرة دفعة واحدة، أو أن تُنفَّذ بشكل منفصل لكل مجموعة من الصفوف، أو أن تفحص نسخة محوّلة من الجدول.
+يضم Pointblank ‏71 طريقة تحقق، من المقارنات والأنماط إلى التجميعات، وحداثة البيانات، والقيم الشاذة، والأشكال الهندسية، وجودة النصوص المستخدمة في تدريب نموذج. يمكن لكل طريقة أن تفحص أعمدة كثيرة دفعة واحدة، أو أن تُنفَّذ بشكل منفصل لكل مجموعة من الصفوف، أو أن تفحص نسخة محوّلة من الجدول.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="طرق التحقق السبعون كلها في تسع مجموعات ملونة: المقارنات (8، مثل col_vals_gt وcol_vals_between)، والمجموعات والأنماط (6، مثل col_vals_in_set وcol_vals_regex)، والقيم المفقودة (9)، والاتجاهات والقيم الشاذة (4)، والصفوف والجداول (9، مثل rows_distinct وcol_schema_match وtbl_match)، والمخصصة والذكاء الاصطناعي (5، مثل col_vals_expr وcol_vals_sql وprompt)، والتجميعات (15، عائلات col_sum وcol_avg وcol_sd)، والنصوص والتعلم الآلي (8، مثل col_vals_text_quality وcol_vals_no_pii)، والجغرافية المكانية (6).">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="طرق التحقق الـ71 كلها في تسع مجموعات ملونة: المقارنات (8، مثل col_vals_gt وcol_vals_between)، والمجموعات والأنماط (6، مثل col_vals_in_set وcol_vals_regex)، والقيم المفقودة (9)، والاتجاهات والقيم الشاذة (4)، والصفوف والجداول (9، مثل rows_distinct وcol_schema_match وtbl_match)، والمخصصة والذكاء الاصطناعي (5، مثل col_vals_expr وcol_vals_sql وprompt)، والتجميعات (15، عائلات col_sum وcol_avg وcol_sd)، والنصوص والتعلم الآلي (8، مثل col_vals_text_quality وcol_vals_no_pii)، والجغرافية المكانية (7).">
   </picture>
 </p>
 

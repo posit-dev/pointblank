@@ -5972,6 +5972,18 @@ def _validation_info_to_step(
         for key in ("decimals", "format"):
             if values.get(key) is not None:
                 params[key] = values[key]
+    elif at == "col_vals_geo_speed":
+        _columns_param()
+        values = cast(dict[str, Any], vi.values or {})
+        params["max_speed"] = values.get("max_speed")
+        params["order_by"] = values.get("order_by")
+        by = values.get("by") or []
+        if by:
+            params["by"] = by[0] if len(by) == 1 else list(by)
+        if values.get("units", "km/h") != "km/h":
+            params["units"] = values["units"]
+        if values.get("format") is not None:
+            params["format"] = values["format"]
     elif at == "col_geo_crs_match":
         _columns_param()
         values = cast(dict[str, Any], vi.values or {})
@@ -20206,6 +20218,278 @@ class Validate:
 
         return self
 
+    def col_vals_geo_speed(
+        self,
+        columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals,
+        max_speed: float,
+        order_by: str,
+        by: str | list[str] | None = None,
+        units: Literal["km/h", "m/s", "mph", "kn"] = "km/h",
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether the points of a track move faster than they can.
+
+        The `col_vals_geo_speed()` validation method checks the speed from each row's point to the
+        one before it on its track: the distance between them divided by the time between them. A
+        row fails when its speed is over `max_speed=` (in `units=`). Each row is a test unit.
+
+        A track is the rows with the same values of the `by=` columns (e.g., one vehicle's pings),
+        in the order of the `order_by=` column, and without `by=`, the whole table is one track.
+        The first row of a track has no point before it, so it passes. Two rows of a track at the
+        same time fail if they're in different places (an infinite speed), since a duplicated
+        timestamp is a fault in itself, and pass if they're in the same place.
+
+        A GPS track gets a bad fix now and then: a point that jumps far off the track, from a
+        reflection off a building or a receiver that's lost its satellites. Each such point is
+        valid and in range, so only its speed gives it away. It makes two rows fail, the jump out
+        and the jump back, and the step's note counts these *spikes* (rows that fail after a
+        failing row), which are usually a bad point rather than a gap in the track.
+
+        The `order_by=` column is a datetime column, or a numeric one of seconds (such as a Unix
+        time). The distance between points in longitude and latitude (a
+        [`geo.point()`](`pointblank.geo.point`), or a geometry column with a geographic CRS or no
+        CRS) is the chord of the great circle between them (on a sphere of the Earth's mean
+        radius, 6,371 km), which is a little shorter than the great circle for points far apart
+        (by 0.1% at 1,000 km). That between points in another CRS is a straight line in the CRS's
+        unit (found with pyproj). The geometries of a geometry column must be points: for other
+        geometries, give their centroids (e.g., with `pre=`).
+
+        A missing point, time, or `by=` value, an empty point, or a value that can't be decoded as
+        one, is treated as missing, so it passes or fails as `na_pass=` says, and the row isn't
+        part of its track (the next row's speed is from the row before it). A point out of the
+        range of longitude and latitude fails, and isn't part of its track either. The reason
+        that a row fails is in a column of the results called `pb_reason_` (`too fast`, `same
+        time`, or `out of range`), and the results keep the point before each row on its track
+        (`pb_prev_x_` and `pb_prev_y_`), the distance to it (`pb_distance_`, in km for `"km/h"`,
+        m for `"m/s"`, miles for `"mph"`, and nautical miles for `"kn"`), the time since it
+        (`pb_time_`, in seconds), and the speed (`pb_speed_`), which the step report shows. With
+        `segments=`, each segment's tracks are checked apart.
+
+        A [`geo.point()`](`pointblank.geo.point`) is checked on every backend, and needs nothing
+        installed. Geometry columns in memory are read with shapely
+        (`pip install "pointblank[geo]"`). The geometry column of a DuckDB or PostGIS table is
+        read in the database, and its binary or text columns have their distinct values decoded.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns, or
+            [`geo.point()`](`pointblank.geo.point`) for a point made from a longitude and a
+            latitude column. If multiple columns are supplied or resolved, there will be a
+            separate validation step generated for each column. A geometry column is a
+            GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
+            text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table, and its
+            geometries must be points.
+        max_speed
+            The fastest speed that a row can have, in `units=`, as a number greater than 0.
+        order_by
+            The column with the time of each row: a datetime column, or a numeric one of seconds.
+        by
+            The column (or a list of columns) whose values make up a track, such as the ID of a
+            vehicle. The default, `None`, takes the whole table as one track.
+        units
+            The units of `max_speed=` and of the speeds in the results: `"km/h"` (the default),
+            `"m/s"`, `"mph"` (miles per hour), or `"kn"` (knots).
+        format
+            How the geometries of a column of text or binary values are written: `"wkt"` for
+            text (which is required, since a text column isn't taken to hold geometries
+            otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+            the column's type.
+        na_pass
+            Should a missing value pass? A missing time or `by=` value, an empty geometry, or a
+            value that can't be decoded as one, is treated as missing. The default is `False`.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list).
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"validity"`. This label appears in the validation report and feeds the
+            overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `max_speed=` isn't a number greater than 0, if `order_by=` isn't a column name, if
+            `by=` isn't `None`, a column name, or a list of them (other than `order_by=`), if
+            `units=` isn't one of `"km/h"`, `"m/s"`, `"mph"`, or `"kn"`, or if `format=` isn't
+            `None`, `"wkt"`, or `"wkb"`, or if it's given for a
+            [`geo.point()`](`pointblank.geo.point`).
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        For the examples here, we'll use a small table of pings from two delivery vans in
+        Toronto, one a minute. The third ping of van `A` is a bad fix, about 34 km east of the
+        others, and van `B` sent two pings with the same time.
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        pings = pl.DataFrame(
+            {
+                "van": ["A", "A", "A", "A", "A", "B", "B", "B", "B"],
+                "time": [
+                    "08:00", "08:01", "08:02", "08:03", "08:04", "08:00", "08:01", "08:01", "08:02"
+                ],
+                "lon": [
+                    -79.3832, -79.3700, -78.9500, -79.3450, -79.3320,
+                    -79.4000, -79.3900, -79.3850, -79.3800,
+                ],
+                "lat": [43.6532, 43.6560, 43.6600, 43.6610, 43.6640, 43.7000, 43.7050, 43.7080, 43.7100],
+            }
+        ).with_columns(
+            pl.concat_str(pl.lit("2024-05-01 "), pl.col("time")).str.to_datetime().alias("time")
+        )
+        ```
+
+        Let's validate that no van goes faster than 150 km/h:
+
+        ```{python}
+        validation = (
+            pb.Validate(data=pings)
+            .col_vals_geo_speed(
+                columns=pb.geo.point(lon="lon", lat="lat"),
+                max_speed=150,
+                order_by="time",
+                by="van",
+            )
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Three rows fail: the jump out to the bad fix of van `A` and the jump back from it, which
+        the step's note counts as a spike, and the second of van `B`'s two pings at 08:01. The
+        step report shows the point before each failing row, the distance to it, the time since
+        it, and the speed:
+
+        ```{python}
+        validation.get_step_report(i=1)
+        ```
+
+        The speed of the jumps is about 2,000 km/h, and that of the ping at the same time as the
+        one before is missing, since it has no time to cover its distance in.
+        """
+
+        assertion_type = _get_fn_name()
+
+        if (
+            isinstance(max_speed, bool)
+            or not isinstance(max_speed, (int, float))
+            or not math.isfinite(max_speed)
+            or max_speed <= 0
+        ):
+            raise ValueError(f"`max_speed=` must be a number greater than 0, not {max_speed!r}.")
+        if not isinstance(order_by, str) or not order_by:
+            raise ValueError(f"`order_by=` must be the name of a column, not {order_by!r}.")
+        by_columns = [by] if isinstance(by, str) else by
+        if by_columns is not None and (
+            not isinstance(by_columns, (list, tuple))
+            or not all(isinstance(name, str) and name for name in by_columns)
+        ):
+            raise ValueError(
+                f"`by=` must be None, the name of a column, or a list of them, not {by!r}."
+            )
+        by_columns = list(by_columns or [])
+        if order_by in by_columns:
+            raise ValueError(f"`by=` can't have the `order_by=` column ({order_by!r}).")
+        from pointblank._geo_steps import SPEED_UNITS
+
+        if units not in SPEED_UNITS:
+            raise ValueError(
+                f'`units=` must be one of "km/h", "m/s", "mph", or "kn", not {units!r}.'
+            )
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        resolved_columns = _geo_step_columns(columns, format=format)
+        _check_pre(pre=pre)
+        _check_thresholds(thresholds=thresholds)
+        _check_active_input(param=active, param_name="active")
+
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        values = {
+            "max_speed": max_speed,
+            "order_by": order_by,
+            "by": by_columns,
+            "units": units,
+            "format": format,
+        }
+
+        for column in resolved_columns:
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                values=dict(values),
+                na_pass=na_pass,
+                pre=pre,
+                segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
     def col_vals_text_quality(
         self,
         columns: str | list[str],
@@ -24855,6 +25139,30 @@ class Validate:
                         )
                         validation._add_note(
                             key="geo_not_stacked", markdown=geo_note_html, text=geo_note_text
+                        )
+
+                    elif assertion_type == "col_vals_geo_speed":
+                        na_pass = cast(bool, na_pass)
+                        from pointblank._geo_steps import interrogate_geo_speed
+
+                        results_tbl, validation.val_info = interrogate_geo_speed(
+                            tbl=data_tbl_step,
+                            column=cast("str | GeoPoint", column),
+                            max_speed=value["max_speed"],
+                            order_by=value["order_by"],
+                            by=list(value.get("by") or []),
+                            units=value.get("units", "km/h"),
+                            format=value.get("format"),
+                            na_pass=na_pass,
+                        )
+                        geo_note_html, geo_note_text = _create_geo_speed_note(
+                            validation.val_info,
+                            na_pass=na_pass,
+                            lang=self._normalized_lang(),
+                            locale=self._normalized_locale(),
+                        )
+                        validation._add_note(
+                            key="geo_speed", markdown=geo_note_html, text=geo_note_text
                         )
 
                     elif assertion_type == "col_geo_crs_match":
@@ -30985,7 +31293,8 @@ class Validate:
                 [
                     name
                     for name in checked.columns
-                    if name in ("pb_is_good_", "pb_reason_") or name.startswith(FIELD_COLUMN_PREFIX)
+                    if name in ("pb_is_good_", *_TEXT_CHECK_RESULT_COLUMNS["col_vals_geo_speed"])
+                    or name.startswith(FIELD_COLUMN_PREFIX)
                 ]
             ).to_native()
 
@@ -33480,6 +33789,7 @@ def _create_autobrief_or_failure_text(
         "col_vals_geo_type",
         "col_vals_geo_precision",
         "col_vals_geo_not_stacked",
+        "col_vals_geo_speed",
         "col_geo_crs_match",
     ):
         return _create_text_geo(
@@ -34385,7 +34695,18 @@ def _create_text_geo(
         crs=crs_label(values.get("crs")) if "crs" in values else "",
         min_decimals=values.get("min_decimals"),
         max_rows=values.get("max_rows"),
+        max_speed=_geo_speed_text(values),
     )
+
+
+def _geo_speed_text(values: dict) -> str:
+    """The `max_speed=` of a `col_vals_geo_speed()` step, with its units (e.g., `150 km/h`)."""
+    if values.get("max_speed") is None:
+        return ""
+    # (as it was given, without separators of thousands, which differ by language)
+    speed = values["max_speed"]
+    text = str(int(speed)) if float(speed).is_integer() else f"{speed:g}"
+    return f"{text} {values.get('units', 'km/h')}"
 
 
 def _create_text_outlier(lang: str, column: str, values: dict, for_failure: bool = False) -> str:
@@ -36154,6 +36475,7 @@ def _add_report_step_text(
             "col_vals_geo_type",
             "col_vals_geo_precision",
             "col_vals_geo_not_stacked",
+            "col_vals_geo_speed",
             "col_geo_crs_match",
         ]:
             values_upd.append(_geo_values_text(assertion_type[i], value, lang))
@@ -37865,8 +38187,8 @@ def _geo_values_parts(
 ) -> tuple[str, list[str]]:
     """
     Get the values of a geospatial step as plain text, for the report and the CLI: the main value
-    (`VALID`, the types, the region, the decimals, the rows at a location, or the CRS) and the
-    options that aren't the default.
+    (`VALID`, the types, the region, the decimals, the rows at a location, the speed, or the CRS)
+    and the options that aren't the default.
     """
     from pointblank._geo import crs_label
 
@@ -37894,6 +38216,12 @@ def _geo_values_parts(
         main = f"≤ {max_rows} {'ROW' if max_rows == 1 else 'ROWS'}"
         if value.get("decimals") is not None:
             badges.append(f"DECIMALS {value['decimals']}")
+    elif assertion_type == "col_vals_geo_speed":
+        # (e.g., `≤ 150 km/h` with `BY time` and `PER van`: the order of a track, and its columns)
+        main = f"≤ {_geo_speed_text(value)}"
+        badges.append(f"BY {value['order_by']}")
+        if value.get("by"):
+            badges.append(f"PER {', '.join(value['by'])}")
     elif assertion_type == "col_geo_crs_match":
         main = crs_label(value["crs"]) or "CRS"
         if value.get("exact"):
@@ -38305,6 +38633,75 @@ def _create_geo_not_stacked_note(
     return _note_html(text), text
 
 
+def _speed_value_text(speed: float, units: str, locale: str = "en") -> str:
+    """A speed in the note of a `col_vals_geo_speed()` step (e.g., `183.3 km/h`, or `4,210 km/h`)."""
+    decimals = 1 if abs(speed) < 100 else 0
+    number = _format_number_safe(speed, decimals=decimals, drop_trailing_zeros=True, locale=locale)
+    return f"{number} {units}"
+
+
+def _create_geo_speed_note(
+    info: dict[str, Any], na_pass: bool = False, lang: str = "en", locale: str = "en"
+) -> tuple[str, str]:
+    """
+    Create the note of a `col_vals_geo_speed()` step (HTML and plain text): how many rows are
+    faster than `max_speed=` from the row before them on their track (and the fastest), how many
+    are at the same time as it but somewhere else, how many of the failing rows follow another
+    failing row (as the row after a single bad point, a spike, does), and the points out of range
+    and the empty, undecodable, and missing values.
+    """
+    if lang != "en":
+        text = _geo_speed_note_text(info, na_pass, _GeoNoteText(lang, locale))
+        return _note_html(text), text
+
+    speed = _geo_speed_text(info)
+    n_too_fast = info.get("n_too_fast", 0)
+    n_same_time = info.get("n_same_time", 0)
+    n_spikes = info.get("n_spikes", 0)
+    n_out_of_range = info.get("n_out_of_range", 0)
+    n_empty = info.get("n_empty", 0)
+    n_undecodable = info.get("n_undecodable", 0)
+    n_missing = info.get("n_missing", 0)
+    sentences = []
+    if n_too_fast:
+        are, them, their = ("is", "it", "its") if n_too_fast == 1 else ("are", "them", "their")
+        fastest = _speed_value_text(info["fastest"], info.get("units", "km/h"))
+        at = f"at {fastest}" if n_too_fast == 1 else f"the fastest at {fastest}"
+        sentences.append(
+            f"{_plural(n_too_fast, 'row')} {are} faster than {speed} from the row before {them} "
+            f"on {their} track ({at})."
+        )
+    if n_same_time:
+        are, them, their = ("is", "it", "its") if n_same_time == 1 else ("are", "them", "their")
+        sentences.append(
+            f"{_plural(n_same_time, 'row')} {are} at the same time as the row before {them} on "
+            f"{their} track, but in another place."
+        )
+    if not sentences:
+        sentences.append(f"No row is faster than {speed} from the row before it on its track.")
+    if n_spikes:
+        # (a single bad point fails, and so does the row after it, whose speed is from the bad point)
+        fails, its = ("fails", "its") if n_spikes == 1 else ("fail", "their")
+        sentences.append(
+            f"{_plural(n_spikes, 'row')} {fails} right after a failing row on {its} track, as the "
+            "row after a single bad point (a spike) does: check the row before first."
+        )
+    if n_out_of_range:
+        it, was, its = ("it", "was", "its") if n_out_of_range == 1 else ("they", "were", "their")
+        sentences.append(
+            f"{_plural(n_out_of_range, 'row')} had a point out of the range of longitude and "
+            f"latitude, so {it} failed and {was} left off {its} track."
+        )
+    outcome = _geo_outcome(na_pass)
+    unusable = _geo_unusable_sentence(n_empty, n_undecodable, outcome)
+    if unusable:
+        sentences.append(unusable)
+    if n_missing:
+        sentences.append(f"{_plural(n_missing, 'row')} had a missing value and {outcome}.")
+    text = " ".join(sentences)
+    return _note_html(text), text
+
+
 # Why a geometry column has no CRS, by the kind of column (or the database)
 _NO_CRS_REASONS = {
     "text": "it's a column of text",
@@ -38663,6 +39060,28 @@ def _geo_not_stacked_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteT
             sentences.append(t("stacked_most", top=top))
     else:
         sentences = [t("stacked_none", max_rows=max_rows)]
+    sentences += t.missing_sentences(info, n_empty, n_undecodable, na_pass)
+    return t.join(sentences)
+
+
+def _geo_speed_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteText) -> str:
+    speed = _geo_speed_text(info)
+    n_too_fast = info.get("n_too_fast", 0)
+    sentences = []
+    if n_too_fast:
+        fastest = _speed_value_text(info["fastest"], info.get("units", "km/h"), t.locale)
+        sentences.append(t("speed_fast", speed=speed, n=t.count(n_too_fast), fastest=fastest))
+    for key, n in (
+        ("speed_same_time", info.get("n_same_time", 0)),
+        ("speed_spikes", info.get("n_spikes", 0)),
+        ("speed_out_of_range", info.get("n_out_of_range", 0)),
+    ):
+        if n:
+            sentences.append(t(key, n=t.count(n)))
+    if not n_too_fast and not info.get("n_same_time", 0):
+        sentences.insert(0, t("speed_none", speed=speed))
+    n_empty = info.get("n_empty", 0)
+    n_undecodable = info.get("n_undecodable", 0)
     sentences += t.missing_sentences(info, n_empty, n_undecodable, na_pass)
     return t.join(sentences)
 
@@ -39497,11 +39916,13 @@ _GEO_ROW_STEPS = (
     "col_vals_geo_type",
     "col_vals_geo_precision",
     "col_vals_geo_not_stacked",
+    "col_vals_geo_speed",
 )
 
 
-# The column that the results of each text check add, which is shown in its step report
-_TEXT_CHECK_RESULT_COLUMNS = {
+# The column (or columns) that the results of each text check add, which are shown in its step
+# report
+_TEXT_CHECK_RESULT_COLUMNS: dict[str, str | tuple[str, ...]] = {
     "rows_near_distinct": "pb_cluster_",
     "rows_not_contaminated": "pb_match_",
     "col_vals_chat_format": "pb_reason_",
@@ -39509,6 +39930,16 @@ _TEXT_CHECK_RESULT_COLUMNS = {
     "col_vals_geo_in_region": "pb_reason_",
     "col_vals_geo_precision": "pb_reason_",
     "col_vals_geo_not_stacked": "pb_reason_",
+    # (the point before each row on its track, the distance and the time to it, and the speed: the
+    # `SPEED_COLUMNS` of `pointblank._geo_steps`)
+    "col_vals_geo_speed": (
+        "pb_prev_x_",
+        "pb_prev_y_",
+        "pb_distance_",
+        "pb_time_",
+        "pb_speed_",
+        "pb_reason_",
+    ),
 }
 
 
@@ -39551,6 +39982,7 @@ def _wkb_geometry_labels(data: Any, assertion_type: str, column: Any) -> dict[st
         "col_vals_geo_in_region",
         "col_vals_geo_precision",
         "col_vals_geo_not_stacked",
+        "col_vals_geo_speed",
     ):
         name = column
     else:
@@ -39749,6 +40181,10 @@ def _step_report_row_based(
         text = STEP_REPORT_TEXT["geo_not_stacked"][lang].format(
             column=column_text, max_rows=values.get("max_rows", 1)
         )
+    elif assertion_type == "col_vals_geo_speed":
+        text = STEP_REPORT_TEXT["geo_speed"][lang].format(
+            column=column_text, max_speed=_geo_speed_text(values)
+        )
     else:
         # Fallback for any other assertion type: show the assertion type name
         text = str(assertion_type)  # pragma: no cover
@@ -39885,7 +40321,8 @@ def _step_report_row_based(
             # The columns that were checked, and the column of the results that says why
             checked = [column] if isinstance(column, str) else list(column)
             added = _TEXT_CHECK_RESULT_COLUMNS[assertion_type]
-            column = cast(Any, [c for c in [*checked, added] if c in extract_tbl_columns])
+            added = [added] if isinstance(added, str) else list(added)
+            column = cast(Any, [c for c in [*checked, *added] if c in extract_tbl_columns])
             extract_tbl_has_target_column = bool(column)
         elif assertion_type in _GEO_ROW_STEPS:
             # (the columns of a `pb.geo.point()`, or the geometry column)

@@ -1,7 +1,7 @@
 """
 The checks of `col_vals_geo_valid()`, `col_vals_geo_type()`, `col_vals_geo_in_region()`,
-`col_geo_crs_match()`, `col_vals_geo_precision()`, and `col_vals_geo_not_stacked()`, and the
-measures of `pb.geo.area()` and the other `pb.geo` measures.
+`col_geo_crs_match()`, `col_vals_geo_precision()`, `col_vals_geo_not_stacked()`, and
+`col_vals_geo_speed()`, and the measures of `pb.geo.area()` and the other `pb.geo` measures.
 
 The column of a step is a geometry column (see `pointblank._geo`) or a `pb.geo.point()` of two
 numeric columns. The checks of points that need no geometry (the range, the (0, 0) check, a
@@ -14,6 +14,7 @@ the region's grid (see `pointblank._geo_region.grid_cells()`).
 from __future__ import annotations
 
 import functools
+import math
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -2129,6 +2130,420 @@ def interrogate_geo_not_stacked(
     results = results.drop([KEY_COLUMN, *filled, KEY_MISSING_COLUMN, UNUSABLE_COLUMN, COUNT_COLUMN])
     if point:
         results = results.drop(KEY_Y_COLUMN)
+    return _lazy_if_needed(results, was_polars_lazy).to_native(), info
+
+
+# ---------------------------------------------------------------------------------------------
+# `col_vals_geo_speed()`
+# ---------------------------------------------------------------------------------------------
+
+# The units of `col_vals_geo_speed()`: each one's factor from metres per second, and the unit of
+# the distances in the results, with its length in metres
+SPEED_UNITS = {
+    "km/h": (3.6, "km", 1000.0),
+    "m/s": (1.0, "m", 1.0),
+    "mph": (3600 / 1609.344, "mi", 1609.344),
+    "kn": (3600 / 1852, "nmi", 1852.0),
+}
+
+# The mean radius of the Earth, in metres (that of the IUGG)
+EARTH_RADIUS = 6_371_008.8
+
+# The columns of the results of a `col_vals_geo_speed()` step that the step report shows: the
+# point before each row's on its track, the distance to it (in the unit of `SPEED_UNITS`), the time
+# since it (in seconds), and the speed (in the step's units); they're missing for the first row of
+# a track, and the speed is missing for a row at the same time as the one before
+PREV_X_COLUMN = "pb_prev_x_"
+PREV_Y_COLUMN = "pb_prev_y_"
+DISTANCE_COLUMN = "pb_distance_"
+ELAPSED_COLUMN = "pb_time_"
+SPEED_COLUMN = "pb_speed_"
+SPEED_COLUMNS = (PREV_X_COLUMN, PREV_Y_COLUMN, DISTANCE_COLUMN, ELAPSED_COLUMN, SPEED_COLUMN)
+
+# The columns of the results of a `col_vals_geo_speed()` step with each row's x and y, its time in
+# seconds (and that time, or 0 for a row that isn't on a track, to order the rows by), whether it's
+# on a track, and its `by=` values with the missing ones filled in; with those of the row before
+# and the row before that (as `pb_geo_x_1_`, `pb_geo_x_2_`, ...), and the distances to them; they're
+# taken off once the step's counts are made
+X_COLUMN = "pb_geo_x_"
+Y_COLUMN = "pb_geo_y_"
+TIME_COLUMN = "pb_geo_t_"
+TIME_ORDER_COLUMN = "pb_geo_t_order_"
+ON_TRACK_COLUMN = "pb_geo_on_track_"
+BY_COLUMN = "pb_geo_by_{}_"
+DISTANCE_COLUMNS = ("pb_geo_distance_1_", "pb_geo_distance_2_")
+
+
+def _shifted(name: str, n: int) -> str:
+    return f"{name}{n}_"
+
+
+def _series(u: nw.Expr, coefficients: list[float]) -> nw.Expr:
+    """The sum of `coefficients[k] * u ** k`, in Horner's form."""
+    total = nw.lit(coefficients[-1])
+    for c in reversed(coefficients[:-1]):
+        total = total * u + c
+    return total
+
+
+def _sin_squared(a: nw.Expr) -> nw.Expr:
+    """
+    The square of the sine of an angle `a` in radians, from 0 to π/2, as its Taylor series (with
+    no subtraction from 1, so it's as precise for a small angle as for a large one).
+    """
+    # (sin²(a) = Σ (-1)^(n+1) 2^(2n-1) a^(2n) / (2n)!, for n from 1; Narwhals has no `sin()` before
+    # version 2.12, and to 13 terms the error is less than 1e-14)
+    u = a * a
+    terms = [(-1) ** (n + 1) * 2 ** (2 * n - 1) / math.factorial(2 * n) for n in range(1, 14)]
+    return u * _series(u, terms)
+
+
+def _cos(a: nw.Expr) -> nw.Expr:
+    """The cosine of an angle `a` in radians, from -π/2 to π/2, as its Taylor series."""
+    terms = [(-1) ** n / math.factorial(2 * n) for n in range(11)]
+    return _series(a * a, terms)
+
+
+def _with_distances(
+    results: Any, segments: list[tuple[str, str, str, str]], geographic: bool, unit: float
+) -> Any:
+    """
+    Add the distance, in metres, of each of the segments (the x and y columns of its start and of
+    its end) as `DISTANCE_COLUMNS`: the chord of a great circle for longitudes and latitudes (with
+    the mean radius of the Earth), and the straight line, in the CRS's units of `unit` metres,
+    otherwise.
+    """
+    names = DISTANCE_COLUMNS[: len(segments)]
+    if not geographic:
+        return results.with_columns(
+            (((nw.col(x1) - nw.col(x0)) ** 2 + (nw.col(y1) - nw.col(y0)) ** 2).sqrt() * unit).alias(
+                name
+            )
+            for (x0, y0, x1, y1), name in zip(segments, names)
+        )
+
+    # The chord is 2R √(sin²(Δφ / 2) + cos φ₁ cos φ₂ sin²(Δλ / 2)); half of each difference is
+    # taken first (with that of the longitudes folded into 0 to 90 degrees, which has the same
+    # sine), so that the series are given angles they're precise for
+    radians = math.pi / 180
+    halves = {}
+    for k, (x0, y0, x1, y1) in enumerate(segments):
+        half_lon = (nw.col(x1) - nw.col(x0)).abs() / 2
+        folded = nw.when(half_lon > 90).then(180 - half_lon).otherwise(half_lon)
+        halves.update(
+            {
+                f"pb_geo_half_lat_{k}_": (nw.col(y1) - nw.col(y0)) / 2 * radians,
+                f"pb_geo_half_lon_{k}_": folded * radians,
+                f"pb_geo_lat_0_{k}_": nw.col(y0) * radians,
+                f"pb_geo_lat_1_{k}_": nw.col(y1) * radians,
+            }
+        )
+    results = results.with_columns(expr.alias(name) for name, expr in halves.items())
+    distances = []
+    for k, name in enumerate(names):
+        haversine = _sin_squared(nw.col(f"pb_geo_half_lat_{k}_")) + _cos(
+            nw.col(f"pb_geo_lat_0_{k}_")
+        ) * _cos(nw.col(f"pb_geo_lat_1_{k}_")) * _sin_squared(nw.col(f"pb_geo_half_lon_{k}_"))
+        distances.append((haversine.sqrt() * (2 * EARTH_RADIUS)).alias(name))
+    return results.with_columns(distances).drop(list(halves))
+
+
+def _metres_per_unit(crs: Any, step: str, column: str) -> float:
+    """The length in metres of the unit of a CRS that isn't geographic (with pyproj)."""
+    pyproj = _pyproj_or_none()
+    if pyproj is None:
+        raise StepEvaluationError(
+            f"{step}() needs pyproj for the unit of the CRS of {column!r} ({crs_label(crs)}), "
+            f"which isn't longitude and latitude: install it with {GEO_INSTALL_HINT}."
+        )
+    try:
+        factor = _pyproj_crs(pyproj, crs).axis_info[0].unit_conversion_factor
+    except Exception:
+        factor = None
+    if not factor:
+        raise StepEvaluationError(
+            f"{step}() can't find the unit of the CRS of {column!r} ({crs_label(crs)})."
+        )
+    return float(factor)
+
+
+def _geometry_xy(geometries: Geometries) -> dict[str, Any]:
+    """The x and y of each point, and why a geometry has none, with shapely."""
+    x, flags = _measures(geometries, "x")
+    y, _ = _measures(geometries, "y")
+    return {X_COLUMN: x, Y_COLUMN: y, UNUSABLE_COLUMN: flags}
+
+
+def _sql_geometry_xy(expr: Any, backend: str) -> dict[str, Any]:
+    x, flag = _sql_measures(expr, backend, "x")
+    y, _ = _sql_measures(expr, backend, "y")
+    return {X_COLUMN: x, Y_COLUMN: y, UNUSABLE_COLUMN: flag}
+
+
+def _with_seconds(results: Any, order_by: str, step: str) -> Any:
+    """
+    Add the time of each row, in seconds, as `TIME_COLUMN`: that of a datetime `order_by` since
+    1970 (or, for a numeric one, its value).
+    """
+    dtype = results.collect_schema()[order_by]
+    if dtype.is_numeric():
+        return results.with_columns(nw.col(order_by).cast(nw.Float64()).alias(TIME_COLUMN))
+    if dtype != nw.Datetime:
+        raise StepEvaluationError(
+            f"The column {order_by!r} of the {step}() step (in `order_by=`) isn't a datetime or "
+            f"numeric column (it's {dtype})."
+        )
+    native = results.to_native()
+    if results.implementation == nw.Implementation.IBIS:
+        import ibis
+        import ibis.expr.datatypes as dt
+
+        t = native[order_by]
+        if ibis.get_backend(native).name == "sqlite":
+            # (SQLite's seconds are whole numbers, but its Julian days have the fractions)
+            julian_day = _st("julianday", (dt.timestamp,), dt.float64)
+            seconds = (julian_day(t) - 2440587.5) * 86400.0
+        else:
+            # (Ibis has the seconds as a 32-bit integer, which a fraction of a second fails)
+            seconds = t.epoch_seconds().cast("float64")
+        return nw.from_native(native.mutate(**{TIME_COLUMN: seconds}))
+    if results.implementation.is_pyspark() or results.implementation.is_pyspark_connect():
+        from pyspark.sql import functions as F
+
+        return nw.from_native(native.withColumn(TIME_COLUMN, F.col(order_by).cast("double")))
+    return results.with_columns((nw.col(order_by).dt.timestamp("us") / 1e6).alias(TIME_COLUMN))
+
+
+def _fill_expr(results: Any, name: str) -> nw.Expr:
+    """A column with its missing values filled in, with a value of its type."""
+    dtype = results.collect_schema()[name]
+    if dtype == nw.String:
+        return nw.col(name).fill_null("")
+    if dtype == nw.Boolean:
+        return nw.col(name).fill_null(False)
+    if dtype.is_numeric():
+        return nw.col(name).fill_null(0)
+    return nw.col(name).cast(nw.String()).fill_null("")
+
+
+def _counts(nw_tbl: Any, conditions: dict[str, nw.Expr]) -> dict[str, int]:
+    """The number of rows for which each condition holds, in one query."""
+    one, zero = nw.lit(1, dtype=nw.Int64()), nw.lit(0, dtype=nw.Int64())
+    counted = nw_tbl.select(
+        nw.when(condition).then(one).otherwise(zero).sum().alias(name)
+        for name, condition in conditions.items()
+    )
+    if isinstance(counted, nw.LazyFrame):
+        counted = counted.collect()
+    return {name: int(counted.item(0, name) or 0) for name in conditions}
+
+
+def interrogate_geo_speed(
+    tbl: Any,
+    column: str | GeoPoint,
+    max_speed: float,
+    order_by: str,
+    by: list[str],
+    units: str,
+    format: str | None,
+    na_pass: bool,
+) -> tuple[Any, dict[str, Any]]:
+    """
+    Check that the speed from the point before each row's on its track to the row's point isn't
+    over `max_speed` (in `units`). A track is the rows with the same `by` values, in the order of
+    `order_by` (a datetime column, or a numeric one of seconds), and its first row passes. Two rows
+    of a track at the same time fail in different places, and pass in the same place.
+
+    The distance between points in longitude and latitude (a `pb.geo.point()`, or a geometry
+    column with a geographic CRS or none) is the chord of a great circle, a little shorter than
+    the great circle for points far apart; that between points in another CRS is a straight line,
+    in the CRS's unit (with pyproj). A geometry column must have points. A missing point, time, or
+    `by` value, an empty point, or one that can't be decoded is treated as missing, so `na_pass`
+    decides, and the row isn't part of its track; so is a point out of the range of longitude and
+    latitude, which fails.
+
+    The reason each row fails is in the `pb_reason_` column of the results (`too fast`, `same
+    time`, or `out of range`), and the results keep the columns of `SPEED_COLUMNS`. Returns the
+    results table and, for the step's note, the numbers of rows too fast, at the same time, and in
+    spikes (failing after a failing row: a point that's off the track gives two in a row), and
+    the fastest speed.
+    """
+    step = "col_vals_geo_speed"
+    nw_tbl = nw.from_native(tbl)
+    was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
+    point = isinstance(column, GeoPoint)
+    checked = [*(column.columns if point else [column]), order_by, *by]
+    by_columns = [BY_COLUMN.format(k) for k in range(len(by))]
+    names = [X_COLUMN, Y_COLUMN, TIME_COLUMN, ON_TRACK_COLUMN, *by_columns]
+    added = [
+        *names,
+        *(_shifted(name, n) for n in (1, 2) for name in names),
+        TIME_ORDER_COLUMN,
+        UNUSABLE_COLUMN,
+        *DISTANCE_COLUMNS,
+        *SPEED_COLUMNS,
+        REASON_COLUMN,
+    ]
+    for name in added:
+        _check_step_columns(nw_tbl, checked, step, name)
+
+    if point:
+        lon, lat, missing = _point_exprs(nw_tbl, column, step)
+        results = nw_tbl.with_columns(
+            nw.when(~missing).then(lon.cast(nw.Float64())).alias(X_COLUMN),
+            nw.when(~missing).then(lat.cast(nw.Float64())).alias(Y_COLUMN),
+        )
+        geographic, unit = True, 1.0
+    else:
+        crs = _column_or_database_crs(nw_tbl, column)
+        results = with_geo_values(
+            nw_tbl,
+            column,
+            step=step,
+            added={X_COLUMN: "float64", Y_COLUMN: "float64", UNUSABLE_COLUMN: "string"},
+            compute=_geometry_xy,
+            compute_sql=_sql_geometry_xy,
+            format=format,
+        )
+        n_not_points = _count(results, nw.col(UNUSABLE_COLUMN) == "not_point")
+        if n_not_points:
+            some = (
+                "1 geometry of {!r} isn't a point"
+                if n_not_points == 1
+                else f"{n_not_points} geometries of {{!r}} aren't points"
+            ).format(column)
+            raise StepEvaluationError(
+                f"{step}() measures the speed between points, but {some}: give it "
+                "`pb.geo.point()` of the longitude and latitude columns, or the centroids of the "
+                "geometries (e.g., with `pre=`)."
+            )
+        # (a column with no CRS is taken to be in longitude and latitude)
+        geographic = crs is None or is_geographic(crs)
+        unit = 1.0 if geographic else _metres_per_unit(crs, step, column)
+        missing = nw.col(column).is_null()
+
+    results = _with_seconds(results, order_by, step)
+    x, y, t = nw.col(X_COLUMN), nw.col(Y_COLUMN), nw.col(TIME_COLUMN)
+    missing = missing | _safe_is_nan_or_null_expr(results, t, TIME_COLUMN)
+    for name in by:
+        missing = missing | nw.col(name).is_null()
+    # (a point has no `UNUSABLE_COLUMN`, since a missing text literal is the text "None" with
+    # pandas in older Narwhals)
+    unusable = nw.col(UNUSABLE_COLUMN)
+    usable = (~missing if point else ~missing & unusable.is_null()).fill_null(False)
+    unusable_cases = (
+        [] if point else [(unusable == code, code) for code in ("empty", "undecodable")]
+    )
+    # (NaN is out of range too, as is a point of a geometry with no CRS that isn't in longitude
+    # and latitude)
+    out_of_range: nw.Expr | None = None
+    on_track = usable
+    if geographic:
+        in_range = (x >= -180) & (x <= 180) & (y >= -90) & (y <= 90)
+        out_of_range = (usable & ~in_range).fill_null(False)
+        on_track = (usable & in_range).fill_null(False)
+
+    # The row before each one on its track, and the one before that, are the rows before it in the
+    # order of the tracks, with their times (those not on a track are put before the others, so
+    # the row before the first of a track isn't on it); this needs no partition, which PyArrow
+    # lacks, and the rows are shifted in one go, so that rows at the same time are in the same
+    # order for each
+    results = results.with_columns(
+        on_track.alias(ON_TRACK_COLUMN),
+        nw.when(on_track).then(t).otherwise(nw.lit(0.0)).alias(TIME_ORDER_COLUMN),
+        *(_fill_expr(results, name).alias(filled) for name, filled in zip(by, by_columns)),
+    )
+    order = [*by_columns, ON_TRACK_COLUMN, TIME_ORDER_COLUMN]
+    results = results.with_columns(
+        nw.col(name).shift(n).over(order_by=order).alias(_shifted(name, n))
+        for n in (1, 2)
+        for name in names
+    )
+
+    def same_track(n: int) -> nw.Expr:
+        same = nw.col(ON_TRACK_COLUMN) & nw.col(_shifted(ON_TRACK_COLUMN, n))
+        for name in by_columns:
+            same = same & (nw.col(_shifted(name, n)) == nw.col(name))
+        return same.fill_null(False)
+
+    x1, y1, t1 = (_shifted(name, 1) for name in (X_COLUMN, Y_COLUMN, TIME_COLUMN))
+    x2, y2, t2 = (_shifted(name, 2) for name in (X_COLUMN, Y_COLUMN, TIME_COLUMN))
+    results = _with_distances(
+        results, [(x1, y1, X_COLUMN, Y_COLUMN), (x2, y2, x1, y1)], geographic, unit
+    )
+    factor, distance_unit, unit_length = SPEED_UNITS[units]
+
+    def failing(on_track: nw.Expr, distance: nw.Expr, elapsed: nw.Expr) -> tuple[Any, Any, Any]:
+        # (whether a row is at the same time as the one before, in another place, and whether
+        # it's too fast; with its speed, if it's on a track after a row at another time)
+        # (not dividing by 0, which fails in PostgreSQL, even where it isn't used)
+        moved = (on_track & (elapsed > 0)).fill_null(False)
+        raw_speed = distance / nw.when((elapsed > 0).fill_null(False)).then(elapsed) * factor
+        same_time = (on_track & (elapsed == 0) & (distance > 0)).fill_null(False)
+        too_fast = (moved & (raw_speed > max_speed)).fill_null(False)
+        return same_time, too_fast, nw.when(moved).then(raw_speed)
+
+    distance_1, distance_2 = (nw.col(name) for name in DISTANCE_COLUMNS)
+    on_track_1 = same_track(1)
+    same_time, too_fast, speed = failing(on_track_1, distance_1, t - nw.col(t1))
+    before_same_time, before_too_fast, _ = failing(
+        same_track(2), distance_2, nw.col(t1) - nw.col(t2)
+    )
+    fails = same_time | too_fast
+    in_spike = fails & (before_same_time | before_too_fast)
+    results = results.with_columns(
+        nw.when(on_track_1).then(nw.col(x1)).alias(PREV_X_COLUMN),
+        nw.when(on_track_1).then(nw.col(y1)).alias(PREV_Y_COLUMN),
+        nw.when(on_track_1).then(distance_1 / unit_length).alias(DISTANCE_COLUMN),
+        nw.when(on_track_1).then(t - nw.col(t1)).alias(ELAPSED_COLUMN),
+        # (no speed for a row at the same time as the one before, unless it hasn't moved)
+        nw.when((on_track_1 & (distance_1 == 0)).fill_null(False))
+        .then(nw.lit(0.0))
+        .otherwise(speed)
+        .alias(SPEED_COLUMN),
+        _first_case(
+            [
+                (missing, MISSING_REASON),
+                *unusable_cases,
+                *([] if out_of_range is None else [(out_of_range, "out of range")]),
+                (same_time, "same time"),
+                (too_fast, "too fast"),
+            ]
+        ).alias(REASON_COLUMN),
+        pb_is_good_=nw.when(usable)
+        .then(~(fails if out_of_range is None else out_of_range | fails))
+        .otherwise(nw.lit(na_pass)),
+    )
+
+    conditions = {
+        "n_too_fast": too_fast,
+        "n_same_time": same_time,
+        "n_spikes": in_spike,
+        "n_missing": missing,
+        **{f"n_{code}": condition for condition, code in unusable_cases},
+    }
+    if out_of_range is not None:
+        conditions["n_out_of_range"] = out_of_range
+    counts = {"n_empty": 0, "n_undecodable": 0, "n_out_of_range": 0}
+    counts.update(_counts(results, conditions))
+    fastest = None
+    if counts["n_too_fast"]:
+        found = results.select(nw.when(too_fast).then(nw.col(SPEED_COLUMN)).max().alias("pb_max_"))
+        if isinstance(found, nw.LazyFrame):
+            found = found.collect()
+        fastest = float(found.item(0, "pb_max_"))
+    info = {
+        **counts,
+        "fastest": fastest,
+        "max_speed": max_speed,
+        "units": units,
+        "distance_unit": distance_unit,
+        "point": point,
+    }
+    results = results.drop(
+        [name for name in added if name not in (*SPEED_COLUMNS, REASON_COLUMN)],
+        strict=False,
+    )
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
 
 

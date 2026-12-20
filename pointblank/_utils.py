@@ -470,6 +470,12 @@ _RESULT_COLUMNS = (
     "pb_match_",
     "pb_reason_",
     "pb_votes_",
+    # (those of `col_vals_geo_speed()`)
+    "pb_prev_x_",
+    "pb_prev_y_",
+    "pb_distance_",
+    "pb_time_",
+    "pb_speed_",
 )
 
 
@@ -486,8 +492,8 @@ def _with_row_index(
     their first column, with ties broken by the other columns that can be sorted (numeric,
     temporal, string, and boolean ones) so that the numbering doesn't vary from run to run. The
     results columns (`pb_is_good_`, and the `pb_score_`, `pb_cluster_`, `pb_match_`, `pb_reason_`,
-    and `pb_votes_` columns that some steps add next to it) aren't used, so a table is numbered the
-    same with or without them.
+    `pb_votes_`, and speed columns that some steps add next to it) aren't used, so a table is
+    numbered the same with or without them.
 
     Parameters
     ----------

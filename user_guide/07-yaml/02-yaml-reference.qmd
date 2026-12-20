@@ -646,6 +646,20 @@ path of a `.geojson` file. A table of polygons can only be given in Python.
     brief: "No stacked customers"      # OPTIONAL: Step description
 ```
 
+`~~pointblank.Validate.col_vals_geo_speed`: do the points of each track move too fast?
+
+```yaml
+- col_vals_geo_speed:
+    columns: pb.geo.point(lon="lon", lat="lat")  # REQUIRED: Point geometry column(s), or a point
+    max_speed: 150                     # REQUIRED: Fastest speed allowed, in units
+    order_by: time                     # REQUIRED: Datetime column, or numeric one of seconds
+    by: van                            # OPTIONAL: Column(s) whose values make up a track
+    units: km/h                        # OPTIONAL: km/h, m/s, mph, or kn (default: km/h)
+    format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
+    na_pass: false                     # OPTIONAL: Pass NULL (and empty) points
+    brief: "No bad GPS fixes"          # OPTIONAL: Step description
+```
+
 Neither these steps nor the `pb.geo` helpers need `allow_python=True`. See the
 [Validating Geospatial Data](../02-advanced-validation/12-geospatial-data.qmd) page for what each
 one checks.

@@ -135,9 +135,10 @@ each row against a condition written in SQL
 [`Validate.col_vals_geo_in_region()`](`Validate.col_vals_geo_in_region`),
 [`Validate.col_vals_geo_type()`](`Validate.col_vals_geo_type`),
 [`Validate.col_vals_geo_precision()`](`Validate.col_vals_geo_precision`),
-[`Validate.col_vals_geo_not_stacked()`](`Validate.col_vals_geo_not_stacked`)) for checking that
-points and geometries are valid, inside a region, of the expected type, precise enough, and not
-stacked at the same location (see
+[`Validate.col_vals_geo_not_stacked()`](`Validate.col_vals_geo_not_stacked`),
+[`Validate.col_vals_geo_speed()`](`Validate.col_vals_geo_speed`)) for checking that points and
+geometries are valid, inside a region, of the expected type, precise enough, not stacked at the
+same location, and not too fast along a track (see
 [Validating Geospatial Data](../advanced-validation/geospatial-data.qmd))
 
 Now let's look at some key examples from select categories of column value validations.
