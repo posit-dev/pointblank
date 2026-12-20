@@ -174,7 +174,7 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
 .col_vals_geo_precision(columns, min_decimals, format=None,
                         na_pass=False, ...)
 .col_vals_geo_not_stacked(columns, max_rows=1, decimals=None,
-                          format=None, na_pass=False, ...)
+                          within=None, format=None, na_pass=False, ...)
 .col_vals_geo_speed(columns, max_speed, order_by, by=None, units="km/h",
                     format=None, na_pass=False, ...)
 .col_vals_geo_not_overlapping(columns, max_overlap=0, format=None,
@@ -209,7 +209,12 @@ less fails coordinates that are all multiples of 10, 100, ...), such as
 a point geocoded only to a town. `col_vals_geo_not_stacked()` fails the
 rows at a location that has more than `max_rows` rows (points rounded
 to `decimals`, or geometries compared in 2D after normalizing), and its
-note names the locations with the most rows. `col_vals_geo_speed()`
+note names the locations with the most rows. With `within` (not with
+`decimals`, in the units of the CRS: degrees for longitude and
+latitude, where 0.001 is about 110 m), a row counts the rows within
+that distance of its location, itself included, to find near copies;
+geometries are near when each is within `within` of every point of the
+other. The counts aren't transitive. `col_vals_geo_speed()`
 fails the rows of a track (the rows with the same `by` values, in the
 order of `order_by`, a datetime column or a numeric one of seconds)
 faster than `max_speed` (`units` is `"km/h"`, `"m/s"`, `"mph"`, or

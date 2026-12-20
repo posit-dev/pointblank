@@ -293,7 +293,7 @@ steps:
   - col_vals_geo_not_stacked:
       columns: pb.geo.point(lon="lon", lat="lat")
       max_rows: 2
-      decimals: 4  # Optional: round the coordinates first
+      decimals: 4  # Optional: round the coordinates first; or within: 0.001 to count near rows
   - col_vals_geo_speed:
       columns: pb.geo.point(lon="lon", lat="lat")
       max_speed: 150  # In units (km/h by default; or m/s, mph, kn)
