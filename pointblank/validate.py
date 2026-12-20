@@ -5969,7 +5969,7 @@ def _validation_info_to_step(
         values = cast(dict[str, Any], vi.values or {})
         if values.get("max_rows", 1) != 1:
             params["max_rows"] = values["max_rows"]
-        for key in ("decimals", "format"):
+        for key in ("decimals", "within", "format"):
             if values.get(key) is not None:
                 params[key] = values[key]
     elif at == "col_vals_geo_speed":
@@ -19999,6 +19999,7 @@ class Validate:
         columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals,
         max_rows: int = 1,
         decimals: int | None = None,
+        within: float | None = None,
         format: str | None = None,
         na_pass: bool = False,
         pre: Callable | None = None,
@@ -20033,6 +20034,21 @@ class Validate:
         their normalized form), with their coordinates snapped to a grid of `10 ** -decimals`
         with `decimals=`. Z and M values aren't part of a location.
 
+        With `within=`, there's no grid: a row's count is the number of rows whose location is
+        within that distance of its own, the row itself included, and the row fails when the
+        count is over `max_rows=`. That finds near copies, such as a fallback point that a
+        geocoder moves by a few metres each time. Points are near each other when the distance
+        between them is no more than `within=`. Geometries are near each other when each one is
+        within `within=` of every point of the other (their Hausdorff distance is no more than
+        `within=`), which is tested as each one being covered by the other's buffer of
+        `within=`; since a buffer is drawn with straight segments, two geometries at almost
+        exactly that distance may not count as near. The counts aren't transitive: in a line of
+        points spaced just under `within=` apart, each point is near its neighbours but not
+        those two along, so each row is counted against its own neighbourhood rather than as
+        part of one cluster. The note then lists the location with the most rows near it, and
+        then, in turn, the location with the most rows near it that isn't within `within=` of
+        one already listed, so that one cluster isn't listed many times.
+
         The default, `max_rows=1`, asks for every location to be distinct. Some locations are
         rightly shared: the flats of one building usually have its point, and so a table of
         addresses needs a higher `max_rows=`. With `segments=`, the rows are counted within each
@@ -20041,7 +20057,8 @@ class Validate:
         An empty geometry, or a value that can't be decoded as one, is treated as missing, so it
         passes or fails as `na_pass=` says, and it isn't counted at any location. The reason that
         a row fails is in a column of the results called `pb_reason_`, with the number of rows
-        at its location (e.g., `stacked: 12 rows`).
+        at its location (e.g., `stacked: 12 rows`, or `stacked: 12 rows within 0.001` with
+        `within=`).
 
         The column can also be a point made from two numeric columns with
         [`geo.point()`](`pointblank.geo.point`), which is counted on every backend, and needs
@@ -20067,7 +20084,15 @@ class Validate:
             The number of decimals to round the coordinates to before comparing locations, as a
             whole number from -10 to 10 (e.g., `4` for points in degrees to about 11 m, or `-1`
             for coordinates in metres to 10 m). The default, `None`, compares the coordinates as
-            they are.
+            they are. It can't be given with `within=`.
+        within
+            The distance within which other rows' locations count as the row's own, as a number
+            greater than 0, in the units of the column's CRS (see above). For coordinates in
+            longitude and latitude it's in degrees, where `0.0001` is about 11 m, `0.001` about
+            110 m, and `0.01` about 1.1 km from north to south; from east to west a degree is
+            shorter away from the equator (about 0.7 times as long at 45 degrees of latitude). The
+            default, `None`, counts only the rows at the same location. It can't be given with
+            `decimals=`.
         format
             How the geometries of a column of text or binary values are written: `"wkt"` for
             text (which is required, since a text column isn't taken to hold geometries
@@ -20121,8 +20146,9 @@ class Validate:
         ------
         ValueError
             If `max_rows=` isn't a whole number of at least 1, if `decimals=` isn't `None` or a
-            whole number from -10 to 10, or if `format=` isn't `None`, `"wkt"`, or `"wkb"`, or if
-            it's given for a [`geo.point()`](`pointblank.geo.point`).
+            whole number from -10 to 10, if `within=` isn't `None` or a number greater than 0, if
+            both `decimals=` and `within=` are given, or if `format=` isn't `None`, `"wkt"`, or
+            `"wkb"`, or if it's given for a [`geo.point()`](`pointblank.geo.point`).
 
         Examples
         --------
@@ -20186,6 +20212,31 @@ class Validate:
 
         The three customers at the fallback point still fail, since three rows are more than
         `max_rows=2`.
+
+        Some geocoders move their fallback point by a few metres each time, so the rows aren't
+        at exactly one point, and rounding can split them: `-97.0004` and `-97.0006` round to
+        different values with `decimals=3`. Here, three customers are within about 50 m of
+        (-97, 38). With `within=0.001` (about 100 m), each row counts the rows within that
+        distance of it:
+
+        ```{python}
+        jittered = pl.DataFrame(
+            {
+                "customer": ["Ames", "Baker", "Chen", "Diaz", "Evans", "Ford"],
+                "lon": [-93.61981, -97.0004, -96.79702, -97.0006, -97.0001, -95.36938],
+                "lat": [42.03471, 38.0002, 32.77666, 37.9998, 38.0, 29.76043],
+            }
+        )
+
+        (
+            pb.Validate(data=jittered)
+            .col_vals_geo_not_stacked(columns=pb.geo.point(lon="lon", lat="lat"), within=0.001)
+            .interrogate()
+        )
+        ```
+
+        The three customers near the fallback point fail, each with three rows within 0.001
+        degrees of it, and the note lists the location with the most rows near it.
         """
 
         assertion_type = _get_fn_name()
@@ -20198,6 +20249,15 @@ class Validate:
             raise ValueError(
                 f"`decimals=` must be None or a whole number from -10 to 10, not {decimals!r}."
             )
+        if within is not None and (
+            isinstance(within, bool)
+            or not isinstance(within, (int, float))
+            or not math.isfinite(within)
+            or within <= 0
+        ):
+            raise ValueError(f"`within=` must be None or a number greater than 0, not {within!r}.")
+        if within is not None and decimals is not None:
+            raise ValueError("`within=` and `decimals=` can't both be given.")
         _check_boolean_input(param=na_pass, param_name="na_pass")
         resolved_columns = _geo_step_columns(columns, format=format)
         _check_pre(pre=pre)
@@ -20211,7 +20271,7 @@ class Validate:
         )
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
-        values = {"max_rows": max_rows, "decimals": decimals, "format": format}
+        values = {"max_rows": max_rows, "decimals": decimals, "within": within, "format": format}
 
         for column in resolved_columns:
             val_info = _ValidationInfo(
@@ -25630,6 +25690,7 @@ class Validate:
                             decimals=value.get("decimals"),
                             format=value.get("format"),
                             na_pass=na_pass,
+                            within=value.get("within"),
                         )
                         geo_note_html, geo_note_text = _create_geo_not_stacked_note(
                             validation.val_info,
@@ -35220,6 +35281,8 @@ def _create_text_geo(
         key, column_text = f"{assertion_type}_{type_}_text", f"(`{column.lon}`, `{column.lat}`)"
     else:
         key, column_text = f"{assertion_type}_{type_}_text", f"`{column}`"
+    if assertion_type == "col_vals_geo_not_stacked" and values.get("within") is not None:
+        key = f"{assertion_type}_within_{type_}_text"
 
     inside = "geo_inside_text" if values.get("boundary", True) else "geo_strictly_inside_text"
     region_text = EXPECT_FAIL_TEXT[inside][lang].format(
@@ -35244,6 +35307,7 @@ def _create_text_geo(
         max_speed=_geo_speed_text(values),
         max_overlap=_geo_overlap_text(values),
         gap_width=_geo_gap_text(values),
+        within=_geo_within_text(values) if values.get("within") is not None else "",
     )
 
 
@@ -38766,6 +38830,8 @@ def _geo_values_parts(
         main = f"≤ {max_rows} {'ROW' if max_rows == 1 else 'ROWS'}"
         if value.get("decimals") is not None:
             badges.append(f"DECIMALS {value['decimals']}")
+        if value.get("within") is not None:
+            badges.append(f"WITHIN {_geo_within_text(value)}")
     elif assertion_type == "col_vals_geo_speed":
         # (e.g., `≤ 150 km/h` with `BY time` and `PER van`: the order of a track, and its columns)
         main = f"≤ {_geo_speed_text(value)}"
@@ -39157,7 +39223,9 @@ def _create_geo_not_stacked_note(
     n_undecodable = info.get("n_undecodable", 0)
     n_missing = info.get("n_missing", 0)
     over = f"more than {_plural(max_rows, 'row')}"
-    if not n_stacked:
+    if info.get("within") is not None:
+        sentences = _geo_near_copies_sentences(info, noun, over)
+    elif not n_stacked:
         failed = n_empty or n_undecodable or n_missing
         if max_rows == 1 and not failed:
             sentences = [f"Every {noun} is at a location of its own."]
@@ -39192,6 +39260,45 @@ def _create_geo_not_stacked_note(
         sentences.append(f"{_plural(n_missing, 'row')} had a missing value and {outcome}.")
     text = " ".join(sentences)
     return _note_html(text), text
+
+
+def _geo_near_copies_sentences(info: dict[str, Any], noun: str, over: str) -> list[str]:
+    """
+    The sentences of the note of a `col_vals_geo_not_stacked()` step with `within=` (in English)
+    on the rows with too many rows near them, and the locations with the most (see
+    `spread_out()`).
+    """
+    from pointblank._geo_steps import STACKED_SHOWN
+
+    n_stacked = info.get("n_stacked", 0)
+    within = _geo_within_text(info)
+    if not n_stacked:
+        failed = info.get("n_empty", 0) or info.get("n_undecodable", 0) or info.get("n_missing", 0)
+        if info.get("max_rows", 1) == 1 and not failed:
+            return [f"No {noun} is within {within} of another row's {noun}."]
+        return [f"No location has {over} within {within} of it."]
+    if n_stacked == 1:
+        sentences = [f"1 row has {over} within {within} of its location (itself included)."]
+    else:
+        sentences = [
+            f"{n_stacked:,} rows have {over} within {within} of their location "
+            "(themselves included)."
+        ]
+    locations = info.get("locations") or []
+    listed = [f"{location['n']:,} at {_stacked_location_text(location)}" for location in locations]
+    apart = f"each farther than {within} from the others"
+    if len(listed) == 1 and not info.get("more_locations"):
+        sentences.append(f"The location with the most rows near it: {listed[0]}.")
+    elif info.get("more_locations"):
+        sentences.append(
+            f"The {STACKED_SHOWN} locations with the most rows near them ({apart}): "
+            f"{_join_and(listed)}."
+        )
+    elif listed:
+        sentences.append(
+            f"The locations with the most rows near them ({apart}): {_join_and(listed)}."
+        )
+    return sentences
 
 
 def _speed_value_text(speed: float, units: str, locale: str = "en") -> str:
@@ -39267,6 +39374,12 @@ def _geo_overlap_text(values: dict) -> str:
     """The `max_overlap=` of a `col_vals_geo_not_overlapping()` step, as it was given."""
     overlap = values.get("max_overlap", 0)
     return str(int(overlap)) if float(overlap).is_integer() else f"{overlap:g}"
+
+
+def _geo_within_text(values: dict) -> str:
+    """The `within=` of a `col_vals_geo_not_stacked()` step, as it was given."""
+    within = values["within"]
+    return str(int(within)) if float(within).is_integer() else f"{within:g}"
 
 
 def _geo_gap_text(values: dict) -> str:
@@ -39755,15 +39868,21 @@ def _geo_not_stacked_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteT
     max_rows = info.get("max_rows", 1)
     n_empty = info.get("n_empty", 0)
     n_undecodable = info.get("n_undecodable", 0)
+    within = _geo_within_text(info) if info.get("within") is not None else None
     if n_stacked or n_empty or n_undecodable or info.get("n_missing", 0):
-        sentences = [
-            t(
-                "stacked",
-                n=t.count(n_stacked),
-                max_rows=max_rows,
-                locations=t.count(info.get("n_locations", 0)),
-            )
-        ]
+        if within is not None:
+            sentences = [
+                t("stacked_within", n=t.count(n_stacked), max_rows=max_rows, within=within)
+            ]
+        else:
+            sentences = [
+                t(
+                    "stacked",
+                    n=t.count(n_stacked),
+                    max_rows=max_rows,
+                    locations=t.count(info.get("n_locations", 0)),
+                )
+            ]
         locations = info.get("locations") or []
         if locations:
             # (e.g., "(-97, 38) (US): 1,204; (2.35, 48.85) (FR): 20")
@@ -39777,7 +39896,12 @@ def _geo_not_stacked_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteT
                     for location in locations
                 ]
             )
-            sentences.append(t("stacked_most", top=top))
+            if within is not None:
+                sentences.append(t("stacked_within_most", top=top, within=within))
+            else:
+                sentences.append(t("stacked_most", top=top))
+    elif within is not None:
+        sentences = [t("stacked_within_none", max_rows=max_rows, within=within)]
     else:
         sentences = [t("stacked_none", max_rows=max_rows)]
     sentences += t.missing_sentences(info, n_empty, n_undecodable, na_pass)
@@ -40982,9 +41106,16 @@ def _step_report_row_based(
             column=column_text, min_decimals=values.get("min_decimals")
         )
     elif assertion_type == "col_vals_geo_not_stacked":
-        text = STEP_REPORT_TEXT["geo_not_stacked"][lang].format(
-            column=column_text, max_rows=values.get("max_rows", 1)
-        )
+        if values.get("within") is not None:
+            text = STEP_REPORT_TEXT["geo_not_stacked_within"][lang].format(
+                column=column_text,
+                max_rows=values.get("max_rows", 1),
+                within=_geo_within_text(values),
+            )
+        else:
+            text = STEP_REPORT_TEXT["geo_not_stacked"][lang].format(
+                column=column_text, max_rows=values.get("max_rows", 1)
+            )
     elif assertion_type == "col_vals_geo_speed":
         text = STEP_REPORT_TEXT["geo_speed"][lang].format(
             column=column_text, max_speed=_geo_speed_text(values)
