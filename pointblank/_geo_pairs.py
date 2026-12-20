@@ -1,7 +1,9 @@
 """
-The checks across rows of a geometry column: `col_vals_geo_not_overlapping()`.
+The checks across rows of a geometry column: `col_vals_geo_not_overlapping()` and
+`col_vals_geo_coverage()`.
 
-A row's result depends on the other rows, so the pairs of rows that may meet are found first:
+A row's result depends on the other rows. For the overlaps, the pairs of rows that may meet are
+found first:
 
 - **in memory** (and in the lookup path of a lazy table without spatial functions), with a shapely
   `STRtree` of the distinct geometries, each with its number of rows;
@@ -16,6 +18,12 @@ A row's result depends on the other rows, so the pairs of rows that may meet are
 The results are summed for each distinct geometry and joined back to the table on its key (its
 WKB), so the rows of a database table stay in it. A geometry shared by more than one row is paired
 with itself, so the copies of a polygon overlap each other.
+
+The coverage is checked by GEOS on the distinct polygons at once, with a second copy of each
+polygon shared by more than one row (whose copies all fail, and give the same edges): with shapely's
+`coverage_invalid_edges()` in memory, DuckDB's `ST_CoverageInvalidEdges()` of a list of them (from
+DuckDB 1.5; DuckDB 1.2 takes the lookup path), and PostGIS's window function of the same name (from
+PostGIS 3.4 with GEOS 3.12, and the lookup path before them).
 """
 
 from __future__ import annotations
@@ -42,8 +50,11 @@ from pointblank._geo_steps import (
     STACKED_SHOWN,
     UNUSABLE_COLUMN,
     _column_or_database_crs,
+    _duckdb_has_function,
+    _dump_type,
     _lazy_if_needed,
     _number_text,
+    _sql_coordinate,
     _sql_geometry,
     _sql_type_name,
     _st,
@@ -54,9 +65,10 @@ from pointblank._interrogation import REASON_COLUMN, _check_step_columns
 # The reason of a geometry that isn't a polygon or a multipolygon, which has no overlap
 NOT_POLYGON_REASON = "not a polygon"
 
-# The column of the results of a `col_vals_geo_not_overlapping()` step with what each row is
-# (`missing`, `empty`, `undecodable`, `not_polygon`, or `overlap`, and null for a polygon that
-# passes); it's taken off once the rows are counted by it
+# The column of the results of a `col_vals_geo_not_overlapping()` or `col_vals_geo_coverage()`
+# step with what each row is (`missing`, `empty`, `undecodable`, `not_polygon`, or `overlap` or
+# `invalid_edges`, and null for a polygon that passes); it's taken off once the rows are counted by
+# it
 _STATUS_COLUMN = "pb_geo_status_"
 
 # The columns of the results with the number of other rows that each row overlaps, and whether
@@ -455,44 +467,44 @@ def _sql_overlaps(
 # ---------------------------------------------------------------------------------------------
 
 
-def _status_counts(results: Any) -> tuple[dict[Any, int], int, int]:
+def _status_counts(results: Any, summed: tuple[str, ...]) -> tuple[dict[Any, int], dict[str, int]]:
     """
-    The number of rows of each status, the number of other rows that the rows overlap, and the
-    number of rows that are copies, in one query.
+    The number of rows of each status, and the sum of each of the columns `summed` (such as the
+    number of other rows that the rows overlap, and the number of rows that are copies), in one
+    query.
     """
     counted = results.group_by(_STATUS_COLUMN, drop_null_keys=False).agg(
         nw.len().alias("pb_n_"),
-        nw.col(_ROWS_COLUMN).sum().alias("pb_rows_"),
-        nw.col(_COPY_COLUMN).sum().alias("pb_copies_"),
+        *[nw.col(name).sum().alias(f"pb_sum_{k}_") for k, name in enumerate(summed)],
     )
     if isinstance(counted, nw.LazyFrame):
         counted = counted.collect()
     counts: dict[Any, int] = {}
-    n_rows = n_copies = 0
+    sums = dict.fromkeys(summed, 0)
     for row in counted.rows(named=True):
         # (pandas gives NaN for a missing string, and for the sum of no values)
         status = row[_STATUS_COLUMN] if isinstance(row[_STATUS_COLUMN], str) else None
         counts[status] = counts.get(status, 0) + int(row["pb_n_"])
-        for name, value in (("rows", row["pb_rows_"]), ("copies", row["pb_copies_"])):
+        for k, name in enumerate(summed):
+            value = row[f"pb_sum_{k}_"]
             if value is not None and value == value:
-                if name == "rows":
-                    n_rows += int(value)
-                else:
-                    n_copies += int(value)
-    return counts, n_rows, n_copies
+                sums[name] += int(value)
+    return counts, sums
 
 
-def _listed_pairs(pairs: list[tuple[float, float, float]], in_lon_lat: bool) -> list[dict]:
+def _listed_pairs(
+    pairs: list[tuple[float, float, float]], in_lon_lat: bool, name: str = "area"
+) -> list[dict]:
     """
-    The largest overlaps, for the step's note: the area of each, a point inside it, and the
-    country of the bundled boundaries that the point is in, in longitude and latitude (with
-    shapely).
+    The largest overlaps (or the longest invalid edges, with `name="length"`), for the step's
+    note: the area of each, a point inside it (or where the edges start), and the country of the
+    bundled boundaries that the point is in, in longitude and latitude (with shapely).
     """
     from pointblank._geo import _shapely_or_none
 
     listed: list[dict[str, Any]] = [
-        {"area": area, "location": f"({_number_text(x)}, {_number_text(y)})", "country": None}
-        for area, x, y in pairs
+        {name: value, "location": f"({_number_text(x)}, {_number_text(y)})", "country": None}
+        for value, x, y in pairs
     ]
     if in_lon_lat and _shapely_or_none() is not None:
         from pointblank._geo_region import countries_at
@@ -588,7 +600,8 @@ def interrogate_geo_not_overlapping(
             .otherwise(nw.lit(na_pass))
         ),
     )
-    counts, n_rows, n_copies = _status_counts(results)
+    counts, sums = _status_counts(results, (_ROWS_COLUMN, _COPY_COLUMN))
+    n_rows, n_copies = sums[_ROWS_COLUMN], sums[_COPY_COLUMN]
     # (a column with no CRS is taken to be in longitude and latitude if its points are in range)
     in_lon_lat = crs is None or is_geographic(crs)
     n_overlapping = counts.get("overlap", 0)
@@ -609,4 +622,427 @@ def interrogate_geo_not_overlapping(
         "crs": crs_label(crs),
     }
     results = results.drop([UNUSABLE_COLUMN, _STATUS_COLUMN, _ROWS_COLUMN, _COPY_COLUMN])
+    return _lazy_if_needed(results, was_polars_lazy).to_native(), info
+
+
+# ---------------------------------------------------------------------------------------------
+# `col_vals_geo_coverage()`
+# ---------------------------------------------------------------------------------------------
+
+# The columns that the coverage gives, with their types: the length of a polygon's invalid edges
+# (for the step's note) is taken off with the status, as is the copy
+_LENGTH_COLUMN = "pb_geo_length_"
+_COVERAGE_COLUMNS = {REASON_COLUMN: "string", _COPY_COLUMN: "int64", _LENGTH_COLUMN: "float64"}
+
+
+def _coordinate_text(value: float) -> str:
+    """A coordinate where invalid edges start, as text (the same as `_sql_edges_reason()`'s)."""
+    return _number_text(value + 0.0)
+
+
+def _edges_reason(length: float, x: float, y: float) -> str:
+    return (
+        f"coverage: invalid edges {_area_text(length)} long, "
+        f"from ({_coordinate_text(x)}, {_coordinate_text(y)})"
+    )
+
+
+def _coverage(
+    geometries: Geometries, counts: Any, gap_width: float, found: dict[str, Any]
+) -> dict[str, Any]:
+    """
+    The reason that each geometry fails `col_vals_geo_coverage()` (`None` if it passes), with
+    whether it's a copy and the length of its invalid edges (see `_COVERAGE_COLUMNS`), and why it
+    can't be checked (`empty`, `undecodable`, or `not_polygon`), with shapely, for geometries that
+    each have `counts` rows. `found` gets the longest invalid edges (see `_listed_pairs()`).
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    values = geometries.values
+    unusable = np.full(len(values), None, dtype=object)
+    out = {name: np.full(len(values), None, dtype=object) for name in _COVERAGE_COLUMNS}
+    found["edges"] = []
+    present = np.flatnonzero([value is not None for value in values])
+    geoms = values[present]
+    if len(geoms):
+        empty = shapely.is_empty(geoms)
+        polygonal = np.isin(shapely.get_type_id(geoms), (3, 6))
+        flag = np.full(len(geoms), None, dtype=object)
+        flag[~empty & ~polygonal] = "not_polygon"
+        flag[empty] = "empty"
+        unusable[present] = flag
+        rows = present[~empty & polygonal]
+        if len(rows):
+            computed = _distinct_coverage(values[rows], counts[rows], gap_width, found)
+            for name, value in computed.items():
+                out[name][rows] = value
+    unusable[geometries.undecodable] = "undecodable"
+    return {UNUSABLE_COLUMN: unusable, **out}
+
+
+def _distinct_coverage(
+    geoms: Any, counts: Any, gap_width: float, found: dict[str, Any]
+) -> dict[str, Any]:
+    """The columns of `_COVERAGE_COLUMNS` for `geoms` (polygons), from the distinct ones."""
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    # (the distinct geometries are sorted by their WKB, so ties are in an order that doesn't vary
+    # from run to run)
+    keys, first, inverse = np.unique(
+        shapely.to_wkb(geoms).astype(object), return_index=True, return_inverse=True
+    )
+    inverse = inverse.reshape(-1)
+    weights = np.zeros(len(keys), dtype=np.int64)
+    np.add.at(weights, inverse, counts)
+    distinct = _polygonal(geoms[first])
+
+    # (a polygon of more than one row is given twice, and its copies' edges are all invalid; GEOS
+    # gives the same edges for more copies)
+    copies = weights > 1
+    # (shapely 2.1 warns of an invalid value whenever `gap_width` is above 0)
+    with np.errstate(invalid="ignore"):
+        edges = shapely.coverage_invalid_edges(
+            np.concatenate([distinct, distinct[copies]]), gap_width=gap_width
+        )[: len(keys)]
+    invalid = np.flatnonzero(~shapely.is_empty(edges))
+    length = shapely.length(edges)
+    starts = [shapely.get_coordinates(edges[k])[0] for k in invalid]
+
+    reasons = np.full(len(keys), None, dtype=object)
+    lengths = np.full(len(keys), None, dtype=object)
+    copy = np.full(len(keys), None, dtype=object)
+    reasons[invalid] = [
+        _edges_reason(float(length[k]), float(x), float(y)) for k, (x, y) in zip(invalid, starts)
+    ]
+    lengths[invalid] = length[invalid].tolist()
+    copy[copies] = 1
+
+    # (the longest invalid edges of the polygons that aren't copies, and one more to tell if there
+    # are more than are listed)
+    listed = [
+        (float(length[k]), float(x), float(y))
+        for k, (x, y) in zip(invalid, starts)
+        if not copies[k]
+    ]
+    found["edges"] = sorted(listed, key=lambda edge: -edge[0])[: STACKED_SHOWN + 1]
+    return {
+        REASON_COLUMN: reasons[inverse],
+        _COPY_COLUMN: copy[inverse],
+        _LENGTH_COLUMN: lengths[inverse],
+    }
+
+
+def _version(text: str) -> tuple[int, ...]:
+    """The major and minor version of a version's text (`3.12.1-CAPI-1.18.1` is `(3, 12)`)."""
+    import re
+
+    found = re.match(r"(\d+)\.(\d+)", str(text))
+    return (int(found.group(1)), int(found.group(2))) if found else (0, 0)
+
+
+def _sql_has_coverage(native: Any, backend: str) -> bool:
+    """
+    Whether the database has the coverage function: DuckDB from 1.5 (with spatial), and PostGIS
+    from 3.4 when it's built with GEOS 3.12 or later (it raises an error with an earlier GEOS).
+    """
+    import ibis
+
+    if backend == "duckdb":
+        return _duckdb_has_function(native, "ST_CoverageInvalidEdges")
+    try:
+        # (a SQL backend has `sql()`, which the base class of backends doesn't)
+        con: Any = ibis.get_backend(native)
+        found = (
+            con.sql("SELECT postgis_lib_version() AS postgis, postgis_geos_version() AS geos")
+            .to_pyarrow()
+            .to_pylist()
+        )
+    except Exception:  # pragma: no cover
+        return False
+    return (
+        bool(found)
+        and _version(found[0]["postgis"]) >= (3, 4)
+        and _version(found[0]["geos"]) >= (3, 12)
+    )
+
+
+def _sql_edges_reason(length: Any, x: Any, y: Any, backend: str) -> Any:
+    """`_edges_reason()` in the database."""
+    # (a coordinate of `-0` is written `0`, as `_coordinate_text()` does)
+    return (
+        "coverage: invalid edges "
+        + _sql_area_text(length)
+        + " long, from ("
+        + _sql_coordinate(x + 0.0, backend, digits=12)
+        + ", "
+        + _sql_coordinate(y + 0.0, backend, digits=12)
+        + ")"
+    )
+
+
+def _sql_coverage(
+    native: Any, column: str, backend: str, gap_width: float
+) -> tuple[Any, Callable[[], list]]:
+    """
+    The table with the columns of `_coverage()`, in the database, and a function that gives the
+    longest invalid edges (which is run only if there are any).
+    """
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    G = dt.geometry
+    geometry = _sql_geometry(native[column], backend)
+    if backend == "postgres":
+        # (EWKB keeps the SRID, which PostGIS needs for a coverage)
+        key_of = _st("ST_AsEWKB", (G,), dt.binary)
+        from_key = _st("ST_GeomFromEWKB", (dt.binary,), G)
+    else:
+        key_of = lambda g: _sql_wkb(g, backend)  # noqa: E731
+        from_key = _st("ST_GeomFromWKB", (dt.binary,), G)
+    is_valid = _st("ST_IsValid", (G,), dt.boolean)
+    make_valid = _st("ST_MakeValid", (G,), G)
+    extract = _st("ST_CollectionExtract", (G, dt.int32), G)
+    length_of = _st("ST_Length", (G,), dt.float64)
+    is_empty = sql_function(backend, "is_empty", "boolean")
+    one, no_number = ibis.literal(1, type="int64"), ibis.null("int64")
+
+    def polygonal(g: Any) -> Any:
+        is_polygon = _sql_type_name(g, backend).isin(["polygon", "multipolygon"])
+        return (~is_empty(g) & is_polygon).fill_null(False)
+
+    # The distinct polygons, each with its number of rows, rebuilt from their keys, made valid
+    # (as in `_polygonal()`), and with a second copy of each one of more than one row
+    distinct = (
+        native.select(pb_geo_k_=key_of(geometry))
+        .group_by("pb_geo_k_")
+        .aggregate(pb_geo_n_=ibis._.count())
+    )
+    rebuilt = distinct.mutate(pb_geo_raw_=from_key(distinct.pb_geo_k_))
+    rebuilt = rebuilt.filter(polygonal(rebuilt.pb_geo_raw_))
+    raw = rebuilt.pb_geo_raw_
+    polygons = rebuilt.select(
+        "pb_geo_k_",
+        "pb_geo_n_",
+        pb_geo_g_=ibis.ifelse(
+            is_valid(raw), raw, extract(make_valid(raw), ibis.literal(3, "int32"))
+        ),
+    )
+    inputs = polygons.mutate(pb_geo_dup_=ibis.literal(0, type="int64")).union(
+        polygons.filter(polygons.pb_geo_n_ > 1).mutate(pb_geo_dup_=one)
+    )
+
+    if backend == "postgres":
+        # (a window function over all the polygons, with the invalid edges of each, or `NULL`)
+        # pyrefly: ignore[no-matching-overload]  # the overloads don't cover `signature=`
+        coverage = ibis.udf.agg.builtin(
+            lambda g, gap: None, name="ST_CoverageInvalidEdges", signature=((G, dt.float64), G)
+        )
+        geometry_n = _st("ST_GeometryN", (G, dt.int32), G)
+        point_n = _st("ST_PointN", (G, dt.int32), G)
+        edged = inputs.mutate(
+            pb_geo_e_=coverage(inputs.pb_geo_g_, ibis.literal(float(gap_width))).over(ibis.window())
+        )
+        edged = edged.filter(edged.pb_geo_dup_ == 0)
+        edges = edged.pb_geo_e_
+        edged = edged.filter(edges.notnull() & ~is_empty(edges))
+        start = point_n(
+            geometry_n(edged.pb_geo_e_, ibis.literal(1, "int32")), ibis.literal(1, "int32")
+        )
+        found = edged.select(
+            "pb_geo_k_",
+            "pb_geo_n_",
+            pb_geo_length_=length_of(edged.pb_geo_e_),
+            pb_geo_x_=start.x(),
+            pb_geo_y_=start.y(),
+        )
+    else:
+        # (one collection with the invalid edges of each item of the list, in order, which
+        # `ST_Dump()` gives with the item's number first in each path)
+        coverage = _st("ST_CoverageInvalidEdges", (dt.Array(value_type=G), dt.float64), G)
+        dump = _st("ST_Dump", (G,), _dump_type())
+        start_point = _st("ST_StartPoint", (G,), G)
+        order = [inputs.pb_geo_dup_, inputs.pb_geo_k_]
+        listed = inputs.aggregate(
+            pb_geo_gs_=inputs.pb_geo_g_.collect(order_by=order),
+            pb_geo_ks_=inputs.pb_geo_k_.collect(order_by=order),
+            pb_geo_ns_=inputs.pb_geo_n_.collect(order_by=order),
+            pb_geo_dups_=inputs.pb_geo_dup_.collect(order_by=order),
+        )
+        dumped = listed.select(
+            "pb_geo_ks_",
+            "pb_geo_ns_",
+            "pb_geo_dups_",
+            pb_geo_u_=dump(coverage(listed.pb_geo_gs_, ibis.literal(float(gap_width)))).unnest(),
+        )
+        u = dumped.pb_geo_u_
+        item = u.path[0] - 1
+        parts = dumped.select(
+            pb_geo_k_=dumped.pb_geo_ks_[item],
+            pb_geo_n_=dumped.pb_geo_ns_[item],
+            pb_geo_dup_=dumped.pb_geo_dups_[item],
+            pb_geo_part_=ibis.coalesce(u.path[1], 0),
+            pb_geo_e_=u.geom,
+        )
+        parts = parts.filter((parts.pb_geo_dup_ == 0) & ~is_empty(parts.pb_geo_e_))
+        start = start_point(parts.pb_geo_e_)
+        parts = parts.mutate(pb_geo_x_=start.x(), pb_geo_y_=start.y())
+        found = parts.group_by("pb_geo_k_").aggregate(
+            pb_geo_n_=parts.pb_geo_n_.max(),
+            pb_geo_length_=length_of(parts.pb_geo_e_).sum(),
+            pb_geo_x_=parts.pb_geo_x_.argmin(parts.pb_geo_part_),
+            pb_geo_y_=parts.pb_geo_y_.argmin(parts.pb_geo_part_),
+        )
+
+    found = found.select(
+        "pb_geo_k_",
+        "pb_geo_n_",
+        "pb_geo_length_",
+        "pb_geo_x_",
+        "pb_geo_y_",
+        pb_geo_reason_=_sql_edges_reason(
+            found.pb_geo_length_, found.pb_geo_x_, found.pb_geo_y_, backend
+        ),
+    )
+
+    def longest_edges() -> list[tuple[float, float, float]]:
+        # The longest invalid edges of the polygons that aren't copies
+        top = (
+            found.filter(found.pb_geo_n_ == 1)
+            .order_by([ibis.desc("pb_geo_length_"), "pb_geo_k_"])
+            .limit(STACKED_SHOWN + 1)
+            .select("pb_geo_length_", "pb_geo_x_", "pb_geo_y_")
+            .to_pyarrow()
+        )
+        return [
+            (row["pb_geo_length_"], row["pb_geo_x_"], row["pb_geo_y_"]) for row in top.to_pylist()
+        ]
+
+    keyed = native.mutate(**{_KEY_COLUMN: key_of(geometry)})
+    results = keyed.left_join(found, keyed[_KEY_COLUMN] == found.pb_geo_k_)
+    unusable = ibis.cases(
+        (is_empty(geometry), ibis.literal("empty")),
+        (~_sql_type_name(geometry, backend).isin(["polygon", "multipolygon"]), "not_polygon"),
+        else_=ibis.null("string"),
+    )
+    results = results.select(
+        *[results[c] for c in native.columns],
+        **{
+            UNUSABLE_COLUMN: unusable,
+            REASON_COLUMN: results.pb_geo_reason_,
+            _COPY_COLUMN: ibis.ifelse(results.pb_geo_n_ > 1, one, no_number),
+            _LENGTH_COLUMN: results.pb_geo_length_,
+        },
+    )
+    return results, longest_edges
+
+
+def interrogate_geo_coverage(
+    tbl: Any, column: str, gap_width: float, format: str | None, na_pass: bool
+) -> tuple[Any, dict[str, Any]]:
+    """
+    Check that the polygons of a column form a valid coverage: that the edges of each are valid
+    against those of the other rows' polygons (they don't cross into another polygon, they share
+    the vertices of the edges they meet, and, with `gap_width` above 0, they don't border a gap
+    narrower than it). The copies of a polygon fail. A geometry that isn't a polygon or a
+    multipolygon, or that's empty or can't be decoded, is treated as missing, so `na_pass` decides.
+
+    The reason each row fails is in the `pb_reason_` column of the results (`coverage: invalid
+    edges 1.99 long, from (0.99, 0)`: the length of its invalid edges, and where they start).
+    Returns the results table and, for the step's note, the number of failing rows, the
+    `STACKED_SHOWN` longest invalid edges of polygons that aren't copies (see `_listed_pairs()`)
+    and whether there are more, and the number of rows that are copies.
+    """
+    step = "col_vals_geo_coverage"
+    nw_tbl = nw.from_native(tbl)
+    was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
+    for name in (UNUSABLE_COLUMN, _STATUS_COLUMN, _KEY_COLUMN, *_COVERAGE_COLUMNS):
+        _check_step_columns(nw_tbl, [column], step, name)
+    crs = _column_or_database_crs(nw_tbl, column)
+    kind = geometry_kind(nw_tbl, column, step=step, format=format)
+    backend = None
+    if kind == SQL:
+        import ibis
+
+        backend = ibis.get_backend(nw_tbl.to_native()).name
+
+    found: dict[str, Any] = {}
+    if backend in SQL_BACKENDS and _sql_has_coverage(nw_tbl.to_native(), backend):
+        results, longest_edges = _sql_coverage(nw_tbl.to_native(), column, backend, gap_width)
+        results = nw.from_native(results)
+    else:
+        # (DuckDB 1.2 and PostGIS before 3.4 (or with GEOS before 3.12) take the lookup path)
+        results = with_geo_values(
+            nw_tbl,
+            column,
+            step=step,
+            added={UNUSABLE_COLUMN: "string", **_COVERAGE_COLUMNS},
+            compute=lambda geometries, counts: _coverage(geometries, counts, gap_width, found),
+            format=format,
+            sql_lookup=lambda native, backend: True,
+            counted=True,
+        )
+
+        def longest_edges() -> list[tuple[float, float, float]]:
+            return found.get("edges", [])
+
+    missing = nw.col(column).is_null()
+    unusable = nw.col(UNUSABLE_COLUMN)
+    reason = nw.col(REASON_COLUMN)
+    results = results.with_columns(
+        nw.when(missing)
+        .then(nw.lit(MISSING_REASON))
+        .otherwise(
+            nw.when(~unusable.is_null())
+            .then(unusable)
+            .otherwise(nw.when(~reason.is_null()).then(nw.lit("invalid_edges")))
+        )
+        .alias(_STATUS_COLUMN),
+    ).with_columns(
+        nw.when(missing)
+        .then(nw.lit(MISSING_REASON))
+        .otherwise(
+            # (`is_null()` first, since in PyArrow narwhals 2.11 gives null where a condition is
+            # null, whatever the `otherwise()`)
+            nw.when(unusable.is_null())
+            .then(reason)
+            .otherwise(
+                nw.when(unusable == "not_polygon")
+                .then(nw.lit(NOT_POLYGON_REASON))
+                .otherwise(unusable)
+            )
+        )
+        .alias(REASON_COLUMN),
+        pb_is_good_=nw.when(nw.col(_STATUS_COLUMN).is_null())
+        .then(nw.lit(True))
+        .otherwise(
+            nw.when(nw.col(_STATUS_COLUMN) == "invalid_edges")
+            .then(nw.lit(False))
+            .otherwise(nw.lit(na_pass))
+        ),
+    )
+    counts, sums = _status_counts(results, (_COPY_COLUMN,))
+    # (a column with no CRS is taken to be in longitude and latitude if its points are in range)
+    in_lon_lat = crs is None or is_geographic(crs)
+    n_invalid = counts.get("invalid_edges", 0)
+    edges = longest_edges() if n_invalid else []
+    info = {
+        "n_invalid": n_invalid,
+        "edges": _listed_pairs(edges[:STACKED_SHOWN], in_lon_lat, name="length"),
+        "more_edges": len(edges) > STACKED_SHOWN,
+        "n_copies": sums[_COPY_COLUMN],
+        "gap_width": gap_width,
+        "n_missing": counts.get(MISSING_REASON, 0),
+        "n_empty": counts.get("empty", 0),
+        "n_undecodable": counts.get("undecodable", 0),
+        "n_not_polygon": counts.get("not_polygon", 0),
+        "geographic": is_geographic(crs),
+        "crs": crs_label(crs),
+    }
+    results = results.drop([UNUSABLE_COLUMN, _STATUS_COLUMN, _COPY_COLUMN, _LENGTH_COLUMN])
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
