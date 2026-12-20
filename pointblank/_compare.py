@@ -2358,9 +2358,10 @@ class Comparison:
         A mismatch count does not show the size or direction of a change. This summary uses
         the original values in each aligned numeric column pair, including differences within
         the comparison's tolerance. Only rows present on both sides are considered, and a
-        pair is skipped if either value or the difference cannot be represented as a finite
-        Float64. Integers above 2**53 and high-precision decimals may lose precision in this
-        summary. The comparison's pass/fail results are unchanged.
+        pair is skipped if either value is missing, or if either value or the difference
+        can't be represented as a finite Float64. Integers above 2**53 and high-precision
+        decimals may lose precision in this summary. The comparison's pass/fail results are
+        unchanged.
 
         This method runs an additional aggregate query on demand (one per nonempty partition).
         For lazy inputs, only aggregate results are collected, not the underlying rows.
@@ -2372,13 +2373,57 @@ class Comparison:
             is numeric on both sides. It gives the source and target column names, counts of
             usable and skipped pairs, the minimum, maximum and mean for each side, and three
             measures of the difference (target minus source): the signed mean, the mean
-            absolute difference, and the maximum absolute difference. Statistics with no
-            usable pairs are null. A statistic that overflows during aggregation is also null.
+            absolute difference, and the maximum absolute difference. `n_pairs` and
+            `n_skipped` add up to the number of aligned rows: a row is skipped for a column
+            when either value (or both) is null, NaN, or infinite, or when the difference
+            overflows. Statistics with no usable pairs are null.
 
         Raises
         ------
         ValueError
             If the comparison uses `keys="*"` (multiset mode), which has no row pairing.
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        Here, a price list is updated: some prices go up, one is cut, and one item is restocked.
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        prices_old = pl.DataFrame(
+            {
+                "sku": ["A", "B", "C", "D"],
+                "name": ["bolt", "nut", "hinge", "washer"],
+                "price": [10.0, 25.0, 40.0, 8.0],
+                "stock": [5, 0, 12, 3],
+            }
+        )
+        prices_new = pl.DataFrame(
+            {
+                "sku": ["A", "B", "C", "D"],
+                "name": ["bolt", "nut", "hinge", "washer"],
+                "price": [11.0, 25.0, 36.0, 9.0],
+                "stock": [5, 2, 12, 3],
+            }
+        )
+
+        comparison = pb.compare(prices_old, prices_new, keys="sku")
+
+        comparison.numeric_summary()
+        ```
+
+        Three prices changed, but `mean_delta` for `price` is only -0.5, because the cut of 4.0
+        offsets the two increases of 1.0. The mean absolute difference (1.5) and the largest one
+        (4.0) show how big the changes are. `stock` changed in a single row, by 2. The `name`
+        column isn't numeric, so it isn't in the summary.
         """
         if self.mode == "multiset":
             raise ValueError('numeric_summary() requires aligned rows; keys="*" has no row pairs.')
@@ -2394,7 +2439,7 @@ class Comparison:
 
         parts = self._parts or [self]
         aggregates = [
-            _numeric_pair_aggregates(part._joined, specs)
+            _numeric_pair_aggregates(part._joined, specs, part.n_match + part.n_changed)
             for part in parts
             if part.n_match + part.n_changed
         ]
@@ -2730,7 +2775,12 @@ _NUMERIC_STATS = {
 }
 
 
-def _numeric_pair_aggregates(frame: Any, specs: list[_ColumnSpec]) -> dict[str, Any]:
+def _numeric_pair_aggregates(
+    frame: Any, specs: list[_ColumnSpec], n_aligned: int
+) -> dict[str, Any]:
+    # A mean is taken from a sum of values divided by the number of aligned rows, which is at
+    # least the number of usable pairs, so the sum stays finite whenever the values are (a plain
+    # sum of two values near the Float64 limit would overflow even though their mean doesn't).
     both = ~nw.col(_IN_SOURCE).is_null() & ~nw.col(_IN_TARGET).is_null()
     finite = nw.lit(sys.float_info.max)
     aggs = []
@@ -2747,10 +2797,20 @@ def _numeric_pair_aggregates(frame: Any, specs: list[_ColumnSpec]) -> dict[str, 
         aggs.append(s.count().alias(prefix + "n_pairs"))
         for name, (key, reducer) in _NUMERIC_STATS.items():
             expr = expressions[key]
-            agg = getattr(expr, reducer)()
+            agg = (expr / n_aligned).sum() if reducer == "mean" else getattr(expr, reducer)()
             aggs.append(agg.alias(prefix + name))
 
-    return _collect_row(frame.select(*aggs))
+    row = _collect_row(frame.select(*aggs))
+    for i in range(len(specs)):
+        prefix = f"c{i}_"
+        n_pairs = int(row[prefix + "n_pairs"])
+        for name, (_, reducer) in _NUMERIC_STATS.items():
+            if reducer == "mean":
+                scaled = row[prefix + name]
+                row[prefix + name] = (
+                    scaled / (n_pairs / n_aligned) if n_pairs and scaled is not None else None
+                )
+    return row
 
 
 def _combine_numeric_stat(
@@ -2761,7 +2821,7 @@ def _combine_numeric_stat(
     finite = [
         (value, count) for value, count in values if value is not None and math.isfinite(value)
     ]
-    # A backend can overflow while aggregating extreme but finite values.
+    # Rounding can still push a mean of values at the very edge of the Float64 range to infinity.
     if len(finite) != len(values):
         return None
     if reducer == "min":
