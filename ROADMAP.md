@@ -9,10 +9,15 @@ High-priority features that build on existing infrastructure.
 Points and geometries can be checked for validity, for being inside a region (a bounding box, a
 country, a polygon, or a table of polygons), for their type, and for the CRS of their column, on
 GeoPandas, Polars, pandas, pyarrow, GeoParquet files, and DuckDB and PostGIS tables. Swapped
-coordinates and lost signs are counted in the notes. What's left builds on these checks.
+coordinates and lost signs are counted in the notes. Faults in valid geometry are checked too:
+jumps across the antimeridian, the winding order, coordinates outside the CRS's area of use,
+unexpected Z and M values, slivers and spikes, rounded coordinates, many rows at one location
+(geocoder fallbacks), and GPS tracks that move faster than they can. What's left builds on these
+checks.
 
 - A region given in each row (e.g., the country named in a row's address), and on-land checks
-- Checks across rows: overlapping polygons and near-duplicate geometries
+- Checks across rows: overlapping polygons, gaps in a coverage, near-duplicate geometries, and
+  dangling lines in a network
 - Maps of the failing rows in step reports
 - Checks that run in Spark (rather than on the distinct values collected from it), and BigQuery
   `GEOGRAPHY` columns
