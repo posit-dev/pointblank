@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="The Pointblank wordmark rising over a grid of points, while a red scan line sweeps across it and turns the points that pass green and leaves the failing ones red. Below it: 'Data validation for Python, with reports everyone can read', then 71 validation methods, 11 data backends, 40 report languages and 100 countries of test data, then pip install pointblank.">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="The Pointblank wordmark rising over a grid of points, while a red scan line sweeps across it and turns the points that pass green and leaves the failing ones red. Below it: 'Data validation for Python, with reports everyone can read', then 72 validation methods, 11 data backends, 40 report languages and 100 countries of test data, then pip install pointblank.">
   </picture>
 </p>
 
@@ -187,12 +187,12 @@ validation.all_passed()                          # False
 
 ## A method for every kind of check
 
-Pointblank has 71 validation methods, from comparisons and patterns to aggregates, freshness, outliers, geometries and the quality of text for training a model. Each one can check many columns at once, run separately for each group of rows, or check a transformed copy of the table.
+Pointblank has 72 validation methods, from comparisons and patterns to aggregates, freshness, outliers, geometries and the quality of text for training a model. Each one can check many columns at once, run separately for each group of rows, or check a transformed copy of the table.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="All 71 validation methods in nine colored groups: Comparisons (8, such as col_vals_gt and col_vals_between), Sets and patterns (6, such as col_vals_in_set and col_vals_regex), Missing values (9), Trends and outliers (4), Rows and tables (9, such as rows_distinct, col_schema_match and tbl_match), Custom and AI (5, such as col_vals_expr, col_vals_sql and prompt), Aggregates (15, the col_sum, col_avg and col_sd families), Text and ML (8, such as col_vals_text_quality and col_vals_no_pii), and Geospatial (7).">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="All 72 validation methods in nine colored groups: Comparisons (8, such as col_vals_gt and col_vals_between), Sets and patterns (6, such as col_vals_in_set and col_vals_regex), Missing values (9), Trends and outliers (4), Rows and tables (9, such as rows_distinct, col_schema_match and tbl_match), Custom and AI (5, such as col_vals_expr, col_vals_sql and prompt), Aggregates (15, the col_sum, col_avg and col_sd families), Text and ML (8, such as col_vals_text_quality and col_vals_no_pii), and Geospatial (8).">
   </picture>
 </p>
 
