@@ -1060,6 +1060,28 @@ def test_numeric_summary_weights_partitions_by_usable_pairs(backend):
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
+@pytest.mark.parametrize("partitions", [None, 2])
+def test_numeric_summary_means_of_values_near_the_float_limit_are_finite(backend, partitions):
+    if partitions and backend == "pandas":
+        pytest.skip("partitions aren't supported for Pandas")
+    source = {"id": [1, 2, 3], "value": [1e308, 1e308, 1e308]}
+    target = {"id": [1, 2, 3], "value": [1.5e308, 1e308, 1.7e308]}
+    cmp = compare(
+        _make(backend, source, "numeric_large_source"),
+        _make(backend, target, "numeric_large_target"),
+        keys="id",
+        partitions=partitions,
+    )
+    [row] = _native_rows(cmp.numeric_summary())
+    assert row["n_pairs"] == 3
+    assert row["source_mean"] == pytest.approx(1e308)
+    assert row["target_mean"] == pytest.approx(1.4e308)
+    assert row["mean_delta"] == pytest.approx(0.4e308)
+    assert row["mean_abs_delta"] == pytest.approx(0.4e308)
+    assert row["max_abs_delta"] == pytest.approx(0.7e308)
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
 @pytest.mark.parametrize("aligned", [False, True])
 def test_numeric_summary_has_null_statistics_when_no_pairs_are_usable(backend, aligned):
     src = _make(backend, {"id": [1], "value": [3.0]}, "numeric_empty_source")
