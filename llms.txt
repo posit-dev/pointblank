@@ -211,6 +211,7 @@
 - [Validate.col_vals_geo_not_stacked](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_not_stacked.md): Validate whether too many rows share a location
 - [Validate.col_vals_geo_speed](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_speed.md): Validate whether the points of a track move faster than they can
 - [Validate.col_vals_geo_not_overlapping](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_not_overlapping.md): Validate whether the polygons of a column overlap each other
+- [Validate.col_vals_geo_coverage](https://posit-dev.github.io/pointblank/reference/Validate.col_vals_geo_coverage.md): Validate whether the polygons of a column form a valid coverage
 - [geo.point](https://posit-dev.github.io/pointblank/reference/geo.point.md): Make a point from a longitude and a latitude column, as the column of a validation step
 - [geo.area](https://posit-dev.github.io/pointblank/reference/geo.area.md): Get the area of each geometry of a column, as the column of a validation step
 - [geo.length](https://posit-dev.github.io/pointblank/reference/geo.length.md): Get the length of each geometry of a column, as the column of a validation step

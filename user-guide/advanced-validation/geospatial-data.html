@@ -575,6 +575,11 @@ Overlapping Polygons
 </a>
 </li>
 <li>
+<a href="#polygons-that-tile-an-area" class="nav-link" data-scroll-target="#polygons-that-tile-an-area">
+Polygons That Tile an Area
+</a>
+</li>
+<li>
 <a href="#in-polars" class="nav-link" data-scroll-target="#in-polars">
 In Polars
 </a>
@@ -617,7 +622,7 @@ longitude get swapped, a minus sign is lost, a missing location is filled in wit
 address is matched to a town of the same name in another country, the outline of a polygon crosses
 itself, or a layer is saved in another coordinate reference system (CRS), which puts every geometry
 in the wrong place. Each of these still looks like a valid number to a range check. Pointblank has
-eight validation methods for points and geometries, and helpers in <code>pb.geo</code> for their measures, so
+nine validation methods for points and geometries, and helpers in <code>pb.geo</code> for their measures, so
 that a table with locations is validated like any other:</p>
 <ul>
 <li><a href="../../reference/Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link"><code>Validate.col_vals_geo_valid()</code></a> checks that each geometry (or
@@ -638,6 +643,9 @@ than so many rows are at the same location (such as the fallback point of a geoc
 track (such as a vehicle’s pings) move no faster than they can, which catches bad GPS fixes</li>
 <li><a href="../../reference/Validate.col_vals_geo_not_overlapping.html#pointblank.Validate.col_vals_geo_not_overlapping" class="gdls-link"><code>Validate.col_vals_geo_not_overlapping()</code></a> checks that
 no two polygons overlap (such as parcels or districts that should tile an area)</li>
+<li><a href="../../reference/Validate.col_vals_geo_coverage.html#pointblank.Validate.col_vals_geo_coverage" class="gdls-link"><code>Validate.col_vals_geo_coverage()</code></a> checks that the polygons
+of a column form a valid coverage, meeting only along shared edges with the same vertices (and,
+if asked, with no gaps narrower than a width between them)</li>
 </ul>
 <p>The checks of points made from two numeric columns need nothing installed. Geometries in memory,
 and regions other than bounding boxes, need shapely, which comes with pyproj in the <code>geo</code> extra
@@ -6009,6 +6017,490 @@ table, the polygons are paired and compared in the database, by their bounds in 
 the column’s spatial index in PostGIS, so that a table with many thousands of them doesn’t have
 each polygon compared to every other one.</p>
 </section>
+<section id="polygons-that-tile-an-area" class="section level1">
+<h1>Polygons That Tile an Area</h1>
+<p>Districts that don’t overlap can still fail to fit together. GEOS’s coverage operations, such as
+simplifying the districts together for a web map or merging them into larger regions, need a valid
+coverage: polygons that meet only along shared edges, with the same vertices on both sides of each
+edge. Let’s say the districts were redrawn without the copy of North-West and without the 200 m
+overlap, but two faults are left: the Centre district has a vertex halfway along its east edge
+that East doesn’t have, and the North-East district was digitized 2 cm to the east of North, so
+that its corner isn’t one of East’s vertices and there’s a gap of 2 cm between it and North:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">districts_fixed</span> <span class="hl-operator">=</span> <span class="hl-variable">gpd</span>.<span class="hl-property">GeoDataFrame</span>(
+    {
+        <span class="hl-string">&quot;district&quot;</span>: [<span class="hl-string">&quot;West&quot;</span>, <span class="hl-string">&quot;Centre&quot;</span>, <span class="hl-string">&quot;East&quot;</span>, <span class="hl-string">&quot;North-West&quot;</span>, <span class="hl-string">&quot;North&quot;</span>, <span class="hl-string">&quot;North-East&quot;</span>],
+        <span class="hl-string">&quot;geometry&quot;</span>: [
+            <span class="hl-variable">shapely</span>.<span class="hl-property">box</span>(<span class="hl-number">620_000</span>, <span class="hl-number">4_830_000</span>, <span class="hl-number">625_000</span>, <span class="hl-number">4_835_000</span>),
+            <span class="hl-variable">shapely</span>.<span class="hl-property">Polygon</span>(
+                [
+                    (<span class="hl-number">625_000</span>, <span class="hl-number">4_830_000</span>),
+                    (<span class="hl-number">630_000</span>, <span class="hl-number">4_830_000</span>),
+                    (<span class="hl-number">630_000</span>, <span class="hl-number">4_832_500</span>),
+                    (<span class="hl-number">630_000</span>, <span class="hl-number">4_835_000</span>),
+                    (<span class="hl-number">625_000</span>, <span class="hl-number">4_835_000</span>),
+                ]
+            ),
+            <span class="hl-variable">shapely</span>.<span class="hl-property">box</span>(<span class="hl-number">630_000</span>, <span class="hl-number">4_830_000</span>, <span class="hl-number">635_000</span>, <span class="hl-number">4_835_000</span>),
+            <span class="hl-variable">shapely</span>.<span class="hl-property">box</span>(<span class="hl-number">620_000</span>, <span class="hl-number">4_835_000</span>, <span class="hl-number">625_000</span>, <span class="hl-number">4_840_000</span>),
+            <span class="hl-variable">shapely</span>.<span class="hl-property">box</span>(<span class="hl-number">625_000</span>, <span class="hl-number">4_835_000</span>, <span class="hl-number">630_000</span>, <span class="hl-number">4_840_000</span>),
+            <span class="hl-variable">shapely</span>.<span class="hl-property">box</span>(<span class="hl-number">630_000.02</span>, <span class="hl-number">4_835_000</span>, <span class="hl-number">635_000</span>, <span class="hl-number">4_840_000</span>),
+        ],
+    },
+    <span class="hl-variable">crs</span><span class="hl-operator">=</span><span class="hl-string">&quot;EPSG:32617&quot;</span>,
+)
+
+<span class="hl-variable">validation</span> <span class="hl-operator">=</span> (
+    <span class="hl-variable">pb</span>.<span class="hl-property">Validate</span>(<span class="hl-variable">data</span><span class="hl-operator">=</span><span class="hl-variable">districts_fixed</span>, <span class="hl-variable">tbl_name</span><span class="hl-operator">=</span><span class="hl-string">&quot;districts&quot;</span>)
+    .<span class="hl-property">col_vals_geo_not_overlapping</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;geometry&quot;</span>)
+    .<span class="hl-property">col_vals_geo_coverage</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;geometry&quot;</span>)
+    .<span class="hl-property">col_vals_geo_coverage</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;geometry&quot;</span>, <span class="hl-variable">gap_width</span><span class="hl-operator">=</span><span class="hl-number">1</span>)
+    .<span class="hl-property">interrogate</span>()
+)
+
+<span class="hl-variable">validation</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="pb_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_tbl table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_tbl {
+  color-scheme: light;
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+  --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+  --gt-table-font-size: 90%;
+  --gt-heading-align: left;
+}
+
+#pb_tbl thead, #pb_tbl tbody, #pb_tbl tfoot, #pb_tbl tr, #pb_tbl td, #pb_tbl th { border-style: none; }
+#pb_tbl tr { background-color: transparent; }
+#pb_tbl p { margin: 0; padding: 0; }
+ #pb_tbl .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #pb_tbl .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_tbl .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #pb_tbl .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #pb_tbl .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #pb_tbl .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #pb_tbl .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_tbl .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_tbl .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_tbl .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_tbl .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_tbl .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #pb_tbl .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #pb_tbl .gt_from_md> :first-child { margin-top: 0; }
+ #pb_tbl .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_tbl .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #pb_tbl .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #pb_tbl .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #pb_tbl .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #pb_tbl .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #pb_tbl .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #pb_tbl .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #pb_tbl .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #pb_tbl .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #pb_tbl .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #pb_tbl .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #pb_tbl .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #pb_tbl .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #pb_tbl .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #pb_tbl .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #pb_tbl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #pb_tbl .gt_left { text-align: left; }
+ #pb_tbl .gt_center { text-align: center; }
+ #pb_tbl .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_tbl .gt_font_normal { font-weight: normal; }
+ #pb_tbl .gt_font_bold { font-weight: bold; }
+ #pb_tbl .gt_font_italic { font-style: italic; }
+ #pb_tbl .gt_super { font-size: 65%; }
+ #pb_tbl .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_tbl .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_tbl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #pb_tbl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #pb_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #pb_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_tbl code, body.vscode-dark #pb_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_tbl code, body.quarto-dark #pb_tbl code, [data-bs-theme="dark"] #pb_tbl code, body.dark-theme[data-theme="dark"] #pb_tbl code { color: inherit; background-color: #F0F0F0; }
+
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:4px;"/>
+  <col style="width:35px;"/>
+  <col style="width:190px;"/>
+  <col style="width:120px;"/>
+  <col style="width:120px;"/>
+  <col style="width:50px;"/>
+  <col style="width:50px;"/>
+  <col style="width:60px;"/>
+  <col style="width:60px;"/>
+  <col style="width:60px;"/>
+  <col style="width:30px;"/>
+  <col style="width:30px;"/>
+  <col style="width:30px;"/>
+  <col style="width:65px;"/>
+</colgroup>
+
+<thead>
+
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-status_color"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-i"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-type_upd">STEP</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-columns_upd">COLUMNS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-values_upd">VALUES</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-tbl">TBL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-eval">EVAL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-test_units">UNITS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-pass">PASS</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-fail">FAIL</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-w_upd">W</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-e_upd">E</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-c_upd">C</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" style="color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-weight: bold;" scope="col" id="pb_tbl-extract_upd">EXT</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C; color: transparent;font-size: 0px;" headers="pb_tbl-status_color" class="gt_row gt_left">#4CA64C</td>
+    <td style="height: 40px; color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">1</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><?xml version="1.0" encoding="UTF-8"?>
+<svg width="30px" height="30px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_geo_not_overlapping</title>
+    <g id="pb_tbl-type_upd-0-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-type_upd-0-col_vals_geo_not_overlapping" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl-type_upd-0-rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
+            <path d="M11,20 L24,13 L39,18 L39,50 L11,50 Z" id="pb_tbl-type_upd-0-polygon_1_fill" fill="#FFFFFF"></path>
+            <path d="M31,24 L56,20 L56,54 L31,54 Z" id="pb_tbl-type_upd-0-polygon_2_fill" fill="#FFFFFF"></path>
+            <path d="M31,24 L39,22.72 L39,50 L31,50 Z" id="pb_tbl-type_upd-0-overlap" fill="#000000"></path>
+            <path d="M11,20 L24,13 L39,18 L39,50 L11,50 Z" id="pb_tbl-type_upd-0-polygon_1" stroke="#000000" stroke-width="2" stroke-linejoin="round"></path>
+            <path d="M31,24 L56,20 L56,54 L31,54 Z" id="pb_tbl-type_upd-0-polygon_2" stroke="#000000" stroke-width="2" stroke-linejoin="round"></path>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 10px; display: inline-block; vertical-align: middle;">
+            <div>col_vals_geo_not_overlapping()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">geometry</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">NO OVERLAP</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl-tbl-0-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-tbl-0-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl-tbl-0-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl-tbl-0-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl-tbl-0-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">6</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">6<br />1.00</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">0<br />0.00</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center">—</td>
+  </tr>
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C66; color: transparent;font-size: 0px;" headers="pb_tbl-status_color" class="gt_row gt_left">#4CA64C66</td>
+    <td style="height: 40px; color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">2</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><?xml version="1.0" encoding="UTF-8"?>
+<svg width="30px" height="30px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_geo_coverage</title>
+    <g id="pb_tbl-type_upd-1-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-type_upd-1-col_vals_geo_coverage" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl-type_upd-1-rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
+            <path d="M12,14 L28,14 L34,33 L12,33 Z M38,14 L55,14 L55,33 L34,33 Z M12,33 L34,33 L28,53 L12,53 Z M34,33 L55,33 L55,53 L28,53 Z" id="pb_tbl-type_upd-1-tiles_fill" fill="#FFFFFF"></path>
+            <path d="M28,14 L38,14 L34,33 Z" id="pb_tbl-type_upd-1-gap" fill="#000000"></path>
+            <path d="M12,14 L28,14 L34,33 L12,33 Z M38,14 L55,14 L55,33 L34,33 Z M12,33 L34,33 L28,53 L12,53 Z M34,33 L55,33 L55,53 L28,53 Z" id="pb_tbl-type_upd-1-tiles" stroke="#000000" stroke-width="2" stroke-linejoin="round"></path>
+            <circle id="pb_tbl-type_upd-1-unmatched_vertex" fill="#000000" cx="45" cy="33" r="2.5"></circle>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 10px; display: inline-block; vertical-align: middle;">
+            <div>col_vals_geo_coverage()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">geometry</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">COVERAGE</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl-tbl-1-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-tbl-1-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl-tbl-1-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl-tbl-1-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl-tbl-1-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">6</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">3<br />0.50</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">3<br />0.50</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLGRpc3RyaWN0LGdlb21ldHJ5LHBiX3JlYXNvbl8KMixDZW50cmUsIlBPTFlHT04gKCg2MjUwMDAgNDgzMDAwMCwgNjMwMDAwIDQ4MzAwMDAsIDYzMDAwMCA0ODMyNTAwLCA2MzAwMDAgNDgzNTAwMCwgNjI1MDAwIDQ4MzUwMDAsIDYyNTAwMCA0ODMwMDAwKSkiLCJjb3ZlcmFnZTogaW52YWxpZCBlZGdlcyA1MDAwIGxvbmcsIGZyb20gKDYzMDAwMCwgNDgzMDAwMCkiCjMsRWFzdCwiUE9MWUdPTiAoKDYzNTAwMCA0ODMwMDAwLCA2MzUwMDAgNDgzNTAwMCwgNjMwMDAwIDQ4MzUwMDAsIDYzMDAwMCA0ODMwMDAwLCA2MzUwMDAgNDgzMDAwMCkpIiwiY292ZXJhZ2U6IGludmFsaWQgZWRnZXMgMTAwMDAgbG9uZywgZnJvbSAoNjM1MDAwLCA0ODM1MDAwKSIKNixOb3J0aC1FYXN0LCJQT0xZR09OICgoNjM1MDAwIDQ4MzUwMDAsIDYzNTAwMCA0ODQwMDAwLCA2MzAwMDAuMDIgNDg0MDAwMCwgNjMwMDAwLjAyIDQ4MzUwMDAsIDYzNTAwMCA0ODM1MDAwKSkiLCJjb3ZlcmFnZTogaW52YWxpZCBlZGdlcyAxMDAwMCBsb25nLCBmcm9tICg2MzAwMDAuMDIsIDQ4NDAwMDApIgo=" download="extract_0002.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
+  </tr>
+  <tr>
+    <td style="height: 40px; background-color: #4CA64C66; color: transparent;font-size: 0px;" headers="pb_tbl-status_color" class="gt_row gt_left">#4CA64C66</td>
+    <td style="height: 40px; color: #666666; color: light-dark(#666666, color-mix(in srgb, #666666 35%, currentcolor));font-size: 13px;font-weight: bold;" headers="pb_tbl-i" class="gt_row gt_right">3</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-type_upd" class="gt_row gt_left">
+        <div style="margin: 0; padding: 0; display: inline-block; height: 30px; vertical-align: middle; width: 16%;">
+            <!--?xml version="1.0" encoding="UTF-8"?--><?xml version="1.0" encoding="UTF-8"?>
+<svg width="30px" height="30px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_geo_coverage</title>
+    <g id="pb_tbl-type_upd-2-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-type_upd-2-col_vals_geo_coverage" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="pb_tbl-type_upd-2-rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
+            <path d="M12,14 L28,14 L34,33 L12,33 Z M38,14 L55,14 L55,33 L34,33 Z M12,33 L34,33 L28,53 L12,53 Z M34,33 L55,33 L55,53 L28,53 Z" id="pb_tbl-type_upd-2-tiles_fill" fill="#FFFFFF"></path>
+            <path d="M28,14 L38,14 L34,33 Z" id="pb_tbl-type_upd-2-gap" fill="#000000"></path>
+            <path d="M12,14 L28,14 L34,33 L12,33 Z M38,14 L55,14 L55,33 L34,33 Z M12,33 L34,33 L28,53 L12,53 Z M34,33 L55,33 L55,53 L28,53 Z" id="pb_tbl-type_upd-2-tiles" stroke="#000000" stroke-width="2" stroke-linejoin="round"></path>
+            <circle id="pb_tbl-type_upd-2-unmatched_vertex" fill="#000000" cx="45" cy="33" r="2.5"></circle>
+        </g>
+    </g>
+</svg>
+        </div>
+        <div style="font-family: 'IBM Plex Mono', monospace, courier; color: black; font-size: 10px; display: inline-block; vertical-align: middle;">
+            <div>col_vals_geo_coverage()</div>
+        </div>
+        
+        </td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-columns_upd" class="gt_row gt_left">geometry</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor)); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;" headers="pb_tbl-values_upd" class="gt_row gt_left">COVERAGE<br/><span style='font-size: 8px; font-weight: 600; letter-spacing: 0.5px; color: #7B68A6;'>GAP 1</span></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-tbl" class="gt_row gt_center"><svg width="25px" height="25px" viewBox="0 0 25 25" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="vertical-align: middle;">
+    <g id="pb_tbl-tbl-2-unchanged" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="pb_tbl-tbl-2-unchanged" transform="translate(0.500000, 0.570147)">
+            <rect id="pb_tbl-tbl-2-Rectangle" x="0.125132506" y="0" width="23.749735" height="23.7894737"></rect>
+            <path d="M5.80375046,8.18194736 C3.77191832,8.18194736 2.11875046,9.83495328 2.11875046,11.8669474 C2.11875046,13.8989414 3.77191832,15.5519474 5.80375046,15.5519474 C7.8355826,15.5519474 9.48875046,13.8989414 9.48875046,11.8669474 C9.48875046,9.83495328 7.83552863,8.18194736 5.80375046,8.18194736 Z M5.80375046,14.814915 C4.17821997,14.814915 2.85578285,13.4924778 2.85578285,11.8669474 C2.85578285,10.2414169 4.17821997,8.91897975 5.80375046,8.91897975 C7.42928095,8.91897975 8.75171807,10.2414169 8.75171807,11.8669474 C8.75171807,13.4924778 7.42928095,14.814915 5.80375046,14.814915 Z" id="pb_tbl-tbl-2-Shape" fill="#000000" fill-rule="nonzero"></path>
+            <path d="M13.9638189,8.699335 C13.9364621,8.70430925 13.9091059,8.71176968 13.8842359,8.71923074 C13.7822704,8.73663967 13.6877654,8.77643115 13.6056956,8.83860518 L10.2433156,11.3852598 C10.0766886,11.5046343 9.97720993,11.6986181 9.97720993,11.9025491 C9.97720993,12.1064807 10.0766886,12.3004639 10.2433156,12.4198383 L13.6056956,14.966493 C13.891697,15.1803725 14.2970729,15.1231721 14.5109517,14.8371707 C14.7248313,14.5511692 14.6676309,14.145794 14.3816294,13.9319145 L12.5313257,12.5392127 L21.8812495,12.5392127 L21.8812495,11.2658854 L12.5313257,11.2658854 L14.3816294,9.87318364 C14.6377872,9.71650453 14.7497006,9.40066014 14.6477351,9.11714553 C14.5482564,8.83363156 14.262255,8.65954352 13.9638189,8.699335 Z" id="pb_tbl-tbl-2-arrow" fill="#000000" transform="translate(15.929230, 11.894737) rotate(-180.000000) translate(-15.929230, -11.894737) "></path>
+        </g>
+    </g>
+</svg></td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-eval" class="gt_row gt_center"><span style="color:#4CA64C;">&check;</span></td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px;" headers="pb_tbl-test_units" class="gt_row gt_right">6</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-pass" class="gt_row gt_right">2<br />0.33</td>
+    <td style="height: 40px; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 11px; border-left: 1px dashed #E5E5E5; border-left-color: light-dark(#E5E5E5, color-mix(in srgb, #E5E5E5 35%, currentcolor));" headers="pb_tbl-fail" class="gt_row gt_right">4<br />0.67</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-left: 1px solid #D3D3D3; border-left-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-w_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC;" headers="pb_tbl-e_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="color: var(--_gt-text-dark); height: 40px; background-color: #FCFCFC; border-right: 1px solid #D3D3D3; border-right-color: light-dark(#D3D3D3, color-mix(in srgb, #D3D3D3 35%, currentcolor));" headers="pb_tbl-c_upd" class="gt_row gt_center">&mdash;</td>
+    <td style="height: 40px;" headers="pb_tbl-extract_upd" class="gt_row gt_center"><a href="data:text/csv;base64,X3Jvd19udW1fLGRpc3RyaWN0LGdlb21ldHJ5LHBiX3JlYXNvbl8KMixDZW50cmUsIlBPTFlHT04gKCg2MjUwMDAgNDgzMDAwMCwgNjMwMDAwIDQ4MzAwMDAsIDYzMDAwMCA0ODMyNTAwLCA2MzAwMDAgNDgzNTAwMCwgNjI1MDAwIDQ4MzUwMDAsIDYyNTAwMCA0ODMwMDAwKSkiLCJjb3ZlcmFnZTogaW52YWxpZCBlZGdlcyA1MDAwIGxvbmcsIGZyb20gKDYzMDAwMCwgNDgzMDAwMCkiCjMsRWFzdCwiUE9MWUdPTiAoKDYzNTAwMCA0ODMwMDAwLCA2MzUwMDAgNDgzNTAwMCwgNjMwMDAwIDQ4MzUwMDAsIDYzMDAwMCA0ODMwMDAwLCA2MzUwMDAgNDgzMDAwMCkpIiwiY292ZXJhZ2U6IGludmFsaWQgZWRnZXMgMTAwMDAgbG9uZywgZnJvbSAoNjM1MDAwLCA0ODM1MDAwKSIKNSxOb3J0aCwiUE9MWUdPTiAoKDYzMDAwMCA0ODM1MDAwLCA2MzAwMDAgNDg0MDAwMCwgNjI1MDAwIDQ4NDAwMDAsIDYyNTAwMCA0ODM1MDAwLCA2MzAwMDAgNDgzNTAwMCkpIiwiY292ZXJhZ2U6IGludmFsaWQgZWRnZXMgNTAwMCBsb25nLCBmcm9tICg2MzAwMDAsIDQ4MzUwMDApIgo2LE5vcnRoLUVhc3QsIlBPTFlHT04gKCg2MzUwMDAgNDgzNTAwMCwgNjM1MDAwIDQ4NDAwMDAsIDYzMDAwMC4wMiA0ODQwMDAwLCA2MzAwMDAuMDIgNDgzNTAwMCwgNjM1MDAwIDQ4MzUwMDApKSIsImNvdmVyYWdlOiBpbnZhbGlkIGVkZ2VzIDEwMDAwIGxvbmcsIGZyb20gKDYzMDAwMC4wMiwgNDg0MDAwMCkiCg==" download="extract_0003.csv"><button style="background-color: #67C2DC; color: #FFFFFF; border: none; padding: 5px; font-weight: bold; cursor: pointer; border-radius: 4px;">CSV</button></a></td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="14" style="text-align: left;"><span class="gt_from_md"><hr style='border: none; border-top-width: 1px; border-top-style: dotted; border-top-color: #B5B5B5; margin-top: -3px; margin-bottom: 3px;'>
+<strong>Notes</strong>
+<p><span style='font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;'>Step 1</span> <span style='font-family: "IBM Plex Mono", monospace; font-size: smaller;'>(geo_not_overlapping)</span> No polygon overlaps that of another row.</p>
+<p><span style='font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;'>Step 2</span> <span style='font-family: "IBM Plex Mono", monospace; font-size: smaller;'>(geo_coverage)</span> 3 rows have a polygon whose edges aren't valid in a coverage of the column's polygons. The polygons with the longest invalid edges: 10000 long from (635000, 4835000), 10000 long from (630000.02, 4840000), and 5000 long from (630000, 4830000). To make the polygons a valid coverage, clean them with shapely's <code>coverage_clean()</code> or DuckDB's <code>ST_CoverageClean()</code>.</p>
+<p><span style='font-variant: small-caps; font-weight: bold; font-size: smaller; text-transform: uppercase; color: #333333;'>Step 3</span> <span style='font-family: "IBM Plex Mono", monospace; font-size: smaller;'>(geo_coverage)</span> 4 rows have a polygon whose edges aren't valid in a coverage of the column's polygons (with no gap narrower than 1). The polygons with the longest invalid edges: 10000 long from (635000, 4835000), 10000 long from (630000.02, 4840000), 5000 long from (630000, 4835000), and 5000 long from (630000, 4830000). To make the polygons a valid coverage, clean them with shapely's <code>coverage_clean()</code> or DuckDB's <code>ST_CoverageClean()</code>.</span></td></tr></tfoot>
+</table>
+
+</div>
+
+</div>
+</div>
+<p>No two districts overlap, so the first step passes, but the second fails Centre, East, and
+North-East: Centre and East meet along an edge whose vertices aren’t the same on both sides, and so
+do East and North-East. The step report gives the length of each failing district’s invalid edges,
+and where they start:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">validation</span>.<span class="hl-property">get_step_report</span>(<span class="hl-variable">i</span><span class="hl-operator">=</span><span class="hl-number">2</span>)</code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="pb_preview_tbl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans&display=swap');
+#pb_preview_tbl table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#pb_preview_tbl {
+  color-scheme: light;
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+  --gt-font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif;
+  --gt-heading-align: left;
+  --gt-column-labels-vlines-style: solid;
+  --gt-column-labels-vlines-width: 1px;
+  --gt-column-labels-vlines-color: #F2F2F2;
+  --gt-table-body-vlines-style: solid;
+  --gt-table-body-vlines-width: 1px;
+  --gt-table-body-vlines-color: #E9E9E9;
+}
+
+#pb_preview_tbl thead, #pb_preview_tbl tbody, #pb_preview_tbl tfoot, #pb_preview_tbl tr, #pb_preview_tbl td, #pb_preview_tbl th { border-style: none; }
+#pb_preview_tbl tr { background-color: transparent; }
+#pb_preview_tbl p { margin: 0; padding: 0; }
+ #pb_preview_tbl .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #pb_preview_tbl .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #pb_preview_tbl .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #pb_preview_tbl .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #pb_preview_tbl .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #pb_preview_tbl .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #pb_preview_tbl .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #pb_preview_tbl .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #pb_preview_tbl .gt_spanner_row { border-bottom-style: hidden; }
+ #pb_preview_tbl .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #pb_preview_tbl .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #pb_preview_tbl .gt_from_md> :first-child { margin-top: 0; }
+ #pb_preview_tbl .gt_from_md> :last-child { margin-bottom: 0; }
+ #pb_preview_tbl .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #pb_preview_tbl .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #pb_preview_tbl .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #pb_preview_tbl .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #pb_preview_tbl .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #pb_preview_tbl .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #pb_preview_tbl .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #pb_preview_tbl .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #pb_preview_tbl .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #pb_preview_tbl .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #pb_preview_tbl .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #pb_preview_tbl .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #pb_preview_tbl .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #pb_preview_tbl .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #pb_preview_tbl .gt_left { text-align: left; }
+ #pb_preview_tbl .gt_center { text-align: center; }
+ #pb_preview_tbl .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #pb_preview_tbl .gt_font_normal { font-weight: normal; }
+ #pb_preview_tbl .gt_font_bold { font-weight: bold; }
+ #pb_preview_tbl .gt_font_italic { font-style: italic; }
+ #pb_preview_tbl .gt_super { font-size: 65%; }
+ #pb_preview_tbl .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #pb_preview_tbl .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #pb_preview_tbl .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #pb_preview_tbl .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #pb_preview_tbl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #pb_preview_tbl .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #pb_preview_tbl .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_preview_tbl code, body.vscode-high-contrast:not(.vscode-high-contrast-light) #pb_preview_tbl code, body.quarto-dark #pb_preview_tbl code, [data-bs-theme="dark"] #pb_preview_tbl code, body.dark-theme[data-theme="dark"] #pb_preview_tbl code { color: inherit; background-color: #F0F0F0; }
+
+</style>
+<table style="table-layout: fixed;; width: 0px" class="gt_table" aria-labelledby="pb_preview_tbl-title" data-quarto-disable-processing="true" data-quarto-bootstrap="false">
+<colgroup>
+  <col style="width:17.8px;"/>
+  <col style="width:88px;"/>
+  <col style="width:250px;"/>
+  <col style="width:400px;"/>
+</colgroup>
+
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="4" class="gt_heading gt_title gt_font_normal" id="pb_preview_tbl-title">Report for Validation Step 2 <span style='color: #CF142B;'>&cross;</span><div style='font-size: 13.6px; '><div style='padding-top: 7px;'>ASSERTION <span style='border-style: solid; border-width: thin; border-color: lightblue; padding-left: 2px; padding-right: 2px;'><code style='color: #303030; background-color: transparent; position: relative; bottom: 1px;'><code style='color: #303030; font-family: monospace; font-size: smaller;'>geometry is a valid coverage, with no gap < 0</code></code></span></div><div style='padding-top: 7px;'><strong>3</strong> / <strong>6</strong> TEST UNIT FAILURES IN COLUMN <strong>2</strong></div><div>EXTRACT OF ALL <strong>3</strong> ROWS (WITH <span style='color: #B22222;'>TEST UNIT FAILURES IN RED</span>):</div></div></td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-_row_num_"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px;" scope="col" id="pb_preview_tbl-district"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>district</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>str</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" scope="col" id="pb_preview_tbl-geometry"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>geometry</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>geometry[EPSG:32617]</em></div></div></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="color: gray20; color: light-dark(gray20, color-mix(in srgb, gray20 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" scope="col" id="pb_preview_tbl-pb_reason_"><div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-bottom: 2px; margin-bottom: 2px;'>pb_reason_</div><div style='white-space: nowrap; text-overflow: ellipsis; overflow: hidden; padding-top: 2px; margin-top: 2px;'><em>str</em></div></div></th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: gray; color: light-dark(gray, color-mix(in srgb, gray 35%, currentcolor));font-family: IBM Plex Mono;font-size: 10px; border-right: 2px solid #6699CC80; border-right-color: light-dark(#6699CC80, color-mix(in srgb, #6699CC80 35%, currentcolor));" headers="pb_preview_tbl-_row_num_" class="gt_row gt_right">2</td>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor));" headers="pb_preview_tbl-district" class="gt_row gt_left">Centre</td>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: #B22222; background-color: #FFC1C159; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" headers="pb_preview_tbl-geometry" class="gt_row gt_left">POLYGON ((625000 4830000, 630000 4830000, 630000 4832500, …)) [6 points]</td>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: #B22222; background-color: #FFC1C159; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" headers="pb_preview_tbl-pb_reason_" class="gt_row gt_left">coverage: invalid edges 5000 long, from (630000, 4830000)</td>
+  </tr>
+  <tr>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: gray; color: light-dark(gray, color-mix(in srgb, gray 35%, currentcolor));font-family: IBM Plex Mono;font-size: 10px; border-right: 2px solid #6699CC80; border-right-color: light-dark(#6699CC80, color-mix(in srgb, #6699CC80 35%, currentcolor));" headers="pb_preview_tbl-_row_num_" class="gt_row gt_right">3</td>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor));" headers="pb_preview_tbl-district" class="gt_row gt_left">East</td>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: #B22222; background-color: #FFC1C159; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" headers="pb_preview_tbl-geometry" class="gt_row gt_left">POLYGON ((635000 4830000, 635000 4835000, 630000 4835000, …)) [5 points]</td>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: #B22222; background-color: #FFC1C159; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" headers="pb_preview_tbl-pb_reason_" class="gt_row gt_left">coverage: invalid edges 10000 long, from (635000, 4835000)</td>
+  </tr>
+  <tr>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: gray; color: light-dark(gray, color-mix(in srgb, gray 35%, currentcolor));font-family: IBM Plex Mono;font-size: 10px; border-right: 2px solid #6699CC80; border-right-color: light-dark(#6699CC80, color-mix(in srgb, #6699CC80 35%, currentcolor));" headers="pb_preview_tbl-_row_num_" class="gt_row gt_right">6</td>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black; color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor));" headers="pb_preview_tbl-district" class="gt_row gt_left">North-East</td>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: #B22222; background-color: #FFC1C159; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" headers="pb_preview_tbl-geometry" class="gt_row gt_left">POLYGON ((635000 4835000, 635000 4840000, 630000.02 4840000, …)) [5 points]</td>
+    <td style="height: 14px; padding: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: black;font-family: IBM Plex Mono;font-size: 12px; border-top: 1px solid #E9E9E;border-bottom: 1px solid #E9E9E; border-top-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); border-bottom-color: light-dark(#E9E9E, color-mix(in srgb, #E9E9E 35%, currentcolor)); color: #B22222; background-color: #FFC1C159; border-left: 2px solid black;border-right: 2px solid black; border-left-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor)); border-right-color: light-dark(black, color-mix(in srgb, black 35%, currentcolor));" headers="pb_preview_tbl-pb_reason_" class="gt_row gt_left">coverage: invalid edges 10000 long, from (630000.02, 4840000)</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+</div>
+<p>The gap between North and North-East isn’t checked by default. With <code>gap_width=1</code>, the edges that
+border a gap narrower than 1 m are invalid too, so the third step fails North as well. The width
+is in the units of the CRS, and it must be less than the width of the polygons (here, 5 km): with
+a larger one, the results stop making sense, since a gap can go unfound, or the space around the
+polygons can be taken for a gap. The copies of a polygon fail, with all of their edges invalid,
+and a geometry that isn’t a polygon or a multipolygon is treated as missing. To make the polygons a
+valid coverage, clean them with shapely’s <code>coverage_clean()</code> or DuckDB’s <code>ST_CoverageClean()</code>,
+which snap their vertices together and merge the narrow gaps into a neighbour. Where only overlaps
+matter (as for polygons digitized apart, whose vertices rarely match),
+<a href="../../reference/Validate.col_vals_geo_not_overlapping.html#pointblank.Validate.col_vals_geo_not_overlapping" class="gdls-link"><code>Validate.col_vals_geo_not_overlapping()</code></a> is the check
+to use.</p>
+<p>A DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS 3.4, built with GEOS 3.12) is
+checked in the database. On an earlier version, or on another database, the distinct polygons are
+collected and checked with shapely.</p>
+</section>
 <section id="in-polars" class="section level1">
 <h1>In Polars</h1>
 <p>A Polars table can hold geometries as WKB, in a <code>Binary</code> column, or as WKT, in a <code>String</code> column
@@ -6939,8 +7431,8 @@ maps and the routing that use it.</p>
 <h1>Not Yet Supported</h1>
 <p>These aren’t supported at present:</p>
 <ul>
-<li>other checks across the rows of a table, such as the gaps between polygons that should tile an
-area;</li>
+<li>other checks across the rows of a table, such as the distance from each point to its nearest
+neighbour;</li>
 <li>a region given in each row (e.g., the country that a row’s address should be in);</li>
 <li>the native GeoArrow types (such as GeoPolars’ <code>PointXY</code>) in a PyArrow table, which can be
 converted to WKB first, or read into Polars with GeoPolars.</li>

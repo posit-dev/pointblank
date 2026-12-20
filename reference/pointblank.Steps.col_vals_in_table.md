@@ -4,7 +4,7 @@ Add a `col_vals_in_table()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2585-L2626)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2631-L2672)
 
 ```python
 Steps.col_vals_in_table(

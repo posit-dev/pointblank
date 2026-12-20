@@ -4,7 +4,7 @@ Add a `col_pct_missing()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2059-L2100)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2105-L2146)
 
 ```python
 Steps.col_pct_missing(

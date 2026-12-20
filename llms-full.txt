@@ -5189,6 +5189,31 @@ interrogated.
     can be chained.
 :::
 
+col_vals_geo_coverage(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, gap_width: float = 0, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+
+Add a `col_vals_geo_coverage()` step to the collection.
+
+::: {.doc-text}
+
+The step records a call to
+[`Validate.col_vals_geo_coverage()`](`pointblank.Validate.col_vals_geo_coverage`),
+which checks whether the polygons of a column form a valid coverage, with no gap narrower
+than `gap_width`. It takes the same arguments as that method, so see its reference page
+for what each one does. Nothing is checked when the step is recorded: it runs when the
+collection is added to a validation with
+[`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+interrogated.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Steps](`pointblank.steps.Steps`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   This same `Steps` object, with the new step added at the end, so that calls
+    can be chained.
+:::
+
 col_vals_text_quality(self, columns: str | list[str], min_words: int | None = 50, max_words: int | None = 100000, min_mean_word_length: float | None = 3, max_mean_word_length: float | None = 10, max_symbol_ratio: float | None = 0.1, max_bullet_lines: float | None = 0.9, max_ellipsis_lines: float | None = 0.3, min_alpha_words: float | None = 0.8, min_stop_words: int | None = 2, max_repeated_lines: float | None = 0.3, stop_words: Sequence[str] | None = None, na_pass: bool = True, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_text_quality()` step to the collection.
@@ -23284,6 +23309,224 @@ rather than from two claims to the same ground. With `max_overlap=10`, overlaps 
 ```
 
 Only `A` and `B` fail now, since their overlap of 250 m² is more than the tolerance.
+
+col_vals_geo_coverage(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, gap_width: float = 0, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+
+Validate whether the polygons of a column form a valid coverage.
+
+::: {.doc-text}
+
+The `col_vals_geo_coverage()` validation method checks that the polygons of a column fit
+together as a coverage: a set of polygons that meet only along shared edges, with the same
+vertices on both sides of each edge. A row fails when the edges of its polygon aren't valid
+in the coverage. Each row is a test unit.
+
+Polygons that tile an area (land parcels, administrative areas, or zones that should leave
+no ground uncovered and none claimed twice) are often digitized apart, so neighbours that
+look as if they meet don't quite: one edge runs a little over its neighbour's, or stops a
+little short of it, or meets it with vertices that the neighbour doesn't have. GEOS's
+coverage operations (such as simplifying the polygons together, or merging them) need a
+valid coverage, and give gaps or overlaps for one that isn't valid.
+
+A polygon's edges are invalid where they cross into another polygon, and where they meet
+a neighbour's edges without sharing its vertices. This is stricter than having no overlaps
+and no gaps: two polygons that meet along an edge, with a vertex in the middle of the
+edge on only one side, don't overlap, but their edges are invalid. With `gap_width=`, the
+edges that border a gap between polygons narrower than `gap_width` are invalid too.
+
+A gap is only found when `gap_width` is less than the width of the polygons around it.
+With a larger `gap_width`, the results stop making sense: the gap can go unfound, or the
+space around the polygons can be taken for a gap, so that their outer edges fail. The
+copies of a polygon (the same polygon in more than one row) all fail,
+since each lies over the others, with all of its edges invalid. An invalid
+polygon (such as one whose boundary crosses itself) is made valid before it's checked,
+and multipolygons are checked as a whole. With `segments=`, each segment's polygons are
+checked as a coverage of their own.
+
+Where only overlaps matter (as for polygons digitized apart, whose vertices rarely
+match), use
+[`col_vals_geo_not_overlapping()`](`pointblank.Validate.col_vals_geo_not_overlapping`),
+which lets polygons meet along any edges, and has a tolerance for small overlaps. To
+make the polygons a valid coverage, clean them with shapely's `coverage_clean()` (shapely
+2.2 with GEOS 3.14) or DuckDB's `ST_CoverageClean()` (DuckDB 1.5), which snap their
+vertices together and merge the gaps narrower than a width into a neighbour.
+
+A geometry that isn't a polygon or a multipolygon, an empty geometry, or a value that
+can't be decoded as one, is treated as missing, so it passes or fails as `na_pass=` says,
+and it isn't part of the coverage. The reason that a row fails is in a column of the
+results called `pb_reason_`, with the length of its invalid edges and where they start
+(e.g., `coverage: invalid edges 1.99 long, from (0.99, 0)`). The step's note lists the 5
+polygons with the longest invalid edges (and, for coordinates in longitude and latitude,
+the country of the bundled boundaries where their edges start, with shapely).
+
+Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
+The geometry column of a DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS
+3.4, with GEOS 3.12) is checked in the database, and its binary or text columns, or those
+of an earlier version, have their distinct values decoded and checked.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | [Column](`pointblank.column.Column`){.gd-type-link} | [ColumnSelector](`pointblank.column.ColumnSelector`){.gd-type-link} | [ColumnSelectorNarwhals](`pointblank.column.ColumnSelectorNarwhals`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A single column or a list of columns to validate. Can also use
+    [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+    multiple columns are supplied or resolved, there will be a separate validation step
+    generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
+    WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
+    spatial type of a DuckDB or PostGIS table.
+
+`<code>`{=html}[gap\_width]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[0]{.dv}]{.doc-parameter-default}`</code>`{=html}
+
+:   The width of the narrowest gap between polygons that's allowed, in the units of the
+    CRS, as a number of at least 0: the edges of a gap narrower than it are invalid. It
+    must be less than the width of the polygons. The default is `0`, with which gaps
+    aren't checked.
+
+`<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   How the geometries of a column of text or binary values are written: `"wkt"` for
+    text (which is required, since a text column isn't taken to hold geometries
+    otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+    the column's type.
+
+`<code>`{=html}[na\_pass]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Should a missing value pass? A geometry that isn't a polygon or a multipolygon, an
+    empty geometry, or a value that can't be decoded as one, is treated as missing. The
+    default is `False`.
+
+`<code>`{=html}[pre]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Callable](`typing.Callable`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional preprocessing function or lambda to apply to the data table during
+    interrogation. This function should take a table as input and return a modified table.
+
+`<code>`{=html}[segments]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SegmentSpec](`pointblank._typing.SegmentSpec`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional directive on segmentation, which serves to split a validation step into
+    multiple (one step per segment). Can be a single column name, a tuple that specifies a
+    column name and its corresponding values to segment on, or a combination of both
+    (provided as a list).
+
+`<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[int](`int`){.gd-type-link} | [float](`float`){.gd-type-link} | [bool](`bool`){.gd-type-link} | [tuple](`tuple`){.gd-type-link} | [dict](`dict`){.gd-type-link} | [Thresholds](`pointblank.thresholds.Thresholds`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Set threshold failure levels for reporting and reacting to exceedences of the levels.
+    The thresholds are set at the step level and will override any global thresholds set in
+    `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+    be set locally and global thresholds (if any) will take effect.
+
+`<code>`{=html}[actions]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Actions](`pointblank.thresholds.Actions`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Optional actions to take when the validation step meets or exceeds any set threshold
+    levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+    define the actions.
+
+`<code>`{=html}[brief]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [bool](`bool`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional brief description of the validation step that will be displayed in the
+    reporting table. You can use the templating elements like `"{step}"` to insert
+    the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+    the entire brief will be automatically generated. If `None` (the default) then there
+    won't be a brief.
+
+`<code>`{=html}[active]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link} | [Callable](`typing.Callable`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   A boolean value or callable that determines whether the validation step should be
+    active. Using `False` will make the validation step inactive (still reporting its
+    presence and keeping indexes for the steps unchanged). A callable can also be
+    provided; it will receive the data table as its single argument and must return a
+    boolean value. The callable is evaluated *before* any `pre=` processing.
+
+`<code>`{=html}[dimension]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional data quality dimension to categorize this validation step for health
+    scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+    `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+    dimension is `"consistency"`. This label appears in the validation report and feeds
+    the overall and per-dimension health scores.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Validate](`pointblank.validate.Validate`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The `Validate` object with the added validation step.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[ValueError](`ValueError`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   If `gap_width=` isn't a number of at least 0, if `format=` isn't `None`, `"wkt"`, or
+    `"wkb"`, or if a column is a [`geo.point()`](`pointblank.geo.point`).
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+For the examples here, we'll use a small table of four land parcels in a 2 × 2 block, with
+their outlines in a local survey grid in metres. Parcel `D` was digitized apart from the
+others: its west edge stops 0.2 m short of parcel `C`, so its corner at (1100.2, 2050)
+lies on the edge of parcel `B` without being one of its vertices.
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+parcels = pl.DataFrame(
+    {
+        "parcel": ["A", "B", "C", "D"],
+        "outline": [
+            "POLYGON ((1000 2000, 1100 2000, 1100 2050, 1000 2050, 1000 2000))",
+            "POLYGON ((1100 2000, 1200 2000, 1200 2050, 1100 2050, 1100 2000))",
+            "POLYGON ((1000 2050, 1100 2050, 1100 2100, 1000 2100, 1000 2050))",
+            "POLYGON ((1100.2 2050, 1200 2050, 1200 2100, 1100.2 2100, 1100.2 2050))",
+        ],
+    }
+)
+```
+
+Let's validate that the parcels form a valid coverage:
+
+```{python}
+validation = (
+    pb.Validate(data=parcels)
+    .col_vals_geo_coverage(columns="outline", format="wkt")
+    .interrogate()
+)
+
+validation
+```
+
+Two parcels fail: `D`, whose edges don't share the vertices of `B`'s, and `B`, whose edge
+along `D` has no vertex where `D`'s corner is. Parcel `C` passes, since the gap between
+it and `D` isn't checked by default. The step report shows the length of each failing
+parcel's invalid edges, and where they start:
+
+```{python}
+validation.get_step_report(i=1)
+```
+
+With `gap_width=0.5`, the edges that border a gap narrower than 0.5 m are invalid too:
+
+```{python}
+(
+    pb.Validate(data=parcels)
+    .col_vals_geo_coverage(columns="outline", gap_width=0.5, format="wkt")
+    .interrogate()
+)
+```
+
+Parcel `C` fails now as well, since its east edge borders the 0.2 m gap.
 
 point(*, lon: str, lat: str) -> GeoPoint
 
@@ -59499,9 +59742,11 @@ each row against a condition written in SQL
 [`Validate.col_vals_geo_precision()`](`Validate.col_vals_geo_precision`),
 [`Validate.col_vals_geo_not_stacked()`](`Validate.col_vals_geo_not_stacked`),
 [`Validate.col_vals_geo_speed()`](`Validate.col_vals_geo_speed`),
-[`Validate.col_vals_geo_not_overlapping()`](`Validate.col_vals_geo_not_overlapping`)) for checking
-that points and geometries are valid, inside a region, of the expected type, precise enough, not
-stacked at the same location, not too fast along a track, and not overlapping each other (see
+[`Validate.col_vals_geo_not_overlapping()`](`Validate.col_vals_geo_not_overlapping`),
+[`Validate.col_vals_geo_coverage()`](`Validate.col_vals_geo_coverage`)) for checking that points
+and geometries are valid, inside a region, of the expected type, precise enough, not stacked at the
+same location, not too fast along a track, not overlapping each other, and fitting together as a
+coverage (see
 [Validating Geospatial Data](../advanced-validation/geospatial-data.qmd))
 
 Now let's look at some key examples from select categories of column value validations.
@@ -66861,7 +67106,7 @@ longitude get swapped, a minus sign is lost, a missing location is filled in wit
 address is matched to a town of the same name in another country, the outline of a polygon crosses
 itself, or a layer is saved in another coordinate reference system (CRS), which puts every geometry
 in the wrong place. Each of these still looks like a valid number to a range check. Pointblank has
-eight validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
+nine validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
 that a table with locations is validated like any other:
 
 - [`Validate.col_vals_geo_valid()`](`Validate.col_vals_geo_valid`) checks that each geometry (or
@@ -66882,6 +67127,9 @@ that a table with locations is validated like any other:
   track (such as a vehicle's pings) move no faster than they can, which catches bad GPS fixes
 - [`Validate.col_vals_geo_not_overlapping()`](`Validate.col_vals_geo_not_overlapping`) checks that
   no two polygons overlap (such as parcels or districts that should tile an area)
+- [`Validate.col_vals_geo_coverage()`](`Validate.col_vals_geo_coverage`) checks that the polygons
+  of a column form a valid coverage, meeting only along shared edges with the same vertices (and,
+  if asked, with no gaps narrower than a width between them)
 
 The checks of points made from two numeric columns need nothing installed. Geometries in memory,
 and regions other than bounding boxes, need shapely, which comes with pyproj in the `geo` extra
@@ -67551,6 +67799,76 @@ table, the polygons are paired and compared in the database, by their bounds in 
 the column's spatial index in PostGIS, so that a table with many thousands of them doesn't have
 each polygon compared to every other one.
 
+## Polygons That Tile an Area
+
+Districts that don't overlap can still fail to fit together. GEOS's coverage operations, such as
+simplifying the districts together for a web map or merging them into larger regions, need a valid
+coverage: polygons that meet only along shared edges, with the same vertices on both sides of each
+edge. Let's say the districts were redrawn without the copy of North-West and without the 200 m
+overlap, but two faults are left: the Centre district has a vertex halfway along its east edge
+that East doesn't have, and the North-East district was digitized 2 cm to the east of North, so
+that its corner isn't one of East's vertices and there's a gap of 2 cm between it and North:
+
+```{python}
+districts_fixed = gpd.GeoDataFrame(
+    {
+        "district": ["West", "Centre", "East", "North-West", "North", "North-East"],
+        "geometry": [
+            shapely.box(620_000, 4_830_000, 625_000, 4_835_000),
+            shapely.Polygon(
+                [
+                    (625_000, 4_830_000),
+                    (630_000, 4_830_000),
+                    (630_000, 4_832_500),
+                    (630_000, 4_835_000),
+                    (625_000, 4_835_000),
+                ]
+            ),
+            shapely.box(630_000, 4_830_000, 635_000, 4_835_000),
+            shapely.box(620_000, 4_835_000, 625_000, 4_840_000),
+            shapely.box(625_000, 4_835_000, 630_000, 4_840_000),
+            shapely.box(630_000.02, 4_835_000, 635_000, 4_840_000),
+        ],
+    },
+    crs="EPSG:32617",
+)
+
+validation = (
+    pb.Validate(data=districts_fixed, tbl_name="districts")
+    .col_vals_geo_not_overlapping(columns="geometry")
+    .col_vals_geo_coverage(columns="geometry")
+    .col_vals_geo_coverage(columns="geometry", gap_width=1)
+    .interrogate()
+)
+
+validation
+```
+
+No two districts overlap, so the first step passes, but the second fails Centre, East, and
+North-East: Centre and East meet along an edge whose vertices aren't the same on both sides, and so
+do East and North-East. The step report gives the length of each failing district's invalid edges,
+and where they start:
+
+```{python}
+validation.get_step_report(i=2)
+```
+
+The gap between North and North-East isn't checked by default. With `gap_width=1`, the edges that
+border a gap narrower than 1 m are invalid too, so the third step fails North as well. The width
+is in the units of the CRS, and it must be less than the width of the polygons (here, 5 km): with
+a larger one, the results stop making sense, since a gap can go unfound, or the space around the
+polygons can be taken for a gap. The copies of a polygon fail, with all of their edges invalid,
+and a geometry that isn't a polygon or a multipolygon is treated as missing. To make the polygons a
+valid coverage, clean them with shapely's `coverage_clean()` or DuckDB's `ST_CoverageClean()`,
+which snap their vertices together and merge the narrow gaps into a neighbour. Where only overlaps
+matter (as for polygons digitized apart, whose vertices rarely match),
+[`Validate.col_vals_geo_not_overlapping()`](`Validate.col_vals_geo_not_overlapping`) is the check
+to use.
+
+A DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS 3.4, built with GEOS 3.12) is
+checked in the database. On an earlier version, or on another database, the distinct polygons are
+collected and checked with shapely.
+
 ## In Polars
 
 A Polars table can hold geometries as WKB, in a `Binary` column, or as WKT, in a `String` column
@@ -67694,8 +68012,8 @@ maps and the routing that use it.
 
 These aren't supported at present:
 
-- other checks across the rows of a table, such as the gaps between polygons that should tile an
-  area;
+- other checks across the rows of a table, such as the distance from each point to its nearest
+  neighbour;
 - a region given in each row (e.g., the country that a row's address should be in);
 - the native GeoArrow types (such as GeoPolars' `PointXY`) in a PyArrow table, which can be
   converted to WKB first, or read into Polars with GeoPolars.
@@ -76487,6 +76805,17 @@ path of a `.geojson` file. A table of polygons can only be given in Python.
     format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
     na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
     brief: "Districts don't overlap"   # OPTIONAL: Step description
+```
+
+`~~pointblank.Validate.col_vals_geo_coverage`: do the polygons form a valid coverage?
+
+```yaml
+- col_vals_geo_coverage:
+    columns: geometry                  # REQUIRED: Geometry column(s) of polygons
+    gap_width: 0                       # OPTIONAL: Narrowest gap allowed, in CRS units
+    format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
+    na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
+    brief: "Districts tile the city"   # OPTIONAL: Step description
 ```
 
 Neither these steps nor the `pb.geo` helpers need `allow_python=True`. See the
@@ -85926,6 +86255,15 @@ CORE (CDISC Conformance Rules Engine)
   into a `ConformanceReport`. Pointblank also has built-in rules that don't need CORE (see
   **CDISC**). [Learn more](../metadata-import/cdisc-submission-conformance.qmd).
 
+Coverage
+: A set of polygons that meet only along shared edges, with the same vertices on both sides of each
+  edge, and that don't overlap, such as parcels or districts that tile an area. GEOS's coverage
+  operations (simplifying the polygons together, or merging them) need a valid coverage.
+  `~~pointblank.Validate.col_vals_geo_coverage()` fails the rows whose polygon has invalid edges
+  in the coverage of the column's polygons, and, with `gap_width=`, those that border a gap
+  narrower than it. See also **geospatial check**, **overlap**, and **sliver**. [Learn
+  more](../advanced-validation/geospatial-data.qmd#polygons-that-tile-an-area).
+
 Critical
 : See **warning, error, and critical**.
 
@@ -86073,8 +86411,9 @@ Geospatial check
   `~~pointblank.Validate.col_vals_geo_precision()` that it has a coordinate with enough decimals,
   `~~pointblank.Validate.col_vals_geo_not_stacked()` that it isn't at a **stacked location**,
   `~~pointblank.Validate.col_vals_geo_speed()` that a track's points move no faster than they can
-  (which finds a **bad fix**), and `~~pointblank.Validate.col_vals_geo_not_overlapping()` that no
-  two polygons share an area (an **overlap**). Measures such as `geo.area()` are checked with the comparison
+  (which finds a **bad fix**), `~~pointblank.Validate.col_vals_geo_not_overlapping()` that no
+  two polygons share an area (an **overlap**), and `~~pointblank.Validate.col_vals_geo_coverage()`
+  that the polygons form a valid **coverage**. Measures such as `geo.area()` are checked with the comparison
   methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
   **sliver**, and **WKT and WKB**. [Learn
   more](../advanced-validation/geospatial-data.qmd).
@@ -86226,7 +86565,7 @@ Overlap
   digitized twice, or a polygon loaded twice. Polygons that only touch (along an edge, or at a
   corner) don't overlap. `~~pointblank.Validate.col_vals_geo_not_overlapping()` fails the rows
   whose polygon overlaps that of another row by more than `max_overlap=` (an area, in the units of
-  the **CRS**, squared). See also **geospatial check** and **sliver**. [Learn
+  the **CRS**, squared). See also **coverage**, **geospatial check**, and **sliver**. [Learn
   more](../advanced-validation/geospatial-data.qmd#overlapping-polygons).
 
 Partitions
@@ -86460,8 +86799,10 @@ Sliver
   parcels. A sliver is valid, and a long one can have the area of a small parcel, but its inscribed
   radius (the radius of the largest circle inside it) is half its width, so
   `geo.inscribed_radius()` in a comparison method finds it. A spike (a vertex far out on a thin
-  wedge) is valid too, but has a small minimum clearance, which `geo.clearance()` measures. See
-  also **geospatial check**. [Learn
+  wedge) is valid too, but has a small minimum clearance, which `geo.clearance()` measures. A gap
+  between polygons that should tile an area is found with `gap_width=` in
+  `~~pointblank.Validate.col_vals_geo_coverage()`. See also **coverage** and **geospatial check**.
+  [Learn
   more](../advanced-validation/geospatial-data.qmd#dimensions-slivers-and-spikes).
 
 Source and target

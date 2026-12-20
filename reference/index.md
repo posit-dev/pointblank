@@ -200,6 +200,8 @@ These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, 
   - Validate whether the points of a track move faster than they can.
 * [Validate.col\_vals\_geo\_not\_overlapping()](Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping)
   - Validate whether the polygons of a column overlap each other.
+* [Validate.col\_vals\_geo\_coverage()](Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage)
+  - Validate whether the polygons of a column form a valid coverage.
 * [geo.point()](geo.point.md#pointblank.geo.point)
   - Make a point from a longitude and a latitude column, as the column of a validation step.
 * [geo.area()](geo.area.md#pointblank.geo.area)

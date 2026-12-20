@@ -259,6 +259,14 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     You install it separately, and [validate\_cdisc\_submission()](../../reference/validate_cdisc_submission.md#pointblank.validate_cdisc_submission) runs it for you and turns its output
     into a [ConformanceReport](../../reference/ConformanceReport.md#pointblank.ConformanceReport). Pointblank also has built-in rules that don't need CORE (see
      **CDISC**). [Learn more](../metadata-import/cdisc-submission-conformance.md).
+* Coverage
+  - A set of polygons that meet only along shared edges, with the same vertices on both sides of each
+    edge, and that don't overlap, such as parcels or districts that tile an area. GEOS's coverage
+    operations (simplifying the polygons together, or merging them) need a valid coverage.
+     [col\_vals\_geo\_coverage()](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage) fails the rows whose polygon has invalid edges
+    in the coverage of the column's polygons, and, with `gap_width=`, those that border a gap
+    narrower than it. See also **geospatial check**, **overlap**, and **sliver**. [Learn
+    more](../advanced-validation/geospatial-data.md#polygons-that-tile-an-area).
 * Critical
   - See **warning, error, and critical**.
 * CRS
@@ -381,8 +389,9 @@ shown in `code`. Terms in **bold** have their own entry on this page.
      [col\_vals\_geo\_precision()](../../reference/Validate.col_vals_geo_precision.md#pointblank.Validate.col_vals_geo_precision) that it has a coordinate with enough decimals,
      [col\_vals\_geo\_not\_stacked()](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked) that it isn't at a **stacked location**,
      [col\_vals\_geo\_speed()](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed) that a track's points move no faster than they can
-    (which finds a **bad fix**), and [col\_vals\_geo\_not\_overlapping()](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping) that no
-    two polygons share an area (an **overlap**). Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison
+    (which finds a **bad fix**), [col\_vals\_geo\_not\_overlapping()](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping) that no
+    two polygons share an area (an **overlap**), and [col\_vals\_geo\_coverage()](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage)
+    that the polygons form a valid **coverage**. Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison
     methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
      **sliver**, and **WKT and WKB**. [Learn
     more](../advanced-validation/geospatial-data.md).
@@ -511,7 +520,7 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     digitized twice, or a polygon loaded twice. Polygons that only touch (along an edge, or at a
     corner) don't overlap. [col\_vals\_geo\_not\_overlapping()](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping) fails the rows
     whose polygon overlaps that of another row by more than `max_overlap=` (an area, in the units of
-    the **CRS**, squared). See also **geospatial check** and **sliver**. [Learn
+    the **CRS**, squared). See also **coverage**, **geospatial check**, and **sliver**. [Learn
     more](../advanced-validation/geospatial-data.md#overlapping-polygons).
 * Partitions
   - A way to compare tables that are too large to fit in memory. With `partitions=N`,
@@ -713,8 +722,10 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     parcels. A sliver is valid, and a long one can have the area of a small parcel, but its inscribed
     radius (the radius of the largest circle inside it) is half its width, so
      [geo.inscribed\_radius()](../../reference/geo.inscribed_radius.md#pointblank.geo.inscribed_radius) in a comparison method finds it. A spike (a vertex far out on a thin
-    wedge) is valid too, but has a small minimum clearance, which [geo.clearance()](../../reference/geo.clearance.md#pointblank.geo.clearance) measures. See
-    also **geospatial check**. [Learn
+    wedge) is valid too, but has a small minimum clearance, which [geo.clearance()](../../reference/geo.clearance.md#pointblank.geo.clearance) measures. A gap
+    between polygons that should tile an area is found with `gap_width=` in
+     [col\_vals\_geo\_coverage()](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage). See also **coverage** and **geospatial check**.
+    [Learn
     more](../advanced-validation/geospatial-data.md#dimensions-slivers-and-spikes).
 * Source and target
   - The two sides of a **table comparison** or a **pipeline**. In a table comparison, the source is

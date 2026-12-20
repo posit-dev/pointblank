@@ -4,7 +4,7 @@ Does the column standard deviation satisfy an equal to comparison?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1742-L1785)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1756-L1799)
 
 ```python
 Validate.col_sd_eq(

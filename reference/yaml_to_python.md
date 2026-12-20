@@ -4,7 +4,7 @@ Convert YAML validation configuration to equivalent Python code.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/yaml.py#L2695-L3287)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/yaml.py#L2696-L3288)
 
 ```python
 yaml_to_python(yaml)
