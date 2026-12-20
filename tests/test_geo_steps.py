@@ -2596,6 +2596,7 @@ GEO_TEXT_KEYS = {
     "col_geo_crs_match": ["{column_text}", "{crs}"],
     "col_vals_geo_precision": ["{column_text}", "{min_decimals}"],
     "col_vals_geo_not_stacked": ["{column_text}", "{max_rows}"],
+    "col_vals_geo_not_overlapping": ["{column_text}", "{max_overlap}"],
 }
 
 
@@ -2612,7 +2613,13 @@ def test_translations_are_complete():
                     assert placeholder in text, (key, lang, placeholder)
                 # The templates take no other fields
                 text.format(
-                    column_text="c", region_text="r", types="t", crs="x", min_decimals=1, max_rows=1
+                    column_text="c",
+                    region_text="r",
+                    types="t",
+                    crs="x",
+                    min_decimals=1,
+                    max_rows=1,
+                    max_overlap=0,
                 )
     for key in ("geo_inside_text", "geo_strictly_inside_text", "geo_or_text"):
         assert set(EXPECT_FAIL_TEXT[key]) == languages, key
@@ -2633,7 +2640,7 @@ def test_step_report_translations_are_complete():
 
     languages = set(NOTES_TEXT["step_set_inactive"])
     keys = [key for key in STEP_REPORT_TEXT if key.startswith("geo_")]
-    assert {"geo_has_precision", "geo_not_stacked"} <= set(keys)
+    assert {"geo_has_precision", "geo_not_stacked", "geo_not_overlapping"} <= set(keys)
     for key in keys:
         assert set(STEP_REPORT_TEXT[key]) == languages, key
         fields = _fields(STEP_REPORT_TEXT[key]["en"])
@@ -2874,6 +2881,7 @@ def _every_step(validation, format):
         .col_vals_lt(pb.geo.area("geom", format=format), 3, na_pass=True)
         .col_vals_geo_precision("geom", min_decimals=1, format=format)
         .col_vals_geo_not_stacked("geom", format=format, na_pass=True)
+        .col_vals_geo_not_overlapping("geom", format=format)
     )
 
 
@@ -2881,7 +2889,7 @@ def _every_step(validation, format):
 def test_every_kind_of_table(kind):
     validation = _every_step(pb.Validate(_shapes_of_every_kind(kind)), _format(kind))
     validation = validation.interrogate()
-    assert [_units(validation, i) for i in range(1, 10)] == [
+    assert [_units(validation, i) for i in range(1, 11)] == [
         (4, 2),
         (5, 1),
         (3, 3),
@@ -2891,6 +2899,7 @@ def test_every_kind_of_table(kind):
         (5, 1),
         (0, 6),
         (6, 0),
+        (2, 4),
     ]
     assert not any(info.eval_error for info in validation.validation_info)
 
@@ -2903,13 +2912,16 @@ def test_every_kind_of_table_in_segments(kind):
         .col_vals_geo_type("geom", types="Polygon", format=format, segments=("id", [0, 1]))
         .col_vals_geo_precision("geom", min_decimals=1, format=format, segments=("id", [0, 1]))
         .col_vals_geo_not_stacked("geom", format=format, segments=("id", [0, 1]))
+        .col_vals_geo_not_overlapping("geom", format=format, segments=("id", [0, 1]))
         .interrogate()
     )
-    assert [_units(validation, i) for i in range(1, 7)] == [
+    assert [_units(validation, i) for i in range(1, 9)] == [
         (1, 0),
         (0, 1),
         (0, 1),
         (0, 1),
+        (1, 0),
+        (1, 0),
         (1, 0),
         (1, 0),
     ]
@@ -2938,7 +2950,7 @@ def test_pandas_column_with_no_values(format, n):
         for info in validation.validation_info[1:]:
             assert (info.n, info.eval_error) == (expected.n, expected.eval_error)
         return
-    assert [_units(validation, i) for i in range(2, 11)] == [
+    assert [_units(validation, i) for i in range(2, 12)] == [
         (0, 2),
         (2, 0),
         (0, 2),
@@ -2948,6 +2960,7 @@ def test_pandas_column_with_no_values(format, n):
         (2, 0),
         (0, 2),
         (2, 0),
+        (0, 2),
     ]
     assert not any(info.eval_error for info in validation.validation_info)
 
@@ -2995,6 +3008,7 @@ def _native_steps(validation):
         .col_vals_lt(pb.geo.x("geom"), 0)
         .col_vals_gt(pb.geo.area("geom"), 0, na_pass=True)
         .col_vals_eq(pb.geo.n_points("geom"), 1)
+        .col_vals_geo_not_overlapping("geom")
         .rows_distinct(columns_subset=["geom"])
         .col_vals_gt("id", 2, segments="id")
     )
@@ -4439,3 +4453,390 @@ def test_geo_speed_in_other_languages():
     )
     html = validation.get_step_report(i=1).as_raw_html()
     assert "se déplace à ≤ 150 km/h" in html
+
+
+# ---------------------------------------------------------------------------
+# `col_vals_geo_not_overlapping()`
+# ---------------------------------------------------------------------------
+
+# Two rectangles that overlap by 0.5 and a third that touches the second, a rectangle inside
+# another (by 0.25), a square twice, a missing value, an empty polygon, a line across the first
+# rectangles, an invalid (bowtie) polygon and a rectangle that overlaps one of its triangles (by
+# 0.75), and a multipolygon and a rectangle that overlaps both of its squares (by 1 in all)
+OVERLAP_WKT = [
+    "POLYGON ((0 0, 2 0, 2 1, 0 1, 0 0))",
+    "POLYGON ((1.5 0, 3.5 0, 3.5 1, 1.5 1, 1.5 0))",
+    "POLYGON ((3.5 0, 5 0, 5 1, 3.5 1, 3.5 0))",
+    "POLYGON ((0 2, 2 2, 2 3, 0 3, 0 2))",
+    "POLYGON ((0.5 2.25, 1 2.25, 1 2.75, 0.5 2.75, 0.5 2.25))",
+    "POLYGON ((10 10, 11 10, 11 11, 10 11, 10 10))",
+    "POLYGON ((10 10, 11 10, 11 11, 10 11, 10 10))",
+    None,
+    "POLYGON EMPTY",
+    "LINESTRING (0 0, 5 1)",
+    "POLYGON ((20 0, 22 2, 22 0, 20 2, 20 0))",
+    "POLYGON ((21.5 0, 23 0, 23 2, 21.5 2, 21.5 0))",
+    "MULTIPOLYGON (((30 0, 31 0, 31 1, 30 1, 30 0)), ((32 0, 33 0, 33 1, 32 1, 32 0)))",
+    "POLYGON ((30.5 0, 32.5 0, 32.5 1, 30.5 1, 30.5 0))",
+]
+
+OVERLAP_REASONS = {
+    0: "overlap: 1 row, largest 0.5",
+    1: "overlap: 1 row, largest 0.5",
+    3: "overlap: 1 row, largest 0.25",
+    4: "overlap: 1 row, largest 0.25",
+    5: "overlap: 1 row, largest 1",
+    6: "overlap: 1 row, largest 1",
+    7: "missing",
+    8: "empty",
+    9: "not a polygon",
+    10: "overlap: 1 row, largest 0.75",
+    11: "overlap: 1 row, largest 0.75",
+    12: "overlap: 1 row, largest 1",
+    13: "overlap: 1 row, largest 1",
+}
+
+OVERLAP_UNUSABLE = (
+    "1 row had a geometry that isn't a polygon or a multipolygon; like missing values, it {0}. 1 "
+    "row had an empty geometry; like missing values, it {0}. 1 row had a missing value and {0}."
+)
+
+
+def _overlap_note(validation, i=1):
+    # (without the sentence on the area in degrees of a PostGIS geography)
+    return _note(validation, "geo_not_overlapping", i).split(" The areas are in square")[0]
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_not_overlapping(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=OVERLAP_WKT))
+        .col_vals_geo_not_overlapping("geom", format=format)
+        .col_vals_geo_not_overlapping("geom", format=format, na_pass=True)
+        .col_vals_geo_not_overlapping("geom", max_overlap=0.5, format=format)
+        .col_vals_geo_not_overlapping("geom", max_overlap=1, format=format)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    # (touching polygons pass, and the copies of a polygon, a polygon inside another, an invalid
+    # polygon, and a multipolygon as a whole all overlap)
+    assert [_units(validation, i) for i in range(1, 5)] == [(1, 13), (4, 10), (5, 9), (11, 3)]
+    assert _failing_reasons(validation) == OVERLAP_REASONS
+    largest = (
+        "The largest overlaps of two different polygons: 1 at (30.75, 0.5) (in UG), 0.75 at "
+        "(21.75, 1) (in CD)"
+    )
+    copies = "2 rows have the same polygon as another row, which they overlap in its whole area."
+    assert _overlap_note(validation, 1) == (
+        "10 rows have a polygon that overlaps that of another row (5 pairs of rows). "
+        f"{largest}, 0.5 at (1.75, 0.5), and 0.25 at (0.75, 2.5). {copies} "
+        + OVERLAP_UNUSABLE.format("failed")
+    )
+    assert _overlap_note(validation, 2).endswith(
+        OVERLAP_UNUSABLE.format("passed with `na_pass=True`")
+    )
+    assert _overlap_note(validation, 3) == (
+        "6 rows have a polygon that overlaps that of another row by an area of more than 0.5 (3 "
+        f"pairs of rows). {largest.replace(', 0.75', ' and 0.75')}. {copies} "
+        + OVERLAP_UNUSABLE.format("failed")
+    )
+    assert _overlap_note(validation, 4) == (
+        "No polygon overlaps that of another row by an area of more than 1. "
+        + OVERLAP_UNUSABLE.format("failed")
+    )
+
+
+def test_geo_not_overlapping_undecodable_values():
+    tbl = pl.DataFrame({"id": [0, 1, 2], "geom": [OVERLAP_WKT[0], OVERLAP_WKT[1], "POINT (1"]})
+    validation = pb.Validate(tbl).col_vals_geo_not_overlapping("geom", format="wkt").interrogate()
+    assert _units(validation) == (0, 3)
+    assert _note(validation, "geo_not_overlapping").endswith(
+        "1 row had a geometry that can't be decoded; like missing values, it failed."
+    )
+    assert _failing_reasons(validation)[2] == "undecodable"
+
+
+def test_geo_not_overlapping_of_copies():
+    square = "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))"
+    tbl = pl.DataFrame({"geom": [square] * 3 + ["POLYGON ((0.5 0, 2 0, 2 1, 0.5 1, 0.5 0))"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_overlapping("geom", format="wkt")
+        .col_vals_geo_not_overlapping("geom", max_overlap=0.5, format="wkt")
+        .interrogate()
+    )
+    # (each copy overlaps the 2 others and the rectangle, which overlaps the 3 copies)
+    assert _units(validation, 1) == (0, 4)
+    reasons = validation.get_data_extracts(1, frame=True)["pb_reason_"].to_list()
+    assert reasons == ["overlap: 3 rows, largest 1"] * 3 + ["overlap: 3 rows, largest 0.5"]
+    assert _note(validation, "geo_not_overlapping", 1) == (
+        "4 rows have a polygon that overlaps that of another row (6 pairs of rows). The largest "
+        "overlap of two different polygons: 0.5 at (0.75, 0.5). 3 rows have the same polygon as "
+        "another row, which they overlap in its whole area."
+    )
+    # (an overlap of 0.5 is within the tolerance, but the copies overlap in their whole area)
+    assert _units(validation, 2) == (1, 3)
+    assert _note(validation, "geo_not_overlapping", 2) == (
+        "3 rows have a polygon that overlaps that of another row by an area of more than 0.5 (3 "
+        "pairs of rows). 3 rows have the same polygon as another row, which they overlap in its "
+        "whole area."
+    )
+
+
+def test_geo_not_overlapping_of_points_and_lines_only():
+    tbl = pl.DataFrame({"geom": ["POINT (0 0)", "POINT (0 0)", "LINESTRING (0 0, 1 1)"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_overlapping("geom", format="wkt")
+        .col_vals_geo_not_overlapping("geom", format="wkt", na_pass=True)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(0, 3), (3, 0)]
+    assert _note(validation, "geo_not_overlapping", 1) == (
+        "No polygon overlaps that of another row. 3 rows had a geometry that isn't a polygon or a "
+        "multipolygon; like missing values, they failed."
+    )
+
+
+def test_geo_not_overlapping_in_segments():
+    tbl = pl.DataFrame({"geom": OVERLAP_WKT[:2] * 2, "seg": ["a", "b", "b", "a"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_overlapping("geom", format="wkt", segments="seg")
+        .interrogate()
+    )
+    # (each segment has one of each polygon)
+    assert [_units(validation, i) for i in (1, 2)] == [(0, 2), (0, 2)]
+    tbl = pl.DataFrame({"geom": OVERLAP_WKT[:2], "seg": ["a", "b"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_overlapping("geom", format="wkt", segments="seg")
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(1, 0), (1, 0)]
+
+
+def test_geo_not_overlapping_lists_the_largest_overlaps():
+    # (8 pairs of squares, overlapping by 0.1 to 0.8)
+    wkts = []
+    for k in range(8):
+        x = 10.0 * k
+        wkts += [
+            f"POLYGON (({x} 0, {x + 1} 0, {x + 1} 1, {x} 1, {x} 0))",
+            f"POLYGON (({x + 0.9 - k / 10} 0, {x + 2} 0, {x + 2} 1, {x + 0.9 - k / 10} 1, "
+            f"{x + 0.9 - k / 10} 0))",
+        ]
+    validation = (
+        pb.Validate(pl.DataFrame({"geom": wkts}))
+        .col_vals_geo_not_overlapping("geom", format="wkt")
+        .interrogate()
+    )
+    note = _note(validation, "geo_not_overlapping")
+    assert note.startswith(
+        "16 rows have a polygon that overlaps that of another row (8 pairs of rows). The 5 "
+        "largest overlaps of two different polygons: 0.8 at "
+    )
+    assert note.count(" at (") == 5 and "0.4 at" in note and "0.3 at" not in note
+
+
+def test_geo_not_overlapping_in_a_crs():
+    gpd = pytest.importorskip("geopandas")
+    squares = [box(0, 0, 2, 2), box(1, 1, 3, 3)]
+    validation = (
+        pb.Validate(gpd.GeoDataFrame(geometry=squares, crs="EPSG:3857"))
+        .col_vals_geo_not_overlapping("geometry")
+        .interrogate()
+    )
+    # (in a projected CRS, the area is in its units, with no countries)
+    assert _note(validation, "geo_not_overlapping") == (
+        "2 rows have a polygon that overlaps that of another row (1 pair of rows). The largest "
+        "overlap of two different polygons: 1 at (1.5, 1.5)."
+    )
+    validation = (
+        pb.Validate(gpd.GeoDataFrame(geometry=squares, crs="EPSG:4326"))
+        .col_vals_geo_not_overlapping("geometry")
+        .interrogate()
+    )
+    assert _note(validation, "geo_not_overlapping").endswith(
+        "The areas are in square degrees, since the CRS of `geometry` (EPSG:4326) is geographic: "
+        "project the geometries first (e.g., with `to_crs()` in `pre=`) for areas in square "
+        "metres."
+    )
+
+
+def test_geo_not_overlapping_of_a_large_table_in_duckdb():
+    ibis = pytest.importorskip("ibis")
+    from pointblank._geo_pairs import _sql_overlaps
+
+    con = ibis.duckdb.connect()
+    try:
+        con.raw_sql("INSTALL spatial; LOAD spatial;")
+    except Exception as e:  # pragma: no cover
+        pytest.skip(f"DuckDB's spatial extension isn't available ({e})")
+    con.raw_sql(
+        "CREATE TABLE t AS SELECT i AS id, ST_MakeEnvelope(i, 0, i + 1.5, 1) AS geom "
+        "FROM range(10000) r(i)"
+    )
+    tbl = con.table("t")
+
+    # The polygons are paired on their bounds in an `IE_JOIN`, not a nested loop
+    results, _ = _sql_overlaps(tbl, "geom", "duckdb", 0)
+    plan = "\n".join(row[1] for row in con.raw_sql(f"EXPLAIN {ibis.to_sql(results)}").fetchall())
+    assert "IE_JOIN" in plan and "NESTED_LOOP" not in plan
+
+    # (each rectangle overlaps the one before and after it by 0.5)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_overlapping("geom")
+        .col_vals_geo_not_overlapping("geom", max_overlap=0.5)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(0, 10000), (10000, 0)]
+    assert _note(validation, "geo_not_overlapping", 1).startswith(
+        "10,000 rows have a polygon that overlaps that of another row (9,999 pairs of rows). "
+    )
+
+
+def test_geo_not_overlapping_of_a_postgis_table_with_a_spatial_index():
+    tbl = _geometry_table("postgis", "parcels", OVERLAP_WKT, srid=3857)
+    name = tbl.get_name()
+    con = _postgis()
+    con.raw_sql(f"CREATE INDEX ON {name} USING GIST (geom)").close()
+    validation = pb.Validate(con.table(name)).col_vals_geo_not_overlapping("geom").interrogate()
+    assert _units(validation) == (1, 13)
+    assert _failing_reasons(validation) == OVERLAP_REASONS
+    # (in a projected CRS, with no countries)
+    assert "1 at (30.75, 0.5), 0.75 at (21.75, 1)," in _note(validation, "geo_not_overlapping")
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"max_overlap": -1},
+        {"max_overlap": True},
+        {"max_overlap": float("nan")},
+        {"max_overlap": float("inf")},
+        {"max_overlap": "1"},
+        {"na_pass": None},
+        {"format": "geojson"},
+    ],
+)
+def test_geo_not_overlapping_errors(arguments):
+    with pytest.raises(ValueError, match=f"{next(iter(arguments))}="):
+        pb.Validate(pl.DataFrame({"geom": OVERLAP_WKT})).col_vals_geo_not_overlapping(
+            "geom", **arguments
+        )
+
+
+def test_geo_not_overlapping_of_a_point_is_an_error():
+    with pytest.raises(ValueError, match="not a `pb.geo.point\\(\\)`"):
+        pb.Validate(pl.DataFrame(STORES)).col_vals_geo_not_overlapping(POINT)
+
+
+def test_geo_not_overlapping_reports():
+    validation = (
+        pb.Validate(pl.DataFrame({"id": range(14), "geom": OVERLAP_WKT}))
+        .col_vals_geo_not_overlapping("geom", format="wkt", brief=True)
+        .col_vals_geo_not_overlapping("geom", max_overlap=0.5, format="wkt", brief=True)
+        .interrogate()
+    )
+    assert [info.autobrief for info in validation.validation_info] == [
+        "Expect that no polygon of `geom` overlaps that of another row by an area of more than 0.",
+        "Expect that no polygon of `geom` overlaps that of another row by an area of more than "
+        "0.5.",
+    ]
+    html = validation.get_tabular_report().as_raw_html()
+    assert "NO OVERLAP" in html and "OVERLAP ≤ 0.5" in html
+    html = validation.get_step_report(i=2).as_raw_html()
+    assert "has no overlap of more than 0.5" in html and "overlap: 1 row, largest 0.75" in html
+    assert validation.get_data_extracts(1, frame=True).columns == [
+        "_row_num_",
+        "id",
+        "geom",
+        "pb_reason_",
+    ]
+
+
+def _overlaps():
+    return (
+        pb.Validate(pl.DataFrame({"id": range(14), "geom": OVERLAP_WKT}), tbl_name="parcels")
+        .col_vals_geo_not_overlapping("geom", format="wkt")
+        .col_vals_geo_not_overlapping("geom", max_overlap=0.5, format="wkt", na_pass=True)
+    )
+
+
+def test_geo_not_overlapping_round_trip(tmp_path):
+    validation = _overlaps()
+    tbl = pl.DataFrame({"id": range(14), "geom": OVERLAP_WKT})
+
+    code = validation.to_code()
+    assert '.col_vals_geo_not_overlapping(columns="geom", format="wkt")' in code
+    assert 'columns="geom", max_overlap=0.5, format="wkt", na_pass=True' in code
+    namespace = {}
+    exec(code.replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
+    from_code = namespace["validation"].interrogate()
+
+    yaml_str = validation.to_yaml()
+    assert "max_overlap: 0.5" in yaml_str and "format: wkt" in yaml_str
+    from_yaml = pb.yaml_interrogate(yaml_str, set_tbl=tbl)
+
+    interrogated = validation.interrogate()
+    expected = [_units(interrogated, i) for i in (1, 2)]
+    assert expected == [(1, 13), (8, 6)]
+    assert [_units(from_code, i) for i in (1, 2)] == expected
+    assert [_units(from_yaml, i) for i in (1, 2)] == expected
+
+    pb.write_results(interrogated, "parcels.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "parcels.json")
+    assert restored.get_json_report() == interrogated.get_json_report()
+    assert restored.validation_info[1].values == {"max_overlap": 0.5, "format": "wkt"}
+    assert "OVERLAP ≤ 0.5" in restored.get_tabular_report().as_raw_html()
+
+
+def test_geo_not_overlapping_in_steps_collection_and_step_keys():
+    tbl = pl.DataFrame({"id": range(14), "geom": OVERLAP_WKT})
+    steps = pb.Steps().col_vals_geo_not_overlapping("geom", max_overlap=0.5, format="wkt")
+    validation = pb.Validate(tbl).add_steps(steps).interrogate()
+    assert _units(validation) == (5, 9)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_overlapping("geom", format="wkt")
+        .col_vals_geo_not_overlapping("geom", max_overlap=0, format="wkt")
+        .col_vals_geo_not_overlapping("geom", max_overlap=0.5, format="wkt")
+        .col_vals_geo_not_overlapping("geom", format="wkt", na_pass=True)
+    )
+    keys = [_key(validation, i) for i in range(1, 5)]
+    assert keys[0] == keys[1]
+    assert len({keys[0], keys[2], keys[3]}) == 3
+
+
+def test_geo_not_overlapping_in_other_languages():
+    tbl = pl.DataFrame({"id": range(14), "geom": OVERLAP_WKT})
+    validation = (
+        pb.Validate(tbl, lang="fr")
+        .col_vals_geo_not_overlapping("geom", format="wkt", brief=True)
+        .col_vals_geo_not_overlapping("geom", max_overlap=1, format="wkt", na_pass=True)
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "On s'attend à ce qu'aucun polygone de `geom` ne chevauche celui d'une autre ligne sur une "
+        "surface de plus de 0."
+    )
+    unusable = (
+        "Lignes avec une géométrie qui n'est ni un polygone ni un multipolygone : 1 ({0}). "
+        "Lignes avec une géométrie vide : 1 ({0}). Lignes avec une valeur manquante : 1 ({0})."
+    )
+    assert _note(validation, "geo_not_overlapping", 1) == (
+        "Lignes dont le polygone chevauche celui d'une autre ligne de plus de `max_overlap=0` : 10 "
+        "(paires de lignes : 5). Les plus grands chevauchements de deux polygones différents : "
+        "(30.75, 0.5) (UG): 1; (21.75, 1) (CD): 0.75; (1.75, 0.5): 0.5; (0.75, 2.5): 0.25. Lignes "
+        "avec le même polygone qu'une autre ligne (qui se chevauchent sur toute leur surface) : 2. "
+        + unusable.format("en échec")
+    )
+    assert _note(validation, "geo_not_overlapping", 2) == (
+        "Aucun polygone ne chevauche celui d'une autre ligne de plus de `max_overlap=1`. "
+        + unusable.format("réussies avec `na_pass=True`")
+    )
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "n'a aucun chevauchement de plus de 0" in html
