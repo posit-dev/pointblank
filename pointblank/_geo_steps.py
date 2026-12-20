@@ -2103,8 +2103,11 @@ def _near_point_counts(results: Any, within: float) -> Any:
     near = ((x == nw.col(_NEAR_X)) & (y == nw.col(_NEAR_Y))) | (
         dx * dx + dy * dy <= within * within
     )
+    # (the rows of the pairs that aren't near count as 0, rather than being filtered out: Polars
+    # 2.0 pushes a filter of the pairs into the join and loses the columns of its right side; each
+    # location is paired with itself, so it keeps its own rows)
     return (
-        pairs.filter(near)
+        pairs.with_columns(nw.when(near).then(nw.col(_NEAR_N)).otherwise(0).alias(_NEAR_N))
         .group_by(KEY_COLUMN, KEY_Y_COLUMN)
         .agg(nw.col(_NEAR_N).sum().alias(COUNT_COLUMN))
     )
