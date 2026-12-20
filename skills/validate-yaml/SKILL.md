@@ -269,12 +269,21 @@ steps:
   - col_vals_geo_in_region:
       columns: pb.geo.point(lon="lon", lat="lat")
       region: CA  # Or [xmin, ymin, xmax, ymax], WKT, GeoJSON, or a .geojson path
+  - col_vals_geo_valid:
+      columns: geometry
+      orientation: ccw  # Optional: ccw (GeoJSON) or cw (shapefiles), for polygon rings
+      crs_area: true  # Optional: inside the CRS's area of use (needs pyproj)
+      allow_antimeridian_jump: false  # The default: a jump of over 180° fails
   - col_vals_geo_type:
       columns: geometry
       types: [Polygon, MultiPolygon]
+      dims: xy  # Optional: xy, xyz, xym, or xyzm
   - col_vals_ge:
       columns: pb.geo.n_points("geometry")
       value: 5
+  - col_vals_ge:
+      columns: pb.geo.inscribed_radius("geometry")  # Slivers; or pb.geo.clearance() for spikes
+      value: 2
   - col_geo_crs_match:
       columns: geometry
       crs: EPSG:4326
@@ -349,7 +358,8 @@ Always allowed (no `allow_python` needed): `pb.load_dataset()`,
 `pb.col()`, `pb.ref()`, `pb.baseline()`, `pb.anomaly()`, `pb.seg_group()`,
 `pb.has_columns()`, `pb.has_rows()`, `pb.where()`, `pb.list_len()`,
 `pb.elements()`, `pb.geo.point()`, the `pb.geo` measures (`area()`,
-`length()`, `n_points()`, `x()`, `y()`), the column selectors,
+`length()`, `n_points()`, `x()`, `y()`, `inscribed_radius()`,
+`clearance()`), the column selectors,
 `Decimal(...)`, `datetime.date/time/datetime/timedelta(...)`, and
 `ZoneInfo(...)`.
 
