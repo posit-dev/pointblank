@@ -446,9 +446,10 @@ Geospatial check
   that it's of the expected type (and, with `dims=`, has the expected dimensions),
   `~~pointblank.Validate.col_geo_crs_match()` that the column has the expected **CRS**,
   `~~pointblank.Validate.col_vals_geo_precision()` that it has a coordinate with enough decimals,
-  `~~pointblank.Validate.col_vals_geo_not_stacked()` that it isn't at a **stacked location**, and
+  `~~pointblank.Validate.col_vals_geo_not_stacked()` that it isn't at a **stacked location**,
   `~~pointblank.Validate.col_vals_geo_speed()` that a track's points move no faster than they can
-  (which finds a **bad fix**). Measures such as `geo.area()` are checked with the comparison
+  (which finds a **bad fix**), and `~~pointblank.Validate.col_vals_geo_not_overlapping()` that no
+  two polygons share an area (an **overlap**). Measures such as `geo.area()` are checked with the comparison
   methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
   **sliver**, and **WKT and WKB**. [Learn
   more](../advanced-validation/geospatial-data.qmd).
@@ -593,6 +594,15 @@ Outlier
   median plus or minus 3 scaled median absolute deviations, as in `pb.anomaly()`). With `window=`,
   each value is compared with the values just before it, for a column that trends. [Learn
   more](../validation-plan/validation-methods.qmd#checking-for-outliers).
+
+Overlap
+: An area that two polygons of a table share, where they should only meet, such as parcels or
+  districts that should tile an area. It comes from a polygon drawn over its neighbour, a boundary
+  digitized twice, or a polygon loaded twice. Polygons that only touch (along an edge, or at a
+  corner) don't overlap. `~~pointblank.Validate.col_vals_geo_not_overlapping()` fails the rows
+  whose polygon overlaps that of another row by more than `max_overlap=` (an area, in the units of
+  the **CRS**, squared). See also **geospatial check** and **sliver**. [Learn
+  more](../advanced-validation/geospatial-data.qmd#overlapping-polygons).
 
 Partitions
 : A way to compare tables that are too large to fit in memory. With `partitions=N`,

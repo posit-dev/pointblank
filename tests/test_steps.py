@@ -154,6 +154,7 @@ class TestStepsMethodCoverage:
         "col_vals_geo_precision",
         "col_vals_geo_not_stacked",
         "col_vals_geo_speed",
+        "col_vals_geo_not_overlapping",
         "col_vals_text_quality",
         "col_vals_in_language",
         "col_vals_token_len",

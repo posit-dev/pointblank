@@ -68,6 +68,7 @@ forms:
 | `min_decimals`   | The decimals that a coordinate must have, e.g. `3` (`col_vals_geo_precision`) |
 | `max_rows`, `decimals` | The rows allowed at a location, and the decimals to round to first (`col_vals_geo_not_stacked`) |
 | `max_speed`, `order_by`, `by`, `units` | The fastest speed allowed, the time column, the track column(s), and `km/h`, `m/s`, `mph`, or `kn` (`col_vals_geo_speed`) |
+| `max_overlap`    | The largest area that two polygons can share, in the units of the CRS, squared, e.g. `0` (`col_vals_geo_not_overlapping`) |
 
 The adapters for `scorer:` are `embedding_similarity`, `reranker`,
 `classifier`, `langid`, `perplexity`, `text_stat`, and `token_count`.

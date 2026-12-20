@@ -612,6 +612,9 @@ def _serialization_cases(ref_path):
             by="f",
             units="mph",
         ),
+        "col_vals_geo_not_overlapping": lambda v: v.col_vals_geo_not_overlapping(
+            columns="b", max_overlap=0.5, format="wkt"
+        ),
         "col_count_match": lambda v: v.col_count_match(count=7, inverse=True),
         "row_count_match": lambda v: v.row_count_match(count=10, tol=3),
         "col_schema_match": lambda v: v.col_schema_match(

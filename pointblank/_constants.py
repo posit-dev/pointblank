@@ -114,6 +114,7 @@ ASSERTION_TYPE_METHOD_MAP: dict[str, str] = {
     "col_vals_geo_precision": "geo_precision",
     "col_vals_geo_not_stacked": "geo_not_stacked",
     "col_vals_geo_speed": "geo_speed",
+    "col_vals_geo_not_overlapping": "geo_not_overlapping",
     "col_geo_crs_match": "geo_crs_match",
     "col_vals_not_outlier": "not_outlier",
     "col_vals_within_runs": "within_runs",
@@ -192,6 +193,7 @@ ASSERTION_TYPE_TO_DIMENSION: dict[str, str] = {
     "col_vals_geo_precision": "validity",
     "col_vals_geo_not_stacked": "uniqueness",
     "col_vals_geo_speed": "validity",
+    "col_vals_geo_not_overlapping": "consistency",
     "col_vals_not_outlier": "validity",
     "col_vals_within_runs": "consistency",
     "col_geo_crs_match": "consistency",
@@ -285,6 +287,7 @@ ROW_BASED_VALIDATION_TYPES = [
     "col_vals_geo_precision",
     "col_vals_geo_not_stacked",
     "col_vals_geo_speed",
+    "col_vals_geo_not_overlapping",
     "col_vals_not_outlier",
     "col_vals_within_runs",
 ]
@@ -1251,6 +1254,20 @@ SVG_ICONS_FOR_ASSERTION_TYPES: dict[str, str] = {
             <circle id="point_3" fill="#000000" cx="42" cy="38" r="3"></circle>
             <circle id="point_4" fill="#000000" cx="55" cy="32" r="3"></circle>
             <path d="M44,52 L56,52 M48,57 L56,57" id="speed_lines" stroke="#000000" stroke-width="2" stroke-linecap="round"></path>
+        </g>
+    </g>
+</svg>""",
+    "col_vals_geo_not_overlapping": """<?xml version="1.0" encoding="UTF-8"?>
+<svg width="67px" height="67px" viewBox="0 0 67 67" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>col_vals_geo_not_overlapping</title>
+    <g id="Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="col_vals_geo_not_overlapping" transform="translate(0.000000, 0.965517)">
+            <path d="M56.712234,1 C59.1975153,1 61.4475153,2.00735931 63.076195,3.63603897 C64.7048747,5.26471863 65.712234,7.51471863 65.712234,10 L65.712234,10 L65.712234,65 L10.712234,65 C8.22695259,65 5.97695259,63.9926407 4.34827294,62.363961 C2.71959328,60.7352814 1.71223397,58.4852814 1.71223397,56 L1.71223397,56 L1.71223397,10 C1.71223397,7.51471863 2.71959328,5.26471863 4.34827294,3.63603897 C5.97695259,2.00735931 8.22695259,1 10.712234,1 L10.712234,1 Z" id="rectangle" stroke="#0F766E" stroke-width="2" fill="#F0FDFA"></path>
+            <path d="M11,20 L24,13 L39,18 L39,50 L11,50 Z" id="polygon_1_fill" fill="#FFFFFF"></path>
+            <path d="M31,24 L56,20 L56,54 L31,54 Z" id="polygon_2_fill" fill="#FFFFFF"></path>
+            <path d="M31,24 L39,22.72 L39,50 L31,50 Z" id="overlap" fill="#000000"></path>
+            <path d="M11,20 L24,13 L39,18 L39,50 L11,50 Z" id="polygon_1" stroke="#000000" stroke-width="2" stroke-linejoin="round"></path>
+            <path d="M31,24 L56,20 L56,54 L31,54 Z" id="polygon_2" stroke="#000000" stroke-width="2" stroke-linejoin="round"></path>
         </g>
     </g>
 </svg>""",
