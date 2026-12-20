@@ -329,6 +329,16 @@ class TestCheckIpv6:
     def test_invalid_ipv6(self):
         assert check_ipv6_address(["not::an::ipv6"]) == [False]
 
+    def test_embedded_ipv4(self):
+        assert check_ipv6_address(
+            [
+                "::ffff:192.0.2.128",
+                "64:ff9b::192.0.2.33",
+                "::ffff:256.1.1.1",
+                "1:2:3:4:5:6:7:1.2.3.4",
+            ]
+        ) == [True, True, False, False]
+
     def test_none_returns_false(self):
         assert check_ipv6_address([None]) == [False]
 

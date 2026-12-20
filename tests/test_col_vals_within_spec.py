@@ -160,11 +160,19 @@ IPV4_ADDRESS_INVALID = [
 IPV6_ADDRESS_VALID = [
     "2001:0db8:0000:85a3:0000:0000:ac1f:8001",
     "2001:db8:0:85a3:0:0:ac1f:8001",
+    "::ffff:192.0.2.128",
+    "64:ff9b::192.0.2.33",
+    "1:2:3:4:5:6:1.2.3.4",
+    "2001:db8:122:344::192.0.2.33",
 ]
 
 IPV6_ADDRESS_INVALID = [
     "0db8:0000:85a3:0000:0000:ac1f:8001",
     "93.184.220.20",
+    "::ffff:256.1.1.1",
+    "::ffff:1.2.3.4.5",
+    "1:2:3:4:5:6:7:1.2.3.4",
+    "1:2:3:4:5:6::1.2.3.4",
 ]
 
 
@@ -511,9 +519,10 @@ def test_ipv4_validation_invalid():
     assert validation.n_failed(i=1, scalar=True) == len(IPV4_ADDRESS_INVALID)
 
 
-def test_ipv6_validation_valid():
+@pytest.mark.parametrize("frame", [pl.DataFrame, pd.DataFrame], ids=["polars", "pandas"])
+def test_ipv6_validation_valid(frame):
     """Test valid IPv6 addresses."""
-    tbl = pl.DataFrame({"ip": IPV6_ADDRESS_VALID})
+    tbl = frame({"ip": IPV6_ADDRESS_VALID})
 
     validation = Validate(data=tbl).col_vals_within_spec(columns="ip", spec="ipv6").interrogate()
 
@@ -521,9 +530,10 @@ def test_ipv6_validation_valid():
     assert validation.n_failed(i=1, scalar=True) == 0
 
 
-def test_ipv6_validation_invalid():
+@pytest.mark.parametrize("frame", [pl.DataFrame, pd.DataFrame], ids=["polars", "pandas"])
+def test_ipv6_validation_invalid(frame):
     """Test invalid IPv6 addresses."""
-    tbl = pl.DataFrame({"ip": IPV6_ADDRESS_INVALID})
+    tbl = frame({"ip": IPV6_ADDRESS_INVALID})
 
     validation = Validate(data=tbl).col_vals_within_spec(columns="ip", spec="ipv6").interrogate()
 
