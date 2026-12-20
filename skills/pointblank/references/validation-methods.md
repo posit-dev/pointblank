@@ -177,6 +177,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                           format=None, na_pass=False, ...)
 .col_vals_geo_speed(columns, max_speed, order_by, by=None, units="km/h",
                     format=None, na_pass=False, ...)
+.col_vals_geo_not_overlapping(columns, max_overlap=0, format=None,
+                              na_pass=False, ...)
 .col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
 ```
 
@@ -215,7 +217,13 @@ spike, which the note counts). Distances in longitude and latitude are
 chords of the great circle, and in a projected CRS, straight lines in
 its unit; a geometry column must hold points. The step report shows
 `pb_prev_x_`, `pb_prev_y_`, `pb_distance_`, `pb_time_` (seconds), and
-`pb_speed_`.
+`pb_speed_`. `col_vals_geo_not_overlapping()` fails the rows whose
+polygon shares an area of more than `max_overlap` (in the CRS's units,
+squared) with that of another row; polygons that only touch pass,
+copies fail, invalid polygons are made valid first, and non-polygons
+count as missing. `pb_reason_` has the number of rows overlapped and
+the largest overlap, and the note lists the largest overlaps. DuckDB
+and PostGIS tables are paired in the database.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.

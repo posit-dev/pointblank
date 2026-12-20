@@ -299,6 +299,9 @@ steps:
       max_speed: 150  # In units (km/h by default; or m/s, mph, kn)
       order_by: time
       by: van  # Optional: the column(s) whose values make up a track
+  - col_vals_geo_not_overlapping:
+      columns: geometry
+      max_overlap: 0  # The largest area two polygons can share, in CRS units squared
 
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:

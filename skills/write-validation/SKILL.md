@@ -107,6 +107,7 @@ skills/write-validation/
 | Coordinates precise enough        | `col_vals_geo_precision`             |
 | No rows stacked at one location   | `col_vals_geo_not_stacked`           |
 | No bad GPS fixes along a track    | `col_vals_geo_speed` (`max_speed=`, `order_by=`, `by=`) |
+| Polygons don't overlap each other | `col_vals_geo_not_overlapping` (`max_overlap=`) |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -296,6 +297,14 @@ point = pb.geo.point(lon="lon", lat="lat")
     .col_vals_gt(columns=pb.geo.area("geometry"), value=0)
     # Slivers: a thin polygon has a small inscribed radius
     .col_vals_ge(columns=pb.geo.inscribed_radius("geometry"), value=0.0001)
+    .interrogate()
+)
+
+(
+    pb.Validate(data=districts)
+    # Polygons that should tile an area: touching passes, sharing an area fails
+    # (`max_overlap=` is an area in the CRS's units, squared)
+    .col_vals_geo_not_overlapping(columns="geometry", max_overlap=1000)
     .interrogate()
 )
 ```
