@@ -4,7 +4,7 @@ Does the column standard deviation satisfy a greater than or equal to comparison
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1846-L1889)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1847-L1890)
 
 ```python
 Validate.col_sd_ge(

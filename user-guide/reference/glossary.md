@@ -387,7 +387,8 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     that it's of the expected type (and, with `dims=`, has the expected dimensions),
      [col\_geo\_crs\_match()](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match) that the column has the expected **CRS**,
      [col\_vals\_geo\_precision()](../../reference/Validate.col_vals_geo_precision.md#pointblank.Validate.col_vals_geo_precision) that it has a coordinate with enough decimals,
-     [col\_vals\_geo\_not\_stacked()](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked) that it isn't at a **stacked location**,
+     [col\_vals\_geo\_not\_stacked()](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked) that it isn't at a **stacked location** (or
+    one of its **near copies**),
      [col\_vals\_geo\_speed()](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed) that a track's points move no faster than they can
     (which finds a **bad fix**), [col\_vals\_geo\_not\_overlapping()](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping) that no
     two polygons share an area (an **overlap**), and [col\_vals\_geo\_coverage()](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage)
@@ -471,6 +472,14 @@ shown in `code`. Terms in **bold** have their own entry on this page.
   - The library Pointblank uses to work with tables from different **backends** in the same way. It's
     why a validation you write once works whether your table is in Polars, Pandas, or a database.
     Pointblank installs it for you, so you won't usually need to use it directly.
+* Near copy
+  - A location that's a few metres from another row's location, where both should be the same point,
+    such as a geocoder's fallback point that's moved a little each time. Rounding the coordinates can
+    put two near copies at different locations, so [col\_vals\_geo\_not\_stacked()](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked)
+    with `within=` counts the rows within that distance of each row's location instead (two geometries
+    are near each other when every point of each is within it of the other). The counts aren't
+    transitive, since two rows near a third needn't be near each other. See also **stacked
+    location**. [Learn more](../advanced-validation/geospatial-data.md#precision-and-stacked-locations).
 * Near duplicate
   - A row that's almost the same as another, such as two copies of a web page that differ only in a
     date or a footer. [rows\_near\_distinct()](../../reference/Validate.rows_near_distinct.md#pointblank.Validate.rows_near_distinct) finds them by comparing the text in
@@ -758,9 +767,10 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     country when it can't match an address, or a default location that was filled in. Such points are
     valid and often in the right region, but they usually have fewer decimals than the others.
      [col\_vals\_geo\_not\_stacked()](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked) fails the rows at a location with more than
-     `max_rows=` rows (after rounding the coordinates, with `decimals=`), and
+     `max_rows=` rows (after rounding the coordinates, with `decimals=`, or counting the rows within a
+    distance of each row's location, with `within=`), and
      [col\_vals\_geo\_precision()](../../reference/Validate.col_vals_geo_precision.md#pointblank.Validate.col_vals_geo_precision) fails the points with too few decimals. See also
-     **geospatial check**. [Learn
+     **geospatial check** and **near copy**. [Learn
     more](../advanced-validation/geospatial-data.md#precision-and-stacked-locations).
 * Status check
   - A method that tells you how a validation went, as `True` or `False`, without stopping your code.

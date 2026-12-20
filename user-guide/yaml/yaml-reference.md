@@ -641,6 +641,16 @@ path of a `.geojson` file. A table of polygons can only be given in Python.
     brief: "No stacked customers"      # OPTIONAL: Step description
 ```
 
+With `within:` instead of `decimals:` (the two can't both be given), a row counts the rows within
+that distance of its location, in the units of the CRS:
+
+```yaml
+- col_vals_geo_not_stacked:
+    columns: pb.geo.point(lon="lon", lat="lat")  # REQUIRED: Geometry column(s), or a point
+    max_rows: 1                        # OPTIONAL: Rows allowed near a location (default: 1)
+    within: 0.001                      # OPTIONAL: Distance that counts as near (not with decimals)
+```
+
 [col\_vals\_geo\_speed](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed): do the points of each track move too fast?
 
 ```yaml

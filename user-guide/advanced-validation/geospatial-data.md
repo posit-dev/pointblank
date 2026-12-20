@@ -22,7 +22,8 @@ that a table with locations is validated like any other:
 * [`Validate.col_vals_geo_precision()`](../../reference/Validate.col_vals_geo_precision.md#pointblank.Validate.col_vals_geo_precision) checks that each
   geometry has a coordinate with enough decimals (so it wasn't rounded, or geocoded only to a town)
 * [`Validate.col_vals_geo_not_stacked()`](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked) checks that no more
-  than so many rows are at the same location (such as the fallback point of a geocoder)
+  than so many rows are at the same location (such as the fallback point of a geocoder), or within
+  a distance of it
 * [`Validate.col_vals_geo_speed()`](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed) checks that the points of each
   track (such as a vehicle's pings) move no faster than they can, which catches bad GPS fixes
 * [`Validate.col_vals_geo_not_overlapping()`](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping) checks that
@@ -619,6 +620,34 @@ step, C11, which is about 20 m from C01, makes a third row at that building, so 
 Geometries are compared in 2D, after their coordinates are rounded (with `decimals=`) and they're
 normalized, so a polygon is at the same location as the one it copies, whichever vertex its rings
 start at and whichever way they go.
+
+Rounding puts two points on either side of a grid line at different locations, however close they
+are: `43.65149` and `43.65151` round to `43.651` and `43.652`. With `within=` instead of
+`decimals=`, there's no grid, and each row counts the rows within that distance of its own location
+(itself included). The distance is in the units of the CRS, so for longitude and latitude it's in
+degrees, where `0.0005` is about 55 m from north to south (and less from east to west, away from
+the equator):
+
+```{.python .cell-code}
+(
+    pb.Validate(data=customers, tbl_name="customers")
+    .col_vals_geo_not_stacked(columns=point, max_rows=2, within=0.0005)
+    .interrogate()
+    .get_step_report(i=1)
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+C01, C10, and C11 each have three rows within 0.0005 of them, as do the three customers at Toronto's
+point, so those six fail, and each reason says how many rows are near the row. The counts aren't
+transitive: in a line of points spaced just under `within=` apart, each point is near its neighbours
+but not the points two along, so each row is judged by its own neighbourhood, and two rows that are
+both near a third needn't be near each other. The note lists the location with the most rows near
+it, then the one with the most that isn't within `within=` of a location already listed, and so on,
+so that one cluster isn't listed many times over. Two geometries are near each other when every
+point of each is within `within=` of the other (the Hausdorff distance between them is no more than
+`within=`), so a polygon isn't near a much larger one around it, though they overlap.
 
 # Speeds Along a Track
 

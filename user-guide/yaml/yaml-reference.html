@@ -75,7 +75,7 @@
     <li class="nav-item"><a href="../../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="45"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="47"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -1264,6 +1264,12 @@ path of a <code>.geojson</code> file. A table of polygons can only be given in P
     <span class="hl-property">format</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">wkt</span>                        <span class="hl-comment"># OPTIONAL: wkt or wkb for a text or binary column</span>
     <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL (and empty) geometries</span>
     <span class="hl-property">brief</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;No stacked customers&quot;</span>      <span class="hl-comment"># OPTIONAL: Step description</span></code></pre></div>
+<p>With <code>within:</code> instead of <code>decimals:</code> (the two can’t both be given), a row counts the rows within
+that distance of its location, in the units of the CRS:</p>
+<div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_vals_geo_not_stacked</span><span class="hl-punctuation-delimiter">:</span>
+    <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.point(lon=&quot;lon&quot;, lat=&quot;lat&quot;)</span>  <span class="hl-comment"># REQUIRED: Geometry column(s), or a point</span>
+    <span class="hl-property">max_rows</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-number">1</span>                        <span class="hl-comment"># OPTIONAL: Rows allowed near a location (default: 1)</span>
+    <span class="hl-property">within</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-number">0.001</span>                      <span class="hl-comment"># OPTIONAL: Distance that counts as near (not with decimals)</span></code></pre></div>
 <p><a href="../../reference/Validate.col_vals_geo_speed.html#pointblank.Validate.col_vals_geo_speed" class="gdls-link gdls-code">col_vals_geo_speed</a>: do the points of each track move too fast?</p>
 <div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_vals_geo_speed</span><span class="hl-punctuation-delimiter">:</span>
     <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.point(lon=&quot;lon&quot;, lat=&quot;lat&quot;)</span>  <span class="hl-comment"># REQUIRED: Point geometry column(s), or a point</span>

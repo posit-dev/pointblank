@@ -4,13 +4,14 @@ Add a `col_vals_geo_not_stacked()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1512-L1557)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1512-L1559)
 
 ```python
 Steps.col_vals_geo_not_stacked(
     columns,
     max_rows=1,
     decimals=None,
+    within=None,
     format=None,
     na_pass=False,
     pre=None,

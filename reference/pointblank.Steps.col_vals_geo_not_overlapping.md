@@ -4,7 +4,7 @@ Add a `col_vals_geo_not_overlapping()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1610-L1654)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1612-L1656)
 
 ```python
 Steps.col_vals_geo_not_overlapping(

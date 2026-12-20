@@ -850,7 +850,7 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
 .col_vals_geo_precision(columns, min_decimals, format=None,
                         na_pass=False, ...)
 .col_vals_geo_not_stacked(columns, max_rows=1, decimals=None,
-                          format=None, na_pass=False, ...)
+                          within=None, format=None, na_pass=False, ...)
 .col_vals_geo_speed(columns, max_speed, order_by, by=None, units="km/h",
                     format=None, na_pass=False, ...)
 .col_vals_geo_not_overlapping(columns, max_overlap=0, format=None,
@@ -885,7 +885,12 @@ less fails coordinates that are all multiples of 10, 100, ...), such as
 a point geocoded only to a town. `col_vals_geo_not_stacked()` fails the
 rows at a location that has more than `max_rows` rows (points rounded
 to `decimals`, or geometries compared in 2D after normalizing), and its
-note names the locations with the most rows. `col_vals_geo_speed()`
+note names the locations with the most rows. With `within` (not with
+`decimals`, in the units of the CRS: degrees for longitude and
+latitude, where 0.001 is about 110 m), a row counts the rows within
+that distance of its location, itself included, to find near copies;
+geometries are near when each is within `within` of every point of the
+other. The counts aren't transitive. `col_vals_geo_speed()`
 fails the rows of a track (the rows with the same `by` values, in the
 order of `order_by`, a datetime column or a numeric one of seconds)
 faster than `max_speed` (`units` is `"km/h"`, `"m/s"`, `"mph"`, or
@@ -1239,7 +1244,7 @@ skills/write-validation/
 | Geometries of the expected type   | `col_vals_geo_type`                  |
 | Geometry column in the right CRS  | `col_geo_crs_match`                  |
 | Coordinates precise enough        | `col_vals_geo_precision`             |
-| No rows stacked at one location   | `col_vals_geo_not_stacked`           |
+| No rows stacked at one location   | `col_vals_geo_not_stacked` (`within=` for near copies) |
 | No bad GPS fixes along a track    | `col_vals_geo_speed` (`max_speed=`, `order_by=`, `by=`) |
 | Polygons don't overlap each other | `col_vals_geo_not_overlapping` (`max_overlap=`) |
 | Polygons form a valid coverage    | `col_vals_geo_coverage` (`gap_width=`) |
@@ -1410,6 +1415,8 @@ point = pb.geo.point(lon="lon", lat="lat")
     # Not geocoded only to a town, and not many at one location
     .col_vals_geo_precision(columns=point, min_decimals=3)
     .col_vals_geo_not_stacked(columns=point, max_rows=2)
+    # Or near copies: no more than 2 rows within 0.001 degrees (about 110 m) of each row
+    .col_vals_geo_not_stacked(columns=point, max_rows=2, within=0.001)
     .interrogate()
 )
 
@@ -2353,7 +2360,7 @@ steps:
   - col_vals_geo_not_stacked:
       columns: pb.geo.point(lon="lon", lat="lat")
       max_rows: 2
-      decimals: 4  # Optional: round the coordinates first
+      decimals: 4  # Optional: round the coordinates first; or within: 0.001 to count near rows
   - col_vals_geo_speed:
       columns: pb.geo.point(lon="lon", lat="lat")
       max_speed: 150  # In units (km/h by default; or m/s, mph, kn)
@@ -2663,7 +2670,7 @@ forms:
 | `orientation`, `crs_area`, `allow_antimeridian_jump` | `ccw` or `cw` for polygon rings, `true` to check the CRS's area of use (needs pyproj), and `true` to allow jumps of over 180° (`col_vals_geo_valid`) |
 | `crs`            | A CRS such as `EPSG:4326`, `OGC:CRS84`, or `4326` (`col_geo_crs_match`) |
 | `min_decimals`   | The decimals that a coordinate must have, e.g. `3` (`col_vals_geo_precision`) |
-| `max_rows`, `decimals` | The rows allowed at a location, and the decimals to round to first (`col_vals_geo_not_stacked`) |
+| `max_rows`, `decimals`, `within` | The rows allowed at a location, and the decimals to round to first, or the distance within which rows count as near (not with `decimals`; in the units of the CRS) (`col_vals_geo_not_stacked`) |
 | `max_speed`, `order_by`, `by`, `units` | The fastest speed allowed, the time column, the track column(s), and `km/h`, `m/s`, `mph`, or `kn` (`col_vals_geo_speed`) |
 | `max_overlap`    | The largest area that two polygons can share, in the units of the CRS, squared, e.g. `0` (`col_vals_geo_not_overlapping`) |
 | `gap_width`      | The narrowest gap allowed between polygons, in the units of the CRS (less than the polygons' width), e.g. `0` (`col_vals_geo_coverage`) |

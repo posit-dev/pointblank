@@ -4,7 +4,7 @@ Add a `col_vals_geo_coverage()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1656-L1700)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1658-L1702)
 
 ```python
 Steps.col_vals_geo_coverage(

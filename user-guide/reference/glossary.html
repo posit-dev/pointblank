@@ -74,7 +74,7 @@
     <li class="nav-item"><a href="../../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="45"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="47"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -1047,7 +1047,8 @@ region (such as a country or a table of polygons), <a href="../../reference/Vali
 that it’s of the expected type (and, with <code>dims=</code>, has the expected dimensions),
  <a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link gdls-code">col_geo_crs_match()</a> that the column has the expected <strong>CRS</strong>,
  <a href="../../reference/Validate.col_vals_geo_precision.html#pointblank.Validate.col_vals_geo_precision" class="gdls-link gdls-code">col_vals_geo_precision()</a> that it has a coordinate with enough decimals,
- <a href="../../reference/Validate.col_vals_geo_not_stacked.html#pointblank.Validate.col_vals_geo_not_stacked" class="gdls-link gdls-code">col_vals_geo_not_stacked()</a> that it isn’t at a <strong>stacked location</strong>,
+ <a href="../../reference/Validate.col_vals_geo_not_stacked.html#pointblank.Validate.col_vals_geo_not_stacked" class="gdls-link gdls-code">col_vals_geo_not_stacked()</a> that it isn’t at a <strong>stacked location</strong> (or
+one of its <strong>near copies</strong>),
  <a href="../../reference/Validate.col_vals_geo_speed.html#pointblank.Validate.col_vals_geo_speed" class="gdls-link gdls-code">col_vals_geo_speed()</a> that a track’s points move no faster than they can
 (which finds a <strong>bad fix</strong>), <a href="../../reference/Validate.col_vals_geo_not_overlapping.html#pointblank.Validate.col_vals_geo_not_overlapping" class="gdls-link gdls-code">col_vals_geo_not_overlapping()</a> that no
 two polygons share an area (an <strong>overlap</strong>), and <a href="../../reference/Validate.col_vals_geo_coverage.html#pointblank.Validate.col_vals_geo_coverage" class="gdls-link gdls-code">col_vals_geo_coverage()</a>
@@ -1161,6 +1162,16 @@ values are acceptable. <a href="../validation-plan/validation-methods.html">Lear
 The library Pointblank uses to work with tables from different <strong>backends</strong> in the same way. It’s
 why a validation you write once works whether your table is in Polars, Pandas, or a database.
 Pointblank installs it for you, so you won’t usually need to use it directly.
+</dd>
+<dt>Near copy</dt>
+<dd>
+A location that’s a few metres from another row’s location, where both should be the same point,
+such as a geocoder’s fallback point that’s moved a little each time. Rounding the coordinates can
+put two near copies at different locations, so <a href="../../reference/Validate.col_vals_geo_not_stacked.html#pointblank.Validate.col_vals_geo_not_stacked" class="gdls-link gdls-code">col_vals_geo_not_stacked()</a>
+with <code>within=</code> counts the rows within that distance of each row’s location instead (two geometries
+are near each other when every point of each is within it of the other). The counts aren’t
+transitive, since two rows near a third needn’t be near each other. See also <strong>stacked
+location</strong>. <a href="../advanced-validation/geospatial-data.html#precision-and-stacked-locations">Learn more</a>.
 </dd>
 <dt>Near duplicate</dt>
 <dd>
@@ -1538,9 +1549,10 @@ A location that many rows of a table share, such as the point a geocoder gives f
 country when it can’t match an address, or a default location that was filled in. Such points are
 valid and often in the right region, but they usually have fewer decimals than the others.
  <a href="../../reference/Validate.col_vals_geo_not_stacked.html#pointblank.Validate.col_vals_geo_not_stacked" class="gdls-link gdls-code">col_vals_geo_not_stacked()</a> fails the rows at a location with more than
- <code>max_rows=</code> rows (after rounding the coordinates, with <code>decimals=</code>), and
+ <code>max_rows=</code> rows (after rounding the coordinates, with <code>decimals=</code>, or counting the rows within a
+distance of each row’s location, with <code>within=</code>), and
  <a href="../../reference/Validate.col_vals_geo_precision.html#pointblank.Validate.col_vals_geo_precision" class="gdls-link gdls-code">col_vals_geo_precision()</a> fails the points with too few decimals. See also
- <strong>geospatial check</strong>. <a href="../advanced-validation/geospatial-data.html#precision-and-stacked-locations">Learn
+ <strong>geospatial check</strong> and <strong>near copy</strong>. <a href="../advanced-validation/geospatial-data.html#precision-and-stacked-locations">Learn
 more</a>.
 </dd>
 <dt>Status check</dt>

@@ -4,7 +4,7 @@ Render this validation plan as canonical Pointblank Python code.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28365-L28552)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28426-L28613)
 
 ```python
 Validate.to_code()
@@ -130,7 +130,7 @@ validation
 ```
 
 ```
-/tmp/ipykernel_23081/1768409048.py:5: UserWarning: Some parts of the validation plan could not be fully serialized to code:
+/tmp/ipykernel_22378/1768409048.py:5: UserWarning: Some parts of the validation plan could not be fully serialized to code:
 - Step 'col_vals_gt' has a `pre=` preprocessing callable that cannot be serialized; it was dropped from the generated plan.
   print(validation_pre.to_code())
 ```

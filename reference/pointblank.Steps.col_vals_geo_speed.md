@@ -4,7 +4,7 @@ Add a `col_vals_geo_speed()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1559-L1608)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1561-L1610)
 
 ```python
 Steps.col_vals_geo_speed(
