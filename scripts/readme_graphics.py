@@ -427,6 +427,7 @@ CATALOG = {
         "col_vals_geo_not_stacked",
         "col_vals_geo_speed",
         "col_vals_geo_not_overlapping",
+        "col_vals_geo_coverage",
     ],
 }
 
