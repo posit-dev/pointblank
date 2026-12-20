@@ -108,6 +108,7 @@ skills/write-validation/
 | No rows stacked at one location   | `col_vals_geo_not_stacked`           |
 | No bad GPS fixes along a track    | `col_vals_geo_speed` (`max_speed=`, `order_by=`, `by=`) |
 | Polygons don't overlap each other | `col_vals_geo_not_overlapping` (`max_overlap=`) |
+| Polygons form a valid coverage    | `col_vals_geo_coverage` (`gap_width=`) |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -305,6 +306,9 @@ point = pb.geo.point(lon="lon", lat="lat")
     # Polygons that should tile an area: touching passes, sharing an area fails
     # (`max_overlap=` is an area in the CRS's units, squared)
     .col_vals_geo_not_overlapping(columns="geometry", max_overlap=1000)
+    # A valid coverage: shared edges with the same vertices on both sides, and
+    # no gap narrower than `gap_width=` (in the CRS's units)
+    .col_vals_geo_coverage(columns="geometry", gap_width=1)
     .interrogate()
 )
 ```

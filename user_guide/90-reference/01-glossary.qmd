@@ -301,6 +301,15 @@ CORE (CDISC Conformance Rules Engine)
   into a `ConformanceReport`. Pointblank also has built-in rules that don't need CORE (see
   **CDISC**). [Learn more](../metadata-import/cdisc-submission-conformance.qmd).
 
+Coverage
+: A set of polygons that meet only along shared edges, with the same vertices on both sides of each
+  edge, and that don't overlap, such as parcels or districts that tile an area. GEOS's coverage
+  operations (simplifying the polygons together, or merging them) need a valid coverage.
+  `~~pointblank.Validate.col_vals_geo_coverage()` fails the rows whose polygon has invalid edges
+  in the coverage of the column's polygons, and, with `gap_width=`, those that border a gap
+  narrower than it. See also **geospatial check**, **overlap**, and **sliver**. [Learn
+  more](../advanced-validation/geospatial-data.qmd#polygons-that-tile-an-area).
+
 Critical
 : See **warning, error, and critical**.
 
@@ -448,8 +457,9 @@ Geospatial check
   `~~pointblank.Validate.col_vals_geo_precision()` that it has a coordinate with enough decimals,
   `~~pointblank.Validate.col_vals_geo_not_stacked()` that it isn't at a **stacked location**,
   `~~pointblank.Validate.col_vals_geo_speed()` that a track's points move no faster than they can
-  (which finds a **bad fix**), and `~~pointblank.Validate.col_vals_geo_not_overlapping()` that no
-  two polygons share an area (an **overlap**). Measures such as `geo.area()` are checked with the comparison
+  (which finds a **bad fix**), `~~pointblank.Validate.col_vals_geo_not_overlapping()` that no
+  two polygons share an area (an **overlap**), and `~~pointblank.Validate.col_vals_geo_coverage()`
+  that the polygons form a valid **coverage**. Measures such as `geo.area()` are checked with the comparison
   methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
   **sliver**, and **WKT and WKB**. [Learn
   more](../advanced-validation/geospatial-data.qmd).
@@ -601,7 +611,7 @@ Overlap
   digitized twice, or a polygon loaded twice. Polygons that only touch (along an edge, or at a
   corner) don't overlap. `~~pointblank.Validate.col_vals_geo_not_overlapping()` fails the rows
   whose polygon overlaps that of another row by more than `max_overlap=` (an area, in the units of
-  the **CRS**, squared). See also **geospatial check** and **sliver**. [Learn
+  the **CRS**, squared). See also **coverage**, **geospatial check**, and **sliver**. [Learn
   more](../advanced-validation/geospatial-data.qmd#overlapping-polygons).
 
 Partitions
@@ -835,8 +845,10 @@ Sliver
   parcels. A sliver is valid, and a long one can have the area of a small parcel, but its inscribed
   radius (the radius of the largest circle inside it) is half its width, so
   `geo.inscribed_radius()` in a comparison method finds it. A spike (a vertex far out on a thin
-  wedge) is valid too, but has a small minimum clearance, which `geo.clearance()` measures. See
-  also **geospatial check**. [Learn
+  wedge) is valid too, but has a small minimum clearance, which `geo.clearance()` measures. A gap
+  between polygons that should tile an area is found with `gap_width=` in
+  `~~pointblank.Validate.col_vals_geo_coverage()`. See also **coverage** and **geospatial check**.
+  [Learn
   more](../advanced-validation/geospatial-data.qmd#dimensions-slivers-and-spikes).
 
 Source and target

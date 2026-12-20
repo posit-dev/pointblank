@@ -179,6 +179,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                     format=None, na_pass=False, ...)
 .col_vals_geo_not_overlapping(columns, max_overlap=0, format=None,
                               na_pass=False, ...)
+.col_vals_geo_coverage(columns, gap_width=0, format=None, na_pass=False,
+                       ...)
 .col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
 ```
 
@@ -224,6 +226,15 @@ copies fail, invalid polygons are made valid first, and non-polygons
 count as missing. `pb_reason_` has the number of rows overlapped and
 the largest overlap, and the note lists the largest overlaps. DuckDB
 and PostGIS tables are paired in the database.
+`col_vals_geo_coverage()` fails the rows whose polygon has invalid
+edges in the coverage of the column's polygons: edges that cross into
+another polygon, or meet a neighbour's without sharing its vertices,
+and with `gap_width` above 0 (in the CRS's units, less than the width
+of the polygons), edges that border a narrower gap. Copies fail, and
+non-polygons count as missing. `pb_reason_` has the length of the
+invalid edges and where they start; fix them with shapely's
+`coverage_clean()` or DuckDB's `ST_CoverageClean()`. DuckDB 1.5 and
+PostGIS 3.4 (with GEOS 3.12) check it in the database.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.

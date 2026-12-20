@@ -563,19 +563,22 @@ def _sql_orientation_reason(geometry: Any, backend: str, orientation: str) -> An
     )
 
 
-def _sql_coordinate(x: Any, backend: str) -> Any:
-    """A coordinate as text, as `{x:.6g}` gives it in Python (for one of at most 180 or so)."""
+def _sql_coordinate(x: Any, backend: str, digits: int = 6) -> Any:
+    """
+    A coordinate as text, as `{x:.6g}` gives it in Python (for one of at most 180 or so), or with
+    `digits` significant digits (`{x:.12g}`, for one of less than 10 ** `digits`).
+    """
     import ibis
     import ibis.expr.datatypes as dt
 
     if backend == "postgres":
-        # (rounded to 6 significant digits, as a float8, which Postgres writes in its shortest
-        # form; 0 is rounded to many digits, which leaves it 0)
+        # (rounded to `digits` significant digits, as a float8, which Postgres writes in its
+        # shortest form; 0 is rounded to many digits, which leaves it 0)
         log10 = _st("log", (dt.float64,), dt.float64)
         round_to = _st("round", (dt.decimal, dt.int32), dt.decimal)
-        digits = (5 - log10(ibis.greatest(x.abs(), 1e-300)).floor()).cast("int32")
-        return round_to(x.cast("decimal"), digits).cast("float64").cast("string")
-    return _st("format", (dt.string, dt.float64), dt.string)("{:.6g}", x)
+        places = (digits - 1 - log10(ibis.greatest(x.abs(), 1e-300)).floor()).cast("int32")
+        return round_to(x.cast("decimal"), places).cast("float64").cast("string")
+    return _st("format", (dt.string, dt.float64), dt.string)(f"{{:.{digits}g}}", x)
 
 
 def _sql_first_text(numbers: Any, text_of: Callable[[Any], Any], backend: str) -> Any:

@@ -302,6 +302,9 @@ steps:
   - col_vals_geo_not_overlapping:
       columns: geometry
       max_overlap: 0  # The largest area two polygons can share, in CRS units squared
+  - col_vals_geo_coverage:
+      columns: geometry
+      gap_width: 0  # The narrowest gap allowed between polygons, in CRS units
 
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:

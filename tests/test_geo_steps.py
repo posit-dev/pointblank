@@ -2597,6 +2597,7 @@ GEO_TEXT_KEYS = {
     "col_vals_geo_precision": ["{column_text}", "{min_decimals}"],
     "col_vals_geo_not_stacked": ["{column_text}", "{max_rows}"],
     "col_vals_geo_not_overlapping": ["{column_text}", "{max_overlap}"],
+    "col_vals_geo_coverage": ["{column_text}", "{gap_width}"],
 }
 
 
@@ -2620,6 +2621,7 @@ def test_translations_are_complete():
                     min_decimals=1,
                     max_rows=1,
                     max_overlap=0,
+                    gap_width=0,
                 )
     for key in ("geo_inside_text", "geo_strictly_inside_text", "geo_or_text"):
         assert set(EXPECT_FAIL_TEXT[key]) == languages, key
@@ -2640,7 +2642,9 @@ def test_step_report_translations_are_complete():
 
     languages = set(NOTES_TEXT["step_set_inactive"])
     keys = [key for key in STEP_REPORT_TEXT if key.startswith("geo_")]
-    assert {"geo_has_precision", "geo_not_stacked", "geo_not_overlapping"} <= set(keys)
+    assert {"geo_has_precision", "geo_not_stacked", "geo_not_overlapping", "geo_coverage"} <= set(
+        keys
+    )
     for key in keys:
         assert set(STEP_REPORT_TEXT[key]) == languages, key
         fields = _fields(STEP_REPORT_TEXT[key]["en"])
@@ -2882,6 +2886,7 @@ def _every_step(validation, format):
         .col_vals_geo_precision("geom", min_decimals=1, format=format)
         .col_vals_geo_not_stacked("geom", format=format, na_pass=True)
         .col_vals_geo_not_overlapping("geom", format=format)
+        .col_vals_geo_coverage("geom", format=format)
     )
 
 
@@ -2889,7 +2894,7 @@ def _every_step(validation, format):
 def test_every_kind_of_table(kind):
     validation = _every_step(pb.Validate(_shapes_of_every_kind(kind)), _format(kind))
     validation = validation.interrogate()
-    assert [_units(validation, i) for i in range(1, 11)] == [
+    assert [_units(validation, i) for i in range(1, 12)] == [
         (4, 2),
         (5, 1),
         (3, 3),
@@ -2899,6 +2904,7 @@ def test_every_kind_of_table(kind):
         (5, 1),
         (0, 6),
         (6, 0),
+        (2, 4),
         (2, 4),
     ]
     assert not any(info.eval_error for info in validation.validation_info)
@@ -2913,13 +2919,16 @@ def test_every_kind_of_table_in_segments(kind):
         .col_vals_geo_precision("geom", min_decimals=1, format=format, segments=("id", [0, 1]))
         .col_vals_geo_not_stacked("geom", format=format, segments=("id", [0, 1]))
         .col_vals_geo_not_overlapping("geom", format=format, segments=("id", [0, 1]))
+        .col_vals_geo_coverage("geom", format=format, segments=("id", [0, 1]))
         .interrogate()
     )
-    assert [_units(validation, i) for i in range(1, 9)] == [
+    assert [_units(validation, i) for i in range(1, 11)] == [
         (1, 0),
         (0, 1),
         (0, 1),
         (0, 1),
+        (1, 0),
+        (1, 0),
         (1, 0),
         (1, 0),
         (1, 0),
@@ -2950,7 +2959,7 @@ def test_pandas_column_with_no_values(format, n):
         for info in validation.validation_info[1:]:
             assert (info.n, info.eval_error) == (expected.n, expected.eval_error)
         return
-    assert [_units(validation, i) for i in range(2, 12)] == [
+    assert [_units(validation, i) for i in range(2, 13)] == [
         (0, 2),
         (2, 0),
         (0, 2),
@@ -2960,6 +2969,7 @@ def test_pandas_column_with_no_values(format, n):
         (2, 0),
         (0, 2),
         (2, 0),
+        (0, 2),
         (0, 2),
     ]
     assert not any(info.eval_error for info in validation.validation_info)
@@ -3009,6 +3019,7 @@ def _native_steps(validation):
         .col_vals_gt(pb.geo.area("geom"), 0, na_pass=True)
         .col_vals_eq(pb.geo.n_points("geom"), 1)
         .col_vals_geo_not_overlapping("geom")
+        .col_vals_geo_coverage("geom")
         .rows_distinct(columns_subset=["geom"])
         .col_vals_gt("id", 2, segments="id")
     )
@@ -4840,3 +4851,498 @@ def test_geo_not_overlapping_in_other_languages():
     )
     html = validation.get_step_report(i=1).as_raw_html()
     assert "n'a aucun chevauchement de plus de 0" in html
+
+
+# ---------------------------------------------------------------------------
+# `col_vals_geo_coverage()`
+# ---------------------------------------------------------------------------
+
+# A grid of four squares whose first runs 0.1 over the second, a square three times, an invalid
+# (bowtie) polygon on its own, a line, an empty polygon, a missing value, a multipolygon with a
+# polygon over each of its parts (poking 0.1 into it), and two rectangles that overlap by 0.05
+COVERAGE_WKT = [
+    "POLYGON ((0 0, 1.1 0, 1.1 1, 0 1, 0 0))",
+    "POLYGON ((1 0, 2 0, 2 1, 1 1, 1 0))",
+    "POLYGON ((0 1, 1 1, 1 2, 0 2, 0 1))",
+    "POLYGON ((1 1, 2 1, 2 2, 1 2, 1 1))",
+    "POLYGON ((5 5, 6 5, 6 6, 5 6, 5 5))",
+    "POLYGON ((5 5, 6 5, 6 6, 5 6, 5 5))",
+    "POLYGON ((5 5, 6 5, 6 6, 5 6, 5 5))",
+    "POLYGON ((10 0, 11 1, 11 0, 10 1, 10 0))",
+    "LINESTRING (0 0, 1 1)",
+    "POLYGON EMPTY",
+    None,
+    "MULTIPOLYGON (((20 0, 23 0, 23 1, 20 1, 20 0)), ((30 0, 31 0, 31 1, 30 1, 30 0)))",
+    "POLYGON ((20.5 1, 21 0.9, 21.5 1, 21.5 2, 20.5 2, 20.5 1))",
+    "POLYGON ((30.2 1, 30.5 0.9, 30.8 1, 30.8 2, 30.2 2, 30.2 1))",
+    "POLYGON ((-0.5 -3, 0.25 -3, 0.25 -2, -0.5 -2, -0.5 -3))",
+    "POLYGON ((0.2 -3, 1 -3, 1 -2, 0.2 -2, 0.2 -3))",
+]
+
+COVERAGE_REASONS = {
+    0: "coverage: invalid edges 3.2 long, from (0, 0)",
+    1: "coverage: invalid edges 2 long, from (1, 1)",
+    2: "coverage: invalid edges 1 long, from (0, 1)",
+    4: "coverage: invalid edges 4 long, from (5, 5)",
+    5: "coverage: invalid edges 4 long, from (5, 5)",
+    6: "coverage: invalid edges 4 long, from (5, 5)",
+    8: "not a polygon",
+    9: "empty",
+    10: "missing",
+    11: "coverage: invalid edges 4 long, from (23, 1)",
+    12: "coverage: invalid edges 3.02 long, from (20.5, 2)",
+    13: "coverage: invalid edges 2.632 long, from (30.2, 2)",
+    14: "coverage: invalid edges 2.5 long, from (-0.5, -3)",
+    15: "coverage: invalid edges 2.6 long, from (1, -2)",
+}
+
+COVERAGE_NOTE = (
+    "11 rows have a polygon whose edges aren't valid in a coverage of the column's polygons{0}. "
+    "The 5 polygons (other than copies) with the longest invalid edges: 4 long from (23, 1) (in "
+    "CD), 3.2 long from (0, 0), 3.02 long from (20.5, 2) (in CD), 2.632 long from (30.2, 2) (in "
+    "CD), and 2.6 long from (1, -2). To make the polygons a valid coverage, clean them with "
+    "shapely's `coverage_clean()` or DuckDB's `ST_CoverageClean()`. 3 rows have the same polygon "
+    "as another row, so all of their edges are invalid. "
+)
+
+COVERAGE_UNUSABLE = OVERLAP_UNUSABLE
+
+# Two squares and, beside them, one 0.01 narrower, which leaves a gap of 0.01 between it and the
+# square to its right; the two others meet along a shared edge
+NARROW_WKT = [
+    "POLYGON ((0 0, 0.99 0, 0.99 1, 0 1, 0 0))",
+    "POLYGON ((1 0, 2 0, 2 1, 1 1, 1 0))",
+    "POLYGON ((0 1, 1 1, 1 2, 0 2, 0 1))",
+    "POLYGON ((1 1, 2 1, 2 2, 1 2, 1 1))",
+]
+
+
+def _coverage_note(validation, i=1):
+    # (without the sentence on the lengths in degrees of a PostGIS geography)
+    return _note(validation, "geo_coverage", i).split(" The lengths are in degrees")[0]
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_coverage(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=COVERAGE_WKT))
+        .col_vals_geo_coverage("geom", format=format)
+        .col_vals_geo_coverage("geom", format=format, na_pass=True)
+        .col_vals_geo_coverage("geom", gap_width=0.5, format=format)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    # (the square that meets its neighbours with their vertices and the invalid polygon on its
+    # own pass; the copies of a polygon, and a multipolygon as a whole, fail)
+    assert [_units(validation, i) for i in range(1, 4)] == [(2, 14), (5, 11), (2, 14)]
+    assert _failing_reasons(validation) == COVERAGE_REASONS
+    assert _coverage_note(validation, 1) == (
+        COVERAGE_NOTE.format("") + COVERAGE_UNUSABLE.format("failed")
+    )
+    assert _coverage_note(validation, 2) == (
+        COVERAGE_NOTE.format("") + COVERAGE_UNUSABLE.format("passed with `na_pass=True`")
+    )
+    assert _coverage_note(validation, 3) == (
+        COVERAGE_NOTE.format(" (with no gap narrower than 0.5)")
+        + COVERAGE_UNUSABLE.format("failed")
+    )
+
+
+@pytest.mark.parametrize("kind", ["wkt", "duckdb", "postgis"])
+def test_geo_coverage_of_a_gap(kind):
+    tbl = _shapes(kind, wkts=NARROW_WKT)
+    format = _format(kind)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_coverage("geom", format=format)
+        .col_vals_geo_coverage("geom", gap_width=0.005, format=format)
+        .col_vals_geo_coverage("geom", gap_width=0.5, format=format)
+        .col_vals_geo_coverage("geom", gap_width=1, format=format)
+        .interrogate()
+    )
+    # (the narrow square fails, since it meets the square above it without its vertices, and
+    # the square to the right of the gap fails only with a `gap_width` above the gap's width and
+    # below the width of the polygons: from 1, the gap isn't found)
+    assert [_units(validation, i) for i in range(1, 5)] == [(2, 2), (2, 2), (1, 3), (2, 2)]
+    gap = "coverage: invalid edges 1 long, from (1, 1)"
+    assert gap not in _failing_reasons(validation, 2).values()
+    assert _failing_reasons(validation, 3) == {
+        0: "coverage: invalid edges 1.99 long, from (0.99, 0)",
+        1: gap,
+        2: "coverage: invalid edges 1 long, from (0, 1)",
+    }
+    assert _note(validation, "geo_coverage", 1) == (
+        "2 rows have a polygon whose edges aren't valid in a coverage of the column's polygons. "
+        "The polygons with the longest invalid edges: 1.99 long from (0.99, 0) and 1 long from "
+        "(0, 1). To make the polygons a valid coverage, clean them with shapely's "
+        "`coverage_clean()` or DuckDB's `ST_CoverageClean()`."
+    )
+    assert _note(validation, "geo_coverage", 3).startswith(
+        "3 rows have a polygon whose edges aren't valid in a coverage of the column's polygons "
+        "(with no gap narrower than 0.5). The polygons with the longest invalid edges: 1.99 long "
+        "from (0.99, 0), 1 long from (0, 1), and 1 long from (1, 1). "
+    )
+
+
+def test_geo_coverage_with_a_gap_width_wider_than_the_polygons():
+    # (parcels of 100 by 50, with a gap of 0.2 between the two on the right)
+    parcels = [
+        "POLYGON ((1000 2000, 1100 2000, 1100 2050, 1000 2050, 1000 2000))",
+        "POLYGON ((1100 2000, 1200 2000, 1200 2050, 1100 2050, 1100 2000))",
+        "POLYGON ((1000 2050, 1100 2050, 1100 2100, 1000 2100, 1000 2050))",
+        "POLYGON ((1100.2 2050, 1200 2050, 1200 2100, 1100.2 2100, 1100.2 2050))",
+    ]
+    tbl = pl.DataFrame({"id": range(4), "geom": parcels})
+    validation = pb.Validate(tbl)
+    for gap_width in (0, 0.5, 60, 100):
+        validation = validation.col_vals_geo_coverage("geom", gap_width=gap_width, format="wkt")
+    validation = validation.interrogate()
+    assert [_units(validation, i) for i in range(1, 5)] == [(2, 2), (1, 3), (0, 4), (2, 2)]
+    # (with a `gap_width` wider than the parcels, the space around them is taken for a gap, so
+    # their outer edges fail; with one wider still, the gap isn't found)
+    assert (
+        _failing_reasons(validation, 3)[0] == "coverage: invalid edges 100 long, from (1000, 2000)"
+    )
+    assert _failing_reasons(validation, 4) == _failing_reasons(validation, 1)
+
+
+def test_geo_coverage_undecodable_values():
+    tbl = pl.DataFrame({"id": [0, 1, 2], "geom": [NARROW_WKT[1], NARROW_WKT[3], "POINT (1"]})
+    validation = pb.Validate(tbl).col_vals_geo_coverage("geom", format="wkt").interrogate()
+    assert _units(validation) == (2, 1)
+    assert _note(validation, "geo_coverage") == (
+        "The polygons form a valid coverage. 1 row had a geometry that can't be decoded; like "
+        "missing values, it failed."
+    )
+    assert _failing_reasons(validation)[2] == "undecodable"
+
+
+def test_geo_coverage_of_copies():
+    square = "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))"
+    tbl = pl.DataFrame({"geom": [square] * 3 + ["POLYGON ((1 0, 2 0, 2 1, 1 1, 1 0))"]})
+    validation = pb.Validate(tbl).col_vals_geo_coverage("geom", format="wkt").interrogate()
+    # (the copies fail, and the square beside them, which meets them along an edge, passes)
+    assert _units(validation) == (1, 3)
+    reasons = validation.get_data_extracts(1, frame=True)["pb_reason_"].to_list()
+    assert reasons == ["coverage: invalid edges 4 long, from (0, 0)"] * 3
+    assert _note(validation, "geo_coverage") == (
+        "3 rows have a polygon whose edges aren't valid in a coverage of the column's polygons. "
+        "To make the polygons a valid coverage, clean them with shapely's `coverage_clean()` or "
+        "DuckDB's `ST_CoverageClean()`. 3 rows have the same polygon as another row, so all of "
+        "their edges are invalid."
+    )
+
+
+def test_geo_coverage_of_points_and_lines_only():
+    tbl = pl.DataFrame({"geom": ["POINT (0 0)", "POINT (0 0)", "LINESTRING (0 0, 1 1)"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_coverage("geom", format="wkt")
+        .col_vals_geo_coverage("geom", format="wkt", na_pass=True)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(0, 3), (3, 0)]
+    assert _note(validation, "geo_coverage", 1) == (
+        "The polygons form a valid coverage. 3 rows had a geometry that isn't a polygon or a "
+        "multipolygon; like missing values, they failed."
+    )
+
+
+def test_geo_coverage_in_segments():
+    tbl = pl.DataFrame({"geom": COVERAGE_WKT[:2] * 2, "seg": ["a", "b", "b", "a"]})
+    validation = (
+        pb.Validate(tbl).col_vals_geo_coverage("geom", format="wkt", segments="seg").interrogate()
+    )
+    # (each segment has one of each polygon)
+    assert [_units(validation, i) for i in (1, 2)] == [(0, 2), (0, 2)]
+    tbl = pl.DataFrame({"geom": COVERAGE_WKT[:2], "seg": ["a", "b"]})
+    validation = (
+        pb.Validate(tbl).col_vals_geo_coverage("geom", format="wkt", segments="seg").interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(1, 0), (1, 0)]
+
+
+def test_geo_coverage_lists_the_longest_invalid_edges():
+    # (8 pairs of squares, overlapping by 0.1 to 0.8)
+    wkts = []
+    for k in range(8):
+        x = 10.0 * k
+        wkts += [
+            f"POLYGON (({x} 0, {x + 1} 0, {x + 1} 1, {x} 1, {x} 0))",
+            f"POLYGON (({x + 0.9 - k / 10} 0, {x + 2} 0, {x + 2} 1, {x + 0.9 - k / 10} 1, "
+            f"{x + 0.9 - k / 10} 0))",
+        ]
+    validation = (
+        pb.Validate(pl.DataFrame({"geom": wkts}))
+        .col_vals_geo_coverage("geom", format="wkt")
+        .interrogate()
+    )
+    note = _note(validation, "geo_coverage")
+    assert note.startswith(
+        "16 rows have a polygon whose edges aren't valid in a coverage of the column's polygons. "
+        "The 5 polygons with the longest invalid edges: 4.6 long from (72, 1), "
+    )
+    assert note.count(" long from (") == 5 and "3.8 long from" in note
+
+
+def test_geo_coverage_in_a_crs():
+    gpd = pytest.importorskip("geopandas")
+    squares = [box(0, 0, 2, 2), box(1, 1, 3, 3)]
+    validation = (
+        pb.Validate(gpd.GeoDataFrame(geometry=squares, crs="EPSG:3857"))
+        .col_vals_geo_coverage("geometry")
+        .interrogate()
+    )
+    # (in a projected CRS, the length is in its units, with no countries)
+    assert _note(validation, "geo_coverage") == (
+        "2 rows have a polygon whose edges aren't valid in a coverage of the column's polygons. "
+        "The polygons with the longest invalid edges: 4 long from (2, 0) and 4 long from (1, 3). "
+        "To make the polygons a valid coverage, clean them with shapely's `coverage_clean()` or "
+        "DuckDB's `ST_CoverageClean()`."
+    )
+    validation = (
+        pb.Validate(gpd.GeoDataFrame(geometry=squares, crs="EPSG:4326"))
+        .col_vals_geo_coverage("geometry")
+        .interrogate()
+    )
+    assert _note(validation, "geo_coverage").endswith(
+        "The lengths are in degrees, since the CRS of `geometry` (EPSG:4326) is geographic: "
+        "project the geometries first (e.g., with `to_crs()` in `pre=`) for lengths in metres."
+    )
+
+
+@pytest.mark.parametrize("kind", ["wkt", "duckdb", "postgis"])
+def test_geo_coverage_of_large_coordinates(kind):
+    # (two squares of about 100 by 100 in a projected CRS, which overlap by 0.01)
+    wkts = [
+        "POLYGON ((100000.1 4000000.3, 100100 4000000.3, 100100 4000100, 100000.1 4000100, "
+        "100000.1 4000000.3))",
+        "POLYGON ((100099.99 4000000.3, 100200 4000000.3, 100200 4000100, 100099.99 4000100, "
+        "100099.99 4000000.3))",
+    ]
+    if kind == "wkt":
+        tbl = pl.DataFrame({"id": [0, 1], "geom": wkts})
+    else:
+        tbl = _geometry_table(kind, "big", wkts, srid=3857 if kind == "postgis" else None)
+    validation = pb.Validate(tbl).col_vals_geo_coverage("geom", format=_format(kind)).interrogate()
+    assert _failing_reasons(validation) == {
+        0: "coverage: invalid edges 299.5 long, from (100000.1, 4000000.3)",
+        1: "coverage: invalid edges 299.7 long, from (100200, 4000100)",
+    }
+    assert "299.7 long from (100200, 4000100) and 299.5 long from (100000.1, 4000000.3)." in (
+        _note(validation, "geo_coverage")
+    )
+
+
+def _without_coverage_function(monkeypatch):
+    # (the lookup path, as for DuckDB 1.2 and PostGIS before 3.4 (or with GEOS before 3.12))
+    monkeypatch.setattr("pointblank._geo_pairs._sql_has_coverage", lambda native, backend: False)
+
+
+@pytest.mark.parametrize("wkts", [COVERAGE_WKT, NARROW_WKT])
+def test_geo_coverage_in_duckdb_without_its_coverage_function(wkts, monkeypatch):
+    from pointblank._geo_pairs import _sql_has_coverage
+
+    tbl = _shapes("duckdb", wkts=wkts)
+
+    def results():
+        validation = (
+            pb.Validate(tbl)
+            .col_vals_geo_coverage("geom")
+            .col_vals_geo_coverage("geom", gap_width=0.5, na_pass=True)
+            .interrogate()
+        )
+        return [
+            (
+                _units(validation, i),
+                _failing_reasons(validation, i),
+                _note(validation, "geo_coverage", i),
+            )
+            for i in (1, 2)
+        ]
+
+    # The polygons are checked in DuckDB (from 1.5) or, through a lookup, in shapely, with the
+    # same results
+    native = results()
+    if not _sql_has_coverage(tbl, "duckdb"):  # pragma: no cover
+        pytest.skip("DuckDB has no `ST_CoverageInvalidEdges()` before 1.5")
+    _without_coverage_function(monkeypatch)
+    assert results() == native
+
+
+def test_geo_coverage_of_a_large_table_in_duckdb():
+    ibis = pytest.importorskip("ibis")
+
+    con = ibis.duckdb.connect()
+    try:
+        con.raw_sql("INSTALL spatial; LOAD spatial;")
+    except Exception as e:  # pragma: no cover
+        pytest.skip(f"DuckDB's spatial extension isn't available ({e})")
+    # (a row of squares that meet along their edges, and a row of rectangles that each overlap
+    # the one before and after it by 0.5)
+    con.raw_sql(
+        "CREATE TABLE t AS SELECT i AS id, ST_MakeEnvelope(i, 0, i + 1, 1) AS geom "
+        "FROM range(10000) r(i) UNION ALL SELECT 10000 + i, ST_MakeEnvelope(i, 5, i + 1.5, 6) "
+        "FROM range(10000) r(i)"
+    )
+    validation = (
+        pb.Validate(con.table("t"))
+        .col_vals_geo_coverage("geom")
+        .col_vals_geo_coverage("geom", segments=("id", [0]))
+        .interrogate()
+    )
+    assert _units(validation, 1) == (10000, 10000)
+    assert _note(validation, "geo_coverage", 1).startswith(
+        "10,000 rows have a polygon whose edges aren't valid in a coverage of the column's "
+        "polygons. "
+    )
+    # (each rectangle between two others has all of its edges invalid)
+    assert _failing_reasons(validation)[10001] == "coverage: invalid edges 5 long, from (1, 5)"
+
+
+def test_geo_coverage_of_a_postgis_table_with_a_spatial_index():
+    tbl = _geometry_table("postgis", "parcels", COVERAGE_WKT, srid=3857)
+    name = tbl.get_name()
+    con = _postgis()
+    con.raw_sql(f"CREATE INDEX ON {name} USING GIST (geom)").close()
+    validation = pb.Validate(con.table(name)).col_vals_geo_coverage("geom").interrogate()
+    assert _units(validation) == (2, 14)
+    assert _failing_reasons(validation) == COVERAGE_REASONS
+    # (in a projected CRS, with no countries)
+    assert "4 long from (23, 1), 3.2 long from (0, 0)," in _note(validation, "geo_coverage")
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"gap_width": -1},
+        {"gap_width": True},
+        {"gap_width": float("nan")},
+        {"gap_width": float("inf")},
+        {"gap_width": "1"},
+        {"na_pass": None},
+        {"format": "geojson"},
+    ],
+)
+def test_geo_coverage_errors(arguments):
+    with pytest.raises(ValueError, match=f"{next(iter(arguments))}="):
+        pb.Validate(pl.DataFrame({"geom": COVERAGE_WKT})).col_vals_geo_coverage("geom", **arguments)
+
+
+def test_geo_coverage_of_a_point_is_an_error():
+    with pytest.raises(ValueError, match="not a `pb.geo.point\\(\\)`"):
+        pb.Validate(pl.DataFrame(STORES)).col_vals_geo_coverage(POINT)
+
+
+def test_geo_coverage_reports():
+    validation = (
+        pb.Validate(pl.DataFrame({"id": range(16), "geom": COVERAGE_WKT}))
+        .col_vals_geo_coverage("geom", format="wkt", brief=True)
+        .col_vals_geo_coverage("geom", gap_width=0.5, format="wkt", brief=True)
+        .interrogate()
+    )
+    assert [info.autobrief for info in validation.validation_info] == [
+        "Expect that the polygons of `geom` form a valid coverage, with no gap narrower than 0.",
+        "Expect that the polygons of `geom` form a valid coverage, with no gap narrower than 0.5.",
+    ]
+    html = validation.get_tabular_report().as_raw_html()
+    assert "COVERAGE" in html and "GAP 0.5" in html
+    html = validation.get_step_report(i=2).as_raw_html()
+    assert "is a valid coverage, with no gap < 0.5" in html
+    assert "coverage: invalid edges 3.2 long, from (0, 0)" in html
+    assert validation.get_data_extracts(1, frame=True).columns == [
+        "_row_num_",
+        "id",
+        "geom",
+        "pb_reason_",
+    ]
+
+
+def _coverages():
+    return (
+        pb.Validate(pl.DataFrame({"id": range(16), "geom": COVERAGE_WKT}), tbl_name="parcels")
+        .col_vals_geo_coverage("geom", format="wkt")
+        .col_vals_geo_coverage("geom", gap_width=0.5, format="wkt", na_pass=True)
+    )
+
+
+def test_geo_coverage_round_trip(tmp_path):
+    validation = _coverages()
+    tbl = pl.DataFrame({"id": range(16), "geom": COVERAGE_WKT})
+
+    code = validation.to_code()
+    assert '.col_vals_geo_coverage(columns="geom", format="wkt")' in code
+    assert 'columns="geom", gap_width=0.5, format="wkt", na_pass=True' in code
+    namespace = {}
+    exec(code.replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
+    from_code = namespace["validation"].interrogate()
+
+    yaml_str = validation.to_yaml()
+    assert "gap_width: 0.5" in yaml_str and "format: wkt" in yaml_str
+    from_yaml = pb.yaml_interrogate(yaml_str, set_tbl=tbl)
+
+    interrogated = validation.interrogate()
+    expected = [_units(interrogated, i) for i in (1, 2)]
+    assert expected == [(2, 14), (5, 11)]
+    assert [_units(from_code, i) for i in (1, 2)] == expected
+    assert [_units(from_yaml, i) for i in (1, 2)] == expected
+
+    pb.write_results(interrogated, "parcels.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "parcels.json")
+    assert restored.get_json_report() == interrogated.get_json_report()
+    assert restored.validation_info[1].values == {"gap_width": 0.5, "format": "wkt"}
+    assert "GAP 0.5" in restored.get_tabular_report().as_raw_html()
+
+
+def test_geo_coverage_in_steps_collection_and_step_keys():
+    tbl = pl.DataFrame({"id": range(4), "geom": NARROW_WKT})
+    steps = pb.Steps().col_vals_geo_coverage("geom", gap_width=0.5, format="wkt")
+    validation = pb.Validate(tbl).add_steps(steps).interrogate()
+    assert _units(validation) == (1, 3)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_coverage("geom", format="wkt")
+        .col_vals_geo_coverage("geom", gap_width=0, format="wkt")
+        .col_vals_geo_coverage("geom", gap_width=0.5, format="wkt")
+        .col_vals_geo_coverage("geom", format="wkt", na_pass=True)
+    )
+    keys = [_key(validation, i) for i in range(1, 5)]
+    assert keys[0] == keys[1]
+    assert len({keys[0], keys[2], keys[3]}) == 3
+
+
+def test_geo_coverage_in_other_languages():
+    tbl = pl.DataFrame({"id": range(16), "geom": COVERAGE_WKT})
+    validation = (
+        pb.Validate(tbl, lang="fr")
+        .col_vals_geo_coverage("geom", format="wkt", brief=True)
+        .col_vals_geo_coverage("geom", gap_width=0.5, format="wkt", na_pass=True)
+        .col_vals_geo_coverage("geom", gap_width=0.5, format="wkt", segments=("id", [3]))
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "On s'attend à ce que les polygones de `geom` forment une couverture valide, sans "
+        "interstice plus étroit que 0."
+    )
+    unusable = (
+        "Lignes avec une géométrie qui n'est ni un polygone ni un multipolygone : 1 ({0}). "
+        "Lignes avec une géométrie vide : 1 ({0}). Lignes avec une valeur manquante : 1 ({0})."
+    )
+    found = (
+        "Lignes dont le polygone a des arêtes non valides dans la couverture (`gap_width={0}`) : "
+        "11. Les polygones aux plus longues arêtes non valides : (23, 1) (CD): 4; (0, 0): 3.2; "
+        "(20.5, 2) (CD): 3.02; (30.2, 2) (CD): 2.632; (1, -2): 2.6. Pour que les polygones "
+        "forment une couverture valide, nettoyez-les avec `coverage_clean()` de shapely ou "
+        "`ST_CoverageClean()` de DuckDB. Lignes avec le même polygone qu'une autre ligne (dont "
+        "toutes les arêtes sont non valides) : 3. "
+    )
+    assert _note(validation, "geo_coverage", 1) == found.format(0) + unusable.format("en échec")
+    assert _note(validation, "geo_coverage", 2) == (
+        found.format(0.5) + unusable.format("réussies avec `na_pass=True`")
+    )
+    assert _note(validation, "geo_coverage", 3) == (
+        "Les polygones forment une couverture valide (`gap_width=0.5`)."
+    )
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "est une couverture valide, sans interstice < 0" in html
