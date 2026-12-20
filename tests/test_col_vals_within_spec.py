@@ -937,3 +937,73 @@ def test_credit_card_validation_no_materialization(credit_card_test_data_duckdb)
     # Only materialize when we explicitly execute
     materialized = filtered.execute()
     assert len(materialized) == 5  # 5 valid credit cards
+
+
+@pytest.mark.parametrize("backend", ["duckdb://", "sqlite://"])
+@pytest.mark.parametrize("na_pass", [False, True])
+def test_credit_card_validation_ibis_rejects_invalid_chars(backend, na_pass):
+    """Test that Ibis credit card validation rejects letters, symbols, tabs, and newlines."""
+    con = ibis.connect(backend)
+    data = {
+        "id": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        "card": [
+            "4532015112830366",  # valid
+            "4532 0151 1283 0366",  # valid with spaces
+            "4532-0151-1283-0366",  # valid with hyphens
+            "a000000000000002",  # invalid letter (passes Luhn if non-digits map to -1)
+            "!000000000000002",  # invalid symbol
+            "\t000000000000002",  # invalid tab
+            "000000000000005\n",  # invalid trailing newline
+            "000000000000005\r",  # invalid trailing carriage return
+            None,  # NULL
+        ],
+    }
+    tbl = con.create_table("card_invalid_chars", data, overwrite=True)
+
+    validation = (
+        Validate(data=tbl)
+        .col_vals_within_spec(columns="card", spec="credit_card", na_pass=na_pass)
+        .interrogate()
+    )
+
+    expected_failed_ids = {4, 5, 6, 7, 8} if na_pass else {4, 5, 6, 7, 8, 9}
+    assert validation.n_passed(i=1, scalar=True) == len(data["id"]) - len(expected_failed_ids)
+    assert validation.n_failed(i=1, scalar=True) == len(expected_failed_ids)
+
+    failed = validation.get_data_extracts(i=1, frame=True)
+    assert set(failed["id"]) == expected_failed_ids
+
+
+@pytest.mark.parametrize("backend", ["duckdb://", "sqlite://"])
+@pytest.mark.parametrize("na_pass", [False, True])
+def test_vin_validation_ibis_rejects_invalid_chars(backend, na_pass):
+    """Test that Ibis VIN validation rejects symbols, spaces, hyphens, and non-ASCII chars."""
+    con = ibis.connect(backend)
+    data = {
+        "id": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        "vin": [
+            "1HGBH41JXMN109186",  # valid uppercase
+            "1m8gdm9axkp042788",  # valid lowercase
+            "1M8GDM9AXKP!42788",  # invalid symbol replacing '0'
+            "1M8GDM9AXKP$42788",  # invalid symbol replacing '0'
+            "1M8GDM9AXKP 42788",  # invalid space replacing '0'
+            "1M8GDM9AXKP-42788",  # invalid hyphen replacing '0'
+            "1M8GDM9AXKP\u00e942788",  # invalid non-ASCII letter replacing '0'
+            "1M8GDM9AXKP04\u017f788",  # invalid non-ASCII char that uppercases to 'S'
+            None,  # NULL
+        ],
+    }
+    tbl = con.create_table("vin_invalid_chars", data, overwrite=True)
+
+    validation = (
+        Validate(data=tbl)
+        .col_vals_within_spec(columns="vin", spec="vin", na_pass=na_pass)
+        .interrogate()
+    )
+
+    expected_failed_ids = {3, 4, 5, 6, 7, 8} if na_pass else {3, 4, 5, 6, 7, 8, 9}
+    assert validation.n_passed(i=1, scalar=True) == len(data["id"]) - len(expected_failed_ids)
+    assert validation.n_failed(i=1, scalar=True) == len(expected_failed_ids)
+
+    failed = validation.get_data_extracts(i=1, frame=True)
+    assert set(failed["id"]) == expected_failed_ids
