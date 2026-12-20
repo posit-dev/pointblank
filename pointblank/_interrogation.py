@@ -2710,7 +2710,8 @@ def interrogate_missing_only_coded(
     if allowed:
         _or(_is_in(column, allowed, dtype).fill_null(False))
     if min_val is not None or max_val is not None:
-        range_expr = nw.lit(True)
+        # Exclude Null and NaN from range checks (`NaN >= min_val` is `True` on Polars and DuckDB)
+        range_expr = ~_safe_is_nan_or_null_expr(tbl, nw.col(column), column)
         if min_val is not None:
             range_expr = range_expr & (nw.col(column) >= min_val)
         if max_val is not None:
