@@ -9,7 +9,9 @@ A row's result depends on the other rows, so the pairs of rows that may meet are
   and 1.5 run as an `IE_JOIN`, with each test as a column after the join (a test in the join, or a
   `filter()` after it, which DuckDB pushes into it, makes it a nested loop, as does a join of the
   distinct geometries to themselves, which DuckDB 1.5 plans on a CTE);
-- **in PostGIS**, by joining them on `ST_Intersects()`, which can use the column's GiST index.
+- **in PostGIS**, by joining them on `ST_DWithin()` with a distance of 0, which can use the
+  column's GiST index (and, unlike `ST_Intersects()`, which GEOS computes, doesn't raise an error
+  for an invalid polygon, such as one whose boundary crosses itself).
 
 The results are summed for each distinct geometry and joined back to the table on its key (its
 WKB), so the rows of a database table stay in it. A geometry shared by more than one row is paired
@@ -278,6 +280,7 @@ def _sql_overlaps(
     make_valid = _st("ST_MakeValid", (G,), G)
     extract = _st("ST_CollectionExtract", (G, dt.int32), G)
     intersects = _st("ST_Intersects", (G, G), dt.boolean)
+    within = _st("ST_DWithin", (G, G, dt.float64), dt.boolean)
     touches = _st("ST_Touches", (G, G), dt.boolean)
     intersection = _st("ST_Intersection", (G, G), G)
     area_of = _st("ST_Area", (G,), dt.float64)
@@ -331,7 +334,9 @@ def _sql_overlaps(
     b = native.select(**b_columns)
 
     if backend == "postgres":
-        on = [intersects(a[f"{_A}g"], b[f"{_B}join"])]
+        # (the column is the raw geometry, which may be invalid, so the join is on a distance of
+        # 0, which PostGIS computes itself: `ST_Intersects()` raises GEOS's `TopologyException`)
+        on = [within(a[f"{_A}g"], b[f"{_B}join"], ibis.literal(0.0))]
     else:
         on = [
             a[f"{_A}x_min"] <= b[f"{_B}x_max"],
