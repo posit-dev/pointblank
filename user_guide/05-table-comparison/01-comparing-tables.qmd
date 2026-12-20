@@ -146,7 +146,6 @@ rows and ambiguous duplicate keys do not form pairs. Among aligned rows, `n_pair
 the usable finite pairs for a column and `n_skipped` counts the rest. This summary needs row
 alignment, so it is not available for `keys="*"`.
 
-
 ## How Rows Are Aligned
 
 The `keys=` argument decides how the rows of the two tables are lined up:
