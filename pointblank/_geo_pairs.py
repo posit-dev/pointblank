@@ -1,6 +1,6 @@
 """
-The checks across rows of a geometry column: `col_vals_geo_not_overlapping()` and
-`col_vals_geo_coverage()`.
+The checks across rows of a geometry column: `col_vals_geo_not_overlapping()`,
+`col_vals_geo_coverage()`, and `col_vals_geo_not_stacked()` of geometries with `within=`.
 
 A row's result depends on the other rows. For the overlaps, the pairs of rows that may meet are
 found first:
@@ -24,10 +24,17 @@ polygon shared by more than one row (whose copies all fail, and give the same ed
 `coverage_invalid_edges()` in memory, DuckDB's `ST_CoverageInvalidEdges()` of a list of them (from
 DuckDB 1.5; DuckDB 1.2 takes the lookup path), and PostGIS's window function of the same name (from
 PostGIS 3.4 with GEOS 3.12, and the lookup path before them).
+
+The near copies of `col_vals_geo_not_stacked(within=)` are found as the overlaps are: the pairs of
+distinct geometries within `within` of each other (by `dwithin` in the `STRtree`, by the bounds
+grown by `within` in DuckDB, and by `ST_DWithin()` in PostGIS) are kept if each geometry's buffer
+of `within` covers the other (two points by their distance), and each geometry counts the rows of
+the ones it's near, with its own.
 """
 
 from __future__ import annotations
 
+import functools
 import math
 from collections.abc import Callable
 from typing import Any, cast
@@ -46,19 +53,25 @@ from pointblank._geo import (
     with_geo_values,
 )
 from pointblank._geo_steps import (
+    COUNT_COLUMN,
+    KEY_COLUMN,
     MISSING_REASON,
     STACKED_SHOWN,
     UNUSABLE_COLUMN,
     _column_or_database_crs,
     _duckdb_has_function,
     _dump_type,
+    _key_location,
     _lazy_if_needed,
     _number_text,
     _sql_coordinate,
     _sql_geometry,
+    _sql_geometry_keys,
     _sql_type_name,
     _st,
+    _with_countries,
     is_geographic,
+    spread_out,
 )
 from pointblank._interrogation import REASON_COLUMN, _check_step_columns
 
@@ -1046,3 +1059,345 @@ def interrogate_geo_coverage(
     }
     results = results.drop([UNUSABLE_COLUMN, _STATUS_COLUMN, _COPY_COLUMN, _LENGTH_COLUMN])
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
+
+
+# ---------------------------------------------------------------------------------------------
+# `col_vals_geo_not_stacked()` with `within=`
+# ---------------------------------------------------------------------------------------------
+
+
+def _near_copies(
+    geometries: Geometries, counts: Any, within: float, found: dict[str, Any]
+) -> dict[str, Any]:
+    """
+    The number of rows whose geometry is within a Hausdorff distance of `within` of each geometry
+    (its own row included), and why a geometry can't be checked (`empty` or `undecodable`), with
+    shapely, for geometries that each have `counts` rows. `found` gets what the note's locations
+    are chosen from (see `_distinct_near_copies()`).
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    values = geometries.values
+    unusable = np.full(len(values), None, dtype=object)
+    near = np.full(len(values), None, dtype=object)
+    found.update(keys=[], counts=[], pairs=set())
+    present = np.flatnonzero([value is not None for value in values])
+    geoms = values[present]
+    if len(geoms):
+        empty = shapely.is_empty(geoms)
+        flag = np.full(len(geoms), None, dtype=object)
+        flag[empty] = "empty"
+        unusable[present] = flag
+        rows = present[~empty]
+        if len(rows):
+            near[rows] = _distinct_near_copies(
+                values[rows], np.asarray(counts)[rows], within, found
+            )
+    unusable[geometries.undecodable] = "undecodable"
+    return {UNUSABLE_COLUMN: unusable, COUNT_COLUMN: near}
+
+
+def _distinct_near_copies(geoms: Any, counts: Any, within: float, found: dict[str, Any]) -> Any:
+    """
+    The number of rows within `within` of each of `geoms` (not empty), from the pairs of the
+    distinct ones (by their location's key, as `col_vals_geo_not_stacked()` gives it) whose
+    geometries are each covered by the other's buffer of `within` (or, for two points, whose
+    distance is no more than it). `found` gets the key and the count of each distinct geometry and
+    the pairs that are near each other.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    flat = shapely.normalize(shapely.force_2d(geoms))
+    keys, first, inverse = np.unique(
+        shapely.to_wkb(flat, hex=True).astype(object), return_index=True, return_inverse=True
+    )
+    inverse = inverse.reshape(-1)
+    weights = np.zeros(len(keys), dtype=np.int64)
+    np.add.at(weights, inverse, counts)
+    distinct = flat[first]
+    invalid = np.flatnonzero(~shapely.is_valid(distinct))
+    distinct[invalid] = shapely.make_valid(distinct[invalid])
+
+    i, j = shapely.STRtree(distinct).query(distinct, predicate="dwithin", distance=within)
+    keep = i < j
+    i, j = i[keep], j[keep]
+    near = _near(distinct, i, j, within)
+    i, j = i[near], j[near]
+
+    total = weights.copy()
+    np.add.at(total, i, weights[j])
+    np.add.at(total, j, weights[i])
+    found.update(keys=keys.tolist(), counts=total.tolist(), pairs=set(zip(i.tolist(), j.tolist())))
+    return total[inverse].astype(object)
+
+
+def _near(distinct: Any, i: Any, j: Any, within: float) -> Any:
+    """
+    Whether each pair of geometries (`distinct[i]` and `distinct[j]`, which are within `within` of
+    each other) is within a Hausdorff distance of `within`, with shapely.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    point = shapely.get_type_id(distinct) == 0
+    both = point[i] & point[j]
+    near = np.zeros(len(i), dtype=bool)
+    near[both] = shapely.distance(distinct[i[both]], distinct[j[both]]) <= within
+    other = ~both
+    if other.any():
+        # (each geometry's buffer is made once)
+        buffered = np.unique(np.concatenate([i[other], j[other]]))
+        buffers = np.full(len(distinct), None, dtype=object)
+        buffers[buffered] = shapely.buffer(distinct[buffered], within)
+        a, b = i[other], j[other]
+        near[other] = shapely.covers(buffers[a], distinct[b]) & shapely.covers(
+            buffers[b], distinct[a]
+        )
+    return near
+
+
+def _near_keys(keys: list[str], within: float) -> Callable[[str, str], bool]:
+    """
+    Whether two geometries (by their keys: their WKB as hex) are within a Hausdorff distance of
+    `within`, as `_near()` tests them (two points without shapely are tested by their distance,
+    and two other geometries aren't taken to be near each other).
+    """
+    import numpy as np
+
+    from pointblank._geo import _shapely_or_none
+
+    shapely = _shapely_or_none()
+    if shapely is None:
+
+        def near_points(a: str, b: str) -> bool:
+            if a == b:
+                return True
+            (_, p), (_, q) = _key_location(a, None), _key_location(b, None)
+            if p is None or q is None:
+                return False
+            dx, dy = p[0] - q[0], p[1] - q[1]
+            return dx * dx + dy * dy <= within * within
+
+        return near_points
+
+    geoms = shapely.from_wkb([bytes.fromhex(key) for key in keys])
+    invalid = np.flatnonzero(~shapely.is_valid(geoms))
+    geoms[invalid] = shapely.make_valid(geoms[invalid])
+    index = {key: k for k, key in enumerate(keys)}
+
+    @functools.cache
+    def near(a: str, b: str) -> bool:
+        if a == b:
+            return True
+        i, j = np.array([index[a]]), np.array([index[b]])
+        return bool(_near(geoms, i, j, within)[0])
+
+    return near
+
+
+def _spread_out_geometries(
+    fetch: Callable[[int], list[tuple[str, int]]],
+    near_of: Callable[[list[str]], Callable[[str, str], bool]],
+    in_lon_lat: bool,
+) -> list[dict[str, Any]]:
+    """
+    The geometries that the note lists with `within=` (see `spread_out()`), from `fetch(n)`, which
+    gives the keys of the `n` with the most rows near them and their numbers of rows.
+    """
+    from pointblank._geo import _shapely_or_none
+
+    fetched: dict[str, Any] = {}
+
+    def fetch_with_near(limit: int) -> list[tuple[str, int]]:
+        candidates = fetch(limit)
+        fetched["near"] = near_of([key for key, _ in candidates])
+        return candidates
+
+    listed = spread_out(fetch_with_near, lambda a, b: fetched["near"](a, b))
+    shapely = _shapely_or_none()
+    entries = [(*_key_location(key, shapely), n) for key, n in listed]
+    return _with_countries(entries, in_lon_lat)
+
+
+def _sql_near_copies(
+    native: Any, column: str, backend: str, within: float, max_rows: int
+) -> tuple[Any, Callable[[int], list[tuple[str, int]]]]:
+    """
+    The table with the columns of `_near_copies()`, in the database, and a function that gives
+    the `n` geometries with the most rows near them, over `max_rows` (see `spread_out()`), by their
+    keys.
+    """
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    G = dt.geometry
+    raw = native[column]
+    geometry = _sql_geometry(raw, backend)
+    if backend == "postgres":
+        # (EWKB keeps the SRID, which PostGIS needs to compare geometries)
+        key_of = _st("ST_AsEWKB", (G,), dt.binary)
+        from_key = _st("ST_GeomFromEWKB", (dt.binary,), G)
+    else:
+        key_of = lambda g: _sql_wkb(g, backend)  # noqa: E731
+        from_key = _st("ST_GeomFromWKB", (dt.binary,), G)
+    is_valid = _st("ST_IsValid", (G,), dt.boolean)
+    make_valid = _st("ST_MakeValid", (G,), G)
+    d_within = _st("ST_DWithin", (G, G, dt.float64), dt.boolean)
+    distance = _st("ST_Distance", (G, G), dt.float64)
+    buffer = _st("ST_Buffer", (G, dt.float64), G)
+    covers = _st("ST_Covers", (G, G), dt.boolean)
+    is_empty = sql_function(backend, "is_empty", "boolean")
+    no_geometry = ibis.null(G)
+    no_bound = ibis.null("float64")
+    d = ibis.literal(float(within), type="float64")
+
+    def side(g: Any, prefix: str) -> dict[str, Any]:
+        # (the geometry, made valid, its bounds, and whether it's a point; all null for a geometry
+        # that isn't checked, so it's never joined)
+        usable = (~is_empty(g)).fill_null(False)
+        return {
+            f"{prefix}g": ibis.ifelse(
+                usable, ibis.ifelse(is_valid(g), g, make_valid(g)), no_geometry
+            ),
+            f"{prefix}point": ibis.ifelse(
+                usable, _sql_type_name(g, backend) == "point", ibis.null("boolean")
+            ),
+            **{
+                f"{prefix}{name}": ibis.ifelse(
+                    usable, sql_function(backend, name, "float64")(g), no_bound
+                )
+                for name in ("x_min", "x_max", "y_min", "y_max")
+            },
+        }
+
+    # The distinct geometries, each with its number of rows, rebuilt from their keys
+    distinct = (
+        native.select(**{f"{_A}k": key_of(geometry)})
+        .group_by(f"{_A}k")
+        .aggregate(**{f"{_A}n": ibis._.count()})
+    )
+    rebuilt = distinct.mutate(**{f"{_A}raw": from_key(distinct[f"{_A}k"])})
+    a = rebuilt.select(f"{_A}k", f"{_A}n", **side(rebuilt[f"{_A}raw"], _A))
+
+    # Every row (with no `group_by()`, which would make DuckDB 1.5 plan both sides on a CTE)
+    b_columns = {f"{_B}k": key_of(geometry), **side(geometry, _B)}
+    if backend == "postgres":
+        # (the column itself, for its GiST index, if it isn't a geography)
+        b_columns[f"{_B}join"] = raw if raw.type().geotype != "geography" else geometry
+    b = native.select(**b_columns)
+
+    if backend == "postgres":
+        on = [d_within(a[f"{_A}g"], b[f"{_B}join"], d)]
+    else:
+        on = [
+            a[f"{_A}x_min"] - d <= b[f"{_B}x_max"],
+            b[f"{_B}x_min"] <= a[f"{_A}x_max"] + d,
+            a[f"{_A}y_min"] - d <= b[f"{_B}y_max"],
+            b[f"{_B}y_min"] <= a[f"{_A}y_max"] + d,
+        ]
+    joined = a.join(b, on)
+    ga, gb = joined[f"{_A}g"], joined[f"{_B}g"]
+    # (the test is a column after the join, not a filter, which DuckDB would push into it)
+    near = ibis.cases(
+        (joined[f"{_A}k"] == joined[f"{_B}k"], True),
+        (joined[f"{_A}point"] & joined[f"{_B}point"], distance(ga, gb) <= d),
+        else_=covers(buffer(ga, d), gb) & covers(buffer(gb, d), ga),
+    )
+    scored = joined.select(f"{_A}k", pb_geo_near_=near.fill_null(ibis.literal(False)))
+    one, zero = ibis.literal(1, type="int64"), ibis.literal(0, type="int64")
+    summed = scored.group_by(f"{_A}k").aggregate(
+        **{COUNT_COLUMN: cast(Any, ibis.ifelse(scored.pb_geo_near_, one, zero)).sum()}
+    )
+
+    def fetch(limit: int) -> list[tuple[str, int]]:
+        # (by the key of each location, as `col_vals_geo_not_stacked()` gives it, which ties are
+        # in the order of)
+        over = summed.filter(summed[COUNT_COLUMN] > max_rows)
+        keyed = over.select(
+            COUNT_COLUMN,
+            pb_geo_text_=_sql_geometry_keys(from_key(over[f"{_A}k"]), backend, None)[KEY_COLUMN],
+        )
+        top = (
+            keyed.order_by([ibis.desc(COUNT_COLUMN), "pb_geo_text_"])
+            .limit(limit)
+            .to_pyarrow()
+            .to_pylist()
+        )
+        return [(row["pb_geo_text_"], int(row[COUNT_COLUMN])) for row in top]
+
+    keyed = native.mutate(**{_KEY_COLUMN: key_of(geometry)})
+    results = keyed.left_join(summed, keyed[_KEY_COLUMN] == summed[f"{_A}k"])
+    results = results.select(
+        *[results[c] for c in native.columns],
+        **{
+            UNUSABLE_COLUMN: ibis.cases(
+                (is_empty(geometry), ibis.literal("empty")), else_=ibis.null("string")
+            ),
+            COUNT_COLUMN: results[COUNT_COLUMN],
+        },
+    )
+    return results, fetch
+
+
+def near_copies(
+    nw_tbl: Any, column: str, within: float, max_rows: int, format: str | None, in_lon_lat: bool
+) -> tuple[Any, Callable[[], list[dict[str, Any]]]]:
+    """
+    The table with the number of rows within a Hausdorff distance of `within` of each row's
+    geometry (its own included) in `COUNT_COLUMN` (null for a geometry that's missing, empty, or
+    can't be decoded, with why in `UNUSABLE_COLUMN`), for `col_vals_geo_not_stacked()`, and a
+    function that gives the locations that the note lists (see `spread_out()`).
+    """
+    step = "col_vals_geo_not_stacked"
+    kind = geometry_kind(nw_tbl, column, step=step, format=format)
+    backend = None
+    if kind == SQL:
+        import ibis
+
+        backend = ibis.get_backend(nw_tbl.to_native()).name
+
+    if backend in SQL_BACKENDS:
+        results, fetch = _sql_near_copies(nw_tbl.to_native(), column, backend, within, max_rows)
+
+        def locations() -> list[dict[str, Any]]:
+            return _spread_out_geometries(fetch, lambda keys: _near_keys(keys, within), in_lon_lat)
+
+        return nw.from_native(results), locations
+
+    found: dict[str, Any] = {}
+    results = with_geo_values(
+        nw_tbl,
+        column,
+        step=step,
+        added={UNUSABLE_COLUMN: "string", COUNT_COLUMN: "int64"},
+        compute=lambda geometries, counts: _near_copies(geometries, counts, within, found),
+        format=format,
+        counted=True,
+    )
+
+    def in_memory_locations() -> list[dict[str, Any]]:
+        keys, counts, pairs = found["keys"], found["counts"], found["pairs"]
+        order = sorted(
+            (k for k in range(len(keys)) if counts[k] > max_rows),
+            key=lambda k: (-counts[k], keys[k]),
+        )
+        index = {key: k for k, key in enumerate(keys)}
+
+        def fetch(limit: int) -> list[tuple[str, int]]:
+            return [(keys[k], counts[k]) for k in order[:limit]]
+
+        def near(a: str, b: str) -> bool:
+            i, j = sorted((index[a], index[b]))
+            return i == j or (i, j) in pairs
+
+        return _spread_out_geometries(fetch, lambda _: near, in_lon_lat)
+
+    return results, in_memory_locations
