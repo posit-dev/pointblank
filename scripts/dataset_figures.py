@@ -1051,7 +1051,9 @@ def flag(x: float, y: float, s: str, dx: float, dy: float) -> str:
         f'<circle cx="{n(x)}" cy="{n(y)}" r="4.5" class="ring"/>'
         f'<line x1="{n(x + 3 * math.copysign(1, dx))}" y1="{n(y + 3 * math.copysign(1, dy))}" '
         f'x2="{n(x + dx)}" y2="{n(y + dy)}" class="lead"/>'
-        + label(x + dx + math.copysign(2, dx), y + dy + (3 if dy > 0 else 0), s, anchor, "lab acc bg")
+        + label(
+            x + dx + math.copysign(2, dx), y + dy + (3 if dy > 0 else 0), s, anchor, "lab acc bg"
+        )
     )
 
 
@@ -1175,7 +1177,7 @@ def depots_faults_card(t: dict[str, str]) -> str:
     abroad, unzoned = depots_faults()
     f = fitter(NEAR_TORONTO)
     out = [depots_map(f, usable_only=True)]
-    off: list[str] = []
+    off, off_cities = [], []
     for i, r in enumerate(df.iter_rows(named=True)):
         if not on_map(NEAR_TORONTO, r["lon"], r["lat"]):
             if i in abroad or i in unzoned:
@@ -1184,6 +1186,7 @@ def depots_faults_card(t: dict[str, str]) -> str:
                 at = f"({r['lat']:g}, {r['lon']:g})"
                 why = reason.split("inside with ")[1] if "inside with " in reason else at
                 off.append(f"{r['city']}: {why}")
+                off_cities.append(r["city"])
             continue
         x, y = f(r["lon"], r["lat"])
         if i in abroad:
@@ -1209,7 +1212,7 @@ def depots_faults_card(t: dict[str, str]) -> str:
     title = (
         f"depots, with what a validation finds: the {len(abroad)} depots outside Canada "
         f'(col_vals_geo_in_region(region="CA")), {listing(on)} on the map and '
-        f"{listing(off)} off it; and the {len(own)} more outside their own zones "
+        f"{listing(off_cities)} off it; and the {len(own)} more outside their own zones "
         '(region=pb.col("zone")), ringed: '
         + listing([df["city"][i] for i in own])
         + ". The zones that aren't valid polygons aren't drawn, since they can't be used."
@@ -1266,6 +1269,33 @@ def anchor_point(g: Any) -> Any:
     return g.representative_point() if g.is_valid else g.envelope.centroid
 
 
+# The zones whose names go beside them rather than in them (the zones around Toronto are close
+# together, and so are the Montréal and Estrie zones)
+ZONE_SIDES = {
+    "Central": "above",
+    "Waterloo": "left",
+    "Hamilton-Niagara": "below",
+    "Estrie": "below",
+    "Saguenay": "left",
+}
+
+
+def zone_label(zone: str, g: Any, s: str, f: Project, cls: str) -> str:
+    minx, miny, maxx, maxy = g.bounds
+    side = ZONE_SIDES.get(zone)
+    if side == "above":
+        x, y = f((minx + maxx) / 2, maxy)
+        return label(x, y - 3, s, "middle", cls)
+    if side == "below":
+        x, y = f((minx + maxx) / 2, miny)
+        return label(x, y + 9, s, "middle", cls)
+    if side == "left":
+        x, y = f(minx, (miny + maxy) / 2)
+        return label(x - 3, y + 3, s, "end", cls)
+    x, y = f(*anchor_point(g).coords[0])
+    return label(x, y + 3, s, "middle", cls)
+
+
 def service_zones_portrait(t: dict[str, str]) -> str:
     zones = geo_dataset("service_zones")
     f = fitter(NEAR_TORONTO)
@@ -1275,8 +1305,7 @@ def service_zones_portrait(t: dict[str, str]) -> str:
         if g.is_empty:
             continue
         out.append(f'<path d="{path(g, f)}" class="zone"/>')
-        x, y = f(*anchor_point(g).coords[0])
-        labels.append(label(x, y + 3, zone, "middle", "lab tiny bg"))
+        labels.append(zone_label(zone, g, zone, f, "lab tiny bg"))
     empty = int(zones.geometry.is_empty.sum())
     dims = f"{len(zones)} rows · zone, geometry · EPSG:4326"
     title = (
@@ -1309,10 +1338,9 @@ def service_zones_faults_card(t: dict[str, str]) -> str:
             continue
         out.append(f'<path d="{path(g, f)}" class="zone {"acc" if why else "dim"}"/>')
         if why:
-            x, y = f(*anchor_point(g).coords[0])
-            labels.append(label(x, y + 3, f"{zone}: {why}", "middle", "lab tiny acc bg"))
+            labels.append(zone_label(zone, g, f"{zone}: {why}", f, "lab tiny acc bg"))
     for k, line in enumerate(empty):
-        labels.append(label(W - 16, 24 + 11 * k, line, "end", "lab acc bg"))
+        labels.append(label(14, 24 + 12 * k, line, cls="lab acc bg"))
     dims = f"{len(found)} of {len(zones)} zones aren't polygons that can be used as a region"
     title = (
         "service_zones, with what a validation finds, in the accent color: "
@@ -1381,23 +1409,28 @@ def toronto_roads_emblem() -> str:
 
 def roads_projection() -> Project:
     minx, miny, maxx, maxy = (float(v) for v in geo_dataset("toronto_roads").total_bounds)
-    pad = 400
-    return fitter((minx - pad, miny - pad, maxx + pad, maxy + pad), lonlat=False)
+    # (with room at the top for the names of the roads that run north)
+    pad, top = 400, 1100
+    return fitter((minx - pad, miny - pad, maxx + pad, maxy + top), lonlat=False)
 
 
 def vertical_label(x: float, y: float, s: str, cls: str) -> str:
-    """A label that reads up, to the left of the point, ending at it."""
+    """A label that reads up from the point, centered on it across."""
     return (
-        f'<text transform="translate({n(x)},{n(y)}) rotate(-90)" class="{cls}" '
-        f'text-anchor="end">{escape(s)}</text>'
+        f'<text transform="translate({n(x + 2.5)},{n(y)}) rotate(-90)" class="{cls}">'
+        f"{escape(s)}</text>"
     )
 
 
 def roads_drawn(f: Project, dim: bool) -> tuple[list[str], list[str]]:
-    """The roads (a bridge over the others, on a casing), and their names."""
+    """The roads (a bridge over the others, on a casing), and their names. A road that runs
+    across is named at its west end; one that runs north and south is named past its end that
+    meets no other road, so that its name is in the clear."""
     roads = geo_dataset("toronto_roads")
     lines, names = [], []
-    for road, layer, g in zip(roads["road"], roads["layer"], roads.geometry, strict=True):
+    for i, (road, layer, g) in enumerate(
+        zip(roads["road"], roads["layer"], roads.geometry, strict=True)
+    ):
         cls = "road dim" if dim else "road"
         if layer:
             lines.append(f'<path d="{path(g, f)}" class="casing"/>')
@@ -1408,9 +1441,14 @@ def roads_drawn(f: Project, dim: bool) -> tuple[list[str], list[str]]:
         if maxx - minx > maxy - miny:
             x, y = f(minx, maxy)
             names.append(label(x + 4, y + (10 if layer else -3), road, cls=name_cls))
-        else:
+            continue
+        others = shapely.union_all([h for j, h in enumerate(roads.geometry) if j != i])
+        if shapely.Point(minx, maxy).distance(others) > 10:
             x, y = f(minx, maxy)
-            names.append(vertical_label(x - 3, y + 4, road, name_cls))
+            names.append(vertical_label(x, y - 4, road, name_cls))
+        else:
+            x, y = f(minx, miny)
+            names.append(label(x, y + 9, road, "middle", name_cls))
     return lines, names
 
 
@@ -1432,7 +1470,7 @@ def toronto_roads_faults_card(t: dict[str, str]) -> str:
     f = roads_projection()
     lines, names = roads_drawn(f, dim=True)
     out = lines + names
-    ends = []
+    ends, found = [], []
     for i, reason in sorted(dangling.items()):
         road, g = roads["road"][i], roads.geometry[i]
         end = shapely.Point(where(reason))
@@ -1441,21 +1479,25 @@ def toronto_roads_faults_card(t: dict[str, str]) -> str:
         # An end that crosses another line before it stops runs past it; one that doesn't, short
         past = g.intersection(end.buffer(2 * gap)).intersects(others)
         ends.append(f"{road}, {length(gap)} {'past' if past else 'short'}")
+        found.append(f"{road} ({length(gap)} {'past' if past else 'short'})")
         x, y = f(end.x, end.y)
-        dx = -10 if x > W / 2 else 10
+        # (below the end and to the left of it, if there's room for the label there)
+        dx = -10 if x - 12 - 5 * len(ends[-1]) > 8 else 10
         out.append(flag(x, y, ends[-1], dx, 14))
     crossings = sorted({where(reason) for reason in unnoded.values()})
     for p in crossings:
         out.append(cross(*f(*p)))
-    out.append(label(14, 24, "○ ends that miss   × crossings with no vertex", cls="lab acc bg"))
+    # (below the expressway, at the bottom left, is clear)
+    out.append(label(14, H - 54, "○ ends that miss", cls="lab acc bg"))
+    out.append(label(14, H - 42, "× crossings with no vertex", cls="lab acc bg"))
     failed = [roads["road"][i] for i in sorted(unnoded)]
     dims = (
         f"{plural(len(ends), 'end')} that miss · {plural(len(crossings), 'crossing')} with no "
-        "vertex, on " + listing(failed)
+        f"vertex, on {plural(len(failed), 'road')}"
     )
     title = (
         "toronto_roads, with what a validation finds: the ends that stop short of a road or run "
-        f"past it (col_vals_geo_not_dangling(tolerance=1)), {listing(ends)}; and the "
+        f"past it (col_vals_geo_not_dangling(tolerance=1)), {listing(found)}; and the "
         f"{plural(len(crossings), 'crossing')} with no vertex on one of the roads "
         f"(col_vals_geo_noded, with the bridge left out by pre=), on {listing(failed)}."
     )
@@ -1544,6 +1586,8 @@ def toronto_districts_faults_card(t: dict[str, str]) -> str:
     for name, g in zip(names, geoms, strict=True):
         out.append(f'<path d="{path(g, f)}" class="zone dim"/>')
     for name in dict.fromkeys(names):
+        if names.count(name) > 1:
+            continue  # (it's named in the accent, below)
         g = geoms[names.index(name)]
         x, y = f(*anchor_point(g).coords[0])
         out.append(label(x, y + 3, name, "middle", "lab tiny dim"))
@@ -1561,23 +1605,31 @@ def toronto_districts_faults_card(t: dict[str, str]) -> str:
             x, y = f(*overlap.centroid.coords[0])
             if geoms[i].equals(geoms[j]):
                 found.append(f"{names[i]} is there twice")
-                marks.append(label(x, y + 14, f"{names[i]}, twice", "middle", "lab acc bg"))
+                marks.append(label(x, y + 3, f"{names[i]}, twice", "middle", "lab acc bg"))
             else:
                 found.append(f"{names[i]} and {names[j]} overlap by {length(width)}")
                 # (a sliver too thin to see is ringed)
                 up = width * per_metre < 1
                 marks.append(flag(x, y, f"{length(width)} overlap", 12, -14 if up else 14))
-    # The gaps: districts that don't overlap or touch, but are closer than the gap width
-    rows = sorted(coverage)
-    for a, i in enumerate(rows):
-        for j in rows[a + 1 :]:
-            gap = geoms[i].distance(geoms[j])
-            if 0 < gap <= GAP_WIDTH:
-                edge = geoms[j].boundary.intersection(geoms[i].buffer(2 * gap))
-                x, y = f(*edge.centroid.coords[0])
-                found.append(f"a {length(gap)} gap between {names[i]} and {names[j]}")
-                marks.append(flag(x, y, f"a {length(gap)} gap", 12, 14))
-    out.append(label(14, 24, "overlaps and gaps", cls="lab acc bg"))
+    # The gaps: the spaces narrower than the gap width between the districts (what closing their
+    # union by half the gap width fills in)
+    union = shapely.union_all(geoms)
+    half = GAP_WIDTH / 2
+    closed = union.buffer(half, join_style="mitre").buffer(-half, join_style="mitre")
+    for space in shapely.get_parts(closed.difference(union)):
+        if space.area < 1e-6:
+            continue
+        minx, miny, maxx, maxy = space.bounds
+        gap = space.area / max(maxx - minx, maxy - miny)
+        # (the districts that it runs along, not the ones that it only touches at a corner)
+        sides = [
+            names[i]
+            for i in sorted(coverage)
+            if geoms[i].boundary.intersection(space.boundary).length > 0
+        ]
+        x, y = f(*space.centroid.coords[0])
+        found.append(f"a {length(gap)} gap between {listing(sides)}")
+        marks.append(flag(x, y, f"a {length(gap)} gap", 12, -14))
     dims = (
         f"{len(overlapping)} rows overlap · {len(coverage - overlapping)} more on either side of "
         "a gap"
