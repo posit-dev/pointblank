@@ -965,6 +965,7 @@ class Validate:
         self,
         columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
         gap_width: float = 0,
+        match_vertices: bool = True,
         format: str | None = None,
         na_pass: bool = False,
         pre: Callable | None = None,

@@ -180,8 +180,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                     format=None, na_pass=False, ...)
 .col_vals_geo_not_overlapping(columns, max_overlap=0, format=None,
                               na_pass=False, ...)
-.col_vals_geo_coverage(columns, gap_width=0, format=None, na_pass=False,
-                       ...)
+.col_vals_geo_coverage(columns, gap_width=0, match_vertices=True,
+                       format=None, na_pass=False, ...)
 .col_vals_geo_not_dangling(columns, tolerance, format=None,
                            na_pass=False, ...)
 .col_vals_geo_noded(columns, at="vertices", format=None, na_pass=False,
@@ -248,8 +248,14 @@ and with `gap_width` above 0 (in the CRS's units, less than the width
 of the polygons), edges that border a narrower gap. Copies fail, and
 non-polygons count as missing. `pb_reason_` has the length of the
 invalid edges and where they start; fix them with shapely's
-`coverage_clean()` or DuckDB's `ST_CoverageClean()`. DuckDB 1.5 and
-PostGIS 3.4 (with GEOS 3.12) check it in the database.
+`coverage_clean()` or DuckDB's `ST_CoverageClean()`. With
+`match_vertices=False` (for polygons digitized apart), the vertices
+don't have to match: a row fails only when its polygon overlaps
+another in more than a sliver or runs along a gap narrower than
+`gap_width` (of any size), found by closing the union of the
+polygons; `pb_reason_` has the largest overlap or the widest gap.
+DuckDB 1.5 and PostGIS 3.4 (with GEOS 3.12) check it in the
+database.
 `col_vals_geo_not_dangling()` fails the rows whose line has a dangling
 end: an end within `tolerance` (in the CRS's units, above 0) of a line
 that it doesn't touch, such as an undershoot or an overshoot at a

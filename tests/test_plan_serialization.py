@@ -616,7 +616,7 @@ def _serialization_cases(ref_path):
             columns="b", max_overlap=0.5, format="wkt"
         ),
         "col_vals_geo_coverage": lambda v: v.col_vals_geo_coverage(
-            columns="b", gap_width=0.5, format="wkt"
+            columns="b", gap_width=0.5, match_vertices=False, format="wkt"
         ),
         "col_vals_geo_not_dangling": lambda v: v.col_vals_geo_not_dangling(
             columns="b", tolerance=0.5, format="wkt"

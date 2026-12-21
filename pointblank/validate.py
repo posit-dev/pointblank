@@ -6008,6 +6008,8 @@ def _validation_info_to_step(
         values = cast(dict[str, Any], vi.values or {})
         if values.get("gap_width", 0) != 0:
             params["gap_width"] = values["gap_width"]
+        if values.get("match_vertices") is False:
+            params["match_vertices"] = False
         if values.get("format") is not None:
             params["format"] = values["format"]
     elif at == "col_vals_geo_not_dangling":
@@ -20897,6 +20899,7 @@ class Validate:
         self,
         columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
         gap_width: float = 0,
+        match_vertices: bool = True,
         format: str | None = None,
         na_pass: bool = False,
         pre: Callable | None = None,
@@ -20937,13 +20940,23 @@ class Validate:
         and multipolygons are checked as a whole. With `segments=`, each segment's polygons are
         checked as a coverage of their own.
 
-        Where only overlaps matter (as for polygons digitized apart, whose vertices rarely
-        match), use
+        With `match_vertices=False`, the vertices of neighbours don't have to match: a polygon
+        fails when its interior meets another's in more than a sliver, or when its boundary runs
+        along a gap narrower than `gap_width` (with `gap_width=0`, only overlaps are found).
+        Overlaps and gaps narrower than the snapping distance (the diameter of the column's
+        extent over 1e8) are ignored, so an edge digitized twice, with float noise between the
+        copies, passes. The gaps are found by closing the union of the polygons (growing it by
+        half of `gap_width` and shrinking it back), so a gap is found whether or not polygons
+        enclose it, `gap_width` can be of any size, and a larger one never finds fewer gaps. Use
+        `match_vertices=False` for polygons digitized apart, whose vertices rarely match, and the
+        default for polygons that GEOS's coverage operations need to be a valid coverage.
+
+        Where only overlaps matter, use
         [`col_vals_geo_not_overlapping()`](`pointblank.Validate.col_vals_geo_not_overlapping`),
-        which lets polygons meet along any edges, and has a tolerance for small overlaps. To
-        make the polygons a valid coverage, clean them with shapely's `coverage_clean()` (shapely
-        2.2 with GEOS 3.14) or DuckDB's `ST_CoverageClean()` (DuckDB 1.5), which snap their
-        vertices together and merge the gaps narrower than a width into a neighbour.
+        which has a tolerance for small overlaps. To make the polygons a valid coverage, clean
+        them with shapely's `coverage_clean()` (shapely 2.2 with GEOS 3.14) or DuckDB's
+        `ST_CoverageClean()` (DuckDB 1.5), which snap their vertices together and merge the gaps
+        narrower than a width into a neighbour.
 
         A geometry that isn't a polygon or a multipolygon, an empty geometry, or a value that
         can't be decoded as one, is treated as missing, so it passes or fails as `na_pass=` says,
@@ -20951,7 +20964,11 @@ class Validate:
         results called `pb_reason_`, with the length of its invalid edges and where they start
         (e.g., `coverage: invalid edges 1.99 long, from (0.99, 0)`). The step's note lists the 5
         polygons with the longest invalid edges (and, for coordinates in longitude and latitude,
-        the country of the bundled boundaries where their edges start, with shapely).
+        the country of the bundled boundaries where their edges start, with shapely). With
+        `match_vertices=False`, the reason gives the polygon's largest overlap or else its
+        widest gap, from the lowest vertex of each (e.g., `coverage: overlap 0.1, from (0.9, 0)`
+        or `coverage: gap 0.2 wide, from (1100, 2050)`), and the note lists the 5 widest gaps
+        and the 5 largest overlaps.
 
         Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
         The geometry column of a DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS
@@ -20972,6 +20989,11 @@ class Validate:
             CRS, as a number of at least 0: the edges of a gap narrower than it are invalid. It
             must be less than the width of the polygons. The default is `0`, with which gaps
             aren't checked.
+        match_vertices
+            Should neighbouring polygons share the vertices of the edges they meet along? With
+            `False`, a polygon fails only when it overlaps another or runs along a gap narrower
+            than `gap_width`, whatever its vertices are, and `gap_width` can be wider than the
+            polygons. The default is `True`.
         format
             How the geometries of a column of text or binary values are written: `"wkt"` for
             text (which is required, since a text column isn't taken to hold geometries
@@ -21091,6 +21113,23 @@ class Validate:
         ```
 
         Parcel `C` fails now as well, since its east edge borders the 0.2 m gap.
+
+        If the vertices don't have to match, use `match_vertices=False`, which checks only for
+        overlaps and for gaps narrower than `gap_width=`:
+
+        ```{python}
+        (
+            pb.Validate(data=parcels)
+            .col_vals_geo_coverage(
+                columns="outline", gap_width=0.5, match_vertices=False, format="wkt"
+            )
+            .interrogate()
+        )
+        ```
+
+        Parcels `B`, `C`, and `D` fail, since each borders the 0.2 m gap (`B` along its end, which
+        is as long as the gap is wide), while `A` touches it only at its corner. With the default `gap_width=0`, all four would pass, since no parcel
+        overlaps another.
         """
 
         assertion_type = _get_fn_name()
@@ -21102,6 +21141,7 @@ class Validate:
             or gap_width < 0
         ):
             raise ValueError(f"`gap_width=` must be a number of at least 0, not {gap_width!r}.")
+        _check_boolean_input(param=match_vertices, param_name="match_vertices")
         _check_boolean_input(param=na_pass, param_name="na_pass")
         resolved_columns = _geo_step_columns(columns, format=format)
         if any(isinstance(c, GeoPoint) for c in resolved_columns):
@@ -21121,6 +21161,9 @@ class Validate:
         brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
 
         values = {"gap_width": gap_width, "format": format}
+        # (stored only when it's `False`, so that the step keys of the default don't change)
+        if not match_vertices:
+            values["match_vertices"] = False
 
         for column in resolved_columns:
             val_info = _ValidationInfo(
@@ -26337,6 +26380,7 @@ class Validate:
                             gap_width=value.get("gap_width", 0),
                             format=value.get("format"),
                             na_pass=na_pass,
+                            match_vertices=value.get("match_vertices", True),
                         )
                         geo_note_html, geo_note_text = _create_geo_coverage_note(
                             validation.val_info,
@@ -35910,6 +35954,8 @@ def _create_text_geo(
         key = f"{assertion_type}_within_{type_}_text"
     if assertion_type == "col_vals_geo_noded" and values.get("at") == "ends":
         key = f"{assertion_type}_ends_{type_}_text"
+    if assertion_type == "col_vals_geo_coverage" and values.get("match_vertices") is False:
+        key = f"{assertion_type}_unmatched_{type_}_text"
 
     inside = "geo_inside_text" if values.get("boundary", True) else "geo_strictly_inside_text"
     region_text = EXPECT_FAIL_TEXT[inside][lang].format(
@@ -39483,10 +39529,13 @@ def _geo_values_parts(
         else:
             main = "NO OVERLAP"
     elif assertion_type == "col_vals_geo_coverage":
-        # (e.g., `COVERAGE`, with `GAP 0.5` for a `gap_width=`)
+        # (e.g., `COVERAGE`, with `GAP 0.5` for a `gap_width=`, and `ANY VERTICES` for
+        # `match_vertices=False`)
         main = "COVERAGE"
         if value.get("gap_width", 0):
             badges.append(f"GAP {_geo_gap_text(value)}")
+        if value.get("match_vertices") is False:
+            badges.append("ANY VERTICES")
     elif assertion_type == "col_vals_geo_not_dangling":
         # (e.g., `NO DANGLES`, with `WITHIN 1` for the `tolerance=`)
         main = "NO DANGLES"
@@ -40155,7 +40204,8 @@ def _create_geo_coverage_note(
     a polygon with invalid edges in the coverage, with the polygons whose invalid edges are the
     longest (and their countries), and how to fix them; how many rows are copies of another row's
     polygon; and the geometries that aren't polygons and the empty, undecodable, and missing
-    values.
+    values. With `match_vertices=False`, the rows are those whose polygon overlaps another or runs
+    along a gap, with the widest gaps and the largest overlaps.
     """
     from pointblank._geo_pairs import _area_text
 
@@ -40168,7 +40218,37 @@ def _create_geo_coverage_note(
     n_not_polygon = info.get("n_not_polygon", 0)
     gap_width = info.get("gap_width", 0)
     gap = f" (with no gap narrower than {_geo_gap_text(info)})" if gap_width else ""
-    if n_invalid:
+    unmatched = info.get("match_vertices") is False
+    along = f" or runs along a gap narrower than {_geo_gap_text(info)}" if gap_width else ""
+    if unmatched and n_invalid:
+        has = "has" if n_invalid == 1 else "have"
+        sentences = [
+            f"{_plural(n_invalid, 'row')} {has} a polygon that overlaps that of another row{along}."
+        ]
+        gaps = [
+            f"{_area_text(each['width'])} wide at {_stacked_location_text(each)}"
+            for each in info.get("gaps") or []
+        ]
+        if len(gaps) == 1:
+            sentences.append(f"The widest gap: {gaps[0]}.")
+        elif gaps:
+            widest = f"The {len(gaps)} widest" if info.get("more_gaps") else "The widest"
+            sentences.append(f"{widest} gaps: {_join_and(gaps)}.")
+        overlaps = [
+            f"{_area_text(pair['area'])} at {_stacked_location_text(pair)}"
+            for pair in info.get("overlaps") or []
+        ]
+        if len(overlaps) == 1:
+            sentences.append(f"The largest overlap of two different polygons: {overlaps[0]}.")
+        elif overlaps:
+            largest = f"The {len(overlaps)} largest" if info.get("more_overlaps") else "The largest"
+            sentences.append(
+                f"{largest} overlaps of two different polygons: {_join_and(overlaps)}."
+            )
+        sentences.append(NOTES_TEXT["geo_note_coverage_fix"]["en"])
+    elif unmatched:
+        sentences = [f"No polygon overlaps that of another row{along}."]
+    elif n_invalid:
         has = "has" if n_invalid == 1 else "have"
         sentences = [
             f"{_plural(n_invalid, 'row')} {has} a polygon whose edges aren't valid in a coverage "
@@ -40192,7 +40272,13 @@ def _create_geo_coverage_note(
         )
     else:
         sentences = [f"The polygons form a valid coverage{gap}."]
-    if n_copies:
+    if n_copies and unmatched:
+        has, it = ("has", "it overlaps") if n_copies == 1 else ("have", "they overlap")
+        sentences.append(
+            f"{_plural(n_copies, 'row')} {has} the same polygon as another row, which {it} in "
+            "its whole area."
+        )
+    elif n_copies:
         has, its = ("has", "its") if n_copies == 1 else ("have", "their")
         sentences.append(
             f"{_plural(n_copies, 'row')} {has} the same polygon as another row, so all of {its} "
@@ -40211,9 +40297,14 @@ def _create_geo_coverage_note(
     n_missing = info.get("n_missing", 0)
     if n_missing:
         sentences.append(f"{_plural(n_missing, 'row')} had a missing value and {outcome}.")
-    if info.get("geographic") and (n_invalid or gap_width):
+    if info.get("geographic") and (n_invalid or gap_width) and (gap_width or not unmatched):
         sentences.append(
             NOTES_TEXT["geo_note_degrees_length"]["en"].format(column=column, crs=info.get("crs"))
+        )
+    if info.get("geographic") and unmatched and info.get("overlaps"):
+        # (the overlaps listed are areas)
+        sentences.append(
+            NOTES_TEXT["geo_note_degrees_area"]["en"].format(column=column, crs=info.get("crs"))
         )
     text = " ".join(sentences)
     return _note_html(text), text
@@ -40794,7 +40885,26 @@ def _geo_coverage_note_text(
 
     n_invalid = info.get("n_invalid", 0)
     gap_width = _geo_gap_text(info)
-    if n_invalid:
+    unmatched = info.get("match_vertices") is False
+    if unmatched and n_invalid:
+        sentences = [t("coverage_unmatched", n=t.count(n_invalid), gap_width=gap_width)]
+        # (e.g., "(1, 0): 0.01; (-97.1, 38.2) (US): 0.5")
+        for key, name, listed in (
+            ("coverage_gaps_most", "width", info.get("gaps") or []),
+            ("overlap_most", "area", info.get("overlaps") or []),
+        ):
+            if listed:
+                top = "; ".join(
+                    f"{each['location']}"
+                    + (f" ({each['country']})" if each.get("country") else "")
+                    + f": {_area_text(each[name])}"
+                    for each in listed
+                )
+                sentences.append(t(key, top=top))
+        sentences.append(t("coverage_fix"))
+    elif unmatched:
+        sentences = [t("coverage_unmatched_none", gap_width=gap_width)]
+    elif n_invalid:
         sentences = [t("coverage", n=t.count(n_invalid), gap_width=gap_width)]
         edges = info.get("edges") or []
         if edges:
@@ -40810,7 +40920,8 @@ def _geo_coverage_note_text(
     else:
         sentences = [t("coverage_none", gap_width=gap_width)]
     if info.get("n_copies", 0):
-        sentences.append(t("coverage_copies", n=t.count(info["n_copies"])))
+        copies = "overlap_copies" if unmatched else "coverage_copies"
+        sentences.append(t(copies, n=t.count(info["n_copies"])))
     if info.get("n_not_polygon", 0):
         sentences.append(
             t("overlap_not_polygon", n=t.count(info["n_not_polygon"]), outcome=t.outcome(na_pass))
@@ -40818,8 +40929,11 @@ def _geo_coverage_note_text(
     sentences += t.missing_sentences(
         info, info.get("n_empty", 0), info.get("n_undecodable", 0), na_pass
     )
-    if info.get("geographic") and (n_invalid or info.get("gap_width", 0)):
+    has_gaps = info.get("gap_width", 0)
+    if info.get("geographic") and (n_invalid or has_gaps) and (has_gaps or not unmatched):
         sentences.append(t("degrees_length", column=column, crs=info.get("crs")))
+    if info.get("geographic") and unmatched and info.get("overlaps"):
+        sentences.append(t("degrees_area", column=column, crs=info.get("crs")))
     return t.join(sentences)
 
 
@@ -41995,7 +42109,8 @@ def _step_report_row_based(
             column=column_text, max_overlap=_geo_overlap_text(values)
         )
     elif assertion_type == "col_vals_geo_coverage":
-        text = STEP_REPORT_TEXT["geo_coverage"][lang].format(
+        key = "geo_coverage_unmatched" if values.get("match_vertices") is False else "geo_coverage"
+        text = STEP_REPORT_TEXT[key][lang].format(
             column=column_text, gap_width=_geo_gap_text(values)
         )
     elif assertion_type == "col_vals_geo_not_dangling":
