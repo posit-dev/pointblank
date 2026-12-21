@@ -282,6 +282,10 @@ def _region_text(region: Any) -> str:
         return f"region:{_key_text(codes)}"
     if region.kind == "bbox":
         return f"region:{_key_text(region.bbox_literal)}"
+    if region.kind == "by_row" and region.ref_column is not None:
+        # (the column of keys, and the table of polygons with its column of keys)
+        table = f"<region table {region.table_name or ''}>"
+        return f"region:{_key_text(_region_literal(region))} in {table}.{region.ref_column}"
     literal = _region_literal(region)
     if literal is None:
         return f"<region table {region.table_name or ''}>"
