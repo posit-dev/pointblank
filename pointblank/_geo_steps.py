@@ -1,7 +1,8 @@
 """
 The checks of `col_vals_geo_valid()`, `col_vals_geo_type()`, `col_vals_geo_in_region()`,
-`col_geo_crs_match()`, `col_vals_geo_precision()`, `col_vals_geo_not_stacked()`, and
-`col_vals_geo_speed()`, and the measures of `pb.geo.area()` and the other `pb.geo` measures.
+`col_geo_crs_match()`, `col_vals_geo_precision()`, `col_vals_geo_not_stacked()`,
+`col_vals_geo_speed()`, and `col_vals_geo_not_isolated()`, and the measures of `pb.geo.area()` and
+the other `pb.geo` measures.
 
 The column of a step is a geometry column (see `pointblank._geo`) or a `pb.geo.point()` of two
 numeric columns. The checks of points that need no geometry (the range, the (0, 0) check, a
@@ -13,7 +14,10 @@ the region's grid (see `pointblank._geo_region.grid_cells()`).
 The points within `within=` of each other (for `col_vals_geo_not_stacked()`) are found by a join
 in Narwhals too: each distinct location, in its cell of a grid with sides of `within`, is joined
 to the locations in its cell and the 8 around it, and kept if it's near enough. The geometries
-within `within=` of each other are found with the pairs of `pointblank._geo_pairs`.
+within `within=` of each other are found with the pairs of `pointblank._geo_pairs`. The points
+with too few others within `max_distance=` (for `col_vals_geo_not_isolated()`) are found by a
+grid join as well, on a grid of side `max_distance / √2`, whose crowded cells pass outright (see
+`_isolated_counts()`).
 """
 
 from __future__ import annotations
@@ -3101,6 +3105,218 @@ def interrogate_geo_speed(
         [name for name in added if name not in (*SPEED_COLUMNS, REASON_COLUMN)],
         strict=False,
     )
+    return _lazy_if_needed(results, was_polars_lazy).to_native(), info
+
+
+# ---------------------------------------------------------------------------------------------
+# `col_vals_geo_not_isolated()`
+# ---------------------------------------------------------------------------------------------
+
+# The column of the distinct point locations of a `col_vals_geo_not_isolated()` step with the
+# number of rows in the cell of each (see `_isolated_counts()`)
+_CELL_N = "pb_geo_cell_n_"
+
+# The cells around a location's own (and its own) that can hold a point within `max_distance=` of
+# it, on a grid of cells of side `max_distance / √2`: those of the 5 × 5 around it but the corners,
+# whose points are more than a side away in both x and y, and so farther than `max_distance`
+_AROUND = tuple((dx, dy) for dx in range(-2, 3) for dy in range(-2, 3) if abs(dx) + abs(dy) < 4)
+
+# The reason of a geometry that isn't a point, which is treated as missing
+NOT_POINT_REASON = "not a point"
+
+
+def _isolated_counts(results: Any, max_distance: float, min_rows: int) -> Any:
+    """
+    The number of rows within `max_distance` of each point location of `results` (in `X_COLUMN` and
+    `Y_COLUMN`), its own included, in `COUNT_COLUMN`; or, for a location that has more than
+    `min_rows` rows near it for sure, the number of rows in its cell, which is enough to pass.
+
+    The distinct locations are put in cells of side `max_distance / √2`, whose locations are all
+    within `max_distance` of each other: a location in a cell with more than `min_rows` rows passes
+    with the cell's count, and each of the others is joined to the locations of the 21 cells around
+    its own that can be near it (see `_AROUND`), and the pairs are kept by their distance.
+    """
+    x, y = nw.col(X_COLUMN), nw.col(Y_COLUMN)
+    cell_x, cell_y = nw.col(_CELL_X), nw.col(_CELL_Y)
+    side = max_distance / math.sqrt(2)
+    distinct = (
+        results.filter(~x.is_null())
+        .group_by(X_COLUMN, Y_COLUMN)
+        .agg(nw.len().alias(_NEAR_N))
+        .with_columns(
+            nw.col(_NEAR_N).cast(nw.Int64()),
+            _cell(x, side).alias(_CELL_X),
+            _cell(y, side).alias(_CELL_Y),
+        )
+        .with_columns(nw.col(_NEAR_N).sum().over(_CELL_X, _CELL_Y).alias(_CELL_N))
+    )
+    # (a cell at the edge of the grid also holds the locations beyond it, which needn't be near
+    # each other)
+    inside = (cell_x.abs() < _WHOLE_ABOVE) & (cell_y.abs() < _WHOLE_ABOVE)
+    crowded = inside & (nw.col(_CELL_N) > min_rows)
+    passing = distinct.filter(crowded).select(
+        x, y, nw.col(_CELL_N).cast(nw.Int64()).alias(COUNT_COLUMN)
+    )
+    others = distinct.select(cell_x, cell_y, x.alias(_NEAR_X), y.alias(_NEAR_Y), nw.col(_NEAR_N))
+    sparse = distinct.filter(~crowded)
+    around = nw.concat(
+        [
+            sparse.select(x, y, (cell_x + dx).alias(_CELL_X), (cell_y + dy).alias(_CELL_Y))
+            for dx, dy in _AROUND
+        ]
+    )
+    pairs = around.join(others, on=[_CELL_X, _CELL_Y], how="inner")
+    dx, dy = x - nw.col(_NEAR_X), y - nw.col(_NEAR_Y)
+    # (a location is near itself whatever its coordinates, even infinite ones)
+    near = ((x == nw.col(_NEAR_X)) & (y == nw.col(_NEAR_Y))) | (
+        dx * dx + dy * dy <= max_distance * max_distance
+    )
+    # (the pairs that aren't near count as 0, rather than being filtered out, as in
+    # `_near_point_counts()`)
+    counted = (
+        pairs.with_columns(nw.when(near).then(nw.col(_NEAR_N)).otherwise(0).alias(_NEAR_N))
+        .group_by(X_COLUMN, Y_COLUMN)
+        .agg(nw.col(_NEAR_N).sum().alias(COUNT_COLUMN))
+        .select(x, y, nw.col(COUNT_COLUMN).cast(nw.Int64()))
+    )
+    return nw.concat([passing, counted])
+
+
+def _isolated_locations(
+    counts: Any, min_rows: int, in_lon_lat: bool
+) -> tuple[int, list[dict[str, Any]]]:
+    """
+    The number of the locations with too few rows near them in `counts`, and the `STACKED_SHOWN`
+    of them with the fewest (then by x and y): the text of each, its number of other rows near it,
+    and the country of the bundled boundaries that it's in, for a point in longitude and latitude
+    (with shapely).
+    """
+    isolated = counts.filter(nw.col(COUNT_COLUMN) <= min_rows)
+    found = isolated.select(nw.len().alias("pb_n_"))
+    if isinstance(found, nw.LazyFrame):
+        found = found.collect()
+    n_locations = int(found.item(0, "pb_n_") or 0)
+    if not n_locations:
+        return 0, []
+    top = isolated.sort([COUNT_COLUMN, X_COLUMN, Y_COLUMN]).head(STACKED_SHOWN)
+    if isinstance(top, nw.LazyFrame):
+        top = top.collect()
+    entries: list[tuple[str, tuple[float, float] | None, int]] = []
+    for row in top.rows(named=True):
+        x, y = float(row[X_COLUMN]), float(row[Y_COLUMN])
+        entries.append(
+            (f"({_number_text(x)}, {_number_text(y)})", (x, y), int(row[COUNT_COLUMN]) - 1)
+        )
+    return n_locations, _with_countries(entries, in_lon_lat)
+
+
+def isolated_reason(count: nw.Expr, max_distance: float, min_rows: int) -> nw.Expr:
+    """
+    The reason of a row with `count` rows within `max_distance` of it, its own included (`isolated:
+    0 rows within 0.5`, or `isolated: 1 row within 0.5, needs 3` with a `min_rows` over 1).
+    """
+    if min_rows == 1:
+        return nw.lit(f"isolated: 0 rows within {within_text(max_distance)}")
+    # (a count that a join left missing is a float with pandas, so it's made a whole number)
+    others = count.fill_null(0).cast(nw.Int64()) - 1
+    rows = nw.when(others == 1).then(nw.lit(" row within ")).otherwise(nw.lit(" rows within "))
+    end = f"{within_text(max_distance)}, needs {min_rows}"
+    return nw.concat_str([nw.lit("isolated: "), others.cast(nw.String()), rows, nw.lit(end)])
+
+
+def interrogate_geo_not_isolated(
+    tbl: Any,
+    column: str | GeoPoint,
+    max_distance: float,
+    min_rows: int,
+    format: str | None,
+    na_pass: bool,
+) -> tuple[Any, dict[str, Any]]:
+    """
+    Check that at least `min_rows` other rows have a point within `max_distance` of each row's
+    point (rows at the same point count as each other's), with the grid join of
+    `_isolated_counts()`, in Narwhals. A geometry column must have points: a geometry that isn't a
+    point, an empty one, or one that can't be decoded is treated as missing, so `na_pass` decides,
+    and it isn't near any other row.
+
+    The reason each row fails is in the `pb_reason_` column of the results (see
+    `isolated_reason()`). Returns the results table and, for the step's note, the number of failing
+    rows, the number of their locations, and the locations with the fewest rows near them (see
+    `_isolated_locations()`).
+    """
+    step = "col_vals_geo_not_isolated"
+    nw_tbl = nw.from_native(tbl)
+    was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
+    point = isinstance(column, GeoPoint)
+    checked = column.columns if isinstance(column, GeoPoint) else [column]
+    added = [X_COLUMN, Y_COLUMN, UNUSABLE_COLUMN, COUNT_COLUMN, REASON_COLUMN, _ROW_COLUMN]
+    for name in added:
+        _check_step_columns(nw_tbl, checked, step, name)
+
+    if isinstance(column, GeoPoint):
+        lon, lat, missing = _point_exprs(nw_tbl, column, step)
+        # (adding 0.0 makes -0.0 the same location as 0.0)
+        results = nw_tbl.with_columns(
+            nw.when(~missing).then(lon.cast(nw.Float64()) + 0.0).alias(X_COLUMN),
+            nw.when(~missing).then(lat.cast(nw.Float64()) + 0.0).alias(Y_COLUMN),
+        )
+        in_lon_lat = True
+    else:
+        crs = _column_or_database_crs(nw_tbl, column)
+        missing = nw.col(column).is_null()
+        results = with_geo_values(
+            nw_tbl,
+            column,
+            step=step,
+            added={X_COLUMN: "float64", Y_COLUMN: "float64", UNUSABLE_COLUMN: "string"},
+            compute=_geometry_xy,
+            compute_sql=_sql_geometry_xy,
+            format=format,
+        )
+        results = results.with_columns(
+            (nw.col(X_COLUMN) + 0.0).alias(X_COLUMN), (nw.col(Y_COLUMN) + 0.0).alias(Y_COLUMN)
+        )
+        # (a column with no CRS is taken to be in longitude and latitude if its points are in
+        # range)
+        in_lon_lat = crs is None or is_geographic(crs)
+
+    keys = [X_COLUMN, Y_COLUMN]
+    counts = _isolated_counts(results, max_distance, min_rows)
+    results = _join_in_order(results, counts, keys)
+    count = nw.col(COUNT_COLUMN)
+    # (a row with no count is missing, or has a geometry that isn't a point, is empty, or can't be
+    # decoded)
+    key_missing = count.is_null()
+    is_isolated = ~key_missing & (count <= min_rows)
+    reason = nw.when(is_isolated).then(isolated_reason(count, max_distance, min_rows))
+    if not point:
+        # (a point has no `UNUSABLE_COLUMN`, since a missing text literal is the text "None" with
+        # pandas in older Narwhals)
+        unusable = nw.col(UNUSABLE_COLUMN)
+        flag = nw.when(unusable == "not_point").then(nw.lit(NOT_POINT_REASON)).otherwise(unusable)
+        reason = nw.when(~unusable.is_null()).then(flag).otherwise(reason)
+    results = results.with_columns(
+        nw.when(missing).then(nw.lit(MISSING_REASON)).otherwise(reason).alias(REASON_COLUMN),
+        pb_is_good_=nw.when(key_missing).then(nw.lit(na_pass)).otherwise(count > min_rows),
+    )
+    n_isolated = _count(results, is_isolated)
+    n_locations, locations = (
+        _isolated_locations(counts, min_rows, in_lon_lat) if n_isolated else (0, [])
+    )
+    unusable_counts = {} if point else _value_counts(results, UNUSABLE_COLUMN)
+    info = {
+        "n_isolated": n_isolated,
+        "n_locations": n_locations,
+        "locations": locations,
+        "max_distance": max_distance,
+        "min_rows": min_rows,
+        "n_missing": _count(results, missing),
+        "n_not_point": unusable_counts.get("not_point", 0),
+        "n_empty": unusable_counts.get("empty", 0),
+        "n_undecodable": unusable_counts.get("undecodable", 0),
+        "point": point,
+    }
+    results = results.drop([X_COLUMN, Y_COLUMN, UNUSABLE_COLUMN, COUNT_COLUMN], strict=False)
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
 
 
