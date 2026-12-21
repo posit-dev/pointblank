@@ -4,7 +4,7 @@ Add a `conjointly()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2827-L2864)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2873-L2910)
 
 ```python
 Steps.conjointly(

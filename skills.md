@@ -92,7 +92,7 @@ skills/pointblank/
 | Score rows with a model/function     | `col_vals_scored`, `pb.scorers`           |
 | Check text quality, language, PII    | `col_vals_text_quality`, `col_vals_in_language`, `col_vals_no_pii` |
 | Check text, chat, or RAG data        | `col_vals_token_len`, `col_vals_chat_format`, `pb.rag` |
-| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `col_vals_geo_precision`, `col_vals_geo_not_stacked`, `col_vals_geo_speed`, `col_vals_geo_not_overlapping`, `col_vals_geo_coverage`, `col_vals_geo_not_dangling`, `pb.geo` |
+| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `col_vals_geo_precision`, `col_vals_geo_not_stacked`, `col_vals_geo_speed`, `col_vals_geo_not_overlapping`, `col_vals_geo_coverage`, `col_vals_geo_not_dangling`, `col_vals_geo_noded`, `pb.geo` |
 | Reuse a bundle of steps              | `Steps`, `add_steps`                      |
 | Select columns by pattern            | `starts_with`, `contains`, `matches`      |
 | Set failure thresholds               | `Thresholds`                              |
@@ -860,6 +860,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                        ...)
 .col_vals_geo_not_dangling(columns, tolerance, format=None,
                            na_pass=False, ...)
+.col_vals_geo_noded(columns, at="vertices", format=None, na_pass=False,
+                    ...)
 .col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
 ```
 
@@ -932,6 +934,15 @@ dangle, other parts of a multiline count as other lines, and
 non-lines count as missing. `pb_reason_` has where the first dangling
 end is and how far it is from a line. DuckDB and PostGIS tables are
 checked in the database.
+`col_vals_geo_noded()` fails the rows whose line meets another line
+away from a vertex of its own: a crossing or a T-junction with no
+vertex there, or a stretch shared with another line (copies share all
+of theirs). With `at="ends"`, lines may meet only at their ends, as in
+a routing graph. Other parts of a multiline count as other lines, and
+non-lines count as missing. `pb_reason_` has where the line first
+meets another (or the length of the stretch it shares); fix it with
+shapely's `node()` or `ST_Node()` (DuckDB 1.5 and PostGIS). DuckDB
+and PostGIS tables are checked in the database.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.
@@ -1265,6 +1276,7 @@ skills/write-validation/
 | Polygons don't overlap each other | `col_vals_geo_not_overlapping` (`max_overlap=`) |
 | Polygons form a valid coverage    | `col_vals_geo_coverage` (`gap_width=`) |
 | Lines meet at junctions           | `col_vals_geo_not_dangling` (`tolerance=`) |
+| Lines meet only at vertices       | `col_vals_geo_noded` (`at="ends"` for a routing graph) |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -1480,6 +1492,9 @@ point = pb.geo.point(lon="lon", lat="lat")
     # Lines that should meet: no end within `tolerance=` of a line that it
     # doesn't touch (an undershoot or an overshoot)
     .col_vals_geo_not_dangling(columns="geometry", tolerance=1)
+    # Lines that meet only at their vertices: no crossing, T-junction or
+    # shared stretch without a vertex there
+    .col_vals_geo_noded(columns="geometry")
     .interrogate()
 )
 ```
@@ -2408,6 +2423,9 @@ steps:
   - col_vals_geo_not_dangling:
       columns: geometry
       tolerance: 1  # How near a line an end can be without touching it, in CRS units
+  - col_vals_geo_noded:
+      columns: geometry
+      at: vertices  # Where lines may meet: vertices, or ends (as in a routing graph)
 
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:
@@ -2711,6 +2729,7 @@ forms:
 | `max_overlap`    | The largest area that two polygons can share, in the units of the CRS, squared, e.g. `0` (`col_vals_geo_not_overlapping`) |
 | `gap_width`      | The narrowest gap allowed between polygons, in the units of the CRS (less than the polygons' width), e.g. `0` (`col_vals_geo_coverage`) |
 | `tolerance`      | The distance from a line within which an end that doesn't touch it dangles, in the units of the CRS, e.g. `1` (`col_vals_geo_not_dangling`) |
+| `at`             | Where lines may meet each other: `vertices` (the default) or `ends` (`col_vals_geo_noded`) |
 
 The adapters for `scorer:` are `embedding_similarity`, `reranker`,
 `classifier`, `langid`, `perplexity`, `text_stat`, and `token_count`.

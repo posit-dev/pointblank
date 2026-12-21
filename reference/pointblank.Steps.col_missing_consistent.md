@@ -4,7 +4,7 @@ Add a `col_missing_consistent()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2462-L2503)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2508-L2549)
 
 ```python
 Steps.col_missing_consistent(

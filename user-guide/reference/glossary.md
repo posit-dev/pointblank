@@ -400,8 +400,9 @@ shown in `code`. Terms in **bold** have their own entry on this page.
      [col\_vals\_geo\_speed()](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed) that a track's points move no faster than they can
     (which finds a **bad fix**), [col\_vals\_geo\_not\_overlapping()](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping) that no
     two polygons share an area (an **overlap**), [col\_vals\_geo\_coverage()](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage)
-    that the polygons form a valid **coverage**, and [col\_vals\_geo\_not\_dangling()](../../reference/Validate.col_vals_geo_not_dangling.md#pointblank.Validate.col_vals_geo_not_dangling)
-    that the lines of a network have no **dangle**. Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the
+    that the polygons form a valid **coverage**, [col\_vals\_geo\_not\_dangling()](../../reference/Validate.col_vals_geo_not_dangling.md#pointblank.Validate.col_vals_geo_not_dangling)
+    that the lines of a network have no **dangle**, and [col\_vals\_geo\_noded()](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded)
+    that they meet only at their vertices (or, with `at="ends"`, only at their ends). Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the
     comparison methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
      **sliver**, and **WKT and WKB**. [Learn
     more](../advanced-validation/geospatial-data.md).
