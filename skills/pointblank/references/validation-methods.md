@@ -186,6 +186,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                            na_pass=False, ...)
 .col_vals_geo_noded(columns, at="vertices", format=None, na_pass=False,
                     ...)
+.col_vals_geo_not_isolated(columns, max_distance, min_rows=1,
+                           format=None, na_pass=False, ...)
 .col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
 ```
 
@@ -273,6 +275,16 @@ non-lines count as missing. `pb_reason_` has where the line first
 meets another (or the length of the stretch it shares); fix it with
 shapely's `node()` or `ST_Node()` (DuckDB 1.5 and PostGIS). DuckDB
 and PostGIS tables are checked in the database.
+`col_vals_geo_not_isolated()` fails the rows whose point has fewer
+than `min_rows` (default 1) other rows within `max_distance` (in the
+CRS's units, above 0), such as a customer geocoded to a town of the
+same name in another country. Rows at the same location count as each
+other's neighbours. Only points are checked: other geometries count as
+missing. `pb_reason_` has the number of rows near the point (e.g.,
+`isolated: 1 row within 0.5, needs 3`), and the note lists up to 5
+failing locations with their countries. It's a grid join in the
+table's own backend, so it works on every backend and on millions of
+rows.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.

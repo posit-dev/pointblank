@@ -315,6 +315,10 @@ steps:
   - col_vals_geo_noded:
       columns: geometry
       at: vertices  # Where lines may meet: vertices, or ends (as in a routing graph)
+  - col_vals_geo_not_isolated:
+      columns: pb.geo.point(lon="lon", lat="lat")
+      max_distance: 0.5  # How near other rows must be, in CRS units (degrees here)
+      min_rows: 1  # Optional: the fewest other rows that must be that near
 
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:

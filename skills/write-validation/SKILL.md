@@ -111,6 +111,7 @@ skills/write-validation/
 | Polygons form a valid coverage    | `col_vals_geo_coverage` (`gap_width=`; `match_vertices=False` for only overlaps and gaps) |
 | Lines meet at junctions           | `col_vals_geo_not_dangling` (`tolerance=`) |
 | Lines meet only at vertices       | `col_vals_geo_noded` (`at="ends"` for a routing graph) |
+| No points far from all the others | `col_vals_geo_not_isolated` (`max_distance=`, `min_rows=`) |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -285,6 +286,9 @@ point = pb.geo.point(lon="lon", lat="lat")
     .col_vals_geo_not_stacked(columns=point, max_rows=2)
     # Or near copies: no more than 2 rows within 0.001 degrees (about 110 m) of each row
     .col_vals_geo_not_stacked(columns=point, max_rows=2, within=0.001)
+    # Not far from all the others: at least 1 other row within 0.5 degrees (about 55 km)
+    # (`min_rows=3` finds small clusters far from the others too)
+    .col_vals_geo_not_isolated(columns=point, max_distance=0.5)
     .interrogate()
 )
 
