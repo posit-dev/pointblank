@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" role="img" aria-label="The depots emblem: a map pin with a depot in it, over a dashed route between three stops.">
+<title>The depots emblem: a map pin with a depot in it, over a dashed route between three stops.</title>
+<defs><clipPath id="disc"><circle cx="120" cy="120" r="112"/></clipPath></defs>
+<circle cx="120" cy="120" r="116" fill="#b91c1c"/>
+<g clip-path="url(#disc)"><path d="M 0,150 C 40,120 70,160 110,128 S 170,108 240,126 L 240,240 L 0,240 Z" fill="#7f1d1d" opacity="0.5"/><path d="M 20,150 C 60,128 90,150 120,118 S 180,92 222,104" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="6 5"/><circle cx="20" cy="150" r="5" fill="#fff"/><circle cx="120" cy="118" r="5" fill="#fff"/><circle cx="222" cy="104" r="5" fill="#fff"/><g transform="translate(120,72)"><path d="M 0,34 C -4,22 -22,8 -22,-8 A 22,22 0 0 1 22,-8 C 22,8 4,22 0,34 Z" fill="#fff"/><rect x="-11" y="-17" width="22" height="16" fill="#b91c1c"/><path d="M -13,-17 L 0,-25 L 13,-17 Z" fill="#b91c1c"/></g>
+<rect x="0" y="144" width="240" height="54" fill="#b91c1c" opacity="0.82"/></g>
+<circle cx="120" cy="120" r="112" fill="none" stroke="#ffffff" stroke-width="2"/>
+<circle cx="120" cy="120" r="116" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.6"/>
+<text x="120" y="168" text-anchor="middle" font-family="Futura, 'Century Gothic', 'Trebuchet MS', sans-serif" font-size="34.0" font-weight="700" fill="#ffffff" style="paint-order:stroke" stroke="#b91c1c" stroke-width="5" stroke-linejoin="round">depots</text>
+<text x="120" y="190" text-anchor="middle" font-family="'Avenir Next', Avenir, 'Segoe UI', sans-serif" font-size="9.5" letter-spacing="1.6" fill="#ffffff" style="paint-order:stroke" stroke="#b91c1c" stroke-width="4">ONTARIO · QUÉBEC</text>
+</svg>
