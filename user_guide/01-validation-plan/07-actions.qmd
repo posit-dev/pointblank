@@ -135,6 +135,11 @@ resulting text is capitalized (e.g., `"CRITICAL"`, `"COL_VALS_GT"`, etc.) and th
 capitalized the placeholder text itself. Have a look at the documentation article of `Actions` for
 more details on this.
 
+Step 2 fails 560 of the 2,000 rows (28%, well past the critical threshold of 15%), and every one
+of them is an ad view: an ad brings in a few cents, and an in-app purchase dollars.
+
+![game_revenue, with the purchases of 10 cents or less](/assets/dataset-figures/game-revenue.faults.light.svg){.lightbox}
+
 ### Using Callable Functions
 
 Aside from strings, any callable can be used as an action value. Here's an example where we use a

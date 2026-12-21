@@ -53,6 +53,12 @@ terms of the extent of missing values (i.e., the appearance in the reporting tab
 same, indicating a sort of systematic missingness). These columns are `dep_time`, `dep_delay`,
 `arr_time`, `arr_delay`, and `air_time`.
 
+Most of these are flights that were cancelled: with no departure, there's no arrival, no delay,
+and no time in the air either. A calendar of the 8,255 flights with no `dep_time` has them on
+most days of 2013, and the most of all (472) on February 8, the day of a blizzard:
+
+![nycflights, a calendar of the flights with no departure time](/assets/dataset-figures/nycflights.faults.light.svg){.lightbox}
+
 The odd column out with regard to the distribution of missing values is `tailnum`. By scanning the
 row and observing that the grayscale color values are all a little different we see that the degree
 of missingness of more variable and not related to the other columns containing missing values.

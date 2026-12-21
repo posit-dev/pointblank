@@ -850,6 +850,8 @@ def load_dataset(
     pb.preview(small_table)
     ```
 
+    ![small_table, all 13 rows as a table](../assets/dataset-figures/small-table.portrait.light.svg){.lightbox}
+
     Note that the `"small_table"` dataset is a Polars DataFrame and using the
     [`preview()`](`pointblank.preview`) function will display the table in an HTML viewing
     environment.
@@ -863,6 +865,8 @@ def load_dataset(
     pb.preview(game_revenue)
     ```
 
+    ![game_revenue, each purchase at its time and its player, sized by its revenue](../assets/dataset-figures/game-revenue.portrait.light.svg){.lightbox}
+
     The `"game_revenue"` dataset is a more real-world dataset with a mix of data types, and it's
     significantly larger than the `small_table` dataset at 2000 rows and 11 columns.
 
@@ -874,6 +878,8 @@ def load_dataset(
 
     pb.preview(nycflights)
     ```
+
+    ![nycflights, a clock of the hour the flights were due to leave, by airport](../assets/dataset-figures/nycflights.portrait.light.svg){.lightbox}
 
     The `"nycflights"` dataset is a large dataset with 336,776 rows and 18 columns. This dataset is
     truly a real-world dataset and provides information about flights originating from New York City
@@ -888,6 +894,8 @@ def load_dataset(
     pb.preview(global_sales)
     ```
 
+    ![global_sales, the revenue by region and country, as a treemap](../assets/dataset-figures/global-sales.portrait.light.svg){.lightbox}
+
     The `"global_sales"` dataset is a large dataset with 50,000 rows and 20 columns. Each record
     describes the sales of a particular product to a customer located in one of three global
     regions: North America, Europe, or Asia.
@@ -900,6 +908,8 @@ def load_dataset(
 
     pb.preview(training_runs)
     ```
+
+    ![training_runs, the loss and gradient norm of the four runs, one lane each](../assets/dataset-figures/training-runs.portrait.light.svg){.lightbox}
 
     The first three runs are alike and can serve as reference runs for the fourth, which has a few
     faults to find. The examples of
