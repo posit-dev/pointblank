@@ -469,8 +469,9 @@ Geospatial check
   `~~pointblank.Validate.col_vals_geo_speed()` that a track's points move no faster than they can
   (which finds a **bad fix**), `~~pointblank.Validate.col_vals_geo_not_overlapping()` that no
   two polygons share an area (an **overlap**), `~~pointblank.Validate.col_vals_geo_coverage()`
-  that the polygons form a valid **coverage**, and `~~pointblank.Validate.col_vals_geo_not_dangling()`
-  that the lines of a network have no **dangle**. Measures such as `geo.area()` are checked with the
+  that the polygons form a valid **coverage**, `~~pointblank.Validate.col_vals_geo_not_dangling()`
+  that the lines of a network have no **dangle**, and `~~pointblank.Validate.col_vals_geo_noded()`
+  that they meet only at their vertices (or, with `at="ends"`, only at their ends). Measures such as `geo.area()` are checked with the
   comparison methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
   **sliver**, and **WKT and WKB**. [Learn
   more](../advanced-validation/geospatial-data.qmd).
