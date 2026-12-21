@@ -480,7 +480,18 @@ def test_config_dir_must_exist(config_dir, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "tbl", ["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"]
+    "tbl",
+    [
+        "small_table",
+        "game_revenue",
+        "nycflights",
+        "global_sales",
+        "training_runs",
+        "depots",
+        "service_zones",
+        "toronto_roads",
+        "toronto_districts",
+    ],
 )
 def test_built_in_tables(tbl):
     config = hydra_compose(overrides=[f"pointblank/tbl={tbl}", "+steps=[rows_distinct]"])
