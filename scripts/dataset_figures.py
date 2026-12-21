@@ -1083,8 +1083,9 @@ def listing(names: list[str]) -> str:
 
 # ── depots ────────────────────────────────────────────────────────────────────────────────
 
-# Ontario and Québec, where the depots and their zones are (longitude and latitude)
-NEAR_TORONTO = (-84.6, 41.7, -68.6, 49.3)
+# Ontario and Québec, where the depots and their zones are (longitude and latitude), as wide as
+# the map's box is
+NEAR_TORONTO = (-86.2, 41.7, -67.0, 49.3)
 
 POINT = pb.geo.point(lon="lon", lat="lat")
 
@@ -1180,7 +1181,7 @@ def depots_faults_card(t: dict[str, str]) -> str:
             if i in abroad or i in unzoned:
                 # (the reason says how a point would be inside, e.g. with lat/lon swapped)
                 reason = abroad.get(i) or unzoned[i]
-                at = f"at ({r['lat']:g}, {r['lon']:g})"
+                at = f"({r['lat']:g}, {r['lon']:g})"
                 why = reason.split("inside with ")[1] if "inside with " in reason else at
                 off.append(f"{r['city']}: {why}")
             continue
@@ -1192,11 +1193,12 @@ def depots_faults_card(t: dict[str, str]) -> str:
             out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="2.4" class="dot dim"/>')
             if i in unzoned:
                 out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="4.5" class="ring"/>')
-    out.append(label(14, 24, "● outside Canada   ○ outside its own zone", cls="lab acc bg"))
-    y = H - 44 - 11 * len(off)
-    out.append(label(W - 16, y, "off the map:", "end", "lab bold acc bg"))
+    # (northern Ontario, at the top left, has no depots or zones)
+    out.append(label(14, 24, "● outside Canada", cls="lab acc bg"))
+    out.append(label(14, 36, "○ outside its own zone", cls="lab acc bg"))
+    out.append(label(14, 54, "off the map:", cls="lab bold acc bg"))
     for k, line in enumerate(off):
-        out.append(label(W - 16, y + 11 * (k + 1), line, "end", "lab tiny acc bg"))
+        out.append(label(14, 54 + 10 * (k + 1), line, cls="lab tiny acc bg"))
 
     own = sorted(set(unzoned) - set(abroad))
     on = [df["city"][i] for i in sorted(abroad) if on_map(NEAR_TORONTO, df["lon"][i], df["lat"][i])]
