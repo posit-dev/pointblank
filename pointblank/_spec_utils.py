@@ -18,7 +18,10 @@ def regex_url() -> str:
 def regex_phone() -> str:
     """Regex pattern for phone number validation."""
     # Matches various phone number formats - requires at least 7 digits total
-    return r"^[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,9}([-\s\.]?[0-9]{1,9})+$"
+    # The last part takes one digit at a time (each with an optional separator before it), so a
+    # run of digits can be matched in only one way and a failing match can't backtrack for an
+    # exponential time on the Python regex engine (used for pandas)
+    return r"^[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9](?:[-\s\.]?[0-9])+$"
 
 
 def regex_ipv4_address() -> str:
