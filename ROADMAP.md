@@ -7,18 +7,19 @@ High-priority features that build on existing infrastructure.
 ### Geospatial Validation Follow-Ons
 
 Points and geometries can be checked for validity, for being inside a region (a bounding box, a
-country, a polygon, or a table of polygons), for their type, and for the CRS of their column, on
-GeoPandas, Polars, pandas, pyarrow, GeoParquet files, and DuckDB and PostGIS tables. Swapped
-coordinates and lost signs are counted in the notes. Faults in valid geometry are checked too:
-jumps across the antimeridian, the winding order, coordinates outside the CRS's area of use,
-unexpected Z and M values, slivers and spikes, rounded coordinates, many rows at one location
-(geocoder fallbacks), and GPS tracks that move faster than they can. Rows are checked against
-each other as well: for overlapping polygons, polygons that don't form a valid coverage (or leave
-narrow gaps), near copies, and lines that stop just short of (or just past) another in a network.
+country, land, a polygon, a table of polygons, or a region given in each row, such as the country
+of a customer's address), for their type, and for the CRS of their column, on GeoPandas, Polars,
+pandas, pyarrow, GeoParquet files, and DuckDB and PostGIS tables. Swapped coordinates and lost
+signs are counted in the notes. Faults in valid geometry are checked too: jumps across the
+antimeridian, the winding order, coordinates outside the CRS's area of use, unexpected Z and M
+values, slivers and spikes, rounded coordinates, many rows at one location (geocoder fallbacks),
+and GPS tracks that move faster than they can. Rows are checked against each other as well: for
+overlapping polygons, polygons that don't form a valid coverage (or leave narrow gaps, whether or
+not their vertices match), near copies, lines that stop just short of (or just past) another in a
+network, lines that cross with no vertex where they cross, and points far from all the others.
 What's left builds on these checks.
 
-- A region given in each row (e.g., the country named in a row's address), and on-land checks
-- Other checks across rows, such as the distance from each point to its nearest neighbour
+- Isolated geometries other than points, and lines that cross themselves
 - Maps of the failing rows in step reports
 - Checks that run in Spark (rather than on the distinct values collected from it), and BigQuery
   `GEOGRAPHY` columns
