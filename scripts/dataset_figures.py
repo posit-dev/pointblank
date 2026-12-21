@@ -24,14 +24,17 @@ import datetime
 import functools
 import math
 import random
+import re
 from html import escape
 from pathlib import Path
 from typing import Any, Callable
 
 import narwhals as nw
 import polars as pl
+import shapely
 
 import pointblank as pb
+from pointblank._geo_region import _boundaries
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets" / "dataset-figures"
@@ -45,10 +48,12 @@ FONTS = {
     "Didot": "Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif",
     "American Typewriter": "'American Typewriter', 'Courier New', serif",
     "Avenir Next": "'Avenir Next', Avenir, 'Segoe UI', sans-serif",
+    "Gill Sans": "'Gill Sans', 'Gill Sans MT', Calibri, sans-serif",
     "Mono": MONO,
 }
 
-# GitHub's colors for the panel and the text, with an orange accent for what a check finds
+# GitHub's colors for the panel and the text, with an orange accent for what a check finds (and
+# how strongly the districts' patches show)
 THEMES = {
     "light": {
         "paper": "#ffffff",
@@ -60,6 +65,9 @@ THEMES = {
         "tint": "#f6e4dd",
         "blue": "#2563eb",
         "land": "#eef1f4",
+        "landline": "#c9d1d9",
+        "zone": "rgba(31,35,40,.05)",
+        "patch": "1",
     },
     "dark": {
         "paper": "#0d1117",
@@ -71,6 +79,9 @@ THEMES = {
         "tint": "#3b2417",
         "blue": "#60a5fa",
         "land": "#161b22",
+        "landline": "#30363d",
+        "zone": "rgba(230,237,243,.05)",
+        "patch": ".55",
     },
 }
 
@@ -123,6 +134,18 @@ text {{ font-family: {SANS}; }}
 .fill.blu {{ fill: {t["blue"]}; }}
 .heat {{ fill: {t["accent"]}; }}
 .heat.none {{ fill: {t["faint"]}; }}
+.lead.thick {{ stroke-width: 1.6; }}
+.land {{ fill: {t["land"]}; stroke: {t["landline"]}; stroke-width: .5; }}
+.zone {{ fill: {t["zone"]}; stroke: {t["ink"]}; stroke-width: .7; }}
+.zone.dim {{ stroke: {t["gray"]}; }}
+.zone.acc {{ fill: {t["tint"]}; stroke: {t["accent"]}; stroke-width: 1.1; fill-opacity: .85; }}
+.road {{ fill: none; stroke: {t["ink"]}; stroke-width: 1.3; stroke-linecap: round; }}
+.road.dim {{ stroke: {t["gray"]}; }}
+.road.hw {{ stroke-width: 2.6; }}
+.casing {{ fill: none; stroke: {t["paper"]}; stroke-width: 6; }}
+.patch {{ stroke: {t["paper"]}; stroke-width: 1.2; fill-opacity: {t["patch"]}; }}
+.c1 {{ fill: #c7d2fe; }} .c2 {{ fill: #fde68a; }} .c3 {{ fill: #bbf7d0; }} .c4 {{ fill: #fecaca; }}
+.c5 {{ fill: #e9d5ff; }} .c6 {{ fill: #bae6fd; }} .c7 {{ fill: #fed7aa; }}
 """
 
 
@@ -199,15 +222,32 @@ def dataset(name: str) -> pl.DataFrame:
     return pb.load_dataset(dataset=name)
 
 
-def failing(validation: pb.Validate) -> list[set[int]]:
-    """The failing rows of each step (0-based), from the step's extract."""
+@functools.cache
+def geo_dataset(name: str) -> Any:
+    """The dataset as a GeoDataFrame, with its geometries (and its CRS)."""
+    return pb.load_dataset(dataset=name, tbl_type="geopandas")
+
+
+def failing_reasons(validation: pb.Validate) -> list[dict[int, str]]:
+    """The failing rows of each step (0-based), from the step's extract, with the reason each one
+    fails (the geo steps give one, the others an empty string)."""
     rows = []
     for info in validation.validation_info:
         extract = validation.get_data_extracts(i=info.i, frame=True)
-        found = set() if extract is None else {r - 1 for r in nw.from_native(extract)["_row_num_"]}
+        found: dict[int, str] = {}
+        if extract is not None:
+            frame = nw.from_native(extract)
+            numbers = [r - 1 for r in frame["_row_num_"]]
+            why = frame["pb_reason_"] if "pb_reason_" in frame.columns else [""] * len(numbers)
+            found = dict(zip(numbers, why, strict=True))
         assert len(found) == info.n_failed, info.assertion_type
         rows.append(found)
     return rows
+
+
+def failing(validation: pb.Validate) -> list[set[int]]:
+    """The failing rows of each step (0-based), from the step's extract."""
+    return [set(found) for found in failing_reasons(validation)]
 
 
 @functools.cache
@@ -937,6 +977,618 @@ def training_runs_faults_card(t: dict[str, str]) -> str:
     return card(t, title, "".join(out), caption, dims)
 
 
+# ── Maps ──────────────────────────────────────────────────────────────────────────────────
+
+Bounds = tuple[float, float, float, float]
+Project = Callable[[float, float], tuple[float, float]]
+
+# The map's box in a card: x, y, width, height
+MAP_BOX = (12, 12, W - 24, H - 50)
+
+WORDS = {3: "three", 4: "four", 5: "five", 8: "eight", 9: "nine", 12: "twelve"}
+
+
+def fitter(bounds: Bounds, box: Bounds = MAP_BOX, lonlat: bool = True) -> Project:
+    """A projection of the bounds into the box, centered, with north up. For longitude and
+    latitude, longitude is scaled by the cosine of the middle latitude, so the map isn't stretched
+    across."""
+    minx, miny, maxx, maxy = bounds
+    x0, y0, w, h = box
+    k = math.cos(math.radians((miny + maxy) / 2)) if lonlat else 1.0
+    s = min(w / ((maxx - minx) * k), h / (maxy - miny))
+    ox, oy = x0 + (w - (maxx - minx) * k * s) / 2, y0 + (h - (maxy - miny) * s) / 2
+    return lambda x, y: (ox + (x - minx) * k * s, oy + (maxy - y) * s)
+
+
+def path(geometry: Any, f: Project) -> str:
+    """The SVG path of a geometry's lines and rings (its points are left out)."""
+    out = []
+
+    def ring(coords: Any, close: bool) -> None:
+        points: list[str] = []
+        for x, y, *_ in coords:
+            a, b = f(x, y)
+            point = f"{n(a)},{n(b)}"
+            if not points or point != points[-1]:
+                points.append(point)
+        if points:
+            out.append("M" + " L".join(points) + (" Z" if close else ""))
+
+    def walk(g: Any) -> None:
+        if g.geom_type == "Polygon":
+            ring(g.exterior.coords, True)
+            for interior in g.interiors:
+                ring(interior.coords, True)
+        elif g.geom_type in ("LineString", "LinearRing"):
+            ring(g.coords, False)
+        elif hasattr(g, "geoms"):
+            for part in g.geoms:
+                walk(part)
+
+    if geometry is not None and not geometry.is_empty:
+        walk(geometry)
+    return " ".join(out)
+
+
+def on_map(bounds: Bounds, x: float, y: float) -> bool:
+    minx, miny, maxx, maxy = bounds
+    return minx <= x <= maxx and miny <= y <= maxy
+
+
+def land(codes: list[str], bounds: Bounds, f: Project) -> str:
+    """The countries, simplified and cut to the bounds."""
+    out = []
+    for code in codes:
+        outline = shapely.clip_by_rect(_boundaries()[code].simplify(0.03), *bounds)
+        out.append(f'<path d="{path(outline, f)}" class="land"/>')
+    return "".join(out)
+
+
+def flag(x: float, y: float, s: str, dx: float, dy: float) -> str:
+    """A ring in the accent, with a leader to a label (to the left of it if `dx` is negative)."""
+    anchor = "end" if dx < 0 else "start"
+    return (
+        f'<circle cx="{n(x)}" cy="{n(y)}" r="4.5" class="ring"/>'
+        f'<line x1="{n(x + 3 * math.copysign(1, dx))}" y1="{n(y + 3 * math.copysign(1, dy))}" '
+        f'x2="{n(x + dx)}" y2="{n(y + dy)}" class="lead"/>'
+        + label(x + dx + math.copysign(2, dx), y + dy + (3 if dy > 0 else 0), s, anchor, "lab acc bg")
+    )
+
+
+def cross(x: float, y: float) -> str:
+    return (
+        f'<path d="M {n(x - 4)},{n(y - 4)} L {n(x + 4)},{n(y + 4)} M {n(x - 4)},{n(y + 4)} '
+        f'L {n(x + 4)},{n(y - 4)}" class="lead thick"/>'
+    )
+
+
+def length(metres: float) -> str:
+    """A length, in metres or (under a metre) centimetres."""
+    if metres >= 1:
+        return f"{metres:,.0f} m"
+    return f"{metres * 100:.0f} cm"
+
+
+def where(reason: str) -> tuple[float, float]:
+    """The place that a step's reason names: "... at (x, y) ..."."""
+    match = re.search(r"\((-?[\d.]+), (-?[\d.]+)\)", reason)
+    assert match, reason
+    return float(match[1]), float(match[2])
+
+
+def listing(names: list[str]) -> str:
+    """The names, with commas and a final "and"."""
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+# ── depots ────────────────────────────────────────────────────────────────────────────────
+
+# Ontario and Québec, where the depots and their zones are (longitude and latitude)
+NEAR_TORONTO = (-84.6, 41.7, -68.6, 49.3)
+
+POINT = pb.geo.point(lon="lon", lat="lat")
+
+# The cities that the portrait names
+CITIES = ["Toronto", "Ottawa", "Montréal", "Québec"]
+
+
+@functools.cache
+def depots_faults() -> tuple[dict[int, str], dict[int, str]]:
+    """The depots outside Canada, and the ones outside their own zone, with the reasons."""
+    v = (
+        pb.Validate(data=dataset("depots"))
+        .col_vals_geo_in_region(columns=POINT, region="CA")
+        .col_vals_geo_in_region(
+            columns=POINT,
+            region=pb.col("zone"),
+            ref_table=geo_dataset("service_zones"),
+            ref_column="zone",
+        )
+        .interrogate(extract_limit=EXTRACT_LIMIT)
+    )
+    abroad, unzoned = failing_reasons(v)
+    return abroad, unzoned
+
+
+def depots_emblem() -> str:
+    art = (
+        '<path d="M 0,150 C 40,120 70,160 110,128 S 170,108 240,126 L 240,240 L 0,240 Z" '
+        'fill="#7f1d1d" opacity="0.5"/>'
+        '<path d="M 20,150 C 60,128 90,150 120,118 S 180,92 222,104" stroke="#fff" '
+        'stroke-width="2" fill="none" stroke-dasharray="6 5"/>'
+        + "".join(
+            f'<circle cx="{x}" cy="{y}" r="5" fill="#fff"/>'
+            for x, y in [(20, 150), (120, 118), (222, 104)]
+        )
+        + '<g transform="translate(120,72)"><path d="M 0,34 C -4,22 -22,8 -22,-8 A 22,22 0 0 1 '
+        '22,-8 C 22,8 4,22 0,34 Z" fill="#fff"/><rect x="-11" y="-17" width="22" height="16" '
+        'fill="#b91c1c"/><path d="M -13,-17 L 0,-25 L 13,-17 Z" fill="#b91c1c"/></g>'
+    )
+    return emblem(
+        "depots",
+        "Ontario · Québec",
+        "#b91c1c",
+        "#ffffff",
+        art,
+        font="Futura",
+        size=34,
+        alt="The depots emblem: a map pin with a depot in it, over a dashed route between three "
+        "stops.",
+    )
+
+
+def depots_map(f: Project, usable_only: bool) -> str:
+    """The land and the service zones (only the ones that are valid polygons, if `usable_only`)."""
+    out = [land(["CA", "US"], NEAR_TORONTO, f)]
+    for g in geo_dataset("service_zones").geometry:
+        usable = g.is_valid and g.geom_type == "Polygon"
+        if not g.is_empty and (usable or not usable_only):
+            out.append(f'<path d="{path(g, f)}" class="zone{" dim" if usable_only else ""}"/>')
+    return "".join(out)
+
+
+def depots_portrait(t: dict[str, str]) -> str:
+    df = dataset("depots")
+    f = fitter(NEAR_TORONTO)
+    out = [depots_map(f, usable_only=False)]
+    shown = 0
+    for r in df.iter_rows(named=True):
+        if on_map(NEAR_TORONTO, r["lon"], r["lat"]):
+            x, y = f(r["lon"], r["lat"])
+            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="2.4" class="dot"/>')
+            shown += 1
+            if r["city"] in CITIES:
+                out.append(label(x + 4, y - 4, r["city"], cls="lab tiny bg"))
+    zones = geo_dataset("service_zones")
+    dims = f"{df.height} rows · {', '.join(df.columns)} · EPSG:4326"
+    title = (
+        f"depots: {shown} of its {df.height} depots on a map of Ontario and Québec, over the "
+        f"{len(zones)} service zones that they're in (the other {df.height - shown} are off the "
+        "map)."
+    )
+    return card(t, title, "".join(out), 'pb.load_dataset("depots")', dims)
+
+
+def depots_faults_card(t: dict[str, str]) -> str:
+    df = dataset("depots")
+    abroad, unzoned = depots_faults()
+    f = fitter(NEAR_TORONTO)
+    out = [depots_map(f, usable_only=True)]
+    off: list[str] = []
+    for i, r in enumerate(df.iter_rows(named=True)):
+        if not on_map(NEAR_TORONTO, r["lon"], r["lat"]):
+            if i in abroad or i in unzoned:
+                # (the reason says how a point would be inside, e.g. with lat/lon swapped)
+                reason = abroad.get(i) or unzoned[i]
+                at = f"at ({r['lat']:g}, {r['lon']:g})"
+                why = reason.split("inside with ")[1] if "inside with " in reason else at
+                off.append(f"{r['city']}: {why}")
+            continue
+        x, y = f(r["lon"], r["lat"])
+        if i in abroad:
+            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="2.6" class="dot acc"/>')
+            out.append(label(x + 4, y - 4, r["city"], cls="lab acc bg"))
+        else:
+            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="2.4" class="dot dim"/>')
+            if i in unzoned:
+                out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="4.5" class="ring"/>')
+    out.append(label(14, 24, "● outside Canada   ○ outside its own zone", cls="lab acc bg"))
+    y = H - 44 - 11 * len(off)
+    out.append(label(W - 16, y, "off the map:", "end", "lab bold acc bg"))
+    for k, line in enumerate(off):
+        out.append(label(W - 16, y + 11 * (k + 1), line, "end", "lab tiny acc bg"))
+
+    own = sorted(set(unzoned) - set(abroad))
+    on = [df["city"][i] for i in sorted(abroad) if on_map(NEAR_TORONTO, df["lon"][i], df["lat"][i])]
+    dims = (
+        f"{len(abroad)} depots outside Canada, {len(off)} of them off the map · {len(own)} more "
+        "outside their own zones"
+    )
+    title = (
+        f"depots, with what a validation finds: the {len(abroad)} depots outside Canada "
+        f'(col_vals_geo_in_region(region="CA")), {listing(on)} on the map and '
+        f"{listing(off)} off it; and the {len(own)} more outside their own zones "
+        '(region=pb.col("zone")), ringed: '
+        + listing([df["city"][i] for i in own])
+        + ". The zones that aren't valid polygons aren't drawn, since they can't be used."
+    )
+    caption = 'col_vals_geo_in_region(…, region="CA") · …(region=pb.col("zone"), …)'
+    return card(t, title, "".join(out), caption, dims)
+
+
+# ── service_zones ─────────────────────────────────────────────────────────────────────────
+
+
+@functools.cache
+def service_zones_faults() -> tuple[dict[int, str], dict[int, str], dict[int, str]]:
+    v = (
+        pb.Validate(data=geo_dataset("service_zones"))
+        .col_vals_geo_valid(columns="geometry")
+        .col_vals_geo_type(columns="geometry", types=["Polygon", "MultiPolygon"])
+        .col_vals_ge(columns=pb.geo.n_points("geometry"), value=5)
+        .interrogate(extract_limit=EXTRACT_LIMIT)
+    )
+    valid, kind, points = failing_reasons(v)
+    return valid, kind, points
+
+
+def service_zones_emblem() -> str:
+    art = "".join(
+        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{color}" opacity="0.55" stroke="#073b4c" '
+        'stroke-width="1.5"/>'
+        for cx, cy, r, color in [
+            (86, 86, 50, "#06d6a0"),
+            (150, 80, 44, "#118ab2"),
+            (118, 128, 46, "#ffd166"),
+            (170, 132, 30, "#ef476f"),
+        ]
+    ) + (
+        '<path d="M 40,52 L 70,40 L 60,70 Z" fill="none" stroke="#073b4c" stroke-width="1.5" '
+        'stroke-dasharray="3 3"/>'
+    )
+    zones = geo_dataset("service_zones")
+    return emblem(
+        "service zones",
+        f"{WORDS.get(len(zones), len(zones))} polygons",
+        "#f1faee",
+        "#073b4c",
+        art,
+        font="Gill Sans",
+        size=30,
+        alt="The service_zones emblem: four overlapping colored circles, and a dashed triangle.",
+    )
+
+
+def anchor_point(g: Any) -> Any:
+    """Where a geometry's label goes (inside it, if it's a valid polygon)."""
+    return g.representative_point() if g.is_valid else g.envelope.centroid
+
+
+def service_zones_portrait(t: dict[str, str]) -> str:
+    zones = geo_dataset("service_zones")
+    f = fitter(NEAR_TORONTO)
+    out = [land(["CA", "US"], NEAR_TORONTO, f)]
+    labels = []
+    for zone, g in zip(zones["zone"], zones.geometry, strict=True):
+        if g.is_empty:
+            continue
+        out.append(f'<path d="{path(g, f)}" class="zone"/>')
+        x, y = f(*anchor_point(g).coords[0])
+        labels.append(label(x, y + 3, zone, "middle", "lab tiny bg"))
+    empty = int(zones.geometry.is_empty.sum())
+    dims = f"{len(zones)} rows · zone, geometry · EPSG:4326"
+    title = (
+        f"service_zones: its {len(zones)} zones on a map of Ontario and Québec, each with its name"
+        + (f" ({plural(empty, 'zone')} empty, with nothing to draw)" if empty else "")
+        + "."
+    )
+    return card(t, title, "".join(out + labels), 'pb.load_dataset("service_zones")', dims)
+
+
+def service_zones_faults_card(t: dict[str, str]) -> str:
+    zones = geo_dataset("service_zones")
+    valid, kind, points = service_zones_faults()
+    f = fitter(NEAR_TORONTO)
+    out = [land(["CA", "US"], NEAR_TORONTO, f)]
+    labels, empty, found = [], [], []
+    for i, (zone, g) in enumerate(zip(zones["zone"], zones.geometry, strict=True)):
+        if i in valid:
+            why = "crosses itself" if "self-intersection" in valid[i] else valid[i]
+        elif i in kind:
+            why = f"a {g.geom_type}"
+        elif i in points:
+            why = f"{shapely.get_num_coordinates(g)} points"
+        else:
+            why = None
+        if why:
+            found.append(f"{zone} ({why})")
+        if g.is_empty:
+            empty.append(f"{zone}: {why}")
+            continue
+        out.append(f'<path d="{path(g, f)}" class="zone {"acc" if why else "dim"}"/>')
+        if why:
+            x, y = f(*anchor_point(g).coords[0])
+            labels.append(label(x, y + 3, f"{zone}: {why}", "middle", "lab tiny acc bg"))
+    for k, line in enumerate(empty):
+        labels.append(label(W - 16, 24 + 11 * k, line, "end", "lab acc bg"))
+    dims = f"{len(found)} of {len(zones)} zones aren't polygons that can be used as a region"
+    title = (
+        "service_zones, with what a validation finds, in the accent color: "
+        + listing(found)
+        + "; that is, zones that aren't valid (col_vals_geo_valid), aren't polygons "
+        "(col_vals_geo_type) or have too few points to be more than a triangle (col_vals_ge of "
+        "n_points)."
+    )
+    caption = "col_vals_geo_valid() · col_vals_geo_type(…) · col_vals_ge(n_points(…), 5)"
+    return card(t, title, "".join(out + labels), caption, dims)
+
+
+# ── toronto_roads ─────────────────────────────────────────────────────────────────────────
+
+
+def at_grade(table: Any) -> Any:
+    """The roads that aren't on a bridge."""
+    return table[table["layer"] == 0]
+
+
+@functools.cache
+def toronto_roads_faults() -> tuple[dict[int, str], dict[int, str]]:
+    v = (
+        pb.Validate(data=geo_dataset("toronto_roads"))
+        .col_vals_geo_not_dangling(columns="geometry", tolerance=1)
+        .col_vals_geo_noded(columns="geometry", pre=at_grade)
+        .interrogate(extract_limit=EXTRACT_LIMIT)
+    )
+    dangling, unnoded = failing_reasons(v)
+    return dangling, unnoded
+
+
+def toronto_roads_emblem() -> str:
+    art = ['<rect width="240" height="240" fill="#2b2d42"/>']
+    for i in range(-2, 12):
+        x = i * 24
+        art.append(
+            f'<line x1="{x}" y1="0" x2="{x + 30}" y2="240" stroke="#8d99ae" '
+            f'stroke-width="{3 if i % 4 == 0 else 1.2}"/>'
+        )
+    for j in range(12):
+        y = j * 22
+        art.append(
+            f'<line x1="0" y1="{y}" x2="240" y2="{y - 12}" stroke="#8d99ae" '
+            f'stroke-width="{3 if j % 4 == 1 else 1.2}"/>'
+        )
+    art.append(
+        '<line x1="0" y1="196" x2="240" y2="150" stroke="#ffd60a" stroke-width="4"/>'
+        '<g fill="#edf2f4"><rect x="117" y="20" width="6" height="120"/>'
+        '<rect x="119" y="2" width="2" height="20"/><ellipse cx="120" cy="60" rx="11" ry="5"/>'
+        '<rect x="113" y="56" width="14" height="8" rx="2"/>'
+        '<path d="M 110,140 L 116,90 L 124,90 L 130,140 Z"/></g>'
+    )
+    return emblem(
+        "toronto roads",
+        "lines that should meet",
+        "#2b2d42",
+        "#ffd60a",
+        "".join(art),
+        font="Futura",
+        size=28,
+        alt="The toronto_roads emblem: a street grid at night, an expressway in yellow, and the CN "
+        "Tower.",
+    )
+
+
+def roads_projection() -> Project:
+    minx, miny, maxx, maxy = (float(v) for v in geo_dataset("toronto_roads").total_bounds)
+    pad = 400
+    return fitter((minx - pad, miny - pad, maxx + pad, maxy + pad), lonlat=False)
+
+
+def vertical_label(x: float, y: float, s: str, cls: str) -> str:
+    """A label that reads up, to the left of the point, ending at it."""
+    return (
+        f'<text transform="translate({n(x)},{n(y)}) rotate(-90)" class="{cls}" '
+        f'text-anchor="end">{escape(s)}</text>'
+    )
+
+
+def roads_drawn(f: Project, dim: bool) -> tuple[list[str], list[str]]:
+    """The roads (a bridge over the others, on a casing), and their names."""
+    roads = geo_dataset("toronto_roads")
+    lines, names = [], []
+    for road, layer, g in zip(roads["road"], roads["layer"], roads.geometry, strict=True):
+        cls = "road dim" if dim else "road"
+        if layer:
+            lines.append(f'<path d="{path(g, f)}" class="casing"/>')
+            cls += " hw"
+        lines.append(f'<path d="{path(g, f)}" class="{cls}"/>')
+        minx, miny, maxx, maxy = g.bounds
+        name_cls = "lab tiny dim bg" if dim else "lab tiny bg"
+        if maxx - minx > maxy - miny:
+            x, y = f(minx, maxy)
+            names.append(label(x + 4, y + (10 if layer else -3), road, cls=name_cls))
+        else:
+            x, y = f(minx, maxy)
+            names.append(vertical_label(x - 3, y + 4, road, name_cls))
+    return lines, names
+
+
+def toronto_roads_portrait(t: dict[str, str]) -> str:
+    roads = geo_dataset("toronto_roads")
+    lines, names = roads_drawn(roads_projection(), dim=False)
+    bridges = list(roads.loc[roads["layer"] > 0, "road"])
+    dims = f"{len(roads)} rows · road, layer, geometry · EPSG:32617"
+    title = (
+        f"toronto_roads: its {len(roads)} roads of downtown Toronto, each with its name, with "
+        f"{listing(bridges)} on a bridge over the others (layer 1)."
+    )
+    return card(t, title, "".join(lines + names), 'pb.load_dataset("toronto_roads")', dims)
+
+
+def toronto_roads_faults_card(t: dict[str, str]) -> str:
+    roads = geo_dataset("toronto_roads")
+    dangling, unnoded = toronto_roads_faults()
+    f = roads_projection()
+    lines, names = roads_drawn(f, dim=True)
+    out = lines + names
+    ends = []
+    for i, reason in sorted(dangling.items()):
+        road, g = roads["road"][i], roads.geometry[i]
+        end = shapely.Point(where(reason))
+        others = shapely.union_all([h for j, h in enumerate(roads.geometry) if j != i])
+        gap = end.distance(others)
+        # An end that crosses another line before it stops runs past it; one that doesn't, short
+        past = g.intersection(end.buffer(2 * gap)).intersects(others)
+        ends.append(f"{road}, {length(gap)} {'past' if past else 'short'}")
+        x, y = f(end.x, end.y)
+        dx = -10 if x > W / 2 else 10
+        out.append(flag(x, y, ends[-1], dx, 14))
+    crossings = sorted({where(reason) for reason in unnoded.values()})
+    for p in crossings:
+        out.append(cross(*f(*p)))
+    out.append(label(14, 24, "○ ends that miss   × crossings with no vertex", cls="lab acc bg"))
+    failed = [roads["road"][i] for i in sorted(unnoded)]
+    dims = (
+        f"{plural(len(ends), 'end')} that miss · {plural(len(crossings), 'crossing')} with no "
+        "vertex, on " + listing(failed)
+    )
+    title = (
+        "toronto_roads, with what a validation finds: the ends that stop short of a road or run "
+        f"past it (col_vals_geo_not_dangling(tolerance=1)), {listing(ends)}; and the "
+        f"{plural(len(crossings), 'crossing')} with no vertex on one of the roads "
+        f"(col_vals_geo_noded, with the bridge left out by pre=), on {listing(failed)}."
+    )
+    caption = "col_vals_geo_not_dangling(tolerance=1) · col_vals_geo_noded(pre=…)"
+    return card(t, title, "".join(out), caption, dims)
+
+
+# ── toronto_districts ─────────────────────────────────────────────────────────────────────
+
+
+# The width under which a space between districts is a gap (in metres)
+GAP_WIDTH = 1
+
+
+@functools.cache
+def toronto_districts_faults() -> tuple[set[int], set[int]]:
+    v = (
+        pb.Validate(data=geo_dataset("toronto_districts"))
+        .col_vals_geo_not_overlapping(columns="geometry")
+        .col_vals_geo_coverage(columns="geometry", gap_width=GAP_WIDTH)
+        .interrogate(extract_limit=EXTRACT_LIMIT)
+    )
+    overlapping, coverage = failing(v)
+    return overlapping, coverage
+
+
+def toronto_districts_emblem() -> str:
+    rng = random.Random(4)
+    palette = ["#e07a5f", "#3d405b", "#81b29a", "#f2cc8f", "#f4f1de", "#b5838d"]
+    seeds = shapely.MultiPoint([(rng.uniform(0, 240), rng.uniform(0, 240)) for _ in range(16)])
+    cells = shapely.voronoi_polygons(seeds, extend_to=shapely.box(-20, -20, 260, 260), ordered=True)
+    art = []
+    for k, cell in enumerate(cells.geoms):
+        cell = shapely.normalize(shapely.clip_by_rect(cell, 0, 0, 240, 240).buffer(-2))
+        art.append(
+            f'<path d="{path(cell, lambda x, y: (x, y))}" fill="{palette[k % len(palette)]}" '
+            'stroke="#3d405b" stroke-width="1"/>'
+        )
+    art.append(
+        '<path d="M 96,80 L 150,74 L 154,118 L 100,124 Z" fill="none" stroke="#fff" '
+        'stroke-width="2" stroke-dasharray="4 3"/>'
+    )
+    return emblem(
+        "districts",
+        "Toronto · a patchwork",
+        "#3d405b",
+        "#f4f1de",
+        "".join(art),
+        font="Gill Sans",
+        size=32,
+        alt="The toronto_districts emblem: a patchwork of colored cells, with a dashed outline "
+        "across some of them.",
+    )
+
+
+def districts_projection() -> Project:
+    minx, miny, maxx, maxy = (float(v) for v in geo_dataset("toronto_districts").total_bounds)
+    pad = 300
+    return fitter((minx - pad, miny - pad, maxx + pad, maxy + pad), lonlat=False)
+
+
+def toronto_districts_portrait(t: dict[str, str]) -> str:
+    districts = geo_dataset("toronto_districts")
+    f = districts_projection()
+    colors = {name: f"c{k % 7 + 1}" for k, name in enumerate(dict.fromkeys(districts["district"]))}
+    out, labels = [], []
+    for name, g in zip(districts["district"], districts.geometry, strict=True):
+        out.append(f'<path d="{path(g, f)}" class="patch {colors[name]}"/>')
+        x, y = f(*anchor_point(g).coords[0])
+        labels.append(label(x, y + 3, name, "middle", "lab tiny"))
+    labels = list(dict.fromkeys(labels))  # (a district that's there twice is named once)
+    dims = f"{len(districts)} rows · district, geometry · EPSG:32617"
+    title = (
+        f"toronto_districts: its {len(districts)} delivery districts of Toronto, each a patch of "
+        "color with its name."
+    )
+    return card(t, title, "".join(out + labels), 'pb.load_dataset("toronto_districts")', dims)
+
+
+def toronto_districts_faults_card(t: dict[str, str]) -> str:
+    districts = geo_dataset("toronto_districts")
+    overlapping, coverage = toronto_districts_faults()
+    names, geoms = list(districts["district"]), list(districts.geometry)
+    f = districts_projection()
+    out, marks, found = [], [], []
+    for name, g in zip(names, geoms, strict=True):
+        out.append(f'<path d="{path(g, f)}" class="zone dim"/>')
+    for name in dict.fromkeys(names):
+        g = geoms[names.index(name)]
+        x, y = f(*anchor_point(g).coords[0])
+        out.append(label(x, y + 3, name, "middle", "lab tiny dim"))
+    # The overlaps: a district that's there twice, a strip, or a sliver too thin to see
+    per_metre = f(1, 0)[0] - f(0, 0)[0]
+    rows = sorted(overlapping)
+    for a, i in enumerate(rows):
+        for j in rows[a + 1 :]:
+            overlap = geoms[i].intersection(geoms[j])
+            if overlap.area == 0:
+                continue
+            out.append(f'<path d="{path(overlap, f)}" class="zone acc"/>')
+            minx, miny, maxx, maxy = overlap.bounds
+            width = overlap.area / max(maxx - minx, maxy - miny)
+            x, y = f(*overlap.centroid.coords[0])
+            if geoms[i].equals(geoms[j]):
+                found.append(f"{names[i]} is there twice")
+                marks.append(label(x, y + 14, f"{names[i]}, twice", "middle", "lab acc bg"))
+            else:
+                found.append(f"{names[i]} and {names[j]} overlap by {length(width)}")
+                # (a sliver too thin to see is ringed)
+                up = width * per_metre < 1
+                marks.append(flag(x, y, f"{length(width)} overlap", 12, -14 if up else 14))
+    # The gaps: districts that don't overlap or touch, but are closer than the gap width
+    rows = sorted(coverage)
+    for a, i in enumerate(rows):
+        for j in rows[a + 1 :]:
+            gap = geoms[i].distance(geoms[j])
+            if 0 < gap <= GAP_WIDTH:
+                edge = geoms[j].boundary.intersection(geoms[i].buffer(2 * gap))
+                x, y = f(*edge.centroid.coords[0])
+                found.append(f"a {length(gap)} gap between {names[i]} and {names[j]}")
+                marks.append(flag(x, y, f"a {length(gap)} gap", 12, 14))
+    out.append(label(14, 24, "overlaps and gaps", cls="lab acc bg"))
+    dims = (
+        f"{len(overlapping)} rows overlap · {len(coverage - overlapping)} more on either side of "
+        "a gap"
+    )
+    title = (
+        "toronto_districts, with what a validation finds: the districts that overlap "
+        "(col_vals_geo_not_overlapping) and that don't tile with no gaps "
+        f"(col_vals_geo_coverage(gap_width={GAP_WIDTH})): " + listing(found) + "."
+    )
+    caption = f"col_vals_geo_not_overlapping() · col_vals_geo_coverage(gap_width={GAP_WIDTH})"
+    return card(t, title, "".join(out + marks), caption, dims)
+
+
 # ── All of them ───────────────────────────────────────────────────────────────────────────
 
 FIGURES: dict[str, tuple[Callable[[], str], Callable[..., str], Callable[..., str]]] = {
@@ -945,6 +1597,14 @@ FIGURES: dict[str, tuple[Callable[[], str], Callable[..., str], Callable[..., st
     "nycflights": (nycflights_emblem, nycflights_portrait, nycflights_faults_card),
     "global_sales": (global_sales_emblem, global_sales_portrait, global_sales_faults_card),
     "training_runs": (training_runs_emblem, training_runs_portrait, training_runs_faults_card),
+    "depots": (depots_emblem, depots_portrait, depots_faults_card),
+    "service_zones": (service_zones_emblem, service_zones_portrait, service_zones_faults_card),
+    "toronto_roads": (toronto_roads_emblem, toronto_roads_portrait, toronto_roads_faults_card),
+    "toronto_districts": (
+        toronto_districts_emblem,
+        toronto_districts_portrait,
+        toronto_districts_faults_card,
+    ),
 }
 
 
