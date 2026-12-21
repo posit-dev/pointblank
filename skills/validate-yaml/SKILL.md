@@ -305,6 +305,9 @@ steps:
   - col_vals_geo_coverage:
       columns: geometry
       gap_width: 0  # The narrowest gap allowed between polygons, in CRS units
+  - col_vals_geo_not_dangling:
+      columns: geometry
+      tolerance: 1  # How near a line an end can be without touching it, in CRS units
 
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:

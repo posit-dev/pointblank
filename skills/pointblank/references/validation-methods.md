@@ -181,6 +181,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                               na_pass=False, ...)
 .col_vals_geo_coverage(columns, gap_width=0, format=None, na_pass=False,
                        ...)
+.col_vals_geo_not_dangling(columns, tolerance, format=None,
+                           na_pass=False, ...)
 .col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
 ```
 
@@ -240,6 +242,14 @@ non-polygons count as missing. `pb_reason_` has the length of the
 invalid edges and where they start; fix them with shapely's
 `coverage_clean()` or DuckDB's `ST_CoverageClean()`. DuckDB 1.5 and
 PostGIS 3.4 (with GEOS 3.12) check it in the database.
+`col_vals_geo_not_dangling()` fails the rows whose line has a dangling
+end: an end within `tolerance` (in the CRS's units, above 0) of a line
+that it doesn't touch, such as an undershoot or an overshoot at a
+junction. Touching is exact, ends of closed rings and of copies never
+dangle, other parts of a multiline count as other lines, and
+non-lines count as missing. `pb_reason_` has where the first dangling
+end is and how far it is from a line. DuckDB and PostGIS tables are
+checked in the database.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.
