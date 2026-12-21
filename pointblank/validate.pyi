@@ -145,6 +145,10 @@ def load_dataset(
         "service_zones",
         "toronto_roads",
         "toronto_districts",
+        "weather_stations",
+        "pacific_tracks",
+        "lisbon_parcels",
+        "eu_shipments",
     ] = "small_table",
     tbl_type: Literal["polars", "pandas", "duckdb", "geopandas"] = "polars",
 ) -> Any: ...
@@ -176,6 +180,10 @@ def get_data_path(
         "service_zones",
         "toronto_roads",
         "toronto_districts",
+        "weather_stations",
+        "pacific_tracks",
+        "lisbon_parcels",
+        "eu_shipments",
     ] = "small_table",
     file_type: Literal["csv", "parquet", "duckdb"] = "csv",
 ) -> str: ...
