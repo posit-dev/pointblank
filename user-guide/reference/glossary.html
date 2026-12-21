@@ -719,6 +719,16 @@ a <strong>table comparison</strong>, <code>pb make-template</code> creates a sta
 Validation Editor</strong>. See also <strong>exit code</strong>. <a href="../../reference/cli/index.html">Learn
 more</a>.
 </dd>
+<dt>Closing</dt>
+<dd>
+Growing a shape by a distance and shrinking it back by the same distance, which fills the gaps
+and notches narrower than twice that distance while leaving the rest of the shape as it was.
+ <a href="../../reference/Validate.col_vals_geo_coverage.html#pointblank.Validate.col_vals_geo_coverage" class="gdls-link gdls-code">col_vals_geo_coverage()</a> with <code>match_vertices=False</code> closes the union of
+the column’s polygons by half of <code>gap_width=</code>, and what the closing fills is a gap between them,
+so a gap is found whether or not polygons enclose it, and a larger <code>gap_width=</code> never finds fewer
+gaps. See also <strong>coverage</strong>. <a href="../advanced-validation/geospatial-data.html#gaps-between-parcels">Learn
+more</a>.
+</dd>
 <dt>Coded missing value</dt>
 <dd>
 A stand-in value, such as <code>-99</code> or <code>&quot;UNK&quot;</code>, that means a value is missing for a known reason (for
@@ -881,7 +891,9 @@ narrower than it. With <code>match_vertices=False</code>, the vertices don’t h
 only when its polygon overlaps another or runs along a gap narrower than <code>gap_width=</code>. Use the
 default for polygons that GEOS’s coverage operations will use, and <code>match_vertices=False</code> for
 polygons digitized apart (such as parcels from different surveys), whose vertices rarely
-match. See also <strong>geospatial check</strong>, <strong>overlap</strong>, and <strong>sliver</strong>. <a href="../advanced-validation/geospatial-data.html#polygons-that-tile-an-area">Learn
+match (see <a href="../advanced-validation/geospatial-data.html#gaps-between-parcels">Gaps Between
+Parcels</a>). See also <strong>closing</strong>,
+ <strong>geospatial check</strong>, <strong>overlap</strong>, and <strong>sliver</strong>. <a href="../advanced-validation/geospatial-data.html#polygons-that-tile-an-area">Learn
 more</a>.
 </dd>
 <dt>Critical</dt>
@@ -907,7 +919,8 @@ it joins. The lines look connected on a map, but a route along the network can�
 the gap. <a href="../../reference/Validate.col_vals_geo_not_dangling.html#pointblank.Validate.col_vals_geo_not_dangling" class="gdls-link gdls-code">col_vals_geo_not_dangling()</a> fails the rows whose line has an end
 that touches no other line but is within <code>tolerance=</code> of one (a distance, in the units of the
  <strong>CRS</strong>); an end that’s further from every line is a dead end, and passes. See also <strong>geospatial
-check</strong>. <a href="../advanced-validation/geospatial-data.html#lines-that-should-meet">Learn more</a>.
+check</strong> and <strong>node</strong>. <a href="../advanced-validation/geospatial-data.html#lines-that-should-meet">Learn
+more</a>.
 </dd>
 <dt>Data card</dt>
 <dd>
@@ -1057,7 +1070,8 @@ CRS, so that <strong>geospatial checks</strong> work on it. <a href="../advanced
 A <strong>validation step</strong> on the locations in a table: points made from a longitude and a latitude
 column (with <a href="../../reference/geo.point.html#pointblank.geo.point" class="gdls-link gdls-code">geo.point()</a>), or a column of geometries. <a href="../../reference/Validate.col_vals_geo_valid.html#pointblank.Validate.col_vals_geo_valid" class="gdls-link gdls-code">col_vals_geo_valid()</a>
 checks that each is valid, <a href="../../reference/Validate.col_vals_geo_in_region.html#pointblank.Validate.col_vals_geo_in_region" class="gdls-link gdls-code">col_vals_geo_in_region()</a> that it’s inside a
-region (such as a country or a table of polygons), <a href="../../reference/Validate.col_vals_geo_type.html#pointblank.Validate.col_vals_geo_type" class="gdls-link gdls-code">col_vals_geo_type()</a>
+region (such as a country, land, a table of polygons, or a region given in each row, like the
+country of a customer’s address), <a href="../../reference/Validate.col_vals_geo_type.html#pointblank.Validate.col_vals_geo_type" class="gdls-link gdls-code">col_vals_geo_type()</a>
 that it’s of the expected type (and, with <code>dims=</code>, has the expected dimensions),
  <a href="../../reference/Validate.col_geo_crs_match.html#pointblank.Validate.col_geo_crs_match" class="gdls-link gdls-code">col_geo_crs_match()</a> that the column has the expected <strong>CRS</strong>,
  <a href="../../reference/Validate.col_vals_geo_precision.html#pointblank.Validate.col_vals_geo_precision" class="gdls-link gdls-code">col_vals_geo_precision()</a> that it has a coordinate with enough decimals,
@@ -1068,11 +1082,11 @@ one of its <strong>near copies</strong>),
 two polygons share an area (an <strong>overlap</strong>), <a href="../../reference/Validate.col_vals_geo_coverage.html#pointblank.Validate.col_vals_geo_coverage" class="gdls-link gdls-code">col_vals_geo_coverage()</a>
 that the polygons form a valid <strong>coverage</strong>, <a href="../../reference/Validate.col_vals_geo_not_dangling.html#pointblank.Validate.col_vals_geo_not_dangling" class="gdls-link gdls-code">col_vals_geo_not_dangling()</a>
 that the lines of a network have no <strong>dangle</strong>, <a href="../../reference/Validate.col_vals_geo_noded.html#pointblank.Validate.col_vals_geo_noded" class="gdls-link gdls-code">col_vals_geo_noded()</a>
-that they meet only at their vertices (or, with <code>at=&quot;ends&quot;</code>, only at their ends), and
- <a href="../../reference/Validate.col_vals_geo_not_isolated.html#pointblank.Validate.col_vals_geo_not_isolated" class="gdls-link gdls-code">col_vals_geo_not_isolated()</a> that a point isn’t an <strong>isolated point</strong>. Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the
-comparison methods. See also <strong>antimeridian</strong>, <strong>area of use</strong>, <strong>Null Island</strong>, <strong>orientation</strong>,
- <strong>sliver</strong>, and <strong>WKT and WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
-more</a>.
+that they’re <strong>noded</strong> (or, with <code>at=&quot;ends&quot;</code>, meet only at their ends), and
+ <a href="../../reference/Validate.col_vals_geo_not_isolated.html#pointblank.Validate.col_vals_geo_not_isolated" class="gdls-link gdls-code">col_vals_geo_not_isolated()</a> that a point isn’t an <strong>isolated point</strong>.
+Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the comparison methods. See also <strong>antimeridian</strong>,
+ <strong>area of use</strong>, <strong>closing</strong>, <strong>Null Island</strong>, <strong>orientation</strong>, <strong>sliver</strong>, and <strong>WKT and WKB</strong>.
+<a href="../advanced-validation/geospatial-data.html">Learn more</a>.
 </dd>
 <dt>Global settings</dt>
 <dd>
@@ -1135,7 +1149,7 @@ another, such as a customer geocoded to a town of the same name in another count
 valid point in a valid country, so no check of the row alone finds it.
  <a href="../../reference/Validate.col_vals_geo_not_isolated.html#pointblank.Validate.col_vals_geo_not_isolated" class="gdls-link gdls-code">col_vals_geo_not_isolated()</a> fails each row with fewer than <code>min_rows=</code>
 other rows within <code>max_distance=</code> of its point (rows at the same location count as each other’s
-neighbours). See also <strong>stacked location</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
+neighbours). See also <strong>stacked location</strong>. <a href="../advanced-validation/geospatial-data.html#isolated-points">Learn
 more</a>.
 </dd>
 <dt>JSON report</dt>
@@ -1215,6 +1229,17 @@ more</a>.
 Columns whose values have parts, such as structs (with named fields) and lists, which are common
 in tables read from JSON and Parquet files. Pointblank checks them with a <strong>field path</strong> or a
  <strong>list check</strong>, using the usual <strong>validation methods</strong>. <a href="../advanced-validation/nested-data.html">Learn
+more</a>.
+</dd>
+<dt>Node (noded)</dt>
+<dd>
+A point where lines of a network are joined, such as a road junction. Lines are <em>noded</em> when
+every point where one meets another is a vertex of each (a node), so that a route along the
+network can turn there. Two roads digitized one at a time can cross with no vertex where they
+cross, or a road can end on another that has no vertex there.
+ <a href="../../reference/Validate.col_vals_geo_noded.html#pointblank.Validate.col_vals_geo_noded" class="gdls-link gdls-code">col_vals_geo_noded()</a> fails the rows whose line meets another away from
+its own vertices, or, with <code>at=&quot;ends&quot;</code> (for a routing graph, whose edges join only at their
+ends), away from its ends. See also <strong>dangle</strong> and <strong>geospatial check</strong>. <a href="../advanced-validation/geospatial-data.html#unnoded-crossings">Learn
 more</a>.
 </dd>
 <dt>Null flavor</dt>

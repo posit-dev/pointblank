@@ -6,7 +6,7 @@ longitude get swapped, a minus sign is lost, a missing location is filled in wit
 address is matched to a town of the same name in another country, the outline of a polygon crosses
 itself, or a layer is saved in another coordinate reference system (CRS), which puts every geometry
 in the wrong place. Each of these still looks like a valid number to a range check. Pointblank has
-ten validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
+twelve validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
 that a table with locations is validated like any other:
 
 * [`Validate.col_vals_geo_valid()`](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid) checks that each geometry (or
@@ -14,7 +14,8 @@ that a table with locations is validated like any other:
   the antimeridian (and, if asked, that its polygons are wound one way, and that it's inside the
   area of use of its CRS)
 * [`Validate.col_vals_geo_in_region()`](../../reference/Validate.col_vals_geo_in_region.md#pointblank.Validate.col_vals_geo_in_region) checks that each
-  geometry is inside a region: a bounding box, a country, a polygon, or a table of polygons
+  geometry is inside a region: a bounding box, a country, land, a polygon, a table of polygons, or
+  a region given in each row (such as the country of a customer's address)
 * [`Validate.col_vals_geo_type()`](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type) checks the type of each geometry
   (e.g., that each one is a polygon), and if asked, its dimensions
 * [`Validate.col_geo_crs_match()`](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match) checks the CRS of a geometry
@@ -34,6 +35,10 @@ that a table with locations is validated like any other:
 * [`Validate.col_vals_geo_not_dangling()`](../../reference/Validate.col_vals_geo_not_dangling.md#pointblank.Validate.col_vals_geo_not_dangling) checks that the
   lines of a network (such as roads) meet where they nearly meet, with no end that stops just short
   of another line, or runs just past it
+* [`Validate.col_vals_geo_noded()`](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded) checks that the lines of a
+  network meet only at their vertices, with no crossing or junction that a route can't turn at
+* [`Validate.col_vals_geo_not_isolated()`](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated) checks that each
+  point has other rows\' points near it (so that a point geocoded far from the others is found)
 
 The checks of points made from two numeric columns need nothing installed. Geometries in memory,
 and regions other than bounding boxes, need shapely, which comes with pyproj in the `geo` extra
@@ -559,6 +564,149 @@ it must be strictly inside it. The region is read when the step is made, so a mi
 an unknown country code or malformed WKT) is an error at once, and the coordinates of the
 geometries must be in the CRS of the region. Country codes and points are in WGS 84.
 
+## A Region in Each Row
+
+The service areas above are one region for the whole table, but each depot is meant to serve one
+zone, and a depot outside its own zone is a fault even when it's inside another. Let's redraw the
+three zones that were left out, and give each depot the zone that it serves. Two of the zones are
+wrong: Gatineau was put in the Montréal zone with the rest of Québec's depots, though it's across
+the river from Ottawa, and Rouyn-Noranda's zone, Abitibi, hasn't been drawn yet:
+
+```{.python .cell-code}
+zones_fixed = zones.copy()
+redrawn = {
+    "Kingston": area_around(-76.9, 44.2, 0.6),
+    "Mauricie": area_around(-72.6, 46.4, 0.4),
+    "Estrie": area_around(-72.3, 45.5, 0.6),
+}
+for zone, geometry in redrawn.items():
+    zones_fixed.loc[zones_fixed["zone"] == zone, "geometry"] = geometry
+
+served_by = {
+    "Toronto": ["Toronto", "Mississauga", "Brampton", "Markham", "Vaughan", "Oakville"],
+    "Hamilton-Niagara": ["Hamilton", "Burlington", "St. Catharines"],
+    "Waterloo": ["Kitchener", "Waterloo", "Guelph", "Cambridge"],
+    "Southwest": ["London", "Sarnia", "Windsor"],
+    "Central": ["Oshawa", "Barrie", "Peterborough", "North Bay", "Ajax"],
+    "Kingston": ["Kingston", "Belleville"],
+    "Ottawa": ["Ottawa"],
+    "Montréal": [
+        "Montréal", "Laval", "Longueuil", "Terrebonne", "Saint-Jérôme",
+        "Saint-Jean-sur-Richelieu", "Gatineau", "Brossard",
+    ],
+    "Mauricie": ["Trois-Rivières"],
+    "Québec": ["Québec", "Lévis"],
+    "Estrie": ["Drummondville", "Sherbrooke", "Granby"],
+    "Saguenay": ["Saguenay"],
+    "Abitibi": ["Rouyn-Noranda"],
+}
+zone_of = {city: zone for zone, cities in served_by.items() for city in cities}
+depots_zoned = depots.with_columns(zone=pl.col("city").replace_strict(zone_of))
+
+validation = (
+    pb.Validate(data=depots_zoned, tbl_name="depots")
+    .col_vals_geo_in_region(columns=point, region=zones_fixed)
+    .col_vals_geo_in_region(
+        columns=point, region=pb.col("zone"), ref_table=zones_fixed, ref_column="zone"
+    )
+    .interrogate()
+)
+
+validation
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The first step checks the depots against all the zones, as before. With the zones redrawn, only the
+six depots with bad coordinates fail. In the second step, `region=pb.col("zone")` makes the region
+of each row the polygons whose key in `ref_table=` (in its `ref_column=`) is the row's zone, so each
+depot is checked against its own zone only. The step report has the reasons:
+
+```{.python .cell-code}
+validation.get_step_report(i=2)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Gatineau now fails, since it's in the Ottawa zone rather than its own. Rouyn-Noranda fails with
+the reason `region: no polygon for 'Abitibi'`, since that key isn't in the table, as an orphaned key
+fails in [`Validate.col_vals_in_table()`](../../reference/Validate.col_vals_in_table.md#pointblank.Validate.col_vals_in_table). The polygons of a key are
+joined into one, so a zone drawn in two parts is one region. The swapped coordinates and the lost
+sign are counted in the note, as for a single region.
+
+With no `ref_table=`, the values of the column are country codes, and each row is checked against
+the bundled boundary of its own country. The company also ships parcels abroad, and its `shipments`
+table has the city of each address, the country that the customer gave, and the location that a
+geocoder found for the address:
+
+```{.python .cell-code}
+shipments = pl.DataFrame(
+    [
+        ("S01", "Toronto", "CA", 43.653, -79.383),
+        ("S02", "Chicago", "US", 41.878, -87.630),
+        ("S03", "Paris", "FRA", 48.857, 2.352),
+        ("S04", "Paris", "FR", 33.661, -95.556),
+        ("S05", "London", "GB", 42.984, -81.246),
+        ("S06", "Berlin", "de", 52.520, 13.405),
+        ("S07", "Sydney", "AU", 33.869, 151.209),
+        ("S08", "Tokyo", "JP", 35.690, 139.692),
+        ("S09", "Manchester", "UK", 53.481, -2.243),
+        ("S10", "Cayenne", "GF", 4.938, -52.335),
+        ("S11", "Lyon", None, 45.764, 4.836),
+        ("S12", "São Paulo", "BR", -46.633, -23.551),
+    ],
+    schema=["shipment", "city", "country", "lat", "lon"],
+    orient="row",
+)
+
+validation = (
+    pb.Validate(data=shipments, tbl_name="shipments")
+    .col_vals_geo_in_region(columns=point, region=pb.col("country"))
+    .interrogate()
+)
+
+validation.get_step_report(i=1)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Two addresses were matched to a town of the same name in another country: the Paris in France to
+Paris, Texas, and the London in England to London, Ontario. Each is a valid point, on land, and in
+a country that the table has, so only the row's own country finds the fault. For the rows outside
+their country, the note gives the country that was given and the one that the point is in
+(`1 given FR is in US and 1 given GB is in CA`). The Sydney address lost the minus sign of its
+latitude, and São Paulo's coordinates are swapped, which the note counts too.
+
+A code can be alpha-2 or alpha-3 (`FRA`), in any case (`de`), and a territory that the bundled
+boundaries draw as part of another country, such as French Guiana (`GF`), is checked against that
+country's boundary. A code with no boundary fails its row: `UK` isn't an ISO code (Britain's is
+`GB`), so Manchester fails with the reason `region: no boundary for 'UK'`, and the note lists such
+codes. A missing code is a missing value, so Lyon fails (or passes with `na_pass=True`).
+
+## On Land
+
+When a table has no column of countries, `region="land"` checks that each location is on land: in
+any country, with the same margin of about 5 km along the coasts. It's for locations that can't be
+at sea, such as addresses, stores, and weather stations:
+
+```{.python .cell-code}
+(
+    pb.Validate(data=shipments, tbl_name="shipments")
+    .col_vals_geo_in_region(columns=point, region="land")
+    .interrogate()
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Only Sydney and São Paulo fail, both of them at sea, and the note says that one would be on land
+with its coordinates swapped and the other with the sign of a coordinate changed. Paris, Texas, and
+London, Ontario, are on land, so a check of land finds lost signs and swapped coordinates, which
+often put a point at sea, and not a point in the wrong country. Lakes are land, since the
+countries\' boundaries cover them (a point in Lake Superior passes), but an inland sea that no
+country covers, such as the Caspian Sea, isn't. The land is built once in a session, the first
+time it's used.
+
 # Precision and Stacked Locations
 
 A geocoder that can't match an address to a building often gives the location of the street, the
@@ -717,13 +865,16 @@ its track, so the next row's speed is from the row before it.
 
 The checks so far look at one row at a time. Some faults are only seen between rows: two polygons
 that should tile an area but overlap, or leave a gap between them; a polygon loaded twice, the
-second time a little off; or a road that stops just short of the one it should join. Each row is
-still a test unit, which fails when it overlaps another row, when its edges don't fit with its
-neighbours\', when too many rows are near it, or when one of its ends dangles, so a row's result
-depends on the other rows. The steps first find the pairs of rows that are near each other (with a
-spatial index in memory, by their bounds in DuckDB, and with the column's spatial index in
-PostGIS), so that a table with many thousands of rows doesn't have each row compared to every
-other one. With `segments=`, the rows of each segment are compared apart.
+second time a little off; a road that stops just short of the one it should join, or crosses
+another with no junction; or a point far from all the others. Each row is still a test unit, which
+fails when it overlaps another row, when its edges don't fit with its neighbours\', when too many
+rows are near it, when one of its ends dangles, when it crosses another line away from a vertex, or
+when too few rows are near it, so a row's result depends on the other rows. The steps first find
+the pairs of rows that are near each other (with a spatial index in memory, by their bounds in
+DuckDB, and with the column's spatial index in PostGIS), so that a table with many thousands of
+rows doesn't have each row compared to every other one; the check of isolated points puts the
+points in the cells of a grid instead. With `segments=`, the rows of each segment are compared
+apart.
 
 ## Overlapping Polygons
 
@@ -860,14 +1011,86 @@ a larger one, the results stop making sense, since a gap can go unfound, or the 
 polygons can be taken for a gap. The copies of a polygon fail, with all of their edges invalid,
 and a geometry that isn't a polygon or a multipolygon is treated as missing. To make the polygons a
 valid coverage, clean them with shapely's `coverage_clean()` or DuckDB's `ST_CoverageClean()`,
-which snap their vertices together and merge the narrow gaps into a neighbour. Where only overlaps
-matter (as for polygons digitized apart, whose vertices rarely match),
-[`Validate.col_vals_geo_not_overlapping()`](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping) is the check
-to use.
+which snap their vertices together and merge the narrow gaps into a neighbour. For polygons
+digitized apart, whose vertices rarely match, see [Gaps Between Parcels](#gaps-between-parcels).
 
 A DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS 3.4, built with GEOS 3.12) is
 checked in the database. On an earlier version, or on another database, the distinct polygons are
 collected and checked with shapely.
+
+## Gaps Between Parcels
+
+Parcels from different surveys meet along edges whose vertices rarely match, since one parcel has
+a vertex in the middle of an edge where its neighbour has none. Their edges are then invalid in a
+coverage, so [`Validate.col_vals_geo_coverage()`](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage) fails nearly
+every parcel, and the gaps and overlaps that matter are lost among them. Here are six parcels of a
+block, digitized apart, in metres. 3 Elm St has a vertex halfway up its west edge, and 2 Oak St one
+in the middle of its south edge, which their neighbours don't have. Two of them have faults: 5 Elm
+St was drawn 30 cm short of 3 Elm St, which leaves a gap between them, and 6 Oak St runs 1 m into 4
+Oak St:
+
+```{.python .cell-code}
+from shapely.affinity import translate
+
+
+def parcel(*corners):
+    # A polygon with its corners in metres from a corner of the block
+    return translate(shapely.Polygon(corners), 600_000, 4_830_000)
+
+
+parcels = gpd.GeoDataFrame(
+    {
+        "parcel": ["1 Elm St", "3 Elm St", "5 Elm St", "2 Oak St", "4 Oak St", "6 Oak St"],
+        "geometry": [
+            parcel((0, 0), (30, 0), (30, 40), (0, 40)),
+            parcel((30, 0), (60, 0), (60, 40), (30, 40), (30, 20)),
+            parcel((60.3, 0), (90, 0), (90, 40), (60.3, 40)),
+            parcel((0, 40), (15, 40), (30, 40), (30, 80), (0, 80)),
+            parcel((30, 40), (60, 40), (60, 80), (30, 80)),
+            parcel((59, 40), (90, 40), (90, 80), (59, 80)),
+        ],
+    },
+    crs="EPSG:32617",
+)
+
+validation = (
+    pb.Validate(data=parcels, tbl_name="parcels")
+    .col_vals_geo_coverage(columns="geometry")
+    .col_vals_geo_coverage(columns="geometry", gap_width=0.5, match_vertices=False)
+    .interrogate()
+)
+
+validation
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The first step fails all six parcels, since each one meets a neighbour along an edge whose vertices
+don't match. With `match_vertices=False`, the vertices don't have to match: a parcel fails when it
+overlaps another (in more than a sliver), or when its boundary runs along a gap narrower than
+`gap_width=` (here, 50 cm). So the second step fails only the two parcels on either side of the gap
+and the two that overlap. The step report gives the largest overlap of each failing parcel or, if
+it has none, its widest gap, and where it starts:
+
+```{.python .cell-code}
+validation.get_step_report(i=2)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+4 Oak St and 6 Oak St also border the end of the gap, but their overlap is what the reason gives,
+being the larger fault. The gaps are
+found by closing the union of the parcels: the union is grown by half of `gap_width=` and shrunk
+back, which fills every gap narrower than `gap_width=`, and what was filled is a gap. So a gap is
+found whether or not parcels enclose it (this one opens onto the street), `gap_width=` can be of
+any size, and a larger `gap_width=` never finds fewer gaps. Overlaps and gaps narrower than the
+snapping distance (the diameter of the column's extent over 10`<sup>`{=html}8`</sup>`{=html}, about a micrometre
+here) are ignored, so an edge digitized twice, with float noise between the two, passes.
+
+Use the default, `match_vertices=True`, for polygons that GEOS's coverage operations will use, and
+`match_vertices=False` for polygons digitized apart. Where only overlaps matter, and some can be
+allowed, [`Validate.col_vals_geo_not_overlapping()`](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping) has
+a tolerance of an area (`max_overlap=`).
 
 ## Near Copies
 
@@ -958,6 +1181,147 @@ latitude it's in degrees (and the note says so). A geometry that isn't a line or
 treated as missing. To fix a dangle, snap the end to the line that it's near (and, at a T-junction,
 add the end to that line as a vertex), or extend or trim its line to meet it.
 
+## Unnoded Crossings
+
+A road network is joined where its lines meet: a route can turn from one road onto another only at
+a vertex that's on both. Two roads digitized one at a time can cross with no vertex where they
+cross, and a road can end on another that has no vertex there. No end dangles, and each line is
+valid on its own, but a route can't turn at either junction. Here are the roads again, with the
+dangles fixed and Queen St added. King St now has vertices where Bay St and Church St meet it, but
+Queen St was digitized with a vertex where it crosses Bay St and none where it crosses Church St,
+and King St E has no vertex where Jarvis St ends on it:
+
+```{.python .cell-code}
+streets = gpd.GeoDataFrame(
+    {
+        "road": ["King St", "Bay St", "Church St", "King St E", "Jarvis St", "Queen St"],
+        "geometry": [
+            shapely.LineString(
+                [
+                    (625_000, 4_832_000),
+                    (627_000, 4_832_000),
+                    (628_500, 4_832_000),
+                    (630_000, 4_832_000),
+                ]
+            ),
+            shapely.LineString([(627_000, 4_832_000), (627_000, 4_834_000)]),
+            shapely.LineString([(628_500, 4_832_000), (628_500, 4_834_000)]),
+            shapely.LineString([(630_000, 4_832_000), (633_000, 4_832_000)]),
+            shapely.LineString([(631_500, 4_834_000), (631_500, 4_832_000)]),
+            shapely.LineString([(626_000, 4_833_000), (627_000, 4_833_000), (630_000, 4_833_000)]),
+        ],
+    },
+    crs="EPSG:32617",
+)
+
+validation = (
+    pb.Validate(data=streets, tbl_name="streets")
+    .col_vals_geo_noded(columns="geometry")
+    .interrogate()
+)
+
+validation
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+[`Validate.col_vals_geo_noded()`](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded) checks each line against its own
+vertices, so a row fails when another line meets it at a point that isn't one of them. Church St and
+Queen St cross with no vertex on either, so both fail. Queen St has a vertex where it crosses Bay
+St, but Bay St has none, so Bay St fails too. Jarvis St ends on King St E, which fails, while Jarvis
+St passes, since it meets King St E at its own end. The step report gives where each failing line
+meets another:
+
+```{.python .cell-code}
+validation.get_step_report(i=1)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Two lines that share a stretch fail too, whatever their vertices, and so do the copies of a line.
+The points where lines meet are compared exactly. To fix a crossing, add a vertex where the lines
+meet, or split the lines there: shapely's `node()`, and `ST_Node()` in DuckDB (from 1.5) and
+PostGIS, node a set of lines. A road on a bridge and the road under it cross without meeting, but
+fail since their lines cross, so leave the bridges and tunnels out with `pre=` (e.g., on a column
+that gives the level of each road, `pre=lambda df: df[df["layer"] == 0]`).
+
+For a routing graph, whose edges join only at their nodes, `at="ends"` checks that the lines meet
+only at their ends:
+
+```{.python .cell-code}
+(
+    pb.Validate(data=streets, tbl_name="streets")
+    .col_vals_geo_noded(columns="geometry", at="ends")
+    .interrogate()
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+King St and Queen St fail as well now. Bay St and Church St meet King St at its vertices, but in the
+middle of it, so it isn't split where they meet, and Queen St isn't split where it crosses Bay St.
+Jarvis St still passes, since it meets King St E at one of its ends.
+
+## Isolated Points
+
+A point far from all the others is often a fault that no check of the row alone finds: a customer
+geocoded to a town of the same name in another country, or coordinates in the wrong columns that
+still land on land. The depots are all near one another, in Ontario and Québec, so a depot with no
+other depot within 2 degrees of it is one to look at:
+
+```{.python .cell-code}
+validation = (
+    pb.Validate(data=depots, tbl_name="depots")
+    .col_vals_geo_not_isolated(columns=point, max_distance=2)
+    .interrogate()
+)
+
+validation
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+[`Validate.col_vals_geo_not_isolated()`](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated) fails a row when
+fewer than `min_rows=` other rows (by default, 1) have a point within `max_distance=` of its point.
+Five depots fail: North Bay, whose latitude is past the pole, Rouyn-Noranda, at (0, 0), Kingston and
+Sherbrooke, with their coordinates swapped, and London, whose longitude lost its minus sign. The
+note lists where the failing points are, with the country that each one is in, so London's point is
+in China and the swapped points are in Antarctica. The step report gives the number of rows near
+each one:
+
+```{.python .cell-code}
+validation.get_step_report(i=1)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Burlington passes, though its point is in Vermont: it's within a degree of Saint-Jean-sur-Richelieu,
+so a point placed in the wrong town isn't found when that town is near the other rows. The distance
+is a trade-off: a smaller one finds more faults, but also fails the depots that are far from the
+others for good reason (with `max_distance=1`, Saguenay, 1.6 degrees from Québec, fails too). It's
+in the units of the CRS, so it's in degrees here.
+
+Rows at the same location count as each other's neighbours, so two rows at one point far from the
+others both pass, which is why the step goes well with
+[`Validate.col_vals_geo_not_stacked()`](../../reference/Validate.col_vals_geo_not_stacked.md#pointblank.Validate.col_vals_geo_not_stacked). With a higher
+`min_rows=`, a row needs that many other rows near it, which finds small clusters far from the rest:
+
+```{.python .cell-code}
+(
+    pb.Validate(data=depots, tbl_name="depots")
+    .col_vals_geo_not_isolated(columns=point, max_distance=2, min_rows=3)
+    .interrogate()
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Windsor (with only Sarnia near it) and Saguenay (with Québec and Lévis) fail as well. The points
+are compared by a join in the table's own backend, which puts them in the cells of a grid rather
+than comparing each pair, so the step takes about as long as a group-by of the table, even on
+millions of rows. A [`geo.point()`](../../reference/geo.point.md#pointblank.geo.point) needs nothing installed and is checked
+on every backend. A geometry that isn't a point is treated as missing.
+
 # In Polars
 
 A Polars table can hold geometries as WKB, in a `Binary` column, or as WKT, in a `String` column
@@ -1043,9 +1407,13 @@ depots_db = con.create_table("depots", depots)
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-A PostGIS table works in the same way, and its `geometry` and `geography` columns keep their CRS
-(their SRID). The steps on another database table, or on a PySpark DataFrame, collect the distinct
-points (or geometries) and check them in memory.
+A region in each row, the land, and the checks across rows run in the database too: the regions
+are sent to the database as the cells of a grid, and the rows are joined to them (or to each other)
+there. A PostGIS table works in the same way, and its `geometry` and `geography` columns keep their
+CRS (their SRID). The steps on another database table, or on a PySpark DataFrame, collect the
+distinct points (or geometries) and check them in memory, but for those of
+[`Validate.col_vals_geo_not_isolated()`](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated) on a
+[`geo.point()`](../../reference/geo.point.md#pointblank.geo.point), whose join runs in any backend.
 
 # In YAML and CI
 
@@ -1091,7 +1459,9 @@ steps:
 ```
 
 A bounding box is written as a list (`region: [-95.2, 41.6, -57.1, 62.6]`), and a polygon as WKT,
-as GeoJSON, or as the path of a `.geojson` file.
+as GeoJSON, or as the path of a `.geojson` file. The land is `region: land`, and a country in each
+row is `region: pb.col("country")`, neither of which needs `allow_python=True`; a region in each
+row from a `ref_table=` needs the table, so it's written in Python.
 
 In a CI job, or before the zones are published, `pb run` interrogates the configuration, and with
 `--fail-on any` it exits with an error when any step has a failing test unit:
@@ -1107,9 +1477,10 @@ maps and the routing that use it.
 
 These aren't supported at present:
 
-* other checks across the rows of a table, such as the distance from each point to its nearest
-  neighbour;
-* a region given in each row (e.g., the country that a row's address should be in);
+* isolated geometries other than points, such as a polygon far from all the others;
+* lines that cross themselves, which are valid (shapely's `is_simple()` finds them);
+* points that must be at sea, such as ships\' positions (the land's coasts have a margin, so a ship
+  in a harbour is on land);
 * the native GeoArrow types (such as GeoPolars\' `PointXY`) in a PyArrow table, which can be
   converted to WKB first, or read into Polars with GeoPolars.
 

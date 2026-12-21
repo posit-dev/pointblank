@@ -146,6 +146,14 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     a **table comparison**, `pb make-template` creates a starter file, and `pb edit` opens the **AI
     Validation Editor**. See also **exit code**. [Learn
     more](../../reference/cli/index.md).
+* Closing
+  - Growing a shape by a distance and shrinking it back by the same distance, which fills the gaps
+    and notches narrower than twice that distance while leaving the rest of the shape as it was.
+     [col\_vals\_geo\_coverage()](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage) with `match_vertices=False` closes the union of
+    the column's polygons by half of `gap_width=`, and what the closing fills is a gap between them,
+    so a gap is found whether or not polygons enclose it, and a larger `gap_width=` never finds fewer
+    gaps. See also **coverage**. [Learn
+    more](../advanced-validation/geospatial-data.md#gaps-between-parcels).
 * Coded missing value
   - A stand-in value, such as `-99` or `"UNK"`, that means a value is missing for a known reason (for
     example, the person refused to answer or wasn't asked). The [MissingSpec](../../reference/MissingSpec.md#pointblank.MissingSpec) class lists which codes
@@ -269,7 +277,9 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     only when its polygon overlaps another or runs along a gap narrower than `gap_width=`. Use the
     default for polygons that GEOS's coverage operations will use, and `match_vertices=False` for
     polygons digitized apart (such as parcels from different surveys), whose vertices rarely
-    match. See also **geospatial check**, **overlap**, and **sliver**. [Learn
+    match (see [Gaps Between
+    Parcels](../advanced-validation/geospatial-data.md#gaps-between-parcels)). See also **closing**,
+     **geospatial check**, **overlap**, and **sliver**. [Learn
     more](../advanced-validation/geospatial-data.md#polygons-that-tile-an-area).
 * Critical
   - See **warning, error, and critical**.
@@ -287,7 +297,8 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     the gap. [col\_vals\_geo\_not\_dangling()](../../reference/Validate.col_vals_geo_not_dangling.md#pointblank.Validate.col_vals_geo_not_dangling) fails the rows whose line has an end
     that touches no other line but is within `tolerance=` of one (a distance, in the units of the
      **CRS**); an end that's further from every line is a dead end, and passes. See also **geospatial
-    check**. [Learn more](../advanced-validation/geospatial-data.md#lines-that-should-meet).
+    check** and **node**. [Learn
+    more](../advanced-validation/geospatial-data.md#lines-that-should-meet).
 * Data card
   - A Markdown document that describes a dataset for the people who use it, written from a
     validation with [Validate.to\_data\_card()](../../reference/Validate.to_data_card.md#pointblank.Validate.to_data_card). By default it's a Hugging Face dataset card, which can
@@ -395,7 +406,8 @@ shown in `code`. Terms in **bold** have their own entry on this page.
   - A **validation step** on the locations in a table: points made from a longitude and a latitude
     column (with [geo.point()](../../reference/geo.point.md#pointblank.geo.point)), or a column of geometries. [col\_vals\_geo\_valid()](../../reference/Validate.col_vals_geo_valid.md#pointblank.Validate.col_vals_geo_valid)
     checks that each is valid, [col\_vals\_geo\_in\_region()](../../reference/Validate.col_vals_geo_in_region.md#pointblank.Validate.col_vals_geo_in_region) that it's inside a
-    region (such as a country or a table of polygons), [col\_vals\_geo\_type()](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type)
+    region (such as a country, land, a table of polygons, or a region given in each row, like the
+    country of a customer's address), [col\_vals\_geo\_type()](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type)
     that it's of the expected type (and, with `dims=`, has the expected dimensions),
      [col\_geo\_crs\_match()](../../reference/Validate.col_geo_crs_match.md#pointblank.Validate.col_geo_crs_match) that the column has the expected **CRS**,
      [col\_vals\_geo\_precision()](../../reference/Validate.col_vals_geo_precision.md#pointblank.Validate.col_vals_geo_precision) that it has a coordinate with enough decimals,
@@ -406,11 +418,11 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     two polygons share an area (an **overlap**), [col\_vals\_geo\_coverage()](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage)
     that the polygons form a valid **coverage**, [col\_vals\_geo\_not\_dangling()](../../reference/Validate.col_vals_geo_not_dangling.md#pointblank.Validate.col_vals_geo_not_dangling)
     that the lines of a network have no **dangle**, [col\_vals\_geo\_noded()](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded)
-    that they meet only at their vertices (or, with `at="ends"`, only at their ends), and
-     [col\_vals\_geo\_not\_isolated()](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated) that a point isn't an **isolated point**. Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the
-    comparison methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
-     **sliver**, and **WKT and WKB**. [Learn
-    more](../advanced-validation/geospatial-data.md).
+    that they're **noded** (or, with `at="ends"`, meet only at their ends), and
+     [col\_vals\_geo\_not\_isolated()](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated) that a point isn't an **isolated point**.
+    Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison methods. See also **antimeridian**,
+     **area of use**, **closing**, **Null Island**, **orientation**, **sliver**, and **WKT and WKB**.
+    [Learn more](../advanced-validation/geospatial-data.md).
 * Global settings
   - Default settings that apply to every validation in your Python session, changed with
      `pb.config()`. They control what the **validation report** includes (for example, the header,
@@ -458,7 +470,7 @@ shown in `code`. Terms in **bold** have their own entry on this page.
      [col\_vals\_geo\_not\_isolated()](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated) fails each row with fewer than `min_rows=`
     other rows within `max_distance=` of its point (rows at the same location count as each other's
     neighbours). See also **stacked location**. [Learn
-    more](../advanced-validation/geospatial-data.md).
+    more](../advanced-validation/geospatial-data.md#isolated-points).
 * JSON report
   - The validation results as JSON text, which other programs can read. You get it with
      [Validate.get\_json\_report()](../../reference/Validate.get_json_report.md#pointblank.Validate.get_json_report), and you can choose which details to include with `use_fields=` or
@@ -516,6 +528,15 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     in tables read from JSON and Parquet files. Pointblank checks them with a **field path** or a
      **list check**, using the usual **validation methods**. [Learn
     more](../advanced-validation/nested-data.md).
+* Node (noded)
+  - A point where lines of a network are joined, such as a road junction. Lines are *noded* when
+    every point where one meets another is a vertex of each (a node), so that a route along the
+    network can turn there. Two roads digitized one at a time can cross with no vertex where they
+    cross, or a road can end on another that has no vertex there.
+     [col\_vals\_geo\_noded()](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded) fails the rows whose line meets another away from
+    its own vertices, or, with `at="ends"` (for a routing graph, whose edges join only at their
+    ends), away from its ends. See also **dangle** and **geospatial check**. [Learn
+    more](../advanced-validation/geospatial-data.md#unnoded-crossings).
 * Null flavor
   - A standard code from the HL7 and **CDISC** standards that says why a value is missing. For
     example, `"NI"` means no information, `"UNK"` means unknown, and `"ASKU"` means asked but
