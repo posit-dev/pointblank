@@ -36,6 +36,34 @@ DATASETS: dict[str, dict[str, Any]] = {
         "description": "Metrics of four training runs, one with faults",
         "date_columns": [],
     },
+    "depots": {
+        "dims": "40 rows × 5 columns",
+        "description": "Delivery depots in Ontario and Québec, some misplaced",
+        "date_columns": [],
+        "geometry": ("lon", "lat"),
+        "crs": "EPSG:4326",
+    },
+    "service_zones": {
+        "dims": "12 rows × 2 columns",
+        "description": "The depots' service zones, some malformed",
+        "date_columns": [],
+        "geometry": "geometry",
+        "crs": "EPSG:4326",
+    },
+    "toronto_roads": {
+        "dims": "9 rows × 3 columns",
+        "description": "Downtown Toronto roads that don't all meet",
+        "date_columns": [],
+        "geometry": "geometry",
+        "crs": "EPSG:32617",
+    },
+    "toronto_districts": {
+        "dims": "8 rows × 2 columns",
+        "description": "Toronto delivery districts that don't tile",
+        "date_columns": [],
+        "geometry": "geometry",
+        "crs": "EPSG:32617",
+    },
 }
 DATASET_NAMES = tuple(DATASETS)
 
