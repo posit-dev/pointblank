@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" role="img" aria-label="The service_zones emblem: four overlapping colored circles, and a dashed triangle.">
+<title>The service_zones emblem: four overlapping colored circles, and a dashed triangle.</title>
+<defs><clipPath id="disc"><circle cx="120" cy="120" r="112"/></clipPath></defs>
+<circle cx="120" cy="120" r="116" fill="#f1faee"/>
+<g clip-path="url(#disc)"><circle cx="86" cy="86" r="50" fill="#06d6a0" opacity="0.55" stroke="#073b4c" stroke-width="1.5"/><circle cx="150" cy="80" r="44" fill="#118ab2" opacity="0.55" stroke="#073b4c" stroke-width="1.5"/><circle cx="118" cy="128" r="46" fill="#ffd166" opacity="0.55" stroke="#073b4c" stroke-width="1.5"/><circle cx="170" cy="132" r="30" fill="#ef476f" opacity="0.55" stroke="#073b4c" stroke-width="1.5"/><path d="M 40,52 L 70,40 L 60,70 Z" fill="none" stroke="#073b4c" stroke-width="1.5" stroke-dasharray="3 3"/>
+<rect x="0" y="144" width="240" height="54" fill="#f1faee" opacity="0.82"/></g>
+<circle cx="120" cy="120" r="112" fill="none" stroke="#073b4c" stroke-width="2"/>
+<circle cx="120" cy="120" r="116" fill="none" stroke="#073b4c" stroke-width="0.8" opacity="0.6"/>
+<text x="120" y="168" text-anchor="middle" font-family="'Gill Sans', 'Gill Sans MT', Calibri, sans-serif" font-size="22.8" font-weight="700" fill="#073b4c" style="paint-order:stroke" stroke="#f1faee" stroke-width="5" stroke-linejoin="round">service zones</text>
+<text x="120" y="190" text-anchor="middle" font-family="'Avenir Next', Avenir, 'Segoe UI', sans-serif" font-size="9.5" letter-spacing="1.6" fill="#073b4c" style="paint-order:stroke" stroke="#f1faee" stroke-width="4">TWELVE POLYGONS</text>
+</svg>

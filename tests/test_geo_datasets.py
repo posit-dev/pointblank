@@ -9,10 +9,13 @@ The tests add two small geo datasets to the registry, with their files in a temp
 
 from __future__ import annotations
 
+import importlib.util
 import io
 import json
 import sys
 import zipfile
+from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -51,6 +54,8 @@ DATASET_INFO = {
         "crs": "EPSG:4326",
     },
 }
+
+ROOT = Path(__file__).resolve().parents[1]
 
 ZONE_A = "POLYGON ((630000.25 4833000.5, 630010.25 4833000.5, 630010.25 4833010.5, 630000.25 4833010.5, 630000.25 4833000.5))"
 
@@ -101,6 +106,18 @@ def geo_datasets(tmp_path, monkeypatch):
     monkeypatch.setattr(validate_module, "_dataset_file", dataset_file)
     monkeypatch.setattr(validate_module, "_DATA_PATH_FILES", {})
     return tmp_path
+
+
+@pytest.fixture
+def no_geo_datasets():
+    """Take the datasets with geometries out of the registry, and put them back in order after."""
+    registry = dict(DATASETS)
+    for name, info in registry.items():
+        if "geometry" in info:
+            del DATASETS[name]
+    yield
+    DATASETS.clear()
+    DATASETS.update(registry)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -162,7 +179,17 @@ def test_load_geopandas_checks_crs(geo_datasets) -> None:
 
 
 def test_load_geopandas_no_geometry() -> None:
-    # No bundled dataset has geometries yet, so the message lists none
+    # The message lists the bundled datasets with geometries
+    with pytest.raises(ValueError, match="has no geometries") as error:
+        pb.load_dataset("small_table", tbl_type="geopandas")
+    assert str(error.value).endswith(
+        "These datasets have geometries:\n- `depots`\n- `service_zones`\n- `toronto_roads`\n"
+        "- `toronto_districts`"
+    )
+
+
+def test_load_geopandas_no_geometry_without_geo_datasets(no_geo_datasets) -> None:
+    # With no datasets with geometries, the message lists none
     with pytest.raises(ValueError, match="has no geometries") as error:
         pb.load_dataset("small_table", tbl_type="geopandas")
     assert "These datasets" not in str(error.value)
@@ -358,9 +385,218 @@ def test_datasets_command_marks_geo_datasets(geo_datasets) -> None:
     assert 'tbl_type="geopandas"' in output
 
 
-def test_datasets_command_without_geo_datasets() -> None:
+def test_datasets_command_bundled_geo_datasets() -> None:
+    output = _datasets_output()
+
+    assert "points (lon, lat), EPSG:4326" in output
+    assert "WKT (geometry), EPSG:32617" in output
+    assert "toronto_districts" in output
+
+
+def test_datasets_command_without_geo_datasets(no_geo_datasets) -> None:
     output = _datasets_output()
 
     assert "small_table" in output
     assert "Geometry" not in output
     assert "geopandas" not in output
+
+
+# ---------------------------------------------------------------------------------------------
+# The bundled geo datasets
+# ---------------------------------------------------------------------------------------------
+
+GEO_DATASETS = ["depots", "service_zones", "toronto_roads", "toronto_districts"]
+
+POINT = pb.geo.point(lon="lon", lat="lat")
+
+
+def _generator() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "generate_geo_datasets", ROOT / "scripts" / "generate_geo_datasets.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _failing(validation, i: int, column: str) -> set:
+    """The values in `column` of the rows that fail step `i`."""
+    extract = validation.get_data_extracts(i=i, frame=True)
+    values = set(extract[column]) if len(extract) else set()
+    assert len(values) == validation.n_failed(i=i, scalar=True)
+    return values
+
+
+def _failing_list(validation, i: int, column: str) -> list:
+    """The sorted values in `column` of the rows that fail step `i`, with any repeats."""
+    extract = validation.get_data_extracts(i=i, frame=True)
+    values = sorted(extract[column]) if len(extract) else []
+    assert len(values) == validation.n_failed(i=i, scalar=True)
+    return values
+
+
+def _geo_table(name: str, tbl_type: str) -> Any:
+    if tbl_type == "duckdb":
+        pytest.importorskip("ibis")
+    else:
+        pytest.importorskip("geopandas")
+    return pb.load_dataset(name, tbl_type=tbl_type)
+
+
+@pytest.mark.parametrize("name", GEO_DATASETS)
+def test_bundled_geo_datasets_current(name) -> None:
+    pytest.importorskip("shapely")
+    pytest.importorskip("polars")
+
+    # The CSV files are what `scripts/generate_geo_datasets.py` writes
+    with zipfile.ZipFile(ROOT / "pointblank" / "data" / f"{name}.zip") as zf:
+        bundled = zf.read(f"{name}.csv").decode("utf-8")
+    assert bundled == _generator().csv_text(name)
+
+
+@pytest.mark.parametrize("name", GEO_DATASETS)
+def test_bundled_geo_datasets_load(name) -> None:
+    gpd = pytest.importorskip("geopandas")
+    pytest.importorskip("pyproj")
+
+    info = DATASETS[name]
+    table = pb.load_dataset(name, tbl_type="geopandas")
+
+    assert isinstance(table, gpd.GeoDataFrame)
+    assert table.crs == info["crs"]
+    n_rows, n_columns = (int(n) for n in info["dims"].replace("rows ×", "").split()[:2])
+    # (a dataset of points gets a `geometry` column, made from `lon` and `lat`)
+    assert table.shape == (n_rows, n_columns + isinstance(info["geometry"], tuple))
+    assert not table.geometry.isna().any()
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "duckdb"])
+def test_depots_faults(tbl_type) -> None:
+    pytest.importorskip("shapely")
+    if tbl_type == "duckdb":
+        pytest.importorskip("ibis")
+    depots = pb.load_dataset("depots", tbl_type=tbl_type)
+    zones = _geo_table("service_zones", "geopandas")
+
+    validation = (
+        pb.Validate(data=depots)
+        .col_vals_geo_valid(columns=POINT)
+        .col_vals_geo_in_region(columns=POINT, region="CA")
+        .col_vals_geo_in_region(columns=POINT, region=zones)
+        .col_vals_geo_in_region(
+            columns=POINT, region=pb.col("zone"), ref_table=zones, ref_column="zone"
+        )
+        .col_vals_geo_not_isolated(columns=POINT, max_distance=2)
+        .col_vals_geo_not_isolated(columns=POINT, max_distance=2, min_rows=3)
+        .interrogate()
+    )
+
+    misplaced = {"Kingston", "Sherbrooke", "London", "North Bay", "Rouyn-Noranda"}
+    # (the depots in the zones that aren't valid polygons: Kingston, Mauricie and Estrie)
+    unzoned = {"Belleville", "Trois-Rivières", "Drummondville", "Granby"}
+
+    # North Bay's latitude is past the pole, and Rouyn-Noranda is at (0, 0)
+    assert _failing(validation, 1, "city") == {"North Bay", "Rouyn-Noranda"}
+    # Burlington is in Vermont
+    assert _failing(validation, 2, "city") == misplaced | {"Burlington"}
+    assert _failing(validation, 3, "city") == misplaced | {"Burlington"} | unzoned
+    # Gatineau was given the Montréal zone (and Abitibi has no zone)
+    assert _failing(validation, 4, "city") == misplaced | {"Burlington", "Gatineau"} | unzoned
+    assert _failing(validation, 5, "city") == misplaced
+    assert _failing(validation, 6, "city") == misplaced | {"Windsor", "Saguenay"}
+
+
+@pytest.mark.parametrize("tbl_type", ["geopandas", "duckdb"])
+def test_service_zones_faults(tbl_type) -> None:
+    pytest.importorskip("shapely")
+    zones = _geo_table("service_zones", tbl_type)
+
+    validation = (
+        pb.Validate(data=zones)
+        .col_vals_geo_valid(columns="geometry")
+        .col_vals_geo_type(columns="geometry", types=["Polygon", "MultiPolygon"])
+        .col_vals_ge(columns=pb.geo.n_points("geometry"), value=5)
+        .col_vals_geo_valid(columns="geometry", orientation="ccw")
+        .interrogate()
+    )
+
+    # Kingston crosses itself, and Mauricie is empty
+    assert _failing(validation, 1, "zone") == {"Kingston", "Mauricie"}
+    # Estrie is a collection with a stray line
+    assert _failing(validation, 2, "zone") == {"Estrie", "Mauricie"}
+    # Saguenay is a triangle
+    assert _failing(validation, 3, "zone") == {"Mauricie", "Saguenay"}
+    # The zones drawn around a city go clockwise (and the three that aren't valid polygons fail
+    # too), while Southwest and Saguenay go counterclockwise
+    all_zones = set(pb.load_dataset("service_zones")["zone"])
+    assert _failing(validation, 4, "zone") == all_zones - {"Southwest", "Saguenay"}
+
+
+@pytest.mark.parametrize("tbl_type", ["geopandas", "duckdb"])
+def test_toronto_roads_faults(tbl_type) -> None:
+    pytest.importorskip("shapely")
+    roads = _geo_table("toronto_roads", tbl_type)
+
+    def at_grade(table):
+        # The roads that aren't on a bridge
+        if tbl_type == "duckdb":
+            return table.filter(table.layer == 0)
+        return table[table["layer"] == 0]
+
+    validation = (
+        pb.Validate(data=roads)
+        .col_vals_geo_not_dangling(columns="geometry", tolerance=1)
+        .col_vals_geo_noded(columns="geometry")
+        .col_vals_geo_noded(columns="geometry", pre=at_grade)
+        .col_vals_geo_noded(columns="geometry", at="ends")
+        .col_vals_geo_valid(columns="geometry")
+        .interrogate()
+    )
+
+    # Yonge St stops short of King St, and Sherbourne St runs past King St E
+    assert _failing(validation, 1, "road") == {"Yonge St", "Sherbourne St"}
+    unnoded = {"Bay St", "Church St", "Queen St", "King St E"}
+    # The Gardiner Expressway crosses Sherbourne St (and Sherbourne St's overshoot crosses King
+    # St E) with no vertex
+    assert _failing(validation, 2, "road") == unnoded | {"Gardiner Expy", "Sherbourne St"}
+    assert _failing(validation, 3, "road") == unnoded
+    assert _failing(validation, 4, "road") == unnoded | {
+        "Gardiner Expy",
+        "Sherbourne St",
+        "King St",
+        "Yonge St",
+    }
+    assert _failing(validation, 5, "road") == set()
+
+
+@pytest.mark.parametrize("tbl_type", ["geopandas", "duckdb"])
+def test_toronto_districts_faults(tbl_type) -> None:
+    pytest.importorskip("shapely")
+    districts = _geo_table("toronto_districts", tbl_type)
+
+    validation = (
+        pb.Validate(data=districts)
+        .col_vals_geo_not_overlapping(columns="geometry")
+        .col_vals_geo_not_overlapping(columns="geometry", max_overlap=1000)
+        .col_vals_geo_not_stacked(columns="geometry")
+        .col_vals_geo_coverage(columns="geometry")
+        .col_vals_geo_coverage(columns="geometry", gap_width=1)
+        .col_vals_geo_valid(columns="geometry")
+        .interrogate()
+    )
+
+    # Centre runs into East, North-East into North (a sliver), and North-West is there twice
+    overlapping = ["Centre", "East", "North", "North-East", "North-West", "North-West"]
+    assert _failing_list(validation, 1, "district") == overlapping
+    assert _failing_list(validation, 2, "district") == [
+        "Centre",
+        "East",
+        "North-West",
+        "North-West",
+    ]
+    assert _failing_list(validation, 3, "district") == ["North-West", "North-West"]
+    assert _failing_list(validation, 4, "district") == overlapping
+    # Waterfront stops 30 cm short of West
+    assert _failing_list(validation, 5, "district") == sorted(overlapping + ["Waterfront", "West"])
+    assert _failing_list(validation, 6, "district") == []

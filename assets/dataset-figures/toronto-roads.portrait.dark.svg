@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 360 240" role="img" aria-label="toronto_roads: its 9 roads of downtown Toronto, each with its name, with Gardiner Expy on a bridge over the others (layer 1).">
+<title>toronto_roads: its 9 roads of downtown Toronto, each with its name, with Gardiner Expy on a bridge over the others (layer 1).</title>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }
+.frame { fill: #0d1117; stroke: #30363d; }
+.rule { stroke: #30363d; }
+.mono { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; fill: #e6edf3; }
+.dims { font-size: 8.5px; fill: #9198a1; }
+.lab { font-size: 9.5px; fill: #e6edf3; }
+.lab.tiny { font-size: 7.5px; }
+.lab.bold { font-weight: 650; }
+.lab.dim { fill: #9198a1; }
+.lab.acc { fill: #fb923c; }
+.lab.blu { fill: #60a5fa; }
+.lab.bg { paint-order: stroke; stroke: #0d1117; stroke-width: 3px; }
+.lab.on { fill: #0d1117; }
+.cell { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 8px; fill: #e6edf3; }
+.cell.dim { fill: #7d8590; }
+.cell.acc { fill: #fb923c; font-weight: 700; }
+.tint { fill: #3b2417; }
+.grid { stroke: #30363d; stroke-width: .6; fill: none; }
+.dot { fill: #e6edf3; fill-opacity: .85; }
+.dot.dim { fill: #7d8590; fill-opacity: .5; }
+.dot.acc { fill: #fb923c; fill-opacity: 1; }
+.ring { fill: none; stroke: #fb923c; stroke-width: 1.4; }
+.lead { stroke: #fb923c; stroke-width: .9; fill: none; }
+.lead.dash { stroke-dasharray: 3 3; }
+.line { fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.line.thin { stroke-width: 1; }
+.line.ink { stroke: #e6edf3; }
+.line.acc { stroke: #fb923c; }
+.line.dim { stroke: #7d8590; stroke-opacity: .6; }
+.bar { stroke: #30363d; stroke-width: 1.1; }
+.bar.ink { stroke: #7d8590; }
+.bar.acc { stroke: #fb923c; stroke-width: 1.6; }
+.tick { stroke: #7d8590; stroke-width: .35; }
+.tick.acc { stroke: #fb923c; }
+.strip { fill: #161b22; }
+.fill.ink { fill: #e6edf3; }
+.fill.acc { fill: #fb923c; }
+.fill.blu { fill: #60a5fa; }
+.heat { fill: #fb923c; }
+.heat.none { fill: #30363d; }
+.lead.thick { stroke-width: 1.6; }
+.land { fill: #161b22; stroke: #30363d; stroke-width: .5; }
+.zone { fill: rgba(230,237,243,.05); stroke: #e6edf3; stroke-width: .7; }
+.zone.dim { stroke: #7d8590; }
+.zone.acc { fill: #3b2417; stroke: #fb923c; stroke-width: 1.1; fill-opacity: .85; }
+.road { fill: none; stroke: #e6edf3; stroke-width: 1.3; stroke-linecap: round; }
+.road.dim { stroke: #7d8590; }
+.road.hw { stroke-width: 2.6; }
+.casing { fill: none; stroke: #0d1117; stroke-width: 6; }
+.patch { stroke: #0d1117; stroke-width: 1.2; fill-opacity: .55; }
+.c1 { fill: #c7d2fe; } .c2 { fill: #fde68a; } .c3 { fill: #bbf7d0; } .c4 { fill: #fecaca; }
+.c5 { fill: #e9d5ff; } .c6 { fill: #bae6fd; } .c7 { fill: #fed7aa; }
+</style>
+<rect x="0.5" y="0.5" width="359" height="239" rx="6" class="frame"/>
+<path d="M28,129.8 L104,129.8 L161,129.8 L218,129.8" class="road"/><path d="M218,129.8 L313,129.8 L332,129.8" class="road"/><path d="M66,91.8 L104,91.8 L134.4,91.8 L218,91.8" class="road"/><path d="M104,129.8 L104,53.8" class="road"/><path d="M134.4,129.8 L134.4,91.8 L134.4,53.8" class="road"/><path d="M161,129.8 L161,53.8" class="road"/><path d="M275,53.8 L275,129.8" class="road"/><path d="M313,186.8 L313,129.8" class="road"/><path d="M28,160.2 L332,160.2" class="casing"/><path d="M28,160.2 L332,160.2" class="road hw"/><text x="32" y="126.8" class="lab tiny bg">King St</text><text x="222" y="126.8" class="lab tiny bg">King St E</text><text x="70" y="88.8" class="lab tiny bg">Queen St</text><text transform="translate(106.5,49.8) rotate(-90)" class="lab tiny bg">Bay St</text><text transform="translate(136.9,49.8) rotate(-90)" class="lab tiny bg">Yonge St</text><text transform="translate(163.5,49.8) rotate(-90)" class="lab tiny bg">Church St</text><text transform="translate(277.5,49.8) rotate(-90)" class="lab tiny bg">Jarvis St</text><text x="313" y="195.8" class="lab tiny bg" text-anchor="middle">Sherbourne St</text><text x="32" y="170.2" class="lab tiny bg">Gardiner Expy</text>
+<line x1="12" y1="206" x2="348" y2="206" class="rule"/>
+<text x="12" y="220" class="mono" font-size="9.8">pb.load_dataset(&quot;toronto_roads&quot;)</text>
+<text x="12" y="232" class="dims">9 rows · road, layer, geometry · EPSG:32617</text>
+</svg>

@@ -80,7 +80,8 @@ def _load_data_source(data_source: str) -> Any:
     ----------
     data_source : str
         The data source which could be:
-        - A pointblank dataset name (small_table, game_revenue, nycflights, global_sales, training_runs)
+        - A pointblank dataset name (small_table, game_revenue, nycflights, global_sales,
+          training_runs, depots, service_zones, toronto_roads, toronto_districts)
         - A GitHub URL pointing to a CSV or Parquet file
         - A database connection string (e.g., "duckdb:///path/to/file.ddb::table_name")
         - A CSV file path (string or Path object with .csv extension)
@@ -1128,7 +1129,8 @@ def info(data_source: str | None) -> None:
     - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
     - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
+    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
+      training_runs, depots, service_zones, toronto_roads, toronto_districts)
     """
     try:
         # Handle missing data_source with concise help
@@ -1212,7 +1214,8 @@ def preview(
     - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
     - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
+    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
+      training_runs, depots, service_zones, toronto_roads, toronto_districts)
     - Piped data from pb pl command
 
     COLUMN SELECTION OPTIONS:
@@ -1459,7 +1462,8 @@ def scan(
     - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
     - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
+    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
+      training_runs, depots, service_zones, toronto_roads, toronto_districts)
     - Piped data from pb pl command
     """
     try:
@@ -1595,7 +1599,8 @@ def missing(data_source: str | None, output_html: str | None) -> None:
     - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
     - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
+    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
+      training_runs, depots, service_zones, toronto_roads, toronto_districts)
     - Piped data from pb pl command
     """
     try:
@@ -1780,7 +1785,8 @@ def validate(
     - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
     - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
+    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
+      training_runs, depots, service_zones, toronto_roads, toronto_districts)
 
     AVAILABLE CHECK_TYPES:
 
@@ -4615,7 +4621,8 @@ def run(
     - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
     - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
     - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
+    - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
+      training_runs, depots, service_zones, toronto_roads, toronto_districts)
 
     Examples:
 
