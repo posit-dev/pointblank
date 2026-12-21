@@ -41,6 +41,18 @@ text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 
 .fill.blu { fill: #2563eb; }
 .heat { fill: #c2410c; }
 .heat.none { fill: #d0d7de; }
+.lead.thick { stroke-width: 1.6; }
+.land { fill: #eef1f4; stroke: #c9d1d9; stroke-width: .5; }
+.zone { fill: rgba(31,35,40,.05); stroke: #1f2328; stroke-width: .7; }
+.zone.dim { stroke: #8b949e; }
+.zone.acc { fill: #f6e4dd; stroke: #c2410c; stroke-width: 1.1; fill-opacity: .85; }
+.road { fill: none; stroke: #1f2328; stroke-width: 1.3; stroke-linecap: round; }
+.road.dim { stroke: #8b949e; }
+.road.hw { stroke-width: 2.6; }
+.casing { fill: none; stroke: #ffffff; stroke-width: 6; }
+.patch { stroke: #ffffff; stroke-width: 1.2; fill-opacity: 1; }
+.c1 { fill: #c7d2fe; } .c2 { fill: #fde68a; } .c3 { fill: #bbf7d0; } .c4 { fill: #fecaca; }
+.c5 { fill: #e9d5ff; } .c6 { fill: #bae6fd; } .c7 { fill: #fed7aa; }
 </style>
 <rect x="0.5" y="0.5" width="359" height="239" rx="6" class="frame"/>
 <rect x="15" y="19" width="113.6" height="101.7" rx="2" class="fill blu"/><text x="20" y="31" class="lab on">Australia</text><text x="20" y="42" class="lab tiny on">75.6M</text><rect x="15" y="122.7" width="113.6" height="70.3" rx="2" class="fill blu"/><text x="20" y="134.7" class="lab on">Japan</text><text x="20" y="145.7" class="lab tiny on">52.7M</text><text x="71.8" y="13" class="lab bold" text-anchor="middle">Asia Pacific</text><rect x="130.6" y="19" width="108.7" height="61.4" rx="2" class="fill acc"/><text x="135.6" y="31" class="lab on">UK</text><text x="135.6" y="42" class="lab tiny on">44.3M</text><rect x="130.6" y="82.4" width="108.7" height="55.6" rx="2" class="fill acc"/><text x="135.6" y="94.4" class="lab on">France</text><text x="135.6" y="105.4" class="lab tiny on">40.2M</text><rect x="130.6" y="140" width="108.7" height="53" rx="2" class="fill acc"/><text x="135.6" y="152" class="lab on">Germany</text><text x="135.6" y="163" class="lab tiny on">38.4M</text><text x="184.9" y="13" class="lab bold" text-anchor="middle">Europe</text><rect x="241.2" y="19" width="103.8" height="87.5" rx="2" class="fill ink"/><text x="246.2" y="31" class="lab on">USA</text><text x="246.2" y="42" class="lab tiny on">59.7M</text><rect x="241.2" y="108.5" width="103.8" height="84.5" rx="2" class="fill ink"/><text x="246.2" y="120.5" class="lab on">Canada</text><text x="246.2" y="131.5" class="lab tiny on">57.7M</text><text x="293.1" y="13" class="lab bold" text-anchor="middle">North America</text>
