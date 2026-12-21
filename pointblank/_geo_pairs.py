@@ -1,7 +1,7 @@
 """
 The checks across rows of a geometry column: `col_vals_geo_not_overlapping()`,
-`col_vals_geo_coverage()`, `col_vals_geo_not_dangling()`, and `col_vals_geo_not_stacked()` of
-geometries with `within=`.
+`col_vals_geo_coverage()`, `col_vals_geo_not_dangling()`, `col_vals_geo_noded()`, and
+`col_vals_geo_not_stacked()` of geometries with `within=`.
 
 A row's result depends on the other rows. For the overlaps, the pairs of rows that may meet are
 found first:
@@ -39,6 +39,14 @@ the bounds in DuckDB, again as an `IE_JOIN`, with the empty parts and the geomet
 lines given null bounds instead of filtered out, which makes DuckDB plan a slower merge join, and
 by `ST_DWithin()` in PostGIS), other than its own part. An end dangles if it touches none of them
 and is within `tolerance` of one, and a row's reason gives the first of its dangling ends.
+
+The crossings are found from the parts of the distinct lines, each paired with the parts of every
+row that it meets (by `intersects` in the `STRtree`, by the bounds of both in DuckDB, as an
+`IE_JOIN`, and by `ST_DWithin()` with a distance of 0 in PostGIS), other than itself (but with its
+copies, for a line of more than one row). A part fails where the intersection of a pair has a
+stretch, or a point that isn't one of the part's vertices (or ends), so each side of a pair is
+tested against its own vertices. A row's reason gives its longest stretch, from its lowest vertex,
+or else the number of its points and the lowest of them.
 """
 
 from __future__ import annotations
@@ -1815,4 +1823,477 @@ def interrogate_geo_not_dangling(
         "crs": crs_label(crs),
     }
     results = results.drop([UNUSABLE_COLUMN, _STATUS_COLUMN, _ENDS_COLUMN])
+    return _lazy_if_needed(results, was_polars_lazy).to_native(), info
+
+
+# ---------------------------------------------------------------------------------------------
+# `col_vals_geo_noded()`
+# ---------------------------------------------------------------------------------------------
+
+# The columns that the crossings give, with their types: whether a line's reason is a stretch that
+# it shares with another line (1 if so), and whether it's one of the copies of a line (for the
+# step's note), which are taken off with the status
+_STRETCH_COLUMN = "pb_geo_stretch_"
+_CROSSING_COLUMNS = {REASON_COLUMN: "string", _STRETCH_COLUMN: "int64", _COPY_COLUMN: "int64"}
+
+# What a line meets another at, in its reason, for each setting of `at=`
+_CROSSING_AT = {"vertices": "a vertex", "ends": "an end"}
+
+
+def _crossing_reason(points: int, x: float, y: float, at: str) -> str:
+    where = f"({_coordinate_text(x)}, {_coordinate_text(y)})"
+    if points == 1:
+        return f"crossing: meets a line at {where}, not at {_CROSSING_AT[at]}"
+    return f"crossing: meets lines at {points} points, first at {where}, none at {_CROSSING_AT[at]}"
+
+
+def _stretch_reason(length: float, x: float, y: float) -> str:
+    return (
+        f"crossing: shares {_area_text(length)} of a line, "
+        f"from ({_coordinate_text(x)}, {_coordinate_text(y)})"
+    )
+
+
+def _crossings(geometries: Geometries, counts: Any, at: str) -> dict[str, Any]:
+    """
+    The reason that each geometry fails `col_vals_geo_noded()` (`None` if it passes), with whether
+    the reason is a shared stretch and whether it's a copy (see `_CROSSING_COLUMNS`), and why it
+    can't be checked (`empty`, `undecodable`, or `not_line`), with shapely, for geometries that
+    each have `counts` rows.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    values = geometries.values
+    unusable = np.full(len(values), None, dtype=object)
+    out = {name: np.full(len(values), None, dtype=object) for name in _CROSSING_COLUMNS}
+    present = np.flatnonzero([value is not None for value in values])
+    geoms = values[present]
+    if len(geoms):
+        empty = shapely.is_empty(geoms)
+        # (a linear ring, which a WKB can't hold but shapely can, is a closed line)
+        lines = np.isin(shapely.get_type_id(geoms), (1, 2, 5))
+        flag = np.full(len(geoms), None, dtype=object)
+        flag[~empty & ~lines] = "not_line"
+        flag[empty] = "empty"
+        unusable[present] = flag
+        rows = present[~empty & lines]
+        if len(rows):
+            computed = _distinct_crossings(values[rows], np.asarray(counts)[rows], at)
+            for name, value in computed.items():
+                out[name][rows] = value
+    unusable[geometries.undecodable] = "undecodable"
+    return {UNUSABLE_COLUMN: unusable, **out}
+
+
+def _distinct_crossings(geoms: Any, counts: Any, at: str) -> dict[str, Any]:
+    """
+    The columns of `_CROSSING_COLUMNS` for `geoms` (lines), from the parts of the distinct ones:
+    each part is paired with every other part that it meets (of any row, its own included), and
+    with itself for a line of more than one row. A part fails where the intersection of a pair has
+    a stretch, or a point that isn't one of the part's vertices (or ends, with `at="ends"`). A
+    line's reason gives its longest stretch, from its lowest vertex (by x, then y), or else the
+    number of its points and the lowest of them.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    keys, first, inverse = np.unique(
+        shapely.to_wkb(geoms).astype(object), return_index=True, return_inverse=True
+    )
+    inverse = inverse.reshape(-1)
+    weights = np.zeros(len(keys), dtype=np.int64)
+    np.add.at(weights, inverse, counts)
+    distinct = geoms[first]
+
+    # The parts of the distinct lines, and the pairs of them that meet (a part of a line of more
+    # than one row meets its copy)
+    parts, owner = shapely.get_parts(distinct, return_index=True)
+    kept = ~shapely.is_empty(parts)
+    parts, owner = parts[kept], owner[kept]
+    i, j = shapely.STRtree(parts).query(parts, predicate="intersects")
+    other = i != j
+    copied = np.flatnonzero(weights[owner] > 1)
+    i = np.concatenate([i[other], copied])
+    j = np.concatenate([j[other], copied])
+
+    # The pieces of each pair's intersection: its stretches, with the pair's length of them, and
+    # its points
+    pieces, pair = shapely.get_parts(shapely.intersection(parts[i], parts[j]), return_index=True)
+    pieces, piece = shapely.get_parts(pieces, return_index=True)
+    pair = pair[piece]
+    kept = ~shapely.is_empty(pieces)
+    pieces, pair = pieces[kept], pair[kept]
+    kind = shapely.get_type_id(pieces)
+    linear = np.isin(kind, (1, 2))
+    length = np.zeros(len(i))
+    np.add.at(length, pair[linear], shapely.length(pieces[linear]))
+    stretch_xy, vertex = shapely.get_coordinates(pieces[linear], return_index=True)
+    stretch_pair = pair[linear][vertex]
+
+    # The points that aren't the part's vertices (or ends)
+    points, point_pair = pieces[kind == 0], pair[kind == 0]
+    if at == "ends":
+        own = shapely.union(shapely.get_point(parts, 0), shapely.get_point(parts, -1))
+    else:
+        own = shapely.extract_unique_points(parts)
+    off = ~shapely.intersects(points, own[i[point_pair]])
+    points, point_pair = points[off], point_pair[off]
+
+    # Each line's marks: the vertices of its stretches (kind 0), each with its pair's length, and
+    # its points (kind 1), once each, the first of which (by kind, the longest stretch, x and y)
+    # is given in the reason
+    line = np.concatenate([owner[i[stretch_pair]], owner[i[point_pair]]])
+    mark_kind = np.repeat([0, 1], [len(stretch_pair), len(point_pair)])
+    mark_length = np.concatenate([length[stretch_pair], np.zeros(len(point_pair))])
+    x = np.concatenate([stretch_xy[:, 0], shapely.get_x(points)])
+    y = np.concatenate([stretch_xy[:, 1], shapely.get_y(points)])
+    order = np.lexsort((y, x, -mark_length, mark_kind, line))
+    line, mark_kind, mark_length, x, y = (
+        line[order],
+        mark_kind[order],
+        mark_length[order],
+        x[order],
+        y[order],
+    )
+    lines, first_mark = np.unique(line, return_index=True)
+    is_point = mark_kind == 1
+    marked = np.unique(np.stack([line[is_point], x[is_point], y[is_point]], axis=1), axis=0)
+    n_points = np.bincount(marked[:, 0].astype(np.int64), minlength=len(keys))
+
+    reasons = np.full(len(keys), None, dtype=object)
+    stretch = np.full(len(keys), None, dtype=object)
+    copy = np.full(len(keys), None, dtype=object)
+    for k, m in zip(lines, first_mark):
+        if mark_kind[m] == 0:
+            reasons[k] = _stretch_reason(float(mark_length[m]), float(x[m]), float(y[m]))
+            stretch[k] = 1
+        else:
+            reasons[k] = _crossing_reason(int(n_points[k]), float(x[m]), float(y[m]), at)
+    copy[weights > 1] = 1
+    return {
+        REASON_COLUMN: reasons[inverse],
+        _STRETCH_COLUMN: stretch[inverse],
+        _COPY_COLUMN: copy[inverse],
+    }
+
+
+def _sql_crossings(native: Any, column: str, backend: str, at: str) -> Any:
+    """The table with the columns of `_crossings()`, in the database."""
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    G = dt.geometry
+    raw = native[column]
+    geometry = _sql_geometry(raw, backend)
+    if backend == "postgres":
+        # (EWKB keeps the SRID, which PostGIS needs to compare geometries)
+        key_of = _st("ST_AsEWKB", (G,), dt.binary)
+        from_key = _st("ST_GeomFromEWKB", (dt.binary,), G)
+    else:
+        key_of = lambda g: _sql_wkb(g, backend)  # noqa: E731
+        from_key = _st("ST_GeomFromWKB", (dt.binary,), G)
+    intersects = _st("ST_Intersects", (G, G), dt.boolean)
+    intersection = _st("ST_Intersection", (G, G), G)
+    difference = _st("ST_Difference", (G, G), G)
+    extract = _st("ST_CollectionExtract", (G, dt.int32), G)
+    points_of = _st("ST_Points", (G,), G)
+    length_of = _st("ST_Length", (G,), dt.float64)
+    start_point = _st("ST_StartPoint", (G,), G)
+    end_point = _st("ST_EndPoint", (G,), G)
+    d_within = _st("ST_DWithin", (G, G, dt.float64), dt.boolean)
+    is_empty = sql_function(backend, "is_empty", "boolean")
+    no_geometry = ibis.null(G)
+    no_bound = ibis.null("float64")
+    one, zero = ibis.literal(1, type="int64"), ibis.literal(0, type="int64")
+    no_number = ibis.null("int64")
+
+    def lines(g: Any) -> Any:
+        is_line = _sql_type_name(g, backend).isin(["linestring", "multilinestring"])
+        return (~is_empty(g) & is_line).fill_null(False)
+
+    def parts_of(table: Any, line: str, kept: list[str], prefix: str) -> Any:
+        # (each part of the geometries of `line`, with its number from 1, in the order that
+        # `shapely.get_parts()` gives them in)
+        if backend == "postgres":
+            count_parts = _st("ST_NumGeometries", (G,), dt.int64)
+            geometry_n = _st("ST_GeometryN", (G, dt.int32), G)
+            numbered = table.select(
+                *kept,
+                line,
+                **{f"{prefix}part": ibis.range(1, count_parts(table[line]) + 1, 1).unnest()},
+            )
+            part = numbered[f"{prefix}part"]
+            return numbered.select(
+                *kept,
+                f"{prefix}part",
+                **{f"{prefix}g": geometry_n(numbered[line], part.cast("int32"))},
+            )
+        dump = _st("ST_Dump", (G,), _dump_type())
+        dumped = table.select(*kept, pb_geo_u_=dump(table[line]).unnest())
+        u = dumped.pb_geo_u_
+        return dumped.select(
+            *kept,
+            **{f"{prefix}part": ibis.coalesce(u.path[0], 1).cast("int64"), f"{prefix}g": u.geom},
+        )
+
+    def bounded(table: Any, prefix: str) -> Any:
+        # (an empty part has no bounds, so it isn't joined; with no filter, whose estimate makes
+        # DuckDB 1.5 plan a `PIECEWISE_MERGE_JOIN`)
+        usable = ~is_empty(table[f"{prefix}g"])
+        return table.mutate(
+            **{
+                f"{prefix}{name}": ibis.ifelse(
+                    usable, sql_function(backend, name, "float64")(table[f"{prefix}g"]), no_bound
+                )
+                for name in ("x_min", "x_max", "y_min", "y_max")
+            }
+        )
+
+    # The parts of the distinct lines, each with its line's number of rows, rebuilt from their keys
+    distinct = (
+        native.select(**{f"{_A}k": key_of(geometry)})
+        .group_by(f"{_A}k")
+        .aggregate(**{f"{_A}n": ibis._.count()})
+    )
+    rebuilt = distinct.mutate(**{f"{_A}raw": from_key(distinct[f"{_A}k"])})
+    rebuilt = rebuilt.select(
+        f"{_A}k",
+        f"{_A}n",
+        **{f"{_A}line": ibis.ifelse(lines(rebuilt[f"{_A}raw"]), rebuilt[f"{_A}raw"], no_geometry)},
+    )
+    a = parts_of(rebuilt, f"{_A}line", [f"{_A}k", f"{_A}n"], _A)
+
+    # Every row (with no `group_by()`, which would make DuckDB 1.5 plan both sides on a CTE): in
+    # DuckDB, its parts, joined to the distinct parts on their bounds; in PostGIS, its line,
+    # joined on `ST_DWithin()` of the column itself with a distance of 0, for its GiST index (if
+    # it isn't a geography), and split into its parts after the join
+    b_line = ibis.ifelse(lines(geometry), geometry, no_geometry)
+    if backend == "postgres":
+        join = raw if raw.type().geotype != "geography" else geometry
+        b = native.select(**{f"{_B}k": key_of(geometry), f"{_B}line": b_line, f"{_B}join": join})
+        rows = a.join(b, [d_within(a[f"{_A}g"], b[f"{_B}join"], ibis.literal(0.0))])
+        joined = parts_of(rows, f"{_B}line", [*a.columns, f"{_B}k"], _B)
+    else:
+        a = bounded(a, _A)
+        b = native.select(**{f"{_B}k": key_of(geometry), f"{_B}line": b_line})
+        b = bounded(parts_of(b, f"{_B}line", [f"{_B}k"], _B), _B)
+        joined = a.join(
+            b,
+            [
+                a[f"{_A}x_min"] <= b[f"{_B}x_max"],
+                b[f"{_B}x_min"] <= a[f"{_A}x_max"],
+                a[f"{_A}y_min"] <= b[f"{_B}y_max"],
+                b[f"{_B}y_min"] <= a[f"{_A}y_max"],
+            ],
+        )
+
+    # The intersection of each part with each part that it meets, other than itself (but with its
+    # copies, for a line of more than one row): its stretches, and its points that aren't the
+    # part's vertices (or ends); the tests are columns after the join, not a filter, which DuckDB
+    # would push into it
+    pa, pb = joined[f"{_A}g"], joined[f"{_B}g"]
+    own = (
+        (joined[f"{_A}k"] == joined[f"{_B}k"])
+        & (joined[f"{_A}part"] == joined[f"{_B}part"])
+        & (joined[f"{_A}n"] == 1)
+    )
+    skipped = own | is_empty(pa) | is_empty(pb)
+    meeting = ibis.ifelse(
+        skipped, no_geometry, ibis.ifelse(intersects(pa, pb), intersection(pa, pb), no_geometry)
+    )
+    met = joined.select(
+        f"{_A}k",
+        f"{_A}n",
+        f"{_A}g",
+        pb_geo_m_=meeting,
+    )
+    stretches = extract(met.pb_geo_m_, ibis.literal(2, "int32"))
+    met = met.mutate(pb_geo_length_=length_of(stretches).fill_null(0.0), pb_geo_s_=stretches)
+    met_points = extract(met.pb_geo_m_, ibis.literal(1, "int32"))
+    if at == "ends":
+        off = difference(
+            difference(met_points, start_point(met[f"{_A}g"])), end_point(met[f"{_A}g"])
+        )
+    else:
+        off = difference(met_points, points_of(met[f"{_A}g"]))
+    # (a line's marks: the vertices of its stretches, or else its points; as a multipoint, which
+    # gives no part when it's empty)
+    stretched = met.pb_geo_length_ > 0
+    marks = met.select(
+        f"{_A}k",
+        f"{_A}n",
+        "pb_geo_length_",
+        pb_geo_kind_=ibis.ifelse(stretched, zero, one),
+        pb_geo_marks_=points_of(ibis.ifelse(stretched, met.pb_geo_s_, off)),
+    )
+    marks = parts_of(
+        marks, "pb_geo_marks_", [f"{_A}k", f"{_A}n", "pb_geo_kind_", "pb_geo_length_"], "pb_geo_p_"
+    )
+    marks = marks.select(
+        f"{_A}k",
+        f"{_A}n",
+        "pb_geo_kind_",
+        "pb_geo_length_",
+        pb_geo_x_=marks.pb_geo_p_g.x(),
+        pb_geo_y_=marks.pb_geo_p_g.y(),
+    )
+
+    # Each mark once, and the first of each line's (by kind, the longest stretch, x and y), with
+    # its number of points
+    marks = marks.group_by([f"{_A}k", "pb_geo_kind_", "pb_geo_x_", "pb_geo_y_"]).aggregate(
+        **{f"{_A}n": marks[f"{_A}n"].max()}, pb_geo_length_=marks.pb_geo_length_.max()
+    )
+    by_line = ibis.window(
+        group_by=f"{_A}k",
+        order_by=["pb_geo_kind_", ibis.desc("pb_geo_length_"), "pb_geo_x_", "pb_geo_y_"],
+    )
+    marks = marks.mutate(
+        pb_geo_rank_=ibis.row_number().over(by_line),
+        pb_geo_points_=marks.pb_geo_kind_.sum().over(ibis.window(group_by=f"{_A}k")),
+    )
+    found = marks.filter(marks.pb_geo_rank_ == 0)
+    # (the length of a point, 0, isn't given to `_sql_area_text()`, whose logarithm PostgreSQL
+    # can't take)
+    length = found.pb_geo_length_
+    length = ibis.ifelse(length > 0, length, ibis.literal(1.0))
+    where = (
+        "("
+        + _sql_coordinate(found.pb_geo_x_ + 0.0, backend, digits=12)
+        + ", "
+        + _sql_coordinate(found.pb_geo_y_ + 0.0, backend, digits=12)
+        + ")"
+    )
+    found = found.select(
+        f"{_A}k",
+        f"{_A}n",
+        "pb_geo_kind_",
+        pb_geo_reason_=ibis.cases(
+            (
+                found.pb_geo_kind_ == 0,
+                "crossing: shares " + _sql_area_text(length) + " of a line, from " + where,
+            ),
+            (
+                found.pb_geo_points_ == 1,
+                "crossing: meets a line at " + where + f", not at {_CROSSING_AT[at]}",
+            ),
+            else_="crossing: meets lines at "
+            + found.pb_geo_points_.cast("string")
+            + " points, first at "
+            + where
+            + f", none at {_CROSSING_AT[at]}",
+        ),
+    )
+
+    keyed = native.mutate(**{_KEY_COLUMN: key_of(geometry)})
+    results = keyed.left_join(found, keyed[_KEY_COLUMN] == found[f"{_A}k"])
+    unusable = ibis.cases(
+        (is_empty(geometry), ibis.literal("empty")),
+        (~_sql_type_name(geometry, backend).isin(["linestring", "multilinestring"]), "not_line"),
+        else_=ibis.null("string"),
+    )
+    return results.select(
+        *[results[c] for c in native.columns],
+        **{
+            UNUSABLE_COLUMN: unusable,
+            REASON_COLUMN: results.pb_geo_reason_,
+            _STRETCH_COLUMN: ibis.ifelse(results.pb_geo_kind_ == 0, one, no_number),
+            _COPY_COLUMN: ibis.ifelse(results[f"{_A}n"] > 1, one, no_number),
+        },
+    )
+
+
+def interrogate_geo_noded(
+    tbl: Any, column: str, at: str, format: str | None, na_pass: bool
+) -> tuple[Any, dict[str, Any]]:
+    """
+    Check that each line of a column meets the other lines only at its vertices (or only at its
+    ends, with `at="ends"`): that each part of it meets every other line, of another row or
+    another part of its own, at points that are its vertices (or ends), and shares no stretch with
+    any (so the copies of a line fail). A line that crosses itself isn't checked. A geometry that
+    isn't a line or a multiline, or that's empty or can't be decoded, is treated as missing, so
+    `na_pass` decides; it isn't a line that another can meet either.
+
+    The reason each row fails is in the `pb_reason_` column of the results (`crossing: meets a
+    line at (1, 1), not at a vertex`, `crossing: meets lines at 3 points, first at ...`, or
+    `crossing: shares 1.5 of a line, from (1, 0)`). Returns the results table and, for the step's
+    note, the number of failing rows, of those that share a stretch, and of those that are copies.
+    """
+    step = "col_vals_geo_noded"
+    nw_tbl = nw.from_native(tbl)
+    was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
+    for name in (UNUSABLE_COLUMN, _STATUS_COLUMN, _KEY_COLUMN, *_CROSSING_COLUMNS):
+        _check_step_columns(nw_tbl, [column], step, name)
+    crs = _column_or_database_crs(nw_tbl, column)
+    kind = geometry_kind(nw_tbl, column, step=step, format=format)
+    backend = None
+    if kind == SQL:
+        import ibis
+
+        backend = ibis.get_backend(nw_tbl.to_native()).name
+
+    if backend in SQL_BACKENDS:
+        results = nw.from_native(_sql_crossings(nw_tbl.to_native(), column, backend, at))
+    else:
+        results = with_geo_values(
+            nw_tbl,
+            column,
+            step=step,
+            added={UNUSABLE_COLUMN: "string", **_CROSSING_COLUMNS},
+            compute=lambda geometries, counts: _crossings(geometries, counts, at),
+            format=format,
+            counted=True,
+        )
+
+    missing = nw.col(column).is_null()
+    unusable = nw.col(UNUSABLE_COLUMN)
+    reason = nw.col(REASON_COLUMN)
+    results = results.with_columns(
+        nw.when(missing)
+        .then(nw.lit(MISSING_REASON))
+        .otherwise(
+            nw.when(~unusable.is_null())
+            .then(unusable)
+            .otherwise(nw.when(~reason.is_null()).then(nw.lit("crossing")))
+        )
+        .alias(_STATUS_COLUMN),
+    ).with_columns(
+        nw.when(missing)
+        .then(nw.lit(MISSING_REASON))
+        .otherwise(
+            # (`is_null()` first, since in PyArrow narwhals 2.11 gives null where a condition is
+            # null, whatever the `otherwise()`)
+            nw.when(unusable.is_null())
+            .then(reason)
+            .otherwise(
+                nw.when(unusable == "not_line").then(nw.lit(NOT_LINE_REASON)).otherwise(unusable)
+            )
+        )
+        .alias(REASON_COLUMN),
+        pb_is_good_=nw.when(nw.col(_STATUS_COLUMN).is_null())
+        .then(nw.lit(True))
+        .otherwise(
+            nw.when(nw.col(_STATUS_COLUMN) == "crossing")
+            .then(nw.lit(False))
+            .otherwise(nw.lit(na_pass))
+        ),
+    )
+    counts, sums = _status_counts(results, (_STRETCH_COLUMN, _COPY_COLUMN))
+    info = {
+        "n_crossing": counts.get("crossing", 0),
+        "n_shared": sums[_STRETCH_COLUMN],
+        "n_copies": sums[_COPY_COLUMN],
+        "at": at,
+        "n_missing": counts.get(MISSING_REASON, 0),
+        "n_empty": counts.get("empty", 0),
+        "n_undecodable": counts.get("undecodable", 0),
+        "n_not_line": counts.get("not_line", 0),
+        "geographic": is_geographic(crs),
+        "crs": crs_label(crs),
+    }
+    results = results.drop([UNUSABLE_COLUMN, _STATUS_COLUMN, _STRETCH_COLUMN, _COPY_COLUMN])
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info

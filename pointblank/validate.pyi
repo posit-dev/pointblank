@@ -989,6 +989,20 @@ class Validate:
         active: bool | Callable = True,
         dimension: str | None = None,
     ) -> Validate: ...
+    def col_vals_geo_noded(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        at: str = "vertices",
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate: ...
     def col_vals_text_quality(
         self,
         columns: str | list[str],

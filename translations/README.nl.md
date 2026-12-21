@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="Het Pointblank-logo verschijnt boven een raster van stippen, terwijl een rode scanlijn eroverheen gaat, de stippen die slagen groen kleurt en de stippen die falen rood laat. Daaronder: «Data validation for Python, with reports everyone can read», dan 74 validatiemethoden, 11 databackends, 40 rapporttalen en 100 landen met testdata, en dan pip install pointblank.">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="Het Pointblank-logo verschijnt boven een raster van stippen, terwijl een rode scanlijn eroverheen gaat, de stippen die slagen groen kleurt en de stippen die falen rood laat. Daaronder: «Data validation for Python, with reports everyone can read», dan 75 validatiemethoden, 11 databackends, 40 rapporttalen en 100 landen met testdata, en dan pip install pointblank.">
   </picture>
 </p>
 
@@ -121,12 +121,12 @@ validation.all_passed()                          # False
 
 ## Een methode voor elk soort controle
 
-Pointblank heeft 74 validatiemethoden, van vergelijkingen en patronen tot aggregaten, actualiteit van data, uitschieters, geometrieën en de kwaliteit van teksten om een model mee te trainen. Elke methode kan veel kolommen tegelijk controleren, apart worden uitgevoerd voor elke groep rijen, of een getransformeerde kopie van de tabel controleren.
+Pointblank heeft 75 validatiemethoden, van vergelijkingen en patronen tot aggregaten, actualiteit van data, uitschieters, geometrieën en de kwaliteit van teksten om een model mee te trainen. Elke methode kan veel kolommen tegelijk controleren, apart worden uitgevoerd voor elke groep rijen, of een getransformeerde kopie van de tabel controleren.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="Alle 74 validatiemethoden in negen gekleurde groepen: vergelijkingen (8, zoals col_vals_gt en col_vals_between), verzamelingen en patronen (6, zoals col_vals_in_set en col_vals_regex), ontbrekende waarden (9), trends en uitschieters (4), rijen en tabellen (9, zoals rows_distinct, col_schema_match en tbl_match), aangepast en AI (5, zoals col_vals_expr, col_vals_sql en prompt), aggregaten (15, de families col_sum, col_avg en col_sd), tekst en ML (8, zoals col_vals_text_quality en col_vals_no_pii) en geospatiaal (10).">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="Alle 75 validatiemethoden in negen gekleurde groepen: vergelijkingen (8, zoals col_vals_gt en col_vals_between), verzamelingen en patronen (6, zoals col_vals_in_set en col_vals_regex), ontbrekende waarden (9), trends en uitschieters (4), rijen en tabellen (9, zoals rows_distinct, col_schema_match en tbl_match), aangepast en AI (5, zoals col_vals_expr, col_vals_sql en prompt), aggregaten (15, de families col_sum, col_avg en col_sd), tekst en ML (8, zoals col_vals_text_quality en col_vals_no_pii) en geospatiaal (11).">
   </picture>
 </p>
 

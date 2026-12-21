@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="बिंदुओं की एक ग्रिड के ऊपर Pointblank का लोगो उभरता है, और एक लाल स्कैन रेखा ग्रिड पर से गुज़रती है, पास होने वाले बिंदुओं को हरा कर देती है और फ़ेल होने वालों को लाल छोड़ देती है। नीचे: «Data validation for Python, with reports everyone can read», फिर 74 वैलिडेशन मेथड, 11 डेटा बैकएंड, 40 रिपोर्ट भाषाएँ और 100 देशों का टेस्ट डेटा, और फिर pip install pointblank।">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="बिंदुओं की एक ग्रिड के ऊपर Pointblank का लोगो उभरता है, और एक लाल स्कैन रेखा ग्रिड पर से गुज़रती है, पास होने वाले बिंदुओं को हरा कर देती है और फ़ेल होने वालों को लाल छोड़ देती है। नीचे: «Data validation for Python, with reports everyone can read», फिर 75 वैलिडेशन मेथड, 11 डेटा बैकएंड, 40 रिपोर्ट भाषाएँ और 100 देशों का टेस्ट डेटा, और फिर pip install pointblank।">
   </picture>
 </p>
 
@@ -121,12 +121,12 @@ validation.all_passed()                          # False
 
 ## हर तरह की जाँच के लिए एक मेथड
 
-Pointblank में 74 वैलिडेशन मेथड हैं, तुलनाओं और पैटर्न से लेकर एग्रीगेट, डेटा की ताज़गी, आउटलायर, ज्यामिति, और मॉडल को ट्रेन करने वाले टेक्स्ट की गुणवत्ता तक। हर मेथड एक साथ कई कॉलम जाँच सकता है, पंक्तियों के हर समूह के लिए अलग से चल सकता है, या टेबल की रूपांतरित प्रति को जाँच सकता है।
+Pointblank में 75 वैलिडेशन मेथड हैं, तुलनाओं और पैटर्न से लेकर एग्रीगेट, डेटा की ताज़गी, आउटलायर, ज्यामिति, और मॉडल को ट्रेन करने वाले टेक्स्ट की गुणवत्ता तक। हर मेथड एक साथ कई कॉलम जाँच सकता है, पंक्तियों के हर समूह के लिए अलग से चल सकता है, या टेबल की रूपांतरित प्रति को जाँच सकता है।
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="सभी 74 वैलिडेशन मेथड नौ रंगीन समूहों में: तुलनाएँ (8, जैसे col_vals_gt और col_vals_between), सेट और पैटर्न (6, जैसे col_vals_in_set और col_vals_regex), लुप्त मान (9), रुझान और आउटलायर (4), पंक्तियाँ और टेबल (9, जैसे rows_distinct, col_schema_match और tbl_match), कस्टम और AI (5, जैसे col_vals_expr, col_vals_sql और prompt), एग्रीगेट (15, col_sum, col_avg और col_sd परिवार), टेक्स्ट और ML (8, जैसे col_vals_text_quality और col_vals_no_pii) और भू-स्थानिक (10)।">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="सभी 75 वैलिडेशन मेथड नौ रंगीन समूहों में: तुलनाएँ (8, जैसे col_vals_gt और col_vals_between), सेट और पैटर्न (6, जैसे col_vals_in_set और col_vals_regex), लुप्त मान (9), रुझान और आउटलायर (4), पंक्तियाँ और टेबल (9, जैसे rows_distinct, col_schema_match और tbl_match), कस्टम और AI (5, जैसे col_vals_expr, col_vals_sql और prompt), एग्रीगेट (15, col_sum, col_avg और col_sd परिवार), टेक्स्ट और ML (8, जैसे col_vals_text_quality और col_vals_no_pii) और भू-स्थानिक (11)।">
   </picture>
 </p>
 

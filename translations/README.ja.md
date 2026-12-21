@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="ドットのグリッドの上に Pointblank のロゴが現れ、赤いスキャンラインがグリッドを横切って、合格したドットを緑に変え、不合格のドットを赤のまま残します。その下に「Data validation for Python, with reports everyone can read」、続いて 74 の検証メソッド、11 のデータバックエンド、40 のレポート言語、100 か国のテストデータ、そして pip install pointblank。">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="ドットのグリッドの上に Pointblank のロゴが現れ、赤いスキャンラインがグリッドを横切って、合格したドットを緑に変え、不合格のドットを赤のまま残します。その下に「Data validation for Python, with reports everyone can read」、続いて 75 の検証メソッド、11 のデータバックエンド、40 のレポート言語、100 か国のテストデータ、そして pip install pointblank。">
   </picture>
 </p>
 
@@ -121,12 +121,12 @@ validation.all_passed()                          # False
 
 ## あらゆる種類のチェックにメソッドがある
 
-Pointblank には 74 の検証メソッドがあり、比較やパターンから、集計、データの鮮度、外れ値、ジオメトリ、モデルの学習に使うテキストの品質までをカバーします。どのメソッドも、多くの列を一度にチェックしたり、行のグループごとに別々に実行したり、テーブルを変換したコピーをチェックしたりできます。
+Pointblank には 75 の検証メソッドがあり、比較やパターンから、集計、データの鮮度、外れ値、ジオメトリ、モデルの学習に使うテキストの品質までをカバーします。どのメソッドも、多くの列を一度にチェックしたり、行のグループごとに別々に実行したり、テーブルを変換したコピーをチェックしたりできます。
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="74 の検証メソッドすべてを 9 つの色分けされたグループで示した図: 比較（8、col_vals_gt や col_vals_between など）、集合とパターン（6、col_vals_in_set や col_vals_regex など）、欠損値（9）、トレンドと外れ値（4）、行とテーブル（9、rows_distinct、col_schema_match、tbl_match など）、カスタムと AI（5、col_vals_expr、col_vals_sql、prompt など）、集計（15、col_sum、col_avg、col_sd の各ファミリー）、テキストと ML（8、col_vals_text_quality や col_vals_no_pii など）、地理空間（10）。">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="75 の検証メソッドすべてを 9 つの色分けされたグループで示した図: 比較（8、col_vals_gt や col_vals_between など）、集合とパターン（6、col_vals_in_set や col_vals_regex など）、欠損値（9）、トレンドと外れ値（4）、行とテーブル（9、rows_distinct、col_schema_match、tbl_match など）、カスタムと AI（5、col_vals_expr、col_vals_sql、prompt など）、集計（15、col_sum、col_avg、col_sd の各ファミリー）、テキストと ML（8、col_vals_text_quality や col_vals_no_pii など）、地理空間（11）。">
   </picture>
 </p>
 
