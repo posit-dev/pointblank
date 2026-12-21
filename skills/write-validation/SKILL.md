@@ -108,7 +108,7 @@ skills/write-validation/
 | No rows stacked at one location   | `col_vals_geo_not_stacked` (`within=` for near copies) |
 | No bad GPS fixes along a track    | `col_vals_geo_speed` (`max_speed=`, `order_by=`, `by=`) |
 | Polygons don't overlap each other | `col_vals_geo_not_overlapping` (`max_overlap=`) |
-| Polygons form a valid coverage    | `col_vals_geo_coverage` (`gap_width=`) |
+| Polygons form a valid coverage    | `col_vals_geo_coverage` (`gap_width=`; `match_vertices=False` for only overlaps and gaps) |
 | Lines meet at junctions           | `col_vals_geo_not_dangling` (`tolerance=`) |
 | Lines meet only at vertices       | `col_vals_geo_noded` (`at="ends"` for a routing graph) |
 
@@ -318,6 +318,9 @@ point = pb.geo.point(lon="lon", lat="lat")
     # A valid coverage: shared edges with the same vertices on both sides, and
     # no gap narrower than `gap_width=` (in the CRS's units)
     .col_vals_geo_coverage(columns="geometry", gap_width=1)
+    # Only no overlaps and no gap narrower than 1, whether or not the vertices
+    # match (for polygons digitized apart)
+    .col_vals_geo_coverage(columns="geometry", gap_width=1, match_vertices=False)
     .interrogate()
 )
 
