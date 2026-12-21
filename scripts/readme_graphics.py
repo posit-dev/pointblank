@@ -430,6 +430,7 @@ CATALOG = {
         "col_vals_geo_coverage",
         "col_vals_geo_not_dangling",
         "col_vals_geo_noded",
+        "col_vals_geo_not_isolated",
     ],
 }
 
