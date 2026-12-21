@@ -2611,6 +2611,8 @@ GEO_TEXT_KEYS = {
     "col_vals_geo_not_overlapping": ["{column_text}", "{max_overlap}"],
     "col_vals_geo_coverage": ["{column_text}", "{gap_width}"],
     "col_vals_geo_not_dangling": ["{column_text}", "{tolerance}"],
+    "col_vals_geo_noded": ["{column_text}"],
+    "col_vals_geo_noded_ends": ["{column_text}"],
 }
 
 
@@ -2663,6 +2665,8 @@ def test_step_report_translations_are_complete():
         "geo_not_overlapping",
         "geo_coverage",
         "geo_not_dangling",
+        "geo_noded",
+        "geo_noded_ends",
     } <= set(keys)
     for key in keys:
         assert set(STEP_REPORT_TEXT[key]) == languages, key
@@ -2907,6 +2911,7 @@ def _every_step(validation, format):
         .col_vals_geo_not_overlapping("geom", format=format)
         .col_vals_geo_coverage("geom", format=format)
         .col_vals_geo_not_dangling("geom", tolerance=0.5, format=format)
+        .col_vals_geo_noded("geom", format=format)
     )
 
 
@@ -2914,7 +2919,7 @@ def _every_step(validation, format):
 def test_every_kind_of_table(kind):
     validation = _every_step(pb.Validate(_shapes_of_every_kind(kind)), _format(kind))
     validation = validation.interrogate()
-    assert [_units(validation, i) for i in range(1, 13)] == [
+    assert [_units(validation, i) for i in range(1, 14)] == [
         (4, 2),
         (5, 1),
         (3, 3),
@@ -2926,6 +2931,7 @@ def test_every_kind_of_table(kind):
         (6, 0),
         (2, 4),
         (2, 4),
+        (1, 5),
         (1, 5),
     ]
     assert not any(info.eval_error for info in validation.validation_info)
@@ -2942,9 +2948,10 @@ def test_every_kind_of_table_in_segments(kind):
         .col_vals_geo_not_overlapping("geom", format=format, segments=("id", [0, 1]))
         .col_vals_geo_coverage("geom", format=format, segments=("id", [0, 1]))
         .col_vals_geo_not_dangling("geom", tolerance=0.5, format=format, segments=("id", [0, 1]))
+        .col_vals_geo_noded("geom", format=format, segments=("id", [0, 1]))
         .interrogate()
     )
-    assert [_units(validation, i) for i in range(1, 13)] == [
+    assert [_units(validation, i) for i in range(1, 15)] == [
         (1, 0),
         (0, 1),
         (0, 1),
@@ -2955,6 +2962,8 @@ def test_every_kind_of_table_in_segments(kind):
         (1, 0),
         (1, 0),
         (1, 0),
+        (0, 1),
+        (0, 1),
         (0, 1),
         (0, 1),
     ]
@@ -2983,7 +2992,7 @@ def test_pandas_column_with_no_values(format, n):
         for info in validation.validation_info[1:]:
             assert (info.n, info.eval_error) == (expected.n, expected.eval_error)
         return
-    assert [_units(validation, i) for i in range(2, 14)] == [
+    assert [_units(validation, i) for i in range(2, 15)] == [
         (0, 2),
         (2, 0),
         (0, 2),
@@ -2993,6 +3002,7 @@ def test_pandas_column_with_no_values(format, n):
         (2, 0),
         (0, 2),
         (2, 0),
+        (0, 2),
         (0, 2),
         (0, 2),
         (0, 2),
@@ -3046,6 +3056,7 @@ def _native_steps(validation):
         .col_vals_geo_not_overlapping("geom")
         .col_vals_geo_coverage("geom")
         .col_vals_geo_not_dangling("geom", tolerance=0.5)
+        .col_vals_geo_noded("geom")
         .rows_distinct(columns_subset=["geom"])
         .col_vals_gt("id", 2, segments="id")
     )
@@ -6092,6 +6103,469 @@ def test_geo_not_dangling_in_other_languages():
     )
     html = validation.get_step_report(i=1).as_raw_html()
     assert "n'a aucune extrémité à moins de 0.5 d'une polyligne qu'elle ne touche pas" in html
+
+
+# ---------------------------------------------------------------------------
+# `col_vals_geo_noded()`
+# ---------------------------------------------------------------------------
+
+# Two lines that cross at a vertex of neither, of both, and of one; a T-junction away from a vertex
+# and at one; two lines that meet end to end; two that share a stretch; a multiline whose parts
+# cross; a line twice; a closed ring; a polygon, an empty line, and a missing value
+NODED_WKT = [
+    "LINESTRING (0 0, 2 2)",
+    "LINESTRING (0 2, 2 0)",
+    "LINESTRING (10 0, 11 1, 12 2)",
+    "LINESTRING (10 2, 11 1, 12 0)",
+    "LINESTRING (20 0, 21 1, 22 2)",
+    "LINESTRING (20 2, 22 0)",
+    "LINESTRING (30 0, 32 0)",
+    "LINESTRING (31 0, 31 1)",
+    "LINESTRING (40 0, 41 0, 42 0)",
+    "LINESTRING (41 0, 41 1)",
+    "LINESTRING (50 0, 51 0)",
+    "LINESTRING (51 0, 52 0)",
+    "LINESTRING (60 0, 62 0)",
+    "LINESTRING (61 0, 63 0)",
+    "MULTILINESTRING ((70 0, 72 2), (70 2, 72 0))",
+    "LINESTRING (80 0, 81 0)",
+    "LINESTRING (80 0, 81 0)",
+    "LINESTRING (90 0, 91 0, 91 1, 90 0)",
+    "POLYGON ((0 10, 1 10, 1 11, 0 10))",
+    "LINESTRING EMPTY",
+    None,
+]
+
+NODED_REASONS = {
+    0: "crossing: meets a line at (1, 1), not at a vertex",
+    1: "crossing: meets a line at (1, 1), not at a vertex",
+    5: "crossing: meets a line at (21, 1), not at a vertex",
+    6: "crossing: meets a line at (31, 0), not at a vertex",
+    12: "crossing: shares 1 of a line, from (61, 0)",
+    13: "crossing: shares 1 of a line, from (61, 0)",
+    14: "crossing: meets a line at (71, 1), not at a vertex",
+    15: "crossing: shares 1 of a line, from (80, 0)",
+    16: "crossing: shares 1 of a line, from (80, 0)",
+    18: "not a line",
+    19: "empty",
+    20: "missing",
+}
+
+NODED_NOTE = (
+    "{0} have a line that meets another line away from its {1} (4 rows share a stretch with "
+    "another line). To fix a crossing, add a vertex to the lines where they meet, or split them "
+    "there: shapely's `node()`, and `ST_Node()` in DuckDB (from 1.5) and PostGIS, split a set of "
+    "lines wherever they meet. 2 rows have the same line as another row, so all of their length is "
+    "shared. "
+)
+
+
+def _noded_note(validation, i=1):
+    # (without the sentence on the lengths in degrees of a PostGIS geography)
+    return _note(validation, "geo_noded", i).split(" The lengths are in degrees")[0]
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_noded(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=NODED_WKT))
+        .col_vals_geo_noded("geom", format=format)
+        .col_vals_geo_noded("geom", format=format, na_pass=True)
+        .col_vals_geo_noded("geom", at="ends", format=format)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    # (the crossing at a vertex of both, the T-junction at a vertex, the lines that meet end to end,
+    # and the closed ring pass)
+    assert [_units(validation, i) for i in range(1, 4)] == [(9, 12), (12, 9), (5, 16)]
+    assert _failing_reasons(validation) == NODED_REASONS
+    assert _noded_note(validation, 1) == (
+        NODED_NOTE.format("9 rows", "vertices") + DANGLE_UNUSABLE.format("failed")
+    )
+    assert _noded_note(validation, 2) == (
+        NODED_NOTE.format("9 rows", "vertices")
+        + DANGLE_UNUSABLE.format("passed with `na_pass=True`")
+    )
+    # (with `at="ends"`, lines that meet at a vertex in the middle of one of them fail too)
+    assert _failing_reasons(validation, 3) == {
+        **{i: reason.replace("a vertex", "an end") for i, reason in NODED_REASONS.items()},
+        2: "crossing: meets a line at (11, 1), not at an end",
+        3: "crossing: meets a line at (11, 1), not at an end",
+        4: "crossing: meets a line at (21, 1), not at an end",
+        8: "crossing: meets a line at (41, 0), not at an end",
+    }
+    assert _noded_note(validation, 3) == (
+        NODED_NOTE.format("13 rows", "ends") + DANGLE_UNUSABLE.format("failed")
+    )
+
+
+# Three lines that meet at one point, each at a vertex of its own, and a line that crosses them all
+# there, at none of its vertices (but at a vertex of one of its parts)
+STAR_WKT = [
+    "LINESTRING (0 0, 1 1, 2 2)",
+    "LINESTRING (0 2, 1 1, 2 0)",
+    "LINESTRING (1 0, 1 1, 1 2)",
+    "LINESTRING (0 1, 2 1)",
+    "MULTILINESTRING ((10 0, 12 0), (11 -1, 11 1))",
+]
+
+
+@pytest.mark.parametrize("kind", ["wkt", "duckdb", "postgis"])
+def test_geo_noded_of_points_and_parts(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=STAR_WKT))
+        .col_vals_geo_noded("geom", format=format)
+        .col_vals_geo_noded("geom", at="ends", format=format)
+        .interrogate()
+    )
+    # (the line that crosses the other three is the only one to fail, at the one point; the parts
+    # of a multiline that cross away from their vertices fail it)
+    assert _failing_reasons(validation, 1) == {
+        3: "crossing: meets a line at (1, 1), not at a vertex",
+        4: "crossing: meets a line at (11, 0), not at a vertex",
+    }
+    assert _failing_reasons(validation, 2) == {
+        0: "crossing: meets a line at (1, 1), not at an end",
+        1: "crossing: meets a line at (1, 1), not at an end",
+        2: "crossing: meets a line at (1, 1), not at an end",
+        3: "crossing: meets a line at (1, 1), not at an end",
+        4: "crossing: meets a line at (11, 0), not at an end",
+    }
+    assert _note(validation, "geo_noded", 1) == (
+        "2 rows have a line that meets another line away from its vertices. To fix a crossing, add "
+        "a vertex to the lines where they meet, or split them there: shapely's `node()`, and "
+        "`ST_Node()` in DuckDB (from 1.5) and PostGIS, split a set of lines wherever they meet."
+    )
+
+
+def test_geo_noded_of_a_line_that_meets_others_at_more_than_one_point():
+    tbl = pl.DataFrame(
+        {
+            "id": range(4),
+            "geom": [
+                "LINESTRING (0 0, 4 0)",
+                "LINESTRING (1 -1, 1 1)",
+                "LINESTRING (3 -1, 3 1)",
+                "LINESTRING (2 -1, 2 0, 2 1)",
+            ],
+        }
+    )
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_noded("geom", format="wkt")
+        .col_vals_geo_noded("geom", at="ends", format="wkt")
+        .interrogate()
+    )
+    # (the reason gives the first of the points, from the left, and how many there are)
+    assert _failing_reasons(validation, 1) == {
+        0: "crossing: meets lines at 3 points, first at (1, 0), none at a vertex",
+        1: "crossing: meets a line at (1, 0), not at a vertex",
+        2: "crossing: meets a line at (3, 0), not at a vertex",
+    }
+    assert _failing_reasons(validation, 2)[0] == (
+        "crossing: meets lines at 3 points, first at (1, 0), none at an end"
+    )
+
+
+def test_geo_noded_undecodable_values():
+    tbl = pl.DataFrame(
+        {"id": [0, 1, 2], "geom": ["LINESTRING (0 0, 10 0)", "LINESTRING (3 0, 3 5)", "POINT (1"]}
+    )
+    validation = pb.Validate(tbl).col_vals_geo_noded("geom", format="wkt").interrogate()
+    assert _units(validation) == (1, 2)
+    assert _note(validation, "geo_noded") == (
+        "1 row has a line that meets another line away from its vertices. To fix a crossing, add "
+        "a vertex to the lines where they meet, or split them there: shapely's `node()`, and "
+        "`ST_Node()` in DuckDB (from 1.5) and PostGIS, split a set of lines wherever they meet. 1 "
+        "row had a geometry that can't be decoded; like missing values, it failed."
+    )
+    assert _failing_reasons(validation) == {
+        0: "crossing: meets a line at (3, 0), not at a vertex",
+        2: "undecodable",
+    }
+
+
+@pytest.mark.parametrize("kind", ["wkt", "duckdb", "postgis"])
+def test_geo_noded_of_copies(kind):
+    # (a line of more than one row shares all of its length with its copies, and a line that
+    # meets them at their ends doesn't)
+    road = "LINESTRING (0 0, 10 0)"
+    validation = (
+        pb.Validate(_shapes(kind, wkts=[road] * 3 + ["LINESTRING (10 0, 10 5)"]))
+        .col_vals_geo_noded("geom", format=_format(kind))
+        .interrogate()
+    )
+    assert _units(validation) == (1, 3)
+    assert _failing_reasons(validation) == dict.fromkeys(
+        range(3), "crossing: shares 10 of a line, from (0, 0)"
+    )
+    assert _note(validation, "geo_noded") == (
+        "3 rows have a line that meets another line away from its vertices (3 rows share a "
+        "stretch with another line). To fix a crossing, add a vertex to the lines where they "
+        "meet, or split them there: shapely's `node()`, and `ST_Node()` in DuckDB (from 1.5) and "
+        "PostGIS, split a set of lines wherever they meet. 3 rows have the same line as another "
+        "row, so all of their length is shared."
+    )
+
+
+def test_geo_noded_of_points_and_polygons_only():
+    tbl = pl.DataFrame({"geom": ["POINT (0 0)", "POINT (0 1)", "POLYGON ((0 0, 1 0, 1 1, 0 0))"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_noded("geom", format="wkt")
+        .col_vals_geo_noded("geom", format="wkt", na_pass=True)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(0, 3), (3, 0)]
+    assert _note(validation, "geo_noded", 1) == (
+        "Every line meets the other lines only at its vertices. 3 rows had a geometry that isn't a "
+        "line or a multiline; like missing values, they failed."
+    )
+
+
+def test_geo_noded_in_segments():
+    tbl = pl.DataFrame({"geom": NODED_WKT[:2] * 2, "seg": ["a", "b", "b", "a"]})
+    validation = (
+        pb.Validate(tbl).col_vals_geo_noded("geom", format="wkt", segments="seg").interrogate()
+    )
+    # (each segment has the two lines that cross)
+    assert [_units(validation, i) for i in (1, 2)] == [(0, 2), (0, 2)]
+    tbl = pl.DataFrame({"geom": NODED_WKT[:2], "seg": ["a", "b"]})
+    validation = (
+        pb.Validate(tbl).col_vals_geo_noded("geom", format="wkt", segments="seg").interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(1, 0), (1, 0)]
+
+
+def test_geo_noded_in_a_crs():
+    gpd = pytest.importorskip("geopandas")
+    crossing = [shapely.from_wkt(wkt) for wkt in NODED_WKT[:2]]
+    stretch = [shapely.from_wkt(wkt) for wkt in NODED_WKT[12:14]]
+    note = (
+        "2 rows have a line that meets another line away from its vertices{0}. To fix a crossing, "
+        "add a vertex to the lines where they meet, or split them there: shapely's `node()`, and "
+        "`ST_Node()` in DuckDB (from 1.5) and PostGIS, split a set of lines wherever they meet."
+    )
+    shared = note.format(" (2 rows share a stretch with another line)")
+    validation = (
+        pb.Validate(gpd.GeoDataFrame(geometry=stretch, crs="EPSG:3857"))
+        .col_vals_geo_noded("geometry")
+        .interrogate()
+    )
+    # (in a projected CRS, the lengths are in its units)
+    assert _note(validation, "geo_noded") == shared
+    validation = (
+        pb.Validate(gpd.GeoDataFrame(geometry=stretch, crs="EPSG:4326"))
+        .col_vals_geo_noded("geometry")
+        .interrogate()
+    )
+    assert _note(validation, "geo_noded") == (
+        f"{shared} The lengths are in degrees, since the CRS of `geometry` (EPSG:4326) is "
+        "geographic: project the geometries first (e.g., with `to_crs()` in `pre=`) for lengths in "
+        "metres."
+    )
+    # (a crossing has no length, so there's no sentence on degrees)
+    validation = (
+        pb.Validate(gpd.GeoDataFrame(geometry=crossing, crs="EPSG:4326"))
+        .col_vals_geo_noded("geometry")
+        .interrogate()
+    )
+    assert _note(validation, "geo_noded") == note.format("")
+
+
+def test_geo_noded_of_a_large_table_in_duckdb():
+    ibis = pytest.importorskip("ibis")
+    from pointblank._geo_pairs import _sql_crossings
+
+    con = ibis.duckdb.connect()
+    try:
+        con.raw_sql("INSTALL spatial; LOAD spatial;")
+    except Exception as e:  # pragma: no cover
+        pytest.skip(f"DuckDB's spatial extension isn't available ({e})")
+    # (a row of lines that meet end to end, and a row of pairs of lines that cross in an X)
+    con.raw_sql(
+        "CREATE TABLE t AS SELECT i AS id, ST_MakeLine(ST_Point(i, 0), ST_Point(i + 1, 0)) AS geom "
+        "FROM range(10000) r(i) UNION ALL SELECT 10000 + i, "
+        "ST_MakeLine(ST_Point(i - i % 2, 10 + i % 2), ST_Point(i - i % 2 + 1, 11 - i % 2)) "
+        "FROM range(10000) r(i)"
+    )
+    tbl = con.table("t")
+
+    # The lines are paired with the lines on their bounds in an `IE_JOIN`, not a nested loop
+    for at in ("vertices", "ends"):
+        results = _sql_crossings(tbl, "geom", "duckdb", at)
+        plan = "\n".join(
+            row[1] for row in con.raw_sql(f"EXPLAIN {ibis.to_sql(results)}").fetchall()
+        )
+        assert "IE_JOIN" in plan and "NESTED_LOOP" not in plan
+
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_noded("geom")
+        .col_vals_geo_noded("geom", at="ends")
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(10000, 10000), (10000, 10000)]
+    assert _note(validation, "geo_noded", 1).startswith(
+        "10,000 rows have a line that meets another line away from its vertices. "
+    )
+    reasons = _failing_reasons(validation)
+    assert reasons[10000] == "crossing: meets a line at (0.5, 10.5), not at a vertex"
+    assert reasons[10001] == "crossing: meets a line at (0.5, 10.5), not at a vertex"
+
+
+def test_geo_noded_of_a_postgis_table_with_a_spatial_index():
+    tbl = _geometry_table("postgis", "streets", NODED_WKT, srid=3857)
+    name = tbl.get_name()
+    con = _postgis()
+    con.raw_sql(f"CREATE INDEX ON {name} USING GIST (geom)").close()
+    validation = pb.Validate(con.table(name)).col_vals_geo_noded("geom").interrogate()
+    assert _units(validation) == (9, 12)
+    assert _failing_reasons(validation) == NODED_REASONS
+    # (in a projected CRS, with no sentence on degrees)
+    assert _note(validation, "geo_noded") == (
+        NODED_NOTE.format("9 rows", "vertices") + DANGLE_UNUSABLE.format("failed")
+    )
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"at": "middle"},
+        {"at": None},
+        {"na_pass": None},
+        {"format": "geojson"},
+    ],
+)
+def test_geo_noded_errors(arguments):
+    name = list(arguments)[-1]
+    with pytest.raises(ValueError, match=f"{name}="):
+        pb.Validate(pl.DataFrame({"geom": NODED_WKT})).col_vals_geo_noded("geom", **arguments)
+
+
+def test_geo_noded_of_a_point_is_an_error():
+    with pytest.raises(ValueError, match="not a `pb.geo.point\\(\\)`"):
+        pb.Validate(pl.DataFrame(STORES)).col_vals_geo_noded(POINT)
+
+
+def test_geo_noded_reports():
+    validation = (
+        pb.Validate(pl.DataFrame({"id": range(21), "geom": NODED_WKT}))
+        .col_vals_geo_noded("geom", format="wkt", brief=True)
+        .col_vals_geo_noded("geom", at="ends", format="wkt", brief=True)
+        .interrogate()
+    )
+    assert [info.autobrief for info in validation.validation_info] == [
+        "Expect that the lines of `geom` meet each other only at their vertices.",
+        "Expect that the lines of `geom` meet each other only at their ends.",
+    ]
+    html = validation.get_tabular_report().as_raw_html()
+    assert "NODED" in html and "ENDS" in html
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "meets the other lines only at its vertices" in html
+    assert "crossing: meets a line at (1, 1), not at a vertex" in html
+    html = validation.get_step_report(i=2).as_raw_html()
+    assert "meets the other lines only at its ends" in html
+    assert validation.get_data_extracts(1, frame=True).columns == [
+        "_row_num_",
+        "id",
+        "geom",
+        "pb_reason_",
+    ]
+
+
+def _noded():
+    return (
+        pb.Validate(pl.DataFrame({"id": range(21), "geom": NODED_WKT}), tbl_name="streets")
+        .col_vals_geo_noded("geom", format="wkt")
+        .col_vals_geo_noded("geom", at="ends", format="wkt", na_pass=True)
+    )
+
+
+def test_geo_noded_round_trip(tmp_path):
+    validation = _noded()
+    tbl = pl.DataFrame({"id": range(21), "geom": NODED_WKT})
+
+    code = validation.to_code()
+    assert '.col_vals_geo_noded(columns="geom", format="wkt")' in code
+    assert 'columns="geom", at="ends", format="wkt", na_pass=True' in code
+    namespace = {}
+    exec(code.replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
+    from_code = namespace["validation"].interrogate()
+
+    yaml_str = validation.to_yaml()
+    assert "at: ends" in yaml_str and "format: wkt" in yaml_str
+    from_yaml = pb.yaml_interrogate(yaml_str, set_tbl=tbl)
+
+    interrogated = validation.interrogate()
+    expected = [_units(interrogated, i) for i in (1, 2)]
+    assert expected == [(9, 12), (8, 13)]
+    assert [_units(from_code, i) for i in (1, 2)] == expected
+    assert [_units(from_yaml, i) for i in (1, 2)] == expected
+
+    pb.write_results(interrogated, "streets.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "streets.json")
+    assert restored.get_json_report() == interrogated.get_json_report()
+    assert restored.validation_info[0].values == {"at": "vertices", "format": "wkt"}
+    assert restored.validation_info[1].values == {"at": "ends", "format": "wkt"}
+    assert "ENDS" in restored.get_tabular_report().as_raw_html()
+
+
+def test_geo_noded_in_steps_collection_and_step_keys():
+    tbl = pl.DataFrame({"id": range(5), "geom": STAR_WKT})
+    steps = pb.Steps().col_vals_geo_noded("geom", at="ends", format="wkt")
+    validation = pb.Validate(tbl).add_steps(steps).interrogate()
+    assert _units(validation) == (0, 5)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_noded("geom", format="wkt")
+        .col_vals_geo_noded("geom", format="wkt")
+        .col_vals_geo_noded("geom", at="ends", format="wkt")
+        .col_vals_geo_noded("geom", format="wkt", na_pass=True)
+    )
+    keys = [_key(validation, i) for i in range(1, 5)]
+    assert keys[0] == keys[1]
+    assert len({keys[0], keys[2], keys[3]}) == 3
+
+
+def test_geo_noded_in_other_languages():
+    tbl = pl.DataFrame({"id": range(21), "geom": NODED_WKT})
+    validation = (
+        pb.Validate(tbl, lang="fr")
+        .col_vals_geo_noded("geom", format="wkt", brief=True)
+        .col_vals_geo_noded("geom", at="ends", format="wkt", na_pass=True, brief=True)
+        .col_vals_geo_noded("geom", format="wkt", segments=("id", [10]))
+        .interrogate()
+    )
+    assert [info.autobrief for info in validation.validation_info[:2]] == [
+        "On s'attend à ce que les polylignes de `geom` ne se rencontrent qu'en leurs sommets.",
+        "On s'attend à ce que les polylignes de `geom` ne se rencontrent qu'en leurs extrémités.",
+    ]
+    unusable = (
+        "Lignes avec une géométrie qui n'est ni une polyligne ni une multipolyligne : 1 ({0}). "
+        "Lignes avec une géométrie vide : 1 ({0}). Lignes avec une valeur manquante : 1 ({0})."
+    )
+    found = (
+        "Lignes dont la polyligne rencontre une autre polyligne ailleurs qu'en ses {0} : {1}. "
+        "Lignes dont la polyligne partage un tronçon avec une autre polyligne : 4. Pour corriger "
+        "un croisement, ajoutez un sommet aux polylignes là où elles se rencontrent, ou coupez-les "
+        "à cet endroit : `node()` de shapely, et `ST_Node()` dans DuckDB (à partir de 1.5) et "
+        "PostGIS, coupent un ensemble de polylignes partout où elles se rencontrent. Lignes ayant "
+        "la même polyligne qu'une autre ligne (qui partagent toute leur longueur) : 2. "
+    )
+    assert _note(validation, "geo_noded", 1) == (
+        found.format("sommets", 9) + unusable.format("en échec")
+    )
+    assert _note(validation, "geo_noded", 2) == (
+        found.format("extrémités", 13) + unusable.format("réussies avec `na_pass=True`")
+    )
+    assert _note(validation, "geo_noded", 3) == (
+        "Chaque polyligne ne rencontre les autres qu'en ses sommets."
+    )
+    html = validation.get_step_report(i=2).as_raw_html()
+    assert "geom ne rencontre les autres polylignes qu'en ses extrémités" in html
 
 
 # ---------------------------------------------------------------------------
