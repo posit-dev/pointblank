@@ -131,7 +131,7 @@ import narwhals.selectors as ncs
 
 import pointblank as pb
 
-from pointblank._constants import REPORTING_LANGUAGES
+from pointblank._constants import DATASETS, REPORTING_LANGUAGES
 from pointblank.missing import MissingSpec
 from pointblank.validate import (
     Actions,
@@ -152,7 +152,6 @@ from pointblank.validate import (
     read_file,
     Validate,
     write_file,
-    _DATASET_DATE_COLUMNS,
     _create_label_html,
     _create_table_time_html,
     _create_table_type_html,
@@ -12232,7 +12231,7 @@ def test_get_data_path_parquet_pandas_only_dates(dataset, fresh_data_path_cache)
         path = get_data_path(dataset=dataset, file_type="parquet")
     df = pd.read_parquet(path)
 
-    for date_col in _DATASET_DATE_COLUMNS[dataset]:
+    for date_col in DATASETS[dataset]["date_columns"]:
         assert pd.api.types.is_datetime64_any_dtype(df[date_col]), date_col
 
 
