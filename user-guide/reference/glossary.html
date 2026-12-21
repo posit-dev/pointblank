@@ -877,7 +877,11 @@ edge, and that don’t overlap, such as parcels or districts that tile an area. 
 operations (simplifying the polygons together, or merging them) need a valid coverage.
  <a href="../../reference/Validate.col_vals_geo_coverage.html#pointblank.Validate.col_vals_geo_coverage" class="gdls-link gdls-code">col_vals_geo_coverage()</a> fails the rows whose polygon has invalid edges
 in the coverage of the column’s polygons, and, with <code>gap_width=</code>, those that border a gap
-narrower than it. See also <strong>geospatial check</strong>, <strong>overlap</strong>, and <strong>sliver</strong>. <a href="../advanced-validation/geospatial-data.html#polygons-that-tile-an-area">Learn
+narrower than it. With <code>match_vertices=False</code>, the vertices don’t have to match: a row fails
+only when its polygon overlaps another or runs along a gap narrower than <code>gap_width=</code>. Use the
+default for polygons that GEOS’s coverage operations will use, and <code>match_vertices=False</code> for
+polygons digitized apart (such as parcels from different surveys), whose vertices rarely
+match. See also <strong>geospatial check</strong>, <strong>overlap</strong>, and <strong>sliver</strong>. <a href="../advanced-validation/geospatial-data.html#polygons-that-tile-an-area">Learn
 more</a>.
 </dd>
 <dt>Critical</dt>

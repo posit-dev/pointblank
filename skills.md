@@ -856,8 +856,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                     format=None, na_pass=False, ...)
 .col_vals_geo_not_overlapping(columns, max_overlap=0, format=None,
                               na_pass=False, ...)
-.col_vals_geo_coverage(columns, gap_width=0, format=None, na_pass=False,
-                       ...)
+.col_vals_geo_coverage(columns, gap_width=0, match_vertices=True,
+                       format=None, na_pass=False, ...)
 .col_vals_geo_not_dangling(columns, tolerance, format=None,
                            na_pass=False, ...)
 .col_vals_geo_noded(columns, at="vertices", format=None, na_pass=False,
@@ -924,8 +924,14 @@ and with `gap_width` above 0 (in the CRS's units, less than the width
 of the polygons), edges that border a narrower gap. Copies fail, and
 non-polygons count as missing. `pb_reason_` has the length of the
 invalid edges and where they start; fix them with shapely's
-`coverage_clean()` or DuckDB's `ST_CoverageClean()`. DuckDB 1.5 and
-PostGIS 3.4 (with GEOS 3.12) check it in the database.
+`coverage_clean()` or DuckDB's `ST_CoverageClean()`. With
+`match_vertices=False` (for polygons digitized apart), the vertices
+don't have to match: a row fails only when its polygon overlaps
+another in more than a sliver or runs along a gap narrower than
+`gap_width` (of any size), found by closing the union of the
+polygons; `pb_reason_` has the largest overlap or the widest gap.
+DuckDB 1.5 and PostGIS 3.4 (with GEOS 3.12) check it in the
+database.
 `col_vals_geo_not_dangling()` fails the rows whose line has a dangling
 end: an end within `tolerance` (in the CRS's units, above 0) of a line
 that it doesn't touch, such as an undershoot or an overshoot at a
@@ -1274,7 +1280,7 @@ skills/write-validation/
 | No rows stacked at one location   | `col_vals_geo_not_stacked` (`within=` for near copies) |
 | No bad GPS fixes along a track    | `col_vals_geo_speed` (`max_speed=`, `order_by=`, `by=`) |
 | Polygons don't overlap each other | `col_vals_geo_not_overlapping` (`max_overlap=`) |
-| Polygons form a valid coverage    | `col_vals_geo_coverage` (`gap_width=`) |
+| Polygons form a valid coverage    | `col_vals_geo_coverage` (`gap_width=`; `match_vertices=False` for only overlaps and gaps) |
 | Lines meet at junctions           | `col_vals_geo_not_dangling` (`tolerance=`) |
 | Lines meet only at vertices       | `col_vals_geo_noded` (`at="ends"` for a routing graph) |
 
@@ -1484,6 +1490,9 @@ point = pb.geo.point(lon="lon", lat="lat")
     # A valid coverage: shared edges with the same vertices on both sides, and
     # no gap narrower than `gap_width=` (in the CRS's units)
     .col_vals_geo_coverage(columns="geometry", gap_width=1)
+    # Only no overlaps and no gap narrower than 1, whether or not the vertices
+    # match (for polygons digitized apart)
+    .col_vals_geo_coverage(columns="geometry", gap_width=1, match_vertices=False)
     .interrogate()
 )
 
@@ -2420,6 +2429,7 @@ steps:
   - col_vals_geo_coverage:
       columns: geometry
       gap_width: 0  # The narrowest gap allowed between polygons, in CRS units
+      match_vertices: true  # false: only overlaps and gaps fail, not unshared vertices
   - col_vals_geo_not_dangling:
       columns: geometry
       tolerance: 1  # How near a line an end can be without touching it, in CRS units
@@ -2727,7 +2737,7 @@ forms:
 | `max_rows`, `decimals`, `within` | The rows allowed at a location, and the decimals to round to first, or the distance within which rows count as near (not with `decimals`; in the units of the CRS) (`col_vals_geo_not_stacked`) |
 | `max_speed`, `order_by`, `by`, `units` | The fastest speed allowed, the time column, the track column(s), and `km/h`, `m/s`, `mph`, or `kn` (`col_vals_geo_speed`) |
 | `max_overlap`    | The largest area that two polygons can share, in the units of the CRS, squared, e.g. `0` (`col_vals_geo_not_overlapping`) |
-| `gap_width`      | The narrowest gap allowed between polygons, in the units of the CRS (less than the polygons' width), e.g. `0` (`col_vals_geo_coverage`) |
+| `gap_width`, `match_vertices` | The narrowest gap allowed between polygons, in the units of the CRS (less than the polygons' width, unless `match_vertices` is `false`), e.g. `0`, and whether neighbours must share the vertices of their edges (`true`, the default) or only not overlap or border a gap (`false`) (`col_vals_geo_coverage`) |
 | `tolerance`      | The distance from a line within which an end that doesn't touch it dangles, in the units of the CRS, e.g. `1` (`col_vals_geo_not_dangling`) |
 | `at`             | Where lines may meet each other: `vertices` (the default) or `ends` (`col_vals_geo_noded`) |
 

@@ -129,7 +129,7 @@ These methods check individual values within columns against specific criteria:
   [`Validate.col_vals_geo_noded()`](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded)) for checking that points and
   geometries are valid, inside a region, of the expected type, precise enough, not stacked at the
   same location (or near it), not too fast along a track, not overlapping each other, fitting
-  together as a coverage, and (for lines) meeting where they nearly meet and meeting only at their
+  together as a coverage (or, whatever their vertices, with no overlaps or narrow gaps), and (for lines) meeting where they nearly meet and meeting only at their
   vertices (see
   [Validating Geospatial Data](../advanced-validation/geospatial-data.md))
 

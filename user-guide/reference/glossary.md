@@ -265,7 +265,11 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     operations (simplifying the polygons together, or merging them) need a valid coverage.
      [col\_vals\_geo\_coverage()](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage) fails the rows whose polygon has invalid edges
     in the coverage of the column's polygons, and, with `gap_width=`, those that border a gap
-    narrower than it. See also **geospatial check**, **overlap**, and **sliver**. [Learn
+    narrower than it. With `match_vertices=False`, the vertices don't have to match: a row fails
+    only when its polygon overlaps another or runs along a gap narrower than `gap_width=`. Use the
+    default for polygons that GEOS's coverage operations will use, and `match_vertices=False` for
+    polygons digitized apart (such as parcels from different surveys), whose vertices rarely
+    match. See also **geospatial check**, **overlap**, and **sliver**. [Learn
     more](../advanced-validation/geospatial-data.md#polygons-that-tile-an-area).
 * Critical
   - See **warning, error, and critical**.

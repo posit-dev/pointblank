@@ -116,12 +116,13 @@ Returns
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1658-L1702" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1658-L1704" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Steps</span><span class="hl-operator">.</span><span class="hl-function">col_vals_geo_coverage</span>(</span>
 <span class="hl-signature-line">    <span class="hl-variable">columns</span>,</span>
 <span class="hl-signature-line">    <span class="hl-variable">gap_width</span><span class="hl-operator">=</span><span class="hl-number">0</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">match_vertices</span><span class="hl-operator">=</span><span class="hl-boolean">True</span>,</span>
 <span class="hl-signature-line">    <span class="hl-function-builtin">format</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
 <span class="hl-signature-line">    <span class="hl-variable">na_pass</span><span class="hl-operator">=</span><span class="hl-boolean">False</span>,</span>
 <span class="hl-signature-line">    <span class="hl-variable">pre</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
@@ -137,7 +138,7 @@ Returns
 <p>The step records a call to
 <a href="Validate.col_vals_geo_coverage.html#pointblank.Validate.col_vals_geo_coverage" class="gdls-link"><code>Validate.col_vals_geo_coverage()</code></a>,
 which checks whether the polygons of a column form a valid coverage, with no gap narrower
-than <code>gap_width</code>. It takes the same arguments as that method, so see its reference page
+than <code>gap_width</code> (and, with <code>match_vertices=False</code>, whether or not their vertices match). It takes the same arguments as that method, so see its reference page
 for what each one does. Nothing is checked when the step is recorded: it runs when the
 collection is added to a validation with
 <a href="Validate.add_steps.html#pointblank.Validate.add_steps" class="gdls-link"><code>Validate.add_steps()</code></a> and the validation is

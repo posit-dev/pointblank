@@ -4,7 +4,7 @@ Provides a dictionary of the fraction of test units that passed for each validat
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28211-L28294)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28255-L28338)
 
 ```python
 Validate.f_passed(

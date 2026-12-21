@@ -692,6 +692,7 @@ that distance of its location, in the units of the CRS:
 - col_vals_geo_coverage:
     columns: geometry                  # REQUIRED: Geometry column(s) of polygons
     gap_width: 0                       # OPTIONAL: Narrowest gap allowed, in CRS units
+    match_vertices: true               # OPTIONAL: Neighbours must share their vertices
     format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
     na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
     brief: "Districts tile the city"   # OPTIONAL: Step description

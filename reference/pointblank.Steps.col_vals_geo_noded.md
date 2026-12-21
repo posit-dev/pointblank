@@ -4,7 +4,7 @@ Add a `col_vals_geo_noded()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1750-L1794)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1752-L1796)
 
 ```python
 Steps.col_vals_geo_noded(

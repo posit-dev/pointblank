@@ -5189,7 +5189,7 @@ interrogated.
     can be chained.
 :::
 
-col_vals_geo_coverage(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, gap_width: float = 0, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+col_vals_geo_coverage(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, gap_width: float = 0, match_vertices: bool = True, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_geo_coverage()` step to the collection.
 
@@ -5198,7 +5198,7 @@ Add a `col_vals_geo_coverage()` step to the collection.
 The step records a call to
 [`Validate.col_vals_geo_coverage()`](`pointblank.Validate.col_vals_geo_coverage`),
 which checks whether the polygons of a column form a valid coverage, with no gap narrower
-than `gap_width`. It takes the same arguments as that method, so see its reference page
+than `gap_width` (and, with `match_vertices=False`, whether or not their vertices match). It takes the same arguments as that method, so see its reference page
 for what each one does. Nothing is checked when the step is recorded: it runs when the
 collection is added to a validation with
 [`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
@@ -23480,7 +23480,7 @@ rather than from two claims to the same ground. With `max_overlap=10`, overlaps 
 
 Only `A` and `B` fail now, since their overlap of 250 m² is more than the tolerance.
 
-col_vals_geo_coverage(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, gap_width: float = 0, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+col_vals_geo_coverage(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, gap_width: float = 0, match_vertices: bool = True, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
 Validate whether the polygons of a column form a valid coverage.
 
@@ -23513,13 +23513,23 @@ polygon (such as one whose boundary crosses itself) is made valid before it's ch
 and multipolygons are checked as a whole. With `segments=`, each segment's polygons are
 checked as a coverage of their own.
 
-Where only overlaps matter (as for polygons digitized apart, whose vertices rarely
-match), use
+With `match_vertices=False`, the vertices of neighbours don't have to match: a polygon
+fails when its interior meets another's in more than a sliver, or when its boundary runs
+along a gap narrower than `gap_width` (with `gap_width=0`, only overlaps are found).
+Overlaps and gaps narrower than the snapping distance (the diameter of the column's
+extent over 1e8) are ignored, so an edge digitized twice, with float noise between the
+copies, passes. The gaps are found by closing the union of the polygons (growing it by
+half of `gap_width` and shrinking it back), so a gap is found whether or not polygons
+enclose it, `gap_width` can be of any size, and a larger one never finds fewer gaps. Use
+`match_vertices=False` for polygons digitized apart, whose vertices rarely match, and the
+default for polygons that GEOS's coverage operations need to be a valid coverage.
+
+Where only overlaps matter, use
 [`col_vals_geo_not_overlapping()`](`pointblank.Validate.col_vals_geo_not_overlapping`),
-which lets polygons meet along any edges, and has a tolerance for small overlaps. To
-make the polygons a valid coverage, clean them with shapely's `coverage_clean()` (shapely
-2.2 with GEOS 3.14) or DuckDB's `ST_CoverageClean()` (DuckDB 1.5), which snap their
-vertices together and merge the gaps narrower than a width into a neighbour.
+which has a tolerance for small overlaps. To make the polygons a valid coverage, clean
+them with shapely's `coverage_clean()` (shapely 2.2 with GEOS 3.14) or DuckDB's
+`ST_CoverageClean()` (DuckDB 1.5), which snap their vertices together and merge the gaps
+narrower than a width into a neighbour.
 
 A geometry that isn't a polygon or a multipolygon, an empty geometry, or a value that
 can't be decoded as one, is treated as missing, so it passes or fails as `na_pass=` says,
@@ -23527,7 +23537,11 @@ and it isn't part of the coverage. The reason that a row fails is in a column of
 results called `pb_reason_`, with the length of its invalid edges and where they start
 (e.g., `coverage: invalid edges 1.99 long, from (0.99, 0)`). The step's note lists the 5
 polygons with the longest invalid edges (and, for coordinates in longitude and latitude,
-the country of the bundled boundaries where their edges start, with shapely).
+the country of the bundled boundaries where their edges start, with shapely). With
+`match_vertices=False`, the reason gives the polygon's largest overlap or else its
+widest gap, from the lowest vertex of each (e.g., `coverage: overlap 0.1, from (0.9, 0)`
+or `coverage: gap 0.2 wide, from (1100, 2050)`), and the note lists the 5 widest gaps
+and the 5 largest overlaps.
 
 Geometry columns in memory are checked with shapely (`pip install "pointblank[geo]"`).
 The geometry column of a DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS
@@ -23553,6 +23567,13 @@ of an earlier version, have their distinct values decoded and checked.
     CRS, as a number of at least 0: the edges of a gap narrower than it are invalid. It
     must be less than the width of the polygons. The default is `0`, with which gaps
     aren't checked.
+
+`<code>`{=html}[match\_vertices]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Should neighbouring polygons share the vertices of the edges they meet along? With
+    `False`, a polygon fails only when it overlaps another or runs along a gap narrower
+    than `gap_width`, whatever its vertices are, and `gap_width` can be wider than the
+    polygons. The default is `True`.
 
 `<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -23697,6 +23718,23 @@ With `gap_width=0.5`, the edges that border a gap narrower than 0.5 m are invali
 ```
 
 Parcel `C` fails now as well, since its east edge borders the 0.2 m gap.
+
+If the vertices don't have to match, use `match_vertices=False`, which checks only for
+overlaps and for gaps narrower than `gap_width=`:
+
+```{python}
+(
+    pb.Validate(data=parcels)
+    .col_vals_geo_coverage(
+        columns="outline", gap_width=0.5, match_vertices=False, format="wkt"
+    )
+    .interrogate()
+)
+```
+
+Parcels `B`, `C`, and `D` fail, since each borders the 0.2 m gap (`B` along its end, which
+is as long as the gap is wide), while `A` touches it only at its corner. With the default `gap_width=0`, all four would pass, since no parcel
+overlaps another.
 
 col_vals_geo_not_dangling(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, tolerance: float, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
 
@@ -60435,7 +60473,7 @@ each row against a condition written in SQL
 [`Validate.col_vals_geo_noded()`](`Validate.col_vals_geo_noded`)) for checking that points and
 geometries are valid, inside a region, of the expected type, precise enough, not stacked at the
 same location (or near it), not too fast along a track, not overlapping each other, fitting
-together as a coverage, and (for lines) meeting where they nearly meet and meeting only at their
+together as a coverage (or, whatever their vertices, with no overlaps or narrow gaps), and (for lines) meeting where they nearly meet and meeting only at their
 vertices (see
 [Validating Geospatial Data](../advanced-validation/geospatial-data.qmd))
 
@@ -77664,6 +77702,7 @@ that distance of its location, in the units of the CRS:
 - col_vals_geo_coverage:
     columns: geometry                  # REQUIRED: Geometry column(s) of polygons
     gap_width: 0                       # OPTIONAL: Narrowest gap allowed, in CRS units
+    match_vertices: true               # OPTIONAL: Neighbours must share their vertices
     format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
     na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
     brief: "Districts tile the city"   # OPTIONAL: Step description
@@ -87136,7 +87175,11 @@ Coverage
   operations (simplifying the polygons together, or merging them) need a valid coverage.
   `~~pointblank.Validate.col_vals_geo_coverage()` fails the rows whose polygon has invalid edges
   in the coverage of the column's polygons, and, with `gap_width=`, those that border a gap
-  narrower than it. See also **geospatial check**, **overlap**, and **sliver**. [Learn
+  narrower than it. With `match_vertices=False`, the vertices don't have to match: a row fails
+  only when its polygon overlaps another or runs along a gap narrower than `gap_width=`. Use the
+  default for polygons that GEOS's coverage operations will use, and `match_vertices=False` for
+  polygons digitized apart (such as parcels from different surveys), whose vertices rarely
+  match. See also **geospatial check**, **overlap**, and **sliver**. [Learn
   more](../advanced-validation/geospatial-data.qmd#polygons-that-tile-an-area).
 
 Critical
