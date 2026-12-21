@@ -4,7 +4,7 @@ Get the overall data quality health score from the validation results.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L30384-L30472)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L30445-L30533)
 
 ```python
 Validate.get_health_score(by=None)

@@ -4,7 +4,7 @@ Get the file path to a dataset included with the Pointblank package.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L2069-L2236)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L2115-L2283)
 
 ```python
 get_data_path(
@@ -63,6 +63,11 @@ Each dataset is available in multiple formats:
 * `"csv"`: Comma-separated values file (`.csv`)
 * `"parquet"`: Parquet file (`.parquet`)
 * `"duckdb"`: DuckDB database file (`.ddb`)
+
+The Parquet file of a dataset with geometries is a GeoParquet file: its geometries are WKB in a
+`geometry` column (for a dataset of points, made from its `lon` and `lat` columns), with their
+CRS, so that `Validate(data=path)` reads both. Writing it needs shapely and pyproj
+(`pip install "pointblank[geo]"`), and PyArrow if Polars isn't installed.
 
 ## Examples
 

@@ -123,8 +123,8 @@ action_str = "[{LEVEL}: {TYPE}]: Step {step} has failed validation. ({time})"
 ```
 
 ```
-[CRITICAL: COL_VALS_GT]: Step 2 has failed validation. (2026-12-21 20:35:13.053064+00:00)
-[CRITICAL: COL_VALS_GE]: Step 3 has failed validation. (2026-12-21 20:35:13.198176+00:00)
+[CRITICAL: COL_VALS_GT]: Step 2 has failed validation. (2026-12-21 21:42:26.366903+00:00)
+[CRITICAL: COL_VALS_GE]: Step 3 has failed validation. (2026-12-21 21:42:26.456481+00:00)
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
@@ -166,7 +166,7 @@ def duration_issue():
 ```
 
 ```
-Data quality issue found (2026-12-21 20:35:13.715114).
+Data quality issue found (2026-12-21 21:42:26.879942).
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*

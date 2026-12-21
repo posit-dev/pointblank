@@ -4,7 +4,7 @@ Write a Validate object to disk as a serialized file.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1419-L1776)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L1465-L1822)
 
 ```python
 write_file(

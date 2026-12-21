@@ -4,7 +4,7 @@ Are column data greater than a fixed value or data in another column?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L8231-L8552)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L8292-L8613)
 
 ```python
 Validate.col_vals_gt(

@@ -159,7 +159,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L783-L996" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L790-L1042" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">load_dataset</span>(</span>
@@ -183,10 +183,10 @@ for experimenting with the library and trying out different validation scenarios
 The name of the dataset to load. Current options are <code>&quot;small_table&quot;</code>, <code>&quot;game_revenue&quot;</code>,
 <code>&quot;nycflights&quot;</code>, <code>&quot;global_sales&quot;</code>, and <code>&quot;training_runs&quot;</code>.
 </dd>
-<dt><code><span class="doc-parameter-name">tbl_type</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">&quot;polars&quot;</span>, <span class="st">&quot;pandas&quot;</span>, <span class="st">&quot;duckdb&quot;</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;polars&quot;</span></span></code></dt>
+<dt><code><span class="doc-parameter-name">tbl_type</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">&quot;polars&quot;</span>, <span class="st">&quot;pandas&quot;</span>, <span class="st">&quot;duckdb&quot;</span>, <span class="st">&quot;geopandas&quot;</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;polars&quot;</span></span></code></dt>
 <dd>
 The type of table to generate from the dataset. The named options are <code>&quot;polars&quot;</code>,
-<code>&quot;pandas&quot;</code>, and <code>&quot;duckdb&quot;</code>.
+<code>&quot;pandas&quot;</code>, <code>&quot;duckdb&quot;</code>, and <code>&quot;geopandas&quot;</code> (for a dataset with geometries).
 </dd>
 </dl>
 </div>
@@ -198,7 +198,7 @@ The type of table to generate from the dataset. The named options are <code>&quo
 <dt><code> <span class="doc-parameter-annotation">Any</span></code></dt>
 <dd>
 The dataset for the <a href="Validate.html#pointblank.Validate" class="gdls-link gdls-code">Validate</a> object. This could be a Polars DataFrame, a Pandas DataFrame,
-or a DuckDB table as an Ibis table.
+a DuckDB table as an Ibis table, or a GeoPandas GeoDataFrame.
 </dd>
 </dl>
 </div>
@@ -230,7 +230,14 @@ three runs are alike, and <code>run_4</code> went wrong in a few ways: its gradi
 <li><code>&quot;polars&quot;</code>: A Polars DataFrame.</li>
 <li><code>&quot;pandas&quot;</code>: A Pandas DataFrame.</li>
 <li><code>&quot;duckdb&quot;</code>: An Ibis table for a DuckDB database.</li>
+<li><code>&quot;geopandas&quot;</code>: A GeoPandas GeoDataFrame, for a dataset with geometries. Its geometry column
+has the dataset’s CRS. A dataset of points has its <code>lon</code> and <code>lat</code> columns as they are, and a
+<code>geometry</code> column of the points made from them.</li>
 </ul>
+<p>With the other table types, a dataset’s geometries are its <code>lon</code> and <code>lat</code> columns or a column
+of WKT text (checked with <code>format=&quot;wkt&quot;</code> in the geospatial steps), which is a <code>GEOMETRY</code> column
+in a DuckDB table. None of these has the CRS, which only a GeoDataFrame (and the GeoParquet
+file of <a href="get_data_path.html#pointblank.get_data_path" class="gdls-link"><code>get_data_path()</code></a>) keeps.</p>
 </section>
 <section id="examples" class="section level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
@@ -490,7 +497,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 
 </div>
 </div>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-1" data-gd-lightbox="true" data-gd-lightbox-dark="../assets/dataset-figures/small-table.portrait.dark.svg" data-gd-lightbox-caption="small_table, all 13 rows as a table"><img src="../assets/dataset-figures/small-table.portrait.light.svg" alt="small_table, all 13 rows as a table" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-1" data-gd-lightbox-dark="../assets/dataset-figures/small-table.portrait.dark.svg" data-gd-lightbox="true" data-gd-lightbox-caption="small_table, all 13 rows as a table"><img src="../assets/dataset-figures/small-table.portrait.light.svg" alt="small_table, all 13 rows as a table" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>Note that the <code>&quot;small_table&quot;</code> dataset is a Polars DataFrame and using the
 <a href="preview.html#pointblank.preview" class="gdls-link"><code>preview()</code></a> function will display the table in an HTML viewing
 environment.</p>
@@ -784,7 +791,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 
 </div>
 </div>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-2" data-gd-lightbox="true" data-gd-lightbox-dark="../assets/dataset-figures/game-revenue.portrait.dark.svg" data-gd-lightbox-caption="game_revenue, each purchase at its time and its player, sized by its revenue"><img src="../assets/dataset-figures/game-revenue.portrait.light.svg" alt="game_revenue, each purchase at its time and its player, sized by its revenue" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-2" data-gd-lightbox-dark="../assets/dataset-figures/game-revenue.portrait.dark.svg" data-gd-lightbox="true" data-gd-lightbox-caption="game_revenue, each purchase at its time and its player, sized by its revenue"><img src="../assets/dataset-figures/game-revenue.portrait.light.svg" alt="game_revenue, each purchase at its time and its player, sized by its revenue" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>The <code>&quot;game_revenue&quot;</code> dataset is a more real-world dataset with a mix of data types, and it’s
 significantly larger than the <code>small_table</code> dataset at 2000 rows and 11 columns.</p>
 <p>The <code>&quot;nycflights&quot;</code> dataset can be loaded as a DuckDB table by specifying the dataset name and
@@ -1161,7 +1168,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 
 </div>
 </div>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-3" data-gd-lightbox="true" data-gd-lightbox-dark="../assets/dataset-figures/nycflights.portrait.dark.svg" data-gd-lightbox-caption="nycflights, a clock of the hour the flights were due to leave, by airport"><img src="../assets/dataset-figures/nycflights.portrait.light.svg" alt="nycflights, a clock of the hour the flights were due to leave, by airport" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-3" data-gd-lightbox-dark="../assets/dataset-figures/nycflights.portrait.dark.svg" data-gd-lightbox="true" data-gd-lightbox-caption="nycflights, a clock of the hour the flights were due to leave, by airport"><img src="../assets/dataset-figures/nycflights.portrait.light.svg" alt="nycflights, a clock of the hour the flights were due to leave, by airport" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>The <code>&quot;nycflights&quot;</code> dataset is a large dataset with 336,776 rows and 18 columns. This dataset is
 truly a real-world dataset and provides information about flights originating from New York City
 airports in 2013.</p>
@@ -1563,7 +1570,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 
 </div>
 </div>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-4" data-gd-lightbox="true" data-gd-lightbox-dark="../assets/dataset-figures/global-sales.portrait.dark.svg" data-gd-lightbox-caption="global_sales, the revenue by region and country, as a treemap"><img src="../assets/dataset-figures/global-sales.portrait.light.svg" alt="global_sales, the revenue by region and country, as a treemap" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-4" data-gd-lightbox-dark="../assets/dataset-figures/global-sales.portrait.dark.svg" data-gd-lightbox="true" data-gd-lightbox-caption="global_sales, the revenue by region and country, as a treemap"><img src="../assets/dataset-figures/global-sales.portrait.light.svg" alt="global_sales, the revenue by region and country, as a treemap" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>The <code>&quot;global_sales&quot;</code> dataset is a large dataset with 50,000 rows and 20 columns. Each record
 describes the sales of a particular product to a customer located in one of three global
 regions: North America, Europe, or Asia.</p>
@@ -1797,7 +1804,7 @@ body[data-jp-theme-light="false"] #pb_preview_tbl code, body.vscode-dark #pb_pre
 
 </div>
 </div>
-<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-5" data-gd-lightbox="true" data-gd-lightbox-dark="../assets/dataset-figures/training-runs.portrait.dark.svg" data-gd-lightbox-caption="training_runs, the loss and gradient norm of the four runs, one lane each"><img src="../assets/dataset-figures/training-runs.portrait.light.svg" alt="training_runs, the loss and gradient norm of the four runs, one lane each" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
+<div class="gd-lightbox-wrapper" data-gd-lightbox-id="gd-lb-5" data-gd-lightbox-dark="../assets/dataset-figures/training-runs.portrait.dark.svg" data-gd-lightbox="true" data-gd-lightbox-caption="training_runs, the loss and gradient norm of the four runs, one lane each"><img src="../assets/dataset-figures/training-runs.portrait.light.svg" alt="training_runs, the loss and gradient norm of the four runs, one lane each" class="gd-lightbox-img" loading="lazy"><button class="gd-lightbox-expand" aria-label="Enlarge image" title="Click to enlarge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button></div>
 <p>The first three runs are alike and can serve as reference runs for the fourth, which has a few
 faults to find. The examples of
 <a href="Validate.col_vals_within_runs.html#pointblank.Validate.col_vals_within_runs" class="gdls-link"><code>col_vals_within_runs()</code></a> and

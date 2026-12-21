@@ -4,7 +4,7 @@ Load a dataset hosted in the library as specified table type.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L783-L996)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L790-L1042)
 
 ```python
 load_dataset(
@@ -26,9 +26,9 @@ for experimenting with the library and trying out different validation scenarios
 * `dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"] = "small_table"`
   - The name of the dataset to load. Current options are `"small_table"`, `"game_revenue"`,
     `"nycflights"`, `"global_sales"`, and `"training_runs"`.
-* `tbl_type: Literal["polars", "pandas", "duckdb"] = "polars"`
+* `tbl_type: Literal["polars", "pandas", "duckdb", "geopandas"] = "polars"`
   - The type of table to generate from the dataset. The named options are `"polars"`,
-    `"pandas"`, and `"duckdb"`.
+    `"pandas"`, `"duckdb"`, and `"geopandas"` (for a dataset with geometries).
 
 :::
 
@@ -38,7 +38,7 @@ for experimenting with the library and trying out different validation scenarios
 
 * `Any`
   - The dataset for the [Validate](Validate.md#pointblank.Validate) object. This could be a Polars DataFrame, a Pandas DataFrame,
-    or a DuckDB table as an Ibis table.
+    a DuckDB table as an Ibis table, or a GeoPandas GeoDataFrame.
 
 :::
 
@@ -68,6 +68,14 @@ The `tbl_type=` parameter can be set to one of the following:
 * `"polars"`: A Polars DataFrame.
 * `"pandas"`: A Pandas DataFrame.
 * `"duckdb"`: An Ibis table for a DuckDB database.
+* `"geopandas"`: A GeoPandas GeoDataFrame, for a dataset with geometries. Its geometry column
+  has the dataset's CRS. A dataset of points has its `lon` and `lat` columns as they are, and a
+  `geometry` column of the points made from them.
+
+With the other table types, a dataset's geometries are its `lon` and `lat` columns or a column
+of WKT text (checked with `format="wkt"` in the geospatial steps), which is a `GEOMETRY` column
+in a DuckDB table. None of these has the CRS, which only a GeoDataFrame (and the GeoParquet
+file of [`get_data_path()`](get_data_path.md#pointblank.get_data_path)) keeps.
 
 ## Examples
 
