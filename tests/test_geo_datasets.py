@@ -184,7 +184,8 @@ def test_load_geopandas_no_geometry() -> None:
         pb.load_dataset("small_table", tbl_type="geopandas")
     assert str(error.value).endswith(
         "These datasets have geometries:\n- `depots`\n- `service_zones`\n- `toronto_roads`\n"
-        "- `toronto_districts`"
+        "- `toronto_districts`\n- `weather_stations`\n- `pacific_tracks`\n- `lisbon_parcels`\n"
+        "- `eu_shipments`"
     )
 
 
@@ -405,7 +406,16 @@ def test_datasets_command_without_geo_datasets(no_geo_datasets) -> None:
 # The bundled geo datasets
 # ---------------------------------------------------------------------------------------------
 
-GEO_DATASETS = ["depots", "service_zones", "toronto_roads", "toronto_districts"]
+GEO_DATASETS = [
+    "depots",
+    "service_zones",
+    "toronto_roads",
+    "toronto_districts",
+    "weather_stations",
+    "pacific_tracks",
+    "lisbon_parcels",
+    "eu_shipments",
+]
 
 POINT = pb.geo.point(lon="lon", lat="lat")
 
@@ -434,6 +444,12 @@ def _failing_list(validation, i: int, column: str) -> list:
     values = sorted(extract[column]) if len(extract) else []
     assert len(values) == validation.n_failed(i=i, scalar=True)
     return values
+
+
+def _reasons(validation, i: int, column: str) -> dict:
+    """The `pb_reason_` of each row that fails step `i`, by its value in `column`."""
+    extract = validation.get_data_extracts(i=i, frame=True)
+    return dict(zip(extract[column], extract["pb_reason_"])) if len(extract) else {}
 
 
 def _geo_table(name: str, tbl_type: str) -> Any:
@@ -465,7 +481,9 @@ def test_bundled_geo_datasets_load(name) -> None:
 
     assert isinstance(table, gpd.GeoDataFrame)
     assert table.crs == info["crs"]
-    n_rows, n_columns = (int(n) for n in info["dims"].replace("rows ×", "").split()[:2])
+    n_rows, n_columns = (
+        int(n.replace(",", "")) for n in info["dims"].replace("rows ×", "").split()[:2]
+    )
     # (a dataset of points gets a `geometry` column, made from `lon` and `lat`)
     assert table.shape == (n_rows, n_columns + isinstance(info["geometry"], tuple))
     assert not table.geometry.isna().any()
@@ -600,3 +618,206 @@ def test_toronto_districts_faults(tbl_type) -> None:
     # Waterfront stops 30 cm short of West
     assert _failing_list(validation, 5, "district") == sorted(overlapping + ["Waterfront", "West"])
     assert _failing_list(validation, 6, "district") == []
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "duckdb"])
+def test_weather_stations_faults(tbl_type) -> None:
+    pytest.importorskip("shapely")
+    if tbl_type == "duckdb":
+        pytest.importorskip("ibis")
+    stations = pb.load_dataset("weather_stations", tbl_type=tbl_type)
+
+    validation = (
+        pb.Validate(data=stations)
+        .col_vals_geo_valid(columns=POINT)
+        .col_vals_geo_in_region(columns=POINT, region=pb.col("country"))
+        .col_vals_geo_in_region(columns=POINT, region="land")
+        .col_vals_geo_precision(columns=POINT, min_decimals=2)
+        .col_vals_geo_not_stacked(columns=POINT)
+        .col_vals_geo_not_isolated(columns=POINT, max_distance=10)
+        .interrogate()
+    )
+
+    # Accra is at (0, 0), and Alert's latitude is past the pole
+    assert _reasons(validation, 1, "name") == {"Accra": "null_island", "Alert": "out_of_range"}
+    # Atlanta has the code of the country of Georgia, and Kiruna has no code
+    in_country = _reasons(validation, 2, "name")
+    assert set(in_country) == {
+        "Kiruna",
+        "Aberdeen",
+        "Ouagadougou",
+        "Accra",
+        "Hobart",
+        "Atlanta",
+        "Alert",
+        "Lima",
+    }
+    assert in_country["Kiruna"] == "missing"
+    assert in_country["Aberdeen"] == "region: no boundary for 'UK'"
+    assert in_country["Ouagadougou"] == "outside: inside with lat/lon swapped"
+    assert in_country["Lima"] == "outside: inside with a sign changed"
+    # Hobart is at sea, and Lima's sign puts it in the Caribbean
+    assert _failing(validation, 3, "name") == {"Accra", "Hobart", "Alert", "Lima"}
+    # Windhoek was rounded to a decimal (and Accra's 0 has none)
+    assert _reasons(validation, 4, "name") == {"Accra": "decimals: 0", "Windhoek": "decimals: 1"}
+    # Darwin Airport has the coordinates of the Darwin station in town
+    assert _failing(validation, 5, "name") == {"Darwin", "Darwin Airport"}
+    # Rapa Nui is 3,700 km from the next station (and Alert is past the pole)
+    assert _failing(validation, 6, "name") == {"Rapa Nui", "Alert"}
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "duckdb"])
+def test_pacific_tracks_faults(tbl_type) -> None:
+    if tbl_type == "duckdb":
+        pytest.importorskip("ibis")
+    tracks = pb.load_dataset("pacific_tracks", tbl_type=tbl_type)
+
+    validation = (
+        pb.Validate(data=tracks)
+        .col_vals_geo_valid(columns=POINT)
+        .col_vals_geo_speed(columns=POINT, max_speed=60, order_by="time", by="vessel")
+        .col_vals_geo_speed(columns=POINT, max_speed=60, order_by="time", segments="vessel")
+        .interrogate()
+    )
+
+    # The Kaiyo Maru's first ping past the antimeridian has its longitude in [0, 360)
+    assert _reasons(validation, 1, "lon") == {180.1302: "out_of_range"}
+    # The Aroha's bad fix fails twice (the jump out and the jump back), as does the Kaiyo Maru's
+    # late ping (which comes after the two pings logged after it), and the Coral Star has two
+    # pings at the same time, 2 km apart
+    speeds = _failing_list(validation, 2, "vessel")
+    assert speeds == ["Aroha", "Aroha", "Coral Star", "Kaiyo Maru", "Kaiyo Maru", "Kaiyo Maru"]
+    assert sorted(_reasons(validation, 2, "lon").values()) == [
+        "out of range",
+        "same time",
+        "too fast",
+        "too fast",
+        "too fast",
+        "too fast",
+    ]
+    # With a step for each ship, each ship's track fails as it did
+    assert _failing_list(validation, 3, "vessel") == ["Aroha", "Aroha"]
+    assert _failing_list(validation, 4, "vessel") == ["Coral Star"]
+    assert _failing_list(validation, 5, "vessel") == ["Kaiyo Maru"] * 3
+
+
+def test_pacific_tracks_lines_cross_the_antimeridian() -> None:
+    pytest.importorskip("polars")
+    gpd = pytest.importorskip("geopandas")
+    shapely = pytest.importorskip("shapely")
+
+    tracks = pb.load_dataset("pacific_tracks").sort("vessel", "time")
+
+    def lines(wrap: bool):
+        rows = []
+        for (vessel,), pings in tracks.group_by("vessel", maintain_order=True):
+            coords = pings.select("lon", "lat").rows()
+            if wrap:
+                coords = [((lon + 180) % 360 - 180, lat) for lon, lat in coords]
+            rows.append({"vessel": vessel, "geometry": shapely.LineString(coords)})
+        return gpd.GeoDataFrame(rows, crs="EPSG:4326")
+
+    validation = (
+        pb.Validate(data=lines(wrap=False))
+        .col_vals_geo_valid(columns="geometry")
+        .col_vals_geo_valid(columns="geometry", allow_antimeridian_jump=True)
+        .interrogate()
+    )
+
+    # Each track jumps from 180 to -180, and the Kaiyo Maru's has a longitude past 180
+    reasons = _reasons(validation, 1, "vessel")
+    assert reasons["Aroha"].startswith("antimeridian: jump at (179.998")
+    assert reasons["Coral Star"].startswith("antimeridian: jump at (179.967")
+    assert reasons["Kaiyo Maru"] == "out_of_range"
+    assert _reasons(validation, 2, "vessel") == {"Kaiyo Maru": "out_of_range"}
+
+    # With that longitude put back in [-180, 180), the Kaiyo Maru's track jumps too
+    wrapped = pb.Validate(data=lines(wrap=True)).col_vals_geo_valid(columns="geometry")
+    reasons = _reasons(wrapped.interrogate(), 1, "vessel")
+    assert len(reasons) == 3
+    assert all(reason.startswith("antimeridian: jump at") for reason in reasons.values())
+
+
+@pytest.mark.parametrize("tbl_type", ["geopandas", "duckdb"])
+def test_lisbon_parcels_faults(tbl_type) -> None:
+    pytest.importorskip("shapely")
+    pytest.importorskip("pyproj")
+    parcels = _geo_table("lisbon_parcels", tbl_type)
+
+    validation = (
+        pb.Validate(data=parcels)
+        .col_vals_geo_valid(columns="geometry")
+        .col_vals_geo_valid(columns="geometry", crs_area=True)
+        .col_vals_ge(columns=pb.geo.inscribed_radius("geometry"), value=1)
+        .col_vals_ge(columns=pb.geo.clearance("geometry"), value=0.5)
+        .col_vals_geo_coverage(columns="geometry", match_vertices=False, gap_width=1)
+        .col_vals_geo_coverage(columns="geometry", match_vertices=False)
+        .col_vals_geo_not_overlapping(columns="geometry")
+        .col_vals_geo_coverage(columns="geometry")
+        .interrogate()
+    )
+
+    # P019 crosses itself, and P077's hole is outside its shell
+    invalid = _reasons(validation, 1, "parcel")
+    assert set(invalid) == {"P019", "P077"}
+    assert invalid["P019"].startswith("invalid: self-intersection at")
+    assert invalid["P077"].startswith("invalid: hole lies outside shell at")
+    # P046 is in degrees, which a GeoDataFrame's CRS gives away (the DuckDB table has no CRS, so
+    # the area of use isn't checked)
+    in_degrees = {"P046"} if tbl_type == "geopandas" else set()
+    assert _failing(validation, 2, "parcel") == {"P019", "P077"} | in_degrees
+    # P030 is a sliver 40 cm wide (and P046, in degrees, is tiny)
+    assert _failing(validation, 3, "parcel") == {"P030", "P046"}
+    # P072 has a spike 3 m into the street
+    assert _failing(validation, 4, "parcel") == {"P030", "P046", "P072"}
+    # P003 stops 30 cm short of P004 to P006 (the back parcels of the next strips), and P061 runs
+    # 1.5 m into P062 and P063
+    gap = _reasons(validation, 5, "parcel")
+    assert set(gap) == {"P003", "P004", "P005", "P006", "P061", "P062", "P063"}
+    assert gap["P003"].startswith("coverage: gap 0.2972 wide")
+    assert gap["P061"].startswith("coverage: overlap 31.5")
+    assert _failing(validation, 6, "parcel") == {"P061", "P062", "P063"}
+    assert _failing(validation, 7, "parcel") == {"P061", "P062", "P063"}
+    # The parcels' vertices don't match across the strips, so with `match_vertices=True` all but
+    # P046 (which is far from the others) fail
+    assert validation.n_failed(i=8, scalar=True) == 84
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "duckdb"])
+def test_eu_shipments_faults(tbl_type) -> None:
+    pytest.importorskip("shapely")
+    if tbl_type == "duckdb":
+        pytest.importorskip("ibis")
+    shipments = pb.load_dataset("eu_shipments", tbl_type=tbl_type)
+
+    validation = (
+        pb.Validate(data=shipments)
+        .col_vals_geo_valid(columns=POINT)
+        .col_vals_geo_in_region(columns=POINT, region=pb.col("country"))
+        .col_vals_geo_in_region(columns=POINT, region="land")
+        .col_vals_geo_not_isolated(columns=POINT, max_distance=5)
+        .interrogate()
+    )
+
+    assert _failing(validation, 1, "shipment") == set()
+    # The codes in lower case and the alpha-3 codes pass
+    in_country = _reasons(validation, 2, "shipment")
+    assert in_country == {
+        # Athens and Thessaloniki, with the EU's code for Greece
+        "S0046": "region: no boundary for 'EL'",
+        "S0096": "region: no boundary for 'EL'",
+        "S0165": "region: no boundary for 'EL'",
+        # Ghent, with no code
+        "S0111": "missing",
+        # Valencia, Córdoba, Bergen and Hamburg, geocoded to a namesake in another country
+        "S0113": "outside",
+        "S0213": "outside",
+        "S0223": "outside",
+        "S0254": "outside",
+        # Porto, with the minus sign of its longitude lost
+        "S0170": "outside: inside with a sign changed",
+    }
+    # Porto's sign puts it at sea
+    assert _failing(validation, 3, "shipment") == {"S0170"}
+    # Valencia, Córdoba and Hamburg are far from the other towns (Bergen, Norway, isn't)
+    assert _failing(validation, 4, "shipment") == {"S0113", "S0213", "S0254"}
