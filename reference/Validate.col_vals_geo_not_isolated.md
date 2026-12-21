@@ -4,7 +4,7 @@ Validate whether each point has other rows\' points near it.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21754-L21993)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21799-L22038)
 
 ```python
 Validate.col_vals_geo_not_isolated(

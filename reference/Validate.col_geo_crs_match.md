@@ -4,7 +4,7 @@ Validate whether the CRS of a geometry column is the expected one.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19728-L19921)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L19773-L19966)
 
 ```python
 Validate.col_geo_crs_match(

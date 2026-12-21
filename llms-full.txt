@@ -41254,7 +41254,7 @@ around 34,000 rows per sector). The proportion of missing values in each sector 
 for each column. The various shades of gray indicate the proportion of missing values in each
 sector. Many columns have no missing values at all, and those sectors are colored light blue.
 
-load_dataset(dataset: Literal['small_table', 'game_revenue', 'nycflights', 'global_sales', 'training_runs'] = 'small_table', tbl_type: Literal['polars', 'pandas', 'duckdb', 'geopandas'] = 'polars') -> Any
+load_dataset(dataset: Literal['small_table', 'game_revenue', 'nycflights', 'global_sales', 'training_runs', 'depots', 'service_zones', 'toronto_roads', 'toronto_districts'] = 'small_table', tbl_type: Literal['polars', 'pandas', 'duckdb', 'geopandas'] = 'polars') -> Any
 
 Load a dataset hosted in the library as specified table type.
 
@@ -41270,10 +41270,11 @@ for experimenting with the library and trying out different validation scenarios
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-`<code>`{=html}[dataset]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal\[[&quot;small\_table&quot;]{.st}, [&quot;game\_revenue&quot;]{.st}, [&quot;nycflights&quot;]{.st}, [&quot;global\_sales&quot;]{.st}, [&quot;training\_runs&quot;]{.st}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;small\_table&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[dataset]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal\[`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;small\_table&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;game\_revenue&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;nycflights&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;global\_sales&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;training\_runs&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;depots&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;service\_zones&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;toronto\_roads&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;toronto\_districts&quot;]{.st},`<br>`{=html}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;small\_table&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 
 :   The name of the dataset to load. Current options are `"small_table"`, `"game_revenue"`,
-    `"nycflights"`, `"global_sales"`, and `"training_runs"`.
+    `"nycflights"`, `"global_sales"`, `"training_runs"`, `"depots"`, `"service_zones"`,
+    `"toronto_roads"`, and `"toronto_districts"`.
 
 `<code>`{=html}[tbl\_type]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Literal](`typing.Literal`){.gd-type-link}\[[&quot;polars&quot;]{.st}, [&quot;pandas&quot;]{.st}, [&quot;duckdb&quot;]{.st}, [&quot;geopandas&quot;]{.st}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;polars&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 
@@ -41308,6 +41309,25 @@ of a training job (`run_1` to `run_4`), logged every 10 steps for 2,000 steps: t
 gradient norm, the throughput in tokens per second, and the memory in use in GB. The first
 three runs are alike, and `run_4` went wrong in a few ways: its gradient norm spikes at step
 1200, its loss is NaN at step 1210 and drifts up from step 1500 on, and it's about 8% slower.
+
+Four datasets have geometries, so that they can be loaded with `tbl_type="geopandas"` and
+checked with the `col_vals_geo_*()` methods. The places in them are real, but their faults were
+planted, so each one fails a particular check:
+
+- `"depots"`: A dataset with 40 rows and 5 columns. The delivery depots of a company in Ontario
+and Québec, each one at the centre of its city (`lat` and `lon`, in WGS 84), with the zone that
+it serves. A few were misplaced: two have their latitude and longitude swapped, one lost the
+minus sign of its longitude, one is at (0, 0), one has a latitude past the pole, and one was put
+in a town of the same name in Vermont.
+- `"service_zones"`: A dataset with 12 rows and 2 columns. The zones of the depots, drawn as
+polygons (WKT, in WGS 84). One crosses itself, one is empty, one is a collection with a stray
+line, and one is only a triangle.
+- `"toronto_roads"`: A dataset with 9 rows and 3 columns. Roads of downtown Toronto, drawn as
+lines (WKT, in UTM zone 17N), with the level of each one. One stops 30 cm short of the road it
+should join, one runs 20 cm past it, and some cross or meet with no vertex where they do.
+- `"toronto_districts"`: A dataset with 8 rows and 2 columns. The delivery districts of
+Toronto, drawn as polygons (WKT, in UTM zone 17N), which should tile the city. Two overlap,
+two others overlap in a sliver, one was loaded twice, and one leaves a gap of 30 cm.
 
 ## Supported Dataframe Types {.doc-supported-dataframe-types}
 
@@ -41404,7 +41424,7 @@ faults to find. The examples of
 [`col_vals_within_runs()`](`pointblank.Validate.col_vals_within_runs`) and
 [`col_vals_not_outlier()`](`pointblank.Validate.col_vals_not_outlier`) use it.
 
-get_data_path(dataset: Literal['small_table', 'game_revenue', 'nycflights', 'global_sales', 'training_runs'] = 'small_table', file_type: Literal['csv', 'parquet', 'duckdb'] = 'csv') -> str
+get_data_path(dataset: Literal['small_table', 'game_revenue', 'nycflights', 'global_sales', 'training_runs', 'depots', 'service_zones', 'toronto_roads', 'toronto_districts'] = 'small_table', file_type: Literal['csv', 'parquet', 'duckdb'] = 'csv') -> str
 
 Get the file path to a dataset included with the Pointblank package.
 
@@ -41424,10 +41444,11 @@ when the Python session ends, so copy a file elsewhere if you need to keep it.
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-`<code>`{=html}[dataset]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal\[[&quot;small\_table&quot;]{.st}, [&quot;game\_revenue&quot;]{.st}, [&quot;nycflights&quot;]{.st}, [&quot;global\_sales&quot;]{.st}, [&quot;training\_runs&quot;]{.st}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;small\_table&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[dataset]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal\[`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;small\_table&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;game\_revenue&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;nycflights&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;global\_sales&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;training\_runs&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;depots&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;service\_zones&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;toronto\_roads&quot;]{.st},`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;[&quot;toronto\_districts&quot;]{.st},`<br>`{=html}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;small\_table&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 
 :   The name of the dataset to get the path for. Current options are `"small_table"`,
-    `"game_revenue"`, `"nycflights"`, `"global_sales"`, and `"training_runs"`.
+    `"game_revenue"`, `"nycflights"`, `"global_sales"`, `"training_runs"`, `"depots"`,
+    `"service_zones"`, `"toronto_roads"`, and `"toronto_districts"`.
 
 `<code>`{=html}[file\_type]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Literal](`typing.Literal`){.gd-type-link}\[[&quot;csv&quot;]{.st}, [&quot;parquet&quot;]{.st}, [&quot;duckdb&quot;]{.st}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;csv&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 
@@ -41453,6 +41474,14 @@ The available datasets are the same as those in [`load_dataset()`](`pointblank.l
 - `"global_sales"`: A dataset with 50,000 rows and 20 columns. Global sales data across regions.
 - `"training_runs"`: A dataset with 800 rows and 6 columns. Metrics of four training runs, one
 with faults.
+- `"depots"`: A dataset with 40 rows and 5 columns. Delivery depots in Ontario and Québec, as
+points (`lon` and `lat`), some misplaced.
+- `"service_zones"`: A dataset with 12 rows and 2 columns. The depots' service zones, as
+polygons, some malformed.
+- `"toronto_roads"`: A dataset with 9 rows and 3 columns. Roads of downtown Toronto, as lines,
+which don't all meet.
+- `"toronto_districts"`: A dataset with 8 rows and 2 columns. Delivery districts of Toronto, as
+polygons, which don't tile the city.
 
 ## File Types {.doc-file-types}
 
@@ -59077,7 +59106,8 @@ Usage: pb info [OPTIONS] [DATA_SOURCE]
   - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
   - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
   - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
+  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
+    training_runs, depots, service_zones, toronto_roads, toronto_districts)
 
 Options:
   --help  Show this message and exit.
@@ -59096,7 +59126,8 @@ Usage: pb preview [OPTIONS] [DATA_SOURCE]
   - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
   - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
   - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
+  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
+    training_runs, depots, service_zones, toronto_roads, toronto_districts)
   - Piped data from pb pl command
 
   COLUMN SELECTION OPTIONS:
@@ -59149,7 +59180,8 @@ Usage: pb scan [OPTIONS] [DATA_SOURCE]
   - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
   - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
   - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
+  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
+    training_runs, depots, service_zones, toronto_roads, toronto_districts)
   - Piped data from pb pl command
 
 Options:
@@ -59171,7 +59203,8 @@ Usage: pb missing [OPTIONS] [DATA_SOURCE]
   - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
   - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
   - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
+  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
+    training_runs, depots, service_zones, toronto_roads, toronto_districts)
   - Piped data from pb pl command
 
 Options:
@@ -59195,7 +59228,8 @@ Usage: pb validate [OPTIONS] [DATA_SOURCE]
   - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
   - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
   - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
+  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
+    training_runs, depots, service_zones, toronto_roads, toronto_districts)
 
   AVAILABLE CHECK_TYPES:
 
@@ -59413,7 +59447,8 @@ Usage: pb run [OPTIONS] [VALIDATION_FILE] [OVERRIDES]...
   - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
   - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
   - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
+  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
+    training_runs, depots, service_zones, toronto_roads, toronto_districts)
 
   Examples:
 

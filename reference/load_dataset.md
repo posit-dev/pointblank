@@ -4,7 +4,7 @@ Load a dataset hosted in the library as specified table type.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L790-L1042)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L790-L1070)
 
 ```python
 load_dataset(
@@ -23,9 +23,10 @@ for experimenting with the library and trying out different validation scenarios
 
 ::: {.definition-list}
 
-* `dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"] = "small_table"`
+* `dataset: Literal[     "small_table",     "game_revenue",     "nycflights",     "global_sales",     "training_runs",     "depots",     "service_zones",     "toronto_roads",     "toronto_districts", ] = "small_table"`
   - The name of the dataset to load. Current options are `"small_table"`, `"game_revenue"`,
-    `"nycflights"`, `"global_sales"`, and `"training_runs"`.
+    `"nycflights"`, `"global_sales"`, `"training_runs"`, `"depots"`, `"service_zones"`,
+    `"toronto_roads"`, and `"toronto_districts"`.
 * `tbl_type: Literal["polars", "pandas", "duckdb", "geopandas"] = "polars"`
   - The type of table to generate from the dataset. The named options are `"polars"`,
     `"pandas"`, `"duckdb"`, and `"geopandas"` (for a dataset with geometries).
@@ -60,6 +61,25 @@ These are the included datasets that can be loaded using the [load\_dataset()](l
   gradient norm, the throughput in tokens per second, and the memory in use in GB. The first
   three runs are alike, and `run_4` went wrong in a few ways: its gradient norm spikes at step
   1200, its loss is NaN at step 1210 and drifts up from step 1500 on, and it's about 8% slower.
+
+Four datasets have geometries, so that they can be loaded with `tbl_type="geopandas"` and
+checked with the `col_vals_geo_*()` methods. The places in them are real, but their faults were
+planted, so each one fails a particular check:
+
+* `"depots"`: A dataset with 40 rows and 5 columns. The delivery depots of a company in Ontario
+  and Québec, each one at the centre of its city (`lat` and `lon`, in WGS 84), with the zone that
+  it serves. A few were misplaced: two have their latitude and longitude swapped, one lost the
+  minus sign of its longitude, one is at (0, 0), one has a latitude past the pole, and one was put
+  in a town of the same name in Vermont.
+* `"service_zones"`: A dataset with 12 rows and 2 columns. The zones of the depots, drawn as
+  polygons (WKT, in WGS 84). One crosses itself, one is empty, one is a collection with a stray
+  line, and one is only a triangle.
+* `"toronto_roads"`: A dataset with 9 rows and 3 columns. Roads of downtown Toronto, drawn as
+  lines (WKT, in UTM zone 17N), with the level of each one. One stops 30 cm short of the road it
+  should join, one runs 20 cm past it, and some cross or meet with no vertex where they do.
+* `"toronto_districts"`: A dataset with 8 rows and 2 columns. The delivery districts of
+  Toronto, drawn as polygons (WKT, in UTM zone 17N), which should tile the city. Two overlap,
+  two others overlap in a sliver, one was loaded twice, and one leaves a gap of 30 cm.
 
 ## Supported Dataframe Types
 

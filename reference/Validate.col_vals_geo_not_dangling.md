@@ -4,7 +4,7 @@ Validate whether the lines of a column have dangling ends.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21266-L21511)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L21311-L21556)
 
 ```python
 Validate.col_vals_geo_not_dangling(

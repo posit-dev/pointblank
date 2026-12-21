@@ -4,7 +4,7 @@ Does the column sum satisfy a less than comparison?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1488-L1531)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1504-L1547)
 
 ```python
 Validate.col_sum_lt(

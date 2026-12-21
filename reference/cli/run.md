@@ -39,7 +39,8 @@ DATA can be:
 * Parquet file path or pattern (e.g., data.parquet, data/\*.parquet)
 * GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
 * Database connection string (e.g., duckdb:///path/to/db.ddb::table\_name)
-* Dataset name from pointblank (small\_table, game\_revenue, nycflights, global\_sales, training\_runs)
+* Dataset name from pointblank (small\_table, game\_revenue, nycflights, global\_sales,
+* training\_runs, depots, service\_zones, toronto\_roads, toronto\_districts)
 
 ```
 Usage: pb run [OPTIONS] [VALIDATION_FILE] [OVERRIDES]...
@@ -80,7 +81,8 @@ Usage: pb run [OPTIONS] [VALIDATION_FILE] [OVERRIDES]...
   - Parquet file path or pattern (e.g., data.parquet, data/*.parquet)
   - GitHub URL to CSV/Parquet (e.g., https://github.com/user/repo/blob/main/data.csv)
   - Database connection string (e.g., duckdb:///path/to/db.ddb::table_name)
-  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales, training_runs)
+  - Dataset name from pointblank (small_table, game_revenue, nycflights, global_sales,
+    training_runs, depots, service_zones, toronto_roads, toronto_districts)
 
   Examples:
 

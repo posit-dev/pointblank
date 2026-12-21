@@ -4,7 +4,7 @@ Get the file path to a dataset included with the Pointblank package.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L2115-L2283)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L2143-L2328)
 
 ```python
 get_data_path(
@@ -27,9 +27,10 @@ when the Python session ends, so copy a file elsewhere if you need to keep it.
 
 ::: {.definition-list}
 
-* `dataset: Literal["small_table", "game_revenue", "nycflights", "global_sales", "training_runs"] = "small_table"`
+* `dataset: Literal[     "small_table",     "game_revenue",     "nycflights",     "global_sales",     "training_runs",     "depots",     "service_zones",     "toronto_roads",     "toronto_districts", ] = "small_table"`
   - The name of the dataset to get the path for. Current options are `"small_table"`,
-    `"game_revenue"`, `"nycflights"`, `"global_sales"`, and `"training_runs"`.
+    `"game_revenue"`, `"nycflights"`, `"global_sales"`, `"training_runs"`, `"depots"`,
+    `"service_zones"`, `"toronto_roads"`, and `"toronto_districts"`.
 * `file_type: Literal["csv", "parquet", "duckdb"] = "csv"`
   - The file format to get the path for. Options are `"csv"`, `"parquet"`, or `"duckdb"`.
 
@@ -55,6 +56,14 @@ The available datasets are the same as those in [`load_dataset()`](load_dataset.
 * `"global_sales"`: A dataset with 50,000 rows and 20 columns. Global sales data across regions.
 * `"training_runs"`: A dataset with 800 rows and 6 columns. Metrics of four training runs, one
   with faults.
+* `"depots"`: A dataset with 40 rows and 5 columns. Delivery depots in Ontario and Québec, as
+  points (`lon` and `lat`), some misplaced.
+* `"service_zones"`: A dataset with 12 rows and 2 columns. The depots\' service zones, as
+  polygons, some malformed.
+* `"toronto_roads"`: A dataset with 9 rows and 3 columns. Roads of downtown Toronto, as lines,
+  which don't all meet.
+* `"toronto_districts"`: A dataset with 8 rows and 2 columns. Delivery districts of Toronto, as
+  polygons, which don't tile the city.
 
 ## File Types
 

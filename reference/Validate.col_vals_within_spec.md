@@ -4,7 +4,7 @@ Validate whether column values fit within a specification.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14241-L14551)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14286-L14596)
 
 ```python
 Validate.col_vals_within_spec(
