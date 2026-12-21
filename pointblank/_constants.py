@@ -1,8 +1,16 @@
+from typing import Any
+
 # The datasets bundled with Pointblank (in `pointblank/data/`, as `<name>.zip` with a CSV file and
 # as `<name>-duckdb.zip` with a DuckDB database): their dimensions and a description (for
 # `pb datasets`), and their date and datetime columns, which pandas parses when it reads the CSV
-# (Polars finds them with `try_parse_dates=True`)
-DATASETS = {
+# (Polars finds them with `try_parse_dates=True`). A geo dataset also has:
+#
+# - `geometry`: the name of its column of WKT text, or the names of its longitude and latitude
+#   columns as a tuple (e.g., `("lon", "lat")`) for points, which `tbl_type="geopandas"` and the
+#   GeoParquet file of `get_data_path()` make into a `geometry` column
+# - `crs`: the CRS of its coordinates (e.g., `"EPSG:4326"`), which the CSV and the DuckDB table
+#   can't hold
+DATASETS: dict[str, dict[str, Any]] = {
     "small_table": {
         "dims": "13 rows × 8 columns",
         "description": "Small demo dataset for testing",
