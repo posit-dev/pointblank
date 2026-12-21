@@ -1680,7 +1680,7 @@ def interrogate_geo_in_region(
     )
     counts = _value_counts(results, STATUS_COLUMN)
     statuses = {status: n for status, n in counts.items() if status is not None}
-    info = {
+    info: dict[str, Any] = {
         "statuses": statuses,
         "n_missing": counts.get(None, 0),
         "point": isinstance(column, GeoPoint),
