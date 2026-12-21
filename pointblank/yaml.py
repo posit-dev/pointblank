@@ -73,6 +73,14 @@ def _missing_spec_from_dict(spec_def: dict) -> MissingSpec:
 # A column reference written directly as a step value (e.g., `value: pb.col("b")`)
 _COLUMN_REF_PATTERN = re.compile(r"\s*pb\.(col|ref)\(.*\)\s*", re.DOTALL)
 
+
+def _is_column_ref_arg(method_name: str, key: str) -> bool:
+    # The arguments whose `pb.col()` (or `pb.ref()`) can be written without a `python:` block
+    return key in ("value", "left", "right") or (
+        method_name == "col_vals_geo_in_region" and key == "region"
+    )
+
+
 # A baseline or an anomaly check written directly as the expected value of a step (e.g.,
 # `count: pb.baseline()` or `count: pb.anomaly()`)
 _BASELINE_PATTERN = re.compile(r"\s*pb\.(baseline|anomaly)\(.*\)\s*", re.DOTALL)
@@ -1196,10 +1204,11 @@ class YAMLValidator:
                 processed_parameters[key] = _eval_python_code(
                     value, namespaces=namespaces, python_mode=python_mode
                 )
-            # Special case: a column reference given as a comparison value can be written directly
-            # (e.g., `value: pb.col("b")`) as well as in a `python:` block
+            # Special case: a column reference given as a comparison value, or as the region in
+            # each row of `col_vals_geo_in_region()`, can be written directly (e.g.,
+            # `value: pb.col("b")`) as well as in a `python:` block
             elif (
-                key in ("value", "left", "right")
+                _is_column_ref_arg(method_name, key)
                 and isinstance(value, str)
                 and _COLUMN_REF_PATTERN.fullmatch(value)
             ):
@@ -3098,7 +3107,7 @@ def yaml_to_python(yaml: Union[str, Path]) -> str:
                 # Use the original Python expression
                 param_parts.append(f"{key}={step_expressions[expression_path]}")
             elif (
-                key in ("value", "left", "right")
+                _is_column_ref_arg(method_name, key)
                 and isinstance(step_params, dict)
                 and isinstance(step_params.get(key), str)
                 and _COLUMN_REF_PATTERN.fullmatch(step_params[key])
