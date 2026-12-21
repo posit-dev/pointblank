@@ -7029,6 +7029,471 @@ def test_geo_noded_in_other_languages():
 
 
 # ---------------------------------------------------------------------------
+# `col_vals_geo_not_isolated()`
+# ---------------------------------------------------------------------------
+
+# Three points in London, Ontario, within 0.05 of each other; two in Paris 0.08 apart; one in Lagos;
+# (0, 0) twice (once as -0.0); a missing longitude; and one in Sydney
+ISOLATED = {
+    "id": list(range(10)),
+    "lon": [-81.2453, -81.2, -81.2453, 2.35, 2.43, 3.38, 0.0, -0.0, None, 151.21],
+    "lat": [42.9849, 42.9849, 43.03, 48.86, 48.86, 6.52, 0.0, 0.0, 1.0, -33.87],
+    "seg": ["a", "a", "b", "a", "a", "b", "a", "b", "a", "a"],
+}
+
+ISOLATED_NOTE_2 = (
+    "6 rows have fewer than 2 other rows within 0.1 of their point. They're at (3.38, 6.52) (in NG, "
+    "0 other rows near), (151.21, -33.87) (in AU, 0 other rows near), (0, 0) (1 other row near), "
+    "(2.35, 48.86) (in FR, 1 other row near), and (2.43, 48.86) (in FR, 1 other row near). 1 row "
+    "had a missing value and failed."
+)
+
+
+@pytest.mark.parametrize("kind", BACKENDS)
+def test_geo_not_isolated_of_points(kind):
+    validation = (
+        pb.Validate(_table(kind, ISOLATED))
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1)
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, min_rows=2)
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, min_rows=3, na_pass=True)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    # (the two rows at (0, 0) are each other's neighbours)
+    assert _units(validation, 1) == (7, 3)
+    assert _note(validation, "geo_not_isolated", 1) == (
+        "2 rows have no other row within 0.1 of their point. They're at (3.38, 6.52) (in NG) and "
+        "(151.21, -33.87) (in AU). 1 row had a missing value and failed."
+    )
+    assert _failing_reasons(validation, 1) == {
+        5: "isolated: 0 rows within 0.1",
+        8: "missing",
+        9: "isolated: 0 rows within 0.1",
+    }
+    assert _units(validation, 2) == (3, 7)
+    assert _note(validation, "geo_not_isolated", 2) == ISOLATED_NOTE_2
+    assert _failing_reasons(validation, 2) == {
+        **dict.fromkeys((3, 4, 6, 7), "isolated: 1 row within 0.1, needs 2"),
+        5: "isolated: 0 rows within 0.1, needs 2",
+        8: "missing",
+        9: "isolated: 0 rows within 0.1, needs 2",
+    }
+    # (the rows at (0, 0) are one location)
+    assert _units(validation, 3) == (1, 9)
+    assert _note(validation, "geo_not_isolated", 3).startswith(
+        "9 rows have fewer than 3 other rows within 0.1 of their point. They're at 8 locations; "
+        "the 5 with the fewest rows near them: (3.38, 6.52) (in NG, 0 other rows near), "
+    )
+    assert _note(validation, "geo_not_isolated", 3).endswith(
+        "1 row had a missing value and passed with `na_pass=True`."
+    )
+
+
+def test_geo_not_isolated_keeps_the_order_of_the_rows():
+    validation = (
+        pb.Validate(pl.DataFrame(ISOLATED))
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, min_rows=3)
+        .interrogate()
+    )
+    reasons = validation.get_data_extracts(1, frame=True)["pb_reason_"].to_list()
+    assert reasons == [
+        *["isolated: 2 rows within 0.1, needs 3"] * 3,
+        *["isolated: 1 row within 0.1, needs 3"] * 2,
+        "isolated: 0 rows within 0.1, needs 3",
+        *["isolated: 1 row within 0.1, needs 3"] * 2,
+        "missing",
+        "isolated: 0 rows within 0.1, needs 3",
+    ]
+
+
+def test_geo_not_isolated_of_points_in_segments():
+    validation = (
+        pb.Validate(pl.DataFrame(ISOLATED))
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, segments="seg")
+        .interrogate()
+    )
+    # (the rows are compared within each segment: in "b", the rows in London and at (0, 0) are
+    # alone)
+    assert [_units(validation, i) for i in (1, 2)] == [(4, 3), (0, 3)]
+
+
+def test_geo_not_isolated_matches_the_distances_of_every_pair():
+    np = pytest.importorskip("numpy")
+    rng = np.random.default_rng(20)
+    # (clusters and lone points, with coordinates to 2 decimals, so that many are on the edges of
+    # the cells or exactly `max_distance` apart)
+    centres = rng.uniform(-1, 1, size=(30, 2))
+    sizes = rng.integers(1, 12, size=30)
+    xy = np.concatenate([c + rng.normal(0, 0.04, size=(n, 2)) for c, n in zip(centres, sizes)])
+    xy = np.round(xy, 2)
+    dx = xy[:, None, 0] - xy[None, :, 0]
+    dy = xy[:, None, 1] - xy[None, :, 1]
+    tbl = pl.DataFrame({"id": range(len(xy)), "lon": xy[:, 0], "lat": xy[:, 1]})
+    for max_distance in (0.03, 0.05, 0.1):
+        others = (dx * dx + dy * dy <= max_distance * max_distance).sum(axis=1) - 1
+        for min_rows in (1, 3, 8):
+            expected = {i for i in range(len(xy)) if others[i] < min_rows}
+            validation = (
+                pb.Validate(tbl)
+                .col_vals_geo_not_isolated(POINT, max_distance=max_distance, min_rows=min_rows)
+                .interrogate()
+            )
+            assert set(_failing_reasons(validation)) == expected
+            reasons = _failing_reasons(validation)
+            for i in list(expected)[:20]:
+                assert reasons[i].startswith(f"isolated: {others[i]} row")
+
+
+@pytest.mark.parametrize("kind", ["pandas", "duckdb", "sqlite"])
+def test_geo_not_isolated_matches_the_distances_of_every_pair_in_other_backends(kind):
+    np = pytest.importorskip("numpy")
+    rng = np.random.default_rng(21)
+    xy = np.round(rng.uniform(0, 1, size=(600, 2)), 2)
+    dx = xy[:, None, 0] - xy[None, :, 0]
+    dy = xy[:, None, 1] - xy[None, :, 1]
+    others = (dx * dx + dy * dy <= 0.04 * 0.04).sum(axis=1) - 1
+    data = {"id": list(range(len(xy))), "lon": xy[:, 0].tolist(), "lat": xy[:, 1].tolist()}
+    validation = (
+        pb.Validate(_table(kind, data))
+        .col_vals_geo_not_isolated(POINT, max_distance=0.04, min_rows=2)
+        .interrogate()
+    )
+    assert _units(validation) == (int((others >= 2).sum()), int((others < 2).sum()))
+    assert set(_failing_reasons(validation)) == {i for i in range(len(xy)) if others[i] < 2}
+
+
+def test_geo_not_isolated_of_far_and_infinite_points():
+    # (equal points are near each other, even infinite ones or ones beyond the grid, and others
+    # beyond it aren't near each other)
+    tbl = pl.DataFrame(
+        {
+            "id": range(7),
+            "lon": [float("inf"), float("inf"), 1e300, 1e300, 2e300, 0.0, float("nan")],
+            "lat": [0.0] * 7,
+        }
+    )
+    validation = (
+        pb.Validate(tbl).col_vals_geo_not_isolated(POINT, max_distance=1e-300).interrogate()
+    )
+    assert not validation.validation_info[0].eval_error
+    assert _failing_reasons(validation) == {
+        4: "isolated: 0 rows within 1e-300",
+        5: "isolated: 0 rows within 1e-300",
+        6: "missing",
+    }
+
+
+def test_geo_not_isolated_of_one_row_and_of_none():
+    tbl = pl.DataFrame({"lon": [1.0, None], "lat": [0.5, 0.5]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1)
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, na_pass=True, pre=lambda t: t[1:])
+        .interrogate()
+    )
+    assert _units(validation, 1) == (0, 2)
+    assert _note(validation, "geo_not_isolated", 1) == (
+        "1 row has no other row within 0.1 of its point. It's at (1, 0.5). 1 row had a missing "
+        "value and failed."
+    )
+    assert _units(validation, 2) == (1, 0)
+    assert _note(validation, "geo_not_isolated", 2) == (
+        "Every point has another row's point within 0.1 of it. 1 row had a missing value and "
+        "passed with `na_pass=True`."
+    )
+
+
+def test_geo_not_isolated_of_one_location_and_many():
+    validation = (
+        pb.Validate(pl.DataFrame({"lon": [5.0, 5.0, 7.0], "lat": [9.0, 9.0, 9.0]}))
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, min_rows=2)
+        .interrogate()
+    )
+    assert _note(validation, "geo_not_isolated") == (
+        "3 rows have fewer than 2 other rows within 0.1 of their point. They're at (7, 9) (in NG, "
+        "0 other rows near) and (5, 9) (in NG, 1 other row near)."
+    )
+    lon = [float(k) for k in range(8)]
+    validation = (
+        pb.Validate(pl.DataFrame({"lon": lon, "lat": [0.5] * len(lon)}))
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1)
+        .interrogate()
+    )
+    # (only the first 5 locations by x and y are named; the points in the sea are in no country)
+    assert _note(validation, "geo_not_isolated") == (
+        "8 rows have no other row within 0.1 of their point. They're at 8 locations; the first 5 "
+        "by x and y: (0, 0.5), (1, 0.5), (2, 0.5), (3, 0.5), and (4, 0.5)."
+    )
+    validation = (
+        pb.Validate(pl.DataFrame({"lon": [5.0, 5.0], "lat": [9.0, 9.0]}))
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, min_rows=2)
+        .interrogate()
+    )
+    assert _note(validation, "geo_not_isolated") == (
+        "2 rows have fewer than 2 other rows within 0.1 of their point. They're at one location, "
+        "(5, 9) (in NG, 1 other row near)."
+    )
+
+
+# Two points 0.05 apart, a point in 3D and one 0.05 from it, a point in the Atlantic, a line, an
+# empty point, a missing value, and one that can't be decoded
+ISOLATED_WKT = [
+    "POINT (0 0)",
+    "POINT (0.05 0)",
+    "POINT Z (10 10 1)",
+    "POINT (10.05 10)",
+    "POINT (-40 30)",
+    "LINESTRING (0 0, 1 1)",
+    "POINT EMPTY",
+    None,
+]
+
+ISOLATED_UNUSABLE = (
+    "1 row had a geometry that isn't a point; like missing values, it {0}. 1 row had an empty "
+    "geometry; like missing values, it {0}. 1 row had a missing value and {0}."
+)
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_not_isolated_of_geometries(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=ISOLATED_WKT))
+        .col_vals_geo_not_isolated("geom", max_distance=0.1, format=format)
+        .col_vals_geo_not_isolated("geom", max_distance=0.1, format=format, na_pass=True)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    assert [_units(validation, i) for i in (1, 2)] == [(4, 4), (7, 1)]
+    assert _failing_reasons(validation) == {
+        4: "isolated: 0 rows within 0.1",
+        5: "not a point",
+        6: "empty",
+        7: "missing",
+    }
+    note = "1 row has no other row within 0.1 of its point. It's at (-40, 30). "
+    assert _note(validation, "geo_not_isolated", 1) == note + ISOLATED_UNUSABLE.format("failed")
+    assert _note(validation, "geo_not_isolated", 2) == (
+        note + ISOLATED_UNUSABLE.format("passed with `na_pass=True`")
+    )
+
+
+def test_geo_not_isolated_undecodable_values():
+    tbl = pl.DataFrame({"id": [0, 1, 2], "geom": ["POINT (0 0)", "POINT (0 0.01)", "POINT (1"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_isolated("geom", max_distance=0.1, format="wkt")
+        .interrogate()
+    )
+    assert _units(validation) == (2, 1)
+    assert _failing_reasons(validation) == {2: "undecodable"}
+    assert _note(validation, "geo_not_isolated") == (
+        "Every point has another row's point within 0.1 of it. 1 row had a geometry that can't be "
+        "decoded; like missing values, it failed."
+    )
+
+
+def test_geo_not_isolated_of_lines_and_polygons_only():
+    tbl = pl.DataFrame({"geom": ["LINESTRING (0 0, 1 1)", "POLYGON ((0 0, 1 0, 1 1, 0 0))"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_isolated("geom", max_distance=0.1, format="wkt")
+        .col_vals_geo_not_isolated("geom", max_distance=0.1, format="wkt", na_pass=True)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(0, 2), (2, 0)]
+    assert _note(validation, "geo_not_isolated", 1) == (
+        "Every point has another row's point within 0.1 of it. 2 rows had a geometry that isn't a "
+        "point; like missing values, they failed."
+    )
+
+
+def test_geo_not_isolated_of_a_projected_crs_has_no_countries():
+    gpd = pytest.importorskip("geopandas")
+    tbl = gpd.GeoDataFrame(geometry=[Point(-97, 38), Point(0, 0), Point(50, 0)], crs="EPSG:3857")
+    validation = (
+        pb.Validate(tbl).col_vals_geo_not_isolated("geometry", max_distance=60).interrogate()
+    )
+    assert _note(validation, "geo_not_isolated") == (
+        "1 row has no other row within 60 of its point. It's at (-97, 38)."
+    )
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"max_distance": 0},
+        {"max_distance": -1},
+        {"max_distance": True},
+        {"max_distance": float("inf")},
+        {"max_distance": float("nan")},
+        {"max_distance": "0.1"},
+        {"max_distance": 0.1, "min_rows": 0},
+        {"max_distance": 0.1, "min_rows": 1.5},
+        {"max_distance": 0.1, "min_rows": True},
+        {"max_distance": 0.1, "na_pass": None},
+        {"max_distance": 0.1, "format": "geojson"},
+    ],
+)
+def test_geo_not_isolated_errors(arguments):
+    name = list(arguments)[-1]
+    with pytest.raises(ValueError, match=f"{name}="):
+        pb.Validate(pl.DataFrame({"geom": ISOLATED_WKT})).col_vals_geo_not_isolated(
+            "geom", **arguments
+        )
+
+
+def test_geo_not_isolated_of_a_point_with_a_format_is_an_error():
+    with pytest.raises(ValueError, match="format="):
+        pb.Validate(pl.DataFrame(ISOLATED)).col_vals_geo_not_isolated(
+            POINT, max_distance=0.1, format="wkt"
+        )
+
+
+def test_geo_not_isolated_reports():
+    validation = (
+        pb.Validate(pl.DataFrame(ISOLATED))
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, brief=True)
+        .col_vals_geo_not_isolated(POINT, max_distance=0.5, min_rows=2, brief=True)
+        .interrogate()
+    )
+    assert [info.autobrief for info in validation.validation_info] == [
+        "Expect that every point in (`lon`, `lat`) has other rows within 0.1 of it (at least 1).",
+        "Expect that every point in (`lon`, `lat`) has other rows within 0.5 of it (at least 2).",
+    ]
+    html = validation.get_tabular_report().as_raw_html()
+    assert "WITHIN 0.1" in html and "WITHIN 0.5" in html and "≥ 2 ROWS" in html
+    assert "≥ 1 ROWS" not in html
+    html = validation.get_step_report(i=2).as_raw_html()
+    assert "has ≥ 2 other rows within 0.5 of each point" in html
+    assert "isolated: 1 row within 0.5, needs 2" in html
+    assert validation.get_data_extracts(1, frame=True).columns == [
+        "_row_num_",
+        "id",
+        "lon",
+        "lat",
+        "seg",
+        "pb_reason_",
+    ]
+
+
+def test_geo_not_isolated_in_pyspark():
+    if os.environ.get("SKIP_PYSPARK_TESTS", "").lower() in ("true", "1", "yes"):
+        pytest.skip("PySpark tests disabled via SKIP_PYSPARK_TESTS environment variable")
+    pytest.importorskip("pyspark")
+    from pyspark.sql import SparkSession
+
+    try:
+        spark = (
+            SparkSession.builder.appName("PointblankGeoStepTests")
+            .master("local[1]")
+            .config("spark.ui.enabled", "false")
+            .config("spark.sql.shuffle.partitions", "2")
+            .getOrCreate()
+        )
+    except Exception:  # pragma: no cover
+        pytest.skip("PySpark can't start")
+    rows = list(zip(*(ISOLATED[name] for name in ("id", "lon", "lat"))))
+    tbl = spark.createDataFrame(rows, "id long, lon double, lat double")
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1)
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, min_rows=2)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    assert [_units(validation, i) for i in (1, 2)] == [(7, 3), (3, 7)]
+    assert _note(validation, "geo_not_isolated", 2) == ISOLATED_NOTE_2
+
+
+def _isolated():
+    return (
+        pb.Validate(pl.DataFrame(ISOLATED), tbl_name="customers")
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1)
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, min_rows=2, na_pass=True)
+    )
+
+
+def test_geo_not_isolated_round_trip(tmp_path):
+    validation = _isolated()
+    tbl = pl.DataFrame(ISOLATED)
+
+    code = validation.to_code()
+    point = 'pb.geo.point(lon="lon", lat="lat")'
+    assert f".col_vals_geo_not_isolated(columns={point}, max_distance=0.1)" in code
+    assert "max_distance=0.1, min_rows=2, na_pass=True" in code
+    namespace = {}
+    exec(code.replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
+    from_code = namespace["validation"].interrogate()
+
+    yaml_str = validation.to_yaml()
+    assert "max_distance: 0.1" in yaml_str and "min_rows: 2" in yaml_str
+    from_yaml = pb.yaml_interrogate(yaml_str, set_tbl=tbl)
+
+    interrogated = validation.interrogate()
+    expected = [_units(interrogated, i) for i in (1, 2)]
+    assert expected == [(7, 3), (4, 6)]
+    assert [_units(from_code, i) for i in (1, 2)] == expected
+    assert [_units(from_yaml, i) for i in (1, 2)] == expected
+
+    pb.write_results(interrogated, "customers.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "customers.json")
+    assert restored.get_json_report() == interrogated.get_json_report()
+    assert restored.validation_info[1].values == {
+        "max_distance": 0.1,
+        "min_rows": 2,
+        "format": None,
+    }
+    assert "≥ 2 ROWS" in restored.get_tabular_report().as_raw_html()
+
+
+def test_geo_not_isolated_in_steps_collection_and_step_keys():
+    steps = pb.Steps().col_vals_geo_not_isolated(POINT, max_distance=0.1, min_rows=2)
+    validation = pb.Validate(pl.DataFrame(ISOLATED)).add_steps(steps).interrogate()
+    assert _units(validation) == (3, 7)
+    validation = (
+        pb.Validate(pl.DataFrame(ISOLATED))
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1)
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, min_rows=1)
+        .col_vals_geo_not_isolated(POINT, max_distance=0.2)
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, min_rows=2)
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, na_pass=True)
+    )
+    keys = [_key(validation, i) for i in range(1, 6)]
+    assert keys[0] == keys[1]
+    assert len({keys[0], *keys[2:]}) == 4
+
+
+def test_geo_not_isolated_in_other_languages():
+    validation = (
+        pb.Validate(pl.DataFrame(ISOLATED), lang="fr")
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, brief=True)
+        .col_vals_geo_not_isolated(POINT, max_distance=0.1, min_rows=2, na_pass=True)
+        .col_vals_geo_not_isolated(POINT, max_distance=200)
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "On s'attend à ce que chaque point de (`lon`, `lat`) ait au moins 1 autres lignes à 0.1 "
+        "ou moins de lui."
+    )
+    assert _note(validation, "geo_not_isolated", 1) == (
+        "Lignes ayant moins de `min_rows=1` autres lignes à 0.1 ou moins de leur point : 2 "
+        "(emplacements : 2). Les emplacements qui ont le moins d'autres lignes proches : "
+        "(3.38, 6.52) (NG): 0; (151.21, -33.87) (AU): 0. Lignes avec une valeur manquante : 1 "
+        "(en échec)."
+    )
+    assert _note(validation, "geo_not_isolated", 2).endswith(
+        "Lignes avec une valeur manquante : 1 (réussies avec `na_pass=True`)."
+    )
+    assert _note(validation, "geo_not_isolated", 3) == (
+        "Chaque point a au moins `min_rows=1` autres lignes à 200 ou moins de lui. Lignes avec une "
+        "valeur manquante : 1 (en échec)."
+    )
+    html = validation.get_step_report(i=2).as_raw_html()
+    assert "a ≥ 2 autres lignes à 0.1 ou moins de chaque point" in html
+
+
+# ---------------------------------------------------------------------------
 # `col_vals_geo_in_region()` with a region in each row, and `region="land"`
 # ---------------------------------------------------------------------------
 
