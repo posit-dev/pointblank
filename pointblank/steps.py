@@ -1701,6 +1701,52 @@ class Steps:
             dimension=dimension,
         )
 
+    def col_vals_geo_not_dangling(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        tolerance: float,
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Steps:
+        """Add a `col_vals_geo_not_dangling()` step to the collection.
+
+        The step records a call to
+        [`Validate.col_vals_geo_not_dangling()`](`pointblank.Validate.col_vals_geo_not_dangling`),
+        which checks whether any line of a column has a dangling end: an end within `tolerance`
+        of a line that it doesn't touch. It takes the same arguments as that method, so see its
+        reference page for what each one does. Nothing is checked when the step is recorded: it
+        runs when the collection is added to a validation with
+        [`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+        interrogated.
+
+        Returns
+        -------
+        Steps
+            This same `Steps` object, with the new step added at the end, so that calls
+            can be chained.
+        """
+        return self._add(
+            "col_vals_geo_not_dangling",
+            columns=columns,
+            tolerance=tolerance,
+            format=format,
+            na_pass=na_pass,
+            pre=pre,
+            segments=segments,
+            thresholds=thresholds,
+            actions=actions,
+            brief=brief,
+            active=active,
+            dimension=dimension,
+        )
+
     def col_geo_crs_match(
         self,
         columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
