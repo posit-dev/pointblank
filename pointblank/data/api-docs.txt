@@ -26040,7 +26040,7 @@ assistant(model: 'str', data: 'Any' = None, tbl_name: 'str | None' = None, api_k
     library. The loading preference is Polars first, then Pandas as a fallback.
     
 
-load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'global_sales', 'training_runs']" = 'small_table', tbl_type: "Literal['polars', 'pandas', 'duckdb']" = 'polars') -> 'Any'
+load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'global_sales', 'training_runs']" = 'small_table', tbl_type: "Literal['polars', 'pandas', 'duckdb', 'geopandas']" = 'polars') -> 'Any'
 
     Load a dataset hosted in the library as specified table type.
 
@@ -26057,13 +26057,13 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
         `"nycflights"`, `"global_sales"`, and `"training_runs"`.
     tbl_type
         The type of table to generate from the dataset. The named options are `"polars"`,
-        `"pandas"`, and `"duckdb"`.
+        `"pandas"`, `"duckdb"`, and `"geopandas"` (for a dataset with geometries).
 
     Returns
     -------
     Any
         The dataset for the `Validate` object. This could be a Polars DataFrame, a Pandas DataFrame,
-        or a DuckDB table as an Ibis table.
+        a DuckDB table as an Ibis table, or a GeoPandas GeoDataFrame.
 
     Included Datasets
     -----------------
@@ -26091,6 +26091,14 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
     - `"polars"`: A Polars DataFrame.
     - `"pandas"`: A Pandas DataFrame.
     - `"duckdb"`: An Ibis table for a DuckDB database.
+    - `"geopandas"`: A GeoPandas GeoDataFrame, for a dataset with geometries. Its geometry column
+    has the dataset's CRS. A dataset of points has its `lon` and `lat` columns as they are, and a
+    `geometry` column of the points made from them.
+
+    With the other table types, a dataset's geometries are its `lon` and `lat` columns or a column
+    of WKT text (checked with `format="wkt"` in the geospatial steps), which is a `GEOMETRY` column
+    in a DuckDB table. None of these has the CRS, which only a GeoDataFrame (and the GeoParquet
+    file of [`get_data_path()`](`pointblank.get_data_path`)) keeps.
 
     Examples
     --------
@@ -26210,6 +26218,11 @@ get_data_path(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'gl
     - `"csv"`: Comma-separated values file (`.csv`)
     - `"parquet"`: Parquet file (`.parquet`)
     - `"duckdb"`: DuckDB database file (`.ddb`)
+
+    The Parquet file of a dataset with geometries is a GeoParquet file: its geometries are WKB in a
+    `geometry` column (for a dataset of points, made from its `lon` and `lat` columns), with their
+    CRS, so that `Validate(data=path)` reads both. Writing it needs shapely and pyproj
+    (`pip install "pointblank[geo]"`), and PyArrow if Polars isn't installed.
 
     Examples
     --------
