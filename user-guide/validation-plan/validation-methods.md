@@ -429,6 +429,10 @@ fail some of its rows. The runs can also be file paths (read at interrogation), 
 Runs](../table-comparison/checking-training-runs.md) guide uses both of these methods on the
 metrics of a training run, and shows how often each setting fails a good run.
 
+This is what the two methods find in the fourth run: its loss outside the reference runs from
+step 1590 (and the NaN at 1210), and the spike in its gradient norm. Its throughput is at the
+bottom, and the Checking Training Runs guide checks that too.
+
 ## Handling Missing Values with `na_pass=`
 
 When validating columns containing Null/None/NA values, you can control how these missing values are

@@ -146,6 +146,12 @@ validation
 ```
 ````
 
+The draft leaves `product_id`, `customer_id`, `city`, and `timestamp` out of
+`col_vals_not_null()`, and lets `month` and `year` be missing with `na_pass=True`. Those are the
+columns of `global_sales` that have missing values, in a few hundred rows each, all through the
+table. The draft's plan passes them, but whether an order may have no product or customer is a
+decision for you to make, not one to leave to the draft:
+
 ## Managing API Keys
 
 While you can directly provide API keys as shown above, there are more secure approaches:

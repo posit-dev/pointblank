@@ -64,6 +64,9 @@ These four runs are also in the `"training_runs"` dataset, in one table with a `
 (`pb.load_dataset(dataset="training_runs")`), for trying the checks without the code above. The
 function is used again below, to make more runs.
 
+This is what the checks below find in `run_4`: its loss outside the other runs\' from step 1590
+(and the NaN at 1210), the spike in its gradient norm, and its throughput below theirs.
+
 # Is the Run Healthy?
 
 Some checks need nothing but the run itself. Each step should be logged once and in order, the loss

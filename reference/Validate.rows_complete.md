@@ -4,7 +4,7 @@ Validate whether row data are complete by having no missing values.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L16679-L16973)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L16689-L16983)
 
 ```python
 Validate.rows_complete(

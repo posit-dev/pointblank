@@ -10,6 +10,7 @@
 
 - [Quickstart](https://posit-dev.github.io/pointblank/user-guide/getting-started/quickstart.md)
 - [Installation](https://posit-dev.github.io/pointblank/user-guide/getting-started/installation.md)
+- [Datasets](https://posit-dev.github.io/pointblank/user-guide/getting-started/datasets.md)
 
 #### Validation Plan
 

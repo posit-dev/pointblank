@@ -123,8 +123,8 @@ action_str = "[{LEVEL}: {TYPE}]: Step {step} has failed validation. ({time})"
 ```
 
 ```
-[CRITICAL: COL_VALS_GT]: Step 2 has failed validation. (2026-12-21 18:38:48.482533+00:00)
-[CRITICAL: COL_VALS_GE]: Step 3 has failed validation. (2026-12-21 18:38:48.551397+00:00)
+[CRITICAL: COL_VALS_GT]: Step 2 has failed validation. (2026-12-21 20:35:13.053064+00:00)
+[CRITICAL: COL_VALS_GE]: Step 3 has failed validation. (2026-12-21 20:35:13.198176+00:00)
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
@@ -134,6 +134,9 @@ What we get here are two messages in the console, corresponding to critical fail
 resulting text is capitalized (e.g., `"CRITICAL"`, `"COL_VALS_GT"`, etc.) and this is because we
 capitalized the placeholder text itself. Have a look at the documentation article of [Actions](../../reference/Actions.md#pointblank.Actions) for
 more details on this.
+
+Step 2 fails 560 of the 2,000 rows (28%, well past the critical threshold of 15%), and every one
+of them is an ad view: an ad brings in a few cents, and an in-app purchase dollars.
 
 ## Using Callable Functions
 
@@ -163,7 +166,7 @@ def duration_issue():
 ```
 
 ```
-Data quality issue found (2026-12-21 18:38:48.869475).
+Data quality issue found (2026-12-21 20:35:13.715114).
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
