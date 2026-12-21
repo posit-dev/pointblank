@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 360 240" role="img" aria-label="toronto_roads, with what a validation finds: the ends that stop short of a road or run past it (col_vals_geo_not_dangling(tolerance=1)), Yonge St, 30 cm short and Sherbourne St, 20 cm past; and the 3 crossings with no vertex on one of the roads (col_vals_geo_noded, with the bridge left out by pre=), on King St E, Queen St, Bay St and Church St.">
+<title>toronto_roads, with what a validation finds: the ends that stop short of a road or run past it (col_vals_geo_not_dangling(tolerance=1)), Yonge St, 30 cm short and Sherbourne St, 20 cm past; and the 3 crossings with no vertex on one of the roads (col_vals_geo_noded, with the bridge left out by pre=), on King St E, Queen St, Bay St and Church St.</title>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }
+.frame { fill: #ffffff; stroke: #d0d7de; }
+.rule { stroke: #d0d7de; }
+.mono { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; fill: #1f2328; }
+.dims { font-size: 8.5px; fill: #59636e; }
+.lab { font-size: 9.5px; fill: #1f2328; }
+.lab.tiny { font-size: 7.5px; }
+.lab.bold { font-weight: 650; }
+.lab.dim { fill: #59636e; }
+.lab.acc { fill: #c2410c; }
+.lab.blu { fill: #2563eb; }
+.lab.bg { paint-order: stroke; stroke: #ffffff; stroke-width: 3px; }
+.lab.on { fill: #ffffff; }
+.cell { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 8px; fill: #1f2328; }
+.cell.dim { fill: #8b949e; }
+.cell.acc { fill: #c2410c; font-weight: 700; }
+.tint { fill: #f6e4dd; }
+.grid { stroke: #d0d7de; stroke-width: .6; fill: none; }
+.dot { fill: #1f2328; fill-opacity: .85; }
+.dot.dim { fill: #8b949e; fill-opacity: .5; }
+.dot.acc { fill: #c2410c; fill-opacity: 1; }
+.ring { fill: none; stroke: #c2410c; stroke-width: 1.4; }
+.lead { stroke: #c2410c; stroke-width: .9; fill: none; }
+.lead.dash { stroke-dasharray: 3 3; }
+.line { fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.line.thin { stroke-width: 1; }
+.line.ink { stroke: #1f2328; }
+.line.acc { stroke: #c2410c; }
+.line.dim { stroke: #8b949e; stroke-opacity: .6; }
+.bar { stroke: #d0d7de; stroke-width: 1.1; }
+.bar.ink { stroke: #8b949e; }
+.bar.acc { stroke: #c2410c; stroke-width: 1.6; }
+.tick { stroke: #8b949e; stroke-width: .35; }
+.tick.acc { stroke: #c2410c; }
+.strip { fill: #eef1f4; }
+.fill.ink { fill: #1f2328; }
+.fill.acc { fill: #c2410c; }
+.fill.blu { fill: #2563eb; }
+.heat { fill: #c2410c; }
+.heat.none { fill: #d0d7de; }
+.lead.thick { stroke-width: 1.6; }
+.land { fill: #eef1f4; stroke: #c9d1d9; stroke-width: .5; }
+.zone { fill: rgba(31,35,40,.05); stroke: #1f2328; stroke-width: .7; }
+.zone.dim { stroke: #8b949e; }
+.zone.acc { fill: #f6e4dd; stroke: #c2410c; stroke-width: 1.1; fill-opacity: .85; }
+.road { fill: none; stroke: #1f2328; stroke-width: 1.3; stroke-linecap: round; }
+.road.dim { stroke: #8b949e; }
+.road.hw { stroke-width: 2.6; }
+.casing { fill: none; stroke: #ffffff; stroke-width: 6; }
+.patch { stroke: #ffffff; stroke-width: 1.2; fill-opacity: 1; }
+.c1 { fill: #c7d2fe; } .c2 { fill: #fde68a; } .c3 { fill: #bbf7d0; } .c4 { fill: #fecaca; }
+.c5 { fill: #e9d5ff; } .c6 { fill: #bae6fd; } .c7 { fill: #fed7aa; }
+</style>
+<rect x="0.5" y="0.5" width="359" height="239" rx="6" class="frame"/>
+<path d="M27.3,116.5 L103.6,116.5 L160.9,116.5 L218.2,116.5" class="road dim"/><path d="M218.2,116.5 L313.6,116.5 L332.7,116.5" class="road dim"/><path d="M65.5,78.4 L103.6,78.4 L134.2,78.4 L218.2,78.4" class="road dim"/><path d="M103.6,116.5 L103.6,40.2" class="road dim"/><path d="M134.2,116.5 L134.2,78.4 L134.2,40.2" class="road dim"/><path d="M160.9,116.5 L160.9,40.2" class="road dim"/><path d="M275.5,40.2 L275.5,116.5" class="road dim"/><path d="M313.6,173.8 L313.6,116.5" class="road dim"/><path d="M27.3,147.1 L332.7,147.1" class="casing"/><path d="M27.3,147.1 L332.7,147.1" class="road dim hw"/><text x="31.3" y="113.5" class="lab tiny dim bg">King St</text><text x="222.2" y="113.5" class="lab tiny dim bg">King St E</text><text x="69.5" y="75.4" class="lab tiny dim bg">Queen St</text><text transform="translate(100.6,44.2) rotate(-90)" class="lab tiny dim bg" text-anchor="end">Bay St</text><text transform="translate(131.2,44.2) rotate(-90)" class="lab tiny dim bg" text-anchor="end">Yonge St</text><text transform="translate(157.9,44.2) rotate(-90)" class="lab tiny dim bg" text-anchor="end">Church St</text><text transform="translate(272.5,44.2) rotate(-90)" class="lab tiny dim bg" text-anchor="end">Jarvis St</text><text transform="translate(310.6,120.5) rotate(-90)" class="lab tiny dim bg" text-anchor="end">Sherbourne St</text><text x="31.3" y="157.1" class="lab tiny dim bg">Gardiner Expy</text><circle cx="134.2" cy="116.5" r="4.5" class="ring"/><line x1="137.2" y1="119.5" x2="144.2" y2="130.5" class="lead"/><text x="146.2" y="133.5" class="lab acc bg">Yonge St, 30 cm short</text><circle cx="313.6" cy="116.5" r="4.5" class="ring"/><line x1="310.6" y1="119.5" x2="303.6" y2="130.5" class="lead"/><text x="301.6" y="133.5" class="lab acc bg" text-anchor="end">Sherbourne St, 20 cm past</text><path d="M 99.6,74.4 L 107.6,82.4 M 99.6,82.4 L 107.6,74.4" class="lead thick"/><path d="M 156.9,74.4 L 164.9,82.4 M 156.9,82.4 L 164.9,74.4" class="lead thick"/><path d="M 271.5,112.5 L 279.5,120.5 M 271.5,120.5 L 279.5,112.5" class="lead thick"/><text x="14" y="24" class="lab acc bg">○ ends that miss   × crossings with no vertex</text>
+<line x1="12" y1="206" x2="348" y2="206" class="rule"/>
+<text x="12" y="220" class="mono" font-size="8.5">col_vals_geo_not_dangling(tolerance=1) · col_vals_geo_noded(pre=…)</text>
+<text x="12" y="232" class="dims">2 ends that miss · 3 crossings with no vertex, on King St E, Queen St, Bay St and Church St</text>
+</svg>
