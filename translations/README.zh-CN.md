@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="Pointblank 标志浮现在一片点阵之上，一条红色扫描线扫过点阵，通过检查的点变为绿色，未通过的点保持红色。下方是「Data validation for Python, with reports everyone can read」，然后是 75 种验证方法、11 种数据后端、40 种报告语言和 100 个国家的测试数据，最后是 pip install pointblank。">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/hero.light.svg" width="100%" alt="Pointblank 标志浮现在一片点阵之上，一条红色扫描线扫过点阵，通过检查的点变为绿色，未通过的点保持红色。下方是「Data validation for Python, with reports everyone can read」，然后是 76 种验证方法、11 种数据后端、40 种报告语言和 100 个国家的测试数据，最后是 pip install pointblank。">
   </picture>
 </p>
 
@@ -121,12 +121,12 @@ validation.all_passed()                          # False
 
 ## 每种检查都有对应的方法
 
-Pointblank 拥有 75 种验证方法，涵盖比较和模式、聚合、数据新鲜度、离群值、几何图形，以及用于训练模型的文本质量。每种方法都可以一次检查多列、针对每组行分别运行，或检查表格的变换副本。
+Pointblank 拥有 76 种验证方法，涵盖比较和模式、聚合、数据新鲜度、离群值、几何图形，以及用于训练模型的文本质量。每种方法都可以一次检查多列、针对每组行分别运行，或检查表格的变换副本。
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.dark.svg">
-    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="全部 75 种验证方法，分为九个彩色组：比较（8 种，如 col_vals_gt 和 col_vals_between）、集合与模式（6 种，如 col_vals_in_set 和 col_vals_regex）、缺失值（9 种）、趋势与离群值（4 种）、行与表（9 种，如 rows_distinct、col_schema_match 和 tbl_match）、自定义与 AI（5 种，如 col_vals_expr、col_vals_sql 和 prompt）、聚合（15 种，col_sum、col_avg 和 col_sd 系列）、文本与 ML（8 种，如 col_vals_text_quality 和 col_vals_no_pii）以及地理空间（11 种）。">
+    <img src="https://raw.githubusercontent.com/posit-dev/pointblank/main/assets/readme/catalog.light.svg" width="100%" alt="全部 76 种验证方法，分为九个彩色组：比较（8 种，如 col_vals_gt 和 col_vals_between）、集合与模式（6 种，如 col_vals_in_set 和 col_vals_regex）、缺失值（9 种）、趋势与离群值（4 种）、行与表（9 种，如 rows_distinct、col_schema_match 和 tbl_match）、自定义与 AI（5 种，如 col_vals_expr、col_vals_sql 和 prompt）、聚合（15 种，col_sum、col_avg 和 col_sd 系列）、文本与 ML（8 种，如 col_vals_text_quality 和 col_vals_no_pii）以及地理空间（12 种）。">
   </picture>
 </p>
 
