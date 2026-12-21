@@ -202,6 +202,8 @@ These validation methods check geometry columns (GeoPandas, WKB, WKT, GeoArrow, 
   - Validate whether the polygons of a column overlap each other.
 * [Validate.col\_vals\_geo\_coverage()](Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage)
   - Validate whether the polygons of a column form a valid coverage.
+* [Validate.col\_vals\_geo\_not\_dangling()](Validate.col_vals_geo_not_dangling.md#pointblank.Validate.col_vals_geo_not_dangling)
+  - Validate whether the lines of a column have dangling ends.
 * [geo.point()](geo.point.md#pointblank.geo.point)
   - Make a point from a longitude and a latitude column, as the column of a validation step.
 * [geo.area()](geo.area.md#pointblank.geo.area)

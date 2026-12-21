@@ -276,6 +276,14 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     validation methods cover. Your function receives the table and returns `True` or `False` values
     showing what passed. Added with [specially()](../../reference/Validate.specially.md#pointblank.Validate.specially). [Learn
     more](../validation-plan/validation-methods.md).
+* Dangle
+  - An end of a line that stops just short of another line (an *undershoot*) or runs just past it
+    (an *overshoot*), where the two should meet, such as a road digitized to end 30 cm from the road
+    it joins. The lines look connected on a map, but a route along the network can't pass through
+    the gap. [col\_vals\_geo\_not\_dangling()](../../reference/Validate.col_vals_geo_not_dangling.md#pointblank.Validate.col_vals_geo_not_dangling) fails the rows whose line has an end
+    that touches no other line but is within `tolerance=` of one (a distance, in the units of the
+     **CRS**); an end that's further from every line is a dead end, and passes. See also **geospatial
+    check**. [Learn more](../advanced-validation/geospatial-data.md#lines-that-should-meet).
 * Data card
   - A Markdown document that describes a dataset for the people who use it, written from a
     validation with [Validate.to\_data\_card()](../../reference/Validate.to_data_card.md#pointblank.Validate.to_data_card). By default it's a Hugging Face dataset card, which can
@@ -391,9 +399,10 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     one of its **near copies**),
      [col\_vals\_geo\_speed()](../../reference/Validate.col_vals_geo_speed.md#pointblank.Validate.col_vals_geo_speed) that a track's points move no faster than they can
     (which finds a **bad fix**), [col\_vals\_geo\_not\_overlapping()](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping) that no
-    two polygons share an area (an **overlap**), and [col\_vals\_geo\_coverage()](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage)
-    that the polygons form a valid **coverage**. Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the comparison
-    methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
+    two polygons share an area (an **overlap**), [col\_vals\_geo\_coverage()](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage)
+    that the polygons form a valid **coverage**, and [col\_vals\_geo\_not\_dangling()](../../reference/Validate.col_vals_geo_not_dangling.md#pointblank.Validate.col_vals_geo_not_dangling)
+    that the lines of a network have no **dangle**. Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the
+    comparison methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
      **sliver**, and **WKT and WKB**. [Learn
     more](../advanced-validation/geospatial-data.md).
 * Global settings

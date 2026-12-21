@@ -4,7 +4,7 @@ Add a `data_freshness()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2547-L2592)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2593-L2638)
 
 ```python
 Steps.data_freshness(

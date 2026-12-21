@@ -1294,6 +1294,14 @@ that distance of its location, in the units of the CRS:</p>
     <span class="hl-property">format</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">wkt</span>                        <span class="hl-comment"># OPTIONAL: wkt or wkb for a text or binary column</span>
     <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL (and empty) geometries</span>
     <span class="hl-property">brief</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;Districts tile the city&quot;</span>   <span class="hl-comment"># OPTIONAL: Step description</span></code></pre></div>
+<p><a href="../../reference/Validate.col_vals_geo_not_dangling.html#pointblank.Validate.col_vals_geo_not_dangling" class="gdls-link gdls-code">col_vals_geo_not_dangling</a>: do any lines stop just short of (or just past)
+another?</p>
+<div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_vals_geo_not_dangling</span><span class="hl-punctuation-delimiter">:</span>
+    <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">geometry</span>                  <span class="hl-comment"># REQUIRED: Geometry column(s) of lines</span>
+    <span class="hl-property">tolerance</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-number">1</span>                       <span class="hl-comment"># REQUIRED: Distance within which an end dangles, in CRS units</span>
+    <span class="hl-property">format</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">wkt</span>                        <span class="hl-comment"># OPTIONAL: wkt or wkb for a text or binary column</span>
+    <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL (and empty) geometries</span>
+    <span class="hl-property">brief</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;Roads meet at junctions&quot;</span>   <span class="hl-comment"># OPTIONAL: Step description</span></code></pre></div>
 <p>Neither these steps nor the <code>pb.geo</code> helpers need <code>allow_python=True</code>. See the
 <a href="../advanced-validation/geospatial-data.html">Validating Geospatial Data</a> page for what each
 one checks.</p>

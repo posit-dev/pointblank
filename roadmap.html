@@ -230,12 +230,13 @@ GeoPandas, Polars, pandas, pyarrow, GeoParquet files, and DuckDB and PostGIS tab
 coordinates and lost signs are counted in the notes. Faults in valid geometry are checked too:
 jumps across the antimeridian, the winding order, coordinates outside the CRS’s area of use,
 unexpected Z and M values, slivers and spikes, rounded coordinates, many rows at one location
-(geocoder fallbacks), and GPS tracks that move faster than they can. What’s left builds on these
-checks.</p>
+(geocoder fallbacks), and GPS tracks that move faster than they can. Rows are checked against
+each other as well: for overlapping polygons, polygons that don’t form a valid coverage (or leave
+narrow gaps), near copies, and lines that stop just short of (or just past) another in a network.
+What’s left builds on these checks.</p>
 <ul>
 <li>A region given in each row (e.g., the country named in a row’s address), and on-land checks</li>
-<li>Checks across rows: overlapping polygons, gaps in a coverage, near-duplicate geometries, and
-dangling lines in a network</li>
+<li>Other checks across rows, such as the distance from each point to its nearest neighbour</li>
 <li>Maps of the failing rows in step reports</li>
 <li>Checks that run in Spark (rather than on the distinct values collected from it), and BigQuery
 <code>GEOGRAPHY</code> columns</li>

@@ -4,7 +4,7 @@ Validate column values using a custom expression.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14661-L14924)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14667-L14930)
 
 ```python
 Validate.col_vals_expr(

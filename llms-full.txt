@@ -5214,6 +5214,31 @@ interrogated.
     can be chained.
 :::
 
+col_vals_geo_not_dangling(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, tolerance: float, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+
+Add a `col_vals_geo_not_dangling()` step to the collection.
+
+::: {.doc-text}
+
+The step records a call to
+[`Validate.col_vals_geo_not_dangling()`](`pointblank.Validate.col_vals_geo_not_dangling`),
+which checks whether any line of a column has a dangling end: an end within `tolerance`
+of a line that it doesn't touch. It takes the same arguments as that method, so see its
+reference page for what each one does. Nothing is checked when the step is recorded: it
+runs when the collection is added to a validation with
+[`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+interrogated.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Steps](`pointblank.steps.Steps`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   This same `Steps` object, with the new step added at the end, so that calls
+    can be chained.
+:::
+
 col_vals_text_quality(self, columns: str | list[str], min_words: int | None = 50, max_words: int | None = 100000, min_mean_word_length: float | None = 3, max_mean_word_length: float | None = 10, max_symbol_ratio: float | None = 0.1, max_bullet_lines: float | None = 0.9, max_ellipsis_lines: float | None = 0.3, min_alpha_words: float | None = 0.8, min_stop_words: int | None = 2, max_repeated_lines: float | None = 0.3, stop_words: Sequence[str] | None = None, na_pass: bool = True, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_text_quality()` step to the collection.
@@ -23579,6 +23604,223 @@ With `gap_width=0.5`, the edges that border a gap narrower than 0.5 m are invali
 ```
 
 Parcel `C` fails now as well, since its east edge borders the 0.2 m gap.
+
+col_vals_geo_not_dangling(self, columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals, tolerance: float, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+
+Validate whether the lines of a column have dangling ends.
+
+::: {.doc-text}
+
+The `col_vals_geo_not_dangling()` validation method checks that the lines of a column
+connect where they nearly meet. An end of a line *dangles* when it doesn't touch any other
+line but is within `tolerance=` of one. A row fails when its line has a dangling end. Each
+row is a test unit.
+
+Lines that should form a network (roads, rivers, pipes, or power lines) are often
+digitized one at a time, and their ends are placed by eye or snapped to the wrong vertex.
+A line that stops just short of the one that it should join (an *undershoot*) or runs just
+past it (an *overshoot*) looks connected on a map, but it isn't: a route along the network
+can't pass through the gap, and an overshoot leaves a short stub beyond the junction. Each
+line is valid on its own, so only comparing its ends to the other rows' lines finds the
+fault.
+
+Each end of a line (its first and last points) is checked against the other lines: those
+of the other rows, and the other parts of a multiline. An end that touches another line,
+at one of its ends or anywhere along it (as at a T-junction), is connected. An end that
+touches no line and is more than `tolerance=` from every one is taken to be a real dead
+end, such as that of a cul-de-sac, so it passes too. Only an end in between, near a line
+without touching it, dangles. A closed line (a ring, whose first and last points are the
+same) has no ends. The copies of a line (the same line in more than one row) touch each
+other, so their ends never dangle. With `segments=`, the lines of each segment are
+compared apart.
+
+Touching is exact: an end that's off a line by a rounding error (say, 1e-12) doesn't touch
+it, and so it dangles. This is what a network needs, since a line that's apart from
+another by any distance isn't joined to it. To fix a dangle, snap the end to the line (and,
+at a T-junction, add the end to the line as a vertex), or extend or trim the line to meet
+the other.
+
+A geometry that isn't a line or a multiline, an empty geometry, or a value that can't be
+decoded as one, is treated as missing, so it passes or fails as `na_pass=` says, and it
+isn't a line that an end can touch. The reason that a row fails is in a column of the
+results called `pb_reason_`, with where its dangling end is, and how far it is from the
+nearest line (e.g., `dangle: end at (5, 0.3), 0.3 from a line`, or `dangle: 2 ends, first
+at (5, 0.3), 0.3 from a line` for a line with more than one). The step's note gives the
+number of dangling ends.
+
+Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`).
+The geometry column of a DuckDB or PostGIS table is compared in the database, with the
+ends paired with the lines near them by their bounds (in DuckDB) or by the column's spatial
+index (in PostGIS), and its binary or text columns have their distinct values decoded and
+compared.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | [Column](`pointblank.column.Column`){.gd-type-link} | [ColumnSelector](`pointblank.column.ColumnSelector`){.gd-type-link} | [ColumnSelectorNarwhals](`pointblank.column.ColumnSelectorNarwhals`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A single column or a list of columns to validate. Can also use
+    [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+    multiple columns are supplied or resolved, there will be a separate validation step
+    generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
+    WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
+    spatial type of a DuckDB or PostGIS table.
+
+`<code>`{=html}[tolerance]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The distance within which an end that doesn't touch a line dangles, as a number
+    greater than 0, in the units of the column's CRS: an end that's further than this from
+    every line is a dead end, and passes. For coordinates in longitude and latitude it's
+    in degrees, where `0.00001` is about 1.1 m, `0.0001` about 11 m, and `0.001` about
+    110 m from north to south; from east to west a degree is shorter away from the equator
+    (about 0.7 times as long at 45 degrees of latitude).
+
+`<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   How the geometries of a column of text or binary values are written: `"wkt"` for
+    text (which is required, since a text column isn't taken to hold geometries
+    otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+    the column's type.
+
+`<code>`{=html}[na\_pass]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Should a missing value pass? A geometry that isn't a line or a multiline, an empty
+    geometry, or a value that can't be decoded as one, is treated as missing. The default
+    is `False`.
+
+`<code>`{=html}[pre]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Callable](`typing.Callable`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional preprocessing function or lambda to apply to the data table during
+    interrogation. This function should take a table as input and return a modified table.
+
+`<code>`{=html}[segments]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SegmentSpec](`pointblank._typing.SegmentSpec`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional directive on segmentation, which serves to split a validation step into
+    multiple (one step per segment). Can be a single column name, a tuple that specifies a
+    column name and its corresponding values to segment on, or a combination of both
+    (provided as a list).
+
+`<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[int](`int`){.gd-type-link} | [float](`float`){.gd-type-link} | [bool](`bool`){.gd-type-link} | [tuple](`tuple`){.gd-type-link} | [dict](`dict`){.gd-type-link} | [Thresholds](`pointblank.thresholds.Thresholds`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Set threshold failure levels for reporting and reacting to exceedences of the levels.
+    The thresholds are set at the step level and will override any global thresholds set in
+    `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+    be set locally and global thresholds (if any) will take effect.
+
+`<code>`{=html}[actions]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Actions](`pointblank.thresholds.Actions`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Optional actions to take when the validation step meets or exceeds any set threshold
+    levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+    define the actions.
+
+`<code>`{=html}[brief]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [bool](`bool`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional brief description of the validation step that will be displayed in the
+    reporting table. You can use the templating elements like `"{step}"` to insert
+    the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+    the entire brief will be automatically generated. If `None` (the default) then there
+    won't be a brief.
+
+`<code>`{=html}[active]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link} | [Callable](`typing.Callable`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   A boolean value or callable that determines whether the validation step should be
+    active. Using `False` will make the validation step inactive (still reporting its
+    presence and keeping indexes for the steps unchanged). A callable can also be
+    provided; it will receive the data table as its single argument and must return a
+    boolean value. The callable is evaluated *before* any `pre=` processing.
+
+`<code>`{=html}[dimension]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional data quality dimension to categorize this validation step for health
+    scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+    `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+    dimension is `"consistency"`. This label appears in the validation report and feeds
+    the overall and per-dimension health scores.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Validate](`pointblank.validate.Validate`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The `Validate` object with the added validation step.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[ValueError](`ValueError`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   If `tolerance=` isn't a number greater than 0, if `format=` isn't `None`, `"wkt"`, or
+    `"wkb"`, or if a column is a [`geo.point()`](`pointblank.geo.point`).
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+For the examples here, we'll use a small table of road centrelines, in a local survey grid
+in metres. Oak Ave meets Main St at a T-junction, and Pine Rd carries on from the end of
+Main St. Elm St was digitized to stop 0.4 m short of Main St, and Birch Ln runs 0.3 m past
+Pine Rd.
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+roads = pl.DataFrame(
+    {
+        "road": ["Main St", "Oak Ave", "Elm St", "Pine Rd", "Birch Ln"],
+        "centreline": [
+            "LINESTRING (1000 2000, 1500 2000)",
+            "LINESTRING (1200 2000, 1200 2300)",
+            "LINESTRING (1350 2000.4, 1350 2250)",
+            "LINESTRING (1500 2000, 1800 2000)",
+            "LINESTRING (1650 2200, 1650 1999.7)",
+        ],
+    }
+)
+```
+
+Let's validate that no road has an end within 1 m of another road that it doesn't meet:
+
+```{python}
+validation = (
+    pb.Validate(data=roads)
+    .col_vals_geo_not_dangling(columns="centreline", tolerance=1, format="wkt")
+    .interrogate()
+)
+
+validation
+```
+
+Two roads fail: Elm St, which undershoots Main St, and Birch Ln, which overshoots Pine Rd.
+The far ends of the roads (such as that of Oak Ave, 300 m from Main St) are dead ends, so
+they pass. The step report shows where each failing road's dangling end is, and how far it
+is from the nearest road:
+
+```{python}
+validation.get_step_report(i=1)
+```
+
+The tolerance decides which gaps are mistakes. With `tolerance=0.35`, the 0.4 m gap at the
+end of Elm St is taken to be a real dead end:
+
+```{python}
+(
+    pb.Validate(data=roads)
+    .col_vals_geo_not_dangling(columns="centreline", tolerance=0.35, format="wkt")
+    .interrogate()
+)
+```
+
+Only Birch Ln fails now, since its end is 0.3 m past Pine Rd.
 
 point(*, lon: str, lat: str) -> GeoPoint
 
@@ -59879,10 +60121,11 @@ each row against a condition written in SQL
 [`Validate.col_vals_geo_not_stacked()`](`Validate.col_vals_geo_not_stacked`),
 [`Validate.col_vals_geo_speed()`](`Validate.col_vals_geo_speed`),
 [`Validate.col_vals_geo_not_overlapping()`](`Validate.col_vals_geo_not_overlapping`),
-[`Validate.col_vals_geo_coverage()`](`Validate.col_vals_geo_coverage`)) for checking that points
-and geometries are valid, inside a region, of the expected type, precise enough, not stacked at the
-same location (or near it), not too fast along a track, not overlapping each other, and fitting together as a
-coverage (see
+[`Validate.col_vals_geo_coverage()`](`Validate.col_vals_geo_coverage`),
+[`Validate.col_vals_geo_not_dangling()`](`Validate.col_vals_geo_not_dangling`)) for checking that
+points and geometries are valid, inside a region, of the expected type, precise enough, not stacked
+at the same location (or near it), not too fast along a track, not overlapping each other, fitting
+together as a coverage, and (for lines) meeting where they nearly meet (see
 [Validating Geospatial Data](../advanced-validation/geospatial-data.qmd))
 
 Now let's look at some key examples from select categories of column value validations.
@@ -67242,7 +67485,7 @@ longitude get swapped, a minus sign is lost, a missing location is filled in wit
 address is matched to a town of the same name in another country, the outline of a polygon crosses
 itself, or a layer is saved in another coordinate reference system (CRS), which puts every geometry
 in the wrong place. Each of these still looks like a valid number to a range check. Pointblank has
-nine validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
+ten validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
 that a table with locations is validated like any other:
 
 - [`Validate.col_vals_geo_valid()`](`Validate.col_vals_geo_valid`) checks that each geometry (or
@@ -67267,6 +67510,9 @@ that a table with locations is validated like any other:
 - [`Validate.col_vals_geo_coverage()`](`Validate.col_vals_geo_coverage`) checks that the polygons
   of a column form a valid coverage, meeting only along shared edges with the same vertices (and,
   if asked, with no gaps narrower than a width between them)
+- [`Validate.col_vals_geo_not_dangling()`](`Validate.col_vals_geo_not_dangling`) checks that the
+  lines of a network (such as roads) meet where they nearly meet, with no end that stops just short
+  of another line, or runs just past it
 
 The checks of points made from two numeric columns need nothing installed. Geometries in memory,
 and regions other than bounding boxes, need shapely, which comes with pyproj in the `geo` extra
@@ -67896,7 +68142,19 @@ Between points in a projected CRS, it's a straight line in the CRS's unit (feet,
 survey feet). A missing point, time, or van fails (or passes with `na_pass=True`) and is left off
 its track, so the next row's speed is from the row before it.
 
-## Overlapping Polygons
+## Checks Across Rows
+
+The checks so far look at one row at a time. Some faults are only seen between rows: two polygons
+that should tile an area but overlap, or leave a gap between them; a polygon loaded twice, the
+second time a little off; or a road that stops just short of the one it should join. Each row is
+still a test unit, which fails when it overlaps another row, when its edges don't fit with its
+neighbours', when too many rows are near it, or when one of its ends dangles, so a row's result
+depends on the other rows. The steps first find the pairs of rows that are near each other (with a
+spatial index in memory, by their bounds in DuckDB, and with the column's spatial index in
+PostGIS), so that a table with many thousands of rows doesn't have each row compared to every
+other one. With `segments=`, the rows of each segment are compared apart.
+
+### Overlapping Polygons
 
 The service areas overlap one another, which they're allowed to do, but the delivery districts
 that the company plans its routes by should tile the city, with each street in one district. Here
@@ -67958,11 +68216,9 @@ Now North and North-East pass. The tolerance is an area in the units of the CRS,
 in square degrees for geometries in longitude and latitude (and the note says so): project them
 with `pre=` to give it in square metres. An invalid polygon is made valid before it's compared, and
 a geometry that isn't a polygon or a multipolygon is treated as missing. On a DuckDB or PostGIS
-table, the polygons are paired and compared in the database, by their bounds in DuckDB and with
-the column's spatial index in PostGIS, so that a table with many thousands of them doesn't have
-each polygon compared to every other one.
+table, the polygons are paired and compared in the database.
 
-## Polygons That Tile an Area
+### Polygons That Tile an Area
 
 Districts that don't overlap can still fail to fit together. GEOS's coverage operations, such as
 simplifying the districts together for a web map or merging them into larger regions, need a valid
@@ -68031,6 +68287,89 @@ to use.
 A DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS 3.4, built with GEOS 3.12) is
 checked in the database. On an earlier version, or on another database, the distinct polygons are
 collected and checked with shapely.
+
+### Near Copies
+
+The copy of North-West in the first districts table was exact, so it was easy to find. A layer
+that's loaded a second time through another CRS (say, saved in WGS 84 and projected back) has
+coordinates that differ in their last digits, so it's a *near copy*:
+
+```{python}
+import pandas as pd
+
+reloaded = districts_fixed.iloc[[3]].to_crs("EPSG:4326").to_crs("EPSG:32617")
+districts_reloaded = pd.concat([districts_fixed, reloaded], ignore_index=True)
+
+validation = (
+    pb.Validate(data=districts_reloaded, tbl_name="districts")
+    .col_vals_geo_not_stacked(columns="geometry")
+    .col_vals_geo_not_stacked(columns="geometry", within=0.01)
+    .interrogate()
+)
+
+validation
+```
+
+The first step passes, since no two districts are at exactly the same location. With `within=0.01`,
+two geometries are at the same location when every point of each is within 1 cm of the other (the
+Hausdorff distance between them is no more than 1 cm), so the second step fails North-West and its
+copy. [`Validate.col_vals_geo_not_overlapping()`](`Validate.col_vals_geo_not_overlapping`) fails
+them too, but as an overlap of 25 km², and a near copy of a line or a point has no area to overlap.
+A polygon inside a much larger one overlaps it, but isn't near it, so the two checks find different
+faults.
+
+### Lines That Should Meet
+
+Lines that should form a network, such as roads, rivers, or pipes, are often digitized one at a
+time, with their ends placed by eye. A road that stops just short of the one that it should join
+(an *undershoot*), or runs just past it (an *overshoot*), looks connected on a map, but a route
+along the network can't pass through the gap. Here are some of the city's roads, in the same CRS:
+Bay St meets King St at a T-junction, King St E carries on from the end of King St, and Sherbourne
+St meets King St E. Church St was digitized to stop 30 cm short of King St, and Jarvis St runs
+20 cm past King St E:
+
+```{python}
+roads = gpd.GeoDataFrame(
+    {
+        "road": ["King St", "Bay St", "Church St", "King St E", "Jarvis St", "Sherbourne St"],
+        "geometry": [
+            shapely.LineString([(625_000, 4_832_000), (630_000, 4_832_000)]),
+            shapely.LineString([(627_000, 4_832_000), (627_000, 4_834_000)]),
+            shapely.LineString([(628_500, 4_832_000.3), (628_500, 4_834_000)]),
+            shapely.LineString([(630_000, 4_832_000), (633_000, 4_832_000)]),
+            shapely.LineString([(631_500, 4_834_000), (631_500, 4_831_999.8)]),
+            shapely.LineString([(632_500, 4_832_000), (632_500, 4_830_500)]),
+        ],
+    },
+    crs="EPSG:32617",
+)
+
+validation = (
+    pb.Validate(data=roads, tbl_name="roads")
+    .col_vals_geo_not_dangling(columns="geometry", tolerance=1)
+    .interrogate()
+)
+
+validation
+```
+
+An end of a line *dangles* when it doesn't touch any other line but is within `tolerance=` of one
+(here, 1 m). An end that touches another line, at its end or anywhere along it, is connected, and
+an end that's further than the tolerance from every line is a real dead end (the far ends of Bay
+St and Sherbourne St), so only Church St and Jarvis St fail. The step report gives where each
+dangling end is, and how far it is from the nearest line:
+
+```{python}
+validation.get_step_report(i=1)
+```
+
+Touching is exact, so an end that's off a line by a rounding error dangles too, as it should for a
+network. The ends of a multiline are checked against its other parts as well as the other rows'
+lines; a closed line (a ring) has no ends; and the copies of a line touch each other, so their ends
+never dangle. The tolerance is a distance in the units of the CRS, so for lines in longitude and
+latitude it's in degrees (and the note says so). A geometry that isn't a line or a multiline is
+treated as missing. To fix a dangle, snap the end to the line that it's near (and, at a T-junction,
+add the end to that line as a vertex), or extend or trim its line to meet it.
 
 ## In Polars
 
@@ -77007,6 +77346,18 @@ that distance of its location, in the units of the CRS:
     format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
     na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
     brief: "Districts tile the city"   # OPTIONAL: Step description
+```
+
+`~~pointblank.Validate.col_vals_geo_not_dangling`: do any lines stop just short of (or just past)
+another?
+
+```yaml
+- col_vals_geo_not_dangling:
+    columns: geometry                  # REQUIRED: Geometry column(s) of lines
+    tolerance: 1                       # REQUIRED: Distance within which an end dangles, in CRS units
+    format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
+    na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
+    brief: "Roads meet at junctions"   # OPTIONAL: Step description
 ```
 
 Neither these steps nor the `pb.geo` helpers need `allow_python=True`. See the
@@ -86467,6 +86818,15 @@ Custom check
   showing what passed. Added with `specially()`. [Learn
   more](../validation-plan/validation-methods.qmd).
 
+Dangle
+: An end of a line that stops just short of another line (an *undershoot*) or runs just past it
+  (an *overshoot*), where the two should meet, such as a road digitized to end 30 cm from the road
+  it joins. The lines look connected on a map, but a route along the network can't pass through
+  the gap. `~~pointblank.Validate.col_vals_geo_not_dangling()` fails the rows whose line has an end
+  that touches no other line but is within `tolerance=` of one (a distance, in the units of the
+  **CRS**); an end that's further from every line is a dead end, and passes. See also **geospatial
+  check**. [Learn more](../advanced-validation/geospatial-data.qmd#lines-that-should-meet).
+
 Data card
 : A Markdown document that describes a dataset for the people who use it, written from a
   validation with `Validate.to_data_card()`. By default it's a Hugging Face dataset card, which can
@@ -86604,9 +86964,10 @@ Geospatial check
   one of its **near copies**),
   `~~pointblank.Validate.col_vals_geo_speed()` that a track's points move no faster than they can
   (which finds a **bad fix**), `~~pointblank.Validate.col_vals_geo_not_overlapping()` that no
-  two polygons share an area (an **overlap**), and `~~pointblank.Validate.col_vals_geo_coverage()`
-  that the polygons form a valid **coverage**. Measures such as `geo.area()` are checked with the comparison
-  methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
+  two polygons share an area (an **overlap**), `~~pointblank.Validate.col_vals_geo_coverage()`
+  that the polygons form a valid **coverage**, and `~~pointblank.Validate.col_vals_geo_not_dangling()`
+  that the lines of a network have no **dangle**. Measures such as `geo.area()` are checked with the
+  comparison methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
   **sliver**, and **WKT and WKB**. [Learn
   more](../advanced-validation/geospatial-data.qmd).
 
