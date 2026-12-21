@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime
 import functools
+import gc
 import json
 import os
 import pickle
@@ -5685,6 +5686,465 @@ def test_geo_coverage_in_other_languages():
     )
     html = validation.get_step_report(i=1).as_raw_html()
     assert "est une couverture valide, sans interstice < 0" in html
+
+
+# ---------------------------------------------------------------------------
+# `col_vals_geo_coverage(match_vertices=False)`
+# ---------------------------------------------------------------------------
+
+# (of `COVERAGE_WKT`: the overlaps more than a sliver, with no edges that are invalid only because
+# their vertices don't match)
+UNMATCHED_REASONS = {
+    0: "coverage: overlap 0.1, from (1, 0)",
+    1: "coverage: overlap 0.1, from (1, 0)",
+    4: "coverage: overlap 1, from (5, 5)",
+    5: "coverage: overlap 1, from (5, 5)",
+    6: "coverage: overlap 1, from (5, 5)",
+    8: "not a polygon",
+    9: "empty",
+    10: "missing",
+    11: "coverage: overlap 0.05, from (20.5, 1)",
+    12: "coverage: overlap 0.05, from (20.5, 1)",
+    13: "coverage: overlap 0.03, from (30.2, 1)",
+    14: "coverage: overlap 0.05, from (0.2, -3)",
+    15: "coverage: overlap 0.05, from (0.2, -3)",
+}
+
+UNMATCHED_NOTE = (
+    "10 rows have a polygon that overlaps that of another row{0}. The largest overlaps of two "
+    "different polygons: 0.1 at (1, 0), 0.05 at (0.2, -3), 0.05 at (20.5, 1) (in CD), and 0.03 at "
+    "(30.2, 1) (in CD). To make the polygons a valid coverage, clean them with shapely's "
+    "`coverage_clean()` or DuckDB's `ST_CoverageClean()`. 3 rows have the same polygon as another "
+    "row, which they overlap in its whole area. "
+)
+
+
+def _unmatched(tbl, *gap_widths, format=None, **arguments):
+    validation = pb.Validate(tbl)
+    for gap_width in gap_widths:
+        validation = validation.col_vals_geo_coverage(
+            "geom", gap_width=gap_width, match_vertices=False, format=format, **arguments
+        )
+    return validation.interrogate()
+
+
+def _unmatched_note(validation, i=1):
+    # (without the sentences on the lengths and the areas in degrees of a PostGIS geography)
+    note = _note(validation, "geo_coverage", i)
+    return note.split(" The lengths are in degrees")[0].split(" The areas are in square degrees")[0]
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_coverage_with_any_vertices(kind):
+    format = _format(kind)
+    tbl = _shapes(kind, wkts=COVERAGE_WKT)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_coverage("geom", match_vertices=False, format=format)
+        .col_vals_geo_coverage("geom", match_vertices=False, format=format, na_pass=True)
+        .col_vals_geo_coverage("geom", gap_width=0.5, match_vertices=False, format=format)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    # (the grid of four squares, whose vertices don't all match, fails only for the overlap of its
+    # first square, and the invalid polygon on its own passes)
+    assert [_units(validation, i) for i in range(1, 4)] == [(3, 13), (6, 10), (3, 13)]
+    assert _failing_reasons(validation) == UNMATCHED_REASONS
+    assert _failing_reasons(validation, 3) == UNMATCHED_REASONS
+    assert _unmatched_note(validation, 1) == (
+        UNMATCHED_NOTE.format("") + COVERAGE_UNUSABLE.format("failed")
+    )
+    assert _unmatched_note(validation, 2) == (
+        UNMATCHED_NOTE.format("") + COVERAGE_UNUSABLE.format("passed with `na_pass=True`")
+    )
+    assert _unmatched_note(validation, 3) == (
+        UNMATCHED_NOTE.format(" or runs along a gap narrower than 0.5")
+        + COVERAGE_UNUSABLE.format("failed")
+    )
+
+
+def _grid_wkt(shrink=0.0, extra=False, jitter=0.0):
+    # A grid of 3 by 3 squares whose middle one is shrunk by `shrink` (which leaves a gap around
+    # it), and has, with `extra=True`, a vertex in the middle of each side that its neighbours
+    # don't have (the one at the bottom `jitter` above it)
+    squares = []
+    for row in range(3):
+        for column in range(3):
+            if (row, column) != (1, 1):
+                squares.append(box(column, row, column + 1, row + 1).wkt)
+                continue
+            x0, y0, x1, y1 = 1 + shrink, 1 + shrink, 2 - shrink, 2 - shrink
+            if not extra:
+                squares.append(box(x0, y0, x1, y1).wkt)
+                continue
+            x, y = (x0 + x1) / 2, (y0 + y1) / 2
+            ring = [(x0, y0), (x, y0 + jitter), (x1, y0), (x1, y), (x1, y1), (x, y1), (x0, y1)]
+            squares.append(Polygon([*ring, (x0, y)]).wkt)
+    return squares
+
+
+SHRUNK_GAP = "coverage: gap 0.005006 wide, from (1, 1)"
+
+# The probe cases of `gap_width=0.05`: the failing rows, and their reasons (the middle square's
+# four neighbours fail along its gap, and the squares at the corners, which touch the gap only at
+# a point, pass)
+UNMATCHED_CASES = {
+    "grid": (_grid_wkt(), {}),
+    "shrunk": (_grid_wkt(shrink=0.005), dict.fromkeys([1, 3, 4, 5, 7], SHRUNK_GAP)),
+    "extra vertices": (_grid_wkt(extra=True), {}),
+    "extra vertices, shrunk": (
+        _grid_wkt(shrink=0.005, extra=True),
+        dict.fromkeys([1, 3, 4, 5, 7], SHRUNK_GAP),
+    ),
+    "a vertex off by 1e-11": (_grid_wkt(extra=True, jitter=1e-11), {}),
+    "two apart": (
+        [box(0, 0, 1, 1).wkt, box(1.01, 0, 2, 1).wkt],
+        dict.fromkeys([0, 1], "coverage: gap 0.01 wide, from (1, 0)"),
+    ),
+    "a wedge": (
+        [box(0, 0, 1, 1).wkt, Polygon([(1, 0), (2, 0), (2, 1), (1.02, 1)]).wkt],
+        dict.fromkeys([0, 1], "coverage: gap 0.009999 wide, from (1, 0)"),
+    ),
+    "a slit": (
+        [box(0, 0, 1, 1).wkt, box(1.003, 0, 2, 1).wkt, box(0, 1.2, 2, 2.2).wkt],
+        dict.fromkeys([0, 1], "coverage: gap 0.003 wide, from (1, 0)"),
+    ),
+    "at a corner": ([box(0, 0, 1, 1).wkt, box(1, 1, 2, 2).wkt], {}),
+    "in a hole": (
+        [
+            Polygon(box(0, 0, 3, 3).exterior, [box(1, 1, 2, 2.5).exterior.coords]).wkt,
+            box(1, 1, 2, 2).wkt,
+        ],
+        {},
+    ),
+    "an overlap": (
+        [box(0, 0, 1, 1).wkt, box(0.9, 0, 2, 1).wkt],
+        dict.fromkeys([0, 1], "coverage: overlap 0.1, from (0.9, 0)"),
+    ),
+    "a copy": (
+        [box(0, 0, 1, 1).wkt, box(0, 0, 1, 1).wkt, box(1, 0, 2, 1).wkt],
+        dict.fromkeys([0, 1], "coverage: overlap 1, from (0, 0)"),
+    ),
+    "noise": (
+        [box(0, 0, 1, 1).wkt, Polygon([(1 + 1e-12, 0), (2, 0), (2, 1), (1 - 1e-12, 1)]).wkt],
+        {},
+    ),
+}
+
+
+@pytest.mark.parametrize("case", UNMATCHED_CASES)
+@pytest.mark.parametrize("kind", ["wkt", "geopandas", "duckdb", "postgis"])
+def test_geo_coverage_with_any_vertices_of_the_probe_cases(case, kind):
+    wkts, reasons = UNMATCHED_CASES[case]
+    validation = _unmatched(_shapes(kind, wkts=wkts), 0.05, format=_format(kind))
+    assert _failing_reasons(validation) == reasons
+
+
+def test_geo_coverage_with_any_vertices_and_a_wider_gap_width():
+    # (a grid with a gap around its middle square, two squares 0.01 apart, a wedge that widens to
+    # 0.02, and a slit of 0.003)
+    wkts = _grid_wkt(shrink=0.005)
+    for x, right in [
+        (10, box(11.01, 0, 12, 1)),
+        (20, Polygon([(21, 0), (22, 0), (22, 1), (21.02, 1)])),
+        (30, box(31.003, 0, 32, 1)),
+    ]:
+        wkts += [box(x, 0, x + 1, 1).wkt, right.wkt]
+    gap_widths = [0, 0.002, 0.004, 0.006, 0.008, 0.012, 0.03, 0.5, 3, 20]
+    validation = _unmatched(
+        pl.DataFrame({"id": range(15), "geom": wkts}), *gap_widths, format="wkt"
+    )
+    failing = [set(_failing_reasons(validation, i)) for i in range(1, len(gap_widths) + 1)]
+    # (a row that fails with a `gap_width` fails with every wider one: the wedge is found from its
+    # narrow end, and, with one of 20, the space between the polygons is taken for a gap)
+    assert all(narrower <= wider for narrower, wider in zip(failing, failing[1:]))
+    assert [len(rows) for rows in failing] == [0, 2, 4, 9, 9, 11, 11, 11, 11, 12]
+    assert _failing_reasons(validation, 2) == dict.fromkeys(
+        [11, 12], "coverage: gap 0.0009003 wide, from (21, 0.0001)"
+    )
+    assert _failing_reasons(validation, 7)[11] == "coverage: gap 0.009999 wide, from (21, 0.0001)"
+    assert _failing_reasons(validation, 10)[2] == "coverage: gap 1 wide, from (3, 0)"
+
+
+def test_geo_coverage_with_any_vertices_along_a_gap_but_not_at_a_corner():
+    # (the parcels of the example, with the gap of 0.2 between the two at the top; the one at the
+    # bottom left touches the gap only at its corner)
+    parcels = [
+        "POLYGON ((1000 2000, 1100 2000, 1100 2050, 1000 2050, 1000 2000))",
+        "POLYGON ((1100 2000, 1200 2000, 1200 2050, 1100 2050, 1100 2000))",
+        "POLYGON ((1000 2050, 1100 2050, 1100 2100, 1000 2100, 1000 2050))",
+        "POLYGON ((1100.2 2050, 1200 2050, 1200 2100, 1100.2 2100, 1100.2 2050))",
+    ]
+    gap = "coverage: gap 0.2 wide, from (1100, 2050)"
+    validation = _unmatched(pl.DataFrame({"id": range(4), "geom": parcels}), 0, 0.5, format="wkt")
+    assert [_units(validation, i) for i in (1, 2)] == [(4, 0), (1, 3)]
+    # (the one at the bottom right borders the end of the gap, along all of its width)
+    assert _failing_reasons(validation, 2) == dict.fromkeys([1, 2, 3], gap)
+    assert _note(validation, "geo_coverage", 1) == "No polygon overlaps that of another row."
+    assert _note(validation, "geo_coverage", 2) == (
+        "3 rows have a polygon that overlaps that of another row or runs along a gap narrower than "
+        "0.5. The widest gap: 0.2 wide at (1100, 2050). To make the polygons a valid coverage, "
+        "clean them with shapely's `coverage_clean()` or DuckDB's `ST_CoverageClean()`."
+    )
+
+    # With the bottom ones meeting at 1100.15, the one on the right borders 0.05 of the end of the
+    # gap, which is less than half its width, and passes
+    parcels[0] = "POLYGON ((1000 2000, 1100.15 2000, 1100.15 2050, 1000 2050, 1000 2000))"
+    parcels[1] = "POLYGON ((1100.15 2000, 1200 2000, 1200 2050, 1100.15 2050, 1100.15 2000))"
+    validation = _unmatched(pl.DataFrame({"id": range(4), "geom": parcels}), 0.5, format="wkt")
+    assert _failing_reasons(validation) == dict.fromkeys([0, 2, 3], gap)
+
+    # (a square that meets the end of a narrow gap along its edge fails, and one that touches it
+    # at a corner passes)
+    validation = _unmatched(pl.DataFrame({"id": range(4), "geom": NARROW_WKT}), 0.5, format="wkt")
+    assert _failing_reasons(validation) == dict.fromkeys(
+        [0, 1, 2], "coverage: gap 0.01 wide, from (0.99, 0)"
+    )
+
+
+def test_geo_coverage_with_any_vertices_lists_the_widest_gaps_and_the_largest_overlaps():
+    # (8 pairs of squares, 0.01 to 0.08 apart, and 8 pairs, overlapping by 0.1 to 0.8)
+    wkts = []
+    for k in range(8):
+        x = 10.0 * k
+        wkts += [box(x, 0, x + 1, 1).wkt, box(x + 1 + (k + 1) / 100, 0, x + 2, 1).wkt]
+        wkts += [box(x, 5, x + 1, 6).wkt, box(x + 0.9 - k / 10, 5, x + 2, 6).wkt]
+    validation = _unmatched(pl.DataFrame({"id": range(32), "geom": wkts}), 0.5, format="wkt")
+    assert _units(validation) == (0, 32)
+    assert _note(validation, "geo_coverage") == (
+        "32 rows have a polygon that overlaps that of another row or runs along a gap narrower "
+        "than 0.5. The 5 widest gaps: 0.08 wide at (71, 0), 0.07 wide at (61, 0), 0.06 wide at "
+        "(51, 0), 0.05 wide at (41, 0) (in SO), and 0.04 wide at (31, 0) (in UG). The 5 largest "
+        "overlaps of two different polygons: 0.8 at (70.2, 5), 0.7 at (60.3, 5), 0.6 at "
+        "(50.4, 5), 0.5 at (40.5, 5) (in ET), and 0.4 at (30.6, 5) (in SS). To make the polygons "
+        "a valid coverage, clean them with shapely's `coverage_clean()` or DuckDB's "
+        "`ST_CoverageClean()`."
+    )
+
+
+def test_geo_coverage_with_any_vertices_in_a_crs():
+    gpd = pytest.importorskip("geopandas")
+    overlapping = [box(0, 0, 2, 2), box(1, 1, 3, 3)]
+    apart = [box(0, 0, 1, 1), box(1.01, 0, 2, 1)]
+
+    def notes(squares, crs):
+        validation = _unmatched(
+            gpd.GeoDataFrame(geometry=squares, crs=crs).rename_geometry("geom"), 0, 0.5
+        )
+        return [_note(validation, "geo_coverage", i) for i in (1, 2)]
+
+    fix = (
+        " To make the polygons a valid coverage, clean them with shapely's `coverage_clean()` or "
+        "DuckDB's `ST_CoverageClean()`."
+    )
+    # (in a projected CRS, with no countries)
+    assert notes(overlapping, "EPSG:3857") == [
+        "2 rows have a polygon that overlaps that of another row. The largest overlap of two "
+        "different polygons: 1 at (1, 1)." + fix,
+        "2 rows have a polygon that overlaps that of another row or runs along a gap narrower "
+        "than 0.5. The largest overlap of two different polygons: 1 at (1, 1)." + fix,
+    ]
+    # (in a geographic one, the areas of the overlaps are in square degrees, and the width of the
+    # gaps in degrees)
+    lengths = (
+        " The lengths are in degrees, since the CRS of `geom` (EPSG:4326) is geographic: project "
+        "the geometries first (e.g., with `to_crs()` in `pre=`) for lengths in metres."
+    )
+    areas = (
+        " The areas are in square degrees, since the CRS of `geom` (EPSG:4326) is geographic: "
+        "project the geometries first (e.g., with `to_crs()` in `pre=`) for areas in square "
+        "metres."
+    )
+    found = notes(overlapping, "EPSG:4326")
+    assert found[0].endswith(fix + areas) and found[1].endswith(fix + lengths + areas)
+    found = notes(apart, "EPSG:4326")
+    assert found[0] == "No polygon overlaps that of another row."
+    assert found[1] == (
+        "2 rows have a polygon that overlaps that of another row or runs along a gap narrower "
+        "than 0.5. The widest gap: 0.01 wide at (1, 0)." + fix + lengths
+    )
+
+
+def test_geo_coverage_with_any_vertices_of_a_large_table_in_duckdb():
+    ibis = pytest.importorskip("ibis")
+    from pointblank._geo_pairs import _sql_unmatched_coverage
+
+    con = ibis.duckdb.connect()
+    try:
+        con.raw_sql("INSTALL spatial; LOAD spatial;")
+    except Exception as e:  # pragma: no cover
+        pytest.skip(f"DuckDB's spatial extension isn't available ({e})")
+    # (a row of rectangles 0.01 apart, and a row of them that each overlap the one before and
+    # after it by 0.5)
+    con.raw_sql(
+        "CREATE TABLE t AS SELECT i AS id, ST_MakeEnvelope(i * 1.01, 0, i * 1.01 + 1, 1) AS geom "
+        "FROM range(2000) r(i) UNION ALL SELECT 2000 + i, ST_MakeEnvelope(i, 5, i + 1.5, 6) "
+        "FROM range(2000) r(i)"
+    )
+    tbl = con.table("t")
+
+    # The polygons are paired on their bounds, and the gaps joined to the rows on theirs, in an
+    # `IE_JOIN`, not a nested loop (the gaps are in a temporary table, whose size DuckDB knows)
+    def temporary():
+        return [name for name in con.list_tables() if name.startswith("pb_geo_")]
+
+    for gap_width, joins in [(0, 1), (0.05, 2)]:
+        results, listed = _sql_unmatched_coverage(tbl, "geom", "duckdb", gap_width)
+        plan = "\n".join(
+            row[1] for row in con.raw_sql(f"EXPLAIN {ibis.to_sql(results)}").fetchall()
+        )
+        assert plan.count("IE_JOIN") == joins and "NESTED_LOOP" not in plan
+        assert len(temporary()) == (1 if gap_width else 0)
+    del results, listed
+    gc.collect()
+    assert temporary() == []
+
+    validation = _unmatched(tbl, 0, 0.05)
+    assert [_units(validation, i) for i in (1, 2)] == [(2000, 2000), (0, 4000)]
+    assert _failing_reasons(validation, 2)[1] == "coverage: gap 0.00996 wide, from (1, 0)"
+    # (the extracts stop at 500 rows, which, with no gaps, are among the overlapping ones)
+    assert _failing_reasons(validation, 1)[2001] == "coverage: overlap 0.5, from (1, 5)"
+    assert _note(validation, "geo_coverage", 2).startswith(
+        "4,000 rows have a polygon that overlaps that of another row or runs along a gap narrower "
+        "than 0.05. The 5 widest gaps: 0.00996 wide at (1, 0), 0.00996 wide at (2.01, 0), "
+    )
+    del validation
+    gc.collect()
+    assert temporary() == []
+
+
+def test_geo_coverage_with_any_vertices_of_a_postgis_table_with_a_spatial_index():
+    tbl = _geometry_table("postgis", "parcels", COVERAGE_WKT, srid=3857)
+    name = tbl.get_name()
+    con = _postgis()
+    con.raw_sql(f"CREATE INDEX ON {name} USING GIST (geom)").close()
+    validation = _unmatched(con.table(name), 0, 0.5)
+    assert [_units(validation, i) for i in (1, 2)] == [(3, 13), (3, 13)]
+    assert _failing_reasons(validation, 2) == UNMATCHED_REASONS
+    # (in a projected CRS, with no countries)
+    assert "0.1 at (1, 0), 0.05 at (0.2, -3), 0.05 at (20.5, 1), and" in _note(
+        validation, "geo_coverage"
+    )
+
+
+@pytest.mark.parametrize("value", [None, "yes", 1])
+def test_geo_coverage_with_match_vertices_not_a_boolean(value):
+    with pytest.raises(ValueError, match="match_vertices="):
+        pb.Validate(pl.DataFrame({"geom": COVERAGE_WKT})).col_vals_geo_coverage(
+            "geom", match_vertices=value
+        )
+
+
+def test_geo_coverage_with_any_vertices_reports():
+    validation = _unmatched(
+        pl.DataFrame({"id": range(16), "geom": COVERAGE_WKT}), 0, 0.5, format="wkt", brief=True
+    )
+    assert [info.autobrief for info in validation.validation_info] == [
+        "Expect that the polygons of `geom` don't overlap, with no gap narrower than 0, whether "
+        "or not their vertices match.",
+        "Expect that the polygons of `geom` don't overlap, with no gap narrower than 0.5, whether "
+        "or not their vertices match.",
+    ]
+    html = validation.get_tabular_report().as_raw_html()
+    assert html.count("ANY VERTICES") == 2 and "GAP 0.5" in html
+    html = validation.get_step_report(i=2).as_raw_html()
+    assert "has no overlap and no gap < 0.5, whether or not vertices match" in html
+    assert "coverage: overlap 0.1, from (1, 0)" in html
+
+
+def test_geo_coverage_with_any_vertices_round_trip(tmp_path):
+    tbl = pl.DataFrame({"id": range(16), "geom": COVERAGE_WKT})
+    validation = (
+        pb.Validate(tbl, tbl_name="parcels")
+        .col_vals_geo_coverage("geom", match_vertices=False, format="wkt")
+        .col_vals_geo_coverage("geom", gap_width=0.5, match_vertices=False, format="wkt")
+        .col_vals_geo_coverage("geom", gap_width=0.5, match_vertices=True, format="wkt")
+    )
+
+    code = validation.to_code()
+    assert 'columns="geom", match_vertices=False, format="wkt"' in code
+    assert 'columns="geom", gap_width=0.5, match_vertices=False, format="wkt"' in code
+    assert 'columns="geom", gap_width=0.5, format="wkt"' in code
+    namespace = {}
+    exec(code.replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
+    from_code = namespace["validation"].interrogate()
+
+    yaml_str = validation.to_yaml()
+    assert yaml_str.count("match_vertices: false") == 2
+    from_yaml = pb.yaml_interrogate(yaml_str, set_tbl=tbl)
+
+    interrogated = validation.interrogate()
+    expected = [_units(interrogated, i) for i in (1, 2, 3)]
+    assert expected == [(3, 13), (3, 13), (2, 14)]
+    assert [_units(from_code, i) for i in (1, 2, 3)] == expected
+    assert [_units(from_yaml, i) for i in (1, 2, 3)] == expected
+
+    pb.write_results(interrogated, "parcels.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "parcels.json")
+    assert restored.get_json_report() == interrogated.get_json_report()
+    assert restored.validation_info[1].values == {
+        "gap_width": 0.5,
+        "format": "wkt",
+        "match_vertices": False,
+    }
+    assert "ANY VERTICES" in restored.get_tabular_report().as_raw_html()
+
+
+def test_geo_coverage_with_any_vertices_in_steps_collection_and_step_keys():
+    tbl = pl.DataFrame({"id": range(4), "geom": NARROW_WKT})
+    steps = pb.Steps().col_vals_geo_coverage(
+        "geom", gap_width=0.5, match_vertices=False, format="wkt"
+    )
+    validation = pb.Validate(tbl).add_steps(steps).interrogate()
+    assert _units(validation) == (1, 3)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_coverage("geom", format="wkt")
+        .col_vals_geo_coverage("geom", match_vertices=True, format="wkt")
+        .col_vals_geo_coverage("geom", match_vertices=False, format="wkt")
+    )
+    # (the default isn't stored, so the keys of the steps without it don't change)
+    assert "match_vertices" not in validation.validation_info[1].values
+    keys = [_key(validation, i) for i in range(1, 4)]
+    assert keys[0] == keys[1] != keys[2]
+
+
+def test_geo_coverage_with_any_vertices_in_other_languages():
+    validation = (
+        pb.Validate(pl.DataFrame({"id": range(16), "geom": COVERAGE_WKT}), lang="fr")
+        .col_vals_geo_coverage("geom", match_vertices=False, format="wkt", brief=True)
+        .col_vals_geo_coverage(
+            "geom", gap_width=0.5, match_vertices=False, format="wkt", segments=("id", [3])
+        )
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "On s'attend à ce que les polygones de `geom` ne se chevauchent pas, sans interstice plus "
+        "étroit que 0, que leurs sommets coïncident ou non."
+    )
+    assert _note(validation, "geo_coverage", 1) == (
+        "Lignes dont le polygone chevauche un autre polygone ou longe un interstice "
+        "(`gap_width=0`, `match_vertices=False`) : 10. Les plus grands chevauchements de deux "
+        "polygones différents : (1, 0): 0.1; (0.2, -3): 0.05; (20.5, 1) (CD): 0.05; (30.2, 1) "
+        "(CD): 0.03. Pour que les polygones forment une couverture valide, nettoyez-les avec "
+        "`coverage_clean()` de shapely ou `ST_CoverageClean()` de DuckDB. Lignes avec le même "
+        "polygone qu'une autre ligne (qui se chevauchent sur toute leur surface) : 3. Lignes avec "
+        "une géométrie qui n'est ni un polygone ni un multipolygone : 1 (en échec). Lignes avec "
+        "une géométrie vide : 1 (en échec). Lignes avec une valeur manquante : 1 (en échec)."
+    )
+    assert _note(validation, "geo_coverage", 2) == (
+        "Aucun polygone ne chevauche un autre polygone ni ne longe un interstice "
+        "(`gap_width=0.5`, `match_vertices=False`)."
+    )
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "sans chevauchement ni interstice < 0, que les sommets coïncident ou non" in html
+    validation = pb.Validate(pl.DataFrame({"id": range(4), "geom": NARROW_WKT}), lang="fr")
+    validation = validation.col_vals_geo_coverage(
+        "geom", gap_width=0.5, match_vertices=False, format="wkt"
+    ).interrogate()
+    assert "Les interstices les plus larges : (0.99, 0): 0.01. " in _note(
+        validation, "geo_coverage"
+    )
 
 
 # ---------------------------------------------------------------------------
