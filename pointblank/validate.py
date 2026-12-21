@@ -789,7 +789,15 @@ def _check_dataset_name(dataset: str) -> None:
 
 def load_dataset(
     dataset: Literal[
-        "small_table", "game_revenue", "nycflights", "global_sales", "training_runs"
+        "small_table",
+        "game_revenue",
+        "nycflights",
+        "global_sales",
+        "training_runs",
+        "depots",
+        "service_zones",
+        "toronto_roads",
+        "toronto_districts",
     ] = "small_table",
     tbl_type: Literal["polars", "pandas", "duckdb", "geopandas"] = "polars",
 ) -> Any:
