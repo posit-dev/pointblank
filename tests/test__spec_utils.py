@@ -293,6 +293,11 @@ class TestCheckPostalCode:
     def test_nan_returns_false(self):
         assert check_postal_code([float("nan")], country="DE") == [False]
 
+    def test_liechtenstein_postal_code_is_anchored_at_both_ends(self):
+        values = ["9485", "9497", "94851234", "9486-xyz", "19490"]
+        assert check_postal_code(values, country="LI") == [True, True, False, False, False]
+        assert check_postal_code(values, country="LIE") == [True, True, False, False, False]
+
 
 class TestCheckUrl:
     def test_valid_http_url(self):
