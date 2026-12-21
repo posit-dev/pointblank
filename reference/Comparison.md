@@ -4,7 +4,7 @@ The result of comparing a source table with a target table.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L796-L2628)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L796-L2742)
 
 ```python
 Comparison()
@@ -24,7 +24,8 @@ What you do with a [Comparison](Comparison.md#pointblank.Comparison) depends on 
 * **How do they differ?** [`status_counts`](Comparison.status_counts.md#pointblank.Comparison.status_counts) breaks the
   rows down by status, [`schema_diff`](SchemaDiff.md#pointblank.SchemaDiff) lists the column differences,
   and [`column_summary()`](Comparison.column_summary.md#pointblank.Comparison.column_summary) shows which columns have
-  mismatched values.
+  mismatched values. Use [`numeric_summary()`](Comparison.numeric_summary.md#pointblank.Comparison.numeric_summary)
+  to measure the size and direction of numeric changes in aligned rows.
 * **Which rows differ?** [`rows()`](Comparison.rows.md#pointblank.Comparison.rows) returns a sample of the rows
   with a given status, as a table of the same type as the inputs.
 * **How can I show or store the result?** In a notebook, a [Comparison](Comparison.md#pointblank.Comparison) displays as its

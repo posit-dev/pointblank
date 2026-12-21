@@ -940,6 +940,30 @@ tables. For a per-column view of the mismatches, use <a href="../../reference/Co
 <small>shape: (3, 6)</small><table class="dataframe table table-sm table-striped small"><thead><tr><th>column</th><th>target_column</th><th>dtype_source</th><th>dtype_target</th><th>n_mismatch</th><th>f_mismatch</th></tr><tr><td>str</td><td>str</td><td>str</td><td>str</td><td>i64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;customer&quot;</td><td>&quot;customer&quot;</td><td>&quot;String&quot;</td><td>&quot;String&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;amount&quot;</td><td>&quot;amount&quot;</td><td>&quot;Float64&quot;</td><td>&quot;Float64&quot;</td><td>1</td><td>0.25</td></tr><tr><td>&quot;status&quot;</td><td>&quot;status&quot;</td><td>&quot;String&quot;</td><td>&quot;String&quot;</td><td>0</td><td>0.0</td></tr></tbody></table></div>
 </div>
 </div>
+<p>Mismatch counts tell you which columns to look at, but not how big the changes are. For
+numeric columns, use <code>comparison.numeric_summary()</code> to see the paired source and target
+ranges and means, the average change (target minus source), and the average and largest
+absolute difference. A mean change near zero can hide large differences in both directions;
+compare it with the mean absolute difference.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">comparison</span>.<span class="hl-property">numeric_summary</span>()</code></pre></div>
+<div class="cell-output cell-output-display">
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 13)</small><table class="dataframe table table-sm table-striped small"><thead><tr><th>column</th><th>target_column</th><th>n_pairs</th><th>n_skipped</th><th>source_min</th><th>source_max</th><th>source_mean</th><th>target_min</th><th>target_max</th><th>target_mean</th><th>mean_delta</th><th>mean_abs_delta</th><th>max_abs_delta</th></tr><tr><td>str</td><td>str</td><td>i64</td><td>i64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;amount&quot;</td><td>&quot;amount&quot;</td><td>4</td><td>0</td><td>5.0</td><td>99.99</td><td>42.6225</td><td>5.0</td><td>99.99</td><td>43.8725</td><td>1.25</td><td>1.25</td><td>5.0</td></tr></tbody></table></div>
+</div>
+</div>
+<p>In the order example, four orders have an amount in both extracts. One increased by 5.00
+and the other three stayed the same, so <code>mean_delta</code> is 1.25 and <code>max_abs_delta</code> is 5.00.</p>
+<p>The summary uses raw values, even when a difference is within tolerance. Missing and extra
+rows and ambiguous duplicate keys do not form pairs. Among aligned rows, <code>n_pairs</code> counts
+the usable finite pairs for a column and <code>n_skipped</code> counts the rest. This summary needs row
+alignment, so it is not available for <code>keys=&quot;*&quot;</code>.</p>
 </section>
 <section id="how-rows-are-aligned" class="section level1">
 <h1>How Rows Are Aligned</h1>

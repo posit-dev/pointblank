@@ -412,6 +412,7 @@
 - [Comparison.n_failed](https://posit-dev.github.io/pointblank/reference/Comparison.n_failed.md): The number of test units that failed
 - [Comparison.rows](https://posit-dev.github.io/pointblank/reference/Comparison.rows.md): Get a sample of rows with a given status
 - [Comparison.column_summary](https://posit-dev.github.io/pointblank/reference/Comparison.column_summary.md): Get a per-column summary of value mismatches
+- [Comparison.numeric_summary](https://posit-dev.github.io/pointblank/reference/Comparison.numeric_summary.md): Measure how much the numeric values changed between aligned rows
 - [Comparison.get_tabular_report](https://posit-dev.github.io/pointblank/reference/Comparison.get_tabular_report.md): Get a tabular report of the comparison
 - [Comparison.to_dict](https://posit-dev.github.io/pointblank/reference/Comparison.to_dict.md): Get the comparison results as a JSON-serializable dict
 - [Comparison.to_json](https://posit-dev.github.io/pointblank/reference/Comparison.to_json.md): Get the comparison results as a JSON string

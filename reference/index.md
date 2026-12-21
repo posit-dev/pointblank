@@ -614,6 +614,8 @@ Methods for the Comparison class
   - Get a sample of rows with a given status.
 * [Comparison.column\_summary()](Comparison.column_summary.md#pointblank.Comparison.column_summary)
   - Get a per-column summary of value mismatches.
+* [Comparison.numeric\_summary()](Comparison.numeric_summary.md#pointblank.Comparison.numeric_summary)
+  - Measure how much the numeric values changed between aligned rows.
 * [Comparison.get\_tabular\_report()](Comparison.get_tabular_report.md#pointblank.Comparison.get_tabular_report)
   - Get a tabular report of the comparison.
 * [Comparison.to\_dict()](Comparison.to_dict.md#pointblank.Comparison.to_dict)

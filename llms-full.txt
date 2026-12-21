@@ -41807,7 +41807,8 @@ What you do with a `Comparison` depends on the question being asked:
 - **How do they differ?** [`status_counts`](`pointblank.Comparison.status_counts`) breaks the
   rows down by status, [`schema_diff`](`pointblank.SchemaDiff`) lists the column differences,
   and [`column_summary()`](`pointblank.Comparison.column_summary`) shows which columns have
-  mismatched values.
+  mismatched values. Use [`numeric_summary()`](`pointblank.Comparison.numeric_summary`)
+  to measure the size and direction of numeric changes in aligned rows.
 - **Which rows differ?** [`rows()`](`pointblank.Comparison.rows`) returns a sample of the rows
   with a given status, as a table of the same type as the inputs.
 - **How can I show or store the result?** In a notebook, a `Comparison` displays as its
@@ -42729,6 +42730,89 @@ comparison.column_summary()
 rounding), while `status` differs in a single order. All four rows are `"changed"`, but
 the summary separates the two causes. Once the rounding is accepted (for instance, with
 `tolerance={"total": 0.5}`), only the status change is left.
+
+numeric_summary(self) -> Any
+
+Measure how much the numeric values changed between aligned rows.
+
+::: {.doc-text}
+
+A mismatch count does not show the size or direction of a change. This summary uses
+the original values in each aligned numeric column pair, including differences within
+the comparison's tolerance. Only rows present on both sides are considered, and a
+pair is skipped if either value is missing, or if either value or the difference
+can't be represented as a finite Float64. Integers above 2\*\*53 and high-precision
+decimals may lose precision in this summary. The comparison's pass/fail results are
+unchanged.
+
+This method runs an additional aggregate query on demand (one per nonempty partition).
+For lazy inputs, only aggregate results are collected, not the underlying rows.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Any](`typing.Any`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A table (Polars if available, else Pandas), with one row per compared column that
+    is numeric on both sides. It gives the source and target column names, counts of
+    usable and skipped pairs, the minimum, maximum and mean for each side, and three
+    measures of the difference (target minus source): the signed mean, the mean
+    absolute difference, and the maximum absolute difference. `n_pairs` and
+    `n_skipped` add up to the number of aligned rows: a row is skipped for a column
+    when either value (or both) is null, NaN, or infinite, or when the difference
+    overflows. Statistics with no usable pairs are null.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[ValueError](`ValueError`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   If the comparison uses `keys="*"` (multiset mode), which has no row pairing.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+Here, a price list is updated: some prices go up, one is cut, and one item is restocked.
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+prices_old = pl.DataFrame(
+    {
+        "sku": ["A", "B", "C", "D"],
+        "name": ["bolt", "nut", "hinge", "washer"],
+        "price": [10.0, 25.0, 40.0, 8.0],
+        "stock": [5, 0, 12, 3],
+    }
+)
+prices_new = pl.DataFrame(
+    {
+        "sku": ["A", "B", "C", "D"],
+        "name": ["bolt", "nut", "hinge", "washer"],
+        "price": [11.0, 25.0, 36.0, 9.0],
+        "stock": [5, 2, 12, 3],
+    }
+)
+
+comparison = pb.compare(prices_old, prices_new, keys="sku")
+
+comparison.numeric_summary()
+```
+
+Three prices changed, but `mean_delta` for `price` is only -0.5, because the cut of 4.0
+offsets the two increases of 1.0. The mean absolute difference (1.5) and the largest one
+(4.0) show how big the changes are. `stock` changed in a single row, by 2. The `name`
+column isn't numeric, so it isn't in the summary.
 
 get_tabular_report(self, limit: int = 10, title: str | None = None, lang: str | None = None, locale: str | None = None) -> GT
 
@@ -72963,6 +73047,24 @@ tables. For a per-column view of the mismatches, use `column_summary()`:
 ```{python}
 comparison.column_summary()
 ```
+
+Mismatch counts tell you which columns to look at, but not how big the changes are. For
+numeric columns, use `comparison.numeric_summary()` to see the paired source and target
+ranges and means, the average change (target minus source), and the average and largest
+absolute difference. A mean change near zero can hide large differences in both directions;
+compare it with the mean absolute difference.
+
+```{python}
+comparison.numeric_summary()
+```
+
+In the order example, four orders have an amount in both extracts. One increased by 5.00
+and the other three stayed the same, so `mean_delta` is 1.25 and `max_abs_delta` is 5.00.
+
+The summary uses raw values, even when a difference is within tolerance. Missing and extra
+rows and ambiguous duplicate keys do not form pairs. Among aligned rows, `n_pairs` counts
+the usable finite pairs for a column and `n_skipped` counts the rest. This summary needs row
+alignment, so it is not available for `keys="*"`.
 
 ## How Rows Are Aligned
 

@@ -137,6 +137,26 @@ comparison.column_summary()
 
 *\[Rich HTML output --- view on the documentation site\]*
 
+Mismatch counts tell you which columns to look at, but not how big the changes are. For
+numeric columns, use `comparison.numeric_summary()` to see the paired source and target
+ranges and means, the average change (target minus source), and the average and largest
+absolute difference. A mean change near zero can hide large differences in both directions;
+compare it with the mean absolute difference.
+
+```{.python .cell-code}
+comparison.numeric_summary()
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+In the order example, four orders have an amount in both extracts. One increased by 5.00
+and the other three stayed the same, so `mean_delta` is 1.25 and `max_abs_delta` is 5.00.
+
+The summary uses raw values, even when a difference is within tolerance. Missing and extra
+rows and ambiguous duplicate keys do not form pairs. Among aligned rows, `n_pairs` counts
+the usable finite pairs for a column and `n_skipped` counts the rest. This summary needs row
+alignment, so it is not available for `keys="*"`.
+
 # How Rows Are Aligned
 
 The `keys=` argument decides how the rows of the two tables are lined up:

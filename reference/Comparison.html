@@ -149,7 +149,7 @@ See Also
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L796-L2628" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L796-L2742" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">Comparison</span>()</span></code></pre></div>
@@ -168,7 +168,8 @@ says by how many rows they don’t.</li>
 <li><strong>How do they differ?</strong> <a href="Comparison.status_counts.html#pointblank.Comparison.status_counts" class="gdls-link"><code>status_counts</code></a> breaks the
 rows down by status, <a href="SchemaDiff.html#pointblank.SchemaDiff" class="gdls-link"><code>schema_diff</code></a> lists the column differences,
 and <a href="Comparison.column_summary.html#pointblank.Comparison.column_summary" class="gdls-link"><code>column_summary()</code></a> shows which columns have
-mismatched values.</li>
+mismatched values. Use <a href="Comparison.numeric_summary.html#pointblank.Comparison.numeric_summary" class="gdls-link"><code>numeric_summary()</code></a>
+to measure the size and direction of numeric changes in aligned rows.</li>
 <li><strong>Which rows differ?</strong> <a href="Comparison.rows.html#pointblank.Comparison.rows" class="gdls-link"><code>rows()</code></a> returns a sample of the rows
 with a given status, as a table of the same type as the inputs.</li>
 <li><strong>How can I show or store the result?</strong> In a notebook, a <a href="Comparison.html#pointblank.Comparison" class="gdls-link gdls-code">Comparison</a> displays as its

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.51">
+<meta name="description" content="Measure how much the numeric values changed between aligned rows.">
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/Comparison.numeric_summary.html">
+<title>Comparison.numeric_summary() | Pointblank</title>
+<link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-072a74c080b95b35.css">
+<meta name="quarto:offset" content="../">
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../site_libs/anchor/anchor.min.js"></script>
+<script src="../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../site_libs/quarto/code-annotations.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../site_libs/quarto/tabsets.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer src="../gd-lightbox-annotate.js"></script>
+<meta name="gd-logo-dark" content="pointblank_logo_small.dark.svg">
+<link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/pointblank/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/pointblank/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="https://posit-dev.github.io/pointblank/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://posit-dev.github.io/pointblank/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://posit-dev.github.io/pointblank/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
+<script src="../theme-init.js"></script>
+<script>document.addEventListener('DOMContentLoaded',function(){document.body.setAttribute('data-gd-ref-sections','api,cli,mcp');});</script>
+<script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
+<meta name="gd-scale-to-fit" data-selectors="[&quot;#pb_tbl&quot;]">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.5.0&lt;/code&gt;&lt;br&gt;Released 2026-12-18">
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<meta property="og:title" content="Comparison.numeric_summary() | Pointblank">
+<meta property="og:description" content="Measure how much the numeric values changed between aligned rows.">
+<meta property="og:site_name" content="Pointblank">
+<meta name="twitter:title" content="Comparison.numeric_summary() | Pointblank">
+<meta name="twitter:description" content="Measure how much the numeric values changed between aligned rows.">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Pointblank", "description": "Find out if your data is what you think it is.", "codeRepository": "https://github.com/posit-dev/pointblank", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/pointblank", "documentation": "https://posit-dev.github.io/pointblank", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "Comparison.numeric_summary - Pointblank", "isPartOf": {"@type": "WebSite", "name": "Pointblank"}, "url": "https://posit-dev.github.io/pointblank/reference/Comparison.numeric_summary.html"}]</script>
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/pointblank/reference/Comparison.numeric_summary.html">
+<meta property="og:url" content="https://posit-dev.github.io/pointblank/reference/Comparison.numeric_summary.html">
+<link rel="alternate" type="text/markdown" href="Comparison.numeric_summary.md">
+</head>
+<body class="nav-sidebar floating doc-api-page doc-py-api-page nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<div id="quarto-search-results"></div>
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../" class="navbar-brand navbar-brand-logo"><img src="../pointblank_logo_small.light.svg" alt="Pointblank" class="navbar-logo light-content"><img src="../pointblank_logo_small.dark.svg" alt="Pointblank" class="navbar-logo dark-content"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="../user-guide/getting-started/quickstart.html" class="nav-link"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="index.html" class="nav-link active" aria-current="page"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../examples/index.html" class="nav-link"><span class="menu-text">Demos</span></a></li>
+    <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/pointblank" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/pointblank" data-issues-url="https://github.com/posit-dev/pointblank/issues" data-requests-url="https://github.com/posit-dev/pointblank/pulls" data-releases-url="https://github.com/posit-dev/pointblank/releases" data-fork-url="https://github.com/posit-dev/pointblank/fork" data-public-api="https://api.github.com/repos/posit-dev/pointblank" data-stars="597" data-forks="47"></span></span></a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<nav class="quarto-secondary-nav" aria-label="Toolbar">
+  <div class="container-fluid d-flex">
+    <button type="button" class="quarto-btn-toggle btn" role="button" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation">
+      <i class="bi bi-layout-text-sidebar-reverse"></i>
+    </button>
+    <a class="flex-grow-1 no-decor" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <h1 class="quarto-secondary-nav-title"><span class="doc-object-name doc-function doc-label doc-label-method">Comparison.numeric_summary()</span></h1>
+    </a>
+  </div>
+</nav>
+</header>
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation sidebar-floating overflow-auto" aria-label="Section">
+  <div class="sidebar-menu-container">
+    <ul class="list-unstyled mt-1">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="index.html" class="sidebar-item-text sidebar-link"><span class="menu-text">API Index</span></a>
+        </div>
+      </li>
+    </ul>
+  </div>
+<script src="gd-sidebar-reference.js" data-page="reference/Comparison.numeric_summary.html"></script>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li>
+<a href="#returns" class="nav-link active" data-scroll-target="#returns">
+Returns
+</a>
+</li>
+<li>
+<a href="#raises" class="nav-link" data-scroll-target="#raises">
+Raises
+</a>
+</li>
+<li>
+<a href="#examples" class="nav-link" data-scroll-target="#examples">
+Examples
+</a>
+</li>
+</ul>
+</nav>
+</div>
+
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title d-none d-lg-block"><span class="doc-object-name doc-function doc-label doc-label-method">Comparison.numeric_summary()</span></h1>
+</div>
+<div class="quarto-title-meta">
+</div>
+
+</header>
+
+
+<div id="pointblank.Comparison.numeric_summary">
+</div>
+<div class="doc-subject">
+<p>Measure how much the numeric values changed between aligned rows.</p>
+</div>
+<div class="doc-usage-source">
+<p>Usage</p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L2354-L2465" target="_blank" rel="noopener">Source</a></p>
+</div>
+<div class="doc-signature doc-function">
+<div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Comparison</span><span class="hl-operator">.</span><span class="hl-function">numeric_summary</span>()</span></code></pre></div>
+</div>
+<div class="doc-text">
+<p>A mismatch count does not show the size or direction of a change. This summary uses
+the original values in each aligned numeric column pair, including differences within
+the comparison’s tolerance. Only rows present on both sides are considered, and a
+pair is skipped if either value is missing, or if either value or the difference
+can’t be represented as a finite Float64. Integers above 2**53 and high-precision
+decimals may lose precision in this summary. The comparison’s pass/fail results are
+unchanged.</p>
+<p>This method runs an additional aggregate query on demand (one per nonempty partition).
+For lazy inputs, only aggregate results are collected, not the underlying rows.</p>
+</div>
+<section id="returns" class="section level2 doc-returns">
+<h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">Any</span></code></dt>
+<dd>
+A table (Polars if available, else Pandas), with one row per compared column that
+is numeric on both sides. It gives the source and target column names, counts of
+usable and skipped pairs, the minimum, maximum and mean for each side, and three
+measures of the difference (target minus source): the signed mean, the mean
+absolute difference, and the maximum absolute difference. <code>n_pairs</code> and
+<code>n_skipped</code> add up to the number of aligned rows: a row is skipped for a column
+when either value (or both) is null, NaN, or infinite, or when the difference
+overflows. Statistics with no usable pairs are null.
+</dd>
+</dl>
+</div>
+</section>
+<section id="raises" class="section level2 doc-raises">
+<h2 class="doc-raises anchored" data-anchor-id="raises">Raises</h2>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If the comparison uses <code>keys=&quot;*&quot;</code> (multiset mode), which has no row pairing.
+</dd>
+</dl>
+</div>
+</section>
+<section id="examples" class="section level2 doc-examples">
+<h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
+<p>Here, a price list is updated: some prices go up, one is cut, and one item is restocked.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pointblank</span> <span class="hl-keyword">as</span> <span class="hl-variable">pb</span>
+<span class="hl-keyword">import</span> <span class="hl-variable">polars</span> <span class="hl-keyword">as</span> <span class="hl-variable">pl</span>
+
+<span class="hl-variable">prices_old</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>(
+    {
+        <span class="hl-string">&quot;sku&quot;</span>: [<span class="hl-string">&quot;A&quot;</span>, <span class="hl-string">&quot;B&quot;</span>, <span class="hl-string">&quot;C&quot;</span>, <span class="hl-string">&quot;D&quot;</span>],
+        <span class="hl-string">&quot;name&quot;</span>: [<span class="hl-string">&quot;bolt&quot;</span>, <span class="hl-string">&quot;nut&quot;</span>, <span class="hl-string">&quot;hinge&quot;</span>, <span class="hl-string">&quot;washer&quot;</span>],
+        <span class="hl-string">&quot;price&quot;</span>: [<span class="hl-number">10.0</span>, <span class="hl-number">25.0</span>, <span class="hl-number">40.0</span>, <span class="hl-number">8.0</span>],
+        <span class="hl-string">&quot;stock&quot;</span>: [<span class="hl-number">5</span>, <span class="hl-number">0</span>, <span class="hl-number">12</span>, <span class="hl-number">3</span>],
+    }
+)
+<span class="hl-variable">prices_new</span> <span class="hl-operator">=</span> <span class="hl-variable">pl</span>.<span class="hl-property">DataFrame</span>(
+    {
+        <span class="hl-string">&quot;sku&quot;</span>: [<span class="hl-string">&quot;A&quot;</span>, <span class="hl-string">&quot;B&quot;</span>, <span class="hl-string">&quot;C&quot;</span>, <span class="hl-string">&quot;D&quot;</span>],
+        <span class="hl-string">&quot;name&quot;</span>: [<span class="hl-string">&quot;bolt&quot;</span>, <span class="hl-string">&quot;nut&quot;</span>, <span class="hl-string">&quot;hinge&quot;</span>, <span class="hl-string">&quot;washer&quot;</span>],
+        <span class="hl-string">&quot;price&quot;</span>: [<span class="hl-number">11.0</span>, <span class="hl-number">25.0</span>, <span class="hl-number">36.0</span>, <span class="hl-number">9.0</span>],
+        <span class="hl-string">&quot;stock&quot;</span>: [<span class="hl-number">5</span>, <span class="hl-number">2</span>, <span class="hl-number">12</span>, <span class="hl-number">3</span>],
+    }
+)
+
+<span class="hl-variable">comparison</span> <span class="hl-operator">=</span> <span class="hl-variable">pb</span>.<span class="hl-property">compare</span>(<span class="hl-variable">prices_old</span>, <span class="hl-variable">prices_new</span>, <span class="hl-variable">keys</span><span class="hl-operator">=</span><span class="hl-string">&quot;sku&quot;</span>)
+
+<span class="hl-variable">comparison</span>.<span class="hl-property">numeric_summary</span>()</code></pre></div>
+<div class="cell-output cell-output-display">
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (2, 13)</small><table class="dataframe table table-sm table-striped small"><thead><tr><th>column</th><th>target_column</th><th>n_pairs</th><th>n_skipped</th><th>source_min</th><th>source_max</th><th>source_mean</th><th>target_min</th><th>target_max</th><th>target_mean</th><th>mean_delta</th><th>mean_abs_delta</th><th>max_abs_delta</th></tr><tr><td>str</td><td>str</td><td>i64</td><td>i64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;price&quot;</td><td>&quot;price&quot;</td><td>4</td><td>0</td><td>8.0</td><td>40.0</td><td>20.75</td><td>9.0</td><td>36.0</td><td>20.25</td><td>-0.5</td><td>1.5</td><td>4.0</td></tr><tr><td>&quot;stock&quot;</td><td>&quot;stock&quot;</td><td>4</td><td>0</td><td>0.0</td><td>12.0</td><td>5.0</td><td>2.0</td><td>12.0</td><td>5.5</td><td>0.5</td><td>0.5</td><td>2.0</td></tr></tbody></table></div>
+</div>
+</div>
+<p>Three prices changed, but <code>mean_delta</code> for <code>price</code> is only -0.5, because the cut of 4.0
+offsets the two increases of 1.0. The mean absolute difference (1.5) and the largest one
+(4.0) show how big the changes are. <code>stock</code> changed in a single row, by 2. The <code>name</code>
+column isn’t numeric, so it isn’t in the summary.</p>
+</section>
+
+</main>
+</div>
+<script src="../repository-widget.js"></script>
+<script src="../copy-page.js"></script>
+<script src="../sidebar-wrap.js"></script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
+<script src="../sidebar-filter.js"></script>
+<script src="../dark-mode-toggle.js"></script>
+<script src="../back-to-top.js"></script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
+<script src="../keyboard-nav.js"></script>
+<script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
+<script src="../details.js"></script>
+<script src="../mermaid-renderer.js"></script>
+<script src="../reference-switcher.js"></script>
+<script src="../tooltips.js"></script>
+<script src="../color-swatch.js"></script>
+<script src="../responsive-tables.js"></script>
+<script src="../video-embed.js"></script>
+<script src="../navbar-widgets.js"></script>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

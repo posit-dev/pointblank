@@ -4,7 +4,7 @@ Get the comparison results as a JSON string.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L2467-L2525)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/_compare.py#L2581-L2639)
 
 ```python
 Comparison.to_json(
