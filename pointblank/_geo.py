@@ -615,7 +615,9 @@ def _parquet_metadata(path: Any) -> dict[str, str] | None:
             return dict(pl.read_parquet_metadata(path))
         import pyarrow.parquet as pq
 
-        metadata = pq.read_schema(path).metadata or {}
+        # The file's key-value metadata, not the schema's: the schema's comes from the stored
+        # Arrow schema, which a file written by Polars has without the `geo` metadata
+        metadata = pq.read_metadata(path).metadata or {}
         return {key.decode(): value.decode() for key, value in metadata.items()}
     except Exception:
         return None
@@ -1115,3 +1117,102 @@ def abbreviate_ibis_geometry(frame: Any, points: dict[str, str], limit: int = WK
             )
         )
     return nw_frame.with_columns(*columns).drop(list(points.values())).to_native()
+
+
+# ---------------------------------------------------------------------------------------------
+# The bundled datasets
+# ---------------------------------------------------------------------------------------------
+
+
+def dataset_geometry_column(geometry: str | tuple[str, str]) -> str:
+    """
+    The name of a geo dataset's geometry column (see `DATASETS`): its column of WKT text, or
+    `geometry` for the points made from its longitude and latitude columns.
+    """
+    return geometry if isinstance(geometry, str) else "geometry"
+
+
+def dataset_geometries(frame: Any, geometry: str | tuple[str, str]) -> Any:
+    """
+    The geometries of a geo dataset read from its CSV (a Polars or pandas DataFrame), as an array
+    of shapely geometries with `None` for a missing one: its WKT parsed, or the points made from
+    its longitude and latitude columns (a point is missing if either of them is).
+    """
+    shapely = _shapely_or_none()
+    if shapely is None:
+        raise ImportError(
+            "The geometries of a geo dataset are made with shapely 2.1.1 or later: install it "
+            f"with {GEO_INSTALL_HINT}."
+        )
+    import numpy as np
+
+    nw_frame = nw.from_native(frame, eager_only=True)
+    if isinstance(geometry, str):
+        # (pandas reads an empty value as NaN, which `from_wkt()` doesn't take)
+        texts = [
+            value if isinstance(value, str) else None for value in nw_frame[geometry].to_list()
+        ]
+        return shapely.from_wkt(texts)
+    x, y = (np.array(nw_frame[name].to_list(), dtype=float) for name in geometry)
+    points = shapely.points(x, y)
+    points[np.isnan(x) | np.isnan(y)] = None
+    return points
+
+
+def write_dataset_geoparquet(
+    frame: Any, geometry: str | tuple[str, str], crs: str, path: str
+) -> None:
+    """
+    Write a geo dataset read from its CSV (a Polars or pandas DataFrame) to a GeoParquet file: its
+    geometries as WKB in its geometry column (in place of the WKT, or after the columns that the
+    points are made from), and its CRS in the file's `geo` metadata, as PROJJSON.
+    """
+    geometries = dataset_geometries(frame, geometry)
+    shapely = _shapely_or_none()
+    try:
+        # pyrefly: ignore[missing-import]  # optional dependency
+        import pyproj
+    except ImportError:
+        raise ImportError(
+            "The CRS of a geo dataset is written to its GeoParquet file with pyproj: install it "
+            f"with {GEO_INSTALL_HINT}."
+        ) from None
+
+    name = dataset_geometry_column(geometry)
+    geometry_types = sorted(
+        {g.geom_type + (" Z" if shapely.has_z(g) else "") for g in geometries if g is not None}
+    )
+    geo = json.dumps(
+        {
+            "version": "1.1.0",
+            "primary_column": name,
+            "columns": {
+                name: {
+                    "encoding": "WKB",
+                    "geometry_types": geometry_types,
+                    "crs": pyproj.CRS.from_user_input(crs).to_json_dict(),
+                }
+            },
+        }
+    )
+    # ISO WKB, as GeoParquet has it (shapely's default flavor writes Z coordinates as EWKB does)
+    wkb = shapely.to_wkb(geometries, flavor="iso").tolist()
+
+    if is_polars_dataframe(frame):
+        import polars as pl
+
+        frame.with_columns(pl.Series(name, wkb, dtype=pl.Binary)).write_parquet(
+            path, metadata={"geo": geo}
+        )
+    else:
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+
+        table = pa.Table.from_pandas(frame.assign(**{name: wkb}), preserve_index=False)
+        # (the stubs of pyarrow versions type the parameter differently: one dict of bytes or
+        # str, or a union of dicts of one each)
+        metadata: dict[Any, Any] = {
+            **(table.schema.metadata or {}),
+            b"geo": geo.encode(),
+        }
+        pq.write_table(table.replace_schema_metadata(metadata), path)

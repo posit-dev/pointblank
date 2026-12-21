@@ -53,7 +53,6 @@ from pointblank._constants import (
     COMPARISON_OPERATORS_AR,
     COMPATIBLE_DTYPES,
     CROSS_MARK_SPAN,
-    DATASET_NAMES,
     DATASETS,
     DIMENSION_ABBR,
     DIMENSION_COLORS,
@@ -775,16 +774,24 @@ def _infer_dimension_from_assertion_type(assertion_type: str | None) -> str | No
     return _base_dimension_from_assertion_type(assertion_type)
 
 
-# The date and datetime columns of each bundled dataset, parsed when pandas reads the CSV (Polars
-# finds them with `try_parse_dates=True`)
-_DATASET_DATE_COLUMNS = {name: info["date_columns"] for name, info in DATASETS.items()}
+def _dataset_file(name: str) -> Any:
+    """A file of the bundled datasets (e.g., `small_table.zip`), in `pointblank/data/`."""
+    return files("pointblank.data") / name
+
+
+def _check_dataset_name(dataset: str) -> None:
+    if dataset not in DATASETS:
+        raise ValueError(
+            f"The dataset name `{dataset}` is not valid. Choose one of the following:\n"
+            + "\n".join(f"- `{name}`" for name in DATASETS)
+        )
 
 
 def load_dataset(
     dataset: Literal[
         "small_table", "game_revenue", "nycflights", "global_sales", "training_runs"
     ] = "small_table",
-    tbl_type: Literal["polars", "pandas", "duckdb"] = "polars",
+    tbl_type: Literal["polars", "pandas", "duckdb", "geopandas"] = "polars",
 ) -> Any:
     """
     Load a dataset hosted in the library as specified table type.
@@ -802,13 +809,13 @@ def load_dataset(
         `"nycflights"`, `"global_sales"`, and `"training_runs"`.
     tbl_type
         The type of table to generate from the dataset. The named options are `"polars"`,
-        `"pandas"`, and `"duckdb"`.
+        `"pandas"`, `"duckdb"`, and `"geopandas"` (for a dataset with geometries).
 
     Returns
     -------
     Any
         The dataset for the `Validate` object. This could be a Polars DataFrame, a Pandas DataFrame,
-        or a DuckDB table as an Ibis table.
+        a DuckDB table as an Ibis table, or a GeoPandas GeoDataFrame.
 
     Included Datasets
     -----------------
@@ -836,6 +843,14 @@ def load_dataset(
     - `"polars"`: A Polars DataFrame.
     - `"pandas"`: A Pandas DataFrame.
     - `"duckdb"`: An Ibis table for a DuckDB database.
+    - `"geopandas"`: A GeoPandas GeoDataFrame, for a dataset with geometries. Its geometry column
+    has the dataset's CRS. A dataset of points has its `lon` and `lat` columns as they are, and a
+    `geometry` column of the points made from them.
+
+    With the other table types, a dataset's geometries are its `lon` and `lat` columns or a column
+    of WKT text (checked with `format="wkt"` in the geospatial steps), which is a `GEOMETRY` column
+    in a DuckDB table. None of these has the CRS, which only a GeoDataFrame (and the GeoParquet
+    file of [`get_data_path()`](`pointblank.get_data_path`)) keeps.
 
     Examples
     --------
@@ -918,22 +933,20 @@ def load_dataset(
     """
 
     # Raise an error if the dataset is from the list of provided datasets
-    if dataset not in DATASET_NAMES:
-        raise ValueError(
-            f"The dataset name `{dataset}` is not valid. Choose one of the following:\n"
-            + "\n".join(f"- `{name}`" for name in DATASET_NAMES)
-        )
+    _check_dataset_name(dataset)
 
     # Raise an error if the `tbl_type=` value is not of the supported types
-    if tbl_type not in ["polars", "pandas", "duckdb"]:
+    if tbl_type not in ["polars", "pandas", "duckdb", "geopandas"]:
         raise ValueError(
             f"The DataFrame type `{tbl_type}` is not valid. Choose one of the following:\n"
             "- `polars`\n"
             "- `pandas`\n"
-            "- `duckdb`"
+            "- `duckdb`\n"
+            "- `geopandas`"
         )
 
-    data_path = files("pointblank.data") / f"{dataset}.zip"
+    info = DATASETS[dataset]
+    data_path = _dataset_file(f"{dataset}.zip")
     tbl: Any = dataset
 
     if tbl_type == "polars":
@@ -961,7 +974,38 @@ def load_dataset(
         import pandas as pd
 
         # pyrefly: ignore[no-matching-overload]  # importlib.resources' `files()` gives a Traversable (a Path when installed); pandas' `parse_dates=` is typed narrower
-        tbl = pd.read_csv(data_path, parse_dates=_DATASET_DATE_COLUMNS[dataset])
+        tbl = pd.read_csv(data_path, parse_dates=info["date_columns"])
+
+    if tbl_type == "geopandas":
+        if "geometry" not in info:
+            geo_datasets = [name for name, other in DATASETS.items() if "geometry" in other]
+            message = (
+                f"The dataset `{dataset}` has no geometries, so it can't be loaded with "
+                '`tbl_type="geopandas"`.'
+            )
+            if geo_datasets:
+                message += " These datasets have geometries:\n" + "\n".join(
+                    f"- `{name}`" for name in geo_datasets
+                )
+            raise ValueError(message)
+        if not _is_lib_present(lib_name="geopandas"):
+            raise ImportError(
+                "The GeoPandas library is not installed but is required when specifying "
+                '`tbl_type="geopandas"`.'
+            )
+
+        import geopandas as gpd
+        import pandas as pd
+
+        from pointblank._geo import dataset_geometries, dataset_geometry_column
+
+        # pyrefly: ignore[no-matching-overload]  # importlib.resources' `files()` gives a Traversable (a Path when installed); pandas' `parse_dates=` is typed narrower
+        df = pd.read_csv(data_path, parse_dates=info["date_columns"])
+
+        # The WKT parsed, or points made from the longitude and latitude (kept as they are)
+        geometry_column = dataset_geometry_column(info["geometry"])
+        df[geometry_column] = dataset_geometries(df, info["geometry"])
+        tbl = gpd.GeoDataFrame(df, geometry=geometry_column, crs=info["crs"])
 
     if tbl_type == "duckdb":  # pragma: no cover
         if not _is_lib_present(lib_name="ibis"):
@@ -972,7 +1016,7 @@ def load_dataset(
 
         import ibis
 
-        data_path = files("pointblank.data") / f"{dataset}-duckdb.zip"
+        data_path = _dataset_file(f"{dataset}-duckdb.zip")
 
         # Unzip the DuckDB dataset to a temporary directory
         with (
@@ -985,10 +1029,12 @@ def load_dataset(
             data_path = f"{tmp}/{dataset}.ddb"
 
             # Copy the table into an in-memory DuckDB database and detach the file, so that no
-            # handle on it stays open (Windows can't delete the temporary directory otherwise)
+            # handle on it stays open (Windows can't delete the temporary directory otherwise).
+            # The copy is made in SQL, since Ibis' `create_table()` casts a `GEOMETRY` column
+            # through `ST_AsWKB()` and DuckDB can't cast the `BLOB` back
             conn = ibis.duckdb.connect()
             conn.attach(data_path, name="pb_dataset_file", read_only=True)
-            conn.create_table(dataset, conn.table(dataset, database="pb_dataset_file"))
+            conn.raw_sql(f'CREATE TABLE "{dataset}" AS SELECT * FROM pb_dataset_file."{dataset}"')
             conn.detach("pb_dataset_file")
 
             tbl = conn.table(dataset)
@@ -2118,6 +2164,11 @@ def get_data_path(
     - `"parquet"`: Parquet file (`.parquet`)
     - `"duckdb"`: DuckDB database file (`.ddb`)
 
+    The Parquet file of a dataset with geometries is a GeoParquet file: its geometries are WKB in a
+    `geometry` column (for a dataset of points, made from its `lon` and `lat` columns), with their
+    CRS, so that `Validate(data=path)` reads both. Writing it needs shapely and pyproj
+    (`pip install "pointblank[geo]"`), and PyArrow if Polars isn't installed.
+
     Examples
     --------
     Get the path to a CSV file and use it with `Validate`:
@@ -2189,11 +2240,7 @@ def get_data_path(
     """
 
     # Validate inputs
-    if dataset not in DATASET_NAMES:
-        raise ValueError(
-            f"The dataset name `{dataset}` is not valid. Choose one of the following:\n"
-            + "\n".join(f"- `{name}`" for name in DATASET_NAMES)
-        )
+    _check_dataset_name(dataset)
 
     if file_type not in ["csv", "parquet", "duckdb"]:
         raise ValueError(
@@ -2260,36 +2307,50 @@ def _remove_data_path_dir(path: str, pid: int) -> None:
 
 
 def _write_dataset_file(dataset: str, file_type: str, path: str) -> None:
-    """Write a bundled dataset to `path` as a CSV, Parquet or DuckDB file."""
+    """
+    Write a bundled dataset to `path` as a CSV, Parquet or DuckDB file (a geo dataset's Parquet
+    file is a GeoParquet file, with its geometries and their CRS).
+    """
     if file_type == "csv":
         # Extract the CSV from its zip, since most libraries expect actual file paths
         # pyrefly: ignore[no-matching-overload]  # importlib.resources' `files()` gives a Traversable (a Path when installed)
-        with ZipFile(files("pointblank.data") / f"{dataset}.zip") as zip_file:
+        with ZipFile(_dataset_file(f"{dataset}.zip")) as zip_file:
             content = zip_file.read(f"{dataset}.csv")
         with open(path, "wb") as out_file:
             out_file.write(content)
 
     elif file_type == "parquet":
         # Convert the CSV data to Parquet
-        data_path = files("pointblank.data") / f"{dataset}.zip"
+        info = DATASETS[dataset]
+        data_path = _dataset_file(f"{dataset}.zip")
         if _is_lib_present(lib_name="polars"):
             import polars as pl
 
             # pyrefly: ignore[no-matching-overload]  # importlib.resources' `files()` gives a Traversable (a Path when installed)
             with ZipFile(data_path) as zip_file:
                 content = zip_file.read(f"{dataset}.csv")
-            pl.read_csv(content, try_parse_dates=True).write_parquet(path)
+            df: Any = pl.read_csv(content, try_parse_dates=True)
+            if "geometry" not in info:
+                df.write_parquet(path)
+                return
         else:
             import pandas as pd
 
             # pyrefly: ignore[no-matching-overload]  # importlib.resources' `files()` gives a Traversable (a Path when installed); pandas' `parse_dates=` is typed narrower
-            df = pd.read_csv(data_path, parse_dates=_DATASET_DATE_COLUMNS[dataset])
-            df.to_parquet(path, index=False)
+            df = pd.read_csv(data_path, parse_dates=info["date_columns"])
+            if "geometry" not in info:
+                df.to_parquet(path, index=False)
+                return
+
+        # A geo dataset's file is GeoParquet, with its geometries as WKB and their CRS
+        from pointblank._geo import write_dataset_geoparquet
+
+        write_dataset_geoparquet(df, info["geometry"], info["crs"], path)
 
     else:
         # Extract the DuckDB database file from its zip
         # pyrefly: ignore[no-matching-overload]  # importlib.resources' `files()` gives a Traversable (a Path when installed)
-        with ZipFile(files("pointblank.data") / f"{dataset}-duckdb.zip") as zip_file:
+        with ZipFile(_dataset_file(f"{dataset}-duckdb.zip")) as zip_file:
             content = zip_file.read(f"{dataset}.ddb")
         with open(path, "wb") as out_file:
             out_file.write(content)

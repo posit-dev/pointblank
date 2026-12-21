@@ -138,7 +138,7 @@ def load_dataset(
     dataset: Literal[
         "small_table", "game_revenue", "nycflights", "global_sales", "training_runs"
     ] = "small_table",
-    tbl_type: Literal["polars", "pandas", "duckdb"] = "polars",
+    tbl_type: Literal["polars", "pandas", "duckdb", "geopandas"] = "polars",
 ) -> Any: ...
 def read_file(filepath: str | Path) -> Validate: ...
 def write_file(

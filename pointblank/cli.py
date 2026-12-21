@@ -2689,11 +2689,15 @@ def datasets() -> None:
     """
     from rich.box import SIMPLE_HEAD
 
-    datasets_info = [(name, info["dims"], info["description"]) for name, info in DATASETS.items()]
+    # The geo datasets are marked with their geometries and CRS: points made from two columns, or
+    # a column of WKT text
+    def geometry_text(info: dict) -> str:
+        geometry = info["geometry"]
+        if isinstance(geometry, str):
+            return f"WKT ({geometry}), {info['crs']}"
+        return f"points ({', '.join(geometry)}), {info['crs']}"
 
-    table = Table(
-        title="Available Pointblank Datasets", show_header=True, header_style="bold magenta"
-    )
+    has_geo = any("geometry" in info for info in DATASETS.values())
 
     # Create the datasets table
     table = Table(
@@ -2708,13 +2712,23 @@ def datasets() -> None:
     table.add_column("Dataset Name", style="cyan", no_wrap=True)
     table.add_column("Dimensions", style="green")
     table.add_column("Description", style="white")
+    if has_geo:
+        table.add_column("Geometry", style="yellow")
 
-    for name, dims, desc in datasets_info:
-        table.add_row(name, dims, desc)
+    for name, info in DATASETS.items():
+        row = [name, info["dims"], info["description"]]
+        if has_geo:
+            row.append(geometry_text(info) if "geometry" in info else "")
+        table.add_row(*row)
 
     console.print(table)
     console.print("\n[dim]Use these dataset names directly with any pb CLI command.[/dim]")
     console.print("[dim]Example: pb preview small_table[/dim]")
+    if has_geo:
+        console.print(
+            '[dim]In Python, load_dataset(name, tbl_type="geopandas") gives a geo dataset as a '
+            "GeoDataFrame in its CRS.[/dim]"
+        )
 
 
 @cli.command()
