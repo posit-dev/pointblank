@@ -4,7 +4,7 @@ Does the column average satisfy an equal to comparison?
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1563-L1606)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.pyi#L1578-L1621)
 
 ```python
 Validate.col_avg_eq(

@@ -1317,6 +1317,14 @@ vertices?</p>
     <span class="hl-property">format</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">wkt</span>                        <span class="hl-comment"># OPTIONAL: wkt or wkb for a text or binary column</span>
     <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL (and empty) geometries</span>
     <span class="hl-property">brief</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;Streets meet at nodes&quot;</span>     <span class="hl-comment"># OPTIONAL: Step description</span></code></pre></div>
+<p><a href="../../reference/Validate.col_vals_geo_not_isolated.html#pointblank.Validate.col_vals_geo_not_isolated" class="gdls-link gdls-code">col_vals_geo_not_isolated</a>: is any point far from all the others?</p>
+<div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_vals_geo_not_isolated</span><span class="hl-punctuation-delimiter">:</span>
+    <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.point(lon=&quot;lon&quot;, lat=&quot;lat&quot;)</span>  <span class="hl-comment"># REQUIRED: Point geometry column(s), or a point</span>
+    <span class="hl-property">max_distance</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-number">0.5</span>                  <span class="hl-comment"># REQUIRED: Distance within which rows are near, in CRS units</span>
+    <span class="hl-property">min_rows</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-number">1</span>                        <span class="hl-comment"># OPTIONAL: Fewest other rows that must be near (default: 1)</span>
+    <span class="hl-property">format</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">wkt</span>                        <span class="hl-comment"># OPTIONAL: wkt or wkb for a text or binary column</span>
+    <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL (and empty) points</span>
+    <span class="hl-property">brief</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;Customers aren&#39;t alone&quot;</span>    <span class="hl-comment"># OPTIONAL: Step description</span></code></pre></div>
 <p>Neither these steps nor the <code>pb.geo</code> helpers need <code>allow_python=True</code>. See the
 <a href="../advanced-validation/geospatial-data.html">Validating Geospatial Data</a> page for what each
 one checks.</p>

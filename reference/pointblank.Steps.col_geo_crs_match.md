@@ -4,7 +4,7 @@ Add a `col_geo_crs_match()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1798-L1837)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L1846-L1885)
 
 ```python
 Steps.col_geo_crs_match(

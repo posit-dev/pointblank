@@ -126,11 +126,13 @@ These methods check individual values within columns against specific criteria:
   [`Validate.col_vals_geo_not_overlapping()`](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping),
   [`Validate.col_vals_geo_coverage()`](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage),
   [`Validate.col_vals_geo_not_dangling()`](../../reference/Validate.col_vals_geo_not_dangling.md#pointblank.Validate.col_vals_geo_not_dangling),
-  [`Validate.col_vals_geo_noded()`](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded)) for checking that points and
-  geometries are valid, inside a region, of the expected type, precise enough, not stacked at the
-  same location (or near it), not too fast along a track, not overlapping each other, fitting
-  together as a coverage (or, whatever their vertices, with no overlaps or narrow gaps), and (for lines) meeting where they nearly meet and meeting only at their
-  vertices (see
+  [`Validate.col_vals_geo_noded()`](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded),
+  [`Validate.col_vals_geo_not_isolated()`](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated)) for checking that
+  points and geometries are valid, inside a region, of the expected type, precise enough, not
+  stacked at the same location (or near it), not too fast along a track, not overlapping each other,
+  fitting together as a coverage (or, whatever their vertices, with no overlaps or narrow gaps), (for
+  lines) meeting where they nearly meet and meeting only at their vertices, and (for points) not far
+  from all the others (see
   [Validating Geospatial Data](../advanced-validation/geospatial-data.md))
 
 Now let's look at some key examples from select categories of column value validations.

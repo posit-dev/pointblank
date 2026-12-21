@@ -4,7 +4,7 @@ Validate whether the polygons of a column form a valid coverage.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20898-L21185)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L20906-L21193)
 
 ```python
 Validate.col_vals_geo_coverage(

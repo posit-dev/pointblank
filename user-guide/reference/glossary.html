@@ -1067,8 +1067,9 @@ one of its <strong>near copies</strong>),
 (which finds a <strong>bad fix</strong>), <a href="../../reference/Validate.col_vals_geo_not_overlapping.html#pointblank.Validate.col_vals_geo_not_overlapping" class="gdls-link gdls-code">col_vals_geo_not_overlapping()</a> that no
 two polygons share an area (an <strong>overlap</strong>), <a href="../../reference/Validate.col_vals_geo_coverage.html#pointblank.Validate.col_vals_geo_coverage" class="gdls-link gdls-code">col_vals_geo_coverage()</a>
 that the polygons form a valid <strong>coverage</strong>, <a href="../../reference/Validate.col_vals_geo_not_dangling.html#pointblank.Validate.col_vals_geo_not_dangling" class="gdls-link gdls-code">col_vals_geo_not_dangling()</a>
-that the lines of a network have no <strong>dangle</strong>, and <a href="../../reference/Validate.col_vals_geo_noded.html#pointblank.Validate.col_vals_geo_noded" class="gdls-link gdls-code">col_vals_geo_noded()</a>
-that they meet only at their vertices (or, with <code>at=&quot;ends&quot;</code>, only at their ends). Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the
+that the lines of a network have no <strong>dangle</strong>, <a href="../../reference/Validate.col_vals_geo_noded.html#pointblank.Validate.col_vals_geo_noded" class="gdls-link gdls-code">col_vals_geo_noded()</a>
+that they meet only at their vertices (or, with <code>at=&quot;ends&quot;</code>, only at their ends), and
+ <a href="../../reference/Validate.col_vals_geo_not_isolated.html#pointblank.Validate.col_vals_geo_not_isolated" class="gdls-link gdls-code">col_vals_geo_not_isolated()</a> that a point isn’t an <strong>isolated point</strong>. Measures such as <a href="../../reference/geo.area.html#pointblank.geo.area" class="gdls-link gdls-code">geo.area()</a> are checked with the
 comparison methods. See also <strong>antimeridian</strong>, <strong>area of use</strong>, <strong>Null Island</strong>, <strong>orientation</strong>,
  <strong>sliver</strong>, and <strong>WKT and WKB</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
 more</a>.
@@ -1126,6 +1127,16 @@ Running the checks in a <strong>validation plan</strong>, which happens when you
 Nothing is checked until then. Interrogation runs every step, counts what passed and failed,
 compares the counts to the <strong>thresholds</strong>, runs any <strong>actions</strong>, and saves <strong>data extracts</strong>.
 <a href="../validation-plan/validation-overview.html">Learn more</a>.
+</dd>
+<dt>Isolated point</dt>
+<dd>
+A row’s point with no other row’s point near it, while the rows of the table are near one
+another, such as a customer geocoded to a town of the same name in another country. It’s often a
+valid point in a valid country, so no check of the row alone finds it.
+ <a href="../../reference/Validate.col_vals_geo_not_isolated.html#pointblank.Validate.col_vals_geo_not_isolated" class="gdls-link gdls-code">col_vals_geo_not_isolated()</a> fails each row with fewer than <code>min_rows=</code>
+other rows within <code>max_distance=</code> of its point (rows at the same location count as each other’s
+neighbours). See also <strong>stacked location</strong>. <a href="../advanced-validation/geospatial-data.html">Learn
+more</a>.
 </dd>
 <dt>JSON report</dt>
 <dd>

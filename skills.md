@@ -92,7 +92,7 @@ skills/pointblank/
 | Score rows with a model/function     | `col_vals_scored`, `pb.scorers`           |
 | Check text quality, language, PII    | `col_vals_text_quality`, `col_vals_in_language`, `col_vals_no_pii` |
 | Check text, chat, or RAG data        | `col_vals_token_len`, `col_vals_chat_format`, `pb.rag` |
-| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `col_vals_geo_precision`, `col_vals_geo_not_stacked`, `col_vals_geo_speed`, `col_vals_geo_not_overlapping`, `col_vals_geo_coverage`, `col_vals_geo_not_dangling`, `col_vals_geo_noded`, `pb.geo` |
+| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `col_vals_geo_precision`, `col_vals_geo_not_stacked`, `col_vals_geo_speed`, `col_vals_geo_not_overlapping`, `col_vals_geo_coverage`, `col_vals_geo_not_dangling`, `col_vals_geo_noded`, `col_vals_geo_not_isolated`, `pb.geo` |
 | Reuse a bundle of steps              | `Steps`, `add_steps`                      |
 | Select columns by pattern            | `starts_with`, `contains`, `matches`      |
 | Set failure thresholds               | `Thresholds`                              |
@@ -862,6 +862,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                            na_pass=False, ...)
 .col_vals_geo_noded(columns, at="vertices", format=None, na_pass=False,
                     ...)
+.col_vals_geo_not_isolated(columns, max_distance, min_rows=1,
+                           format=None, na_pass=False, ...)
 .col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
 ```
 
@@ -949,6 +951,16 @@ non-lines count as missing. `pb_reason_` has where the line first
 meets another (or the length of the stretch it shares); fix it with
 shapely's `node()` or `ST_Node()` (DuckDB 1.5 and PostGIS). DuckDB
 and PostGIS tables are checked in the database.
+`col_vals_geo_not_isolated()` fails the rows whose point has fewer
+than `min_rows` (default 1) other rows within `max_distance` (in the
+CRS's units, above 0), such as a customer geocoded to a town of the
+same name in another country. Rows at the same location count as each
+other's neighbours. Only points are checked: other geometries count as
+missing. `pb_reason_` has the number of rows near the point (e.g.,
+`isolated: 1 row within 0.5, needs 3`), and the note lists up to 5
+failing locations with their countries. It's a grid join in the
+table's own backend, so it works on every backend and on millions of
+rows.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.
@@ -1283,6 +1295,7 @@ skills/write-validation/
 | Polygons form a valid coverage    | `col_vals_geo_coverage` (`gap_width=`; `match_vertices=False` for only overlaps and gaps) |
 | Lines meet at junctions           | `col_vals_geo_not_dangling` (`tolerance=`) |
 | Lines meet only at vertices       | `col_vals_geo_noded` (`at="ends"` for a routing graph) |
+| No points far from all the others | `col_vals_geo_not_isolated` (`max_distance=`, `min_rows=`) |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -1457,6 +1470,9 @@ point = pb.geo.point(lon="lon", lat="lat")
     .col_vals_geo_not_stacked(columns=point, max_rows=2)
     # Or near copies: no more than 2 rows within 0.001 degrees (about 110 m) of each row
     .col_vals_geo_not_stacked(columns=point, max_rows=2, within=0.001)
+    # Not far from all the others: at least 1 other row within 0.5 degrees (about 55 km)
+    # (`min_rows=3` finds small clusters far from the others too)
+    .col_vals_geo_not_isolated(columns=point, max_distance=0.5)
     .interrogate()
 )
 
@@ -2436,6 +2452,10 @@ steps:
   - col_vals_geo_noded:
       columns: geometry
       at: vertices  # Where lines may meet: vertices, or ends (as in a routing graph)
+  - col_vals_geo_not_isolated:
+      columns: pb.geo.point(lon="lon", lat="lat")
+      max_distance: 0.5  # How near other rows must be, in CRS units (degrees here)
+      min_rows: 1  # Optional: the fewest other rows that must be that near
 
   # Per-step thresholds, actions, brief, and a conditional step
   - col_vals_gt:
@@ -2740,6 +2760,7 @@ forms:
 | `gap_width`, `match_vertices` | The narrowest gap allowed between polygons, in the units of the CRS (less than the polygons' width, unless `match_vertices` is `false`), e.g. `0`, and whether neighbours must share the vertices of their edges (`true`, the default) or only not overlap or border a gap (`false`) (`col_vals_geo_coverage`) |
 | `tolerance`      | The distance from a line within which an end that doesn't touch it dangles, in the units of the CRS, e.g. `1` (`col_vals_geo_not_dangling`) |
 | `at`             | Where lines may meet each other: `vertices` (the default) or `ends` (`col_vals_geo_noded`) |
+| `max_distance`, `min_rows` | The distance within which other rows' points count as near, in the units of the CRS, e.g. `0.5`, and the fewest other rows that must be that near (`1`, the default) (`col_vals_geo_not_isolated`) |
 
 The adapters for `scorer:` are `embedding_similarity`, `reranker`,
 `classifier`, `langid`, `perplexity`, `text_stat`, and `token_count`.

@@ -5264,6 +5264,31 @@ interrogated.
     can be chained.
 :::
 
+col_vals_geo_not_isolated(self, columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals, max_distance: float, min_rows: int = 1, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
+
+Add a `col_vals_geo_not_isolated()` step to the collection.
+
+::: {.doc-text}
+
+The step records a call to
+[`Validate.col_vals_geo_not_isolated()`](`pointblank.Validate.col_vals_geo_not_isolated`),
+which checks whether each point has at least `min_rows=` other rows within
+`max_distance=` of it. It takes the same arguments as that method, so see its reference
+page for what each one does. Nothing is checked when the step is recorded: it runs when
+the collection is added to a validation with
+[`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
+interrogated.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Steps](`pointblank.steps.Steps`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   This same `Steps` object, with the new step added at the end, so that calls
+    can be chained.
+:::
+
 col_vals_text_quality(self, columns: str | list[str], min_words: int | None = 50, max_words: int | None = 100000, min_mean_word_length: float | None = 3, max_mean_word_length: float | None = 10, max_symbol_ratio: float | None = 0.1, max_bullet_lines: float | None = 0.9, max_ellipsis_lines: float | None = 0.3, min_alpha_words: float | None = 0.8, min_stop_words: int | None = 2, max_repeated_lines: float | None = 0.3, stop_words: Sequence[str] | None = None, na_pass: bool = True, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Steps
 
 Add a `col_vals_text_quality()` step to the collection.
@@ -24168,6 +24193,219 @@ For a routing graph, whose roads should meet only at their ends, we can use `at=
 
 Main St and Oak Ave fail now as well: they cross at a vertex of both, but in the middle of
 each, so neither is split where they meet. Only Cedar Ct passes.
+
+col_vals_geo_not_isolated(self, columns: str | list[str] | GeoPoint | Column | ColumnSelector | ColumnSelectorNarwhals, max_distance: float, min_rows: int = 1, format: str | None = None, na_pass: bool = False, pre: Callable | None = None, segments: SegmentSpec | None = None, thresholds: int | float | bool | tuple | dict | Thresholds | None = None, actions: Actions | None = None, brief: str | bool | None = None, active: bool | Callable = True, dimension: str | None = None) -> Validate
+
+Validate whether each point has other rows' points near it.
+
+::: {.doc-text}
+
+The `col_vals_geo_not_isolated()` validation method checks that at least `min_rows=` other
+rows have a point within `max_distance=` of each row's point. A row fails when fewer rows
+than that are near it. Each row is a test unit.
+
+A point far from all the others is often a fault that no check of the row alone can find:
+a customer geocoded to a town of the same name in another country, a reading with its
+longitude and latitude in the wrong columns that still lands on land, or a vehicle's
+position that jumps to a default point. Each of those is a valid point, often in a valid
+country, but it's alone, while the rows of the table are all near one another. The step's
+note lists up to 5 of the failing locations, with the country of the bundled boundaries
+that each one is in (with shapely, for coordinates in longitude and latitude).
+
+Points are near each other when the distance between them is no more than `max_distance=`.
+Rows at the same location count as each other's neighbours, so two rows at one point far
+from the others both pass with the default, `min_rows=1`; `col_vals_geo_not_stacked()`
+finds the rows that share a location, and the two steps are often used together. With a
+higher `min_rows=`, a row needs that many other rows near it, which finds small clusters
+far from the others too. With `segments=`, the rows of each segment are compared apart.
+
+The column has points: a [`geo.point()`](`pointblank.geo.point`) made from two numeric
+columns, which is checked on every backend and needs nothing installed, or a geometry
+column of points. A geometry that isn't a point, an empty geometry, or a value that can't
+be decoded as one, is treated as missing, so it passes or fails as `na_pass=` says, and it
+isn't near any other row. The reason that a row fails is in a column of the results called
+`pb_reason_`, with the number of other rows near it (e.g., `isolated: 0 rows within 0.5`,
+or `isolated: 1 row within 0.5, needs 3` with `min_rows=3`).
+
+The distances are found by a join in the table's own backend: the distinct points are put
+in the cells of a grid, and those of a cell with more than `min_rows=` rows pass, since
+they're all within `max_distance=` of each other. Each of the other points is compared
+with the points of the cells around its own, so the step takes about as long as a group-by
+of the table, even on millions of rows. The points of a geometry column in memory are
+decoded with shapely (`pip install "pointblank[geo]"`), and those of a DuckDB or PostGIS
+table in the database.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | [GeoPoint](`pointblank.geo.GeoPoint`){.gd-type-link} | [Column](`pointblank.column.Column`){.gd-type-link} | [ColumnSelector](`pointblank.column.ColumnSelector`){.gd-type-link} | [ColumnSelectorNarwhals](`pointblank.column.ColumnSelectorNarwhals`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A single column or a list of columns to validate. Can also use
+    [`col()`](`pointblank.col`) with column selectors to specify one or more columns, or
+    [`geo.point()`](`pointblank.geo.point`) for a point made from a longitude and a
+    latitude column. If multiple columns are supplied or resolved, there will be a
+    separate validation step generated for each column. A geometry column is a
+    GeoPandas `GeoSeries`, a column of WKB (binary) or GeoArrow values, a column of WKT
+    text (with `format="wkt"`), or the spatial type of a DuckDB or PostGIS table.
+
+`<code>`{=html}[max\_distance]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The distance within which other rows' points count as near, as a number greater than
+    0, in the units of the column's CRS. For coordinates in longitude and latitude it's
+    in degrees, where `0.001` is about 110 m, `0.01` about 1.1 km, and `0.1` about 11 km
+    from north to south; from east to west a degree is shorter away from the equator
+    (about 0.7 times as long at 45 degrees of latitude).
+
+`<code>`{=html}[min\_rows]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[int](`int`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
+
+:   The fewest other rows that must have a point within `max_distance=` of each row's
+    point, as a whole number of at least 1. The default is `1`, with which a row fails
+    only when no other row is near it.
+
+`<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   How the geometries of a column of text or binary values are written: `"wkt"` for
+    text (which is required, since a text column isn't taken to hold geometries
+    otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+    the column's type.
+
+`<code>`{=html}[na\_pass]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Should a missing value pass? A geometry that isn't a point, an empty geometry, or a
+    value that can't be decoded as one, is treated as missing. The default is `False`.
+
+`<code>`{=html}[pre]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Callable](`typing.Callable`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional preprocessing function or lambda to apply to the data table during
+    interrogation. This function should take a table as input and return a modified table.
+
+`<code>`{=html}[segments]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SegmentSpec](`pointblank._typing.SegmentSpec`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional directive on segmentation, which serves to split a validation step into
+    multiple (one step per segment). Can be a single column name, a tuple that specifies a
+    column name and its corresponding values to segment on, or a combination of both
+    (provided as a list).
+
+`<code>`{=html}[thresholds]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[int](`int`){.gd-type-link} | [float](`float`){.gd-type-link} | [bool](`bool`){.gd-type-link} | [tuple](`tuple`){.gd-type-link} | [dict](`dict`){.gd-type-link} | [Thresholds](`pointblank.thresholds.Thresholds`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Set threshold failure levels for reporting and reacting to exceedences of the levels.
+    The thresholds are set at the step level and will override any global thresholds set in
+    `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+    be set locally and global thresholds (if any) will take effect.
+
+`<code>`{=html}[actions]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Actions](`pointblank.thresholds.Actions`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Optional actions to take when the validation step meets or exceeds any set threshold
+    levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+    define the actions.
+
+`<code>`{=html}[brief]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [bool](`bool`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional brief description of the validation step that will be displayed in the
+    reporting table. You can use the templating elements like `"{step}"` to insert
+    the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+    the entire brief will be automatically generated. If `None` (the default) then there
+    won't be a brief.
+
+`<code>`{=html}[active]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link} | [Callable](`typing.Callable`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   A boolean value or callable that determines whether the validation step should be
+    active. Using `False` will make the validation step inactive (still reporting its
+    presence and keeping indexes for the steps unchanged). A callable can also be
+    provided; it will receive the data table as its single argument and must return a
+    boolean value. The callable is evaluated *before* any `pre=` processing.
+
+`<code>`{=html}[dimension]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   An optional data quality dimension to categorize this validation step for health
+    scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+    `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+    dimension is `"consistency"`. This label appears in the validation report and feeds
+    the overall and per-dimension health scores.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Validate](`pointblank.validate.Validate`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The `Validate` object with the added validation step.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[ValueError](`ValueError`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   If `max_distance=` isn't a number greater than 0, if `min_rows=` isn't a whole number
+    of at least 1, or if `format=` isn't `None`, `"wkt"`, or `"wkb"`, or if it's given for
+    a [`geo.point()`](`pointblank.geo.point`).
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+#| echo: false
+#| output: false
+import pointblank as pb
+pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+```
+
+For the examples here, we'll use a small table of the customers of a shop in London, with
+the locations that a geocoder gave for their addresses. The geocoder put Diaz in London,
+Ontario, rather than in London, England.
+
+```{python}
+import pointblank as pb
+import polars as pl
+
+customers = pl.DataFrame(
+    {
+        "customer": ["Ames", "Baker", "Chen", "Diaz", "Evans", "Ford"],
+        "lon": [-0.1276, -0.1410, -0.0877, -81.2453, -0.1180, -0.1050],
+        "lat": [51.5072, 51.5155, 51.5079, 42.9849, 51.5090, 51.5200],
+    }
+)
+```
+
+Let's validate that each customer has another customer within 0.1 degrees (about 11 km
+from north to south, and 7 km from east to west in London):
+
+```{python}
+validation = (
+    pb.Validate(data=customers)
+    .col_vals_geo_not_isolated(columns=pb.geo.point(lon="lon", lat="lat"), max_distance=0.1)
+    .interrogate()
+)
+
+validation
+```
+
+Diaz fails, and the step's note says that the point is at (-81.2453, 42.9849), in Canada.
+The step report has the number of other rows near each failing row's point in the
+`pb_reason_` column:
+
+```{python}
+validation.get_step_report(i=1)
+```
+
+To ask for more than one neighbour, so that a small group of points far from the others
+fails too, we can use `min_rows=`:
+
+```{python}
+(
+    pb.Validate(data=customers)
+    .col_vals_geo_not_isolated(
+        columns=pb.geo.point(lon="lon", lat="lat"), max_distance=0.1, min_rows=3
+    )
+    .interrogate()
+)
+```
+
+The customers in London each have four others near them, so only Diaz fails. Had the
+geocoder put two customers at the same point in Ontario, they'd each have one row near
+them: they'd pass with `min_rows=1`, and fail with `min_rows=3`.
 
 point(*, lon: str, lat: str) -> GeoPoint
 
@@ -60470,11 +60708,13 @@ each row against a condition written in SQL
 [`Validate.col_vals_geo_not_overlapping()`](`Validate.col_vals_geo_not_overlapping`),
 [`Validate.col_vals_geo_coverage()`](`Validate.col_vals_geo_coverage`),
 [`Validate.col_vals_geo_not_dangling()`](`Validate.col_vals_geo_not_dangling`),
-[`Validate.col_vals_geo_noded()`](`Validate.col_vals_geo_noded`)) for checking that points and
-geometries are valid, inside a region, of the expected type, precise enough, not stacked at the
-same location (or near it), not too fast along a track, not overlapping each other, fitting
-together as a coverage (or, whatever their vertices, with no overlaps or narrow gaps), and (for lines) meeting where they nearly meet and meeting only at their
-vertices (see
+[`Validate.col_vals_geo_noded()`](`Validate.col_vals_geo_noded`),
+[`Validate.col_vals_geo_not_isolated()`](`Validate.col_vals_geo_not_isolated`)) for checking that
+points and geometries are valid, inside a region, of the expected type, precise enough, not
+stacked at the same location (or near it), not too fast along a track, not overlapping each other,
+fitting together as a coverage (or, whatever their vertices, with no overlaps or narrow gaps), (for
+lines) meeting where they nearly meet and meeting only at their vertices, and (for points) not far
+from all the others (see
 [Validating Geospatial Data](../advanced-validation/geospatial-data.qmd))
 
 Now let's look at some key examples from select categories of column value validations.
@@ -77732,6 +77972,18 @@ vertices?
     brief: "Streets meet at nodes"     # OPTIONAL: Step description
 ```
 
+`~~pointblank.Validate.col_vals_geo_not_isolated`: is any point far from all the others?
+
+```yaml
+- col_vals_geo_not_isolated:
+    columns: pb.geo.point(lon="lon", lat="lat")  # REQUIRED: Point geometry column(s), or a point
+    max_distance: 0.5                  # REQUIRED: Distance within which rows are near, in CRS units
+    min_rows: 1                        # OPTIONAL: Fewest other rows that must be near (default: 1)
+    format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
+    na_pass: false                     # OPTIONAL: Pass NULL (and empty) points
+    brief: "Customers aren't alone"    # OPTIONAL: Step description
+```
+
 Neither these steps nor the `pb.geo` helpers need `allow_python=True`. See the
 [Validating Geospatial Data](../02-advanced-validation/12-geospatial-data.qmd) page for what each
 one checks.
@@ -87342,8 +87594,9 @@ Geospatial check
   (which finds a **bad fix**), `~~pointblank.Validate.col_vals_geo_not_overlapping()` that no
   two polygons share an area (an **overlap**), `~~pointblank.Validate.col_vals_geo_coverage()`
   that the polygons form a valid **coverage**, `~~pointblank.Validate.col_vals_geo_not_dangling()`
-  that the lines of a network have no **dangle**, and `~~pointblank.Validate.col_vals_geo_noded()`
-  that they meet only at their vertices (or, with `at="ends"`, only at their ends). Measures such as `geo.area()` are checked with the
+  that the lines of a network have no **dangle**, `~~pointblank.Validate.col_vals_geo_noded()`
+  that they meet only at their vertices (or, with `at="ends"`, only at their ends), and
+  `~~pointblank.Validate.col_vals_geo_not_isolated()` that a point isn't an **isolated point**. Measures such as `geo.area()` are checked with the
   comparison methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
   **sliver**, and **WKT and WKB**. [Learn
   more](../advanced-validation/geospatial-data.qmd).
@@ -87394,6 +87647,15 @@ Interrogation
   Nothing is checked until then. Interrogation runs every step, counts what passed and failed,
   compares the counts to the **thresholds**, runs any **actions**, and saves **data extracts**.
   [Learn more](../validation-plan/validation-overview.qmd).
+
+Isolated point
+: A row's point with no other row's point near it, while the rows of the table are near one
+  another, such as a customer geocoded to a town of the same name in another country. It's often a
+  valid point in a valid country, so no check of the row alone finds it.
+  `~~pointblank.Validate.col_vals_geo_not_isolated()` fails each row with fewer than `min_rows=`
+  other rows within `max_distance=` of its point (rows at the same location count as each other's
+  neighbours). See also **stacked location**. [Learn
+  more](../advanced-validation/geospatial-data.qmd).
 
 JSON report
 : The validation results as JSON text, which other programs can read. You get it with

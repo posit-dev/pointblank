@@ -81,7 +81,7 @@ skills/pointblank/
 | Score rows with a model/function     | `col_vals_scored`, `pb.scorers`           |
 | Check text quality, language, PII    | `col_vals_text_quality`, `col_vals_in_language`, `col_vals_no_pii` |
 | Check text, chat, or RAG data        | `col_vals_token_len`, `col_vals_chat_format`, `pb.rag` |
-| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `col_vals_geo_precision`, `col_vals_geo_not_stacked`, `col_vals_geo_speed`, `col_vals_geo_not_overlapping`, `col_vals_geo_coverage`, `col_vals_geo_not_dangling`, `col_vals_geo_noded`, `pb.geo` |
+| Check coordinates and geometries     | `col_vals_geo_valid`, `col_vals_geo_in_region`, `col_vals_geo_type`, `col_geo_crs_match`, `col_vals_geo_precision`, `col_vals_geo_not_stacked`, `col_vals_geo_speed`, `col_vals_geo_not_overlapping`, `col_vals_geo_coverage`, `col_vals_geo_not_dangling`, `col_vals_geo_noded`, `col_vals_geo_not_isolated`, `pb.geo` |
 | Reuse a bundle of steps              | `Steps`, `add_steps`                      |
 | Select columns by pattern            | `starts_with`, `contains`, `matches`      |
 | Set failure thresholds               | `Thresholds`                              |

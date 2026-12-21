@@ -722,6 +722,18 @@ vertices?
     brief: "Streets meet at nodes"     # OPTIONAL: Step description
 ```
 
+[col\_vals\_geo\_not\_isolated](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated): is any point far from all the others?
+
+```yaml
+- col_vals_geo_not_isolated:
+    columns: pb.geo.point(lon="lon", lat="lat")  # REQUIRED: Point geometry column(s), or a point
+    max_distance: 0.5                  # REQUIRED: Distance within which rows are near, in CRS units
+    min_rows: 1                        # OPTIONAL: Fewest other rows that must be near (default: 1)
+    format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
+    na_pass: false                     # OPTIONAL: Pass NULL (and empty) points
+    brief: "Customers aren't alone"    # OPTIONAL: Step description
+```
+
 Neither these steps nor the `pb.geo` helpers need `allow_python=True`. See the
 [Validating Geospatial Data](../advanced-validation/geospatial-data.md) page for what each
 one checks.

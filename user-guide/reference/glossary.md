@@ -405,8 +405,9 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     (which finds a **bad fix**), [col\_vals\_geo\_not\_overlapping()](../../reference/Validate.col_vals_geo_not_overlapping.md#pointblank.Validate.col_vals_geo_not_overlapping) that no
     two polygons share an area (an **overlap**), [col\_vals\_geo\_coverage()](../../reference/Validate.col_vals_geo_coverage.md#pointblank.Validate.col_vals_geo_coverage)
     that the polygons form a valid **coverage**, [col\_vals\_geo\_not\_dangling()](../../reference/Validate.col_vals_geo_not_dangling.md#pointblank.Validate.col_vals_geo_not_dangling)
-    that the lines of a network have no **dangle**, and [col\_vals\_geo\_noded()](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded)
-    that they meet only at their vertices (or, with `at="ends"`, only at their ends). Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the
+    that the lines of a network have no **dangle**, [col\_vals\_geo\_noded()](../../reference/Validate.col_vals_geo_noded.md#pointblank.Validate.col_vals_geo_noded)
+    that they meet only at their vertices (or, with `at="ends"`, only at their ends), and
+     [col\_vals\_geo\_not\_isolated()](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated) that a point isn't an **isolated point**. Measures such as [geo.area()](../../reference/geo.area.md#pointblank.geo.area) are checked with the
     comparison methods. See also **antimeridian**, **area of use**, **Null Island**, **orientation**,
      **sliver**, and **WKT and WKB**. [Learn
     more](../advanced-validation/geospatial-data.md).
@@ -450,6 +451,14 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     Nothing is checked until then. Interrogation runs every step, counts what passed and failed,
     compares the counts to the **thresholds**, runs any **actions**, and saves **data extracts**.
     [Learn more](../validation-plan/validation-overview.md).
+* Isolated point
+  - A row's point with no other row's point near it, while the rows of the table are near one
+    another, such as a customer geocoded to a town of the same name in another country. It's often a
+    valid point in a valid country, so no check of the row alone finds it.
+     [col\_vals\_geo\_not\_isolated()](../../reference/Validate.col_vals_geo_not_isolated.md#pointblank.Validate.col_vals_geo_not_isolated) fails each row with fewer than `min_rows=`
+    other rows within `max_distance=` of its point (rows at the same location count as each other's
+    neighbours). See also **stacked location**. [Learn
+    more](../advanced-validation/geospatial-data.md).
 * JSON report
   - The validation results as JSON text, which other programs can read. You get it with
      [Validate.get\_json\_report()](../../reference/Validate.get_json_report.md#pointblank.Validate.get_json_report), and you can choose which details to include with `use_fields=` or

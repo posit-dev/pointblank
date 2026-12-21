@@ -4,7 +4,7 @@ Add a `rows_complete()` step to the collection.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2469-L2508)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/steps.py#L2517-L2556)
 
 ```python
 Steps.rows_complete(
