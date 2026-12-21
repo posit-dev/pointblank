@@ -692,6 +692,18 @@ that distance of its location, in the units of the CRS:
     brief: "Districts tile the city"   # OPTIONAL: Step description
 ```
 
+`~~pointblank.Validate.col_vals_geo_not_dangling`: do any lines stop just short of (or just past)
+another?
+
+```yaml
+- col_vals_geo_not_dangling:
+    columns: geometry                  # REQUIRED: Geometry column(s) of lines
+    tolerance: 1                       # REQUIRED: Distance within which an end dangles, in CRS units
+    format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
+    na_pass: false                     # OPTIONAL: Pass NULL (and empty) geometries
+    brief: "Roads meet at junctions"   # OPTIONAL: Step description
+```
+
 Neither these steps nor the `pb.geo` helpers need `allow_python=True`. See the
 [Validating Geospatial Data](../02-advanced-validation/12-geospatial-data.qmd) page for what each
 one checks.

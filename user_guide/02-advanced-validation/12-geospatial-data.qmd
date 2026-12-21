@@ -25,7 +25,7 @@ longitude get swapped, a minus sign is lost, a missing location is filled in wit
 address is matched to a town of the same name in another country, the outline of a polygon crosses
 itself, or a layer is saved in another coordinate reference system (CRS), which puts every geometry
 in the wrong place. Each of these still looks like a valid number to a range check. Pointblank has
-nine validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
+ten validation methods for points and geometries, and helpers in `pb.geo` for their measures, so
 that a table with locations is validated like any other:
 
 - [`Validate.col_vals_geo_valid()`](`Validate.col_vals_geo_valid`) checks that each geometry (or
@@ -50,6 +50,9 @@ that a table with locations is validated like any other:
 - [`Validate.col_vals_geo_coverage()`](`Validate.col_vals_geo_coverage`) checks that the polygons
   of a column form a valid coverage, meeting only along shared edges with the same vertices (and,
   if asked, with no gaps narrower than a width between them)
+- [`Validate.col_vals_geo_not_dangling()`](`Validate.col_vals_geo_not_dangling`) checks that the
+  lines of a network (such as roads) meet where they nearly meet, with no end that stops just short
+  of another line, or runs just past it
 
 The checks of points made from two numeric columns need nothing installed. Geometries in memory,
 and regions other than bounding boxes, need shapely, which comes with pyproj in the `geo` extra
@@ -679,7 +682,19 @@ Between points in a projected CRS, it's a straight line in the CRS's unit (feet,
 survey feet). A missing point, time, or van fails (or passes with `na_pass=True`) and is left off
 its track, so the next row's speed is from the row before it.
 
-## Overlapping Polygons
+## Checks Across Rows
+
+The checks so far look at one row at a time. Some faults are only seen between rows: two polygons
+that should tile an area but overlap, or leave a gap between them; a polygon loaded twice, the
+second time a little off; or a road that stops just short of the one it should join. Each row is
+still a test unit, which fails when it overlaps another row, when its edges don't fit with its
+neighbours', when too many rows are near it, or when one of its ends dangles, so a row's result
+depends on the other rows. The steps first find the pairs of rows that are near each other (with a
+spatial index in memory, by their bounds in DuckDB, and with the column's spatial index in
+PostGIS), so that a table with many thousands of rows doesn't have each row compared to every
+other one. With `segments=`, the rows of each segment are compared apart.
+
+### Overlapping Polygons
 
 The service areas overlap one another, which they're allowed to do, but the delivery districts
 that the company plans its routes by should tile the city, with each street in one district. Here
@@ -741,11 +756,9 @@ Now North and North-East pass. The tolerance is an area in the units of the CRS,
 in square degrees for geometries in longitude and latitude (and the note says so): project them
 with `pre=` to give it in square metres. An invalid polygon is made valid before it's compared, and
 a geometry that isn't a polygon or a multipolygon is treated as missing. On a DuckDB or PostGIS
-table, the polygons are paired and compared in the database, by their bounds in DuckDB and with
-the column's spatial index in PostGIS, so that a table with many thousands of them doesn't have
-each polygon compared to every other one.
+table, the polygons are paired and compared in the database.
 
-## Polygons That Tile an Area
+### Polygons That Tile an Area
 
 Districts that don't overlap can still fail to fit together. GEOS's coverage operations, such as
 simplifying the districts together for a web map or merging them into larger regions, need a valid
@@ -814,6 +827,89 @@ to use.
 A DuckDB table (from DuckDB 1.5) or a PostGIS table (from PostGIS 3.4, built with GEOS 3.12) is
 checked in the database. On an earlier version, or on another database, the distinct polygons are
 collected and checked with shapely.
+
+### Near Copies
+
+The copy of North-West in the first districts table was exact, so it was easy to find. A layer
+that's loaded a second time through another CRS (say, saved in WGS 84 and projected back) has
+coordinates that differ in their last digits, so it's a *near copy*:
+
+```{python}
+import pandas as pd
+
+reloaded = districts_fixed.iloc[[3]].to_crs("EPSG:4326").to_crs("EPSG:32617")
+districts_reloaded = pd.concat([districts_fixed, reloaded], ignore_index=True)
+
+validation = (
+    pb.Validate(data=districts_reloaded, tbl_name="districts")
+    .col_vals_geo_not_stacked(columns="geometry")
+    .col_vals_geo_not_stacked(columns="geometry", within=0.01)
+    .interrogate()
+)
+
+validation
+```
+
+The first step passes, since no two districts are at exactly the same location. With `within=0.01`,
+two geometries are at the same location when every point of each is within 1 cm of the other (the
+Hausdorff distance between them is no more than 1 cm), so the second step fails North-West and its
+copy. [`Validate.col_vals_geo_not_overlapping()`](`Validate.col_vals_geo_not_overlapping`) fails
+them too, but as an overlap of 25 km², and a near copy of a line or a point has no area to overlap.
+A polygon inside a much larger one overlaps it, but isn't near it, so the two checks find different
+faults.
+
+### Lines That Should Meet
+
+Lines that should form a network, such as roads, rivers, or pipes, are often digitized one at a
+time, with their ends placed by eye. A road that stops just short of the one that it should join
+(an *undershoot*), or runs just past it (an *overshoot*), looks connected on a map, but a route
+along the network can't pass through the gap. Here are some of the city's roads, in the same CRS:
+Bay St meets King St at a T-junction, King St E carries on from the end of King St, and Sherbourne
+St meets King St E. Church St was digitized to stop 30 cm short of King St, and Jarvis St runs
+20 cm past King St E:
+
+```{python}
+roads = gpd.GeoDataFrame(
+    {
+        "road": ["King St", "Bay St", "Church St", "King St E", "Jarvis St", "Sherbourne St"],
+        "geometry": [
+            shapely.LineString([(625_000, 4_832_000), (630_000, 4_832_000)]),
+            shapely.LineString([(627_000, 4_832_000), (627_000, 4_834_000)]),
+            shapely.LineString([(628_500, 4_832_000.3), (628_500, 4_834_000)]),
+            shapely.LineString([(630_000, 4_832_000), (633_000, 4_832_000)]),
+            shapely.LineString([(631_500, 4_834_000), (631_500, 4_831_999.8)]),
+            shapely.LineString([(632_500, 4_832_000), (632_500, 4_830_500)]),
+        ],
+    },
+    crs="EPSG:32617",
+)
+
+validation = (
+    pb.Validate(data=roads, tbl_name="roads")
+    .col_vals_geo_not_dangling(columns="geometry", tolerance=1)
+    .interrogate()
+)
+
+validation
+```
+
+An end of a line *dangles* when it doesn't touch any other line but is within `tolerance=` of one
+(here, 1 m). An end that touches another line, at its end or anywhere along it, is connected, and
+an end that's further than the tolerance from every line is a real dead end (the far ends of Bay
+St and Sherbourne St), so only Church St and Jarvis St fail. The step report gives where each
+dangling end is, and how far it is from the nearest line:
+
+```{python}
+validation.get_step_report(i=1)
+```
+
+Touching is exact, so an end that's off a line by a rounding error dangles too, as it should for a
+network. The ends of a multiline are checked against its other parts as well as the other rows'
+lines; a closed line (a ring) has no ends; and the copies of a line touch each other, so their ends
+never dangle. The tolerance is a distance in the units of the CRS, so for lines in longitude and
+latitude it's in degrees (and the note says so). A geometry that isn't a line or a multiline is
+treated as missing. To fix a dangle, snap the end to the line that it's near (and, at a T-junction,
+add the end to that line as a vertex), or extend or trim its line to meet it.
 
 ## In Polars
 

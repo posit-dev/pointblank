@@ -1,6 +1,7 @@
 """
 The checks across rows of a geometry column: `col_vals_geo_not_overlapping()`,
-`col_vals_geo_coverage()`, and `col_vals_geo_not_stacked()` of geometries with `within=`.
+`col_vals_geo_coverage()`, `col_vals_geo_not_dangling()`, and `col_vals_geo_not_stacked()` of
+geometries with `within=`.
 
 A row's result depends on the other rows. For the overlaps, the pairs of rows that may meet are
 found first:
@@ -30,6 +31,14 @@ distinct geometries within `within` of each other (by `dwithin` in the `STRtree`
 grown by `within` in DuckDB, and by `ST_DWithin()` in PostGIS) are kept if each geometry's buffer
 of `within` covers the other (two points by their distance), and each geometry counts the rows of
 the ones it's near, with its own.
+
+The dangles are found from the ends of the parts of the distinct lines (other than closed parts,
+and the lines shared by more than one row, which touch their copies): each end is paired with the
+parts of every row whose bounds, grown by `tolerance`, hold it (by `dwithin` in the `STRtree`, by
+the bounds in DuckDB, again as an `IE_JOIN`, with the empty parts and the geometries that aren't
+lines given null bounds instead of filtered out, which makes DuckDB plan a slower merge join, and
+by `ST_DWithin()` in PostGIS), other than its own part. An end dangles if it touches none of them
+and is within `tolerance` of one, and a row's reason gives the first of its dangling ends.
 """
 
 from __future__ import annotations
@@ -1401,3 +1410,409 @@ def near_copies(
         return _spread_out_geometries(fetch, lambda _: near, in_lon_lat)
 
     return results, in_memory_locations
+
+
+# ---------------------------------------------------------------------------------------------
+# `col_vals_geo_not_dangling()`
+# ---------------------------------------------------------------------------------------------
+
+# The reason of a geometry that isn't a line or a multiline, which has no ends
+NOT_LINE_REASON = "not a line"
+
+# The columns that the dangles give, with their types: the number of a line's dangling ends (for
+# the step's note) is taken off with the status
+_ENDS_COLUMN = "pb_geo_ends_"
+_DANGLE_COLUMNS = {REASON_COLUMN: "string", _ENDS_COLUMN: "int64"}
+
+
+def _dangle_reason(ends: int, x: float, y: float, distance: float) -> str:
+    where = f"({_coordinate_text(x)}, {_coordinate_text(y)}), {_area_text(distance)} from a line"
+    if ends == 1:
+        return f"dangle: end at {where}"
+    return f"dangle: {ends} ends, first at {where}"
+
+
+def _dangles(geometries: Geometries, counts: Any, tolerance: float) -> dict[str, Any]:
+    """
+    The reason that each geometry fails `col_vals_geo_not_dangling()` (`None` if it passes), with
+    its number of dangling ends (see `_DANGLE_COLUMNS`), and why it can't be checked (`empty`,
+    `undecodable`, or `not_line`), with shapely, for geometries that each have `counts` rows.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    values = geometries.values
+    unusable = np.full(len(values), None, dtype=object)
+    out = {name: np.full(len(values), None, dtype=object) for name in _DANGLE_COLUMNS}
+    present = np.flatnonzero([value is not None for value in values])
+    geoms = values[present]
+    if len(geoms):
+        empty = shapely.is_empty(geoms)
+        # (a linear ring, which a WKB can't hold but shapely can, is a closed line)
+        lines = np.isin(shapely.get_type_id(geoms), (1, 2, 5))
+        flag = np.full(len(geoms), None, dtype=object)
+        flag[~empty & ~lines] = "not_line"
+        flag[empty] = "empty"
+        unusable[present] = flag
+        rows = present[~empty & lines]
+        if len(rows):
+            computed = _distinct_dangles(values[rows], np.asarray(counts)[rows], tolerance)
+            for name, value in computed.items():
+                out[name][rows] = value
+    unusable[geometries.undecodable] = "undecodable"
+    return {UNUSABLE_COLUMN: unusable, **out}
+
+
+def _distinct_dangles(geoms: Any, counts: Any, tolerance: float) -> dict[str, Any]:
+    """
+    The columns of `_DANGLE_COLUMNS` for `geoms` (lines), from the ends of the parts of the
+    distinct ones: an end dangles if it meets no other part (of any row) but is within `tolerance`
+    of one. A closed part has no ends, and the ends of a line of more than one row meet its copies.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    keys, first, inverse = np.unique(
+        shapely.to_wkb(geoms).astype(object), return_index=True, return_inverse=True
+    )
+    inverse = inverse.reshape(-1)
+    weights = np.zeros(len(keys), dtype=np.int64)
+    np.add.at(weights, inverse, counts)
+    distinct = geoms[first]
+
+    # The parts of the distinct lines (in order, so that a line's parts are together), and the
+    # start and the end of each part that isn't closed, of a line of one row
+    parts, owner = shapely.get_parts(distinct, return_index=True)
+    kept = ~shapely.is_empty(parts)
+    parts, owner = parts[kept], owner[kept]
+    has_ends = np.flatnonzero(~shapely.is_closed(parts) & (weights[owner] == 1))
+    ends = np.concatenate(
+        [shapely.get_point(parts[has_ends], 0), shapely.get_point(parts[has_ends], -1)]
+    )
+    end_part = np.concatenate([has_ends, has_ends])
+    end_number = np.repeat([0, 1], len(has_ends))
+
+    # The parts within `tolerance` of each end, other than its own
+    i, j = shapely.STRtree(parts).query(ends, predicate="dwithin", distance=tolerance)
+    other = j != end_part[i]
+    i, j = i[other], j[other]
+    meets = np.zeros(len(ends), dtype=bool)
+    meets[i[shapely.intersects(ends[i], parts[j])]] = True
+    nearest = np.full(len(ends), np.inf)
+    np.fmin.at(nearest, i, shapely.distance(ends[i], parts[j]))
+    dangling = np.flatnonzero(~meets & (nearest <= tolerance))
+
+    # Each line's dangling ends, the first of which (by its part, and the start before the end)
+    # is given in the reason
+    dangling = dangling[np.lexsort((end_number[dangling], end_part[dangling]))]
+    line = owner[end_part[dangling]]
+    n_ends = np.bincount(line, minlength=len(keys))
+    lines, first_end = np.unique(line, return_index=True)
+    reasons = np.full(len(keys), None, dtype=object)
+    numbers = np.full(len(keys), None, dtype=object)
+    for k, e in zip(lines, dangling[first_end]):
+        reasons[k] = _dangle_reason(
+            int(n_ends[k]),
+            float(shapely.get_x(ends[e])),
+            float(shapely.get_y(ends[e])),
+            float(nearest[e]),
+        )
+    numbers[lines] = n_ends[lines].tolist()
+    return {REASON_COLUMN: reasons[inverse], _ENDS_COLUMN: numbers[inverse]}
+
+
+def _sql_dangle_where(x: Any, y: Any, distance: Any, backend: str) -> Any:
+    """Where an end dangles, and how far from a line, in the database (see `_dangle_reason()`)."""
+    import ibis
+
+    # (a coordinate of `-0` is written `0`, as `_coordinate_text()` does; a distance of 0, from an
+    # end that's off a line only by rounding, isn't given to `_sql_area_text()`, whose logarithm
+    # PostgreSQL can't take)
+    far = distance > 0
+    return (
+        "("
+        + _sql_coordinate(x + 0.0, backend, digits=12)
+        + ", "
+        + _sql_coordinate(y + 0.0, backend, digits=12)
+        + "), "
+        + ibis.ifelse(far, _sql_area_text(ibis.ifelse(far, distance, 1.0)), ibis.literal("0"))
+        + " from a line"
+    )
+
+
+def _sql_dangles(native: Any, column: str, backend: str, tolerance: float) -> Any:
+    """The table with the columns of `_dangles()`, in the database."""
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    G = dt.geometry
+    raw = native[column]
+    geometry = _sql_geometry(raw, backend)
+    if backend == "postgres":
+        # (EWKB keeps the SRID, which PostGIS needs to compare geometries)
+        key_of = _st("ST_AsEWKB", (G,), dt.binary)
+        from_key = _st("ST_GeomFromEWKB", (dt.binary,), G)
+    else:
+        key_of = lambda g: _sql_wkb(g, backend)  # noqa: E731
+        from_key = _st("ST_GeomFromWKB", (dt.binary,), G)
+    intersects = _st("ST_Intersects", (G, G), dt.boolean)
+    distance = _st("ST_Distance", (G, G), dt.float64)
+    d_within = _st("ST_DWithin", (G, G, dt.float64), dt.boolean)
+    start_point = _st("ST_StartPoint", (G,), G)
+    end_point = _st("ST_EndPoint", (G,), G)
+    is_closed = _st("ST_IsClosed", (G,), dt.boolean)
+    is_empty = sql_function(backend, "is_empty", "boolean")
+    no_geometry = ibis.null(G)
+    no_bound = no_distance = ibis.null("float64")
+    t = ibis.literal(float(tolerance), type="float64")
+
+    def lines(g: Any) -> Any:
+        is_line = _sql_type_name(g, backend).isin(["linestring", "multilinestring"])
+        return (~is_empty(g) & is_line).fill_null(False)
+
+    def parts_of(table: Any, line: str, kept: list[str], prefix: str) -> Any:
+        # (each part of the lines of `line`, with its number from 1, in the order that
+        # `shapely.get_parts()` gives them in)
+        if backend == "postgres":
+            count_parts = _st("ST_NumGeometries", (G,), dt.int64)
+            geometry_n = _st("ST_GeometryN", (G, dt.int32), G)
+            numbered = table.select(
+                *kept,
+                line,
+                **{f"{prefix}part": ibis.range(1, count_parts(table[line]) + 1, 1).unnest()},
+            )
+            part = numbered[f"{prefix}part"]
+            return numbered.select(
+                *kept,
+                f"{prefix}part",
+                **{f"{prefix}g": geometry_n(numbered[line], part.cast("int32"))},
+            )
+        dump = _st("ST_Dump", (G,), _dump_type())
+        dumped = table.select(*kept, pb_geo_u_=dump(table[line]).unnest())
+        u = dumped.pb_geo_u_
+        return dumped.select(
+            *kept,
+            **{f"{prefix}part": ibis.coalesce(u.path[0], 1).cast("int64"), f"{prefix}g": u.geom},
+        )
+
+    # The ends of the parts that aren't closed of the distinct lines of one row (a line of more
+    # than one row meets its copies), rebuilt from their keys; with no filter, whose estimate
+    # makes DuckDB 1.5 plan a `PIECEWISE_MERGE_JOIN` (on one of the bounds) rather than an
+    # `IE_JOIN`, so an end that isn't checked has no point, and isn't joined
+    distinct = (
+        native.select(**{f"{_A}k": key_of(geometry)})
+        .group_by(f"{_A}k")
+        .aggregate(**{f"{_A}n": ibis._.count()})
+    )
+    rebuilt = distinct.mutate(**{f"{_A}raw": from_key(distinct[f"{_A}k"])})
+    a_usable = (rebuilt[f"{_A}n"] == 1) & lines(rebuilt[f"{_A}raw"])
+    rebuilt = rebuilt.select(
+        f"{_A}k", **{f"{_A}line": ibis.ifelse(a_usable, rebuilt[f"{_A}raw"], no_geometry)}
+    )
+    parts = parts_of(rebuilt, f"{_A}line", [f"{_A}k"], _A)
+    # (the start and the end of each part, from an array rather than a union, which DuckDB 1.5
+    # would plan on a CTE)
+    ends = parts.mutate(**{f"{_A}end": ibis.array([0, 1]).unnest()})
+    g = ends[f"{_A}g"]
+    point = ibis.cases(
+        (is_empty(g) | is_closed(g), no_geometry),
+        (ends[f"{_A}end"] == 0, start_point(g)),
+        else_=end_point(g),
+    )
+    ends = ends.select(f"{_A}k", f"{_A}part", f"{_A}end", **{f"{_A}p": point})
+    a = ends.mutate(**{f"{_A}x": ends[f"{_A}p"].x(), f"{_A}y": ends[f"{_A}p"].y()})
+
+    # Every row (with no `group_by()`, which would make DuckDB 1.5 plan both sides on a CTE): in
+    # DuckDB, its parts, joined to the ends on their bounds grown by `tolerance`; in PostGIS, its
+    # line, joined on `ST_DWithin()` of the column itself, for its GiST index (if it isn't a
+    # geography), and split into its parts after the join
+    b_line = ibis.ifelse(lines(geometry), geometry, no_geometry)
+    if backend == "postgres":
+        join = raw if raw.type().geotype != "geography" else geometry
+        b = native.select(**{f"{_B}k": key_of(geometry), f"{_B}line": b_line, f"{_B}join": join})
+        rows = a.join(b, [d_within(a[f"{_A}p"], b[f"{_B}join"], t)])
+        joined = parts_of(rows, f"{_B}line", [*a.columns, f"{_B}k"], _B)
+    else:
+        b = native.select(**{f"{_B}k": key_of(geometry), f"{_B}line": b_line})
+        b = parts_of(b, f"{_B}line", [f"{_B}k"], _B)
+        # (an empty part has no bounds, so it isn't joined)
+        b_usable = ~is_empty(b[f"{_B}g"])
+        b = b.mutate(
+            **{
+                f"{_B}{name}": ibis.ifelse(
+                    b_usable, sql_function(backend, name, "float64")(b[f"{_B}g"]), no_bound
+                )
+                for name in ("x_min", "x_max", "y_min", "y_max")
+            }
+        )
+        joined = a.join(
+            b,
+            [
+                a[f"{_A}x"] - t <= b[f"{_B}x_max"],
+                b[f"{_B}x_min"] <= a[f"{_A}x"] + t,
+                a[f"{_A}y"] - t <= b[f"{_B}y_max"],
+                b[f"{_B}y_min"] <= a[f"{_A}y"] + t,
+            ],
+        )
+
+    # Whether each end meets each part near it, other than its own, and how far it is from it (the
+    # tests are columns after the join, not a filter, which DuckDB would push into it; an empty
+    # part, whose distance DuckDB gives as 0, is never near)
+    pa, pb = joined[f"{_A}p"], joined[f"{_B}g"]
+    own = (joined[f"{_A}k"] == joined[f"{_B}k"]) & (joined[f"{_A}part"] == joined[f"{_B}part"])
+    skipped = own | is_empty(pb)
+    one, zero = ibis.literal(1, type="int64"), ibis.literal(0, type="int64")
+    scored = joined.select(
+        f"{_A}k",
+        f"{_A}part",
+        f"{_A}end",
+        f"{_A}x",
+        f"{_A}y",
+        pb_geo_meets_=ibis.ifelse(skipped, zero, ibis.ifelse(intersects(pa, pb), one, zero)),
+        pb_geo_d_=ibis.ifelse(skipped, no_distance, distance(pa, pb)),
+    )
+    by_end = scored.group_by([f"{_A}k", f"{_A}part", f"{_A}end"]).aggregate(
+        pb_geo_x_=scored[f"{_A}x"].max(),
+        pb_geo_y_=scored[f"{_A}y"].max(),
+        pb_geo_meets_=scored.pb_geo_meets_.max(),
+        pb_geo_d_=scored.pb_geo_d_.min(),
+    )
+    dangling = by_end.filter((by_end.pb_geo_meets_ == 0) & (by_end.pb_geo_d_ <= t))
+
+    # Each line's dangling ends, the first of which (by its part, and the start before the end) is
+    # given in the reason
+    order = dangling[f"{_A}part"] * 2 + dangling[f"{_A}end"]
+    found = dangling.group_by(f"{_A}k").aggregate(
+        pb_geo_ends_=dangling.count(),
+        pb_geo_x_=dangling.pb_geo_x_.argmin(order),
+        pb_geo_y_=dangling.pb_geo_y_.argmin(order),
+        pb_geo_d_=dangling.pb_geo_d_.argmin(order),
+    )
+    found = found.select(
+        f"{_A}k",
+        "pb_geo_ends_",
+        pb_geo_where_=_sql_dangle_where(found.pb_geo_x_, found.pb_geo_y_, found.pb_geo_d_, backend),
+    )
+    found = found.select(
+        f"{_A}k",
+        "pb_geo_ends_",
+        pb_geo_reason_=ibis.ifelse(
+            found.pb_geo_ends_ == 1,
+            "dangle: end at " + found.pb_geo_where_,
+            "dangle: "
+            + found.pb_geo_ends_.cast("string")
+            + " ends, first at "
+            + found.pb_geo_where_,
+        ),
+    )
+
+    keyed = native.mutate(**{_KEY_COLUMN: key_of(geometry)})
+    results = keyed.left_join(found, keyed[_KEY_COLUMN] == found[f"{_A}k"])
+    unusable = ibis.cases(
+        (is_empty(geometry), ibis.literal("empty")),
+        (~_sql_type_name(geometry, backend).isin(["linestring", "multilinestring"]), "not_line"),
+        else_=ibis.null("string"),
+    )
+    return results.select(
+        *[results[c] for c in native.columns],
+        **{
+            UNUSABLE_COLUMN: unusable,
+            REASON_COLUMN: results.pb_geo_reason_,
+            _ENDS_COLUMN: results.pb_geo_ends_,
+        },
+    )
+
+
+def interrogate_geo_not_dangling(
+    tbl: Any, column: str, tolerance: float, format: str | None, na_pass: bool
+) -> tuple[Any, dict[str, Any]]:
+    """
+    Check that no end of each line of a column dangles: that each end of each of its parts (other
+    than a closed one, which has no ends) meets another line, of another row or another part of
+    its own, or is more than `tolerance` (in the units of the CRS) from every other line. An end
+    near a line that it doesn't meet is one that undershoots or overshoots it. A geometry that
+    isn't a line or a multiline, or that's empty or can't be decoded, is treated as missing, so
+    `na_pass` decides; it isn't a line that an end can meet either.
+
+    The reason each row fails is in the `pb_reason_` column of the results (`dangle: end at (5,
+    0.3), 0.3 from a line`, or `dangle: 2 ends, first at ...`: where its first dangling end is,
+    and how far it is from the nearest line). Returns the results table and, for the step's note,
+    the number of failing rows and the number of their dangling ends.
+    """
+    step = "col_vals_geo_not_dangling"
+    nw_tbl = nw.from_native(tbl)
+    was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
+    for name in (UNUSABLE_COLUMN, _STATUS_COLUMN, _KEY_COLUMN, *_DANGLE_COLUMNS):
+        _check_step_columns(nw_tbl, [column], step, name)
+    crs = _column_or_database_crs(nw_tbl, column)
+    kind = geometry_kind(nw_tbl, column, step=step, format=format)
+    backend = None
+    if kind == SQL:
+        import ibis
+
+        backend = ibis.get_backend(nw_tbl.to_native()).name
+
+    if backend in SQL_BACKENDS:
+        results = nw.from_native(_sql_dangles(nw_tbl.to_native(), column, backend, tolerance))
+    else:
+        results = with_geo_values(
+            nw_tbl,
+            column,
+            step=step,
+            added={UNUSABLE_COLUMN: "string", **_DANGLE_COLUMNS},
+            compute=lambda geometries, counts: _dangles(geometries, counts, tolerance),
+            format=format,
+            counted=True,
+        )
+
+    missing = nw.col(column).is_null()
+    unusable = nw.col(UNUSABLE_COLUMN)
+    reason = nw.col(REASON_COLUMN)
+    results = results.with_columns(
+        nw.when(missing)
+        .then(nw.lit(MISSING_REASON))
+        .otherwise(
+            nw.when(~unusable.is_null())
+            .then(unusable)
+            .otherwise(nw.when(~reason.is_null()).then(nw.lit("dangle")))
+        )
+        .alias(_STATUS_COLUMN),
+    ).with_columns(
+        nw.when(missing)
+        .then(nw.lit(MISSING_REASON))
+        .otherwise(
+            # (`is_null()` first, since in PyArrow narwhals 2.11 gives null where a condition is
+            # null, whatever the `otherwise()`)
+            nw.when(unusable.is_null())
+            .then(reason)
+            .otherwise(
+                nw.when(unusable == "not_line").then(nw.lit(NOT_LINE_REASON)).otherwise(unusable)
+            )
+        )
+        .alias(REASON_COLUMN),
+        pb_is_good_=nw.when(nw.col(_STATUS_COLUMN).is_null())
+        .then(nw.lit(True))
+        .otherwise(
+            nw.when(nw.col(_STATUS_COLUMN) == "dangle")
+            .then(nw.lit(False))
+            .otherwise(nw.lit(na_pass))
+        ),
+    )
+    counts, sums = _status_counts(results, (_ENDS_COLUMN,))
+    info = {
+        "n_dangling": counts.get("dangle", 0),
+        "n_ends": sums[_ENDS_COLUMN],
+        "tolerance": tolerance,
+        "n_missing": counts.get(MISSING_REASON, 0),
+        "n_empty": counts.get("empty", 0),
+        "n_undecodable": counts.get("undecodable", 0),
+        "n_not_line": counts.get("not_line", 0),
+        "geographic": is_geographic(crs),
+        "crs": crs_label(crs),
+    }
+    results = results.drop([UNUSABLE_COLUMN, _STATUS_COLUMN, _ENDS_COLUMN])
+    return _lazy_if_needed(results, was_polars_lazy).to_native(), info

@@ -158,6 +158,7 @@ def _get_api_text() -> str:
         "Validate.col_vals_geo_speed",
         "Validate.col_vals_geo_not_overlapping",
         "Validate.col_vals_geo_coverage",
+        "Validate.col_vals_geo_not_dangling",
         "Validate.col_vals_text_quality",
         "Validate.col_vals_in_language",
         "Validate.col_vals_token_len",

@@ -5998,6 +5998,12 @@ def _validation_info_to_step(
             params["gap_width"] = values["gap_width"]
         if values.get("format") is not None:
             params["format"] = values["format"]
+    elif at == "col_vals_geo_not_dangling":
+        _columns_param()
+        values = cast(dict[str, Any], vi.values or {})
+        params["tolerance"] = values.get("tolerance")
+        if values.get("format") is not None:
+            params["format"] = values["format"]
     elif at == "col_geo_crs_match":
         _columns_param()
         values = cast(dict[str, Any], vi.values or {})
@@ -21050,6 +21056,253 @@ class Validate:
 
         return self
 
+    def col_vals_geo_not_dangling(
+        self,
+        columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
+        tolerance: float,
+        format: str | None = None,
+        na_pass: bool = False,
+        pre: Callable | None = None,
+        segments: SegmentSpec | None = None,
+        thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
+        actions: Actions | None = None,
+        brief: str | bool | None = None,
+        active: bool | Callable = True,
+        dimension: str | None = None,
+    ) -> Validate:
+        """
+        Validate whether the lines of a column have dangling ends.
+
+        The `col_vals_geo_not_dangling()` validation method checks that the lines of a column
+        connect where they nearly meet. An end of a line *dangles* when it doesn't touch any other
+        line but is within `tolerance=` of one. A row fails when its line has a dangling end. Each
+        row is a test unit.
+
+        Lines that should form a network (roads, rivers, pipes, or power lines) are often
+        digitized one at a time, and their ends are placed by eye or snapped to the wrong vertex.
+        A line that stops just short of the one that it should join (an *undershoot*) or runs just
+        past it (an *overshoot*) looks connected on a map, but it isn't: a route along the network
+        can't pass through the gap, and an overshoot leaves a short stub beyond the junction. Each
+        line is valid on its own, so only comparing its ends to the other rows' lines finds the
+        fault.
+
+        Each end of a line (its first and last points) is checked against the other lines: those
+        of the other rows, and the other parts of a multiline. An end that touches another line,
+        at one of its ends or anywhere along it (as at a T-junction), is connected. An end that
+        touches no line and is more than `tolerance=` from every one is taken to be a real dead
+        end, such as that of a cul-de-sac, so it passes too. Only an end in between, near a line
+        without touching it, dangles. A closed line (a ring, whose first and last points are the
+        same) has no ends. The copies of a line (the same line in more than one row) touch each
+        other, so their ends never dangle. With `segments=`, the lines of each segment are
+        compared apart.
+
+        Touching is exact: an end that's off a line by a rounding error (say, 1e-12) doesn't touch
+        it, and so it dangles. This is what a network needs, since a line that's apart from
+        another by any distance isn't joined to it. To fix a dangle, snap the end to the line (and,
+        at a T-junction, add the end to the line as a vertex), or extend or trim the line to meet
+        the other.
+
+        A geometry that isn't a line or a multiline, an empty geometry, or a value that can't be
+        decoded as one, is treated as missing, so it passes or fails as `na_pass=` says, and it
+        isn't a line that an end can touch. The reason that a row fails is in a column of the
+        results called `pb_reason_`, with where its dangling end is, and how far it is from the
+        nearest line (e.g., `dangle: end at (5, 0.3), 0.3 from a line`, or `dangle: 2 ends, first
+        at (5, 0.3), 0.3 from a line` for a line with more than one). The step's note gives the
+        number of dangling ends.
+
+        Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`).
+        The geometry column of a DuckDB or PostGIS table is compared in the database, with the
+        ends paired with the lines near them by their bounds (in DuckDB) or by the column's spatial
+        index (in PostGIS), and its binary or text columns have their distinct values decoded and
+        compared.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+            multiple columns are supplied or resolved, there will be a separate validation step
+            generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
+            WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
+            spatial type of a DuckDB or PostGIS table.
+        tolerance
+            The distance within which an end that doesn't touch a line dangles, as a number
+            greater than 0, in the units of the column's CRS: an end that's further than this from
+            every line is a dead end, and passes. For coordinates in longitude and latitude it's
+            in degrees, where `0.00001` is about 1.1 m, `0.0001` about 11 m, and `0.001` about
+            110 m from north to south; from east to west a degree is shorter away from the equator
+            (about 0.7 times as long at 45 degrees of latitude).
+        format
+            How the geometries of a column of text or binary values are written: `"wkt"` for
+            text (which is required, since a text column isn't taken to hold geometries
+            otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+            the column's type.
+        na_pass
+            Should a missing value pass? A geometry that isn't a line or a multiline, an empty
+            geometry, or a value that can't be decoded as one, is treated as missing. The default
+            is `False`.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list).
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"consistency"`. This label appears in the validation report and feeds
+            the overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `tolerance=` isn't a number greater than 0, if `format=` isn't `None`, `"wkt"`, or
+            `"wkb"`, or if a column is a [`geo.point()`](`pointblank.geo.point`).
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_header=False, report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        For the examples here, we'll use a small table of road centrelines, in a local survey grid
+        in metres. Oak Ave meets Main St at a T-junction, and Pine Rd carries on from the end of
+        Main St. Elm St was digitized to stop 0.4 m short of Main St, and Birch Ln runs 0.3 m past
+        Pine Rd.
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        roads = pl.DataFrame(
+            {
+                "road": ["Main St", "Oak Ave", "Elm St", "Pine Rd", "Birch Ln"],
+                "centreline": [
+                    "LINESTRING (1000 2000, 1500 2000)",
+                    "LINESTRING (1200 2000, 1200 2300)",
+                    "LINESTRING (1350 2000.4, 1350 2250)",
+                    "LINESTRING (1500 2000, 1800 2000)",
+                    "LINESTRING (1650 2200, 1650 1999.7)",
+                ],
+            }
+        )
+        ```
+
+        Let's validate that no road has an end within 1 m of another road that it doesn't meet:
+
+        ```{python}
+        validation = (
+            pb.Validate(data=roads)
+            .col_vals_geo_not_dangling(columns="centreline", tolerance=1, format="wkt")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Two roads fail: Elm St, which undershoots Main St, and Birch Ln, which overshoots Pine Rd.
+        The far ends of the roads (such as that of Oak Ave, 300 m from Main St) are dead ends, so
+        they pass. The step report shows where each failing road's dangling end is, and how far it
+        is from the nearest road:
+
+        ```{python}
+        validation.get_step_report(i=1)
+        ```
+
+        The tolerance decides which gaps are mistakes. With `tolerance=0.35`, the 0.4 m gap at the
+        end of Elm St is taken to be a real dead end:
+
+        ```{python}
+        (
+            pb.Validate(data=roads)
+            .col_vals_geo_not_dangling(columns="centreline", tolerance=0.35, format="wkt")
+            .interrogate()
+        )
+        ```
+
+        Only Birch Ln fails now, since its end is 0.3 m past Pine Rd.
+        """
+
+        assertion_type = _get_fn_name()
+
+        if (
+            isinstance(tolerance, bool)
+            or not isinstance(tolerance, (int, float))
+            or not math.isfinite(tolerance)
+            or tolerance <= 0
+        ):
+            raise ValueError(f"`tolerance=` must be a number greater than 0, not {tolerance!r}.")
+        _check_boolean_input(param=na_pass, param_name="na_pass")
+        resolved_columns = _geo_step_columns(columns, format=format)
+        if any(isinstance(c, GeoPoint) for c in resolved_columns):
+            raise ValueError(
+                "`col_vals_geo_not_dangling()` checks a geometry column of lines, not a "
+                "`pb.geo.point()`, which is always a point."
+            )
+        _check_pre(pre=pre)
+        _check_thresholds(thresholds=thresholds)
+        _check_active_input(param=active, param_name="active")
+
+        thresholds = (
+            self._normalized_thresholds()
+            if thresholds is None
+            else _normalize_thresholds_creation(thresholds)
+        )
+        brief = self._normalized_brief() if brief is None else _transform_auto_brief(brief=brief)
+
+        values = {"tolerance": tolerance, "format": format}
+
+        for column in resolved_columns:
+            val_info = _ValidationInfo(
+                assertion_type=assertion_type,
+                column=column,
+                values=dict(values),
+                na_pass=na_pass,
+                pre=pre,
+                segments=segments,
+                thresholds=thresholds,
+                actions=actions,
+                brief=brief,
+                active=active,
+                dimension=dimension,
+            )
+
+            self._add_validation(validation_info=val_info)
+
+        return self
+
     def col_vals_text_quality(
         self,
         columns: str | list[str],
@@ -25768,6 +26021,28 @@ class Validate:
                         )
                         validation._add_note(
                             key="geo_coverage", markdown=geo_note_html, text=geo_note_text
+                        )
+
+                    elif assertion_type == "col_vals_geo_not_dangling":
+                        na_pass = cast(bool, na_pass)
+                        from pointblank._geo_pairs import interrogate_geo_not_dangling
+
+                        results_tbl, validation.val_info = interrogate_geo_not_dangling(
+                            tbl=data_tbl_step,
+                            column=cast(str, column),
+                            tolerance=value["tolerance"],
+                            format=value.get("format"),
+                            na_pass=na_pass,
+                        )
+                        geo_note_html, geo_note_text = _create_geo_not_dangling_note(
+                            validation.val_info,
+                            column=cast(str, column),
+                            na_pass=na_pass,
+                            lang=self._normalized_lang(),
+                            locale=self._normalized_locale(),
+                        )
+                        validation._add_note(
+                            key="geo_not_dangling", markdown=geo_note_html, text=geo_note_text
                         )
 
                     elif assertion_type == "col_geo_crs_match":
@@ -34397,6 +34672,7 @@ def _create_autobrief_or_failure_text(
         "col_vals_geo_speed",
         "col_vals_geo_not_overlapping",
         "col_vals_geo_coverage",
+        "col_vals_geo_not_dangling",
         "col_geo_crs_match",
     ):
         return _create_text_geo(
@@ -35307,6 +35583,7 @@ def _create_text_geo(
         max_speed=_geo_speed_text(values),
         max_overlap=_geo_overlap_text(values),
         gap_width=_geo_gap_text(values),
+        tolerance=_geo_tolerance_text(values),
         within=_geo_within_text(values) if values.get("within") is not None else "",
     )
 
@@ -37090,6 +37367,7 @@ def _add_report_step_text(
             "col_vals_geo_speed",
             "col_vals_geo_not_overlapping",
             "col_vals_geo_coverage",
+            "col_vals_geo_not_dangling",
             "col_geo_crs_match",
         ]:
             values_upd.append(_geo_values_text(assertion_type[i], value, lang))
@@ -38849,6 +39127,10 @@ def _geo_values_parts(
         main = "COVERAGE"
         if value.get("gap_width", 0):
             badges.append(f"GAP {_geo_gap_text(value)}")
+    elif assertion_type == "col_vals_geo_not_dangling":
+        # (e.g., `NO DANGLES`, with `WITHIN 1` for the `tolerance=`)
+        main = "NO DANGLES"
+        badges.append(f"WITHIN {_geo_tolerance_text(value)}")
     elif assertion_type == "col_geo_crs_match":
         main = crs_label(value["crs"]) or "CRS"
         if value.get("exact"):
@@ -39388,6 +39670,14 @@ def _geo_gap_text(values: dict) -> str:
     return str(int(gap)) if float(gap).is_integer() else f"{gap:g}"
 
 
+def _geo_tolerance_text(values: dict) -> str:
+    """The `tolerance=` of a `col_vals_geo_not_dangling()` step, as it was given."""
+    tolerance = values.get("tolerance")
+    if tolerance is None:
+        return ""
+    return str(int(tolerance)) if float(tolerance).is_integer() else f"{tolerance:g}"
+
+
 def _create_geo_not_overlapping_note(
     info: dict[str, Any],
     column: str,
@@ -39530,6 +39820,57 @@ def _create_geo_coverage_note(
     if info.get("geographic") and (n_invalid or gap_width):
         sentences.append(
             NOTES_TEXT["geo_note_degrees_length"]["en"].format(column=column, crs=info.get("crs"))
+        )
+    text = " ".join(sentences)
+    return _note_html(text), text
+
+
+def _create_geo_not_dangling_note(
+    info: dict[str, Any],
+    column: str,
+    na_pass: bool = False,
+    lang: str = "en",
+    locale: str = "en",
+) -> tuple[str, str]:
+    """
+    Create the note of a `col_vals_geo_not_dangling()` step (HTML and plain text): how many rows
+    have a line with a dangling end, and how many dangling ends there are in all, and how to fix
+    them; and the geometries that aren't lines and the empty, undecodable, and missing values.
+    """
+    if lang != "en":
+        text = _geo_not_dangling_note_text(info, column, na_pass, _GeoNoteText(lang, locale))
+        return _note_html(text), text
+
+    n_dangling = info.get("n_dangling", 0)
+    n_ends = info.get("n_ends", 0)
+    n_not_line = info.get("n_not_line", 0)
+    tolerance = _geo_tolerance_text(info)
+    if n_dangling:
+        has = "has" if n_dangling == 1 else "have"
+        sentences = [
+            f"{_plural(n_dangling, 'row')} {has} a line with a dangling end: an end within "
+            f"{tolerance} of a line that it doesn't touch ({_plural(n_ends, 'dangling end')} "
+            "in all).",
+            NOTES_TEXT["geo_note_dangle_fix"]["en"],
+        ]
+    else:
+        sentences = [f"No line has an end within {tolerance} of a line that it doesn't touch."]
+    outcome = _geo_outcome(na_pass)
+    if n_not_line:
+        it = "it" if n_not_line == 1 else "they"
+        sentences.append(
+            f"{_plural(n_not_line, 'row')} had a geometry that isn't a line or a multiline; like "
+            f"missing values, {it} {outcome}."
+        )
+    unusable = _geo_unusable_sentence(info.get("n_empty", 0), info.get("n_undecodable", 0), outcome)
+    if unusable:
+        sentences.append(unusable)
+    n_missing = info.get("n_missing", 0)
+    if n_missing:
+        sentences.append(f"{_plural(n_missing, 'row')} had a missing value and {outcome}.")
+    if info.get("geographic"):
+        sentences.append(
+            NOTES_TEXT["geo_note_degrees_distance"]["en"].format(column=column, crs=info.get("crs"))
         )
     text = " ".join(sentences)
     return _note_html(text), text
@@ -40005,6 +40346,31 @@ def _geo_coverage_note_text(
     )
     if info.get("geographic") and (n_invalid or info.get("gap_width", 0)):
         sentences.append(t("degrees_length", column=column, crs=info.get("crs")))
+    return t.join(sentences)
+
+
+def _geo_not_dangling_note_text(
+    info: dict[str, Any], column: str, na_pass: bool, t: _GeoNoteText
+) -> str:
+    n_dangling = info.get("n_dangling", 0)
+    tolerance = _geo_tolerance_text(info)
+    if n_dangling:
+        sentences = [
+            t("dangle", n=t.count(n_dangling), tolerance=tolerance),
+            t("dangle_ends", n=t.count(info.get("n_ends", 0))),
+            t("dangle_fix"),
+        ]
+    else:
+        sentences = [t("dangle_none", tolerance=tolerance)]
+    if info.get("n_not_line", 0):
+        sentences.append(
+            t("dangle_not_line", n=t.count(info["n_not_line"]), outcome=t.outcome(na_pass))
+        )
+    sentences += t.missing_sentences(
+        info, info.get("n_empty", 0), info.get("n_undecodable", 0), na_pass
+    )
+    if info.get("geographic"):
+        sentences.append(t("degrees_distance", column=column, crs=info.get("crs")))
     return t.join(sentences)
 
 
@@ -40841,6 +41207,7 @@ _GEO_ROW_STEPS = (
     "col_vals_geo_speed",
     "col_vals_geo_not_overlapping",
     "col_vals_geo_coverage",
+    "col_vals_geo_not_dangling",
 )
 
 
@@ -40856,6 +41223,7 @@ _TEXT_CHECK_RESULT_COLUMNS: dict[str, str | tuple[str, ...]] = {
     "col_vals_geo_not_stacked": "pb_reason_",
     "col_vals_geo_not_overlapping": "pb_reason_",
     "col_vals_geo_coverage": "pb_reason_",
+    "col_vals_geo_not_dangling": "pb_reason_",
     # (the point before each row on its track, the distance and the time to it, and the speed: the
     # `SPEED_COLUMNS` of `pointblank._geo_steps`)
     "col_vals_geo_speed": (
@@ -40911,6 +41279,7 @@ def _wkb_geometry_labels(data: Any, assertion_type: str, column: Any) -> dict[st
         "col_vals_geo_speed",
         "col_vals_geo_not_overlapping",
         "col_vals_geo_coverage",
+        "col_vals_geo_not_dangling",
     ):
         name = column
     else:
@@ -41127,6 +41496,10 @@ def _step_report_row_based(
     elif assertion_type == "col_vals_geo_coverage":
         text = STEP_REPORT_TEXT["geo_coverage"][lang].format(
             column=column_text, gap_width=_geo_gap_text(values)
+        )
+    elif assertion_type == "col_vals_geo_not_dangling":
+        text = STEP_REPORT_TEXT["geo_not_dangling"][lang].format(
+            column=column_text, tolerance=_geo_tolerance_text(values)
         )
     else:
         # Fallback for any other assertion type: show the assertion type name

@@ -618,6 +618,9 @@ def _serialization_cases(ref_path):
         "col_vals_geo_coverage": lambda v: v.col_vals_geo_coverage(
             columns="b", gap_width=0.5, format="wkt"
         ),
+        "col_vals_geo_not_dangling": lambda v: v.col_vals_geo_not_dangling(
+            columns="b", tolerance=0.5, format="wkt"
+        ),
         "col_count_match": lambda v: v.col_count_match(count=7, inverse=True),
         "row_count_match": lambda v: v.row_count_match(count=10, tol=3),
         "col_schema_match": lambda v: v.col_schema_match(
