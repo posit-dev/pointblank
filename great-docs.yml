@@ -647,6 +647,7 @@ reference:
         - Comparison.n_failed
         - Comparison.rows
         - Comparison.column_summary
+        - Comparison.numeric_summary
         - Comparison.get_tabular_report
         - Comparison.to_dict
         - Comparison.to_json

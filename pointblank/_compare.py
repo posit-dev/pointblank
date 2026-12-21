@@ -811,7 +811,8 @@ class Comparison:
     - **How do they differ?** [`status_counts`](`pointblank.Comparison.status_counts`) breaks the
       rows down by status, [`schema_diff`](`pointblank.SchemaDiff`) lists the column differences,
       and [`column_summary()`](`pointblank.Comparison.column_summary`) shows which columns have
-      mismatched values.
+      mismatched values. Use [`numeric_summary()`](`pointblank.Comparison.numeric_summary`)
+      to measure the size and direction of numeric changes in aligned rows.
     - **Which rows differ?** [`rows()`](`pointblank.Comparison.rows`) returns a sample of the rows
       with a given status, as a table of the same type as the inputs.
     - **How can I show or store the result?** In a notebook, a `Comparison` displays as its
@@ -2350,6 +2351,119 @@ class Comparison:
             ],
         )
 
+    def numeric_summary(self) -> Any:
+        """
+        Measure how much the numeric values changed between aligned rows.
+
+        A mismatch count does not show the size or direction of a change. This summary uses
+        the original values in each aligned numeric column pair, including differences within
+        the comparison's tolerance. Only rows present on both sides are considered, and a
+        pair is skipped if either value is missing, or if either value or the difference
+        can't be represented as a finite Float64. Integers above 2**53 and high-precision
+        decimals may lose precision in this summary. The comparison's pass/fail results are
+        unchanged.
+
+        This method runs an additional aggregate query on demand (one per nonempty partition).
+        For lazy inputs, only aggregate results are collected, not the underlying rows.
+
+        Returns
+        -------
+        Any
+            A table (Polars if available, else Pandas), with one row per compared column that
+            is numeric on both sides. It gives the source and target column names, counts of
+            usable and skipped pairs, the minimum, maximum and mean for each side, and three
+            measures of the difference (target minus source): the signed mean, the mean
+            absolute difference, and the maximum absolute difference. `n_pairs` and
+            `n_skipped` add up to the number of aligned rows: a row is skipped for a column
+            when either value (or both) is null, NaN, or infinite, or when the difference
+            overflows. Statistics with no usable pairs are null.
+
+        Raises
+        ------
+        ValueError
+            If the comparison uses `keys="*"` (multiset mode), which has no row pairing.
+
+        Examples
+        --------
+        ```{python}
+        #| echo: false
+        #| output: false
+        import pointblank as pb
+        pb.config(report_incl_footer_timings=False, preview_incl_header=False)
+        ```
+
+        Here, a price list is updated: some prices go up, one is cut, and one item is restocked.
+
+        ```{python}
+        import pointblank as pb
+        import polars as pl
+
+        prices_old = pl.DataFrame(
+            {
+                "sku": ["A", "B", "C", "D"],
+                "name": ["bolt", "nut", "hinge", "washer"],
+                "price": [10.0, 25.0, 40.0, 8.0],
+                "stock": [5, 0, 12, 3],
+            }
+        )
+        prices_new = pl.DataFrame(
+            {
+                "sku": ["A", "B", "C", "D"],
+                "name": ["bolt", "nut", "hinge", "washer"],
+                "price": [11.0, 25.0, 36.0, 9.0],
+                "stock": [5, 2, 12, 3],
+            }
+        )
+
+        comparison = pb.compare(prices_old, prices_new, keys="sku")
+
+        comparison.numeric_summary()
+        ```
+
+        Three prices changed, but `mean_delta` for `price` is only -0.5, because the cut of 4.0
+        offsets the two increases of 1.0. The mean absolute difference (1.5) and the largest one
+        (4.0) show how big the changes are. `stock` changed in a single row, by 2. The `name`
+        column isn't numeric, so it isn't in the summary.
+        """
+        if self.mode == "multiset":
+            raise ValueError('numeric_summary() requires aligned rows; keys="*" has no row pairs.')
+
+        specs = [
+            spec
+            for spec in self._specs
+            if _is_numeric(spec.source_dtype) and _is_numeric(spec.target_dtype)
+        ]
+        columns = ["column", "target_column", "n_pairs", "n_skipped", *_NUMERIC_STATS]
+        if not specs:
+            return _records_to_frame([], columns=columns)
+
+        parts = self._parts or [self]
+        aggregates = [
+            _numeric_pair_aggregates(part._joined, specs, part.n_match + part.n_changed)
+            for part in parts
+            if part.n_match + part.n_changed
+        ]
+        n_aligned = self.n_match + self.n_changed
+        records = []
+        for i, spec in enumerate(specs):
+            prefix = f"c{i}_"
+            counts = [int(row[prefix + "n_pairs"]) for row in aggregates]
+            n_pairs = sum(counts)
+            record: dict[str, Any] = {
+                "column": spec.source,
+                "target_column": spec.target,
+                "n_pairs": n_pairs,
+                "n_skipped": n_aligned - n_pairs,
+            }
+            for name, (_, reducer) in _NUMERIC_STATS.items():
+                values = [
+                    (row[prefix + name], count) for row, count in zip(aggregates, counts) if count
+                ]
+                record[name] = _combine_numeric_stat(values, n_pairs, reducer)
+            records.append(record)
+
+        return _records_to_frame(records, columns=columns)
+
     def to_dict(self, samples: bool = True, limit: int = 10) -> dict[str, Any]:
         """
         Get the comparison results as a JSON-serializable dict.
@@ -2646,6 +2760,80 @@ def _flag_name(i: int) -> str:
     return f"__pb_d_{i}"
 
 
+# Aggregate paired values before collecting anything from lazy tables. The reducer is also
+# used when combining partition aggregates: means are weighted by the number of usable pairs.
+_NUMERIC_STATS = {
+    "source_min": ("source", "min"),
+    "source_max": ("source", "max"),
+    "source_mean": ("source", "mean"),
+    "target_min": ("target", "min"),
+    "target_max": ("target", "max"),
+    "target_mean": ("target", "mean"),
+    "mean_delta": ("delta", "mean"),
+    "mean_abs_delta": ("abs_delta", "mean"),
+    "max_abs_delta": ("abs_delta", "max"),
+}
+
+
+def _numeric_pair_aggregates(
+    frame: Any, specs: list[_ColumnSpec], n_aligned: int
+) -> dict[str, Any]:
+    # A mean is taken from a sum of values divided by the number of aligned rows, which is at
+    # least the number of usable pairs, so the sum stays finite whenever the values are (a plain
+    # sum of two values near the Float64 limit would overflow even though their mean doesn't).
+    both = ~nw.col(_IN_SOURCE).is_null() & ~nw.col(_IN_TARGET).is_null()
+    finite = nw.lit(sys.float_info.max)
+    aggs = []
+    for i, spec in enumerate(specs):
+        source = nw.col(spec.source).cast(nw.Float64)
+        target = nw.col(spec.target + _TGT_SUFFIX).cast(nw.Float64)
+        delta = target - source
+        usable = (
+            both & (source.abs() <= finite) & (target.abs() <= finite) & (delta.abs() <= finite)
+        )
+        prefix = f"c{i}_"
+        s, t, d = [nw.when(usable).then(v).otherwise(None) for v in (source, target, delta)]
+        expressions = {"source": s, "target": t, "delta": d, "abs_delta": d.abs()}
+        aggs.append(s.count().alias(prefix + "n_pairs"))
+        for name, (key, reducer) in _NUMERIC_STATS.items():
+            expr = expressions[key]
+            agg = (expr / n_aligned).sum() if reducer == "mean" else getattr(expr, reducer)()
+            aggs.append(agg.alias(prefix + name))
+
+    row = _collect_row(frame.select(*aggs))
+    for i in range(len(specs)):
+        prefix = f"c{i}_"
+        n_pairs = int(row[prefix + "n_pairs"])
+        for name, (_, reducer) in _NUMERIC_STATS.items():
+            if reducer == "mean":
+                scaled = row[prefix + name]
+                row[prefix + name] = (
+                    scaled / (n_pairs / n_aligned) if n_pairs and scaled is not None else None
+                )
+    return row
+
+
+def _combine_numeric_stat(
+    values: list[tuple[float | None, int]], n_pairs: int, reducer: str
+) -> float | None:
+    if not values:
+        return None
+    finite = [
+        (value, count) for value, count in values if value is not None and math.isfinite(value)
+    ]
+    # Rounding can still push a mean of values at the very edge of the Float64 range to infinity.
+    if len(finite) != len(values):
+        return None
+    if reducer == "min":
+        return min(value for value, _ in finite)
+    if reducer == "max":
+        return max(value for value, _ in finite)
+    try:
+        return math.fsum(value * (count / n_pairs) for value, count in finite)
+    except OverflowError:
+        return None
+
+
 def _is_numeric(dtype: Any) -> bool:
     return bool(dtype.is_numeric())
 
@@ -2806,7 +2994,9 @@ def _records_to_frame(records: list[dict[str, Any]], columns: list[str]) -> Any:
 
         if not records:
             return pl.DataFrame({c: [] for c in columns})
-        return pl.DataFrame(records).select(columns)
+        # Summary records are already local. A statistic can first become non-null past
+        # Polars' default 100-row schema inference window on a wide table.
+        return pl.DataFrame(records, infer_schema_length=None).select(columns)
     import pandas as pd  # pragma: no cover
 
     return pd.DataFrame(records, columns=columns)  # pragma: no cover

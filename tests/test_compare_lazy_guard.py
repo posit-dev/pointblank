@@ -116,6 +116,8 @@ def _exercise_comparison(cmp) -> None:
     for status in ("changed", "missing", "extra", "dup_key", "match"):
         cmp.rows(status)  # default limit=100
     cmp.column_summary()
+    if cmp.mode != "multiset":
+        cmp.numeric_summary()
     cmp.to_json()
     cmp._failing_rows(limit=MAX_ROWS)
     cmp._dup_pairs(limit=10)
