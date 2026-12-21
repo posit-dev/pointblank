@@ -116,6 +116,10 @@ def mock_data_loading(monkeypatch):
             "service_zones",
             "toronto_roads",
             "toronto_districts",
+            "weather_stations",
+            "pacific_tracks",
+            "lisbon_parcels",
+            "eu_shipments",
         ]:
             return mock_data
         else:
@@ -134,6 +138,10 @@ def mock_data_loading(monkeypatch):
             "service_zones",
             "toronto_roads",
             "toronto_districts",
+            "weather_stations",
+            "pacific_tracks",
+            "lisbon_parcels",
+            "eu_shipments",
         ]:
             mock_gt = Mock()
             mock_gt._tbl_data = mock_data
@@ -155,6 +163,10 @@ def mock_data_loading(monkeypatch):
             "service_zones",
             "toronto_roads",
             "toronto_districts",
+            "weather_stations",
+            "pacific_tracks",
+            "lisbon_parcels",
+            "eu_shipments",
         ]:
             mock_gt = Mock()
             mock_gt._tbl_data = mock_data
@@ -176,6 +188,10 @@ def mock_data_loading(monkeypatch):
             "service_zones",
             "toronto_roads",
             "toronto_districts",
+            "weather_stations",
+            "pacific_tracks",
+            "lisbon_parcels",
+            "eu_shipments",
         ]:
             mock_gt = Mock()
             mock_gt._tbl_data = mock_data
@@ -1046,6 +1062,10 @@ def test_all_built_in_datasets():
         "service_zones",
         "toronto_roads",
         "toronto_districts",
+        "weather_stations",
+        "pacific_tracks",
+        "lisbon_parcels",
+        "eu_shipments",
     ]
 
     for dataset in datasets:
@@ -2418,6 +2438,10 @@ def test_load_data_source_edge_cases():
         "service_zones",
         "toronto_roads",
         "toronto_districts",
+        "weather_stations",
+        "pacific_tracks",
+        "lisbon_parcels",
+        "eu_shipments",
     ]
 
     for dataset in datasets:

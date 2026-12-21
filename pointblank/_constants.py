@@ -64,6 +64,34 @@ DATASETS: dict[str, dict[str, Any]] = {
         "geometry": "geometry",
         "crs": "EPSG:32617",
     },
+    "weather_stations": {
+        "dims": "298 rows × 6 columns",
+        "description": "Weather stations around the world, some misplaced",
+        "date_columns": [],
+        "geometry": ("lon", "lat"),
+        "crs": "EPSG:4326",
+    },
+    "pacific_tracks": {
+        "dims": "2,302 rows × 4 columns",
+        "description": "GPS pings of three ships crossing the Pacific",
+        "date_columns": ["time"],
+        "geometry": ("lon", "lat"),
+        "crs": "EPSG:4326",
+    },
+    "lisbon_parcels": {
+        "dims": "85 rows × 3 columns",
+        "description": "Land parcels in Lisbon, some malformed",
+        "date_columns": [],
+        "geometry": "geometry",
+        "crs": "EPSG:3763",
+    },
+    "eu_shipments": {
+        "dims": "300 rows × 5 columns",
+        "description": "Shipments to European towns, some misaddressed",
+        "date_columns": [],
+        "geometry": ("lon", "lat"),
+        "crs": "EPSG:4326",
+    },
 }
 DATASET_NAMES = tuple(DATASETS)
 

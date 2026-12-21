@@ -22,12 +22,15 @@ This needs shapely and DuckDB 1.5 or later (whose core casts WKT to `GEOMETRY`).
 from __future__ import annotations
 
 import io
+import math
 import tempfile
 import zipfile
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
 
 import duckdb
+import numpy as np
 import polars as pl
 import shapely
 
@@ -226,6 +229,743 @@ def toronto_districts() -> pl.DataFrame:
     )
 
 
+# ── Further Afield ────────────────────────────────────────────────────────────────────────
+
+# Weather stations on every continent and on islands, at their towns (to three decimals), with
+# their elevations (approximate). Faults: Ouagadougou has its latitude and longitude swapped (which
+# puts it in Gabon), Lima has lost the minus sign of its latitude (which puts it in the Caribbean),
+# Atlanta was given `GE` (Georgia, the US state, rather than the country), Aberdeen was given `UK`
+# (which isn't an ISO code) for `GB`, Kiruna has no code, Accra is at (0, 0), Alert has a latitude
+# of 92.501 (for 82.501), Hobart's longitude is 149.327 (for 147.327), which puts it at sea, Darwin
+# Airport was given the coordinates of the Darwin station in town, Windhoek's coordinates were
+# rounded to a decimal, and Rapa Nui (Easter Island) is 3,700 km from the next station.
+STATIONS = [
+    # Europe
+    ("Reykjavík", "IS", 52, 64.147, -21.943),
+    ("Akureyri", "IS", 23, 65.683, -18.091),
+    ("Longyearbyen", "SJ", 28, 78.223, 15.647),
+    ("Ny-Ålesund", "SJ", 8, 78.925, 11.922),
+    ("Tromsø", "NO", 10, 69.649, 18.956),
+    ("Bodø", "NO", 13, 67.280, 14.405),
+    ("Trondheim", "NO", 127, 63.430, 10.395),
+    ("Bergen", "NO", 12, 60.391, 5.322),
+    ("Oslo", "NO", 94, 59.913, 10.752),
+    ("Kiruna", None, 452, 67.856, 20.225),
+    ("Stockholm", "SE", 44, 59.329, 18.069),
+    ("Helsinki", "FI", 51, 60.170, 24.938),
+    ("Copenhagen", "DK", 9, 55.676, 12.568),
+    ("Aberdeen", "UK", 65, 57.149, -2.094),
+    ("Edinburgh", "GB", 47, 55.953, -3.189),
+    ("Belfast", "GB", 63, 54.597, -5.930),
+    ("Dublin", "IE", 20, 53.349, -6.260),
+    ("London", "GB", 35, 51.507, -0.128),
+    ("Amsterdam", "NL", -2, 52.370, 4.895),
+    ("Brussels", "BE", 76, 50.850, 4.352),
+    ("Paris", "FR", 35, 48.857, 2.352),
+    ("Bordeaux", "FR", 47, 44.838, -0.579),
+    ("Lyon", "FR", 200, 45.764, 4.836),
+    ("Marseille", "FR", 12, 43.297, 5.370),
+    ("Hamburg", "DE", 16, 53.551, 9.994),
+    ("Berlin", "DE", 34, 52.520, 13.405),
+    ("Frankfurt", "DE", 112, 50.110, 8.682),
+    ("Munich", "DE", 520, 48.135, 11.582),
+    ("Zürich", "CH", 408, 47.377, 8.541),
+    ("Vienna", "AT", 190, 48.208, 16.373),
+    ("Prague", "CZ", 235, 50.075, 14.438),
+    ("Warsaw", "PL", 100, 52.230, 21.012),
+    ("Budapest", "HU", 102, 47.498, 19.040),
+    ("Bucharest", "RO", 70, 44.427, 26.103),
+    ("Sofia", "BG", 550, 42.698, 23.322),
+    ("Athens", "GR", 70, 37.984, 23.728),
+    ("Rome", "IT", 21, 41.903, 12.496),
+    ("Milan", "IT", 120, 45.464, 9.190),
+    ("Madrid", "ES", 667, 40.417, -3.704),
+    ("Barcelona", "ES", 12, 41.385, 2.173),
+    ("Seville", "ES", 7, 37.389, -5.984),
+    ("Lisbon", "PT", 50, 38.722, -9.139),
+    ("Porto", "PT", 104, 41.150, -8.611),
+    ("Funchal", "PT", 58, 32.650, -16.909),
+    ("Las Palmas", "ES", 8, 28.124, -15.430),
+    ("Ponta Delgada", "PT", 20, 37.741, -25.668),
+    ("Horta", "PT", 40, 38.536, -28.626),
+    ("Kyiv", "UA", 179, 50.450, 30.524),
+    ("Vilnius", "LT", 112, 54.687, 25.280),
+    ("Riga", "LV", 6, 56.950, 24.105),
+    ("Tallinn", "EE", 9, 59.437, 24.754),
+    ("St Petersburg", "RU", 3, 59.939, 30.316),
+    ("Moscow", "RU", 156, 55.756, 37.617),
+    ("Murmansk", "RU", 51, 68.970, 33.075),
+    ("Istanbul", "TR", 39, 41.008, 28.978),
+    ("Ankara", "TR", 938, 39.933, 32.860),
+    # Africa
+    ("Cairo", "EG", 23, 30.044, 31.236),
+    ("Aswan", "EG", 194, 24.089, 32.899),
+    ("Tripoli", "LY", 81, 32.887, 13.191),
+    ("Tunis", "TN", 4, 36.806, 10.181),
+    ("Algiers", "DZ", 25, 36.754, 3.059),
+    ("Tamanrasset", "DZ", 1320, 22.785, 5.523),
+    ("Casablanca", "MA", 50, 33.573, -7.590),
+    ("Marrakesh", "MA", 466, 31.629, -7.981),
+    ("Dakar", "SN", 22, 14.716, -17.467),
+    ("Praia", "CV", 27, 14.933, -23.513),
+    ("Bamako", "ML", 350, 12.639, -8.003),
+    ("Ouagadougou", "BF", 305, -1.520, 12.371),
+    ("Niamey", "NE", 207, 13.512, 2.113),
+    ("Agadez", "NE", 520, 16.974, 7.991),
+    ("Accra", "GH", 61, 0.0, 0.0),
+    ("Abidjan", "CI", 18, 5.360, -4.008),
+    ("Lagos", "NG", 41, 6.524, 3.379),
+    ("Kano", "NG", 488, 12.002, 8.592),
+    ("N'Djamena", "TD", 298, 12.134, 15.056),
+    ("Khartoum", "SD", 381, 15.501, 32.560),
+    ("Addis Ababa", "ET", 2355, 9.025, 38.747),
+    ("Djibouti", "DJ", 14, 11.589, 43.145),
+    ("Mogadishu", "SO", 9, 2.046, 45.318),
+    ("Nairobi", "KE", 1795, -1.286, 36.817),
+    ("Mombasa", "KE", 50, -4.043, 39.668),
+    ("Kampala", "UG", 1190, 0.347, 32.583),
+    ("Kigali", "RW", 1567, -1.944, 30.062),
+    ("Dar es Salaam", "TZ", 45, -6.792, 39.208),
+    ("Libreville", "GA", 13, 0.416, 9.467),
+    ("Douala", "CM", 13, 4.051, 9.768),
+    ("Kinshasa", "CD", 240, -4.441, 15.266),
+    ("Luanda", "AO", 74, -8.839, 13.289),
+    ("Lubumbashi", "CD", 1208, -11.661, 27.479),
+    ("Lusaka", "ZM", 1279, -15.387, 28.323),
+    ("Harare", "ZW", 1490, -17.825, 31.034),
+    ("Maputo", "MZ", 47, -25.966, 32.573),
+    ("Windhoek", "NA", 1655, -22.6, 17.1),
+    ("Gaborone", "BW", 1010, -24.653, 25.906),
+    ("Johannesburg", "ZA", 1753, -26.204, 28.047),
+    ("Durban", "ZA", 8, -29.858, 31.022),
+    ("Gqeberha", "ZA", 60, -33.961, 25.615),
+    ("Cape Town", "ZA", 25, -33.925, 18.424),
+    ("Antananarivo", "MG", 1280, -18.879, 47.508),
+    ("Toamasina", "MG", 6, -18.149, 49.402),
+    ("Port Louis", "MU", 5, -20.161, 57.499),
+    # Asia
+    ("Riyadh", "SA", 612, 24.713, 46.675),
+    ("Jeddah", "SA", 12, 21.486, 39.193),
+    ("Muscat", "OM", 15, 23.588, 58.383),
+    ("Dubai", "AE", 5, 25.205, 55.271),
+    ("Doha", "QA", 10, 25.286, 51.531),
+    ("Baghdad", "IQ", 34, 33.315, 44.366),
+    ("Tehran", "IR", 1189, 35.689, 51.389),
+    ("Mashhad", "IR", 995, 36.297, 59.606),
+    ("Kabul", "AF", 1791, 34.555, 69.207),
+    ("Karachi", "PK", 10, 24.861, 67.010),
+    ("Lahore", "PK", 217, 31.549, 74.344),
+    ("Tashkent", "UZ", 455, 41.299, 69.240),
+    ("Almaty", "KZ", 800, 43.238, 76.946),
+    ("Astana", "KZ", 347, 51.169, 71.449),
+    ("Omsk", "RU", 87, 54.989, 73.369),
+    ("Novosibirsk", "RU", 150, 55.008, 82.936),
+    ("Delhi", "IN", 216, 28.614, 77.209),
+    ("Mumbai", "IN", 14, 19.076, 72.878),
+    ("Bengaluru", "IN", 920, 12.972, 77.594),
+    ("Chennai", "IN", 7, 13.083, 80.271),
+    ("Kolkata", "IN", 9, 22.573, 88.364),
+    ("Colombo", "LK", 5, 6.927, 79.861),
+    ("Malé", "MV", 2, 4.175, 73.509),
+    ("Kathmandu", "NP", 1400, 27.717, 85.324),
+    ("Lhasa", "CN", 3656, 29.652, 91.172),
+    ("Dhaka", "BD", 4, 23.811, 90.413),
+    ("Yangon", "MM", 23, 16.840, 96.173),
+    ("Bangkok", "TH", 2, 13.756, 100.502),
+    ("Hanoi", "VN", 15, 21.028, 105.854),
+    ("Ho Chi Minh City", "VN", 19, 10.823, 106.630),
+    ("Kuala Lumpur", "MY", 56, 3.139, 101.687),
+    ("Singapore", "SG", 15, 1.352, 103.820),
+    ("Jakarta", "ID", 8, -6.209, 106.846),
+    ("Surabaya", "ID", 5, -7.257, 112.752),
+    ("Makassar", "ID", 10, -5.148, 119.433),
+    ("Jayapura", "ID", 300, -2.533, 140.718),
+    ("Manila", "PH", 13, 14.600, 120.984),
+    ("Davao", "PH", 22, 7.191, 125.455),
+    ("Hong Kong", "HK", 32, 22.319, 114.169),
+    ("Taipei", "TW", 9, 25.033, 121.565),
+    ("Kunming", "CN", 1892, 25.039, 102.718),
+    ("Chengdu", "CN", 500, 30.573, 104.066),
+    ("Guangzhou", "CN", 21, 23.129, 113.264),
+    ("Shanghai", "CN", 4, 31.230, 121.474),
+    ("Beijing", "CN", 44, 39.904, 116.407),
+    ("Tianjin", "CN", 5, 39.084, 117.201),
+    ("Harbin", "CN", 150, 45.803, 126.535),
+    ("Ulaanbaatar", "MN", 1350, 47.886, 106.906),
+    ("Irkutsk", "RU", 440, 52.287, 104.305),
+    ("Seoul", "KR", 38, 37.567, 126.978),
+    ("Busan", "KR", 10, 35.180, 129.076),
+    ("Naha", "JP", 7, 26.212, 127.681),
+    ("Osaka", "JP", 12, 34.694, 135.502),
+    ("Tokyo", "JP", 40, 35.676, 139.650),
+    ("Sapporo", "JP", 29, 43.062, 141.354),
+    ("Vladivostok", "RU", 8, 43.116, 131.882),
+    ("Khabarovsk", "RU", 72, 48.480, 135.072),
+    ("Yakutsk", "RU", 100, 62.035, 129.676),
+    ("Tiksi", "RU", 8, 71.637, 128.867),
+    ("Magadan", "RU", 118, 59.568, 150.808),
+    ("Okhotsk", "RU", 6, 59.361, 143.243),
+    ("Petropavlovsk-Kamchatsky", "RU", 30, 53.024, 158.643),
+    ("Klyuchi", "RU", 30, 56.318, 160.848),
+    ("Anadyr", "RU", 62, 64.734, 177.515),
+    ("Pevek", "RU", 8, 69.700, 170.313),
+    # Oceania
+    ("Darwin", "AU", 30, -12.463, 130.842),
+    ("Darwin Airport", "AU", 30, -12.463, 130.842),
+    ("Tennant Creek", "AU", 376, -19.646, 134.191),
+    ("Alice Springs", "AU", 545, -23.698, 133.881),
+    ("Broome", "AU", 15, -17.962, 122.236),
+    ("Port Hedland", "AU", 6, -20.311, 118.606),
+    ("Geraldton", "AU", 33, -28.774, 114.615),
+    ("Perth", "AU", 31, -31.951, 115.861),
+    ("Adelaide", "AU", 50, -34.928, 138.600),
+    ("Melbourne", "AU", 31, -37.814, 144.963),
+    ("Launceston", "AU", 166, -41.437, 147.139),
+    ("Hobart", "AU", 51, -42.882, 149.327),
+    ("Canberra", "AU", 578, -35.282, 149.129),
+    ("Sydney", "AU", 3, -33.869, 151.209),
+    ("Brisbane", "AU", 27, -27.470, 153.026),
+    ("Cairns", "AU", 5, -16.919, 145.778),
+    ("Port Moresby", "PG", 35, -9.443, 147.180),
+    ("Port Vila", "VU", 10, -17.734, 168.322),
+    ("Nouméa", "NC", 10, -22.276, 166.458),
+    ("Nadi", "FJ", 18, -17.803, 177.417),
+    ("Suva", "FJ", 6, -18.141, 178.441),
+    ("Nukuʻalofa", "TO", 3, -21.139, -175.204),
+    ("Apia", "WS", 2, -13.833, -171.761),
+    ("Pago Pago", "AS", 5, -14.276, -170.702),
+    ("Papeete", "PF", 2, -17.535, -149.569),
+    ("Bora Bora", "PF", 5, -16.501, -151.741),
+    ("Auckland", "NZ", 26, -36.849, 174.763),
+    ("Wellington", "NZ", 14, -41.287, 174.776),
+    ("Christchurch", "NZ", 6, -43.532, 172.637),
+    ("Dunedin", "NZ", 30, -45.879, 170.503),
+    ("Līhuʻe", "US", 63, 21.979, -159.371),
+    ("Honolulu", "US", 6, 21.307, -157.858),
+    ("Kahului", "US", 4, 20.889, -156.473),
+    ("Hilo", "US", 11, 19.724, -155.087),
+    ("Rapa Nui", "CL", 69, -27.154, -109.433),
+    # North America
+    ("Utqiaġvik", "US", 3, 71.291, -156.789),
+    ("Deadhorse", "US", 20, 70.205, -148.512),
+    ("Fairbanks", "US", 136, 64.838, -147.716),
+    ("Anchorage", "US", 31, 61.218, -149.900),
+    ("Nome", "US", 7, 64.501, -165.406),
+    ("Bethel", "US", 31, 60.792, -161.756),
+    ("Juneau", "US", 17, 58.302, -134.420),
+    ("Whitehorse", "CA", 670, 60.721, -135.057),
+    ("Inuvik", "CA", 15, 68.360, -133.723),
+    ("Yellowknife", "CA", 206, 62.454, -114.372),
+    ("Edmonton", "CA", 645, 53.546, -113.494),
+    ("Vancouver", "CA", 70, 49.283, -123.121),
+    ("Seattle", "US", 53, 47.606, -122.332),
+    ("San Francisco", "US", 16, 37.775, -122.419),
+    ("Los Angeles", "US", 89, 34.052, -118.244),
+    ("Phoenix", "US", 331, 33.448, -112.074),
+    ("Salt Lake City", "US", 1288, 40.761, -111.891),
+    ("Denver", "US", 1609, 39.739, -104.990),
+    ("Winnipeg", "CA", 239, 49.895, -97.138),
+    ("Churchill", "CA", 29, 58.768, -94.165),
+    ("Minneapolis", "US", 264, 44.978, -93.265),
+    ("Chicago", "US", 181, 41.878, -87.630),
+    ("Dallas", "US", 131, 32.777, -96.797),
+    ("Houston", "US", 15, 29.760, -95.369),
+    ("New Orleans", "US", 2, 29.951, -90.072),
+    ("Atlanta", "GE", 320, 33.749, -84.388),
+    ("Miami", "US", 2, 25.762, -80.192),
+    ("Washington", "US", 22, 38.907, -77.037),
+    ("New York", "US", 10, 40.713, -74.006),
+    ("Boston", "US", 43, 42.360, -71.059),
+    ("Toronto", "CA", 76, 43.653, -79.383),
+    ("Montréal", "CA", 36, 45.502, -73.567),
+    ("Halifax", "CA", 145, 44.649, -63.575),
+    ("Gander", "CA", 151, 48.955, -54.609),
+    ("St. John's", "CA", 140, 47.562, -52.713),
+    ("Kuujjuaq", "CA", 39, 58.107, -68.399),
+    ("Iqaluit", "CA", 34, 63.749, -68.517),
+    ("Alert", "CA", 30, 92.501, -62.348),
+    ("Qaanaaq", "GL", 16, 77.467, -69.230),
+    ("Pituffik", "GL", 77, 76.531, -68.703),
+    ("Ilulissat", "GL", 29, 69.221, -51.098),
+    ("Kangerlussuaq", "GL", 50, 67.009, -50.689),
+    ("Nuuk", "GL", 70, 64.181, -51.694),
+    ("Monterrey", "MX", 540, 25.686, -100.316),
+    ("Guadalajara", "MX", 1566, 20.677, -103.347),
+    ("Mexico City", "MX", 2240, 19.433, -99.133),
+    ("Mérida", "MX", 10, 20.967, -89.592),
+    ("Havana", "CU", 59, 23.113, -82.366),
+    ("Kingston", "JM", 9, 17.971, -76.792),
+    ("Santo Domingo", "DO", 14, 18.486, -69.931),
+    ("San Juan", "PR", 8, 18.466, -66.106),
+    ("Guatemala City", "GT", 1500, 14.634, -90.507),
+    ("San José", "CR", 1170, 9.928, -84.091),
+    ("Panama City", "PA", 2, 8.982, -79.520),
+    # South America
+    ("Caracas", "VE", 900, 10.481, -66.904),
+    ("Bogotá", "CO", 2640, 4.711, -74.072),
+    ("Medellín", "CO", 1495, 6.244, -75.581),
+    ("Quito", "EC", 2850, -0.180, -78.468),
+    ("Guayaquil", "EC", 4, -2.170, -79.922),
+    ("Lima", "PE", 154, 12.046, -77.043),
+    ("Cusco", "PE", 3399, -13.532, -71.967),
+    ("La Paz", "BO", 3640, -16.490, -68.119),
+    ("Santa Cruz", "BO", 416, -17.784, -63.181),
+    ("Asunción", "PY", 43, -25.264, -57.576),
+    ("Manaus", "BR", 92, -3.119, -60.022),
+    ("Porto Velho", "BR", 85, -8.761, -63.904),
+    ("Belém", "BR", 10, -1.456, -48.490),
+    ("São Luís", "BR", 24, -2.530, -44.303),
+    ("Fortaleza", "BR", 21, -3.732, -38.527),
+    ("Recife", "BR", 4, -8.048, -34.877),
+    ("Salvador", "BR", 8, -12.977, -38.501),
+    ("Brasília", "BR", 1172, -15.794, -47.882),
+    ("Rio de Janeiro", "BR", 5, -22.907, -43.173),
+    ("São Paulo", "BR", 760, -23.551, -46.633),
+    ("Porto Alegre", "BR", 10, -30.035, -51.218),
+    ("Montevideo", "UY", 43, -34.901, -56.165),
+    ("Buenos Aires", "AR", 25, -34.604, -58.382),
+    ("Córdoba", "AR", 390, -31.420, -64.189),
+    ("Mendoza", "AR", 746, -32.890, -68.846),
+    ("Antofagasta", "CL", 40, -23.651, -70.398),
+    ("Santiago", "CL", 570, -33.449, -70.669),
+    ("Puerto Montt", "CL", 10, -41.469, -72.942),
+    ("Bariloche", "AR", 893, -41.134, -71.310),
+    ("Comodoro Rivadavia", "AR", 61, -45.864, -67.497),
+    ("Río Gallegos", "AR", 20, -51.623, -69.216),
+    ("Punta Arenas", "CL", 34, -53.164, -70.917),
+    ("Ushuaia", "AR", 23, -54.801, -68.303),
+    ("Stanley", "FK", 10, -51.692, -57.858),
+    ("Mount Pleasant", "FK", 74, -51.823, -58.447),
+    # Antarctica
+    ("Bellingshausen", "AQ", 15, -62.200, -58.962),
+    ("Esperanza", "AQ", 25, -63.397, -56.998),
+    ("Palmer", "AQ", 8, -64.774, -64.053),
+    ("Rothera", "AQ", 16, -67.568, -68.124),
+    ("Progress", "AQ", 15, -69.379, 76.388),
+    ("Zhongshan", "AQ", 18, -69.373, 76.372),
+    ("McMurdo", "AQ", 10, -77.846, 166.676),
+    ("Scott Base", "AQ", 20, -77.849, 166.768),
+]
+
+
+def weather_stations() -> pl.DataFrame:
+    return pl.DataFrame(
+        [(f"WS{i:03d}", *station) for i, station in enumerate(STATIONS, start=1)],
+        schema={
+            "station": pl.String,
+            "name": pl.String,
+            "country": pl.String,
+            "elevation_m": pl.Int64,
+            "lat": pl.Float64,
+            "lon": pl.Float64,
+        },
+        orient="row",
+    )
+
+
+# The Earth's mean radius, in km
+EARTH_RADIUS = 6371.0
+
+
+def unit_vector(lat: float, lon: float) -> np.ndarray:
+    la, lo = math.radians(lat), math.radians(lon)
+    return np.array([math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la)])
+
+
+def great_circle_point(p: tuple, q: tuple, fraction: float) -> tuple[float, float]:
+    """The point a fraction of the way from `p` to `q` (each a latitude and a longitude)."""
+    u, v = unit_vector(*p), unit_vector(*q)
+    angle = math.acos(max(-1.0, min(1.0, float(u @ v))))
+    w = (math.sin((1 - fraction) * angle) * u + math.sin(fraction * angle) * v) / math.sin(angle)
+    return math.degrees(math.asin(w[2])), math.degrees(math.atan2(w[1], w[0]))
+
+
+def great_circle_km(p: tuple, q: tuple) -> float:
+    return EARTH_RADIUS * math.acos(max(-1.0, min(1.0, float(unit_vector(*p) @ unit_vector(*q)))))
+
+
+# The voyages of three ships across the Pacific: the ports (and the waypoints between them) that
+# each one calls at, its speed in knots, and when it leaves. The ports are real, and the routes
+# are great circles between them, with a ping every 20 minutes and a stay of 10 hours in each port
+# between the first and the last.
+VOYAGES = {
+    "Aroha": (
+        [
+            ("Auckland", -36.843, 174.767),
+            ("Suva", -18.135, 178.425),
+            ("Honolulu", 21.307, -157.866),
+            (None, 48.495, -124.733),  # the entrance to the Strait of Juan de Fuca
+            ("Vancouver", 49.290, -123.111),
+        ],
+        18,
+        datetime(2026, 3, 2, 6, 0),
+    ),
+    "Kaiyo Maru": (
+        [("Yokohama", 35.447, 139.648), ("Long Beach", 33.754, -118.216)],
+        21,
+        datetime(2026, 3, 3, 18, 0),
+    ),
+    "Coral Star": (
+        [
+            ("Sydney", -33.858, 151.211),
+            ("Nouméa", -22.273, 166.440),
+            ("Suva", -18.135, 178.425),
+            ("Apia", -13.828, -171.763),
+        ],
+        16,
+        datetime(2026, 3, 4, 0, 0),
+    ),
+}
+
+PING_MINUTES = 20
+PORT_HOURS = 10
+
+
+def voyage_pings(stops: list, knots: float, start: datetime) -> list[tuple[datetime, float, float]]:
+    """The time and the place of each ping of a voyage, with longitudes in [-180, 180)."""
+    step = knots * 1.852 * PING_MINUTES / 60
+    pings = []
+    time = start
+    legs: list[list[tuple]] = [[stops[0]]]
+    for stop in stops[1:]:
+        legs[-1].append(stop)
+        if stop[0] is not None and stop is not stops[-1]:
+            legs.append([stop])
+    for n, leg in enumerate(legs):
+        points = [(lat, lon) for _, lat, lon in leg]
+        lengths = [great_circle_km(p, q) for p, q in zip(points, points[1:])]
+        travelled = 0.0
+        while travelled < sum(lengths):
+            i, along = 0, travelled
+            while along > lengths[i]:
+                along -= lengths[i]
+                i += 1
+            pings.append((time, *great_circle_point(points[i], points[i + 1], along / lengths[i])))
+            time += timedelta(minutes=PING_MINUTES)
+            travelled += step
+        # In port (and at the end of the voyage), the pings are at the port
+        stay = PORT_HOURS * 60 // PING_MINUTES if n < len(legs) - 1 else 1
+        for _ in range(stay):
+            pings.append((time, *points[-1]))
+            time += timedelta(minutes=PING_MINUTES)
+    return [(t, round(lat, 4), round((lon + 180) % 360 - 180, 4)) for t, lat, lon in pings]
+
+
+def pacific_tracks() -> pl.DataFrame:
+    """The pings of three ships crossing the Pacific, in WGS 84 (times in UTC).
+
+    Each ship crosses the antimeridian, where its longitude goes from 180 to -180. Faults: the
+    Aroha has a bad fix (its 400th ping, between Suva and Honolulu, is 0.5° north of its track),
+    the Kaiyo Maru has a ping time-stamped 50 minutes late (its 500th) and a ping with its
+    longitude in [0, 360) rather than [-180, 180) (its first past the antimeridian), and the Coral
+    Star has two pings at the time of its 100th, 2 km apart (as from two receivers).
+    """
+    rows = []
+    for vessel, (stops, knots, start) in VOYAGES.items():
+        pings = voyage_pings(stops, knots, start)
+        if vessel == "Aroha":
+            time, lat, lon = pings[399]
+            pings[399] = (time, lat + 0.5, lon)
+        elif vessel == "Kaiyo Maru":
+            time, lat, lon = pings[499]
+            pings[499] = (time + timedelta(minutes=50), lat, lon)
+            k = next(k for k, (_, _, lon) in enumerate(pings) if lon < 0)
+            time, lat, lon = pings[k]
+            pings[k] = (time, lat, round(lon + 360, 4))
+        elif vessel == "Coral Star":
+            time, lat, lon = pings[99]
+            pings.insert(100, (time, round(lat + 0.018, 4), lon))
+        rows += [(vessel, *ping) for ping in pings]
+    return pl.DataFrame(
+        rows,
+        schema={
+            "vessel": pl.String,
+            "time": pl.Datetime("us"),
+            "lat": pl.Float64,
+            "lon": pl.Float64,
+        },
+        orient="row",
+    )
+
+
+# The origin of the blocks of `lisbon_parcels()`, in the Portuguese TM06 (EPSG:3763), in Campo de
+# Ourique, and the size of the blocks and of the streets between them
+LISBON_ORIGIN = (-89_800, -105_150)
+BLOCK_WIDTH, BLOCK_DEPTH, STREET = 80, 48, 14
+
+# Longitude and latitude near `LISBON_ORIGIN`, from TM06 (a fit of pyproj's transformation,
+# good to a centimetre across the blocks), for the parcel given in degrees
+LISBON_ORIGIN_DEGREES = (-9.16562474, 38.71656569)
+DEGREES_PER_METRE = ((1.14962238e-05, -1.29596058e-07), (1.01473375e-07, 9.00672405e-06))
+
+
+def in_degrees(geometry: Any) -> Any:
+    (a, b), (c, d) = DEGREES_PER_METRE
+    lon0, lat0 = LISBON_ORIGIN_DEGREES
+    dx = shapely.get_coordinates(geometry) - LISBON_ORIGIN
+    lonlat = np.column_stack(
+        [lon0 + a * dx[:, 0] + b * dx[:, 1], lat0 + c * dx[:, 0] + d * dx[:, 1]]
+    )
+    return shapely.set_coordinates(geometry, lonlat)
+
+
+# The widths of the parcels along each block, in turn
+PARCEL_WIDTHS = [12, 9, 15, 11, 8, 14, 10, 13, 7, 16]
+
+
+def block_strips(n: int) -> list[tuple[float, float, float]]:
+    """The strips of the `n`th block: their left and right sides (from the block's left side),
+    and the depth at which each is split into a front and a back parcel."""
+    cuts = [0.0]
+    k = n * 3
+    while BLOCK_WIDTH - cuts[-1] > 6 + PARCEL_WIDTHS[k % len(PARCEL_WIDTHS)]:
+        cuts.append(cuts[-1] + PARCEL_WIDTHS[k % len(PARCEL_WIDTHS)])
+        k += 1
+    cuts.append(float(BLOCK_WIDTH))
+    return [(a, b, 20 + (n * 5 + i * 7) % 9) for i, (a, b) in enumerate(zip(cuts, cuts[1:]))]
+
+
+def lisbon_parcels() -> pl.DataFrame:
+    """Parcels of six blocks of Lisbon, in the Portuguese TM06 (EPSG:3763), in metres.
+
+    The blocks are in a grid, three along and two deep, the four on the west in the parish of
+    Campo de Ourique and the two on the east in Estrela. Each block is cut into strips, and each
+    strip into a front parcel (on the block's south side, on the street) and a back one, at a
+    depth that differs from strip to strip, so the parcels' vertices don't match across the strips
+    (they were digitized apart). Faults: P003 stops 30 cm short of its neighbours on the east (a
+    gap), P061 runs 1.5 m into its neighbours on the east (an overlap), P030 is a sliver 40 cm
+    wide left between two strips, P072 has a spike 3 m into the street, P019 has two vertices of
+    its front in the wrong order, so that it crosses itself (a bowtie), P077 has a hole (a light
+    well) digitized 3 m beyond its back, outside its shell, and P046 is in longitude and latitude
+    (in degrees).
+    """
+    x0, y0 = LISBON_ORIGIN
+    parcels: list[tuple[str, Any]] = []
+    for n in range(6):
+        column, row = n % 3, n // 3
+        parish = "Campo de Ourique" if column < 2 else "Estrela"
+        bx, by = x0 + column * (BLOCK_WIDTH + STREET), y0 + row * (BLOCK_DEPTH + STREET)
+        top = by + BLOCK_DEPTH
+        for i, (a, b, depth) in enumerate(block_strips(n)):
+            left, right, cut = bx + a, bx + b, by + depth
+            front = [(left, by), (right, by), (right, cut), (left, cut)]
+            back = [(left, cut), (right, cut), (right, top), (left, top)]
+            holes = []
+            if n == 0 and i == 1:  # a gap of 30 cm
+                front = [(left, by), (right - 0.3, by), (right - 0.3, cut), (left, cut)]
+            elif n == 4 and i == 1:  # an overlap of 1.5 m
+                back = [(left, cut), (right + 1.5, cut), (right + 1.5, top), (left, top)]
+            elif n == 2 and i == 0:  # a sliver of 40 cm
+                front = [(left, by), (right - 0.4, by), (right - 0.4, cut), (left, cut)]
+                back = [(left, cut), (right - 0.4, cut), (right - 0.4, top), (left, top)]
+            elif n == 5 and i == 0:  # a spike, 3 m into the street
+                mid = (left + right) / 2
+                front = [(left, by), (mid - 0.1, by), (mid, by - 3), (mid + 0.1, by)] + front[1:]
+            elif n == 1 and i == 2:  # a bowtie, two vertices of the front in the wrong order
+                mid = (left + right) / 2
+                front = [(left, by), (mid, by), (mid + 1, by - 1), (mid, by - 1), (mid + 1, by)]
+                front += [(right, by), (right, cut), (left, cut)]
+            elif n == 5 and i == 2:  # a hole outside its shell, 3 m beyond the back
+                holes = [[(left + 2, top + 3), (left + 2, top + 5), (left + 4, top + 5),
+                          (left + 4, top + 3)]]  # fmt: skip
+            if n == 3 and i == 1:  # in degrees, to 7 decimals (about a centimetre)
+                parcels.append((parish, rounded(in_degrees(shapely.Polygon(front)), 7)))
+            else:
+                parcels.append((parish, rounded(shapely.Polygon(front), 2)))
+            if n == 2 and i == 0:
+                parcels.append((parish, rounded(shapely.box(right - 0.4, by, right, top), 2)))
+            parcels.append((parish, rounded(shapely.Polygon(back, holes), 2)))
+    return pl.DataFrame(
+        {
+            "parcel": [f"P{i:03d}" for i in range(1, len(parcels) + 1)],
+            "parish": [parish for parish, _ in parcels],
+            "geometry": [wkt(geometry) for _, geometry in parcels],
+        }
+    )
+
+
+# Shipments to towns across the EU, the UK and Norway, at the centres of the towns (to three
+# decimals), with the country of each address. Each town gets two or three shipments.
+TOWNS = [
+    ("Lisbon", "PT", 38.722, -9.139),
+    ("Porto", "PT", 41.150, -8.611),
+    ("Braga", "PT", 41.545, -8.427),
+    ("Coimbra", "PT", 40.203, -8.410),
+    ("Faro", "PT", 37.019, -7.930),
+    ("Madrid", "ES", 40.417, -3.704),
+    ("Barcelona", "ES", 41.385, 2.173),
+    ("Valencia", "ES", 39.470, -0.376),
+    ("Seville", "ES", 37.389, -5.984),
+    ("Córdoba", "ES", 37.888, -4.779),
+    ("Bilbao", "ES", 43.263, -2.935),
+    ("Zaragoza", "ES", 41.649, -0.889),
+    ("Málaga", "ES", 36.721, -4.421),
+    ("A Coruña", "ES", 43.362, -8.411),
+    ("Paris", "FR", 48.857, 2.352),
+    ("Lyon", "FR", 45.764, 4.836),
+    ("Marseille", "FR", 43.297, 5.370),
+    ("Bordeaux", "FR", 44.838, -0.579),
+    ("Toulouse", "FR", 43.605, 1.444),
+    ("Nantes", "FR", 47.218, -1.554),
+    ("Lille", "FR", 50.629, 3.057),
+    ("Strasbourg", "FR", 48.573, 7.752),
+    ("Rennes", "FR", 48.117, -1.678),
+    ("Nice", "FR", 43.710, 7.262),
+    ("Brussels", "BE", 50.850, 4.352),
+    ("Antwerp", "BE", 51.219, 4.402),
+    ("Ghent", "BE", 51.054, 3.717),
+    ("Liège", "BE", 50.633, 5.567),
+    ("Amsterdam", "NL", 52.370, 4.895),
+    ("Rotterdam", "NL", 51.924, 4.478),
+    ("Utrecht", "NL", 52.091, 5.122),
+    ("Eindhoven", "NL", 51.441, 5.470),
+    ("Groningen", "NL", 53.219, 6.567),
+    ("Bergen", "NL", 52.669, 4.702),
+    ("Luxembourg", "LU", 49.611, 6.130),
+    ("Berlin", "DE", 52.520, 13.405),
+    ("Hamburg", "DE", 53.551, 9.994),
+    ("Munich", "DE", 48.135, 11.582),
+    ("Cologne", "DE", 50.938, 6.960),
+    ("Frankfurt", "DE", 50.110, 8.682),
+    ("Stuttgart", "DE", 48.776, 9.183),
+    ("Düsseldorf", "DE", 51.228, 6.773),
+    ("Leipzig", "DE", 51.340, 12.375),
+    ("Dresden", "DE", 51.050, 13.738),
+    ("Hanover", "DE", 52.376, 9.732),
+    ("Nuremberg", "DE", 49.452, 11.077),
+    ("Bremen", "DE", 53.079, 8.802),
+    ("Vienna", "AT", 48.208, 16.373),
+    ("Graz", "AT", 47.071, 15.440),
+    ("Salzburg", "AT", 47.810, 13.055),
+    ("Innsbruck", "AT", 47.269, 11.404),
+    ("Rome", "IT", 41.903, 12.496),
+    ("Milan", "IT", 45.464, 9.190),
+    ("Naples", "IT", 40.852, 14.268),
+    ("Turin", "IT", 45.070, 7.687),
+    ("Florence", "IT", 43.770, 11.256),
+    ("Bologna", "IT", 44.495, 11.343),
+    ("Venice", "IT", 45.441, 12.316),
+    ("Palermo", "IT", 38.116, 13.361),
+    ("Bari", "IT", 41.117, 16.872),
+    ("Genoa", "IT", 44.405, 8.946),
+    ("Valletta", "MT", 35.899, 14.514),
+    ("Ljubljana", "SI", 46.057, 14.506),
+    ("Zagreb", "HR", 45.815, 15.982),
+    ("Split", "HR", 43.508, 16.440),
+    ("Budapest", "HU", 47.498, 19.040),
+    ("Debrecen", "HU", 47.532, 21.627),
+    ("Bratislava", "SK", 48.149, 17.107),
+    ("Košice", "SK", 48.717, 21.261),
+    ("Prague", "CZ", 50.075, 14.438),
+    ("Brno", "CZ", 49.195, 16.608),
+    ("Warsaw", "PL", 52.230, 21.012),
+    ("Kraków", "PL", 50.065, 19.945),
+    ("Gdańsk", "PL", 54.352, 18.647),
+    ("Wrocław", "PL", 51.108, 17.039),
+    ("Poznań", "PL", 52.406, 16.925),
+    ("Łódź", "PL", 51.759, 19.456),
+    ("Copenhagen", "DK", 55.676, 12.568),
+    ("Aarhus", "DK", 56.163, 10.204),
+    ("Stockholm", "SE", 59.329, 18.069),
+    ("Gothenburg", "SE", 57.709, 11.975),
+    ("Malmö", "SE", 55.605, 13.004),
+    ("Uppsala", "SE", 59.859, 17.639),
+    ("Helsinki", "FI", 60.170, 24.938),
+    ("Tampere", "FI", 61.498, 23.761),
+    ("Turku", "FI", 60.452, 22.267),
+    ("Tallinn", "EE", 59.437, 24.754),
+    ("Riga", "LV", 56.950, 24.105),
+    ("Vilnius", "LT", 54.687, 25.280),
+    ("Kaunas", "LT", 54.899, 23.903),
+    ("Dublin", "IE", 53.349, -6.260),
+    ("Cork", "IE", 51.898, -8.471),
+    ("Galway", "IE", 53.271, -9.057),
+    ("London", "GB", 51.507, -0.128),
+    ("Manchester", "GB", 53.481, -2.242),
+    ("Birmingham", "GB", 52.486, -1.890),
+    ("Glasgow", "GB", 55.864, -4.252),
+    ("Edinburgh", "GB", 55.953, -3.189),
+    ("Leeds", "GB", 53.801, -1.549),
+    ("Bristol", "GB", 51.455, -2.588),
+    ("Cardiff", "GB", 51.481, -3.179),
+    ("Belfast", "GB", 54.597, -5.930),
+    ("Newcastle", "GB", 54.978, -1.618),
+    ("Oslo", "NO", 59.913, 10.752),
+    ("Bergen", "NO", 60.391, 5.322),
+    ("Trondheim", "NO", 63.430, 10.395),
+    ("Stavanger", "NO", 58.970, 5.733),
+    ("Tromsø", "NO", 69.649, 18.956),
+    ("Athens", "GR", 37.984, 23.728),
+    ("Thessaloniki", "GR", 40.640, 22.944),
+    ("Patras", "GR", 38.246, 21.735),
+    ("Nicosia", "CY", 35.186, 33.382),
+    ("Sofia", "BG", 42.698, 23.322),
+    ("Plovdiv", "BG", 42.135, 24.745),
+    ("Varna", "BG", 43.214, 27.915),
+    ("Bucharest", "RO", 44.427, 26.103),
+    ("Cluj-Napoca", "RO", 46.771, 23.624),
+    ("Timișoara", "RO", 45.749, 21.209),
+    ("Iași", "RO", 47.159, 27.601),
+]
+
+N_SHIPMENTS = 300
+
+# The faults of `eu_shipments()`: for the `n`th shipment (from 0) to a town (and its country), the
+# values that it has instead
+SHIPMENT_FAULTS: dict[tuple[str, str, int], dict[str, Any]] = {
+    # Towns matched to a namesake in another country
+    ("Bergen", "NL", 1): {"lat": 60.391, "lon": 5.322},  # Bergen, Norway
+    ("Valencia", "ES", 0): {"lat": 10.162, "lon": -68.008},  # Valencia, Venezuela
+    ("Córdoba", "ES", 1): {"lat": -31.420, "lon": -64.189},  # Córdoba, Argentina
+    ("Hamburg", "DE", 2): {"lat": 42.716, "lon": -78.829},  # Hamburg, New York
+    # Codes in lower case, and alpha-3 codes, which pass
+    ("Lyon", "FR", 0): {"country": "fr"},
+    ("Munich", "DE", 1): {"country": "de"},
+    ("Rome", "IT", 0): {"country": "ITA"},
+    ("Warsaw", "PL", 1): {"country": "POL"},
+    # The EU's code for Greece, which isn't ISO's, and a missing code
+    ("Athens", "GR", 0): {"country": "EL"},
+    ("Athens", "GR", 1): {"country": "EL"},
+    ("Thessaloniki", "GR", 0): {"country": "EL"},
+    ("Ghent", "BE", 0): {"country": None},
+    # The minus sign of a longitude west of Greenwich, lost
+    ("Porto", "PT", 1): {"lon": 8.611},
+}
+
+
+def eu_shipments() -> pl.DataFrame:
+    """Shipments to towns across the EU, the UK and Norway, in WGS 84.
+
+    The `n`th shipment goes to town `50 * n` (modulo the number of towns), so each town gets two
+    or three, spread through the table. Faults: one shipment to each of Bergen (in the
+    Netherlands), Valencia, Córdoba and Hamburg was geocoded to a town of the same name in another
+    country (Norway, Venezuela, Argentina and the US), three shipments to Greece have the EU's code
+    for it, `EL`, rather than ISO's, `GR`, a shipment to Ghent has no code, and a shipment to Porto
+    has lost the minus sign of its longitude (which puts it at sea, north of Sardinia). Two codes
+    are in lower case, and two are alpha-3 codes, which pass.
+    """
+    rows = []
+    seen: dict[tuple[str, str], int] = {}
+    for n in range(N_SHIPMENTS):
+        town, country, lat, lon = TOWNS[(50 * n) % len(TOWNS)]
+        k = seen.get((town, country), 0)
+        seen[(town, country)] = k + 1
+        values = {"city": town, "country": country, "lat": lat, "lon": lon}
+        values |= SHIPMENT_FAULTS.get((town, country, k), {})
+        rows.append((f"S{n + 1:04d}", *values.values()))
+    return pl.DataFrame(
+        rows,
+        schema={
+            "shipment": pl.String,
+            "city": pl.String,
+            "country": pl.String,
+            "lat": pl.Float64,
+            "lon": pl.Float64,
+        },
+        orient="row",
+    )
+
+
 # ── All of them ───────────────────────────────────────────────────────────────────────────
 
 # Each dataset's frame, and whether it has a `geometry` column of WKT (rather than `lon` and `lat`)
@@ -234,13 +974,17 @@ DATASETS: dict[str, tuple[Callable[[], pl.DataFrame], bool]] = {
     "service_zones": (service_zones, True),
     "toronto_roads": (toronto_roads, True),
     "toronto_districts": (toronto_districts, True),
+    "weather_stations": (weather_stations, False),
+    "pacific_tracks": (pacific_tracks, False),
+    "lisbon_parcels": (lisbon_parcels, True),
+    "eu_shipments": (eu_shipments, False),
 }
 
 
 def csv_text(name: str) -> str:
     """The dataset's CSV file."""
     make, _ = DATASETS[name]
-    return make().write_csv()
+    return make().write_csv(datetime_format="%Y-%m-%d %H:%M:%S")
 
 
 def zipped(filename: str, content: bytes) -> bytes:

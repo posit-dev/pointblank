@@ -1035,25 +1035,23 @@ def on_map(bounds: Bounds, x: float, y: float) -> bool:
     return minx <= x <= maxx and miny <= y <= maxy
 
 
-def land(codes: list[str], bounds: Bounds, f: Project) -> str:
-    """The countries, simplified and cut to the bounds."""
+def land(codes: list[str], bounds: Bounds, f: Project, tolerance: float = 0.03) -> str:
+    """The countries, simplified (by `tolerance`, in degrees) and cut to the bounds."""
     out = []
     for code in codes:
-        outline = shapely.clip_by_rect(_boundaries()[code].simplify(0.03), *bounds)
+        outline = shapely.clip_by_rect(_boundaries()[code].simplify(tolerance), *bounds)
         out.append(f'<path d="{path(outline, f)}" class="land"/>')
     return "".join(out)
 
 
-def flag(x: float, y: float, s: str, dx: float, dy: float) -> str:
+def flag(x: float, y: float, s: str, dx: float, dy: float, cls: str = "lab acc bg") -> str:
     """A ring in the accent, with a leader to a label (to the left of it if `dx` is negative)."""
     anchor = "end" if dx < 0 else "start"
     return (
         f'<circle cx="{n(x)}" cy="{n(y)}" r="4.5" class="ring"/>'
         f'<line x1="{n(x + 3 * math.copysign(1, dx))}" y1="{n(y + 3 * math.copysign(1, dy))}" '
         f'x2="{n(x + dx)}" y2="{n(y + dy)}" class="lead"/>'
-        + label(
-            x + dx + math.copysign(2, dx), y + dy + (3 if dy > 0 else 0), s, anchor, "lab acc bg"
-        )
+        + label(x + dx + math.copysign(2, dx), y + dy + (3 if dy > 0 else 0), s, anchor, cls)
     )
 
 
@@ -1065,9 +1063,11 @@ def cross(x: float, y: float) -> str:
 
 
 def length(metres: float) -> str:
-    """A length, in metres or (under a metre) centimetres."""
-    if metres >= 1:
+    """A length, in metres (to a decimal, under 10 m) or (under a metre) centimetres."""
+    if metres >= 10:
         return f"{metres:,.0f} m"
+    if metres >= 1:
+        return f"{metres:.1f}".removesuffix(".0") + " m"
     return f"{metres * 100:.0f} cm"
 
 
@@ -1081,6 +1081,30 @@ def where(reason: str) -> tuple[float, float]:
 def listing(names: list[str]) -> str:
     """The names, with commas and a final "and"."""
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+@functools.cache
+def all_land() -> Any:
+    """The land of all the countries, as one outline with no borders between them (each one a
+    little bigger, so that no seams are left where the simplified borders don't meet)."""
+    return shapely.union_all(
+        [g.simplify(0.1).buffer(0.05, quad_segs=2) for g in _boundaries().values()]
+    )
+
+
+def land_outline(bounds: Bounds, tolerance: float, min_area: float) -> Any:
+    """The land in the bounds, simplified (by `tolerance`, in degrees), with the islands smaller
+    than `min_area` (in square degrees) left out, so that a map of a large area stays small."""
+    minx, miny, maxx, maxy = bounds
+    parts = []
+    # (a map past 180° has the land west of -180 moved east, as longitudes in [0, 360))
+    for shift in (0, 360):
+        if maxx - shift <= -180 or minx - shift >= 180:
+            continue
+        clipped = shapely.clip_by_rect(all_land(), minx - shift, miny, maxx - shift, maxy)
+        moved = shapely.transform(clipped.simplify(tolerance), lambda c: c + (shift, 0.0))
+        parts += [g for g in shapely.get_parts(moved) if g.area >= min_area]
+    return shapely.multipolygons(parts)
 
 
 # ── depots ────────────────────────────────────────────────────────────────────────────────
@@ -1643,6 +1667,639 @@ def toronto_districts_faults_card(t: dict[str, str]) -> str:
     return card(t, title, "".join(out + marks), caption, dims)
 
 
+# ── weather_stations ──────────────────────────────────────────────────────────────────────
+
+# The world, from the stations in the Antarctic to the north of Greenland (longitude and latitude)
+WORLD = (-180.0, -80.0, 180.0, 85.0)
+
+# The island stations that the portrait names, with where their names go (the leader's end)
+ISLAND_STATIONS = {
+    "Longyearbyen": (5, -4),
+    "Reykjavík": (-5, -4),
+    "Honolulu": (5, -4),
+    "Suva": (-5, 6),
+    "Stanley": (5, 6),
+    "Rapa Nui": (5, 6),
+    "McMurdo": (-5, -4),
+}
+
+# Where the fault card puts the labels of the stations outside their countries (from each one,
+# the leader's end), so that the ones close together don't run into each other
+STATION_FLAGS = {
+    "Atlanta": (-12, -16),
+    "Lima": (-12, 14),
+    "Accra": (-12, 14),
+    "Ouagadougou": (12, 16),
+    "Aberdeen": (-12, -12),
+    "Kiruna": (12, -12),
+    "Hobart": (-12, 14),
+}
+
+
+@functools.cache
+def weather_stations_faults() -> dict[int, str]:
+    """The stations outside their countries, with the reasons."""
+    v = (
+        pb.Validate(data=dataset("weather_stations"))
+        .col_vals_geo_in_region(columns=POINT, region=pb.col("country"))
+        .interrogate(extract_limit=EXTRACT_LIMIT)
+    )
+    return failing_reasons(v)[0]
+
+
+def outside_country(reason: str, country: str | None, lon: float, lat: float) -> str:
+    """Why a point is outside its country, from the reason that `col_vals_geo_in_region()` gives
+    (and, for a point that's just outside, where it is)."""
+    if "inside with " in reason:
+        return reason.split("inside with ")[1]
+    if reason == "missing":
+        return "no country code"
+    if reason.startswith("region: no boundary"):
+        return f"{country} isn't a code"
+    if abs(lat) > 90:
+        return f"lat {lat:g}, past the pole"
+    if (lon, lat) == (0, 0):
+        return "at (0, 0)"
+    point = shapely.Point(lon, lat)
+    for code, outline in _boundaries().items():
+        if outline.contains(point):
+            return f"in {code}, not {country}"
+    return "at sea"
+
+
+def orthographic(lon: float, lat: float) -> tuple[float, float, bool]:
+    """A point on the emblem's globe (centered on the Atlantic), and whether it's on the near side."""
+    lon0, lat0 = math.radians(-40), math.radians(20)
+    lam, phi = math.radians(lon) - lon0, math.radians(lat)
+    near = math.sin(lat0) * math.sin(phi) + math.cos(lat0) * math.cos(phi) * math.cos(lam) > 0
+    x = math.cos(phi) * math.sin(lam)
+    y = math.cos(lat0) * math.sin(phi) - math.sin(lat0) * math.cos(phi) * math.cos(lam)
+    return 120 + 70 * x, 104 - 70 * y, near
+
+
+def weather_stations_emblem() -> str:
+    art = ['<circle cx="120" cy="104" r="70" fill="#caf0f8" stroke="#03045e" stroke-width="2"/>']
+    for part in (p for p in shapely.get_parts(all_land().simplify(1.2)) if p.area >= 2):
+        # (a coast that runs past the horizon is cut where it does)
+        points = [orthographic(lon, lat) for lon, lat in part.exterior.coords]
+        near = [(x, y) for x, y, v in points if v]
+        if len(near) > 2:
+            d = "M" + " L".join(f"{n(x)},{n(y)}" for x, y in near) + " Z"
+            art.append(f'<path d="{d}" fill="#90e0ef" stroke="#0077b6" stroke-width="0.4"/>')
+    for r in dataset("weather_stations").iter_rows(named=True):
+        x, y, near = orthographic(r["lon"], r["lat"])
+        if near:
+            art.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="1.8" fill="#03045e"/>')
+    art.append(
+        '<g transform="translate(196,46)" stroke="#03045e" stroke-width="2" fill="none">'
+        '<line x1="0" y1="0" x2="0" y2="30"/><path d="M 0,0 L 22,-4 M 0,0 L -18,-14 M 0,0 L -4,20"/>'
+        '<circle cx="22" cy="-4" r="4" fill="#03045e"/><circle cx="-18" cy="-14" r="4" '
+        'fill="#03045e"/><circle cx="-4" cy="20" r="4" fill="#03045e"/></g>'
+    )
+    return emblem(
+        "weather stations",
+        "every continent",
+        "#e0fbfc",
+        "#03045e",
+        "".join(art),
+        font="Avenir Next",
+        size=24,
+        alt="The weather_stations emblem: a globe with the stations on it, and a cup anemometer.",
+    )
+
+
+def world_map(f: Project) -> str:
+    return f'<path d="{path(land_outline(WORLD, 0.6, 1.0), f)}" class="land"/>'
+
+
+def weather_stations_portrait(t: dict[str, str]) -> str:
+    df = dataset("weather_stations")
+    f = fitter(WORLD, lonlat=False)
+    out, labels, off = [world_map(f)], [], []
+    for r in df.iter_rows(named=True):
+        if not on_map(WORLD, r["lon"], r["lat"]):
+            off.append(f"{r['name']} (at lat {r['lat']:g})")
+            continue
+        x, y = f(r["lon"], r["lat"])
+        out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="1.6" class="dot"/>')
+        if r["name"] in ISLAND_STATIONS:
+            dx, dy = ISLAND_STATIONS[r["name"]]
+            anchor = "end" if dx < 0 else "start"
+            labels.append(label(x + dx, y + dy, r["name"], anchor, "lab tiny bg"))
+    dims = f"{df.height} rows · {', '.join(df.columns)} · EPSG:4326"
+    title = (
+        f"weather_stations: {df.height - len(off)} of its {df.height} weather stations on a map "
+        f"of the world, with some of the ones on islands named: {listing(list(ISLAND_STATIONS))}; "
+        f"{listing(off)} is off the map."
+    )
+    return card(t, title, "".join(out + labels), 'pb.load_dataset("weather_stations")', dims)
+
+
+def weather_stations_faults_card(t: dict[str, str]) -> str:
+    df = dataset("weather_stations")
+    outside = weather_stations_faults()
+    f = fitter(WORLD, lonlat=False)
+    out, marks, found, off = [world_map(f)], [], [], []
+    for i, r in enumerate(df.iter_rows(named=True)):
+        if not on_map(WORLD, r["lon"], r["lat"]):
+            if i in outside:
+                why = outside_country(outside[i], r["country"], r["lon"], r["lat"])
+                off.append(f"{r['name']}: {why}")
+                found.append(f"{r['name']} ({why}, off the map)")
+            continue
+        x, y = f(r["lon"], r["lat"])
+        out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="1.6" class="dot dim"/>')
+        if i in outside:
+            why = outside_country(outside[i], r["country"], r["lon"], r["lat"])
+            found.append(f"{r['name']} ({why})")
+            dx, dy = STATION_FLAGS.get(r["name"], (12, -12))
+            marks.append(flag(x, y, f"{r['name']}: {why}", dx, dy, "lab tiny acc bg"))
+    for k, line in enumerate(off):
+        marks.append(label(14, 24 + 10 * k, f"off the map: {line}", cls="lab tiny acc bg"))
+    dims = (
+        f"{len(outside)} of {df.height} stations outside their countries, {len(off)} of them off "
+        "the map"
+    )
+    title = (
+        "weather_stations, with what a validation finds: the stations that aren't in the country "
+        '(region=pb.col("country")) that their code names, in the accent color: '
+        + listing(found)
+        + "."
+    )
+    caption = 'col_vals_geo_in_region(point, region=pb.col("country"))'
+    return card(t, title, "".join(out + marks), caption, dims)
+
+
+# ── pacific_tracks ────────────────────────────────────────────────────────────────────────
+
+# The Pacific, with longitudes in [0, 360) so that 180° is in the middle
+PACIFIC = (84.0, -50.0, 280.0, 62.0)
+
+# The fastest that a ship can go (in km/h, about 32 knots)
+MAX_SPEED = 60
+
+# The tracks' colors, in turn, with their labels' classes
+TRACK_COLORS = [("ink", ""), ("accent", "acc"), ("blue", "blu")]
+
+# Where the portrait names each ship: a fraction of the way along its track, and the label's
+# offset from there
+VESSEL_LABELS = {"Aroha": (0.62, 5, 10), "Kaiyo Maru": (0.3, 0, -6), "Coral Star": (0.3, 4, 12)}
+
+# Where the fault card puts the label of each fault (from the ping, the leader's end)
+TRACK_FLAGS = {
+    ("Aroha", "too fast"): (-12, 14),
+    ("Coral Star", "same time"): (12, 14),
+    ("Kaiyo Maru", "out of range"): (-12, -10),
+    ("Kaiyo Maru", "too fast"): (12, 14),
+}
+
+
+@functools.cache
+def pacific_tracks_faults() -> pl.DataFrame:
+    """The pings too fast from the ping before them (with `pb_reason_`, `pb_speed_` and the
+    others of the results), in the order of their ships and their times."""
+    v = (
+        pb.Validate(data=dataset("pacific_tracks"))
+        .col_vals_geo_speed(columns=POINT, max_speed=MAX_SPEED, order_by="time", by="vessel")
+        .interrogate(extract_limit=EXTRACT_LIMIT)
+    )
+    extract = v.get_data_extracts(i=1, frame=True)
+    assert len(extract) == v.n_failed(i=1, scalar=True)
+    return extract.sort("vessel", "time")
+
+
+def pacific_projection() -> Project:
+    f = fitter(PACIFIC, lonlat=False)
+    return lambda lon, lat: f(lon % 360, lat)
+
+
+def pacific_map(f: Project) -> str:
+    """The land, and the antimeridian."""
+    x, _ = f(180, 0)
+    return (
+        f'<path d="{path(land_outline(PACIFIC, 0.25, 0.05), f)}" class="land"/>'
+        f'<line x1="{n(x)}" y1="12" x2="{n(x)}" y2="{H - 38}" class="lead dash"/>'
+        + label(x + 3, 22, "180°", cls="lab tiny acc")
+    )
+
+
+def tracks(f: Project) -> dict[str, list[tuple[float, float]]]:
+    """Each ship's track, as points of the card."""
+    df = dataset("pacific_tracks").sort("vessel", "time", maintain_order=True)
+    out: dict[str, list[tuple[float, float]]] = {}
+    for vessel in dict.fromkeys(dataset("pacific_tracks")["vessel"]):
+        pings = df.filter(pl.col("vessel") == vessel)
+        out[vessel] = [f(lon, lat) for lon, lat in pings.select("lon", "lat").iter_rows()]
+    return out
+
+
+def pacific_tracks_emblem() -> str:
+    art = [
+        f'<path d="M 0,{40 + k * 20} q 15,-6 30,0 t 30,0 t 30,0 t 30,0 t 30,0 t 30,0 t 30,0 '
+        't 30,0" fill="none" stroke="#48cae4" stroke-width="0.8" opacity="0.45"/>'
+        for k in range(9)
+    ]
+    art.append(
+        '<line x1="120" y1="0" x2="120" y2="240" stroke="#ffb703" stroke-width="1.6" '
+        'stroke-dasharray="7 5"/><text x="126" y="40" font-family="'
+        + FONTS["Mono"].replace("'", "&apos;")
+        + '" font-size="9" fill="#ffb703">180°</text>'
+        '<path d="M 30,150 C 80,140 100,90 140,80 S 200,64 220,40" fill="none" stroke="#fff" '
+        'stroke-width="2.2" stroke-dasharray="1 5" stroke-linecap="round"/>'
+        '<g transform="translate(146,78) rotate(-24)"><path d="M -16,0 L 14,0 L 18,-6 L -16,-6 Z" '
+        'fill="#fff"/><rect x="-8" y="-12" width="10" height="6" fill="#ffb703"/></g>'
+    )
+    return emblem(
+        "pacific tracks",
+        "across the antimeridian",
+        "#023e8a",
+        "#ffffff",
+        "".join(art),
+        font="Futura",
+        size=28,
+        alt="The pacific_tracks emblem: a ship on a dotted track over the waves, crossing a "
+        "dashed line at 180°.",
+    )
+
+
+def pacific_tracks_portrait(t: dict[str, str]) -> str:
+    df = dataset("pacific_tracks")
+    f = pacific_projection()
+    out, labels = [pacific_map(f)], []
+    for k, (vessel, points) in enumerate(tracks(f).items()):
+        d = " ".join(f"{n(x)},{n(y)}" for x, y in points)
+        color, cls = TRACK_COLORS[k]
+        out.append(f'<polyline points="{d}" class="line" stroke="{t[color]}"/>')
+        at, dx, dy = VESSEL_LABELS.get(vessel, (0.5, 5, 10))
+        x, y = points[int(at * (len(points) - 1))]
+        labels.append(label(x + dx, y + dy, vessel, cls=f"lab tiny bold bg {cls}"))
+    vessels = list(dict.fromkeys(df["vessel"]))
+    dims = f"{df.height:,} rows · {', '.join(df.columns)} · EPSG:4326"
+    title = (
+        f"pacific_tracks: the tracks of its {WORDS.get(len(vessels), len(vessels))} ships across the Pacific, "
+        f"{listing(vessels)}, from their {df.height:,} pings, each one crossing the antimeridian "
+        "(180°)."
+    )
+    return card(t, title, "".join(out + labels), 'pb.load_dataset("pacific_tracks")', dims)
+
+
+def pacific_tracks_faults_card(t: dict[str, str]) -> str:
+    faults = pacific_tracks_faults()
+    f = pacific_projection()
+    out, marks, found = [pacific_map(f)], [], []
+    for points in tracks(f).values():
+        d = " ".join(f"{n(x)},{n(y)}" for x, y in points)
+        out.append(f'<polyline points="{d}" class="line dim"/>')
+    # Each run of failing pings of a ship (an hour apart or less) is one fault: a bad fix or a
+    # late ping fails twice, as the ship jumps away and back
+    runs: list[list[dict[str, Any]]] = []
+    for r in faults.iter_rows(named=True):
+        last = runs[-1][-1] if runs else None
+        near = last and last["vessel"] == r["vessel"] and r["time"] - last["time"] <= HOUR
+        if near and r["pb_reason_"] == last["pb_reason_"]:
+            runs[-1].append(r)
+        else:
+            runs.append([r])
+    for run in runs:
+        r, reason = run[0], run[0]["pb_reason_"]
+        if reason == "same time":
+            why = f"two pings at {r['time']:%H:%M}, {r['pb_distance_']:.0f} km apart"
+            found.append(f"{r['vessel']} ({why})")
+        elif reason == "out of range":
+            why = f"lon {r['lon']}"
+            found.append(f"{r['vessel']} (a longitude of {r['lon']}, out of range)")
+        else:
+            speed = max(p["pb_speed_"] for p in run)
+            why = f"{speed:,.0f} km/h"
+            found.append(f"{r['vessel']} ({plural(len(run), 'ping')} at up to {why})")
+        x, y = f(r["lon"], r["lat"])
+        dx, dy = TRACK_FLAGS.get((r["vessel"], reason), (12, 14))
+        marks.append(flag(x, y, f"{r['vessel']}: {why}", dx, dy, "lab tiny acc bg"))
+    dims = f"{plural(len(faults), 'ping')} fail · {plural(len(runs), 'fault')}"
+    title = (
+        "pacific_tracks, with what a validation finds: the pings that are faster than "
+        f"{MAX_SPEED} km/h from the ping before them on their ship's track "
+        f'(col_vals_geo_speed(by="vessel")), one fault after another: ' + listing(found) + "."
+    )
+    caption = f'col_vals_geo_speed(point, max_speed={MAX_SPEED}, order_by="time", by="vessel")'
+    return card(t, title, "".join(out + marks), caption, dims)
+
+
+HOUR = datetime.timedelta(hours=1)
+
+
+# ── lisbon_parcels ────────────────────────────────────────────────────────────────────────
+
+# The parishes' classes
+PARISH_COLORS = ["c1", "c3"]
+
+# The width under which a space between parcels is a gap (in metres)
+PARCEL_GAP_WIDTH = 1
+
+# Where the fault card puts the labels that would be on a block or another label (from each
+# fault, the leader's end); the others go above the blocks on the north and below the ones on the
+# south
+PARCEL_FLAGS = {"P030": (12, 33), "P072": (-14, 2)}
+
+
+@functools.cache
+def lisbon_parcels_faults() -> tuple[dict[int, str], set[int], set[int], dict[int, str]]:
+    """The parcels that aren't valid (or are out of the CRS's area of use), that are too thin or
+    have a spike, and that don't tile with no gaps, with the reasons."""
+    v = (
+        pb.Validate(data=geo_dataset("lisbon_parcels"))
+        .col_vals_geo_valid(columns="geometry", crs_area=True)
+        .col_vals_ge(columns=pb.geo.inscribed_radius("geometry"), value=1)
+        .col_vals_ge(columns=pb.geo.clearance("geometry"), value=0.5)
+        .col_vals_geo_coverage(columns="geometry", match_vertices=False, gap_width=PARCEL_GAP_WIDTH)
+        .interrogate(extract_limit=EXTRACT_LIMIT)
+    )
+    valid, thin, spiky, coverage = failing_reasons(v)
+    return valid, set(thin), set(spiky), coverage
+
+
+def in_lisbon(g: Any) -> bool:
+    """Whether a parcel is in metres (one in degrees is near (0, 0), off the map)."""
+    return abs(g.centroid.x) > 180
+
+
+def lisbon_bounds() -> Bounds:
+    """The bounds of the parcels in metres (some aren't valid, so they can't be joined)."""
+    parcels = geo_dataset("lisbon_parcels")
+    return tuple(shapely.total_bounds([g for g in parcels.geometry if in_lisbon(g)]))
+
+
+def lisbon_projection() -> Project:
+    minx, miny, maxx, maxy = lisbon_bounds()
+    # (with room above and below for the labels)
+    return fitter((minx - 8, miny - 30, maxx + 8, maxy + 30), lonlat=False)
+
+
+def lisbon_parcels_emblem() -> str:
+    art = []
+    for i in range(6):
+        for j in range(6):
+            x, y = i * 40, j * 40
+            art.append(
+                f'<rect x="{x}" y="{y}" width="40" height="40" fill="#f8f9fa" stroke="#1d4e89" '
+                f'stroke-width="1"/><path d="M {x + 20},{y + 4} Q {x + 36},{y + 20} {x + 20},'
+                f'{y + 36} Q {x + 4},{y + 20} {x + 20},{y + 4} Z" fill="#1d4e89"/>'
+                f'<circle cx="{x + 20}" cy="{y + 20}" r="5" fill="#f8f9fa"/>'
+                f'<path d="M {x},{y} l 7,0 l -7,7 Z M {x + 40},{y} l -7,0 l 7,7 Z M {x},{y + 40} '
+                f'l 7,0 l -7,-7 Z M {x + 40},{y + 40} l -7,0 l 7,-7 Z" fill="#f4a261"/>'
+            )
+    return emblem(
+        "Lisboa",
+        "parcels · EPSG:3763",
+        "#1d4e89",
+        "#1d4e89",
+        "".join(art),
+        font="Didot",
+        size=40,
+        alt="The lisbon_parcels emblem: blue and white azulejo tiles, under the name Lisboa.",
+        band=0.94,
+        band_fill="#f8f9fa",
+    )
+
+
+def lisbon_parcels_portrait(t: dict[str, str]) -> str:
+    parcels = geo_dataset("lisbon_parcels")
+    f = lisbon_projection()
+    parishes = list(dict.fromkeys(parcels["parish"]))
+    out, labels, off = [], [], []
+    for name, parish, g in zip(parcels["parcel"], parcels["parish"], parcels.geometry, strict=True):
+        if not in_lisbon(g):
+            off.append(name)
+            continue
+        color = PARISH_COLORS[parishes.index(parish) % len(PARISH_COLORS)]
+        out.append(f'<path d="{path(g, f)}" class="patch {color}"/>')
+    for parish in parishes:
+        drawn = [
+            g for p, g in zip(parcels["parish"], parcels.geometry) if p == parish and in_lisbon(g)
+        ]
+        minx, _, maxx, maxy = shapely.total_bounds(drawn)
+        x, y = f((minx + maxx) / 2, maxy)
+        labels.append(label(x, y - 6, parish, "middle", "lab bg"))
+    counts = [f"{parish} ({(parcels['parish'] == parish).sum()})" for parish in parishes]
+    dims = f"{len(parcels)} rows · parcel, parish, geometry · EPSG:3763"
+    title = (
+        f"lisbon_parcels: {len(parcels) - len(off)} of its {len(parcels)} land parcels, in six "
+        f"blocks of Lisbon, colored by parish: {listing(counts)}; {listing(off)}, in degrees, is "
+        "off the map, which leaves a hole in its block."
+    )
+    return card(t, title, "".join(out + labels), 'pb.load_dataset("lisbon_parcels")', dims)
+
+
+def lisbon_parcels_faults_card(t: dict[str, str]) -> str:
+    parcels = geo_dataset("lisbon_parcels")
+    valid, thin, spiky, coverage = lisbon_parcels_faults()
+    names, geoms = list(parcels["parcel"]), list(parcels.geometry)
+    f = lisbon_projection()
+    _, miny, _, maxy = lisbon_bounds()
+    _, middle = f(0, (miny + maxy) / 2)
+    out, marks, found, off = [], [], [], []
+
+    def mark(at: tuple[float, float], s: str, name: str = "") -> None:
+        x, y = f(*at)
+        dx, dy = PARCEL_FLAGS.get(name, (12 if x < W * 0.6 else -12, -16 if y < middle else 16))
+        marks.append(flag(x, y, s, dx, dy, "lab tiny acc bg"))
+
+    for i, (name, g) in enumerate(zip(names, geoms, strict=True)):
+        if not in_lisbon(g):
+            off.append(f"{name}: in degrees, off the map")
+            found.append(f"{name} (in degrees, off the map)")
+            continue
+        faulty = i in valid or i in thin or i in spiky
+        out.append(f'<path d="{path(g, f)}" class="zone {"acc" if faulty else "dim"}"/>')
+        if i in valid:
+            reason = valid[i]
+            why = (
+                "crosses itself"
+                if "self-intersection" in reason
+                else ("a hole outside it" if "outside shell" in reason else reason)
+            )
+            at = where(reason)
+        elif i in thin:
+            minx, miny, maxx, maxy = g.bounds
+            why = f"a {length(g.area / max(maxx - minx, maxy - miny))} sliver"
+            at = g.centroid.coords[0]
+        elif i in spiky:
+            why = "a spike"
+            # (the spike's tip: the vertex farthest from the rest of the parcel)
+            core = g.buffer(-0.5).buffer(0.5)
+            at = max(g.exterior.coords, key=lambda c: shapely.Point(c).distance(core))
+        else:
+            continue
+        found.append(f"{name} ({why})")
+        mark(at, why, name)
+    # The gap and the overlap, each once (the parcels on either side of it fail alike)
+    gaps = sorted(i for i, r in coverage.items() if r.startswith("coverage: gap"))
+    if gaps:
+        reason = coverage[gaps[0]]
+        gap = length(float(reason.split()[2]))
+        found.append(f"a {gap} gap between {listing([names[i] for i in gaps])}")
+        mark(where(reason), f"a {gap} gap")
+    overlaps = sorted(i for i, r in coverage.items() if r.startswith("coverage: overlap"))
+    if overlaps:
+        shared = shapely.union_all(
+            [geoms[i].intersection(geoms[j]) for i in overlaps for j in overlaps if i < j]
+        )
+        # (the parcels that only touch share a line, not an area)
+        shared = shapely.multipolygons([g for g in shapely.get_parts(shared) if g.area > 0])
+        minx, miny, maxx, maxy = shared.bounds
+        width = length(shared.area / max(maxx - minx, maxy - miny))
+        found.append(f"a {width} overlap between {listing([names[i] for i in overlaps])}")
+        mark(shared.centroid.coords[0], f"a {width} overlap")
+    for k, line in enumerate(off):
+        marks.append(label(14, 24 + 10 * k, line, cls="lab tiny acc bg"))
+    faulty = set(valid) | thin | spiky
+    dims = (
+        f"{len(faulty)} malformed parcels · {len(set(coverage) - faulty)} more on either side of "
+        "a gap or an overlap"
+    )
+    title = (
+        "lisbon_parcels, with what a validation finds: the parcels that aren't valid or are out "
+        "of the CRS's area of use (col_vals_geo_valid(crs_area=True)), that are too thin "
+        "(inscribed_radius) or have a spike (clearance), and the gaps and overlaps between them "
+        f"(col_vals_geo_coverage(match_vertices=False, gap_width={PARCEL_GAP_WIDTH})): "
+        + listing(found)
+        + "."
+    )
+    caption = "col_vals_geo_valid(crs_area=True) · …_coverage(match_vertices=False, …)"
+    return card(t, title, "".join(out + marks), caption, dims)
+
+
+# ── eu_shipments ──────────────────────────────────────────────────────────────────────────
+
+# Europe, from Iceland to Cyprus and the north of Norway (longitude and latitude)
+EUROPE = (-25.0, 34.0, 45.0, 71.0)
+
+# Where the fault card puts the labels of the shipments outside their countries (from each one,
+# the leader's end)
+SHIPMENT_FLAGS = {
+    "Bergen": (-12, -12),
+    "Ghent": (-12, -12),
+    "Porto": (-12, 14),
+    "Athens": (12, 12),
+    "Thessaloniki": (12, -12),
+}
+
+
+@functools.cache
+def eu_shipments_faults() -> dict[int, str]:
+    """The shipments outside their countries, with the reasons."""
+    v = (
+        pb.Validate(data=dataset("eu_shipments"))
+        .col_vals_geo_in_region(columns=POINT, region=pb.col("country"))
+        .interrogate(extract_limit=EXTRACT_LIMIT)
+    )
+    return failing_reasons(v)[0]
+
+
+@functools.cache
+def europe_codes() -> list[str]:
+    """The countries on the map of Europe."""
+    area = shapely.box(*EUROPE)
+    return [code for code, g in sorted(_boundaries().items()) if g.intersects(area)]
+
+
+def eu_shipments_emblem() -> str:
+    art = [
+        '<rect x="56" y="44" width="128" height="96" rx="3" fill="#c9a46c" stroke="#7a5a2b" '
+        'stroke-width="2"/><rect x="112" y="44" width="16" height="96" fill="#a7804a"/>'
+        '<rect x="56" y="84" width="128" height="14" fill="#a7804a"/>'
+    ]
+    for x, y, color in [(66, 52, "#003399"), (150, 104, "#c1121f"), (148, 52, "#2a9d8f")]:
+        art.append(
+            f'<rect x="{x}" y="{y}" width="26" height="30" fill="#fff" stroke="#fff" '
+            f'stroke-width="3" stroke-dasharray="2 1.5"/><rect x="{x + 3}" y="{y + 3}" '
+            f'width="20" height="24" fill="{color}"/>'
+        )
+    for k in range(12):
+        a = k * math.pi / 6
+        art.append(
+            f'<circle cx="{n(79 + 8 * math.cos(a))}" cy="{n(67 + 8 * math.sin(a))}" r="1.1" '
+            'fill="#ffcc00"/>'
+        )
+    return emblem(
+        "eu shipments",
+        "namesakes across Europe",
+        "#fdf0d5",
+        "#003399",
+        "".join(art),
+        font="Gill Sans",
+        size=28,
+        alt="The eu_shipments emblem: a parcel with stamps on it, one with the ring of stars of "
+        "the EU's flag.",
+    )
+
+
+def eu_shipments_portrait(t: dict[str, str]) -> str:
+    df = dataset("eu_shipments")
+    f = fitter(EUROPE)
+    out = [land(europe_codes(), EUROPE, f, tolerance=0.1)]
+    towns = set()
+    shown = 0
+    for r in df.iter_rows(named=True):
+        if on_map(EUROPE, r["lon"], r["lat"]):
+            shown += 1
+            if (r["lon"], r["lat"]) not in towns:
+                towns.add((r["lon"], r["lat"]))
+                x, y = f(r["lon"], r["lat"])
+                out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="1.8" class="dot"/>')
+    dims = f"{df.height} rows · {', '.join(df.columns)} · EPSG:4326"
+    title = (
+        f"eu_shipments: {shown} of its {df.height} shipments on a map of Europe, at the "
+        f"{len(towns)} places that they go to (the other {df.height - shown} are off the map)."
+    )
+    return card(t, title, "".join(out), 'pb.load_dataset("eu_shipments")', dims)
+
+
+def eu_shipments_faults_card(t: dict[str, str]) -> str:
+    df = dataset("eu_shipments")
+    outside = eu_shipments_faults()
+    f = fitter(EUROPE)
+    out, marks, found, off = [land(europe_codes(), EUROPE, f, tolerance=0.1)], [], [], []
+    flagged: dict[str, int] = {}
+    for i, r in enumerate(df.iter_rows(named=True)):
+        on = on_map(EUROPE, r["lon"], r["lat"])
+        if on and i not in outside:
+            x, y = f(r["lon"], r["lat"])
+            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="1.8" class="dot dim"/>')
+        if i not in outside:
+            continue
+        why = f"{r['city']}: {outside_country(outside[i], r['country'], r['lon'], r['lat'])}"
+        if not on:
+            off.append(why)
+            found.append(why.replace(": ", " (", 1) + ", off the map)")
+            continue
+        # (a town with two faulty shipments is flagged once)
+        flagged[why] = flagged.get(why, 0) + 1
+        if flagged[why] == 1:
+            x, y = f(r["lon"], r["lat"])
+            dx, dy = SHIPMENT_FLAGS.get(r["city"], (12, -12))
+            marks.append(flag(x, y, why, dx, dy, "lab tiny acc bg"))
+    found = [
+        why.replace(": ", " (", 1) + (f", {k} shipments)" if k > 1 else ")")
+        for why, k in flagged.items()
+    ] + found
+    marks.append(label(14, H - 120, "off the map:", cls="lab tiny bold acc bg"))
+    for k, line in enumerate(off):
+        marks.append(label(14, H - 110 + 10 * k, line, cls="lab tiny acc bg"))
+    dims = (
+        f"{len(outside)} of {df.height} shipments outside their countries, {len(off)} of them off "
+        "the map"
+    )
+    title = (
+        "eu_shipments, with what a validation finds: the shipments that aren't in the country "
+        '(region=pb.col("country")) of their address, in the accent color: '
+        + listing(found)
+        + ". The codes in lower case and the alpha-3 codes pass."
+    )
+    caption = 'col_vals_geo_in_region(point, region=pb.col("country"))'
+    return card(t, title, "".join(out + marks), caption, dims)
+
+
 # ── All of them ───────────────────────────────────────────────────────────────────────────
 
 FIGURES: dict[str, tuple[Callable[[], str], Callable[..., str], Callable[..., str]]] = {
@@ -1659,6 +2316,14 @@ FIGURES: dict[str, tuple[Callable[[], str], Callable[..., str], Callable[..., st
         toronto_districts_portrait,
         toronto_districts_faults_card,
     ),
+    "weather_stations": (
+        weather_stations_emblem,
+        weather_stations_portrait,
+        weather_stations_faults_card,
+    ),
+    "pacific_tracks": (pacific_tracks_emblem, pacific_tracks_portrait, pacific_tracks_faults_card),
+    "lisbon_parcels": (lisbon_parcels_emblem, lisbon_parcels_portrait, lisbon_parcels_faults_card),
+    "eu_shipments": (eu_shipments_emblem, eu_shipments_portrait, eu_shipments_faults_card),
 }
 
 

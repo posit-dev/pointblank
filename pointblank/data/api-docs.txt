@@ -26040,7 +26040,7 @@ assistant(model: 'str', data: 'Any' = None, tbl_name: 'str | None' = None, api_k
     library. The loading preference is Polars first, then Pandas as a fallback.
     
 
-load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'global_sales', 'training_runs', 'depots', 'service_zones', 'toronto_roads', 'toronto_districts']" = 'small_table', tbl_type: "Literal['polars', 'pandas', 'duckdb', 'geopandas']" = 'polars') -> 'Any'
+load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'global_sales', 'training_runs', 'depots', 'service_zones', 'toronto_roads', 'toronto_districts', 'weather_stations', 'pacific_tracks', 'lisbon_parcels', 'eu_shipments']" = 'small_table', tbl_type: "Literal['polars', 'pandas', 'duckdb', 'geopandas']" = 'polars') -> 'Any'
 
     Load a dataset hosted in the library as specified table type.
 
@@ -26055,7 +26055,8 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
     dataset
         The name of the dataset to load. Current options are `"small_table"`, `"game_revenue"`,
         `"nycflights"`, `"global_sales"`, `"training_runs"`, `"depots"`, `"service_zones"`,
-        `"toronto_roads"`, and `"toronto_districts"`.
+        `"toronto_roads"`, `"toronto_districts"`, `"weather_stations"`, `"pacific_tracks"`,
+        `"lisbon_parcels"`, and `"eu_shipments"`.
     tbl_type
         The type of table to generate from the dataset. The named options are `"polars"`,
         `"pandas"`, `"duckdb"`, and `"geopandas"` (for a dataset with geometries).
@@ -26085,7 +26086,7 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
     three runs are alike, and `run_4` went wrong in a few ways: its gradient norm spikes at step
     1200, its loss is NaN at step 1210 and drifts up from step 1500 on, and it's about 8% slower.
 
-    Four datasets have geometries, so that they can be loaded with `tbl_type="geopandas"` and
+    Eight datasets have geometries, so that they can be loaded with `tbl_type="geopandas"` and
     checked with the `col_vals_geo_*()` methods. The places in them are real, but their faults were
     planted, so each one fails a particular check:
 
@@ -26103,6 +26104,28 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
     - `"toronto_districts"`: A dataset with 8 rows and 2 columns. The delivery districts of
     Toronto, drawn as polygons (WKT, in UTM zone 17N), which should tile the city. Two overlap,
     two others overlap in a sliver, one was loaded twice, and one leaves a gap of 30 cm.
+    - `"weather_stations"`: A dataset with 298 rows and 6 columns. Weather stations on every
+    continent and on islands, each one at its town (`lat` and `lon`, in WGS 84), with its country
+    (an ISO 3166-1 alpha-2 code) and its elevation. One has its latitude and longitude swapped, one
+    lost the minus sign of its latitude, one is at (0, 0), one has a latitude past the pole, one is
+    at sea, two share their coordinates, and one's were rounded to a decimal. One has no country
+    code, one has `UK` (which isn't an ISO code), and the one in Atlanta has `GE` (the code of the
+    country of Georgia, not the US state). Rapa Nui is far from any other station, as it really is.
+    - `"pacific_tracks"`: A dataset with 2,302 rows and 4 columns. The GPS pings of three ships
+    crossing the Pacific (`lat` and `lon`, in WGS 84), every 20 minutes, with the `time` of each
+    (in UTC). Each ship crosses the antimeridian. One ping is 0.5° off its track, one was
+    time-stamped 50 minutes late, one has its longitude in [0, 360) rather than [-180, 180), and
+    two pings of a ship have the same time and are 2 km apart.
+    - `"lisbon_parcels"`: A dataset with 85 rows and 3 columns. The land parcels of six blocks of
+    Lisbon, drawn as polygons (WKT, in the Portuguese TM06), with the parish of each one. Their
+    vertices don't match from strip to strip, as they were digitized apart. One stops 30 cm short of
+    its neighbours, one runs 1.5 m into them, one is a sliver 40 cm wide, one has a spike into the
+    street, one crosses itself, one has a hole outside its shell, and one is in degrees.
+    - `"eu_shipments"`: A dataset with 300 rows and 5 columns. Shipments to towns across the EU, the
+    UK and Norway, each one at the centre of its town (`lat` and `lon`, in WGS 84), with the
+    country of its address. Four were geocoded to a town of the same name in another country, one
+    lost the minus sign of its longitude, three have the EU's code for Greece (`EL`) rather than
+    ISO's (`GR`), and one has no country code.
 
     Supported DataFrame Types
     -------------------------
@@ -26192,7 +26215,7 @@ load_dataset(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'glo
     [`col_vals_not_outlier()`](`pointblank.Validate.col_vals_not_outlier`) use it.
     
 
-get_data_path(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'global_sales', 'training_runs', 'depots', 'service_zones', 'toronto_roads', 'toronto_districts']" = 'small_table', file_type: "Literal['csv', 'parquet', 'duckdb']" = 'csv') -> 'str'
+get_data_path(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'global_sales', 'training_runs', 'depots', 'service_zones', 'toronto_roads', 'toronto_districts', 'weather_stations', 'pacific_tracks', 'lisbon_parcels', 'eu_shipments']" = 'small_table', file_type: "Literal['csv', 'parquet', 'duckdb']" = 'csv') -> 'str'
 
     Get the file path to a dataset included with the Pointblank package.
 
@@ -26211,7 +26234,8 @@ get_data_path(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'gl
     dataset
         The name of the dataset to get the path for. Current options are `"small_table"`,
         `"game_revenue"`, `"nycflights"`, `"global_sales"`, `"training_runs"`, `"depots"`,
-        `"service_zones"`, `"toronto_roads"`, and `"toronto_districts"`.
+        `"service_zones"`, `"toronto_roads"`, `"toronto_districts"`, `"weather_stations"`,
+        `"pacific_tracks"`, `"lisbon_parcels"`, and `"eu_shipments"`.
     file_type
         The file format to get the path for. Options are `"csv"`, `"parquet"`, or `"duckdb"`.
 
@@ -26239,6 +26263,14 @@ get_data_path(dataset: "Literal['small_table', 'game_revenue', 'nycflights', 'gl
     which don't all meet.
     - `"toronto_districts"`: A dataset with 8 rows and 2 columns. Delivery districts of Toronto, as
     polygons, which don't tile the city.
+    - `"weather_stations"`: A dataset with 298 rows and 6 columns. Weather stations around the
+    world, as points (`lon` and `lat`), some misplaced or with a bad country code.
+    - `"pacific_tracks"`: A dataset with 2,302 rows and 4 columns. GPS pings of three ships crossing
+    the Pacific, as points (`lon` and `lat`), a few of them faulty.
+    - `"lisbon_parcels"`: A dataset with 85 rows and 3 columns. Land parcels in Lisbon, as polygons,
+    some malformed and some not meeting their neighbours.
+    - `"eu_shipments"`: A dataset with 300 rows and 5 columns. Shipments to European towns, as
+    points (`lon` and `lat`), some misaddressed.
 
     File Types
     ----------

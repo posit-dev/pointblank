@@ -491,6 +491,10 @@ def test_config_dir_must_exist(config_dir, tmp_path):
         "service_zones",
         "toronto_roads",
         "toronto_districts",
+        "weather_stations",
+        "pacific_tracks",
+        "lisbon_parcels",
+        "eu_shipments",
     ],
 )
 def test_built_in_tables(tbl):
