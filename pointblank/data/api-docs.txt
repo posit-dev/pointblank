@@ -14706,11 +14706,13 @@ col_vals_geo_in_region(self, columns: 'str | list[str] | GeoPoint | Column | Col
         geometry can touch the edge of the region (it's *covered by* the region); with
         `boundary=False`, it must be strictly inside (*within* the region).
 
-        For the points that fail, the step also checks whether they'd be inside the region with
+        For the geometries that fail, the step also checks whether they'd be inside the region with
         their coordinates swapped, or with the sign of one or both changed, and says how many would
         be in its note. A latitude and a longitude given in the wrong order is the most common
         fault of location data, and a lost minus sign (a western longitude written as an eastern
-        one) is the next; the note points straight at either.
+        one) is the next; the note points straight at either. The reason that each row fails
+        (`outside`, `empty`, `undecodable`, or `missing`) is in a column of the results called
+        `pb_reason_`, which is in the extracts of failing rows and in the step report.
 
         Parameters
         ----------
@@ -14793,13 +14795,14 @@ col_vals_geo_in_region(self, columns: 'str | list[str] | GeoPoint | Column | Col
         Regions
         -------
         A region is read when the step is made, so that a mistake in it is found at once. The
-        report's values cell shows it briefly, e.g., `CA`, `CA, US`, `bbox [-80, 43, -78.5, 44.5]`,
-        `polygon [12 points]`, or `table zones [8 polygons]`.
+        report's values cell shows it briefly, e.g., `CA`, `CA or US`,
+        `bbox [-80, 43, -78.5, 44.5]`, `polygon [12 points]`, or `table zones [8 polygons]`.
 
         A country's boundary comes with Pointblank (from Natural Earth's 1:10m map of countries,
         which is in the public domain), so no download is needed. The boundaries are simplified to
         about 1 km, and are widened by 0.05 degrees (about 5 km) so that points on a coast or a
-        border pass. For a precise boundary, give your own polygon. A list of country codes (e.g.,
+        border pass; the step's note says how many geometries passed only within that margin. For
+        a precise boundary, give your own polygon. A list of country codes (e.g.,
         `["CA", "US"]`) is the union of the countries' boundaries: a geometry passes if it's in
         any of them, and one that crosses the border between two of them passes too.
 
@@ -16107,6 +16110,185 @@ col_vals_geo_coverage(self, columns: 'str | list[str] | Column | ColumnSelector 
         ```
 
         Parcel `C` fails now as well, since its east edge borders the 0.2 m gap.
+        
+
+col_vals_geo_not_dangling(self, columns: 'str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals', tolerance: 'float', format: 'str | None' = None, na_pass: 'bool' = False, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
+
+        Validate whether the lines of a column have dangling ends.
+
+        The `col_vals_geo_not_dangling()` validation method checks that the lines of a column
+        connect where they nearly meet. An end of a line *dangles* when it doesn't touch any other
+        line but is within `tolerance=` of one. A row fails when its line has a dangling end. Each
+        row is a test unit.
+
+        Lines that should form a network (roads, rivers, pipes, or power lines) are often
+        digitized one at a time, and their ends are placed by eye or snapped to the wrong vertex.
+        A line that stops just short of the one that it should join (an *undershoot*) or runs just
+        past it (an *overshoot*) looks connected on a map, but it isn't: a route along the network
+        can't pass through the gap, and an overshoot leaves a short stub beyond the junction. Each
+        line is valid on its own, so only comparing its ends to the other rows' lines finds the
+        fault.
+
+        Each end of a line (its first and last points) is checked against the other lines: those
+        of the other rows, and the other parts of a multiline. An end that touches another line,
+        at one of its ends or anywhere along it (as at a T-junction), is connected. An end that
+        touches no line and is more than `tolerance=` from every one is taken to be a real dead
+        end, such as that of a cul-de-sac, so it passes too. Only an end in between, near a line
+        without touching it, dangles. A closed line (a ring, whose first and last points are the
+        same) has no ends. The copies of a line (the same line in more than one row) touch each
+        other, so their ends never dangle. With `segments=`, the lines of each segment are
+        compared apart.
+
+        Touching is exact: an end that's off a line by a rounding error (say, 1e-12) doesn't touch
+        it, and so it dangles. This is what a network needs, since a line that's apart from
+        another by any distance isn't joined to it. To fix a dangle, snap the end to the line (and,
+        at a T-junction, add the end to the line as a vertex), or extend or trim the line to meet
+        the other.
+
+        A geometry that isn't a line or a multiline, an empty geometry, or a value that can't be
+        decoded as one, is treated as missing, so it passes or fails as `na_pass=` says, and it
+        isn't a line that an end can touch. The reason that a row fails is in a column of the
+        results called `pb_reason_`, with where its dangling end is, and how far it is from the
+        nearest line (e.g., `dangle: end at (5, 0.3), 0.3 from a line`, or `dangle: 2 ends, first
+        at (5, 0.3), 0.3 from a line` for a line with more than one). The step's note gives the
+        number of dangling ends.
+
+        Geometry columns in memory are compared with shapely (`pip install "pointblank[geo]"`).
+        The geometry column of a DuckDB or PostGIS table is compared in the database, with the
+        ends paired with the lines near them by their bounds (in DuckDB) or by the column's spatial
+        index (in PostGIS), and its binary or text columns have their distinct values decoded and
+        compared.
+
+        Parameters
+        ----------
+        columns
+            A single column or a list of columns to validate. Can also use
+            [`col()`](`pointblank.col`) with column selectors to specify one or more columns. If
+            multiple columns are supplied or resolved, there will be a separate validation step
+            generated for each column. A geometry column is a GeoPandas `GeoSeries`, a column of
+            WKB (binary) or GeoArrow values, a column of WKT text (with `format="wkt"`), or the
+            spatial type of a DuckDB or PostGIS table.
+        tolerance
+            The distance within which an end that doesn't touch a line dangles, as a number
+            greater than 0, in the units of the column's CRS: an end that's further than this from
+            every line is a dead end, and passes. For coordinates in longitude and latitude it's
+            in degrees, where `0.00001` is about 1.1 m, `0.0001` about 11 m, and `0.001` about
+            110 m from north to south; from east to west a degree is shorter away from the equator
+            (about 0.7 times as long at 45 degrees of latitude).
+        format
+            How the geometries of a column of text or binary values are written: `"wkt"` for
+            text (which is required, since a text column isn't taken to hold geometries
+            otherwise) or `"wkb"` for binary values. The default, `None`, finds the format from
+            the column's type.
+        na_pass
+            Should a missing value pass? A geometry that isn't a line or a multiline, an empty
+            geometry, or a value that can't be decoded as one, is treated as missing. The default
+            is `False`.
+        pre
+            An optional preprocessing function or lambda to apply to the data table during
+            interrogation. This function should take a table as input and return a modified table.
+        segments
+            An optional directive on segmentation, which serves to split a validation step into
+            multiple (one step per segment). Can be a single column name, a tuple that specifies a
+            column name and its corresponding values to segment on, or a combination of both
+            (provided as a list).
+        thresholds
+            Set threshold failure levels for reporting and reacting to exceedences of the levels.
+            The thresholds are set at the step level and will override any global thresholds set in
+            `Validate(thresholds=...)`. The default is `None`, which means that no thresholds will
+            be set locally and global thresholds (if any) will take effect.
+        actions
+            Optional actions to take when the validation step meets or exceeds any set threshold
+            levels. If provided, the [`Actions`](`pointblank.Actions`) class should be used to
+            define the actions.
+        brief
+            An optional brief description of the validation step that will be displayed in the
+            reporting table. You can use the templating elements like `"{step}"` to insert
+            the step number, or `"{auto}"` to include an automatically generated brief. If `True`
+            the entire brief will be automatically generated. If `None` (the default) then there
+            won't be a brief.
+        active
+            A boolean value or callable that determines whether the validation step should be
+            active. Using `False` will make the validation step inactive (still reporting its
+            presence and keeping indexes for the steps unchanged). A callable can also be
+            provided; it will receive the data table as its single argument and must return a
+            boolean value. The callable is evaluated *before* any `pre=` processing.
+        dimension
+            An optional data quality dimension to categorize this validation step for health
+            scoring. One of `"completeness"`, `"validity"`, `"uniqueness"`, `"consistency"`,
+            `"timeliness"`, or `"volume"` (or any custom string). If `None` (the default), the
+            dimension is `"consistency"`. This label appears in the validation report and feeds
+            the overall and per-dimension health scores.
+
+        Returns
+        -------
+        Validate
+            The `Validate` object with the added validation step.
+
+        Raises
+        ------
+        ValueError
+            If `tolerance=` isn't a number greater than 0, if `format=` isn't `None`, `"wkt"`, or
+            `"wkb"`, or if a column is a [`geo.point()`](`pointblank.geo.point`).
+
+        Examples
+        --------
+        For the examples here, we'll use a small table of road centrelines, in a local survey grid
+        in metres. Oak Ave meets Main St at a T-junction, and Pine Rd carries on from the end of
+        Main St. Elm St was digitized to stop 0.4 m short of Main St, and Birch Ln runs 0.3 m past
+        Pine Rd.
+
+        ```python
+        import pointblank as pb
+        import polars as pl
+
+        roads = pl.DataFrame(
+            {
+                "road": ["Main St", "Oak Ave", "Elm St", "Pine Rd", "Birch Ln"],
+                "centreline": [
+                    "LINESTRING (1000 2000, 1500 2000)",
+                    "LINESTRING (1200 2000, 1200 2300)",
+                    "LINESTRING (1350 2000.4, 1350 2250)",
+                    "LINESTRING (1500 2000, 1800 2000)",
+                    "LINESTRING (1650 2200, 1650 1999.7)",
+                ],
+            }
+        )
+        ```
+
+        Let's validate that no road has an end within 1 m of another road that it doesn't meet:
+
+        ```python
+        validation = (
+            pb.Validate(data=roads)
+            .col_vals_geo_not_dangling(columns="centreline", tolerance=1, format="wkt")
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Two roads fail: Elm St, which undershoots Main St, and Birch Ln, which overshoots Pine Rd.
+        The far ends of the roads (such as that of Oak Ave, 300 m from Main St) are dead ends, so
+        they pass. The step report shows where each failing road's dangling end is, and how far it
+        is from the nearest road:
+
+        ```python
+        validation.get_step_report(i=1)
+        ```
+
+        The tolerance decides which gaps are mistakes. With `tolerance=0.35`, the 0.4 m gap at the
+        end of Elm St is taken to be a real dead end:
+
+        ```python
+        (
+            pb.Validate(data=roads)
+            .col_vals_geo_not_dangling(columns="centreline", tolerance=0.35, format="wkt")
+            .interrogate()
+        )
+        ```
+
+        Only Birch Ln fails now, since its end is 0.3 m past Pine Rd.
         
 
 col_vals_text_quality(self, columns: 'str | list[str]', min_words: 'int | None' = 50, max_words: 'int | None' = 100000, min_mean_word_length: 'float | None' = 3, max_mean_word_length: 'float | None' = 10, max_symbol_ratio: 'float | None' = 0.1, max_bullet_lines: 'float | None' = 0.9, max_ellipsis_lines: 'float | None' = 0.3, min_alpha_words: 'float | None' = 0.8, min_stop_words: 'int | None' = 2, max_repeated_lines: 'float | None' = 0.3, stop_words: 'Sequence[str] | None' = None, na_pass: 'bool' = True, pre: 'Callable | None' = None, segments: 'SegmentSpec | None' = None, thresholds: 'int | float | bool | tuple | dict | Thresholds | None' = None, actions: 'Actions | None' = None, brief: 'str | bool | None' = None, active: 'bool | Callable' = True, dimension: 'str | None' = None) -> 'Validate'
@@ -19634,6 +19816,11 @@ get_json_report(self, use_fields: 'list[str] | None' = None, exclude_fields: 'li
         `null` if threshold not set)
         - `time_processed`: when the validation step was processed (ISO 8601 format)
         - `proc_duration_s`: the processing duration in seconds
+        - `notes`: the notes of the step (the footnotes of the validation report), as an object
+        of their plain text by key (e.g., `"geo_measure"`), or `null` if it has none
+
+        The `brief` is given with its `"{auto}"` part (as with `brief=True`) written out as the
+        automatically generated brief, as it's shown in the validation report.
 
         Examples
         --------
@@ -26021,7 +26208,8 @@ Comparison() -> 'None'
     - **How do they differ?** [`status_counts`](`pointblank.Comparison.status_counts`) breaks the
       rows down by status, [`schema_diff`](`pointblank.SchemaDiff`) lists the column differences,
       and [`column_summary()`](`pointblank.Comparison.column_summary`) shows which columns have
-      mismatched values.
+      mismatched values. Use [`numeric_summary()`](`pointblank.Comparison.numeric_summary`)
+      to measure the size and direction of numeric changes in aligned rows.
     - **Which rows differ?** [`rows()`](`pointblank.Comparison.rows`) returns a sample of the rows
       with a given status, as a table of the same type as the inputs.
     - **How can I show or store the result?** In a notebook, a `Comparison` displays as its
@@ -30925,6 +31113,71 @@ validation = (
 validation
 ```
 
+### Data Cards (https://posit-dev.github.io/pointblank/02-results-and-reporting/data-cards.html)
+
+Writing a data card for a dataset, with the evidence of its validation.
+
+```python
+import pointblank as pb
+import polars as pl
+
+questions = pl.DataFrame(
+    {
+        "question_id": list(range(1, 11)),
+        "lang": ["en", "en", "en", "en", "en", "en", "de", "de", "de", "de"],
+        "question": [
+            "How do I reset my password?",
+            "Can I pay by bank transfer?",
+            "Where can I download my invoices?",
+            None,
+            "How do I add a team member?",
+            "How do I add a team member?",
+            "Wie setze ich mein Passwort zurück?",
+            "Kann ich per Überweisung bezahlen?",
+            None,
+            "Wie lange werden meine Daten gespeichert?",
+        ],
+        "topic": [
+            "account", "billing", "billing", "account", "team",
+            "team", "account", "billing", "privacy", "privacy",
+        ],
+    }
+)
+
+topics = ["account", "billing", "team", "privacy"]
+
+validation = (
+    pb.Validate(
+        data=questions,
+        tbl_name="support_questions",
+        label="Support questions",
+        owner="Support Analytics",                              # the card's contact
+        consumers=["Help Center Search", "Support Assistant"],  # and uses
+        version="2026.12",
+    )
+    .col_vals_not_null(columns="question", segments="lang")  # STEPS 1-2: for each language
+    .col_vals_in_set(columns="topic", set=topics)            # STEP 3: known topics
+    .rows_distinct(columns_subset="question")                # STEP 4: no repeats
+    .interrogate()
+)
+```
+
+```python
+card = validation.to_data_card(
+    description="Questions that customers asked the support team, labeled by topic.",
+    license="cc-by-4.0",
+    language=["en", "de"],
+    source="The support inbox, from January to November 2026, with personal details removed.",
+    column_descriptions={
+        "lang": "The language of the question.",
+        "topic": "The topic that the support team gave the question.",
+    },
+    by="lang",
+)
+
+print(card)
+```
+
 ### Data Extracts (https://posit-dev.github.io/pointblank/02-results-and-reporting/data-extracts.html)
 
 Pulling out data extracts that highlight rows with validation failures.
@@ -30946,6 +31199,63 @@ validation = (
 
 ```python
 pb.preview(validation.get_data_extracts(i=2, frame=True), n_head=20, n_tail=20)
+```
+
+### Quality Scorecard (https://posit-dev.github.io/pointblank/02-results-and-reporting/quality-scorecard.html)
+
+Summing up a validation as a health score, with a score for each dimension of data quality.
+
+```python
+import pointblank as pb
+import polars as pl
+import random
+
+rng = random.Random(3)
+payments = ["card", "cash", "voucher"]
+
+
+# The till at Eastgate drops some customer IDs and takes loyalty points (which it shouldn't),
+# and Riverside has charged 10% too much for some items
+def receipt(store, k):
+    price = round(rng.uniform(2, 80), 2)
+    quantity = rng.randint(1, 4)
+    total = price * quantity * (1.1 if store == "Riverside" and k % 9 == 0 else 1)
+    return {
+        "receipt_id": f"{store[0]}-{k:04d}",
+        "store": store,
+        "customer_id": None if store == "Eastgate" and k % 5 == 0 else rng.randint(1, 999),
+        "payment": "points" if store == "Eastgate" and k % 7 == 0 else rng.choice(payments),
+        "price": price,
+        "quantity": quantity,
+        "total": round(total, 2),
+    }
+
+
+stores = {"Northside": 120, "Riverside": 90, "Eastgate": 60}
+sales = pl.DataFrame([receipt(store, k) for store, n in stores.items() for k in range(1, n + 1)])
+
+# Three receipts from Northside were loaded twice
+sales = pl.concat([sales, sales.head(3)])
+
+validation = (
+    pb.Validate(data=sales, tbl_name="sales", label="A week of sales")
+    .col_vals_not_null(columns="customer_id", segments="store")          # STEPS 1-3: completeness
+    .col_vals_in_set(columns="payment", set=payments, segments="store")  # STEPS 4-6: validity
+    .col_vals_gt(columns="price", value=0, segments="store")             # STEPS 7-9: validity
+    .col_vals_expr(                                                      # STEPS 10-12: consistency
+        expr=(pl.col("total") - pl.col("price") * pl.col("quantity")).abs() < 0.01,
+        segments="store",
+        dimension="consistency",
+    )
+    .rows_distinct(columns_subset="receipt_id", segments="store")        # STEPS 13-15: uniqueness
+    .interrogate()
+)
+
+validation.get_scorecard()
+```
+
+```python
+validation.get_scorecard(by="store")
 ```
 
 ### Step Reports for Column Data Checks (https://posit-dev.github.io/pointblank/02-results-and-reporting/step-report-column-check.html)
@@ -31191,6 +31501,45 @@ validation = (
 validation
 ```
 
+### Checking Column Aggregates (https://posit-dev.github.io/pointblank/04-column-value-checks/check-column-aggregates.html)
+
+Checking the sum, average, and standard deviation of columns against targets.
+
+```python
+import pointblank as pb
+import polars as pl
+
+last_month = pl.DataFrame(
+    {
+        "amount": [120.0, 85.5, 240.0, 60.0, 150.0, 99.0, 310.0, 45.0, 180.0, 75.0],
+        "paid": [120.0, 85.5, 240.0, 60.0, 150.0, 99.0, 310.0, 45.0, 180.0, 75.0],
+        "discount": [0.0, 0.05, 0.1, 0.0, 0.05, 0.0, 0.15, 0.0, 0.1, 0.05],
+    }
+)
+
+orders = pl.DataFrame(
+    {
+        "amount": [110.0, 92.0, 205.0, 48.0, 130.0, 101.0, 260.0, 39.0, 75.0, 66.0],
+        "paid": [110.0, 92.0, 205.0, 48.0, 130.0, 101.0, 206.0, 39.0, 75.0, 66.0],
+        "discount": [0.0, 0.05, 0.1, 0.0, 0.05, 0.6, 0.15, 0.0, 0.5, 0.05],
+    }
+)
+
+validation = (
+    pb.Validate(data=orders, tbl_name="orders", label="Order totals", reference=last_month)
+    .col_sum_eq(columns="amount", value=pb.ref("amount"), tol=0.1)  # STEP 1: last month's, ±10%
+    .col_sum_eq(columns="paid", value=pb.col("amount"))             # STEP 2: paid in full
+    .col_avg_le(columns="discount", value=0.1)                      # STEP 3: mean discount
+    .col_sd_lt(columns="discount", value=0.1)                       # STEP 4: discount spread
+    .col_avg_gt(columns="amount", value=50)                         # STEP 5: mean order
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=1)
+```
+
 ### Checks for Missing Values (https://posit-dev.github.io/pointblank/04-column-value-checks/checks-for-missing.html)
 
 Perform validations that check whether missing/NA/Null values are present.
@@ -31211,6 +31560,47 @@ validation = (
 )
 
 validation
+```
+
+### Coded Missing Values (https://posit-dev.github.io/pointblank/04-column-value-checks/coded-missing-values.html)
+
+Checking columns that record missing values with codes like -99 rather than nulls.
+
+```python
+import pointblank as pb
+import polars as pl
+
+survey = pl.DataFrame(
+    {
+        "respondent": list(range(1, 11)),
+        "age": [34, -98, 41, None, 29, -99, 55, -95, 38, 132],
+        "income": [52000, -99, 61000, -98, -98, 48000, -98, -97, 75000, 39000],
+    }
+)
+
+# The codes that stand for a missing value, each with its reason
+codes = pb.MissingSpec(
+    reasons={-99: "not_asked", -98: "refused", -97: "dont_know"},
+    categories={"nonresponse": ["refused", "dont_know"]},
+)
+
+validation = (
+    pb.Validate(data=survey, tbl_name="survey", label="Survey answers")
+    .col_missing_coded(columns="age", missing=codes)                # STEP 1: a null with no reason
+    .col_missing_only_coded(                                        # STEP 2: code -95, age 132
+        columns="age", missing=codes, min_val=0, max_val=120
+    )
+    .col_vals_ge(columns="income", value=0, missing=codes)          # STEP 3: the codes are skipped
+    .col_pct_missing(columns="income", missing=codes, max_pct=0.5)  # STEP 4: 50%, at the limit
+    .col_pct_missing(                                               # STEP 5: 40% didn't answer
+        columns="income", missing=codes, category="nonresponse", max_pct=0.25
+    )
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=2)
 ```
 
 ### Custom Expression for Checking Column Values (https://posit-dev.github.io/pointblank/04-column-value-checks/col-vals-custom-expr.html)
@@ -31349,6 +31739,43 @@ validation = (
 validation
 ```
 
+### Finding Outliers (https://posit-dev.github.io/pointblank/04-column-value-checks/finding-outliers.html)
+
+Flagging values outside the normal range of a column, or of the values just before them.
+
+```python
+import pointblank as pb
+import polars as pl
+from datetime import date
+
+orders = [100 + round(day * 3.4) + (day * 7 % 11 - 5) for day in range(60)]
+orders[40] = 900  # A spike from a duplicated import
+orders[50] = 150  # A drop from a partial load
+
+returns = [5 + day * 3 % 4 for day in range(60)]
+returns[20] = 40
+
+daily = pl.DataFrame(
+    {
+        "date": pl.date_range(date(2026, 10, 1), date(2026, 11, 29), eager=True),
+        "orders": orders,
+        "returns": returns,
+    }
+)
+
+validation = (
+    pb.Validate(data=daily, tbl_name="daily", label="Daily orders and returns")
+    .col_vals_not_outlier(columns="orders")                                  # STEP 1: all values
+    .col_vals_not_outlier(columns="orders", window=7, k=5, order_by="date")  # STEP 2: the past week
+    .col_vals_not_outlier(columns="returns", method="iqr")                   # STEP 3: by quartiles
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=2)
+```
+
 ### Numeric Comparisons (https://posit-dev.github.io/pointblank/04-column-value-checks/numeric-comparisons.html)
 
 Perform comparisons of values in columns to fixed values.
@@ -31370,6 +31797,40 @@ validation = (
 )
 
 validation
+```
+
+### Ordered Values and String Lengths (https://posit-dev.github.io/pointblank/04-column-value-checks/ordered-values-and-string-lengths.html)
+
+Checking that a column only goes up, and that text values have the right length.
+
+```python
+import pointblank as pb
+import polars as pl
+from datetime import date
+
+trips = pl.DataFrame(
+    {
+        "trip": ["T-0001", "T-0002", "T-003", "T-0004", "T-0005", "T-00006", "T-0007", "T-0008"],
+        "date": pl.date_range(date(2026, 11, 2), date(2026, 11, 9), eager=True),
+        "driver": ["Ana", "Ben", "", "Cho", "  ", "Ana", "Dev", "Eli"],
+        "odometer": [10230, 10412, 10412, 10655, 10590, 10871, 10869, 11102],
+    }
+)
+
+validation = (
+    pb.Validate(data=trips, tbl_name="trips", label="Trip log")
+    .col_vals_increasing(columns="odometer", order_by="date")  # STEP 1: strictly increasing
+    .col_vals_increasing(                                      # STEP 2: repeats and drops of 5 pass
+        columns="odometer", order_by="date", allow_stationary=True, decreasing_tol=5
+    )
+    .col_vals_str_len(columns="trip", min_val=6, max_val=6)    # STEP 3: six characters
+    .col_vals_not_blank(columns="driver")                      # STEP 4: empty or only spaces
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=2)
 ```
 
 ### Set Membership (https://posit-dev.github.io/pointblank/04-column-value-checks/set-membership.html)
@@ -31580,6 +32041,48 @@ validation = (
 validation
 ```
 
+### Generating Test Data (https://posit-dev.github.io/pointblank/05-advanced-topics/generating-test-data.html)
+
+Generating a table from a schema, and trying out a validation plan on it before the real data arrives.
+
+```python
+import pointblank as pb
+
+schema = pb.Schema(
+    customer_id=pb.int_field(min_val=1000, max_val=9999, unique=True),
+    **pb.profile_fields(set="minimal"),  # names, emails, and phone numbers that go together
+    country=pb.string_field(preset="country_code_2"),
+    plan=pb.string_field(allowed=["free", "pro", "team"]),
+    monthly_fee=pb.float_field(min_val=0, max_val=99, precision=2),
+    signup_date=pb.date_field(min_date="2025-01-01", max_date="2026-11-30"),
+    referral_code=pb.string_field(pattern=r"REF-[A-Z]{4}", nullable=True, null_probability=0.2),
+)
+
+# 200 rows of customers from three countries
+customers = pb.generate_dataset(schema, n=200, seed=23, country=["US", "DE", "JP"])
+
+validation = (
+    pb.Validate(data=customers, tbl_name="customers", label="Generated customers")
+    .col_schema_match(schema=schema)                                        # STEP 1
+    .rows_distinct(columns_subset="customer_id")                            # STEP 2
+    .col_vals_regex(columns="email", pattern=r"^[^@\s]+@[^@\s]+\.[a-z]+$")  # STEP 3
+    .col_vals_in_set(columns="country", set=["US", "DE", "JP"])             # STEP 4
+    .col_vals_in_set(columns="plan", set=["free", "pro", "team"])           # STEP 5
+    .col_vals_between(columns="monthly_fee", left=0, right=99)              # STEP 6
+    .col_vals_between(                                                      # STEP 7
+        columns="signup_date", left="2025-01-01", right="2026-11-30"
+    )
+    .col_vals_regex(                                                        # STEP 8
+        columns="referral_code", pattern=r"^REF-[A-Z]{4}$", na_pass=True
+    )
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=1)
+```
+
 ### Mutate the Table in a Validation Step (https://posit-dev.github.io/pointblank/05-advanced-topics/mutate-table-in-step.html)
 
 For far more specialized validations, modify the table with the pre= argument before checking it.
@@ -31621,6 +32124,69 @@ validation = (
 validation
 ```
 
+### Nested Data (https://posit-dev.github.io/pointblank/05-advanced-topics/nested-data.html)
+
+Checking the fields of struct columns, the lengths of lists, and each element of a list.
+
+```python
+import pointblank as pb
+import polars as pl
+
+
+def item(sku, qty, price):
+    return {"sku": sku, "qty": qty, "price": price}
+
+
+orders = pl.DataFrame(
+    {
+        "order_id": [5001, 5002, 5003, 5004, 5005, 5006, 5007, 5008],
+        "customer": [
+            {"name": "Ana Silva", "email": "ana.silva@example.com", "country": "PT"},
+            {"name": "Ben Okafor", "email": "ben.okafor@example.com", "country": "NG"},
+            {"name": "Chloé Martin", "email": "chloe.martin@example", "country": "FR"},
+            {"name": "Dev Patel", "email": "dev.patel@example.com", "country": "IN"},
+            {"name": "Emma Berg", "email": None, "country": "SE"},
+            {"name": "Felix Wagner", "email": "felix.wagner@example.com", "country": "DE"},
+            {"name": "Grace Kim", "email": "grace.kim@example.com", "country": "KR"},
+            {"name": "Hugo Rossi", "email": "hugo.rossi@example.com", "country": "IT"},
+        ],
+        "items": [
+            [item("MUG-01", 2, 12.0), item("TEA-07", 1, 8.5)],
+            [item("KTL-02", 1, 49.0)],
+            [item("MUG-01", 4, 12.0), item("TEA-03", 2, 6.0), item("TEA-07", 1, 8.5)],
+            [],
+            [item("TEA-03", 0, 6.0)],
+            [item("KTL-02", 1, 49.0), item("MUG-01", 1, -12.0)],
+            [item("TEA-07", 3, 8.5), item("MUG-01", 0, 12.0)],
+            [item("tea-11", 1, 7.0), item("MUG-01", 1, 12.0)],
+        ],
+        "tags": [
+            ["gift"], [], ["sale", "gift"], ["new"], ["sale"], ["gift", "promo"], [], ["new"],
+        ],
+    }
+)
+
+# Patterns for the emails and the SKUs
+email = r"^[^@\s]+@[^@\s]+\.[a-z]+$"
+sku = r"^[A-Z]{3}-\d{2}$"
+
+validation = (
+    pb.Validate(data=orders, tbl_name="orders", label="Orders, with nested data")
+    .col_vals_not_null(columns="customer.email")                                # STEP 1: a struct
+    .col_vals_regex(columns="customer.email", pattern=email, na_pass=True)      # STEP 2
+    .col_vals_between(columns=pb.list_len("items"), left=1, right=20)           # STEP 3: lengths
+    .col_vals_regex(columns=pb.elements("items.sku"), pattern=sku)              # STEP 4: each item
+    .col_vals_gt(columns=pb.elements("items.qty"), value=0)                     # STEP 5
+    .col_vals_gt(columns=pb.elements("items.price"), value=0)                   # STEP 6
+    .col_vals_in_set(columns=pb.elements("tags"), set=["gift", "sale", "new"])  # STEP 7: each tag
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=4, columns_subset=["order_id", "items"])
+```
+
 ### Check the Schema of a Table (https://posit-dev.github.io/pointblank/05-advanced-topics/schema-check.html)
 
 The schema of a table can be flexibly defined with Schema and verified with col_schema_match().
@@ -31656,6 +32222,41 @@ validation = (
 validation
 ```
 
+### Segmented Validation (https://posit-dev.github.io/pointblank/05-advanced-topics/segmented-validation.html)
+
+Running a check on each segment of a table, or on groups of segments.
+
+```python
+import pointblank as pb
+
+game_revenue = pb.load_dataset(dataset="game_revenue", tbl_type="polars")
+
+paid = ["facebook", "google", "apple", "other_campaign"]
+unpaid = ["organic", "crosspromo"]
+
+validation = (
+    pb.Validate(data=game_revenue, tbl_name="game_revenue", label="Revenue by segment")
+    .col_vals_gt(  # STEPS 1-2: each item type
+        columns="item_revenue", value=0, segments="item_type"
+    )
+    .col_vals_le(  # STEP 3: ads only
+        columns="item_revenue", value=1.5, segments=("item_type", ["ad"])
+    )
+    .col_vals_ge(  # STEPS 4-5: paid and unpaid
+        columns="session_duration",
+        value=5,
+        segments=("acquisition", pb.seg_group([paid, unpaid])),
+    )
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(
+    i=4, columns_subset=["player_id", "item_type", "session_duration", "acquisition"]
+)
+```
+
 ### Using Parquet Data (https://posit-dev.github.io/pointblank/05-advanced-topics/using-parquet-data.html)
 
 A Parquet dataset can be used for data validation, thanks to Ibis.
@@ -31677,5 +32278,678 @@ validation = (
 )
 
 validation
+```
+
+### YAML Validation (https://posit-dev.github.io/pointblank/05-advanced-topics/yaml-validation.html)
+
+Writing a validation as a YAML configuration, running it, and turning it into Python code.
+
+```python
+import pointblank as pb
+
+config = """
+tbl: game_revenue
+tbl_name: game_revenue
+label: Daily checks of game revenue
+thresholds:
+  warning: 0.01
+  error: 0.05
+brief: true
+steps:
+- col_vals_regex:   # STEP 1: well-formed player IDs
+    columns: player_id
+    pattern: ^[A-Z]{12}[0-9]{3}$
+- col_vals_gt:      # STEPS 2-3: a step per column
+    columns: [item_revenue, session_duration]
+    value: 0
+- col_vals_ge:      # STEP 4
+    columns: session_duration
+    value: 5
+- col_vals_in_set:  # STEP 5
+    columns: item_type
+    set: [iap, ad]
+- col_vals_le:      # STEP 6: a check of the ads only
+    columns: item_revenue
+    value: 1.5
+    segments: [[item_type, ad]]
+    brief: Ads never pay more than 1.50
+- col_vals_le:      # STEP 7: compared to another column
+    columns: start_day
+    value: pb.col("session_start")
+- rows_distinct:    # STEP 8
+    columns_subset: [player_id, session_id, time]
+"""
+
+validation = pb.yaml_interrogate(config)
+```
+
+```python
+print(pb.yaml_to_python(config))
+```
+
+### Checking Coordinates (https://posit-dev.github.io/pointblank/06-geospatial-data/check-coordinates.html)
+
+Checking that latitude and longitude columns hold real locations inside the expected countries.
+
+```python
+import pointblank as pb
+import polars as pl
+
+depots = pl.DataFrame(
+    {
+        "depot": [
+            "Toronto", "Ottawa", "Montréal", "Québec", "Kingston",
+            "London", "Burlington", "North Bay", "Rouyn-Noranda", "Cornwall",
+        ],
+        "lat": [43.653, 45.421, 45.502, 46.813, -76.486, 42.984, 44.476, 91.309, 0.0, None],
+        "lon": [-79.383, -75.697, -73.567, -71.208, 44.231, 81.246, -73.212, -79.461, 0.0, None],
+    }
+)
+
+# Treat the two columns as a single point
+point = pb.geo.point(lon="lon", lat="lat")
+
+validation = (
+    pb.Validate(data=depots, tbl_name="depots", label="Depot locations", thresholds=(1, 0.2))
+    .col_vals_geo_valid(columns=point)                           # STEP 1: out of range, null island, missing
+    .col_vals_geo_in_region(columns=point, region="CA")          # STEP 2: swapped, sign dropped, in the US
+    .col_vals_geo_in_region(columns=point, region=["CA", "US"])  # STEP 3: the US depot now passes
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=2)
+```
+
+### Checking Geometries (https://posit-dev.github.io/pointblank/06-geospatial-data/check-geometries.html)
+
+Checking the validity, type, size, and CRS of the polygons in a GeoPandas table.
+
+```python
+import pointblank as pb
+import geopandas as gpd
+import shapely
+
+zones = gpd.GeoDataFrame(
+    {
+        "zone": ["Toronto", "Ottawa", "Montréal", "Kingston", "Mauricie", "Estrie", "Saguenay"],
+        "geometry": [
+            shapely.Point(-79.45, 43.75).buffer(0.6, quad_segs=4),
+            shapely.Point(-75.4, 45.3).buffer(0.7, quad_segs=4),
+            shapely.Point(-73.6, 45.6).buffer(0.5, quad_segs=4),
+            shapely.Polygon([(-77.6, 44.0), (-76.3, 44.4), (-76.3, 44.0), (-77.6, 44.4)]),
+            shapely.Polygon(),
+            shapely.GeometryCollection(
+                [
+                    shapely.Point(-72.3, 45.5).buffer(0.6, quad_segs=4),
+                    shapely.LineString([(-72.3, 45.5), (-71.5, 45.3)]),
+                ]
+            ),
+            shapely.Polygon([(-71.4, 48.2), (-70.7, 48.2), (-71.05, 48.7)]),
+        ],
+    },
+    crs="EPSG:4326",
+)
+
+validation = (
+    pb.Validate(data=zones, tbl_name="zones", label="Service zones", thresholds=(1, 0.2))
+    .col_vals_geo_valid(columns="geometry")                                    # STEP 1: bow-tie, empty
+    .col_vals_geo_type(columns="geometry", types=["Polygon", "MultiPolygon"])  # STEP 2: empty, collection
+    .col_vals_ge(columns=pb.geo.n_points("geometry"), value=5)                 # STEP 3: too few vertices
+    .col_geo_crs_match(columns="geometry", crs=4326)                           # STEP 4: CRS is WGS 84
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=1)
+```
+
+### Custom Regions (https://posit-dev.github.io/pointblank/06-geospatial-data/custom-regions.html)
+
+Checking points against a bounding box, a WKT polygon, and a table of zone polygons.
+
+```python
+import pointblank as pb
+import geopandas as gpd
+import polars as pl
+import shapely
+
+stores = pl.DataFrame(
+    {
+        "store": [
+            "Union", "Yorkdale", "Scarborough", "Mississauga",
+            "Hamilton", "Barrie", "Oshawa", "Kingston",
+        ],
+        "lon": [-79.380, -79.452, -79.257, -79.644, -79.869, -79.690, -78.866, -76.486],
+        "lat": [43.645, 43.725, 43.775, 43.589, 43.256, 44.389, 43.897, 44.231],
+    }
+)
+
+# A region can be a WKT polygon...
+gta = "POLYGON ((-80 43.4, -79 43.4, -79 43.8, -79.6 44.1, -80 44.1, -80 43.4))"
+
+# ...or a table of polygons, where a point passes if it falls in any of them
+delivery_zones = gpd.GeoDataFrame(
+    {"zone": ["Toronto", "Hamilton"]},
+    geometry=[
+        shapely.Point(-79.45, 43.75).buffer(0.3),
+        shapely.Point(-79.85, 43.25).buffer(0.2),
+    ],
+    crs="EPSG:4326",
+)
+
+point = pb.geo.point(lon="lon", lat="lat")
+
+validation = (
+    pb.Validate(data=stores, tbl_name="stores", label="Stores in the Greater Toronto Area")
+    .col_vals_geo_in_region(columns=point, region=(-80, 43.4, -78.8, 44.1))  # STEP 1: a bounding box
+    .col_vals_geo_in_region(columns=point, region=gta)                       # STEP 2: a WKT polygon
+    .col_vals_geo_in_region(columns=point, region=delivery_zones)            # STEP 3: a GeoDataFrame
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=2)
+```
+
+### Measures of Geometries (https://posit-dev.github.io/pointblank/06-geospatial-data/geometry-measures.html)
+
+Validating geodesic route lengths and vertex counts computed from WKT strings.
+
+```python
+import pointblank as pb
+import polars as pl
+
+routes = pl.DataFrame(
+    {
+        "route": [
+            "Toronto–Montréal", "Montréal–Québec", "Ottawa–Gatineau", "Windsor–Detroit",
+            "Kingston (swapped)", "Hamilton depot", "Barrie loop",
+        ],
+        "path": [
+            "LINESTRING (-79.38 43.65, -76.48 44.23, -73.57 45.50)",
+            "LINESTRING (-73.57 45.50, -72.54 46.34, -71.21 46.81)",
+            "LINESTRING (-75.70 45.42, -75.70 45.48)",
+            "LINESTRING (-83.04 42.32, -83.05 42.33)",
+            "LINESTRING (44.23 -76.48, 45.42 -75.70)",
+            "POINT (-79.87 43.26)",
+            "LINESTRING (-79.69 44.39, -79.69 44.39)",
+        ],
+    }
+)
+
+# Geodesic length in metres, with the WKT taken as longitude and latitude
+route_length = pb.geo.length("path", format="wkt", geodesic=True)
+
+validation = (
+    pb.Validate(data=routes, tbl_name="routes", label="Route lengths and shapes")
+    .col_vals_geo_type(columns="path", types="LineString", format="wkt")  # STEP 1: a point
+    .col_vals_ge(columns=pb.geo.n_points("path", format="wkt"), value=2)  # STEP 2: a single vertex
+    .col_vals_between(columns=route_length, left=1_000, right=1_000_000)  # STEP 3: zero-length routes
+    .col_sum_lt(columns=route_length, value=1_000_000)                    # STEP 4: total under 1,000 km
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=3)
+```
+
+### Geospatial Checks in DuckDB (https://posit-dev.github.io/pointblank/06-geospatial-data/geospatial-in-duckdb.html)
+
+Running geospatial checks inside DuckDB on a table with a native geometry column.
+
+```python
+import pointblank as pb
+import ibis
+import polars as pl
+
+routes = pl.DataFrame(
+    {
+        "route": [
+            "Toronto–Montréal", "Montréal–Québec", "Ottawa–Gatineau", "Windsor–Detroit",
+            "Kingston (swapped)", "Hamilton depot", "Barrie loop",
+        ],
+        "path": [
+            "LINESTRING (-79.38 43.65, -76.48 44.23, -73.57 45.50)",
+            "LINESTRING (-73.57 45.50, -72.54 46.34, -71.21 46.81)",
+            "LINESTRING (-75.70 45.42, -75.70 45.48)",
+            "LINESTRING (-83.04 42.32, -83.05 42.33)",
+            "LINESTRING (44.23 -76.48, 45.42 -75.70)",
+            "POINT (-79.87 43.26)",
+            "LINESTRING (-79.69 44.39, -79.69 44.39)",
+        ],
+    }
+)
+
+# Make a DuckDB table where `path` is a GEOMETRY column
+con = ibis.duckdb.connect()
+con.load_extension("spatial")
+con.create_table("routes_wkt", routes)
+con.raw_sql("CREATE VIEW routes AS SELECT route, ST_GeomFromText(path) AS path FROM routes_wkt")
+
+route_length = pb.geo.length("path", geodesic=True)
+
+# Each check is compiled to DuckDB's spatial SQL and runs in the database
+validation = (
+    pb.Validate(data=con.table("routes"), tbl_name="routes", label="Routes in DuckDB")
+    .col_vals_geo_valid(columns="path")                                   # STEP 1: a zero-length line
+    .col_vals_geo_type(columns="path", types="LineString")                # STEP 2: a point
+    .col_vals_geo_in_region(columns="path", region="CA")                  # STEP 3: swapped, crosses the US
+    .col_vals_between(columns=route_length, left=1_000, right=1_000_000)  # STEP 4: zero-length routes
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=3)
+```
+
+### Checking Train/Test Splits (https://posit-dev.github.io/pointblank/07-comparing-tables/checking-splits.html)
+
+Finding rows that leak between the splits of a dataset, and labels and columns that shift.
+
+```python
+import pointblank as pb
+import polars as pl
+import random
+
+rng = random.Random(7)
+products = ["kettle", "toaster", "blender", "lamp", "fan", "heater"]
+problems = {
+    "shipping": "hasn't arrived yet",
+    "damaged": "arrived with a cracked lid",
+    "billing": "was charged to my card twice",
+    "returns": "needs to be sent back",
+}
+
+
+def tickets(first, n, weights, wait):
+    topics = rng.choices(list(weights), list(weights.values()), k=n)
+    return pl.DataFrame(
+        {
+            "text": [
+                f"Order {order}: the {rng.choice(products)} I bought {problems[topic]}."
+                for order, topic in enumerate(topics, start=first)
+            ],
+            "topic": topics,
+            "wait_days": [round(rng.gammavariate(2, wait), 1) for _ in topics],
+        }
+    )
+
+
+weights = {"shipping": 4, "damaged": 2, "billing": 2, "returns": 2}
+train = tickets(1000, 1000, weights, wait=1.5)
+valid = tickets(3000, 300, weights, wait=1.5)
+test = tickets(4000, 300, {"shipping": 7, "damaged": 2, "billing": 1}, wait=3)
+
+# Two tickets of the training split were copied into the test split, one of them reworded
+copies = train[[5, 17]].with_columns(
+    text=pl.Series([train["text"][5], train["text"][17].upper().replace(":", " -")])
+)
+test = pl.concat([test, copies])
+
+check = pb.check_splits(
+    train=train, valid=valid, test=test, columns="text", label="topic", near=True
+)
+```
+
+```python
+check.get_overlap("train", "test")
+```
+
+### Checking Synthetic Data (https://posit-dev.github.io/pointblank/07-comparing-tables/checking-synthetic-data.html)
+
+Checking that synthetic data is like the real data it was made from, without copying it.
+
+```python
+import pointblank as pb
+import polars as pl
+import random
+
+rng = random.Random(11)
+plans = ["basic", "plus", "family", "business"]
+products = ["card", "app", "statement", "transfer", "loan", "savings account", "overdraft", "PIN"]
+problems = ["isn't working", "shows the wrong amount", "was blocked", "is taking too long"]
+whens = ["since Monday", "since last week", "since this morning", "for a month", "again"]
+asks = ["Can you help?", "Please call me back.", "What should I do?", "I'd like a refund."]
+
+
+def customer():
+    return {
+        "age": rng.randint(18, 80),
+        "plan": rng.choices(plans, [5, 3, 2, 1])[0],
+        "monthly_spend": round(rng.lognormvariate(3.2, 0.5), 2),
+        "message": (
+            f"My {rng.choice(products)} {rng.choice(problems)} {rng.choice(whens)}. "
+            f"{rng.choice(asks)}"
+        ),
+    }
+
+
+# A generator that favors the basic plan, often leaves out the spend, and repeats itself
+def synthetic_customer():
+    return {
+        "age": rng.randint(23, 80),
+        "plan": rng.choices(plans, [8, 2, 1, 0])[0],
+        "monthly_spend": round(rng.lognormvariate(3.2, 0.5), 2) if rng.random() > 0.15 else None,
+        "message": (
+            f"Hi, my {rng.choice(products[:3])} {rng.choice(problems[:2])}. {rng.choice(asks)}"
+        ),
+    }
+
+
+seed = pl.DataFrame([customer() for _ in range(500)])
+
+# It also memorized three customers of the seed (and gives one of them in capital letters)
+memorized = [seed[[3, 41]], seed[[97]].with_columns(pl.col("message").str.to_uppercase())]
+synthetic = pl.concat([pl.DataFrame([synthetic_customer() for _ in range(497)]), *memorized])
+
+check = pb.check_synthetic(synthetic, seed, text="message")
+```
+
+```python
+check.get_copies()
+```
+
+### Matching Two Tables (https://posit-dev.github.io/pointblank/07-comparing-tables/matching-two-tables.html)
+
+Comparing a table with another, row by row, to find changed, missing, and extra rows.
+
+```python
+import pointblank as pb
+import polars as pl
+
+old_output = pl.DataFrame(
+    {
+        "order_id": [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008],
+        "customer": ["Ana", "Ben", "Cho", "Dev", "Eli", "Fay", "Gus", "Hal"],
+        "amount": [25.00, 40.50, 12.75, 99.99, 5.00, 18.25, 64.10, 30.00],
+    }
+)
+
+new_output = pl.DataFrame(
+    {
+        "order_id": [1001, 1002, 1004, 1005, 1006, 1007, 1008, 1009],
+        "customer": ["Ana", "Ben", "Dev", "eli ", "Fay", "Gus", "Hal", "Ivy"],
+        "amount": [25.00, 40.504, 99.99, 5.00, 18.25, 64.10, 33.00, 7.50],
+    }
+)
+
+validation = (
+    pb.Validate(data=new_output, tbl_name="new_output", label="Rewritten pipeline")
+    .tbl_match(tbl_compare=old_output, keys="order_id")  # STEP 1: lined up by key
+    .tbl_match(                                          # STEP 2: rounding is fine
+        tbl_compare=old_output, keys="order_id", tolerance={"amount": 0.01}
+    )
+    .tbl_match(                                          # STEP 3: and name case, spaces
+        tbl_compare=old_output,
+        keys="order_id",
+        tolerance={"amount": 0.01},
+        normalize={"customer": ["strip", "lower"]},
+    )
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=3)
+```
+
+### Reconciling Aggregates (https://posit-dev.github.io/pointblank/07-comparing-tables/reconciling-aggregates.html)
+
+Checking that the lines of each order add up to its total, and that every line has an order.
+
+```python
+import pointblank as pb
+import polars as pl
+
+orders = pl.DataFrame(
+    {
+        "order_id": [1001, 1002, 1003, 1004, 1005, 1006],
+        "customer": ["Ana", "Ben", "Cho", "Dev", "Eli", "Fay"],
+        "total": [60.00, 45.50, 12.75, 99.99, 30.00, 18.25],
+    }
+)
+
+order_lines = pl.DataFrame(
+    {
+        "order_id": [1001, 1001, 1002, 1002, 1003, 1005, 1005, 1006, 1007],
+        "item": ["mug", "tea", "pen", "ink", "map", "cap", "bag", "kit", "lamp"],
+        "amount": [25.00, 35.00, 40.50, 5.50, 12.75, 10.00, 20.00, 18.25, 97.00],
+    }
+)
+
+validation = (
+    pb.Validate(data=order_lines, tbl_name="order_lines", label="Order lines")
+    .col_vals_in_table(  # STEP 1: every line has an order
+        columns="order_id", ref_table=orders, ref_column="order_id"
+    )
+    .tbl_reconcile(      # STEP 2: each order's lines add up to its total
+        tbl_compare=orders, keys="order_id", measures="total", column_map={"total": "amount"}
+    )
+    .tbl_reconcile(      # STEP 3: the grand total, within 1%
+        tbl_compare=orders,
+        measures="total",
+        column_map={"total": "amount"},
+        tolerance={"rtol": 0.01},
+    )
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=2)
+```
+
+### Chat Datasets (https://posit-dev.github.io/pointblank/08-text-and-training-data/chat-datasets.html)
+
+Checking that conversations for fine-tuning a chat model are well formed, and not too long.
+
+```python
+import pointblank as pb
+import polars as pl
+
+
+def chat(*turns):
+    return [{"role": role, "content": content} for role, content in turns]
+
+
+system = ("system", "You are the support assistant of a kettle maker. Be brief.")
+
+conversations = pl.DataFrame(
+    {
+        "conversation_id": list(range(1, 9)),
+        "messages": [
+            chat(
+                system,
+                ("user", "My kettle won't turn on."),
+                ("assistant", "Check that the base is plugged in and the lid is shut."),
+            ),
+            chat(
+                ("user", "How do I descale it?"),
+                ("assistant", "Boil a mix of water and vinegar, then rinse it twice."),
+            ),
+            chat(
+                ("user", "Is the kettle dishwasher safe?"),
+                ("user", "Hello?"),
+                ("assistant", "No, wipe it with a damp cloth instead."),
+            ),
+            chat(
+                system,
+                ("user", "Where is my order?"),
+                ("agent", "It ships tomorrow."),
+            ),
+            chat(
+                ("user", "Can I return it?"),
+                ("assistant", ""),
+            ),
+            chat(
+                ("user", "What is the warranty?"),
+                system,
+                ("assistant", "Two years, from the date of purchase."),
+            ),
+            chat(
+                ("user", "The lid is stuck."),
+                ("assistant", "Press the button on the handle firmly."),
+                ("user", "It still won't open."),
+            ),
+            chat(
+                system,
+                ("user", "Tell me everything about the kettle."),
+                (
+                    "assistant",
+                    "It holds 1.7 litres and boils in about three minutes. It has a filter "
+                    "for limescale, a light that shows when it's on, a lid that opens with a "
+                    "button, a base that turns all the way around, and it switches itself off "
+                    "when it boils or when there is no water in it. It comes in four colours, "
+                    "and every part of it can be replaced if it breaks.",
+                ),
+            ),
+        ],
+    }
+)
+
+validation = (
+    pb.Validate(data=conversations, tbl_name="conversations", label="Chat data for fine-tuning")
+    .col_vals_chat_format(columns="messages")  # STEP 1: well-formed conversations
+    .col_vals_chat_format(                     # STEP 2: ending with a reply
+        columns="messages", first_role="user", last_role="assistant"
+    )
+    .col_vals_token_len(                       # STEP 3: 60 words at most, in all
+        columns="text",
+        tokenizer="whitespace",
+        max_val=60,
+        pre=lambda df: df.with_columns(
+            text=pl.col("messages")
+            .list.eval(pl.element().struct.field("content"))
+            .list.join(" ")
+        ),
+    )
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=2)
+```
+
+### Near Duplicates and Contamination (https://posit-dev.github.io/pointblank/08-text-and-training-data/near-duplicates-and-contamination.html)
+
+Finding texts that are copies of each other, and texts that give away the questions of an evaluation.
+
+```python
+import pointblank as pb
+import polars as pl
+
+articles = pl.DataFrame(
+    {
+        "article_id": list(range(101, 111)),
+        "text": [
+            "To reset your password, open Settings, choose Account, and select Reset password. "
+            "We send a link to your email address, and it works for one hour.",
+            "You can pay with a credit card, a debit card, or a bank transfer. Invoices are sent "
+            "at the start of each month, and you can download them from the Billing page.",
+            "To reset your password, open Settings, choose Account, and select Reset password. "
+            "We send a link to your email address, and it works for one hour.",
+            "Q: How do I change the email address on my account? A: Open Settings, choose "
+            "Account, and type the new address under Email.",
+            "to reset your password open settings choose account and select reset password. "
+            "we send a link to your email address and it works for one hour!",
+            "Exports are made as CSV files, with one row for each order. Large exports are "
+            "split into several files, which are sent to you as a single zip archive.",
+            "You can pay with a credit card, a debit card, or a bank transfer. Invoices are sent "
+            "at the start of each month, and you can download them from the Invoices page.",
+            "To add a team member, open Settings, choose Team, and select Invite. The new member "
+            "gets an email with a link to join, which works for seven days.",
+            "Your data is kept for as long as your account is open. When you close your account, "
+            "it is deleted after thirty days, and backups are deleted after ninety.",
+            "Two-factor sign-in adds a code from your phone to your password. Turn it on under "
+            "Settings, Security, and keep the backup codes somewhere safe.",
+        ],
+    }
+)
+
+# The questions that the fine-tuned model will be evaluated on
+eval_questions = pl.DataFrame(
+    {
+        "question": [
+            "How do I change the email address on my account?",
+            "Can I get a refund if I cancel my plan in the middle of the month?",
+            "What file formats can I use to export my orders?",
+        ]
+    }
+)
+
+validation = (
+    pb.Validate(data=articles, tbl_name="articles", label="Help center articles for fine-tuning")
+    .rows_distinct(columns_subset="text")               # STEP 1: exact copies
+    .rows_near_distinct(columns="text")                 # STEP 2: copies with small changes
+    .rows_near_distinct(columns="text", threshold=0.7)  # STEP 3: and with larger ones
+    .rows_not_contaminated(                             # STEP 4: no questions of the evaluation
+        columns="text", reference=eval_questions, reference_columns="question", ngram=8
+    )
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=3)
+```
+
+### Text Checks (https://posit-dev.github.io/pointblank/08-text-and-training-data/text-checks.html)
+
+Checking the language, length, and quality of text, and that it has no personal information.
+
+```python
+import pointblank as pb
+import polars as pl
+
+reviews = pl.DataFrame(
+    {
+        "review_id": list(range(1, 9)),
+        "text": [
+            "The kettle boils quickly and the handle stays cool, so it is easy to use every day.",
+            "Great!!!",
+            "This toaster browns the bread evenly, but the crumb tray is hard to pull out.",
+            "La bouilloire est rapide et silencieuse, et le prix est correct pour la qualité.",
+            "Email sam.lee@example.com for my notes: the blender is loud but strong, and crushes ice.",
+            "#deal #kettle #sale #cheap #best #buy #now #free #shipping #today",
+            "The lamp arrived late and the box was damaged, so call me on 555-201-4477 please.",
+            "The fan is quiet at night and the timer is useful, though the remote is small.",
+        ],
+    }
+)
+
+
+# A guess at the language, from a few common words (a stand-in for a model like `langid`)
+def guess_language(text):
+    words = set(text.lower().split())
+    english = len(words & {"the", "and", "is", "it", "but", "so", "to", "for", "at", "my"})
+    french = len(words & {"le", "la", "et", "est", "pour", "les", "un", "une"})
+    if english + french == 0:
+        return {"en": 0.5, "fr": 0.5}
+    return {"en": english / (english + french), "fr": french / (english + french)}
+
+
+validation = (
+    pb.Validate(data=reviews, tbl_name="reviews", label="Product reviews")
+    .col_vals_in_language(                               # STEP 1: in English
+        columns="text", expected="en", backend=guess_language
+    )
+    .col_vals_token_len(                                 # STEP 2: 5 to 40 words
+        columns="text", tokenizer="whitespace", min_val=5, max_val=40
+    )
+    .col_vals_no_pii(columns="text")                     # STEPS 3-5: no emails, phones, cards
+    .col_vals_text_quality(columns="text", min_words=5)  # STEPS 6-13: web-text quality filters
+    .interrogate()
+)
+```
+
+```python
+validation.get_step_report(i=3)
 ```
 
