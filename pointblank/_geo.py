@@ -1209,7 +1209,9 @@ def write_dataset_geoparquet(
         import pyarrow.parquet as pq
 
         table = pa.Table.from_pandas(frame.assign(**{name: wkb}), preserve_index=False)
-        metadata: dict[bytes | str, bytes | str] = {
+        # (the stubs of pyarrow versions type the parameter differently: one dict of bytes or
+        # str, or a union of dicts of one each)
+        metadata: dict[Any, Any] = {
             **(table.schema.metadata or {}),
             b"geo": geo.encode(),
         }
