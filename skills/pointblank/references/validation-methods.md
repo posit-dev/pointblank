@@ -184,6 +184,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                        ...)
 .col_vals_geo_not_dangling(columns, tolerance, format=None,
                            na_pass=False, ...)
+.col_vals_geo_noded(columns, at="vertices", format=None, na_pass=False,
+                    ...)
 .col_vals_gt(columns=pb.geo.area("geometry"), value=0, ...)
 ```
 
@@ -256,6 +258,15 @@ dangle, other parts of a multiline count as other lines, and
 non-lines count as missing. `pb_reason_` has where the first dangling
 end is and how far it is from a line. DuckDB and PostGIS tables are
 checked in the database.
+`col_vals_geo_noded()` fails the rows whose line meets another line
+away from a vertex of its own: a crossing or a T-junction with no
+vertex there, or a stretch shared with another line (copies share all
+of theirs). With `at="ends"`, lines may meet only at their ends, as in
+a routing graph. Other parts of a multiline count as other lines, and
+non-lines count as missing. `pb_reason_` has where the line first
+meets another (or the length of the stretch it shares); fix it with
+shapely's `node()` or `ST_Node()` (DuckDB 1.5 and PostGIS). DuckDB
+and PostGIS tables are checked in the database.
 A geometry column's type in a `Schema` is `"geometry"` or
 `"geometry[EPSG:4326]"`. Needs shapely (`pointblank[geo]`) except for
 points checked against a bbox.

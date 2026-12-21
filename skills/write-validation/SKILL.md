@@ -110,6 +110,7 @@ skills/write-validation/
 | Polygons don't overlap each other | `col_vals_geo_not_overlapping` (`max_overlap=`) |
 | Polygons form a valid coverage    | `col_vals_geo_coverage` (`gap_width=`) |
 | Lines meet at junctions           | `col_vals_geo_not_dangling` (`tolerance=`) |
+| Lines meet only at vertices       | `col_vals_geo_noded` (`at="ends"` for a routing graph) |
 
 For text corpora, RAG data, and model training sets, see the
 `check-training-data` skill.
@@ -325,6 +326,9 @@ point = pb.geo.point(lon="lon", lat="lat")
     # Lines that should meet: no end within `tolerance=` of a line that it
     # doesn't touch (an undershoot or an overshoot)
     .col_vals_geo_not_dangling(columns="geometry", tolerance=1)
+    # Lines that meet only at their vertices: no crossing, T-junction or
+    # shared stretch without a vertex there
+    .col_vals_geo_noded(columns="geometry")
     .interrogate()
 )
 ```
