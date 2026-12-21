@@ -1227,14 +1227,20 @@ Ibis table, or Spark SQL), so this step doesn’t need <code>allow_python=True</
 <p><a href="../../reference/Validate.col_vals_geo_in_region.html#pointblank.Validate.col_vals_geo_in_region" class="gdls-link gdls-code">col_vals_geo_in_region</a>: is each geometry (or point) inside a region?</p>
 <div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_vals_geo_in_region</span><span class="hl-punctuation-delimiter">:</span>
     <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.point(lon=&quot;lon&quot;, lat=&quot;lat&quot;)</span>  <span class="hl-comment"># REQUIRED: Geometry column(s), or a point</span>
-    <span class="hl-property">region</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">CA</span>                         <span class="hl-comment"># REQUIRED: Country code, bbox, WKT, GeoJSON, or .geojson path</span>
+    <span class="hl-property">region</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">CA</span>                         <span class="hl-comment"># REQUIRED: Country code(s), land, bbox, WKT, GeoJSON, .geojson path, or pb.col()</span>
     <span class="hl-property">boundary</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">true</span>                     <span class="hl-comment"># OPTIONAL: Pass geometries on the boundary (default: true)</span>
     <span class="hl-property">format</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">wkt</span>                        <span class="hl-comment"># OPTIONAL: wkt or wkb for a text or binary column</span>
-    <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL values</span>
+    <span class="hl-property">na_pass</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">false</span>                     <span class="hl-comment"># OPTIONAL: Pass NULL values (and missing codes)</span>
     <span class="hl-property">brief</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;Depots are in Canada&quot;</span>      <span class="hl-comment"># OPTIONAL: Step description</span></code></pre></div>
-<p>The region is a two-letter country code (<code>CA</code>), a bounding box as a list
-(<code>[-95.2, 41.6, -57.1, 62.6]</code>, for <code>[xmin, ymin, xmax, ymax]</code>), a polygon as WKT or GeoJSON, or the
-path of a <code>.geojson</code> file. A table of polygons can only be given in Python.</p>
+<p>The region is a country code (<code>CA</code> or <code>CAN</code>), a list of them (<code>[CA, US]</code>), <code>land</code> (every country),
+a bounding box as a list (<code>[-95.2, 41.6, -57.1, 62.6]</code>, for <code>[xmin, ymin, xmax, ymax]</code>), a polygon
+as WKT or GeoJSON, or the path of a <code>.geojson</code> file. A column given with <code>pb.col()</code> is a region in
+each row, the country of each row’s code:</p>
+<div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_vals_geo_in_region</span><span class="hl-punctuation-delimiter">:</span>
+    <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.geo.point(lon=&quot;lon&quot;, lat=&quot;lat&quot;)</span>
+    <span class="hl-property">region</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pb.col(&quot;country&quot;)</span>          <span class="hl-comment"># The country code of each row</span></code></pre></div>
+<p>A table of polygons, in <code>region:</code> or as the <code>ref_table:</code> of a region in each row (with
+<code>ref_column:</code>), can only be given in Python.</p>
 <p><a href="../../reference/Validate.col_vals_geo_type.html#pointblank.Validate.col_vals_geo_type" class="gdls-link gdls-code">col_vals_geo_type</a>: is each geometry of an expected type?</p>
 <div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_vals_geo_type</span><span class="hl-punctuation-delimiter">:</span>
     <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">geometry</span>                  <span class="hl-comment"># REQUIRED: Geometry column(s)</span>

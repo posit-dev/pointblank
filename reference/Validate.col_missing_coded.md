@@ -4,7 +4,7 @@ Validate that all missing values in a column are *coded* (no uncoded nulls).
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L15975-L16165)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L15987-L16177)
 
 ```python
 Validate.col_missing_coded(

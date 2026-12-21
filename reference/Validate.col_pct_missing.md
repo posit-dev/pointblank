@@ -4,7 +4,7 @@ Validate that the percentage of *structured* missing values stays within a limit
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L15760-L15973)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L15772-L15985)
 
 ```python
 Validate.col_pct_missing(

@@ -843,7 +843,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                     allow_antimeridian_jump=False, orientation=None,
                     crs_area=False, format=None, na_pass=False, ...)
 .col_vals_geo_in_region(columns, region, boundary=True, format=None,
-                        na_pass=False, ...)
+                        na_pass=False, ref_table=None, ref_column=None,
+                        ...)
 .col_vals_geo_type(columns, types, dims=None, format=None, na_pass=False,
                    ...)
 .col_geo_crs_match(columns, crs, exact=False, ...)    # one test unit
@@ -865,9 +866,14 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
 `columns` is a geometry column (GeoPandas, WKB, WKT with
 `format="wkt"`, GeoArrow, GeoParquet, or a DuckDB or PostGIS geometry)
 or a `pb.geo.point()`. `region` is a bbox `(xmin, ymin, xmax, ymax)`,
-an ISO country code (`"CA"`), WKT, GeoJSON, a `.geojson` path, a
-shapely geometry, or a table of polygons (a geometry passes when it's
-in any of them). `dims` is `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`
+an ISO country code (`"CA"` or `"CAN"`) or a list of them, `"land"`
+(every country), WKT, GeoJSON, a `.geojson` path, a shapely geometry,
+or a table of polygons (a geometry passes when it's in any of them).
+`region=pb.col("country")` is a region in each row: the country of
+each row's code, or, with `ref_table=` (a table of polygons) and
+`ref_column=` (its column of keys), the polygons of each row's key; a
+code or key with no region fails its row, and the note pairs the
+country given with the country found. `dims` is `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`
 (without it, the note flags geometries whose Z values are all 0). The
 measures `pb.geo.area()`, `length()`, `n_points()`, `x()`, `y()`,
 `inscribed_radius()` (slivers: half the width of a thin polygon), and
@@ -1250,7 +1256,7 @@ skills/write-validation/
 | Chat data well formed             | `col_vals_chat_format`               |
 | No overlap with a benchmark       | `rows_not_contaminated`              |
 | Geometries or points valid        | `col_vals_geo_valid` (`pb.geo.point(lon=, lat=)` for two columns) |
-| Locations inside a region         | `col_vals_geo_in_region` (bbox, country code, polygon, or a table of polygons) |
+| Locations inside a region         | `col_vals_geo_in_region` (bbox, country code, `"land"`, polygon, a table of polygons, or `pb.col()` for a region in each row) |
 | Geometries of the expected type   | `col_vals_geo_type`                  |
 | Geometry column in the right CRS  | `col_geo_crs_match`                  |
 | Coordinates precise enough        | `col_vals_geo_precision`             |
@@ -1421,8 +1427,13 @@ point = pb.geo.point(lon="lon", lat="lat")
     pb.Validate(data=depots)
     # In range, not empty, not at (0, 0)
     .col_vals_geo_valid(columns=point)
-    # A country code, a bbox (xmin, ymin, xmax, ymax), WKT, or a GeoDataFrame
+    # A country code, "land", a bbox (xmin, ymin, xmax, ymax), WKT, or a GeoDataFrame
     .col_vals_geo_in_region(columns=point, region="CA")
+    # Or each row's own country code, or its key in a table of polygons
+    .col_vals_geo_in_region(columns=point, region=pb.col("country"))
+    .col_vals_geo_in_region(
+        columns=point, region=pb.col("district"), ref_table=districts, ref_column="name"
+    )
     # Not geocoded only to a town, and not many at one location
     .col_vals_geo_precision(columns=point, min_decimals=3)
     .col_vals_geo_not_stacked(columns=point, max_rows=2)
@@ -2354,7 +2365,10 @@ steps:
       columns: pb.geo.point(lon="lon", lat="lat")
   - col_vals_geo_in_region:
       columns: pb.geo.point(lon="lon", lat="lat")
-      region: CA  # Or [xmin, ymin, xmax, ymax], WKT, GeoJSON, or a .geojson path
+      region: CA  # Or CAN, [CA, US], land, [xmin, ymin, xmax, ymax], WKT, GeoJSON, or a .geojson path
+  - col_vals_geo_in_region:
+      columns: pb.geo.point(lon="lon", lat="lat")
+      region: pb.col("country")  # The country code in each row
   - col_vals_geo_valid:
       columns: geometry
       orientation: ccw  # Optional: ccw (GeoJSON) or cw (shapefiles), for polygon rings
@@ -2687,7 +2701,7 @@ forms:
 | `expr`           | A string of code (`col_vals_expr`, `specially`; needs `allow_python=True`) |
 | `condition`      | A SQL condition as a string (`col_vals_sql`; no `allow_python` needed) |
 | `expressions`    | A list of lambda strings (`conjointly`; needs `allow_python=True`) |
-| `region`         | A country code (`CA`), a bbox list `[xmin, ymin, xmax, ymax]`, WKT, GeoJSON, or a `.geojson` path (`col_vals_geo_in_region`) |
+| `region`         | A country code (`CA` or `CAN`) or a list of them, `land`, a bbox list `[xmin, ymin, xmax, ymax]`, WKT, GeoJSON, a `.geojson` path, or `pb.col("country")` for the country code of each row (`col_vals_geo_in_region`) |
 | `types`, `dims`  | A geometry type or a list of them, e.g. `[Polygon, MultiPolygon]`, and `xy`, `xyz`, `xym`, or `xyzm` (`col_vals_geo_type`) |
 | `orientation`, `crs_area`, `allow_antimeridian_jump` | `ccw` or `cw` for polygon rings, `true` to check the CRS's area of use (needs pyproj), and `true` to allow jumps of over 180° (`col_vals_geo_valid`) |
 | `crs`            | A CRS such as `EPSG:4326`, `OGC:CRS84`, or `4326` (`col_geo_crs_match`) |

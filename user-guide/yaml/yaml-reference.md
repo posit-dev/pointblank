@@ -585,16 +585,26 @@ Ibis table, or Spark SQL), so this step doesn't need `allow_python=True`.
 ```yaml
 - col_vals_geo_in_region:
     columns: pb.geo.point(lon="lon", lat="lat")  # REQUIRED: Geometry column(s), or a point
-    region: CA                         # REQUIRED: Country code, bbox, WKT, GeoJSON, or .geojson path
+    region: CA                         # REQUIRED: Country code(s), land, bbox, WKT, GeoJSON, .geojson path, or pb.col()
     boundary: true                     # OPTIONAL: Pass geometries on the boundary (default: true)
     format: wkt                        # OPTIONAL: wkt or wkb for a text or binary column
-    na_pass: false                     # OPTIONAL: Pass NULL values
+    na_pass: false                     # OPTIONAL: Pass NULL values (and missing codes)
     brief: "Depots are in Canada"      # OPTIONAL: Step description
 ```
 
-The region is a two-letter country code (`CA`), a bounding box as a list
-(`[-95.2, 41.6, -57.1, 62.6]`, for `[xmin, ymin, xmax, ymax]`), a polygon as WKT or GeoJSON, or the
-path of a `.geojson` file. A table of polygons can only be given in Python.
+The region is a country code (`CA` or `CAN`), a list of them (`[CA, US]`), `land` (every country),
+a bounding box as a list (`[-95.2, 41.6, -57.1, 62.6]`, for `[xmin, ymin, xmax, ymax]`), a polygon
+as WKT or GeoJSON, or the path of a `.geojson` file. A column given with `pb.col()` is a region in
+each row, the country of each row's code:
+
+```yaml
+- col_vals_geo_in_region:
+    columns: pb.geo.point(lon="lon", lat="lat")
+    region: pb.col("country")          # The country code of each row
+```
+
+A table of polygons, in `region:` or as the `ref_table:` of a region in each row (with
+`ref_column:`), can only be given in Python.
 
 [col\_vals\_geo\_type](../../reference/Validate.col_vals_geo_type.md#pointblank.Validate.col_vals_geo_type): is each geometry of an expected type?
 
