@@ -2187,6 +2187,9 @@ def interrogate_within_spec(
     elif spec_lower == "iban":
         is_valid_list = check_iban(col_list, country=country)
     elif spec_lower in ("postal_code", "postalcode", "postcode", "zip"):
+        # A plain "zip" is the documented alias for US ZIP codes
+        if country is None and spec_lower == "zip":
+            country = "US"
         if country is None:
             raise ValueError("Country code required for postal code validation")
         is_valid_list = check_postal_code(col_list, country=country)

@@ -749,6 +749,13 @@ class TestInterrogateWithinSpec:
         with pytest.raises(ValueError, match="Country code required"):
             interrogate_within_spec(df, "zip", {"spec": "postal_code"}, na_pass=False)
 
+    def test_zip_spec_checks_us_zip_codes(self):
+        from pointblank._interrogation import interrogate_within_spec
+
+        df = pd.DataFrame({"zip": ["99553", "12345-6789", "1234", "K1A 0B1"]})
+        result = interrogate_within_spec(df, "zip", {"spec": "zip"}, na_pass=False)
+        assert result["pb_is_good_"].tolist() == [True, True, False, False]
+
     def test_isbn_polars(self):
         from pointblank._interrogation import interrogate_within_spec
 
