@@ -2599,6 +2599,7 @@ GEO_TEXT_KEYS = {
     "col_vals_geo_not_stacked_within": ["{column_text}", "{max_rows}", "{within}"],
     "col_vals_geo_not_overlapping": ["{column_text}", "{max_overlap}"],
     "col_vals_geo_coverage": ["{column_text}", "{gap_width}"],
+    "col_vals_geo_not_dangling": ["{column_text}", "{tolerance}"],
 }
 
 
@@ -2624,6 +2625,7 @@ def test_translations_are_complete():
                     within=0.1,
                     max_overlap=0,
                     gap_width=0,
+                    tolerance=0,
                 )
     for key in ("geo_inside_text", "geo_strictly_inside_text", "geo_or_text"):
         assert set(EXPECT_FAIL_TEXT[key]) == languages, key
@@ -2644,9 +2646,13 @@ def test_step_report_translations_are_complete():
 
     languages = set(NOTES_TEXT["step_set_inactive"])
     keys = [key for key in STEP_REPORT_TEXT if key.startswith("geo_")]
-    assert {"geo_has_precision", "geo_not_stacked", "geo_not_overlapping", "geo_coverage"} <= set(
-        keys
-    )
+    assert {
+        "geo_has_precision",
+        "geo_not_stacked",
+        "geo_not_overlapping",
+        "geo_coverage",
+        "geo_not_dangling",
+    } <= set(keys)
     for key in keys:
         assert set(STEP_REPORT_TEXT[key]) == languages, key
         fields = _fields(STEP_REPORT_TEXT[key]["en"])
@@ -2889,6 +2895,7 @@ def _every_step(validation, format):
         .col_vals_geo_not_stacked("geom", format=format, na_pass=True)
         .col_vals_geo_not_overlapping("geom", format=format)
         .col_vals_geo_coverage("geom", format=format)
+        .col_vals_geo_not_dangling("geom", tolerance=0.5, format=format)
     )
 
 
@@ -2896,7 +2903,7 @@ def _every_step(validation, format):
 def test_every_kind_of_table(kind):
     validation = _every_step(pb.Validate(_shapes_of_every_kind(kind)), _format(kind))
     validation = validation.interrogate()
-    assert [_units(validation, i) for i in range(1, 12)] == [
+    assert [_units(validation, i) for i in range(1, 13)] == [
         (4, 2),
         (5, 1),
         (3, 3),
@@ -2908,6 +2915,7 @@ def test_every_kind_of_table(kind):
         (6, 0),
         (2, 4),
         (2, 4),
+        (1, 5),
     ]
     assert not any(info.eval_error for info in validation.validation_info)
 
@@ -2922,9 +2930,10 @@ def test_every_kind_of_table_in_segments(kind):
         .col_vals_geo_not_stacked("geom", format=format, segments=("id", [0, 1]))
         .col_vals_geo_not_overlapping("geom", format=format, segments=("id", [0, 1]))
         .col_vals_geo_coverage("geom", format=format, segments=("id", [0, 1]))
+        .col_vals_geo_not_dangling("geom", tolerance=0.5, format=format, segments=("id", [0, 1]))
         .interrogate()
     )
-    assert [_units(validation, i) for i in range(1, 11)] == [
+    assert [_units(validation, i) for i in range(1, 13)] == [
         (1, 0),
         (0, 1),
         (0, 1),
@@ -2935,6 +2944,8 @@ def test_every_kind_of_table_in_segments(kind):
         (1, 0),
         (1, 0),
         (1, 0),
+        (0, 1),
+        (0, 1),
     ]
 
 
@@ -2961,7 +2972,7 @@ def test_pandas_column_with_no_values(format, n):
         for info in validation.validation_info[1:]:
             assert (info.n, info.eval_error) == (expected.n, expected.eval_error)
         return
-    assert [_units(validation, i) for i in range(2, 13)] == [
+    assert [_units(validation, i) for i in range(2, 14)] == [
         (0, 2),
         (2, 0),
         (0, 2),
@@ -2971,6 +2982,7 @@ def test_pandas_column_with_no_values(format, n):
         (2, 0),
         (0, 2),
         (2, 0),
+        (0, 2),
         (0, 2),
         (0, 2),
     ]
@@ -3022,6 +3034,7 @@ def _native_steps(validation):
         .col_vals_eq(pb.geo.n_points("geom"), 1)
         .col_vals_geo_not_overlapping("geom")
         .col_vals_geo_coverage("geom")
+        .col_vals_geo_not_dangling("geom", tolerance=0.5)
         .rows_distinct(columns_subset=["geom"])
         .col_vals_gt("id", 2, segments="id")
     )
@@ -5650,3 +5663,421 @@ def test_geo_coverage_in_other_languages():
     )
     html = validation.get_step_report(i=1).as_raw_html()
     assert "est une couverture valide, sans interstice < 0" in html
+
+
+# ---------------------------------------------------------------------------
+# `col_vals_geo_not_dangling()`
+# ---------------------------------------------------------------------------
+
+# A road with a line 0.3 short of it, one 0.2 short of it from below, a T-junction, a line that
+# goes on from its end, and a dead end far from it; a multiline whose second part is 0.4 short of
+# its first; a closed ring, a polygon, an empty line, and a missing value; a line twice, and a
+# stub whose ends are 0.1 and 0.4 from it; and a road with a line that crosses it, 0.2 past it
+DANGLE_WKT = [
+    "LINESTRING (0 0, 10 0)",
+    "LINESTRING (5 0.3, 5 5)",
+    "LINESTRING (7 -0.2, 7 -5)",
+    "LINESTRING (3 0, 3 -5)",
+    "LINESTRING (10 0, 20 0)",
+    "LINESTRING (30 0, 40 0)",
+    "MULTILINESTRING ((50 0, 60 0), (55 0.4, 55 3))",
+    "LINESTRING (70 0, 71 0, 71 1, 70 0)",
+    "POLYGON ((0 1, 1 1, 1 2, 0 1))",
+    "LINESTRING EMPTY",
+    None,
+    "LINESTRING (80 0, 90 0)",
+    "LINESTRING (80 0, 90 0)",
+    "LINESTRING (85 0.1, 85 0.4)",
+    "LINESTRING (100 0, 110 0)",
+    "LINESTRING (105 5, 105 -0.2)",
+]
+
+DANGLE_REASONS = {
+    1: "dangle: end at (5, 0.3), 0.3 from a line",
+    2: "dangle: end at (7, -0.2), 0.2 from a line",
+    6: "dangle: end at (55, 0.4), 0.4 from a line",
+    8: "not a line",
+    9: "empty",
+    10: "missing",
+    13: "dangle: 2 ends, first at (85, 0.1), 0.1 from a line",
+    15: "dangle: end at (105, -0.2), 0.2 from a line",
+}
+
+DANGLE_NOTE = (
+    "{0} have a line with a dangling end: an end within {1} of a line that it doesn't touch ({2} "
+    "in all). To fix a dangle, snap the end to the line that it's near, or extend or trim its "
+    "line to meet it. "
+)
+
+DANGLE_UNUSABLE = (
+    "1 row had a geometry that isn't a line or a multiline; like missing values, it {0}. 1 row "
+    "had an empty geometry; like missing values, it {0}. 1 row had a missing value and {0}."
+)
+
+
+def _dangle_note(validation, i=1):
+    # (without the sentence on the distances in degrees of a PostGIS geography)
+    return _note(validation, "geo_not_dangling", i).split(" The distances are in degrees")[0]
+
+
+@pytest.mark.parametrize("kind", SHAPE_KINDS)
+def test_geo_not_dangling(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=DANGLE_WKT))
+        .col_vals_geo_not_dangling("geom", tolerance=0.5, format=format)
+        .col_vals_geo_not_dangling("geom", tolerance=0.5, format=format, na_pass=True)
+        .col_vals_geo_not_dangling("geom", tolerance=0.25, format=format)
+        .interrogate()
+    )
+    assert not any(info.eval_error for info in validation.validation_info)
+    # (the T-junction, the line that goes on from the road's end, the dead end, the closed ring,
+    # and the copies pass; the line that crosses the road dangles past it)
+    assert [_units(validation, i) for i in range(1, 4)] == [(8, 8), (11, 5), (10, 6)]
+    assert _failing_reasons(validation) == DANGLE_REASONS
+    assert _dangle_note(validation, 1) == (
+        DANGLE_NOTE.format("5 rows", 0.5, "6 dangling ends") + DANGLE_UNUSABLE.format("failed")
+    )
+    assert _dangle_note(validation, 2) == (
+        DANGLE_NOTE.format("5 rows", 0.5, "6 dangling ends")
+        + DANGLE_UNUSABLE.format("passed with `na_pass=True`")
+    )
+    # (with a smaller tolerance, the ends 0.3 and 0.4 from a line don't dangle)
+    assert _failing_reasons(validation, 3) == {
+        2: DANGLE_REASONS[2],
+        8: "not a line",
+        9: "empty",
+        10: "missing",
+        13: "dangle: end at (85, 0.1), 0.1 from a line",
+        15: DANGLE_REASONS[15],
+    }
+    assert _dangle_note(validation, 3) == (
+        DANGLE_NOTE.format("3 rows", 0.25, "3 dangling ends") + DANGLE_UNUSABLE.format("failed")
+    )
+
+
+# The ends of two lines 0.5 apart (at a junction that they miss), a multiline whose parts meet
+# and one whose parts are 0.5 apart, and a closed ring (which has no ends) with a line 0.1 from it
+JUNCTION_WKT = [
+    "LINESTRING (0 0, 10 0)",
+    "LINESTRING (10 0, 10 10)",
+    "LINESTRING (10.5 10, 20 10)",
+    "MULTILINESTRING ((30 0, 40 0), (35 0, 35 5))",
+    "MULTILINESTRING ((50 0, 60 0), (55 0.5, 55 5))",
+    "LINESTRING (70 0, 71 0, 71 1, 70 0)",
+    "LINESTRING (70 -0.1, 71 -0.1)",
+]
+
+
+@pytest.mark.parametrize("kind", ["wkt", "duckdb", "postgis"])
+def test_geo_not_dangling_of_ends_and_parts(kind):
+    format = _format(kind)
+    validation = (
+        pb.Validate(_shapes(kind, wkts=JUNCTION_WKT))
+        .col_vals_geo_not_dangling("geom", tolerance=1, format=format)
+        .col_vals_geo_not_dangling("geom", tolerance=0.4, format=format)
+        .interrogate()
+    )
+    assert _failing_reasons(validation, 1) == {
+        1: "dangle: end at (10, 10), 0.5 from a line",
+        2: "dangle: end at (10.5, 10), 0.5 from a line",
+        4: "dangle: end at (55, 0.5), 0.5 from a line",
+        6: "dangle: 2 ends, first at (70, -0.1), 0.1 from a line",
+    }
+    assert _dangle_note(validation, 1) == DANGLE_NOTE.format("4 rows", 1, "5 dangling ends")[:-1]
+    assert _failing_reasons(validation, 2) == {
+        6: "dangle: 2 ends, first at (70, -0.1), 0.1 from a line"
+    }
+
+
+def test_geo_not_dangling_undecodable_values():
+    tbl = pl.DataFrame(
+        {"id": [0, 1, 2], "geom": ["LINESTRING (0 0, 10 0)", "LINESTRING (3 0, 3 5)", "POINT (1"]}
+    )
+    validation = (
+        pb.Validate(tbl).col_vals_geo_not_dangling("geom", tolerance=1, format="wkt").interrogate()
+    )
+    assert _units(validation) == (2, 1)
+    assert _note(validation, "geo_not_dangling") == (
+        "No line has an end within 1 of a line that it doesn't touch. 1 row had a geometry that "
+        "can't be decoded; like missing values, it failed."
+    )
+    assert _failing_reasons(validation)[2] == "undecodable"
+
+
+@pytest.mark.parametrize("kind", ["wkt", "duckdb", "postgis"])
+def test_geo_not_dangling_of_copies(kind):
+    # (a line of more than one row meets its copies, so the copies pass, and a line 0.5 from them
+    # dangles)
+    road = "LINESTRING (0 0, 10 0)"
+    validation = (
+        pb.Validate(_shapes(kind, wkts=[road] * 3))
+        .col_vals_geo_not_dangling("geom", tolerance=1, format=_format(kind))
+        .interrogate()
+    )
+    assert _units(validation) == (3, 0)
+    assert _note(validation, "geo_not_dangling") == (
+        "No line has an end within 1 of a line that it doesn't touch."
+    )
+    validation = (
+        pb.Validate(_shapes(kind, wkts=[road] * 2 + ["LINESTRING (5 0.5, 5 5)"]))
+        .col_vals_geo_not_dangling("geom", tolerance=1, format=_format(kind))
+        .interrogate()
+    )
+    assert _failing_reasons(validation) == {2: "dangle: end at (5, 0.5), 0.5 from a line"}
+    assert _note(validation, "geo_not_dangling") == (
+        "1 row has a line with a dangling end: an end within 1 of a line that it doesn't touch (1 "
+        "dangling end in all). To fix a dangle, snap the end to the line that it's near, or extend "
+        "or trim its line to meet it."
+    )
+
+
+def test_geo_not_dangling_of_points_and_polygons_only():
+    tbl = pl.DataFrame({"geom": ["POINT (0 0)", "POINT (0 1)", "POLYGON ((0 0, 1 0, 1 1, 0 0))"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_dangling("geom", tolerance=1, format="wkt")
+        .col_vals_geo_not_dangling("geom", tolerance=1, format="wkt", na_pass=True)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(0, 3), (3, 0)]
+    assert _note(validation, "geo_not_dangling", 1) == (
+        "No line has an end within 1 of a line that it doesn't touch. 3 rows had a geometry that "
+        "isn't a line or a multiline; like missing values, they failed."
+    )
+
+
+def test_geo_not_dangling_in_segments():
+    tbl = pl.DataFrame({"geom": DANGLE_WKT[:2] * 2, "seg": ["a", "b", "b", "a"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_dangling("geom", tolerance=0.5, format="wkt", segments="seg")
+        .interrogate()
+    )
+    # (each segment has the road and the line short of it)
+    assert [_units(validation, i) for i in (1, 2)] == [(1, 1), (1, 1)]
+    tbl = pl.DataFrame({"geom": DANGLE_WKT[:2], "seg": ["a", "b"]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_dangling("geom", tolerance=0.5, format="wkt", segments="seg")
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(1, 0), (1, 0)]
+
+
+def test_geo_not_dangling_in_a_crs():
+    gpd = pytest.importorskip("geopandas")
+    lines = [shapely.from_wkt(DANGLE_WKT[0]), shapely.from_wkt(DANGLE_WKT[1])]
+    note = (
+        "1 row has a line with a dangling end: an end within 0.5 of a line that it doesn't touch "
+        "(1 dangling end in all). To fix a dangle, snap the end to the line that it's near, or "
+        "extend or trim its line to meet it."
+    )
+    validation = (
+        pb.Validate(gpd.GeoDataFrame(geometry=lines, crs="EPSG:3857"))
+        .col_vals_geo_not_dangling("geometry", tolerance=0.5)
+        .interrogate()
+    )
+    # (in a projected CRS, the distances are in its units)
+    assert _note(validation, "geo_not_dangling") == note
+    validation = (
+        pb.Validate(gpd.GeoDataFrame(geometry=lines, crs="EPSG:4326"))
+        .col_vals_geo_not_dangling("geometry", tolerance=0.5)
+        .interrogate()
+    )
+    assert _note(validation, "geo_not_dangling") == (
+        f"{note} The distances are in degrees, since the CRS of `geometry` (EPSG:4326) is "
+        "geographic: project the geometries first (e.g., with `to_crs()` in `pre=`) for distances "
+        "in metres."
+    )
+
+
+def test_geo_not_dangling_of_a_large_table_in_duckdb():
+    ibis = pytest.importorskip("ibis")
+    from pointblank._geo_pairs import _sql_dangles
+
+    con = ibis.duckdb.connect()
+    try:
+        con.raw_sql("INSTALL spatial; LOAD spatial;")
+    except Exception as e:  # pragma: no cover
+        pytest.skip(f"DuckDB's spatial extension isn't available ({e})")
+    # (a row of lines that meet end to end, and a row of lines that each stop 0.1 short of the
+    # next)
+    con.raw_sql(
+        "CREATE TABLE t AS SELECT i AS id, ST_MakeLine(ST_Point(i, 0), ST_Point(i + 1, 0)) AS geom "
+        "FROM range(10000) r(i) UNION ALL SELECT 10000 + i, "
+        "ST_MakeLine(ST_Point(i, 5), ST_Point(i + 0.9, 5)) FROM range(10000) r(i)"
+    )
+    tbl = con.table("t")
+
+    # The ends are paired with the lines on their bounds in an `IE_JOIN`, not a nested loop
+    results = _sql_dangles(tbl, "geom", "duckdb", 0.5)
+    plan = "\n".join(row[1] for row in con.raw_sql(f"EXPLAIN {ibis.to_sql(results)}").fetchall())
+    assert "IE_JOIN" in plan and "NESTED_LOOP" not in plan
+
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_dangling("geom", tolerance=0.5)
+        .col_vals_geo_not_dangling("geom", tolerance=0.05)
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(10000, 10000), (20000, 0)]
+    assert _note(validation, "geo_not_dangling", 1).startswith(
+        "10,000 rows have a line with a dangling end: an end within 0.5 of a line that it doesn't "
+        "touch (19,998 dangling ends in all). "
+    )
+    reasons = _failing_reasons(validation)
+    assert reasons[10000] == "dangle: end at (0.9, 5), 0.1 from a line"
+    assert reasons[10001] == "dangle: 2 ends, first at (1, 5), 0.1 from a line"
+
+
+def test_geo_not_dangling_of_a_postgis_table_with_a_spatial_index():
+    tbl = _geometry_table("postgis", "roads", DANGLE_WKT, srid=3857)
+    name = tbl.get_name()
+    con = _postgis()
+    con.raw_sql(f"CREATE INDEX ON {name} USING GIST (geom)").close()
+    validation = (
+        pb.Validate(con.table(name)).col_vals_geo_not_dangling("geom", tolerance=0.5).interrogate()
+    )
+    assert _units(validation) == (8, 8)
+    assert _failing_reasons(validation) == DANGLE_REASONS
+    # (in a projected CRS, with no sentence on degrees)
+    assert _note(validation, "geo_not_dangling") == (
+        DANGLE_NOTE.format("5 rows", 0.5, "6 dangling ends") + DANGLE_UNUSABLE.format("failed")
+    )
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"tolerance": -1},
+        {"tolerance": 0},
+        {"tolerance": True},
+        {"tolerance": float("nan")},
+        {"tolerance": float("inf")},
+        {"tolerance": "1"},
+        {"tolerance": 1, "na_pass": None},
+        {"tolerance": 1, "format": "geojson"},
+    ],
+)
+def test_geo_not_dangling_errors(arguments):
+    name = list(arguments)[-1]
+    with pytest.raises(ValueError, match=f"{name}="):
+        pb.Validate(pl.DataFrame({"geom": DANGLE_WKT})).col_vals_geo_not_dangling(
+            "geom", **arguments
+        )
+
+
+def test_geo_not_dangling_of_a_point_is_an_error():
+    with pytest.raises(ValueError, match="not a `pb.geo.point\\(\\)`"):
+        pb.Validate(pl.DataFrame(STORES)).col_vals_geo_not_dangling(POINT, tolerance=1)
+
+
+def test_geo_not_dangling_reports():
+    validation = (
+        pb.Validate(pl.DataFrame({"id": range(16), "geom": DANGLE_WKT}))
+        .col_vals_geo_not_dangling("geom", tolerance=0.5, format="wkt", brief=True)
+        .col_vals_geo_not_dangling("geom", tolerance=1, format="wkt", brief=True)
+        .interrogate()
+    )
+    assert [info.autobrief for info in validation.validation_info] == [
+        "Expect that no line of `geom` has an end within 0.5 of a line that it doesn't touch.",
+        "Expect that no line of `geom` has an end within 1 of a line that it doesn't touch.",
+    ]
+    html = validation.get_tabular_report().as_raw_html()
+    assert "NO DANGLES" in html and "WITHIN 0.5" in html and "WITHIN 1" in html
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "has no end within 0.5 of a line that it doesn't touch" in html
+    assert "dangle: end at (5, 0.3), 0.3 from a line" in html
+    assert validation.get_data_extracts(1, frame=True).columns == [
+        "_row_num_",
+        "id",
+        "geom",
+        "pb_reason_",
+    ]
+
+
+def _dangles():
+    return (
+        pb.Validate(pl.DataFrame({"id": range(16), "geom": DANGLE_WKT}), tbl_name="roads")
+        .col_vals_geo_not_dangling("geom", tolerance=0.5, format="wkt")
+        .col_vals_geo_not_dangling("geom", tolerance=0.25, format="wkt", na_pass=True)
+    )
+
+
+def test_geo_not_dangling_round_trip(tmp_path):
+    validation = _dangles()
+    tbl = pl.DataFrame({"id": range(16), "geom": DANGLE_WKT})
+
+    code = validation.to_code()
+    assert '.col_vals_geo_not_dangling(columns="geom", tolerance=0.5, format="wkt")' in code
+    assert 'columns="geom", tolerance=0.25, format="wkt", na_pass=True' in code
+    namespace = {}
+    exec(code.replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
+    from_code = namespace["validation"].interrogate()
+
+    yaml_str = validation.to_yaml()
+    assert "tolerance: 0.25" in yaml_str and "format: wkt" in yaml_str
+    from_yaml = pb.yaml_interrogate(yaml_str, set_tbl=tbl)
+
+    interrogated = validation.interrogate()
+    expected = [_units(interrogated, i) for i in (1, 2)]
+    assert expected == [(8, 8), (13, 3)]
+    assert [_units(from_code, i) for i in (1, 2)] == expected
+    assert [_units(from_yaml, i) for i in (1, 2)] == expected
+
+    pb.write_results(interrogated, "roads.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "roads.json")
+    assert restored.get_json_report() == interrogated.get_json_report()
+    assert restored.validation_info[0].values == {"tolerance": 0.5, "format": "wkt"}
+    assert "WITHIN 0.25" in restored.get_tabular_report().as_raw_html()
+
+
+def test_geo_not_dangling_in_steps_collection_and_step_keys():
+    tbl = pl.DataFrame({"id": range(7), "geom": JUNCTION_WKT})
+    steps = pb.Steps().col_vals_geo_not_dangling("geom", tolerance=1, format="wkt")
+    validation = pb.Validate(tbl).add_steps(steps).interrogate()
+    assert _units(validation) == (3, 4)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_not_dangling("geom", tolerance=1, format="wkt")
+        .col_vals_geo_not_dangling("geom", tolerance=1, format="wkt")
+        .col_vals_geo_not_dangling("geom", tolerance=0.5, format="wkt")
+        .col_vals_geo_not_dangling("geom", tolerance=1, format="wkt", na_pass=True)
+    )
+    keys = [_key(validation, i) for i in range(1, 5)]
+    assert keys[0] == keys[1]
+    assert len({keys[0], keys[2], keys[3]}) == 3
+
+
+def test_geo_not_dangling_in_other_languages():
+    tbl = pl.DataFrame({"id": range(16), "geom": DANGLE_WKT})
+    validation = (
+        pb.Validate(tbl, lang="fr")
+        .col_vals_geo_not_dangling("geom", tolerance=0.5, format="wkt", brief=True)
+        .col_vals_geo_not_dangling("geom", tolerance=0.5, format="wkt", na_pass=True)
+        .col_vals_geo_not_dangling("geom", tolerance=0.5, format="wkt", segments=("id", [3]))
+        .interrogate()
+    )
+    assert validation.validation_info[0].autobrief == (
+        "On s'attend à ce qu'aucune polyligne de `geom` n'ait d'extrémité à moins de 0.5 d'une "
+        "polyligne qu'elle ne touche pas."
+    )
+    unusable = (
+        "Lignes avec une géométrie qui n'est ni une polyligne ni une multipolyligne : 1 ({0}). "
+        "Lignes avec une géométrie vide : 1 ({0}). Lignes avec une valeur manquante : 1 ({0})."
+    )
+    found = (
+        "Lignes dont la polyligne a une extrémité pendante (`tolerance=0.5`) : 5. Extrémités "
+        "pendantes : 6. Pour corriger une extrémité pendante, accrochez-la à la polyligne dont "
+        "elle est proche, ou prolongez ou raccourcissez sa polyligne jusqu'à celle-ci. "
+    )
+    assert _note(validation, "geo_not_dangling", 1) == found + unusable.format("en échec")
+    assert _note(validation, "geo_not_dangling", 2) == (
+        found + unusable.format("réussies avec `na_pass=True`")
+    )
+    assert _note(validation, "geo_not_dangling", 3) == (
+        "Aucune polyligne n'a d'extrémité pendante (`tolerance=0.5`)."
+    )
+    html = validation.get_step_report(i=1).as_raw_html()
+    assert "n'a aucune extrémité à moins de 0.5 d'une polyligne qu'elle ne touche pas" in html
