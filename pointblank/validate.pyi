@@ -136,7 +136,15 @@ def config(
 ) -> PointblankConfig: ...
 def load_dataset(
     dataset: Literal[
-        "small_table", "game_revenue", "nycflights", "global_sales", "training_runs"
+        "small_table",
+        "game_revenue",
+        "nycflights",
+        "global_sales",
+        "training_runs",
+        "depots",
+        "service_zones",
+        "toronto_roads",
+        "toronto_districts",
     ] = "small_table",
     tbl_type: Literal["polars", "pandas", "duckdb", "geopandas"] = "polars",
 ) -> Any: ...
@@ -159,7 +167,15 @@ def write_results(
 def read_results(filepath: str | Path) -> Validate: ...
 def get_data_path(
     dataset: Literal[
-        "small_table", "game_revenue", "nycflights", "global_sales", "training_runs"
+        "small_table",
+        "game_revenue",
+        "nycflights",
+        "global_sales",
+        "training_runs",
+        "depots",
+        "service_zones",
+        "toronto_roads",
+        "toronto_districts",
     ] = "small_table",
     file_type: Literal["csv", "parquet", "duckdb"] = "csv",
 ) -> str: ...
