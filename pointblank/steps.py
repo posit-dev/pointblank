@@ -1659,6 +1659,7 @@ class Steps:
         self,
         columns: str | list[str] | Column | ColumnSelector | ColumnSelectorNarwhals,
         gap_width: float = 0,
+        match_vertices: bool = True,
         format: str | None = None,
         na_pass: bool = False,
         pre: Callable | None = None,
@@ -1674,7 +1675,7 @@ class Steps:
         The step records a call to
         [`Validate.col_vals_geo_coverage()`](`pointblank.Validate.col_vals_geo_coverage`),
         which checks whether the polygons of a column form a valid coverage, with no gap narrower
-        than `gap_width`. It takes the same arguments as that method, so see its reference page
+        than `gap_width` (and, with `match_vertices=False`, whether or not their vertices match). It takes the same arguments as that method, so see its reference page
         for what each one does. Nothing is checked when the step is recorded: it runs when the
         collection is added to a validation with
         [`Validate.add_steps()`](`pointblank.Validate.add_steps`) and the validation is
@@ -1690,6 +1691,7 @@ class Steps:
             "col_vals_geo_coverage",
             columns=columns,
             gap_width=gap_width,
+            match_vertices=match_vertices,
             format=format,
             na_pass=na_pass,
             pre=pre,
