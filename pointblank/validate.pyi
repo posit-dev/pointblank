@@ -878,6 +878,8 @@ class Validate:
         boundary: bool = True,
         format: str | None = None,
         na_pass: bool = False,
+        ref_table: Any = None,
+        ref_column: str | None = None,
         pre: Callable | None = None,
         segments: SegmentSpec | None = None,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,

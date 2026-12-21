@@ -408,17 +408,19 @@ def _computed_values(
     geometries: Geometries,
     added: dict[str, str],
     counts: list[int] | None = None,
+    keys: list[Any] | None = None,
 ) -> dict[str, tuple[list, str]]:
     """
     The values of the new columns (`None` where the geometry is missing). With `counts` (the
-    number of rows of each geometry), `compute` gets them too.
+    number of rows of each geometry), `compute` gets them too, and with `keys` (the key of each),
+    it gets them as `keys=`.
     """
-    if counts is None:
-        computed = compute(geometries)
-    else:
+    args: list[Any] = [geometries]
+    if counts is not None:
         import numpy as np
 
-        computed = compute(geometries, np.asarray(counts, dtype=np.int64))
+        args.append(np.asarray(counts, dtype=np.int64))
+    computed = compute(*args, **({} if keys is None else {"keys": keys}))
     out = {}
     for name, dtype in added.items():
         values = computed[name]
@@ -450,6 +452,7 @@ def with_geo_values(
     format: str | None = None,
     sql_lookup: Callable[[Any, str], bool] | None = None,
     counted: bool = False,
+    by: str | None = None,
 ) -> Any:
     """
     Add columns computed from the geometries of `column`.
@@ -465,6 +468,10 @@ def with_geo_values(
     With `counted=True`, `compute` also gets the number of rows of each geometry it's given, for a
     check across rows: each is 1 for a table computed in place, and the number of rows of each
     distinct value for a lazy table (see below).
+
+    With `by` (the name of a column), `compute` also gets the values of that column as `keys=`, one
+    for each geometry, and a lazy table has the distinct pairs of a geometry and a key computed (a
+    row whose key is missing gets `None`).
 
     An eager table is computed in place, and a Polars LazyFrame collects only the column. The
     binary and text columns of an Ibis table or a PySpark DataFrame have their distinct values
@@ -486,7 +493,9 @@ def with_geo_values(
             _check_step_columns(nw_tbl, [column], step, _WKB_COLUMN)
             wkb = _sql_wkb(native[column], backend)
             with_wkb = nw.from_native(native.mutate(**{_WKB_COLUMN: wkb}))
-            results = _with_lookup_values(with_wkb, _WKB_COLUMN, WKB, step, added, compute, counted)
+            results = _with_lookup_values(
+                with_wkb, _WKB_COLUMN, WKB, step, added, compute, counted, by
+            )
             return results.drop(_WKB_COLUMN)
         if compute_sql is None or backend not in SQL_BACKENDS:
             raise StepEvaluationError(
@@ -497,18 +506,21 @@ def with_geo_values(
     shapely = require_shapely(step)
 
     if is_polars_lazyframe(native):
-        values = _eager_values(native.select(column).collect(), column, kind)
+        frame = native.select(column, *([] if by is None else [by])).collect()
+        values = _eager_values(frame, column, kind)
         counts = [1] * len(values) if counted else None
-        computed = _computed_values(compute, decode(values, kind, shapely), added, counts)
+        keys = None if by is None else frame[by].to_list()
+        computed = _computed_values(compute, decode(values, kind, shapely), added, counts, keys)
         return nw.from_native(_with_polars_lazy_columns(native, computed))
 
     if isinstance(nw_tbl, nw.DataFrame):
         values = _eager_values(nw_tbl, column, kind)
         counts = [1] * len(values) if counted else None
-        computed = _computed_values(compute, decode(values, kind, shapely), added, counts)
+        keys = None if by is None else nw_tbl[by].to_list()
+        computed = _computed_values(compute, decode(values, kind, shapely), added, counts, keys)
         return _with_eager_columns(nw_tbl, computed)
 
-    return _with_lookup_values(nw_tbl, column, kind, step, added, compute, counted)
+    return _with_lookup_values(nw_tbl, column, kind, step, added, compute, counted, by)
 
 
 # The column of the WKB of a spatial column whose values are computed with shapely (see
@@ -542,29 +554,33 @@ def _with_lookup_values(
     added: dict[str, str],
     compute: Callable[..., dict[str, Any]],
     counted: bool = False,
+    by: str | None = None,
 ) -> Any:
     """
     Add columns computed from the distinct geometries of `column` of a lazy table, decoded with
     shapely, by joining a lookup table of their values to it on its own backend (with
-    `counted=True`, `compute` also gets the number of rows of each).
+    `counted=True`, `compute` also gets the number of rows of each, and with `by`, the distinct
+    pairs of a geometry and the value of `by` are computed).
     """
     shapely = require_shapely(step)
     _check_lazy_backend(nw_tbl, step)
-    distinct = _distinct_with_counts(nw_tbl, [column])
+    on = [column] if by is None else [column, by]
+    distinct = _distinct_with_counts(nw_tbl, on)
     geometries = decode([row[column] for row, _ in distinct], kind, shapely)
     counts = [n for _, n in distinct] if counted else None
-    computed = _computed_values(compute, geometries, added, counts)
+    keys = None if by is None else [row[by] for row, _ in distinct]
+    computed = _computed_values(compute, geometries, added, counts, keys)
     keep = [
         k for k in range(len(distinct)) if any(computed[name][0][k] is not None for name in added)
     ]
     lookup = _value_lookup(
         nw_tbl,
-        [column],
+        on,
         [distinct[k][0] for k in keep],
         {name: ([v[k] for k in keep], dtype) for name, (v, dtype) in computed.items()},
         step=step,
     )
-    return nw_tbl.join(lookup, on=[column], how="left")
+    return nw_tbl.join(lookup, on=on, how="left")
 
 
 def sql_function(backend: str, name: str, output: Any) -> Any:

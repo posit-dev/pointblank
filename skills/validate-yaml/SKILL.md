@@ -268,7 +268,10 @@ steps:
       columns: pb.geo.point(lon="lon", lat="lat")
   - col_vals_geo_in_region:
       columns: pb.geo.point(lon="lon", lat="lat")
-      region: CA  # Or [xmin, ymin, xmax, ymax], WKT, GeoJSON, or a .geojson path
+      region: CA  # Or CAN, [CA, US], land, [xmin, ymin, xmax, ymax], WKT, GeoJSON, or a .geojson path
+  - col_vals_geo_in_region:
+      columns: pb.geo.point(lon="lon", lat="lat")
+      region: pb.col("country")  # The country code in each row
   - col_vals_geo_valid:
       columns: geometry
       orientation: ccw  # Optional: ccw (GeoJSON) or cw (shapefiles), for polygon rings

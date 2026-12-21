@@ -101,7 +101,7 @@ skills/write-validation/
 | Chat data well formed             | `col_vals_chat_format`               |
 | No overlap with a benchmark       | `rows_not_contaminated`              |
 | Geometries or points valid        | `col_vals_geo_valid` (`pb.geo.point(lon=, lat=)` for two columns) |
-| Locations inside a region         | `col_vals_geo_in_region` (bbox, country code, polygon, or a table of polygons) |
+| Locations inside a region         | `col_vals_geo_in_region` (bbox, country code, `"land"`, polygon, a table of polygons, or `pb.col()` for a region in each row) |
 | Geometries of the expected type   | `col_vals_geo_type`                  |
 | Geometry column in the right CRS  | `col_geo_crs_match`                  |
 | Coordinates precise enough        | `col_vals_geo_precision`             |
@@ -272,8 +272,13 @@ point = pb.geo.point(lon="lon", lat="lat")
     pb.Validate(data=depots)
     # In range, not empty, not at (0, 0)
     .col_vals_geo_valid(columns=point)
-    # A country code, a bbox (xmin, ymin, xmax, ymax), WKT, or a GeoDataFrame
+    # A country code, "land", a bbox (xmin, ymin, xmax, ymax), WKT, or a GeoDataFrame
     .col_vals_geo_in_region(columns=point, region="CA")
+    # Or each row's own country code, or its key in a table of polygons
+    .col_vals_geo_in_region(columns=point, region=pb.col("country"))
+    .col_vals_geo_in_region(
+        columns=point, region=pb.col("district"), ref_table=districts, ref_column="name"
+    )
     # Not geocoded only to a town, and not many at one location
     .col_vals_geo_precision(columns=point, min_decimals=3)
     .col_vals_geo_not_stacked(columns=point, max_rows=2)

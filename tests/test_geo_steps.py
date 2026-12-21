@@ -93,9 +93,10 @@ def _postgis_connection(url):
     return con
 
 
-def _geometry_table(kind, name, wkts, ids=True, srid=None):
-    # A table of geometries (after an `id` column, with `ids=True`) in DuckDB or PostGIS, with a
-    # `geometry` column (with the SRID `srid`), or a `geography` column for `postgis-geography`
+def _geometry_table(kind, name, wkts, ids=True, srid=None, keys=None):
+    # A table of geometries (after an `id` column, with `ids=True`, and a `key` column of text, with
+    # `keys=`) in DuckDB or PostGIS, with a `geometry` column (with the SRID `srid`), or a
+    # `geography` column for `postgis-geography`
     cast = "::geography" if kind == "postgis-geography" else ""
 
     def geometry(wkt):
@@ -103,10 +104,14 @@ def _geometry_table(kind, name, wkts, ids=True, srid=None):
             return "NULL"
         return f"ST_GeomFromText({wkt!r}{'' if srid is None else f', {srid}'}){cast}"
 
-    rows = ", ".join(
-        f"({i}, {geometry(wkt)})" if ids else f"({geometry(wkt)})" for i, wkt in enumerate(wkts)
-    )
-    columns = "id, geom" if ids else "geom"
+    def row(i, wkt):
+        values = [str(i)] if ids else []
+        if keys is not None:
+            values.append("NULL" if keys[i] is None else repr(keys[i]))
+        return f"({', '.join([*values, geometry(wkt)])})"
+
+    rows = ", ".join(row(i, wkt) for i, wkt in enumerate(wkts))
+    columns = ", ".join([*(["id"] if ids else []), *(["key"] if keys is not None else []), "geom"])
     if kind == "duckdb":
         ibis = pytest.importorskip("ibis")
         con = ibis.duckdb.connect()
@@ -121,7 +126,8 @@ def _geometry_table(kind, name, wkts, ids=True, srid=None):
     con = _postgis()
     name = f"{name}_{uuid.uuid4().hex[:12]}"
     type_ = "geography" if kind == "postgis-geography" else "geometry"
-    con.raw_sql(f"CREATE TABLE {name} ({'id integer, ' if ids else ''}geom {type_})").close()
+    key = "key text, " if keys is not None else ""
+    con.raw_sql(f"CREATE TABLE {name} ({'id integer, ' if ids else ''}{key}geom {type_})").close()
     con.raw_sql(f"INSERT INTO {name} ({columns}) VALUES {rows}").close()
     return con.table(name)
 
@@ -336,30 +342,35 @@ ORIENTATION_REASONS = {
 GEOMETRY_KINDS = ["wkt", "wkb", "geopandas", "pyarrow", "duckdb", "postgis"]
 
 
-def _geometries(kind, wkts, crs=None):
-    # A table of geometries with an `id` column, in one of the `GEOMETRY_KINDS` (in PostGIS, `crs=`
-    # is an SRID; DuckDB tables have no CRS)
+def _geometries(kind, wkts, crs=None, keys=None):
+    # A table of geometries with an `id` column (and a `key` column of text, with `keys=`), in one
+    # of the `GEOMETRY_KINDS` (in PostGIS, `crs=` is an SRID; DuckDB tables have no CRS)
     ids = list(range(len(wkts)))
+    extra = {} if keys is None else {"key": keys}
     if kind == "wkt":
-        return pl.DataFrame({"id": ids, "geom": wkts})
+        return pl.DataFrame({"id": ids, **extra, "geom": wkts})
     geometries = [None if wkt is None else shapely.from_wkt(wkt) for wkt in wkts]
     wkb = [None if g is None else shapely.to_wkb(g) for g in geometries]
     if kind == "wkb":
-        return pl.DataFrame({"id": ids, "geom": wkb}, schema={"id": pl.Int64, "geom": pl.Binary})
+        schema = {"id": pl.Int64, **{name: pl.String for name in extra}, "geom": pl.Binary}
+        return pl.DataFrame({"id": ids, **extra, "geom": wkb}, schema=schema)
     if kind == "geopandas":
         gpd = pytest.importorskip("geopandas")
-        return gpd.GeoDataFrame({"id": ids}, geometry=geometries, crs=crs).rename_geometry("geom")
+        return gpd.GeoDataFrame({"id": ids, **extra}, geometry=geometries, crs=crs).rename_geometry(
+            "geom"
+        )
     if kind == "pyarrow":
         pa = pytest.importorskip("pyarrow")
         metadata = {"ARROW:extension:name": "geoarrow.wkb"}
         if crs is not None:
             metadata["ARROW:extension:metadata"] = json.dumps({"crs": crs})
         geom = pa.field("geom", pa.binary(), metadata=metadata)
+        fields = [pa.field("id", pa.int64()), *(pa.field(name, pa.string()) for name in extra)]
+        arrays = [pa.array(ids), *(pa.array(v, type=pa.string()) for v in extra.values())]
         return pa.Table.from_arrays(
-            [pa.array(ids), pa.array(wkb, type=pa.binary())],
-            schema=pa.schema([pa.field("id", pa.int64()), geom]),
+            [*arrays, pa.array(wkb, type=pa.binary())], schema=pa.schema([*fields, geom])
         )
-    return _geometry_table(kind, "geoms", wkts, srid=crs)
+    return _geometry_table(kind, "geoms", wkts, srid=crs, keys=keys)
 
 
 def _failing_reasons(validation, i=1):
@@ -6081,3 +6092,618 @@ def test_geo_not_dangling_in_other_languages():
     )
     html = validation.get_step_report(i=1).as_raw_html()
     assert "n'a aucune extrémité à moins de 0.5 d'une polyligne qu'elle ne touche pas" in html
+
+
+# ---------------------------------------------------------------------------
+# `col_vals_geo_in_region()` with a region in each row, and `region="land"`
+# ---------------------------------------------------------------------------
+
+# Paris, Berlin given as alpha-3 in lower case, Cayenne (in France's boundary), Paris given as
+# Germany and as the US, Vancouver swapped, the Atlantic, an unknown code, a missing longitude,
+# and a missing code
+CUSTOMERS = {
+    "id": list(range(10)),
+    "lon": [2.35, 13.40, -52.33, 2.35, 2.35, 49.28, -30.0, 2.35, None, 2.35],
+    "lat": [48.86, 52.52, 4.94, 48.86, 48.86, -123.12, 30.0, 48.86, 10.0, 48.86],
+    "country": ["FR", "deu", "GF", "DE", "US", "CA", "FR", "XX", "FR", None],
+}
+
+CUSTOMERS_REASONS = {
+    3: "outside",
+    4: "outside",
+    5: "outside: inside with lat/lon swapped",
+    6: "outside",
+    7: "region: no boundary for 'XX'",
+    8: "missing",
+    9: "missing",
+}
+
+CUSTOMERS_NOTE = (
+    "1 of the 4 failing points is inside the region with latitude and longitude swapped. Of the "
+    "points outside, 1 given DE is in FR, 1 given FR is in no country, and 1 given US is in FR. "
+    "1 row has a country code with no bundled boundary, and failed: 'XX' (1). 2 rows had a "
+    "missing value and failed."
+)
+
+
+@pytest.mark.parametrize("kind", BACKENDS)
+def test_points_in_the_country_of_each_row(kind):
+    validation = (
+        pb.Validate(_table(kind, CUSTOMERS))
+        .col_vals_geo_in_region(POINT, region=pb.col("country"))
+        .interrogate()
+    )
+    assert _units(validation) == (3, 7)
+    assert _failing_reasons(validation) == CUSTOMERS_REASONS
+    info = validation.validation_info[0].val_info
+    assert info["statuses"] == {"in": 3, "out": 3, "out_swapped": 1, "no_region": 1}
+    assert info["by_row"] == "country" and info["no_region"] == [("'XX'", 1)]
+    assert info["pairs"] == [("DE", "FR", 1), ("FR", None, 1), ("US", "FR", 1)]
+    assert _note(validation, "geo_in_region") == CUSTOMERS_NOTE
+
+
+def test_points_in_the_country_of_each_row_with_na_pass():
+    validation = (
+        pb.Validate(pl.DataFrame(CUSTOMERS))
+        .col_vals_geo_in_region(POINT, region=pb.col("country"), na_pass=True)
+        .interrogate()
+    )
+    # (the missing code and the missing point pass, while the unknown code still fails)
+    assert _units(validation) == (5, 5)
+    assert _note(validation, "geo_in_region").endswith(
+        "2 rows had a missing value and passed with `na_pass=True`."
+    )
+
+
+def test_points_in_the_country_of_each_row_in_pyspark():
+    if os.environ.get("SKIP_PYSPARK_TESTS", "").lower() in ("true", "1", "yes"):
+        pytest.skip("PySpark tests disabled via SKIP_PYSPARK_TESTS environment variable")
+    pytest.importorskip("pyspark")
+    from pyspark.sql import SparkSession
+
+    try:
+        spark = (
+            SparkSession.builder.appName("PointblankGeoStepTests")
+            .master("local[1]")
+            .config("spark.ui.enabled", "false")
+            .config("spark.sql.shuffle.partitions", "2")
+            .getOrCreate()
+        )
+    except Exception:  # pragma: no cover
+        pytest.skip("PySpark can't start")
+    rows = list(zip(*CUSTOMERS.values()))
+    tbl = spark.createDataFrame(rows, "id long, lon double, lat double, country string")
+    validation = (
+        pb.Validate(tbl).col_vals_geo_in_region(POINT, region=pb.col("country")).interrogate()
+    )
+    assert _units(validation) == (3, 7)
+    assert _note(validation, "geo_in_region") == CUSTOMERS_NOTE
+
+
+# A triangle in Paris, a line in Berlin, a point in Cayenne, the triangle given as Germany, a line
+# near Basel given as France (it's in Switzerland), a point in the Atlantic, a point with an
+# unknown code, and a missing, an empty, and an undecodable geometry
+KEYED_WKT = [
+    "POLYGON ((2.3 48.8, 2.4 48.8, 2.4 48.9, 2.3 48.8))",
+    "LINESTRING (13.3 52.5, 13.5 52.5)",
+    "POINT (-52.33 4.94)",
+    "POLYGON ((2.3 48.8, 2.4 48.8, 2.4 48.9, 2.3 48.8))",
+    "LINESTRING (7.5 47.5, 7.7 47.6)",
+    "POINT (-30 30)",
+    "POINT (2.35 48.86)",
+    None,
+    "POINT EMPTY",
+    "POINT (1",
+]
+KEYED_COUNTRIES = ["FR", "DE", "GF", "DE", "FR", "FR", "XX", "FR", "FR", "FR"]
+
+
+@pytest.mark.parametrize("kind", GEOMETRY_KINDS)
+def test_geometries_in_the_country_of_each_row(kind):
+    wkts, countries = KEYED_WKT, KEYED_COUNTRIES
+    if kind != "wkt":
+        # (only text can hold a geometry that can't be decoded)
+        wkts, countries = wkts[:-1], countries[:-1]
+    tbl = _geometries(kind, wkts, crs=4326 if kind == "postgis" else None, keys=countries)
+    format = "wkt" if kind == "wkt" else None
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_in_region("geom", region=pb.col("key"), format=format)
+        .interrogate()
+    )
+    reasons = {3: "outside", 4: "outside", 5: "outside", 6: "region: no boundary for 'XX'"}
+    reasons |= {7: "missing", 8: "empty"}
+    if kind == "wkt":
+        reasons[9] = "undecodable"
+    assert _failing_reasons(validation) == reasons
+    info = validation.validation_info[0].val_info
+    assert info["pairs"] == [("DE", "FR", 1), ("FR", None, 1), ("FR", "CH", 1)]
+    assert _note(validation, "geo_in_region").startswith(
+        "3 geometries are outside the region of their rows. Of the geometries outside, 1 given DE "
+        "is in FR, 1 given FR is in no country, and 1 given FR is in CH. 1 row has a country code "
+        "with no bundled boundary, and failed: 'XX' (1). "
+    )
+
+
+def test_countries_of_each_row_in_duckdb_are_keyed_grid_cells():
+    # A region in each row is checked in the database, with the cells of each row's country
+    tbl = _geometries("duckdb", KEYED_WKT[:-1], keys=KEYED_COUNTRIES[:-1])
+    from pointblank._geo_steps import _sql_row_grids
+
+    region = parse_region(pb.col("key"))
+    key_table, cells, margin_cells = _sql_row_grids(tbl, region)
+    keys = key_table.to_pydict()
+    # (the distinct codes, each with its region's number and steps; `XX` has none)
+    assert sorted(keys["pb_geo_key_"]) == ["DE", "FR", "GF", "XX"]
+    steps = dict(zip(keys["pb_geo_key_"], keys["pb_geo_rs_"]))
+    assert steps["XX"] is None and steps["FR"] is not None
+    # (`GF` is in France's boundary, so it's France's grid)
+    numbers = dict(zip(keys["pb_geo_key_"], keys["pb_geo_rk_"]))
+    assert numbers["GF"] == numbers["FR"] != numbers["DE"]
+    assert set(cells.column("pb_rk_").to_pylist()) == {numbers["FR"], numbers["DE"]}
+    assert margin_cells is not None
+
+
+def test_country_of_each_row_given_in_many_ways():
+    tbl = pl.DataFrame(
+        {
+            "lon": [2.35] * 6 + [-52.33, 96.83, 105.69, 15.6, -68.27, -171.85],
+            "lat": [48.86] * 6 + [4.94, -12.17, -10.45, 78.2, 12.15, -9.2],
+            "country": ["FR", "fr", " FRA ", "fra", "Fr", "FRANCE"]
+            + ["GF", "CC", "CXR", "SJ", "BQ", "TK"],
+        }
+    )
+    validation = (
+        pb.Validate(tbl).col_vals_geo_in_region(POINT, region=pb.col("country")).interrogate()
+    )
+    # (a country's name isn't a code, and Tokelau has no boundary; the other territories are in
+    # the boundaries of France, Australia, Norway, and the Netherlands)
+    info = validation.validation_info[0].val_info
+    assert info["no_region"] == [("'FRANCE'", 1), ("'TK'", 1)] and _units(validation) == (10, 2)
+
+
+def test_country_of_each_row_of_a_column_of_numbers():
+    # A code that isn't text has no boundary, and the reason gives it as it is
+    tbl = pl.DataFrame({"lon": [2.35], "lat": [48.86], "country": [250]})
+    validation = (
+        pb.Validate(tbl).col_vals_geo_in_region(POINT, region=pb.col("country")).interrogate()
+    )
+    assert _units(validation) == (0, 1)
+    reasons = validation.get_data_extracts(1, frame=True)["pb_reason_"].to_list()
+    assert reasons == ["region: no boundary for '250'"]
+
+
+def test_country_pairs_from_the_most_common_locations(monkeypatch):
+    # The countries of the failing rows are found for the most common locations only
+    monkeypatch.setattr(_geo_steps, "LOCATIONS_FETCHED", 2)
+    tbl = pl.DataFrame(
+        {
+            "lon": [2.35, 2.35, 2.35, 13.40, 13.40, -3.70],
+            "lat": [48.86, 48.86, 48.86, 52.52, 52.52, 40.42],
+            "country": ["DE", "DE", "DE", "FR", "FR", "IT"],
+        }
+    )
+    validation = (
+        pb.Validate(tbl).col_vals_geo_in_region(POINT, region=pb.col("country")).interrogate()
+    )
+    info = validation.validation_info[0].val_info
+    assert info["pairs"] == [("DE", "FR", 3), ("FR", "DE", 2)] and info["pairs_partial"] == 2
+    assert _note(validation, "geo_in_region") == (
+        "6 points are outside the region of their rows. Of the points outside, the most common: "
+        "3 given DE are in FR and 2 given FR are in DE. The countries are those of the 2 most "
+        "common locations of the points outside."
+    )
+
+
+def test_many_unknown_codes_of_each_row():
+    codes = ["QA1", "QB", "QC", "QD", "QE", "QF", "QF", "QG"]
+    tbl = pl.DataFrame({"lon": [2.35] * 8, "lat": [48.86] * 8, "country": codes})
+    validation = (
+        pb.Validate(tbl).col_vals_geo_in_region(POINT, region=pb.col("country")).interrogate()
+    )
+    info = validation.validation_info[0].val_info
+    assert info["no_region"] == [("'QF'", 2), ("'QA1'", 1), ("'QB'", 1), ("'QC'", 1), ("'QD'", 1)]
+    assert _note(validation, "geo_in_region") == (
+        "No point is outside the region. 8 rows have a country code with no bundled boundary, and "
+        "failed: the most common: 'QF' (2), 'QA1' (1), 'QB' (1), 'QC' (1), and 'QD' (1)."
+    )
+
+
+# Two squares of district `a` (which touch), a square of district `b`, a polygon that isn't
+# valid (which is left out), and a missing key
+DISTRICTS_WKT = [
+    "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))",
+    "POLYGON ((1 0, 2 0, 2 1, 1 1, 1 0))",
+    "POLYGON ((5 5, 6 5, 6 6, 5 6, 5 5))",
+    "POLYGON ((0 0, 1 1, 1 0, 0 1, 0 0))",
+    "POLYGON ((8 8, 9 8, 9 9, 8 9, 8 8))",
+]
+DISTRICT_NAMES = ["a", "a", "b", "c", None]
+
+# In `a`, in the other square of `a`, in `b`, given `b` but in `a`, an unknown key, a missing key,
+# and a point given `c`, whose only polygon isn't valid
+STORES_BY_DISTRICT = {
+    "id": list(range(7)),
+    "x": [0.5, 1.5, 5.5, 0.5, 9.0, 3.0, 0.5],
+    "y": [0.5, 0.5, 5.5, 0.5, 9.0, 3.0, 0.5],
+    "district": ["a", "a", "b", "b", "z", None, "c"],
+}
+
+
+def _districts(crs="EPSG:4326"):
+    gpd = pytest.importorskip("geopandas")
+    geometries = [shapely.from_wkt(wkt) for wkt in DISTRICTS_WKT]
+    return gpd.GeoDataFrame({"name": DISTRICT_NAMES}, geometry=geometries, crs=crs)
+
+
+@pytest.mark.parametrize("kind", BACKENDS)
+def test_points_in_the_district_of_each_row(kind):
+    point = pb.geo.point(lon="x", lat="y")
+    validation = (
+        pb.Validate(_table(kind, STORES_BY_DISTRICT))
+        .col_vals_geo_in_region(
+            point, region=pb.col("district"), ref_table=_districts(), ref_column="name"
+        )
+        .interrogate()
+    )
+    assert _units(validation) == (3, 4)
+    assert _failing_reasons(validation) == {
+        3: "outside",
+        4: "region: no polygon for 'z'",
+        5: "missing",
+        6: "region: no polygon for 'c'",
+    }
+    info = validation.validation_info[0].val_info
+    assert info["by_row"] == "table" and "pairs" not in info
+    assert info["excluded"] == {"invalid": 1}
+    assert _note(validation, "geo_in_region") == (
+        "1 point is outside the region of its row. 2 rows have a key that isn't in "
+        "`ref_table=`, and failed: 'c' (1) and 'z' (1). 1 row had a missing value and failed. "
+        "The table in `ref_table=` had 1 invalid polygon, which was left out of the region."
+    )
+
+
+@pytest.mark.parametrize("kind", GEOMETRY_KINDS)
+def test_geometries_in_the_district_of_each_row(kind):
+    wkts = ["POLYGON ((0.5 0.2, 1.5 0.2, 1.5 0.8, 0.5 0.2))", "POINT (5.5 5.5)", "POINT (0.5 0.5)"]
+    wkts += ["POINT (9 9)", None]
+    keys = ["a", "b", "b", "z", "a"]
+    tbl = _geometries(kind, wkts, crs=4326 if kind == "postgis" else None, keys=keys)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_in_region(
+            "geom",
+            region=pb.col("key"),
+            ref_table=_districts(),
+            ref_column="name",
+            format="wkt" if kind == "wkt" else None,
+        )
+        .interrogate()
+    )
+    # (the triangle across the two squares of `a` is in their union)
+    assert _failing_reasons(validation) == {
+        2: "outside",
+        3: "region: no polygon for 'z'",
+        4: "missing",
+    }
+
+
+@pytest.mark.parametrize("kind", ["wkb", "pyarrow", "duckdb"])
+def test_district_of_each_row_from_tables_of_every_kind(kind):
+    districts = _geometries(kind, DISTRICTS_WKT, keys=DISTRICT_NAMES)
+    validation = (
+        pb.Validate(pl.DataFrame(STORES_BY_DISTRICT))
+        .col_vals_geo_in_region(
+            pb.geo.point(lon="x", lat="y"),
+            region=pb.col("district"),
+            ref_table=districts,
+            ref_column="key",
+        )
+        .interrogate()
+    )
+    assert _units(validation) == (3, 4)
+    assert validation.validation_info[0].val_info["excluded"] == {"invalid": 1}
+
+
+def test_district_of_each_row_with_keys_that_are_numbers():
+    gpd = pytest.importorskip("geopandas")
+    districts = gpd.GeoDataFrame({"code": [10, 20]}, geometry=[box(0, 0, 1, 1), box(5, 5, 6, 6)])
+    tbl = pl.DataFrame(
+        {"x": [0.5, 5.5, 0.5, 3.0], "y": [0.5, 5.5, 0.5, 3.0], "d": [10, 20, 20, 30]}
+    )
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_in_region(
+            pb.geo.point(lon="x", lat="y"),
+            region=pb.col("d"),
+            ref_table=districts,
+            ref_column="code",
+        )
+        .interrogate()
+    )
+    assert _units(validation) == (2, 2)
+    reasons = validation.get_data_extracts(1, frame=True)["pb_reason_"].to_list()
+    assert reasons == ["outside", "region: no polygon for '30'"]
+
+
+def test_district_of_each_row_in_another_crs():
+    # A table of polygons in another CRS than the points' is an evaluation error
+    tbl = pl.DataFrame(STORES_BY_DISTRICT)
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_in_region(
+            pb.geo.point(lon="x", lat="y"),
+            region=pb.col("district"),
+            ref_table=_districts(crs="EPSG:3857"),
+            ref_column="name",
+        )
+        .interrogate()
+    )
+    info = validation.validation_info[0]
+    assert info.eval_error and info.n_passed is None
+
+
+def test_district_of_each_row_without_shapely(monkeypatch):
+    # Without shapely, the table's polygons are read when the step runs (and shapely is needed)
+    from pointblank import _geo
+
+    monkeypatch.setattr(_geo, "_shapely_or_none", lambda: None)
+    region = parse_region(pb.col("district"), ref_table=_districts(), ref_column="name")
+    assert region._unread[0] == "ref_table" and region._polygons is None
+    monkeypatch.undo()
+    assert region.row_region("a").geometry().covers(Point(1.5, 0.5))
+    assert region.row_region("z") is None and region.n_polygons == 4
+
+
+@pytest.mark.parametrize(
+    "arguments, error, match",
+    [
+        ({"region": pb.col("d"), "ref_table": "zones"}, ValueError, "go together"),
+        ({"region": pb.col("d"), "ref_column": "name"}, ValueError, "go together"),
+        ({"region": "CA", "ref_column": "name"}, ValueError, "pb.col"),
+        ({"region": pb.col("d"), "ref_table": [1, 2], "ref_column": "name"}, TypeError, "table"),
+        ({"region": pb.col("d"), "ref_column": 1, "ref_table": None}, ValueError, "go together"),
+        ({"region": pb.col(pb.starts_with("d"))}, TypeError, "one column"),
+    ],
+)
+def test_region_of_each_row_errors(arguments, error, match):
+    with pytest.raises(error, match=match):
+        pb.Validate(pl.DataFrame(STORES_BY_DISTRICT)).col_vals_geo_in_region(
+            pb.geo.point(lon="x", lat="y"), **arguments
+        )
+
+
+def test_region_of_each_row_errors_of_the_table():
+    gpd = pytest.importorskip("geopandas")
+    point = pb.geo.point(lon="x", lat="y")
+    validation = pb.Validate(pl.DataFrame(STORES_BY_DISTRICT))
+    with pytest.raises(ValueError, match="isn't a column of `ref_table=`"):
+        validation.col_vals_geo_in_region(
+            point, region=pb.col("district"), ref_table=_districts(), ref_column="district"
+        )
+    with pytest.raises(TypeError, match="`ref_column=` must be the name of a column"):
+        validation.col_vals_geo_in_region(
+            point, region=pb.col("district"), ref_table=_districts(), ref_column=1
+        )
+    lines = gpd.GeoDataFrame({"name": ["a"]}, geometry=[shapely.from_wkt("LINESTRING (0 0, 1 1)")])
+    with pytest.raises(ValueError, match="in `ref_table=` must have one geometry column"):
+        validation.col_vals_geo_in_region(
+            point,
+            region=pb.col("district"),
+            ref_table=pl.DataFrame({"name": ["a"], "wkt": [DISTRICTS_WKT[0]]}),
+            ref_column="name",
+        )
+    with pytest.raises(ValueError, match="has no valid polygons"):
+        validation.col_vals_geo_in_region(
+            point, region=pb.col("district"), ref_table=lines, ref_column="name"
+        )
+
+
+def test_alpha_3_codes_and_territories_in_one_region():
+    assert parse_region("FRA").label == "FR" and parse_region(["can", "USA"]).label == "CA or US"
+    assert parse_region("gf").label == "GF"
+    assert parse_region("GF").geometry().covers(Point(-52.33, 4.94))
+    # (French Guiana is checked against France's boundary, which has Paris too)
+    assert parse_region("GF").geometry().covers(Point(2.35, 48.86))
+    assert _geo_region.country_code(" deu ") == "DE"
+    assert _geo_region.country_code("ATA") == "AQ" and _geo_region.country_code("XKX") == "XK"
+    assert _geo_region.country_code("EU") is None and _geo_region.country_code(276) is None
+    assert _geo_region.boundary_codes(("GF", "FR", "CC", "CX")) == ("FR", "AU")
+    assert _geo_region.country_code("sjm") == "SJ" and _geo_region.country_code("TK") is None
+    with pytest.raises(ValueError, match="alpha-2 or alpha-3"):
+        parse_region("XXX")
+    tbl = pl.DataFrame({"lon": [-52.33, 2.35], "lat": [4.94, 48.86]})
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_in_region(POINT, region="GF")
+        .col_vals_geo_in_region(POINT, region="FRA")
+        .interrogate()
+    )
+    assert [_units(validation, i) for i in (1, 2)] == [(2, 0), (2, 0)]
+
+
+# Paris, the Pacific, Cape Town swapped, the Caspian Sea (whose latitude and longitude swapped are in
+# Russia), Lake Victoria, and a point off the coast of Brittany (within the margin)
+LAND = {
+    "id": list(range(6)),
+    "lon": [2.35, -150.0, -33.92, 50.5, 33.0, -4.80],
+    "lat": [48.86, 20.0, 18.42, 42.0, -1.0, 48.40],
+}
+
+
+@pytest.mark.parametrize("kind", ["polars", "pandas", "duckdb", "sqlite"])
+def test_points_on_land(kind):
+    validation = (
+        pb.Validate(_table(kind, LAND)).col_vals_geo_in_region(POINT, region="land").interrogate()
+    )
+    assert _failing_reasons(validation) == {
+        1: "outside",
+        2: "outside: inside with lat/lon swapped",
+        3: "outside: inside with lat/lon swapped",
+    }
+    info = validation.validation_info[0].val_info
+    assert info["statuses"]["in_margin"] == 1 and "by_row" not in info
+
+
+def test_land_is_cached():
+    _geo_region.countries_boundary.cache_clear()
+    _geo_region.countries_grid.cache_clear()
+    for region in ("land", " LAND ", "Land"):
+        assert parse_region(region).label == "land"
+        for kind in ("polars", "duckdb"):
+            validation = pb.Validate(_table(kind, LAND)).col_vals_geo_in_region(
+                POINT, region=region
+            )
+            assert _units(validation.interrogate()) == (3, 3)
+    # (the union of every boundary is made once, and so are its grid and its margin's grid)
+    assert _geo_region.countries_boundary.cache_info().misses == 1
+    info = _geo_region.countries_grid.cache_info()
+    assert info.misses == 2 and info.hits == 4
+
+
+def test_geometries_on_land_in_duckdb():
+    wkts = [
+        "POINT (2.35 48.86)",
+        "LINESTRING (-10 45, -5 45)",
+        "POLYGON ((2 48, 3 48, 3 49, 2 48))",
+    ]
+    in_db = pb.Validate(_geometries("duckdb", wkts)).col_vals_geo_in_region("geom", region="land")
+    in_memory = pb.Validate(_geometries("wkt", wkts)).col_vals_geo_in_region(
+        "geom", region="land", format="wkt"
+    )
+    assert _units(in_db.interrogate()) == _units(in_memory.interrogate()) == (2, 1)
+
+
+def test_regions_of_each_row_and_land_in_reports():
+    tbl = pl.DataFrame(STORES_BY_DISTRICT)
+    point = pb.geo.point(lon="x", lat="y")
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_in_region(point, region=pb.col("district"), brief=True)
+        .col_vals_geo_in_region(
+            point, region=pb.col("district"), ref_table=_districts(), ref_column="name"
+        )
+        .col_vals_geo_in_region(point, region="land")
+        .interrogate()
+    )
+    html = validation.get_tabular_report().as_raw_html()
+    assert "district (by row)" in html and "ref_table.name (by row)" in html and ">land<" in html
+    html = validation.get_step_report(i=2).as_raw_html()
+    assert "region: no polygon for &#x27;z&#x27;" in html
+
+
+def test_regions_of_each_row_round_trip(tmp_path):
+    tbl = pl.DataFrame(CUSTOMERS)
+    validation = (
+        pb.Validate(tbl, tbl_name="customers")
+        .col_vals_geo_in_region(POINT, region=pb.col("country"))
+        .col_vals_geo_in_region(POINT, region="land", na_pass=True)
+    )
+    code = validation.to_code()
+    assert 'region=pb.col("country"))' in code and 'region="land", na_pass=True' in code
+    namespace = {}
+    exec(code.replace("your_data", "data"), {"pb": pb, "data": tbl}, namespace)
+    from_code = namespace["validation"].interrogate()
+
+    yaml_str = validation.to_yaml()
+    assert "region: land" in yaml_str
+    from_yaml = pb.yaml_interrogate(yaml_str, set_tbl=tbl)
+    # (a column written directly, without a `python:` block)
+    direct = pb.yaml_interrogate(
+        "tbl: customers\nsteps:\n- col_vals_geo_in_region:\n"
+        '    columns: pb.geo.point(lon="lon", lat="lat")\n    region: pb.col("country")\n',
+        set_tbl=tbl,
+    )
+
+    interrogated = validation.interrogate()
+    expected = [_units(interrogated, i) for i in (1, 2)]
+    assert expected == [(3, 7), (8, 2)]
+    assert [_units(from_code, i) for i in (1, 2)] == expected
+    assert [_units(from_yaml, i) for i in (1, 2)] == expected
+    assert _units(direct) == expected[0]
+
+    pb.write_results(interrogated, "customers.json", path=tmp_path)
+    restored = pb.read_results(tmp_path / "customers.json")
+    assert restored.get_json_report() == interrogated.get_json_report()
+    region = restored.validation_info[0].values["region"]
+    assert region.kind == "by_row" and region.column == "country"
+    html = restored.get_tabular_report().as_raw_html()
+    assert "country (by row)" in html and ">land<" in html
+
+    copy = pickle.loads(pickle.dumps(interrogated))
+    assert copy.validation_info[0].values["region"].label_with("or") == "country (by row)"
+
+
+def test_region_of_each_row_with_a_table_round_trip(tmp_path):
+    tbl = pl.DataFrame(STORES_BY_DISTRICT)
+    point = pb.geo.point(lon="x", lat="y")
+    validation = pb.Validate(tbl).col_vals_geo_in_region(
+        point, region=pb.col("district"), ref_table=_districts(), ref_column="name"
+    )
+    with pytest.warns(UserWarning, match="ref_table="):
+        code = validation.to_code()
+    assert 'region=pb.col("district"), ref_table=your_ref_table, ref_column="name"' in code
+    namespace = {}
+    exec(
+        code.replace("your_data", "data"),
+        {"pb": pb, "data": tbl, "your_ref_table": _districts()},
+        namespace,
+    )
+    assert _units(namespace["validation"].interrogate()) == (3, 4)
+
+    # (a pickled step keeps the table's polygons, and needs the table no more)
+    copy = pickle.loads(pickle.dumps(validation))
+    assert _units(copy.interrogate()) == (3, 4)
+
+    pb.write_results(validation.interrogate(), "stores.json", path=tmp_path)
+    region = pb.read_results(tmp_path / "stores.json").validation_info[0].values["region"]
+    assert region.ref_column == "name" and region.label_with("or") == "ref_table.name (by row)"
+
+
+def test_step_keys_of_regions_of_each_row():
+    tbl = pl.DataFrame(STORES_BY_DISTRICT)
+    point = pb.geo.point(lon="x", lat="y")
+    districts = _districts()
+    validation = (
+        pb.Validate(tbl)
+        .col_vals_geo_in_region(point, region=pb.col("district"))
+        .col_vals_geo_in_region(point, region=pb.col("district"))
+        .col_vals_geo_in_region(point, region=pb.col("id"))
+        .col_vals_geo_in_region(
+            point, region=pb.col("district"), ref_table=districts, ref_column="name"
+        )
+        .col_vals_geo_in_region(point, region="land")
+        .col_vals_geo_in_region(point, region="LAND")
+        .col_vals_geo_in_region(point, region="FRA")
+        .col_vals_geo_in_region(point, region="FR")
+    )
+    keys = [_key(validation, i) for i in range(1, 9)]
+    assert keys[0] == keys[1] and keys[4] == keys[5] and keys[6] == keys[7]
+    assert len({keys[0], keys[2], keys[3], keys[4], keys[6]}) == 5
+
+
+def test_regions_of_each_row_in_other_languages():
+    validation = (
+        pb.Validate(pl.DataFrame(CUSTOMERS), lang="fr")
+        .col_vals_geo_in_region(POINT, region=pb.col("country"))
+        .col_vals_geo_in_region(
+            pb.geo.point(lon="x", lat="y"),
+            region=pb.col("district"),
+            ref_table=_districts(),
+            ref_column="name",
+            pre=lambda _: pl.DataFrame(STORES_BY_DISTRICT),
+        )
+        .interrogate()
+    )
+    assert _note(validation, "geo_in_region", 1) == (
+        "Points à l'extérieur de la région : 4. Parmi eux, points à l'intérieur de la région avec "
+        "la latitude et la longitude interverties : 1. Lignes hors de leur région, par pays "
+        "indiqué et pays trouvé : DE → FR: 1; FR → aucun pays: 1; US → FR: 1. Lignes dont le "
+        "code de pays n'a pas de frontière intégrée : 1 ('XX': 1). Lignes avec une valeur "
+        "manquante : 2 (en échec)."
+    )
+    assert _note(validation, "geo_in_region", 2) == (
+        "Points à l'extérieur de la région : 1. Lignes dont la clé n'est pas dans `ref_table=` "
+        ": 2 ('c': 1; 'z': 1). Lignes avec une valeur manquante : 1 (en échec). Polygones de la "
+        "table de `ref_table=` exclus de la région : polygones non valides: 1."
+    )

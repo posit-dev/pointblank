@@ -62,9 +62,19 @@ STATUS_COLUMN = "pb_geo_status_"
 
 # Where a geometry is, for `col_vals_geo_in_region()` (a missing value has none)
 # (`out_swapped` and `out_sign` are failing geometries that would be inside the region with x and
-# y swapped, or with the sign of x, y, or both changed, and `in_margin` is a passing one that's
-# inside a country region only within the margin around its boundary, see `COUNTRY_BUFFER`)
-REGION_STATUSES = ("in", "in_margin", "out", "out_swapped", "out_sign", "empty", "undecodable")
+# y swapped, or with the sign of x, y, or both changed, `in_margin` is a passing one that's
+# inside a country region only within the margin around its boundary, see `COUNTRY_BUFFER`, and
+# `no_region` is one whose row's key has no region, for a region in each row)
+REGION_STATUSES = (
+    "in",
+    "in_margin",
+    "out",
+    "out_swapped",
+    "out_sign",
+    "empty",
+    "undecodable",
+    "no_region",
+)
 
 # The reason in `pb_reason_` of each status of `col_vals_geo_in_region()` that can fail (by
 # whether the coordinates are longitude and latitude, for `out_swapped`), and of a missing value
@@ -76,6 +86,23 @@ REGION_REASONS = {
     "undecodable": "undecodable",
 }
 MISSING_REASON = "missing"
+
+# The reason of a row whose key has no region, for a region in each row of country codes and of
+# the keys of a table's polygons (it ends with the key, in quotes)
+NO_REGION_REASONS = ("region: no boundary for '", "region: no polygon for '")
+
+# The columns of the results of a region in each row of country codes with the location of each
+# geometry outside its region (a point on its surface), for the countries where they are in the
+# note; they're taken off with `STATUS_COLUMN`
+LOCATION_COLUMNS = ("pb_geo_lx_", "pb_geo_ly_")
+
+# The number of the distinct keys and locations of the failing rows of a region in each row whose
+# countries are found for the note (the most common ones)
+LOCATIONS_FETCHED = 10_000
+
+# The number of the pairs of the country given and the country found, and of the keys without a
+# region, that the note gives
+PAIRS_SHOWN = 5
 
 # The reasons that a geometry fails `col_vals_geo_valid()`, by code, in the order they're checked
 # (a reason can have a detail after the code: an invalid geometry's is the kind of problem that
@@ -976,6 +1003,13 @@ def _statuses(geoms: Any, region: Any, boundary: bool, margin: Any) -> Any:
     return status
 
 
+def _coordinates(values: Any) -> Any:
+    import numpy as np
+
+    # (a missing coordinate can be `None`, NaN, or `pd.NA`, as pandas nullable columns have)
+    return np.asarray([np.nan if _is_missing(v) else v for v in values], dtype=float)
+
+
 def _point_status(
     xs: Any, ys: Any, missing: Any, region: Any, boundary: bool, margin: Any = None
 ) -> Any:
@@ -985,14 +1019,103 @@ def _point_status(
     # pyrefly: ignore[missing-import]  # optional dependency
     import shapely
 
-    # (a missing coordinate can be `None`, NaN, or `pd.NA`, as pandas nullable columns have)
-    xs = np.asarray([np.nan if _is_missing(v) else v for v in xs], dtype=float)
-    ys = np.asarray([np.nan if _is_missing(v) else v for v in ys], dtype=float)
+    xs, ys = _coordinates(xs), _coordinates(ys)
     present = ~np.asarray(missing, dtype=bool)
     status = np.full(len(xs), None, dtype=object)
     points = shapely.points(xs[present], ys[present])
     status[present] = _statuses(points, region, boundary, margin)
     return status
+
+
+def _by_row_status(
+    keys: list[Any], usable: Any, region: Any, step: str, check: Callable[[Any, Any], Any]
+) -> Any:
+    """
+    Where each geometry is, against the region of its row's key (see `Region.row_region()`), for
+    a region in each row: `check` gets the positions of the geometries of a key and the key's
+    region, and gives where they are. A geometry that isn't `usable` (it's missing or empty), or
+    whose key is missing, gets `None`, and one whose key has no region gets `no_region`.
+    """
+    import numpy as np
+
+    status = np.full(len(keys), None, dtype=object)
+    groups: dict[Any, list[int]] = {}
+    for k, (key, ok) in enumerate(zip(keys, usable)):
+        if ok and not _is_missing(key):
+            groups.setdefault(key, []).append(k)
+    for key, rows in groups.items():
+        positions = np.asarray(rows, dtype=np.int64)
+        row_region = region.row_region(key)
+        if row_region is None:
+            status[positions] = "no_region"
+        else:
+            status[positions] = check(positions, row_region)
+    return status
+
+
+def _by_row_point_status(
+    xs: Any, ys: Any, missing: Any, keys: list[Any], region: Any, boundary: bool, step: str
+) -> Any:
+    """Where each point is against the region of its row (see `_by_row_status()`)."""
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    xs, ys = _coordinates(xs), _coordinates(ys)
+
+    def check(positions: Any, row_region: Any) -> Any:
+        points = shapely.points(xs[positions], ys[positions])
+        return _statuses(
+            points, row_region.geometry(step), boundary, row_region.margin_geometry(step)
+        )
+
+    return _by_row_status(keys, ~np.asarray(missing, dtype=bool), region, step, check)
+
+
+def _by_row_geometry_status(
+    geometries: Geometries, keys: list[Any], region: Any, boundary: bool, step: str
+) -> dict[str, Any]:
+    """
+    Where each geometry is against the region of its row (see `_by_row_status()`), as the values
+    of `STATUS_COLUMN`, and, for country codes, the location of each geometry outside its region
+    (see `LOCATION_COLUMNS`).
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    values = geometries.values
+    status = np.full(len(values), None, dtype=object)
+    present = np.array([value is not None for value in values], dtype=bool)
+    empty = np.zeros(len(values), dtype=bool)
+    if present.any():
+        empty[present] = shapely.is_empty(values[present])
+    status[empty] = "empty"
+    usable = present & ~empty
+
+    def check(positions: Any, row_region: Any) -> Any:
+        return _statuses(
+            values[positions],
+            row_region.geometry(step),
+            boundary,
+            row_region.margin_geometry(step),
+        )
+
+    by_row = _by_row_status(keys, usable, region, step, check)
+    status[usable] = by_row[usable]
+    status[geometries.undecodable] = "undecodable"
+    out = {STATUS_COLUMN: status}
+    if region.of_countries:
+        # (the swapped and the sign-changed geometries are left out, as the note explains them)
+        outside = status == "out"
+        lx, ly = (np.full(len(values), None, dtype=object) for _ in LOCATION_COLUMNS)
+        if outside.any():
+            locations = shapely.point_on_surface(values[outside])
+            lx[outside], ly[outside] = shapely.get_x(locations), shapely.get_y(locations)
+        out.update(zip(LOCATION_COLUMNS, (lx, ly)))
+    return out
 
 
 def _geometry_status(
@@ -1082,6 +1205,9 @@ def _sql_in_region(
     The geometries are also joined to the cells of their swapped coordinates and of their
     coordinates with changed signs, for the ones that fail, and, for a country region, to the
     cells of the region without its margin, for the ones that pass.
+
+    For a region in each row, the cells of the regions of the column's keys are in one table, and
+    each row is joined to the cells of its key's region (see `_sql_row_grids()`).
     """
     import ibis
     import ibis.expr.datatypes as dt
@@ -1089,6 +1215,8 @@ def _sql_in_region(
     from pointblank._geo_region import WHOLE_REGION_KEY
 
     geometry_of = _st("ST_GeomFromWKB", (dt.binary,), dt.geometry)
+    by_row = region.kind == "by_row"
+    columns = list(native.columns)
 
     def cells(grid: dict[str, Any], prefix: str) -> Any:
         table = ibis.memtable(grid["cells"])
@@ -1099,6 +1227,7 @@ def _sql_in_region(
                 f"{prefix}full_": table.pb_full_,
                 f"{prefix}piece_": geometry_of(table.pb_piece_),
                 f"{prefix}edge_": geometry_of(table.pb_edge_),
+                **({f"{prefix}k_": table.pb_rk_} if by_row else {}),
             }
         )
 
@@ -1112,6 +1241,10 @@ def _sql_in_region(
         # (a coordinate that's NaN or huge can't be a key, and is checked against the whole
         # region; NaN is greater than any number in DuckDB and PostgreSQL)
         finite = (x0 >= -1e15) & (x1 <= 1e15) & (y0 >= -1e15) & (y1 <= 1e15)
+        if not isinstance(step, float):
+            # (for a region in each row, the step of the row's region, which is null for one
+            # small enough to be checked whole)
+            finite = finite & step.notnull()
 
         def key(value: Any) -> Any:
             # (such a coordinate is made 0 first, since DuckDB casts the values of both branches
@@ -1125,9 +1258,23 @@ def _sql_in_region(
             ibis.ifelse(one_cell, ky0.cast("int64"), whole),
         )
 
-    grid = region.grid()
-    step = grid["step"]
-    margin_grid = region.margin_grid()
+    if by_row:
+        key_table, row_cells, row_margin_cells = _sql_row_grids(native, region)
+        key_table = ibis.memtable(key_table)
+        native = native.left_join(key_table, native[region.column] == key_table.pb_geo_key_).select(
+            *columns, "pb_geo_rk_", "pb_geo_rs_", "pb_geo_rm_"
+        )
+        grid: dict[str, Any] = {"cells": row_cells}
+        step = native.pb_geo_rs_
+        margin_grid = (
+            None
+            if row_margin_cells is None
+            else {"cells": row_margin_cells, "step": native.pb_geo_rm_}
+        )
+    else:
+        grid = region.grid()
+        step = grid["step"]
+        margin_grid = region.margin_grid()
 
     if isinstance(column, GeoPoint):
         x, y = native[column.lon].cast("float64"), native[column.lat].cast("float64")
@@ -1206,13 +1353,13 @@ def _sql_in_region(
     joined = keyed
     for i in range(len(variants)):
         cells_i = cells(grids[i], f"pb_c{i}_")
-        joined = joined.left_join(
-            cells_i,
-            [
-                joined[f"pb_geo_x{i}_"] == cells_i[f"pb_c{i}_x_"],
-                joined[f"pb_geo_y{i}_"] == cells_i[f"pb_c{i}_y_"],
-            ],
-        )
+        on = [
+            joined[f"pb_geo_x{i}_"] == cells_i[f"pb_c{i}_x_"],
+            joined[f"pb_geo_y{i}_"] == cells_i[f"pb_c{i}_y_"],
+        ]
+        if by_row:
+            on.append(joined.pb_geo_rk_ == cells_i[f"pb_c{i}_k_"])
+        joined = joined.left_join(cells_i, on)
 
     def inside(i: int) -> Any:
         geom, prefix = joined[f"pb_geo_g{i}_"], f"pb_c{i}_"
@@ -1221,10 +1368,13 @@ def _sql_in_region(
             covered = covered & ~covered_by(geom, joined[f"{prefix}edge_"])
         return joined[f"{prefix}full_"].fill_null(False) | covered.fill_null(False)
 
-    cases = [
-        (joined.pb_geo_missing_, ibis.literal(None, type="string")),
-        (joined.pb_geo_empty_.fill_null(False), ibis.literal("empty")),
-    ]
+    no_status = ibis.literal(None, type="string")
+    cases = [(joined.pb_geo_missing_, no_status)]
+    if by_row:
+        cases.append((joined[region.column].isnull(), no_status))
+    cases.append((joined.pb_geo_empty_.fill_null(False), ibis.literal("empty")))
+    if by_row:
+        cases.append((joined.pb_geo_rk_.isnull(), ibis.literal("no_region")))
     if margin_grid is not None:
         cases.append((inside(0) & ~inside(5), ibis.literal("in_margin")))
     cases += [
@@ -1233,54 +1383,146 @@ def _sql_in_region(
         (inside(2) | inside(3) | inside(4), ibis.literal("out_sign")),
     ]
     status = ibis.cases(*cases, else_=ibis.literal("out"))
-    return joined.select(*[joined[c] for c in native.columns], **{STATUS_COLUMN: status})
+    added = {STATUS_COLUMN: status}
+    if by_row and region.of_countries and not isinstance(column, GeoPoint):
+        # (the location of each geometry outside its region, for the note)
+        on_surface = _st("ST_PointOnSurface", (dt.geometry,), dt.geometry)(joined.pb_geo_g0_)
+        outside = status == "out"
+        no_value = ibis.literal(None, type="float64")
+        for name, coordinate in zip(LOCATION_COLUMNS, ("ST_X", "ST_Y")):
+            value = _st(coordinate, (dt.geometry,), dt.float64)(on_surface)
+            added[name] = ibis.ifelse(outside, value, no_value)
+    return joined.select(*[joined[c] for c in columns], **added)
+
+
+def _sql_row_grids(native: Any, region: Any) -> tuple[Any, Any, Any]:
+    """
+    The grids of a region in each row, for the database: a PyArrow table of the distinct keys of
+    the column (`pb_geo_key_`), with the number of each key's region (`pb_geo_rk_`, null for a key
+    with none), the step of its grid (`pb_geo_rs_`), and that of its grid without the margin
+    (`pb_geo_rm_`, for a country); the cells of the grids of the regions, with the number of the
+    region of each (`pb_rk_`); and the cells of the grids without the margin (`None` if the
+    regions aren't countries). The regions of the keys that the column hasn't are left out.
+    """
+    import pyarrow as pa
+
+    keys = native.select(region.column).distinct().to_pyarrow().column(0).combine_chunks()
+    numbers: dict[int, int] = {}
+    steps: list[tuple[float | None, float | None]] = []
+    grids: list[Any] = []
+    margin_grids: list[Any] = []
+    rk: list[int | None] = []
+    for key in keys.to_pylist():
+        row_region = None if _is_missing(key) else region.row_region(key)
+        if row_region is None:
+            rk.append(None)
+            continue
+        number = numbers.get(id(row_region))
+        if number is None:
+            number = numbers[id(row_region)] = len(numbers)
+            grid = row_region.grid()
+            margin_grid = row_region.margin_grid()
+            grids.append(_numbered_cells(grid["cells"], number))
+            if margin_grid is not None:
+                margin_grids.append(_numbered_cells(margin_grid["cells"], number))
+            steps.append((grid["step"], None if margin_grid is None else margin_grid["step"]))
+        rk.append(number)
+    key_table = pa.table(
+        {
+            "pb_geo_key_": keys,
+            "pb_geo_rk_": pa.array(rk, pa.int64()),
+            "pb_geo_rs_": pa.array([None if n is None else steps[n][0] for n in rk], pa.float64()),
+            "pb_geo_rm_": pa.array([None if n is None else steps[n][1] for n in rk], pa.float64()),
+        }
+    )
+    margin_cells = None
+    if region.of_countries:
+        margin_cells = _concat_cells(margin_grids)
+    return key_table, _concat_cells(grids), margin_cells
+
+
+def _numbered_cells(cells: Any, number: int) -> Any:
+    import pyarrow as pa
+
+    return cells.append_column("pb_rk_", pa.array([number] * cells.num_rows, pa.int64()))
+
+
+def _concat_cells(tables: list[Any]) -> Any:
+    import pyarrow as pa
+
+    if tables:
+        return pa.concat_tables(tables)
+    # (no key of the column has a region)
+    schema = pa.schema(
+        [
+            ("pb_cx_", pa.int64()),
+            ("pb_cy_", pa.int64()),
+            ("pb_full_", pa.bool_()),
+            ("pb_piece_", pa.binary()),
+            ("pb_edge_", pa.binary()),
+            ("pb_rk_", pa.int64()),
+        ]
+    )
+    return schema.empty_table()
 
 
 def _points_in_polygon(nw_tbl: Any, point: GeoPoint, region: Any, boundary: bool, step: str) -> Any:
-    """The table with where each point is (`STATUS_COLUMN`), for a polygon region."""
+    """
+    The table with where each point is (`STATUS_COLUMN`), for a polygon region or a region in
+    each row.
+    """
     native = nw_tbl.to_native()
     _, _, missing = _point_exprs(nw_tbl, point, step)
 
     if nw_tbl.implementation == nw.Implementation.IBIS and _duckdb_spatial(native):
         return nw.from_native(_sql_in_region(native, point, region, boundary, "duckdb"))
 
-    geometry = region.geometry(step)
-    margin = region.margin_geometry(step)
+    by_row = region.kind == "by_row"
+    columns = [*point.columns, region.column] if by_row else list(point.columns)
+
+    def status_of(xs: list[Any], ys: list[Any], missing: list[Any], keys: list[Any]) -> Any:
+        if by_row:
+            return _by_row_point_status(xs, ys, missing, keys, region, boundary, step)
+        return _point_status(
+            xs, ys, missing, region.geometry(step), boundary, region.margin_geometry(step)
+        )
 
     if isinstance(nw_tbl, nw.LazyFrame) and not is_polars_lazyframe(native):
         _check_lazy_backend(nw_tbl, step)
-        distinct = _distinct_with_counts(nw_tbl, point.columns)
+        distinct = _distinct_with_counts(nw_tbl, columns)
         rows = [row for row, _ in distinct]
-        status = _point_status(
+        status = status_of(
             [row[point.lon] for row in rows],
             [row[point.lat] for row in rows],
             [False] * len(rows),
-            geometry,
-            boundary,
-            margin,
+            [row[region.column] for row in rows] if by_row else [],
         )
         lookup = _value_lookup(
-            nw_tbl, point.columns, rows, {STATUS_COLUMN: (list(status), "string")}, step=step
+            nw_tbl, columns, rows, {STATUS_COLUMN: (list(status), "string")}, step=step
         )
-        joined = nw_tbl.join(lookup, on=point.columns, how="left")
+        joined = nw_tbl.join(lookup, on=columns, how="left")
         # (a value that the join can't match, like NaN, is outside)
+        unmatched = nw.col(STATUS_COLUMN).is_null() & ~missing
+        if by_row:
+            unmatched = unmatched & ~nw.col(region.column).is_null()
         return joined.with_columns(
-            nw.when(nw.col(STATUS_COLUMN).is_null() & ~missing)
+            nw.when(unmatched)
             .then(nw.lit("out"))
             .otherwise(nw.col(STATUS_COLUMN))
             .alias(STATUS_COLUMN)
         )
 
-    frame = nw_tbl.select(nw.col(point.lon), nw.col(point.lat), missing.alias("pb_geo_missing_"))
+    selected = [nw.col(point.lon), nw.col(point.lat), missing.alias("pb_geo_missing_")]
+    if by_row:
+        selected.append(nw.col(region.column))
+    frame = nw_tbl.select(*selected)
     if isinstance(frame, nw.LazyFrame):
         frame = frame.collect()
-    status = _point_status(
+    status = status_of(
         frame[point.lon].to_list(),
         frame[point.lat].to_list(),
         frame["pb_geo_missing_"].to_list(),
-        geometry,
-        boundary,
-        margin,
+        frame[region.column].to_list() if by_row else [],
     )
     values = {STATUS_COLUMN: (list(status), "string")}
     if is_polars_lazyframe(native):
@@ -1321,19 +1563,28 @@ def interrogate_geo_in_region(
     edge or not (`boundary`). An empty geometry, or one that can't be decoded, is treated as
     missing, so `na_pass` decides.
 
+    For a region in each row, each geometry is checked against the region of its row's key, and
+    a row whose key is missing is missing; one whose key has no region fails (with the reason in
+    `NO_REGION_REASONS`).
+
     The reason each row fails is in the `pb_reason_` column of the results (see `REGION_REASONS`).
     Returns the results table and, for the step's note, the counts of where the geometries are
-    (see `REGION_STATUSES`).
+    (see `REGION_STATUSES`), and, for a region in each row, the most common keys without a region
+    and pairs of the country given and the country found (see `_by_row_failures()`).
     """
     step = "col_vals_geo_in_region"
     boundary = bool(config.get("boundary", True))
     nw_tbl = nw.from_native(tbl)
     was_polars_lazy = is_polars_lazyframe(nw_tbl.to_native())
     geographic = True
+    by_row = region.kind == "by_row"
+    key_columns = [region.column] if by_row else []
+    locations = by_row and region.of_countries and not isinstance(column, GeoPoint)
+    added_columns = [STATUS_COLUMN, REASON_COLUMN, *(LOCATION_COLUMNS if locations else ())]
 
     if isinstance(column, GeoPoint):
-        for added in (STATUS_COLUMN, REASON_COLUMN):
-            _check_step_columns(nw_tbl, column.columns, step, added)
+        for added in added_columns:
+            _check_step_columns(nw_tbl, [*column.columns, *key_columns], step, added)
         _check_region_crs(region, "EPSG:4326", "The points of `pb.geo.point()` are in", step)
         lon, lat, missing = _point_exprs(nw_tbl, column, step)
         if region.kind == "bbox":
@@ -1352,8 +1603,8 @@ def interrogate_geo_in_region(
         else:
             results = _points_in_polygon(nw_tbl, column, region, boundary, step)
     else:
-        for added in (STATUS_COLUMN, REASON_COLUMN):
-            _check_step_columns(nw_tbl, [column], step, added)
+        for added in added_columns:
+            _check_step_columns(nw_tbl, [column, *key_columns], step, added)
         crs = column_crs(nw_tbl, column)
         geographic = is_geographic(crs)
         kind = geometry_kind(nw_tbl, column, step=step, format=config.get("format"))
@@ -1370,6 +1621,22 @@ def interrogate_geo_in_region(
                 )
             require_shapely(step)
             results = nw.from_native(_sql_in_region(native, column, region, boundary, backend))
+        elif by_row:
+            require_shapely(step)
+            added_types = {STATUS_COLUMN: "string"}
+            if locations:
+                added_types.update({name: "float64" for name in LOCATION_COLUMNS})
+            results = with_geo_values(
+                nw_tbl,
+                column,
+                step=step,
+                added=added_types,
+                compute=lambda geometries, keys: _by_row_geometry_status(
+                    geometries, keys, region, boundary, step
+                ),
+                format=config.get("format"),
+                by=region.column,
+            )
         else:
             geometry = region.geometry(step)
             margin = region.margin_geometry(step)
@@ -1390,22 +1657,104 @@ def interrogate_geo_in_region(
         if isinstance(reason, tuple):
             reason = reason[geographic]
         reasons.append((status_col == status, reason))
+    reason_expr = _first_case(reasons)
+    if by_row:
+        # (the reason of a key without a region ends with the key)
+        no_region = nw.concat_str(
+            [
+                nw.lit(NO_REGION_REASONS[not region.of_countries]),
+                nw.col(region.column).cast(nw.String()),
+                nw.lit("'"),
+            ]
+        )
+        reason_expr = (
+            nw.when((status_col == "no_region").fill_null(False))
+            .then(no_region)
+            .otherwise(reason_expr)
+        )
     results = results.with_columns(
-        _first_case(reasons).alias(REASON_COLUMN),
+        reason_expr.alias(REASON_COLUMN),
         pb_is_good_=nw.when(status_col.is_null() | status_col.is_in(["empty", "undecodable"]))
         .then(nw.lit(na_pass))
         .otherwise(status_col.is_in(["in", "in_margin"])),
     )
     counts = _value_counts(results, STATUS_COLUMN)
-    info = {
-        "statuses": {status: n for status, n in counts.items() if status is not None},
+    statuses = {status: n for status, n in counts.items() if status is not None}
+    info: dict[str, Any] = {
+        "statuses": statuses,
         "n_missing": counts.get(None, 0),
         "point": isinstance(column, GeoPoint),
         "geographic": geographic,
         "excluded": dict(region.excluded),
     }
-    results = results.drop(STATUS_COLUMN)
+    if by_row:
+        info["by_row"] = "country" if region.of_countries else "table"
+        info.update(_by_row_failures(results, column, region, statuses))
+    results = results.drop(STATUS_COLUMN, *(LOCATION_COLUMNS if locations else ()))
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
+
+
+def _quoted_key(key: Any) -> str:
+    # (a key as the reason of a row without a region gives it, in quotes)
+    return f"'{key}'"
+
+
+def _by_row_failures(
+    results: Any, column: str | GeoPoint, region: Any, statuses: dict[str, int]
+) -> dict[str, Any]:
+    """
+    For the note of a region in each row: the most common keys of the rows whose key has no
+    region (`no_region`, with the number of rows of each), and, for country codes, the most common
+    pairs of the country given and the country where the failing geometries are (`pairs`, with
+    the code of the country found, `None` for none, and the number of rows). The countries are
+    found with `countries_at()` for the `LOCATIONS_FETCHED` most common keys and locations of the
+    rows outside their region (but not of those inside it with their coordinates swapped or a sign
+    changed, which the note gives already); `pairs_partial` is that number if there were more.
+    """
+    from pointblank._geo_region import boundary_codes, countries_at, country_code
+
+    out: dict[str, Any] = {}
+    key = region.column
+    if statuses.get("no_region"):
+        counted = (
+            results.filter(nw.col(STATUS_COLUMN) == "no_region")
+            .group_by(key)
+            .agg(nw.len().alias("pb_n_"))
+        )
+        if isinstance(counted, nw.LazyFrame):
+            counted = counted.collect()
+        found = [(row[key], int(row["pb_n_"])) for row in counted.rows(named=True)]
+        found.sort(key=lambda item: (-item[1], repr(item[0])))
+        out["no_region"] = [(_quoted_key(k), n) for k, n in found[:PAIRS_SHOWN]]
+    if not (region.of_countries and statuses.get("out")):
+        return out
+
+    x, y = column.columns if isinstance(column, GeoPoint) else LOCATION_COLUMNS
+    counted = (
+        results.filter(nw.col(STATUS_COLUMN) == "out")
+        .group_by(key, x, y)
+        .agg(nw.len().alias("pb_n_"))
+        .sort("pb_n_", descending=True)
+        .head(LOCATIONS_FETCHED)
+    )
+    if isinstance(counted, nw.LazyFrame):
+        counted = counted.collect()
+    rows = [
+        row
+        for row in counted.rows(named=True)
+        if not (_is_missing(row[x]) or _is_missing(row[y]) or _is_missing(row[key]))
+    ]
+    places = countries_at([(float(row[x]), float(row[y])) for row in rows])
+    pairs: dict[tuple[str, str | None], int] = {}
+    for row, place in zip(rows, places):
+        given = country_code(row[key])
+        if given is None or place in boundary_codes((given,)):  # pragma: no cover
+            continue
+        pairs[(given, place)] = pairs.get((given, place), 0) + int(row["pb_n_"])
+    listed = sorted(pairs.items(), key=lambda item: (-item[1], item[0][0], item[0][1] or ""))
+    out["pairs"] = [(given, place, n) for (given, place), n in listed[:PAIRS_SHOWN]]
+    out["pairs_partial"] = LOCATIONS_FETCHED if len(counted) == LOCATIONS_FETCHED else None
+    return out
 
 
 # ---------------------------------------------------------------------------------------------
