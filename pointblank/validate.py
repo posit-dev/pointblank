@@ -5945,6 +5945,18 @@ def _validation_info_to_step(
                 )
             else:
                 params["region"] = literal
+                if getattr(region, "ref_column", None) is not None:
+                    # (the table of polygons of a region in each row isn't kept, only its polygons)
+                    params["ref_table"] = _placeholder(
+                        None,
+                        code="your_ref_table",
+                        note=(
+                            "Step 'col_vals_geo_in_region' checks against the polygons of a table "
+                            "in `ref_table=`, which cannot be serialized; a placeholder was "
+                            "emitted and must be edited manually."
+                        ),
+                    )
+                    params["ref_column"] = region.ref_column
             if not values.get("boundary", True):
                 params["boundary"] = False
         if values.get("format") is not None:
@@ -19325,6 +19337,8 @@ class Validate:
         boundary: bool = True,
         format: str | None = None,
         na_pass: bool = False,
+        ref_table: Any = None,
+        ref_column: str | None = None,
         pre: Callable | None = None,
         segments: SegmentSpec | None = None,
         thresholds: int | float | bool | tuple | dict | Thresholds | None = None,
@@ -19337,9 +19351,10 @@ class Validate:
         Validate whether geometries (or points) are inside a region.
 
         The `col_vals_geo_in_region()` validation method checks that each geometry of a column is
-        inside a region: a bounding box, a country, or any polygon. It's how to check that
-        delivery addresses are in the country they should be in, or that sensor readings come from
-        the area under study. Each row is a test unit. With `boundary=True` (the default), a
+        inside a region: a bounding box, a country, land, or any polygon, or a region named in
+        each row (such as the row's country). It's how to check that delivery addresses are in the
+        country they should be in, or that sensor readings come from the area under study. Each
+        row is a test unit. With `boundary=True` (the default), a
         geometry can touch the edge of the region (it's *covered by* the region); with
         `boundary=False`, it must be strictly inside (*within* the region).
 
@@ -19348,8 +19363,9 @@ class Validate:
         be in its note. A latitude and a longitude given in the wrong order is the most common
         fault of location data, and a lost minus sign (a western longitude written as an eastern
         one) is the next; the note points straight at either. The reason that each row fails
-        (`outside`, `empty`, `undecodable`, or `missing`) is in a column of the results called
-        `pb_reason_`, which is in the extracts of failing rows and in the step report.
+        (`outside`, `empty`, `undecodable`, or `missing`, or, for a region in each row, a code or
+        key with no region) is in a column of the results called `pb_reason_`, which is in the
+        extracts of failing rows and in the step report.
 
         Parameters
         ----------
@@ -19364,10 +19380,13 @@ class Validate:
         region
             The region, which can be a bounding box `(xmin, ymin, xmax, ymax)` (one with `xmin`
             greater than `xmax` crosses the antimeridian, as Fiji's does), the ISO 3166-1
-            alpha-2 code of a country (e.g., `"CA"`) or a list of them (e.g., `["CA", "US"]`),
-            WKT, GeoJSON (as text, a dictionary, or the path of a `.geojson` file), a shapely
-            polygon, or a table of polygons (such as a GeoDataFrame), which is the union of its
-            polygons. See the *Regions* section for more.
+            alpha-2 or alpha-3 code of a country (e.g., `"CA"` or `"CAN"`) or a list of them
+            (e.g., `["CA", "US"]`), `"land"` (every country), WKT, GeoJSON (as text, a
+            dictionary, or the path of a `.geojson` file), a shapely polygon, or a table of
+            polygons (such as a GeoDataFrame), which is the union of its polygons. A column, given
+            with [`col()`](`pointblank.col`) (e.g., `pb.col("country")`), is a region in each
+            row: the country of the row's code, or, with `ref_table=` and `ref_column=`, the
+            polygons of the row's key. See the *Regions* section for more.
         boundary
             Can a geometry touch the edge of the region? The default is `True`. With `False`, a
             geometry must be strictly inside the region.
@@ -19378,7 +19397,15 @@ class Validate:
             the column's type.
         na_pass
             Should a missing value pass? An empty geometry, or a value that can't be decoded as
-            one, is treated as missing. The default is `False`.
+            one, is treated as missing, as is a missing code or key of a region in each row. The
+            default is `False`.
+        ref_table
+            For a region in each row (`region=pb.col(...)`), a table of polygons (such as a
+            GeoDataFrame of districts), whose polygons with a row's key are the region of the row.
+            Its geometry column can be of any kind but WKT text. It goes with `ref_column=`. The
+            default, `None`, takes the column's values as country codes.
+        ref_column
+            The column of `ref_table=` that has the keys that the column in `region=` has.
         pre
             An optional preprocessing function or lambda to apply to the data table during
             interrogation. This function should take a table as input and return a modified table.
@@ -19425,15 +19452,17 @@ class Validate:
         ValueError
             If `region=` can't be read (e.g., an unknown country code, malformed WKT, or a
             polygon that isn't valid), or if `format=` isn't `None`, `"wkt"`, or `"wkb"`, or if
-            it's given for a [`geo.point()`](`pointblank.geo.point`).
+            it's given for a [`geo.point()`](`pointblank.geo.point`), or if only one of
+            `ref_table=` and `ref_column=` is given, or `ref_column=` isn't a column of the table.
         TypeError
-            If `region=` isn't one of the kinds of region.
+            If `region=` isn't one of the kinds of region, or `ref_table=` isn't a table.
 
         Regions
         -------
         A region is read when the step is made, so that a mistake in it is found at once. The
-        report's values cell shows it briefly, e.g., `CA`, `CA or US`,
-        `bbox [-80, 43, -78.5, 44.5]`, `polygon [12 points]`, or `table zones [8 polygons]`.
+        report's values cell shows it briefly, e.g., `CA`, `CA or US`, `land`,
+        `bbox [-80, 43, -78.5, 44.5]`, `polygon [12 points]`, `table zones [8 polygons]`, or
+        `country (by row)`.
 
         A country's boundary comes with Pointblank (from Natural Earth's 1:10m map of countries,
         which is in the public domain), so no download is needed. The boundaries are simplified to
@@ -19441,7 +19470,28 @@ class Validate:
         border pass; the step's note says how many geometries passed only within that margin. For
         a precise boundary, give your own polygon. A list of country codes (e.g.,
         `["CA", "US"]`) is the union of the countries' boundaries: a geometry passes if it's in
-        any of them, and one that crosses the border between two of them passes too.
+        any of them, and one that crosses the border between two of them passes too. An alpha-3
+        code is taken as its alpha-2 code, and codes can be in any case. A territory that the map
+        draws as part of another country (such as French Guiana, `GF`, and the other overseas
+        departments of France, the Cocos Islands, `CC`, and Christmas Island, `CX`, of Australia,
+        and Svalbard, `SJ`, of Norway) is checked against that country's boundary. Small islands
+        may be missing from the map (Tokelau, `TK`, has no boundary).
+
+        `region="land"` is the union of every country's boundary, with the same margin, for
+        locations that should be on land (such as addresses and weather stations). Lakes are land,
+        since the boundaries cover them, but inland seas that no country covers (such as the
+        Caspian Sea) aren't. Its grid is built once in a session, the first time it's used.
+
+        A region in each row, `region=pb.col("country")`, checks each row against the country of
+        the code in its column (alpha-2 or alpha-3), so that each customer's address is checked
+        against the country they gave. A row whose code has no boundary fails, with the reason
+        `region: no boundary for 'XX'`, and the note gives the most common such codes; a row with
+        a missing code is missing. For the rows outside their country, the note gives the most
+        common pairs of the country given and the country where the rows are (e.g., `DE` given for
+        locations in `FR`). With `ref_table=` and `ref_column=`, the column's values are keys into
+        a table of polygons instead, and each row is checked against the union of the polygons with
+        its key (e.g., each store against its sales district). A row whose key isn't in the table
+        fails, with the reason `region: no polygon for 'X'`.
 
         A table of polygons (such as service areas) is the union of its polygons: a geometry
         passes if it's inside any of them. Its geometries that are empty, invalid, or not
@@ -19451,8 +19501,8 @@ class Validate:
         need nothing installed. Other regions need shapely (`pip install "pointblank[geo]"`),
         with which they're checked in memory. The geometry column of a DuckDB or PostGIS table
         (and a point of a DuckDB table) is checked in the database: the region is cut into the
-        cells of a grid, and each geometry is checked against its cell's piece of the region.
-        Other database tables, and PySpark DataFrames, have their distinct points (or geometries)
+        cells of a grid, and each geometry is checked against its cell's piece of the region (for
+        a region in each row, the cells of the row's region). Other database tables, and PySpark DataFrames, have their distinct points (or geometries)
         collected and checked, and the results joined back to the table.
 
         The coordinates of the geometries must be in the CRS of the region. The regions of
@@ -19517,6 +19567,34 @@ class Validate:
         ```
 
         Toronto and Montréal are in the box, while Vancouver and Halifax are outside it.
+
+        When each row has its own region, give its column with [`col()`](`pointblank.col`). Here,
+        each customer's location is checked against the country they gave, which can be an
+        alpha-2 or an alpha-3 code:
+
+        ```{python}
+        customers = pl.DataFrame(
+            {
+                "customer": ["A", "B", "C", "D"],
+                "country": ["CA", "US", "FRA", "DE"],
+                "lon": [-79.38, -87.63, 2.35, 2.35],
+                "lat": [43.65, 41.88, 48.86, 48.86],
+            }
+        )
+
+        validation = (
+            pb.Validate(data=customers)
+            .col_vals_geo_in_region(
+                columns=pb.geo.point(lon="lon", lat="lat"), region=pb.col("country")
+            )
+            .interrogate()
+        )
+
+        validation
+        ```
+
+        Customer D, who gave Germany, is in Paris, and the step's note says that the row given
+        `DE` is in `FR`.
         """
 
         assertion_type = _get_fn_name()
@@ -19526,7 +19604,7 @@ class Validate:
         resolved_columns = _geo_step_columns(columns, format=format)
         from pointblank._geo_region import parse_region
 
-        parsed_region = parse_region(region)
+        parsed_region = parse_region(region, ref_table=ref_table, ref_column=ref_column)
         _check_pre(pre=pre)
         _check_thresholds(thresholds=thresholds)
         _check_active_input(param=active, param_name="active")
@@ -38976,12 +39054,20 @@ def _create_chat_format_note(info: dict[str, Any], na_pass: bool = False) -> tup
 def _region_literal(region: Any) -> Any:
     """
     The `region=` of a `col_vals_geo_in_region()` step as it was written (a bounding box, country
-    codes, WKT, GeoJSON, or the path of a GeoJSON file), for `to_code()` and `to_yaml()`. A
-    shapely geometry is written as WKT, and a table of polygons can't be written (`None`).
+    codes, `"land"`, WKT, GeoJSON, the path of a GeoJSON file, or the `pb.col()` of a region in
+    each row), for `to_code()` and `to_yaml()`. A shapely geometry is written as WKT, and a table
+    of polygons can't be written (`None`).
     """
+    from pointblank._geo_region import LAND
+
     source = getattr(region, "source", region)
-    if getattr(region, "kind", None) == "table":
+    kind = getattr(region, "kind", None)
+    if kind == "table":
         return None
+    if kind == "land":
+        return LAND
+    if kind == "by_row":
+        return ColumnLiteral(region.column)
     if getattr(region, "kind", None) == "country" and isinstance(source, (list, tuple)):
         return list(source)
     if isinstance(source, Path):
@@ -39240,7 +39326,9 @@ def _create_geo_in_region_note(
     Create the note of a `col_vals_geo_in_region()` step (HTML and plain text): how many failing
     geometries are inside the region with their coordinates swapped or with the sign of one
     changed, how many passed only within the margin around the country boundaries, the empty,
-    undecodable, and missing values, and the polygons left out of a table region.
+    undecodable, and missing values, and the polygons left out of a table region. With a region
+    in each row, it also gives the codes or keys that have no region, and the countries where the
+    failing geometries are.
     """
     if lang != "en":
         text = _geo_in_region_note_text(info, na_pass, _GeoNoteText(lang, locale))
@@ -39248,6 +39336,7 @@ def _create_geo_in_region_note(
     statuses = info.get("statuses") or {}
     point = info.get("point")
     noun, nouns = ("point", "points") if point else ("geometry", "geometries")
+    by_row = info.get("by_row")
     n_swapped = statuses.get("out_swapped", 0)
     n_sign = statuses.get("out_sign", 0)
     n_out = statuses.get("out", 0) + n_swapped + n_sign
@@ -39268,10 +39357,12 @@ def _create_geo_in_region_note(
     n_empty = statuses.get("empty", 0)
     n_undecodable = statuses.get("undecodable", 0)
     n_missing = info.get("n_missing", 0)
-    outside = f"{_plural(n_out, noun, nouns)} {are(n_out)} outside the region"
+    n_no_region = statuses.get("no_region", 0)
+    of_row = (" of its row" if n_out == 1 else " of their rows") if by_row else ""
+    outside = f"{_plural(n_out, noun, nouns)} {are(n_out)} outside the region{of_row}"
     if not n_out:
         # ("every geometry is inside" would be wrong of the rows that failed)
-        failed = n_empty or n_undecodable or n_missing
+        failed = n_empty or n_undecodable or n_missing or n_no_region
         sentences = [
             f"No {noun} is outside the region." if failed else f"Every {noun} is inside the region."
         ]
@@ -39289,6 +39380,29 @@ def _create_geo_in_region_note(
             f"Of the {n_out:,} failing {nouns}, {n_a:,} {are(n_a)} inside the region {fix_a}, "
             f"and {n_b:,} {fix_b}."
         ]
+    pairs = info.get("pairs")
+    if pairs:
+        listed = [
+            f"{n:,} given {given} {are(n)} in {found or 'no country'}" for given, found, n in pairs
+        ]
+        common = " the most common:" if sum(n for _, _, n in pairs) < statuses["out"] else ""
+        sentences.append(f"Of the {nouns} outside,{common} {_join_and(listed)}.")
+        if info.get("pairs_partial"):
+            sentences.append(
+                f"The countries are those of the {info['pairs_partial']:,} most common locations "
+                f"of the {nouns} outside."
+            )
+    if n_no_region:
+        listed_keys = info.get("no_region") or []
+        has = "has" if n_no_region == 1 else "have"
+        what = (
+            "a country code with no bundled boundary"
+            if by_row == "country"
+            else "a key that isn't in `ref_table=`"
+        )
+        keys = _join_and([f"{key} ({n:,})" for key, n in listed_keys])
+        common = "the most common: " if sum(n for _, n in listed_keys) < n_no_region else ""
+        sentences.append(f"{_plural(n_no_region, 'row')} {has} {what}, and failed: {common}{keys}.")
     n_margin = statuses.get("in_margin", 0)
     if n_margin:
         sentences.append(
@@ -39308,8 +39422,9 @@ def _create_geo_in_region_note(
             for reason, n in excluded.items()
         ]
         were = "was" if sum(excluded.values()) == 1 else "were"
+        arg = "ref_table" if by_row else "region"
         sentences.append(
-            f"The table in `region=` had {_join_and(parts)}, which {were} left out of the region."
+            f"The table in `{arg}=` had {_join_and(parts)}, which {were} left out of the region."
         )
     text = " ".join(sentences)
     return _note_html(text), text
@@ -40115,7 +40230,9 @@ def _geo_in_region_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteTex
     n_out = statuses.get("out", 0) + n_swapped + n_sign
     n_empty = statuses.get("empty", 0)
     n_undecodable = statuses.get("undecodable", 0)
-    if not n_out and not (n_empty or n_undecodable or info.get("n_missing", 0)):
+    n_no_region = statuses.get("no_region", 0)
+    failed = n_empty or n_undecodable or n_no_region or info.get("n_missing", 0)
+    if not n_out and not failed:
         sentences = [t("region_every_point" if point else "region_every_geometry")]
     else:
         key = "region_outside_points" if point else "region_outside_geometries"
@@ -40125,6 +40242,21 @@ def _geo_in_region_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteTex
             sentences.append(t(key + of, n=t.count(n_swapped)))
         if n_sign:
             sentences.append(t("region_sign" + of, n=t.count(n_sign)))
+    if info.get("pairs"):
+        # (e.g., "DE → FR: 120; US → no country: 3")
+        pairs = t.counts(
+            [
+                (f"{given} → {found or t('region_no_country')}", n)
+                for given, found, n in info["pairs"]
+            ]
+        )
+        sentences.append(t("region_pairs", pairs=pairs))
+        if info.get("pairs_partial"):
+            sentences.append(t("region_pairs_partial", n=t.count(info["pairs_partial"])))
+    if n_no_region:
+        key = "region_unknown_codes" if info.get("by_row") == "country" else "region_unknown_keys"
+        keys = t.counts(info.get("no_region") or [])
+        sentences.append(t(key, n=t.count(n_no_region), keys=keys))
     n_margin = statuses.get("in_margin", 0)
     if n_margin:
         key = "region_margin_points" if point else "region_margin_geometries"
@@ -40133,7 +40265,8 @@ def _geo_in_region_note_text(info: dict[str, Any], na_pass: bool, t: _GeoNoteTex
     excluded = info.get("excluded") or {}
     if excluded:
         parts = t.counts([(t(f"excluded_{reason}"), n) for reason, n in excluded.items()])
-        sentences.append(t("region_excluded", parts=parts))
+        arg = "ref_table" if info.get("by_row") else "region"
+        sentences.append(t("region_excluded", parts=parts, arg=arg))
     return t.join(sentences)
 
 
