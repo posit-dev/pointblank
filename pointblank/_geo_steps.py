@@ -1146,7 +1146,12 @@ def _st(name: str, inputs: tuple, output: Any) -> Any:
     import ibis
 
     # (Ibis reads the number of arguments from the function's parameters)
-    functions = {1: lambda a: None, 2: lambda a, b: None, 3: lambda a, b, c: None}
+    functions = {
+        1: lambda a: None,
+        2: lambda a, b: None,
+        3: lambda a, b, c: None,
+        6: lambda a, b, c, d, e, f: None,
+    }
     # pyrefly: ignore[no-matching-overload]  # the overloads don't cover `signature=`
     return ibis.udf.scalar.builtin(functions[len(inputs)], name=name, signature=(inputs, output))
 
