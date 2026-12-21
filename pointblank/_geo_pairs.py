@@ -26,6 +26,16 @@ polygon shared by more than one row (whose copies all fail, and give the same ed
 DuckDB 1.5; DuckDB 1.2 takes the lookup path), and PostGIS's window function of the same name (from
 PostGIS 3.4 with GEOS 3.12, and the lookup path before them).
 
+With `match_vertices=False`, the overlaps are found as for `col_vals_geo_not_overlapping()`, and
+kept if the intersection is left with an area when it's shrunk by the snapping distance (the
+diameter of the polygons' extent over 1e8). The gaps are the closing by `gap_width` of the union of
+the distinct polygons, less the union grown by the snapping distance, and opened by it. They're found
+once, and put back in the database to be joined to the rows on their bounds: in DuckDB, as a
+temporary table, whose size DuckDB knows (a memtable is taken for a single row, and joined in a
+nested loop), with the union first taken in the cells of a grid (DuckDB 1.2 adds the polygons to it
+one at a time). A row runs along a gap if the length of its boundary near it is more than half the
+gap's width.
+
 The near copies of `col_vals_geo_not_stacked(within=)` are found as the overlaps are: the pairs of
 distinct geometries within `within` of each other (by `dwithin` in the `STRtree`, by the bounds
 grown by `within` in DuckDB, and by `ST_DWithin()` in PostGIS) are kept if each geometry's buffer
@@ -678,13 +688,19 @@ def _edges_reason(length: float, x: float, y: float) -> str:
 
 
 def _coverage(
-    geometries: Geometries, counts: Any, gap_width: float, found: dict[str, Any]
+    geometries: Geometries,
+    counts: Any,
+    gap_width: float,
+    found: dict[str, Any],
+    match_vertices: bool = True,
 ) -> dict[str, Any]:
     """
     The reason that each geometry fails `col_vals_geo_coverage()` (`None` if it passes), with
     whether it's a copy and the length of its invalid edges (see `_COVERAGE_COLUMNS`), and why it
     can't be checked (`empty`, `undecodable`, or `not_polygon`), with shapely, for geometries that
-    each have `counts` rows. `found` gets the longest invalid edges (see `_listed_pairs()`).
+    each have `counts` rows. `found` gets the longest invalid edges (see `_listed_pairs()`). With
+    `match_vertices=False`, the columns are those of `_UNMATCHED_COLUMNS`, and `found` gets the
+    widest gaps and the largest overlaps instead.
     """
     import numpy as np
 
@@ -692,9 +708,11 @@ def _coverage(
     import shapely
 
     values = geometries.values
+    columns = _COVERAGE_COLUMNS if match_vertices else _UNMATCHED_COLUMNS
+    distinct_coverage = _distinct_coverage if match_vertices else _distinct_unmatched_coverage
     unusable = np.full(len(values), None, dtype=object)
-    out = {name: np.full(len(values), None, dtype=object) for name in _COVERAGE_COLUMNS}
-    found["edges"] = []
+    out = {name: np.full(len(values), None, dtype=object) for name in columns}
+    found.update(edges=[], gaps=[], overlaps=[])
     present = np.flatnonzero([value is not None for value in values])
     geoms = values[present]
     if len(geoms):
@@ -706,7 +724,7 @@ def _coverage(
         unusable[present] = flag
         rows = present[~empty & polygonal]
         if len(rows):
-            computed = _distinct_coverage(values[rows], counts[rows], gap_width, found)
+            computed = distinct_coverage(values[rows], counts[rows], gap_width, found)
             for name, value in computed.items():
                 out[name][rows] = value
     unusable[geometries.undecodable] = "undecodable"
@@ -972,8 +990,703 @@ def _sql_coverage(
     return results, longest_edges
 
 
+# ---------------------------------------------------------------------------------------------
+# `col_vals_geo_coverage(match_vertices=False)`
+# ---------------------------------------------------------------------------------------------
+
+# The columns that the coverage gives with `match_vertices=False`, with their types
+_UNMATCHED_COLUMNS = {REASON_COLUMN: "string", _COPY_COLUMN: "int64"}
+
+
+def _mitred(geometry: Any, distance: float) -> Any:
+    # The buffers of the gaps and the overlaps have mitred joins (with a limit of 10), so that
+    # convex corners come back sharp
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    return shapely.buffer(geometry, distance, join_style="mitre", mitre_limit=10.0)
+
+
+# A polygon runs along a gap when its boundary within `_NEAR_GAP` snapping distances of the gap is
+# longer than half the gap's width, and than `4 * _NEAR_GAP` snapping distances (a polygon that
+# touches the gap only at a corner has about `_NEAR_GAP + 1` of them)
+_NEAR_GAP = 3
+
+
+def _snapping_distance(x_min: Any, y_min: Any, x_max: Any, y_max: Any) -> float:
+    """
+    The snapping distance of the polygons with these bounds: the diameter of their extent over
+    1e8, which is GEOS's default for cleaning a coverage (0 for no polygons).
+    """
+    if x_min is None or not all(map(math.isfinite, (x_min, y_min, x_max, y_max))):
+        return 0.0
+    return math.hypot(x_max - x_min, y_max - y_min) / 1e8
+
+
+def _grid_exponent(snap: float) -> int | None:
+    """
+    The power of ten that the locations of the gaps and the overlaps are rounded to: the smallest
+    of at least 100 snapping distances, so that they're the same on every backend (`None` to leave
+    them as they are, with no snapping distance).
+    """
+    if not snap > 0:
+        return None
+    return math.ceil(math.log10(100 * snap))
+
+
+def _rounded(values: Any, exponent: int | None) -> Any:
+    """Coordinates rounded to `10 ** exponent`, as `_sql_rounded()` rounds them."""
+    import numpy as np
+
+    if exponent is None:
+        return values + 0.0
+    if exponent < 0:
+        scale = 10.0**-exponent
+        return np.floor(values * scale + 0.5) / scale + 0.0
+    scale = 10.0**exponent
+    return np.floor(values / scale + 0.5) * scale + 0.0
+
+
+def _ranked(values: Any, exponent: int | None, power: int = 1) -> Any:
+    """
+    Widths (`power=1`) or areas (`power=2`) rounded to the grid of `_grid_exponent()` for sorting,
+    so that those that differ only by the noise of the buffers are ties, broken by their location.
+    """
+    return _rounded(values, None if exponent is None else power * exponent)
+
+
+def _gap_widths(area: Any, perimeter: Any) -> Any:
+    """
+    The width of each gap: that of the rectangle with its area and perimeter (`a / (p/4 + √(p²/16 -
+    a))`, which is the diameter of a circle, and the side of a square).
+    """
+    import numpy as np
+
+    quarter = perimeter / 4
+    return area / (quarter + np.sqrt(np.maximum(quarter * quarter - area, 0.0)))
+
+
+def _lowest_vertices(geoms: Any, exponent: int | None) -> tuple[Any, Any]:
+    """
+    The lowest vertex (by x, then y) of the polygons of each geometry, rounded as `_rounded()`
+    rounds it (NaN for a geometry with no polygon).
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    parts, owner = shapely.get_parts(geoms, return_index=True)
+    kept = np.isin(shapely.get_type_id(parts), (3, 6)) & ~shapely.is_empty(parts)
+    parts, owner = parts[kept], owner[kept]
+    coordinates, vertex = shapely.get_coordinates(parts, return_index=True)
+    owner = owner[vertex]
+    x, y = _rounded(coordinates[:, 0], exponent), _rounded(coordinates[:, 1], exponent)
+    first = _first_by(owner, len(geoms), x, y)
+    found = first >= 0
+    lowest_x, lowest_y = np.full(len(geoms), np.nan), np.full(len(geoms), np.nan)
+    lowest_x[found], lowest_y[found] = x[first[found]], y[first[found]]
+    return lowest_x, lowest_y
+
+
+def _first_by(owner: Any, n: int, *keys: Any) -> Any:
+    """
+    For each of `n` owners, the index of its first entry by `keys` (the first key first), or -1.
+    """
+    import numpy as np
+
+    order = np.lexsort((*reversed(keys), owner))
+    owners, first = np.unique(owner[order], return_index=True)
+    chosen = np.full(n, -1, dtype=np.int64)
+    chosen[owners] = order[first]
+    return chosen
+
+
+def _gap_reason(width: float, x: float, y: float) -> str:
+    return (
+        f"coverage: gap {_area_text(width)} wide, "
+        f"from ({_coordinate_text(x)}, {_coordinate_text(y)})"
+    )
+
+
+def _unmatched_overlap_reason(area: float, x: float, y: float) -> str:
+    return (
+        f"coverage: overlap {_area_text(area)}, from ({_coordinate_text(x)}, {_coordinate_text(y)})"
+    )
+
+
+def _gaps(distinct: Any, gap_width: float, snap: float, exponent: int | None) -> dict[str, Any]:
+    """
+    The gaps narrower than `gap_width` between the polygons `distinct`, from the closing of their
+    union (grown by the snapping distance first, and with the gaps opened by it), with the width
+    and the lowest vertex of each, and the pairs of a gap (`gap`) and a polygon (`polygon`) whose
+    boundary runs along it.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    grown = _mitred(shapely.union_all(distinct), snap)
+    closed = _mitred(_mitred(grown, gap_width / 2), -gap_width / 2)
+    opened = _mitred(_mitred(shapely.difference(closed, grown), -snap), snap)
+    parts = shapely.get_parts(opened)
+    parts = parts[(shapely.get_type_id(parts) == 3) & ~shapely.is_empty(parts)]
+    width = _gap_widths(shapely.area(parts), shapely.length(parts))
+    x, y = _lowest_vertices(parts, exponent)
+
+    # (the polygons near each gap, from the tree, and the length of each one's boundary there)
+    near = _mitred(parts, _NEAR_GAP * snap)
+    gap, polygon = shapely.STRtree(distinct).query(near, predicate="intersects")
+    length = shapely.length(shapely.intersection(shapely.boundary(distinct[polygon]), near[gap]))
+    along = length > np.maximum(width[gap] / 2, 4 * _NEAR_GAP * snap)
+    return {
+        "width": width,
+        "rank": _ranked(width, exponent),
+        "x": x,
+        "y": y,
+        "gap": gap[along],
+        "polygon": polygon[along],
+    }
+
+
+def _distinct_unmatched_coverage(
+    geoms: Any, counts: Any, gap_width: float, found: dict[str, Any]
+) -> dict[str, Any]:
+    """
+    The columns of `_UNMATCHED_COLUMNS` for `geoms` (polygons), from the distinct ones: each fails
+    if its interior meets another's in more than a sliver (with its largest overlap in the reason,
+    from the lowest vertex of it), or else if its boundary runs along a gap narrower than
+    `gap_width` (with its widest gap). The copies of a polygon overlap each other in its whole
+    area.
+    """
+    import numpy as np
+
+    # pyrefly: ignore[missing-import]  # optional dependency
+    import shapely
+
+    # (the distinct geometries are sorted by their WKB, so ties are in an order that doesn't vary
+    # from run to run)
+    keys, first, inverse = np.unique(
+        shapely.to_wkb(geoms).astype(object), return_index=True, return_inverse=True
+    )
+    inverse = inverse.reshape(-1)
+    weights = np.zeros(len(keys), dtype=np.int64)
+    np.add.at(weights, inverse, counts)
+    distinct = _polygonal(geoms[first])
+    snap = _snapping_distance(*shapely.total_bounds(distinct))
+    exponent = _grid_exponent(snap)
+
+    # The overlaps of two distinct polygons whose intersection is left with an area when it's
+    # shrunk by the snapping distance, and those of the copies of a polygon
+    i, j = shapely.STRtree(distinct).query(distinct)
+    keep = i < j
+    i, j = i[keep], j[keep]
+    hit = shapely.intersects(distinct[i], distinct[j]) & ~shapely.touches(distinct[i], distinct[j])
+    i, j = i[hit], j[hit]
+    shared = shapely.intersection(distinct[i], distinct[j])
+    over = ~shapely.is_empty(_mitred(shared, -snap))
+    i, j, shared = i[over], j[over], shared[over]
+    area = shapely.area(shared)
+    x, y = _lowest_vertices(shared, exponent)
+    copied = np.flatnonzero(weights > 1)
+    copies = copied[~shapely.is_empty(_mitred(distinct[copied], -snap))]
+    copy_x, copy_y = _lowest_vertices(distinct[copies], exponent)
+
+    # Each polygon's largest overlap (then the lowest), and its widest gap
+    owner = np.concatenate([i, j, copies])
+    owner_area = np.concatenate([area, area, shapely.area(distinct[copies])])
+    owner_x = np.concatenate([x, x, copy_x])
+    owner_y = np.concatenate([y, y, copy_y])
+    overlap = _first_by(owner, len(keys), -_ranked(owner_area, exponent, 2), owner_x, owner_y)
+    gaps: dict[str, Any] = {"gap": np.array([], dtype=np.int64)}
+    widest = np.full(len(keys), -1, dtype=np.int64)
+    if gap_width > 0:
+        gaps = _gaps(distinct, gap_width, snap, exponent)
+        gap = gaps["gap"]
+        widest_gap = _first_by(
+            gaps["polygon"], len(keys), -gaps["rank"][gap], gaps["x"][gap], gaps["y"][gap]
+        )
+        widest[widest_gap >= 0] = gap[widest_gap[widest_gap >= 0]]
+
+    reasons = np.full(len(keys), None, dtype=object)
+    for k in np.flatnonzero((overlap >= 0) | (widest >= 0)):
+        if overlap[k] >= 0:
+            m = overlap[k]
+            reasons[k] = _unmatched_overlap_reason(
+                float(owner_area[m]), float(owner_x[m]), float(owner_y[m])
+            )
+        else:
+            g = widest[k]
+            reasons[k] = _gap_reason(
+                float(gaps["width"][g]), float(gaps["x"][g]), float(gaps["y"][g])
+            )
+    copy = np.full(len(keys), None, dtype=object)
+    copy[copies] = 1
+
+    # (the widest gaps that a polygon runs along, and the largest overlaps of two distinct
+    # polygons, with one more of each to tell if there are more than are listed)
+    listed = np.unique(gaps["gap"])
+    if len(listed):
+        order = np.lexsort((gaps["y"][listed], gaps["x"][listed], -gaps["rank"][listed]))
+        found["gaps"] = [
+            (float(gaps["width"][g]), float(gaps["x"][g]), float(gaps["y"][g]))
+            for g in listed[order][: STACKED_SHOWN + 1]
+        ]
+    order = np.lexsort((y, x, -_ranked(area, exponent, 2)))[: STACKED_SHOWN + 1]
+    found["overlaps"] = [(float(area[m]), float(x[m]), float(y[m])) for m in order]
+    return {REASON_COLUMN: reasons[inverse], _COPY_COLUMN: copy[inverse]}
+
+
+def _sql_rounded(x: Any, exponent: int | None) -> Any:
+    """`_rounded()` in the database."""
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    floor = _st("floor", (dt.float64,), dt.float64)
+    if exponent is None:
+        return x + 0.0
+    if exponent < 0:
+        scale = ibis.literal(10.0**-exponent, type="float64")
+        return floor(x * scale + 0.5) / scale + 0.0
+    scale = ibis.literal(10.0**exponent, type="float64")
+    return floor(x / scale + 0.5) * scale + 0.0
+
+
+def _temporary_table(native: Any, columns: dict[str, Any]) -> Any:
+    """
+    The columns as a temporary table of the DuckDB connection of `native`, whose number of rows
+    DuckDB knows when it plans a join to it, dropped once the expressions that use it are.
+    """
+    import uuid
+    import weakref
+
+    import pyarrow as pa
+
+    backend = native.get_backend()
+    name = f"pb_geo_{uuid.uuid4().hex}"
+    table = backend.create_table(name, pa.table(columns), temp=True)
+    weakref.finalize(table.op(), _drop_temporary_table, backend, name)
+    return table
+
+
+def _drop_temporary_table(backend: Any, name: str) -> None:
+    # (when its connection may already be closed)
+    try:
+        backend.drop_table(name, force=True)
+    except Exception:  # pragma: no cover
+        pass
+
+
+def _sql_unmatched_coverage(
+    native: Any, column: str, backend: str, gap_width: float
+) -> tuple[Any, Callable[[], tuple[list, list]]]:
+    """
+    The table with the columns of `_coverage(match_vertices=False)`, in the database, and a
+    function that gives the widest gaps and the largest overlaps (which is run only if a row
+    fails).
+    """
+    import ibis
+    import ibis.expr.datatypes as dt
+    import numpy as np
+
+    G = dt.geometry
+    raw = native[column]
+    geometry = _sql_geometry(raw, backend)
+    if backend == "postgres":
+        # (EWKB keeps the SRID, which PostGIS needs to compare geometries)
+        key_of = _st("ST_AsEWKB", (G,), dt.binary)
+        from_key = _st("ST_GeomFromEWKB", (dt.binary,), G)
+        # pyrefly: ignore[no-matching-overload]  # the overloads don't cover `signature=`
+        union_of = ibis.udf.agg.builtin(lambda g: None, name="ST_Union", signature=((G,), G))
+        postgis_buffer = _st("ST_Buffer", (G, dt.float64, dt.string), G)
+
+        def buffer(g: Any, distance: float) -> Any:
+            return postgis_buffer(g, ibis.literal(float(distance)), "join=mitre mitre_limit=10")
+
+    else:
+        key_of = lambda g: _sql_wkb(g, backend)  # noqa: E731
+        from_key = _st("ST_GeomFromWKB", (dt.binary,), G)
+        # pyrefly: ignore[no-matching-overload]  # the overloads don't cover `signature=`
+        union_of = ibis.udf.agg.builtin(lambda g: None, name="ST_Union_Agg", signature=((G,), G))
+        duckdb_buffer = _st(
+            "ST_Buffer", (G, dt.float64, dt.int32, dt.string, dt.string, dt.float64), G
+        )
+
+        def buffer(g: Any, distance: float) -> Any:
+            # (the cap style, which is for lines and points, comes before the join style)
+            return duckdb_buffer(
+                g,
+                ibis.literal(float(distance)),
+                ibis.literal(8, type="int32"),
+                "CAP_ROUND",
+                "JOIN_MITRE",
+                ibis.literal(10.0),
+            )
+
+    is_valid = _st("ST_IsValid", (G,), dt.boolean)
+    make_valid = _st("ST_MakeValid", (G,), G)
+    extract = _st("ST_CollectionExtract", (G, dt.int32), G)
+    intersects = _st("ST_Intersects", (G, G), dt.boolean)
+    within = _st("ST_DWithin", (G, G, dt.float64), dt.boolean)
+    touches = _st("ST_Touches", (G, G), dt.boolean)
+    intersection = _st("ST_Intersection", (G, G), G)
+    difference = _st("ST_Difference", (G, G), G)
+    boundary = _st("ST_Boundary", (G,), G)
+    points_of = _st("ST_Points", (G,), G)
+    area_of = _st("ST_Area", (G,), dt.float64)
+    length_of = _st("ST_Length", (G,), dt.float64)
+    perimeter_of = _st("ST_Perimeter", (G,), dt.float64)
+    is_empty = sql_function(backend, "is_empty", "boolean")
+    no_geometry = ibis.null(G)
+    no_bound = ibis.null("float64")
+    one, no_number = ibis.literal(1, type="int64"), ibis.null("int64")
+
+    def polygonal(g: Any) -> Any:
+        is_polygon = _sql_type_name(g, backend).isin(["polygon", "multipolygon"])
+        return (~is_empty(g) & is_polygon).fill_null(False)
+
+    def fixed(g: Any) -> Any:
+        # (an invalid polygon is made valid, and kept to its polygons, as in `_polygonal()`)
+        return ibis.ifelse(is_valid(g), g, extract(make_valid(g), ibis.literal(3, type="int32")))
+
+    def bounds(g: Any, usable: Any, prefix: str) -> dict[str, Any]:
+        # (the bounds of a geometry that isn't checked are null, so it's never joined)
+        return {
+            f"{prefix}{name}": ibis.ifelse(
+                usable, sql_function(backend, name, "float64")(g), no_bound
+            )
+            for name in ("x_min", "x_max", "y_min", "y_max")
+        }
+
+    def located(table: Any, g: Any, by: list[str], kept: list[str]) -> Any:
+        # The lowest vertex (by x, then y) of the polygons of `g`, rounded, for each of `by`
+        # (with the columns `kept`)
+        polygons = table.select(
+            *by, *kept, pb_geo_v_=points_of(extract(g, ibis.literal(3, "int32")))
+        )
+        vertices = _sql_part_rows(polygons, "pb_geo_v_", [*by, *kept], "pb_geo_v_", backend)
+        vertices = vertices.select(
+            *by,
+            *kept,
+            pb_geo_x_=_sql_rounded(vertices.pb_geo_v_g.x(), exponent),
+            pb_geo_y_=_sql_rounded(vertices.pb_geo_v_g.y(), exponent),
+        )
+        lowest = ibis.window(group_by=by, order_by=["pb_geo_x_", "pb_geo_y_"])
+        vertices = vertices.mutate(pb_geo_rank_=ibis.row_number().over(lowest))
+        return vertices.filter(vertices.pb_geo_rank_ == 0).drop("pb_geo_rank_")
+
+    # The distinct polygons, each with its number of rows, rebuilt from their keys, made valid,
+    # and with their bounds, which give the snapping distance
+    distinct = (
+        native.select(**{f"{_A}k": key_of(geometry)})
+        .group_by(f"{_A}k")
+        .aggregate(**{f"{_A}n": ibis._.count()})
+    )
+    rebuilt = distinct.mutate(**{f"{_A}raw": from_key(distinct[f"{_A}k"])})
+    a_usable = polygonal(rebuilt[f"{_A}raw"])
+    a = rebuilt.select(
+        f"{_A}k",
+        f"{_A}n",
+        **{f"{_A}g": ibis.ifelse(a_usable, fixed(rebuilt[f"{_A}raw"]), no_geometry)},
+        **bounds(rebuilt[f"{_A}raw"], a_usable, _A),
+    )
+    extent = (
+        a.aggregate(
+            x_min=a[f"{_A}x_min"].min(),
+            y_min=a[f"{_A}y_min"].min(),
+            x_max=a[f"{_A}x_max"].max(),
+            y_max=a[f"{_A}y_max"].max(),
+            count=a[f"{_A}g"].count(),
+        )
+        .to_pyarrow()
+        .to_pylist()[0]
+    )
+    snap = _snapping_distance(extent["x_min"], extent["y_min"], extent["x_max"], extent["y_max"])
+    exponent = _grid_exponent(snap)
+    area_exponent = None if exponent is None else 2 * exponent
+
+    # Every row (with no `group_by()`, which would make DuckDB 1.5 plan both sides on a CTE)
+    b_usable = polygonal(geometry)
+    b_columns = {
+        f"{_B}k": key_of(geometry),
+        f"{_B}g": ibis.ifelse(b_usable, fixed(geometry), no_geometry),
+        **bounds(geometry, b_usable, _B),
+    }
+    if backend == "postgres":
+        # (the column itself, for its GiST index, if it isn't a geography)
+        b_columns[f"{_B}join"] = raw if raw.type().geotype != "geography" else geometry
+    b = native.select(**b_columns)
+
+    def on_bounds(left: Any, prefix: str) -> list[Any]:
+        return [
+            left[f"{prefix}x_min"] <= b[f"{_B}x_max"],
+            b[f"{_B}x_min"] <= left[f"{prefix}x_max"],
+            left[f"{prefix}y_min"] <= b[f"{_B}y_max"],
+            b[f"{_B}y_min"] <= left[f"{prefix}y_max"],
+        ]
+
+    # The overlaps: each distinct polygon joined to the rows that may meet it (as in
+    # `_sql_overlaps()`), with the intersection of each pair, or the polygon itself for its copies,
+    # kept if it's left with an area when it's shrunk by the snapping distance; the tests are
+    # columns after the join, not a filter, which DuckDB would push into it
+    if backend == "postgres":
+        on = [within(a[f"{_A}g"], b[f"{_B}join"], ibis.literal(0.0))]
+    else:
+        on = on_bounds(a, _A)
+    joined = a.join(b, on)
+    ga, gb = joined[f"{_A}g"], joined[f"{_B}g"]
+    same = joined[f"{_A}k"] == joined[f"{_B}k"]
+    hit = (intersects(ga, gb) & ~touches(ga, gb)).fill_null(False)
+    shared = ibis.cases(
+        (same & (joined[f"{_A}n"] > 1), ga),
+        (~same & hit, intersection(ga, gb)),
+        else_=no_geometry,
+    )
+    pairs = joined.select(f"{_A}k", f"{_A}n", f"{_B}k", pb_geo_s_=shared)
+    over = (~is_empty(buffer(pairs.pb_geo_s_, -snap))).fill_null(False)
+    pairs = pairs.select(
+        f"{_A}k",
+        f"{_A}n",
+        f"{_B}k",
+        pb_geo_area_=ibis.ifelse(over, area_of(pairs.pb_geo_s_), no_bound),
+    )
+    # (each pair once, as it's once for each row of the second; with the aggregate before the
+    # filter, which DuckDB doesn't push into the join, and with whether it's the first of the two
+    # ways round as an aggregate too, so that its filter in `listed()` isn't pushed into it either)
+    pairs = pairs.group_by([f"{_A}k", f"{_B}k"]).aggregate(
+        **{f"{_A}n": pairs[f"{_A}n"].max()},
+        pb_geo_area_=pairs.pb_geo_area_.max(),
+        pb_geo_first_=(pairs[f"{_A}k"] < pairs[f"{_B}k"]).max(),
+    )
+    pairs = pairs.filter(pairs.pb_geo_area_.notnull())
+    pairs = pairs.mutate(pb_geo_rank_area_=_sql_rounded(pairs.pb_geo_area_, area_exponent))
+    pair_shared = ibis.ifelse(
+        pairs[f"{_A}k"] == pairs[f"{_B}k"],
+        fixed(from_key(pairs[f"{_A}k"])),
+        intersection(fixed(from_key(pairs[f"{_A}k"])), fixed(from_key(pairs[f"{_B}k"]))),
+    )
+    overlaps = located(
+        pairs,
+        pair_shared,
+        [f"{_A}k", f"{_B}k"],
+        [f"{_A}n", "pb_geo_area_", "pb_geo_rank_area_", "pb_geo_first_"],
+    )
+    largest = ibis.window(
+        group_by=f"{_A}k", order_by=[ibis.desc("pb_geo_rank_area_"), "pb_geo_x_", "pb_geo_y_"]
+    )
+    copied: Any = ibis.ifelse(overlaps[f"{_A}k"] == overlaps[f"{_B}k"], one, no_number)
+    by_polygon = overlaps.mutate(
+        pb_geo_rank_=ibis.row_number().over(largest),
+        pb_geo_copied_=copied.max().over(ibis.window(group_by=f"{_A}k")),
+    )
+    by_polygon = by_polygon.filter(by_polygon.pb_geo_rank_ == 0).select(
+        pb_geo_ok_=by_polygon[f"{_A}k"],
+        pb_geo_copied_=by_polygon.pb_geo_copied_,
+        pb_geo_overlap_=by_polygon.pb_geo_area_,
+        pb_geo_ox_=by_polygon.pb_geo_x_,
+        pb_geo_oy_=by_polygon.pb_geo_y_,
+    )
+
+    def where(x: Any, y: Any) -> Any:
+        return (
+            "("
+            + _sql_coordinate(x, backend, digits=12)
+            + ", "
+            + _sql_coordinate(y, backend, digits=12)
+            + ")"
+        )
+
+    keyed = native.mutate(**{_KEY_COLUMN: key_of(geometry)})
+    results = keyed.left_join(by_polygon, keyed[_KEY_COLUMN] == by_polygon.pb_geo_ok_)
+
+    gaps = None
+    gap_rows = []
+    if gap_width > 0:
+        # The gaps: the closing of the union of the distinct polygons, less the union grown by
+        # the snapping distance, opened by it (see `_gaps()`), with the width and the lowest
+        # vertex of each; they're found once, and put back in the database as a table of their
+        # keys
+        if backend == "postgres" or snap == 0:
+            united = a.aggregate(pb_geo_u_=union_of(a[f"{_A}g"]))
+        else:
+            # (DuckDB 1.2 adds the polygons to the union one at a time, which takes quadratic
+            # time, so they're united first in the cells of a grid of about √n cells)
+            cells = math.ceil(extent["count"] ** 0.25)
+            width = (extent["x_max"] - extent["x_min"]) / cells or 1.0
+            height = (extent["y_max"] - extent["y_min"]) / cells or 1.0
+            cell = {
+                "pb_geo_cx_": ((a[f"{_A}x_min"] - extent["x_min"]) / width).floor(),
+                "pb_geo_cy_": ((a[f"{_A}y_min"] - extent["y_min"]) / height).floor(),
+            }
+            in_cells = a.group_by(**cell).aggregate(pb_geo_u_=union_of(a[f"{_A}g"]))
+            united = in_cells.aggregate(pb_geo_u_=union_of(in_cells.pb_geo_u_))
+        grown = buffer(united.pb_geo_u_, snap)
+        closed = buffer(buffer(grown, gap_width / 2), -gap_width / 2)
+        opened = buffer(buffer(difference(closed, grown), -snap), snap)
+        gap_parts = _sql_part_rows(
+            united.select(pb_geo_gaps_=opened), "pb_geo_gaps_", [], "pb_geo_gap_", backend
+        )
+        gap_parts = gap_parts.filter(
+            (_sql_type_name(gap_parts.pb_geo_gap_g, backend) == "polygon")
+            & ~is_empty(gap_parts.pb_geo_gap_g)
+        )
+        quarter = perimeter_of(gap_parts.pb_geo_gap_g) / 4
+        gap_area = area_of(gap_parts.pb_geo_gap_g)
+        # (the width of the rectangle of the gap's area and perimeter)
+        discriminant: Any = ibis.greatest(quarter * quarter - gap_area, 0.0)
+        gap_parts = gap_parts.mutate(
+            pb_geo_width_=gap_area / (quarter + discriminant.sqrt()),
+            pb_geo_gk_=key_of(gap_parts.pb_geo_gap_g),
+        )
+        gap_rows = (
+            located(
+                gap_parts,
+                gap_parts.pb_geo_gap_g,
+                ["pb_geo_gap_part"],
+                ["pb_geo_width_", "pb_geo_gk_"],
+            )
+            .to_pyarrow()
+            .to_pylist()
+        )
+
+    if gap_rows:
+        gap_columns = {
+            name: [row[name] for row in gap_rows]
+            for name in ("pb_geo_gap_part", "pb_geo_width_", "pb_geo_x_", "pb_geo_y_")
+        } | {
+            "pb_geo_rank_width_": _ranked(
+                np.array([row["pb_geo_width_"] for row in gap_rows]), exponent
+            ).tolist(),
+            "pb_geo_gk_": [bytes(row["pb_geo_gk_"]) for row in gap_rows],
+        }
+        if backend == "postgres":
+            gap_table = ibis.memtable(gap_columns)
+        else:
+            gap_table = _temporary_table(native, gap_columns)
+        near = buffer(from_key(gap_table.pb_geo_gk_), _NEAR_GAP * snap)
+        gap_parts = gap_table.select(
+            "pb_geo_gap_part",
+            "pb_geo_width_",
+            "pb_geo_rank_width_",
+            "pb_geo_x_",
+            "pb_geo_y_",
+            pb_geo_near_=near,
+        )
+        gap_parts = gap_parts.mutate(
+            **bounds(gap_parts.pb_geo_near_, ibis.literal(True), "pb_geo_near_")
+        )
+
+        # Joined to the polygons whose boundary runs along them: to the rows near them, on their
+        # bounds in DuckDB, and on `ST_DWithin()` of the column in PostGIS
+        if backend == "postgres":
+            on = [within(gap_parts.pb_geo_near_, b[f"{_B}join"], ibis.literal(0.0))]
+        else:
+            on = on_bounds(gap_parts, "pb_geo_near_")
+        met = gap_parts.join(b, on)
+        met = met.select(
+            "pb_geo_gap_part",
+            "pb_geo_width_",
+            "pb_geo_rank_width_",
+            "pb_geo_x_",
+            "pb_geo_y_",
+            f"{_B}k",
+            pb_geo_length_=length_of(intersection(boundary(met[f"{_B}g"]), met.pb_geo_near_)),
+        )
+        met = met.group_by(["pb_geo_gap_part", f"{_B}k"]).aggregate(
+            pb_geo_width_=met.pb_geo_width_.max(),
+            pb_geo_rank_width_=met.pb_geo_rank_width_.max(),
+            pb_geo_x_=met.pb_geo_x_.max(),
+            pb_geo_y_=met.pb_geo_y_.max(),
+            pb_geo_length_=met.pb_geo_length_.max(),
+        )
+        gaps = met.filter(
+            met.pb_geo_length_ > ibis.greatest(met.pb_geo_width_ / 2, 4 * _NEAR_GAP * snap)
+        )
+        widest = ibis.window(
+            group_by=f"{_B}k",
+            order_by=[ibis.desc("pb_geo_rank_width_"), "pb_geo_x_", "pb_geo_y_"],
+        )
+        by_gap = gaps.mutate(pb_geo_rank_=ibis.row_number().over(widest))
+        by_gap = by_gap.filter(by_gap.pb_geo_rank_ == 0).select(
+            pb_geo_bk_=by_gap[f"{_B}k"],
+            pb_geo_gap_=by_gap.pb_geo_width_,
+            pb_geo_gx_=by_gap.pb_geo_x_,
+            pb_geo_gy_=by_gap.pb_geo_y_,
+        )
+        results = results.left_join(by_gap, results[_KEY_COLUMN] == by_gap.pb_geo_bk_)
+
+    # Each row's largest overlap, or else its widest gap
+    reason = ibis.ifelse(
+        results.pb_geo_overlap_.notnull(),
+        "coverage: overlap "
+        + _sql_area_text(results.pb_geo_overlap_)
+        + ", from "
+        + where(results.pb_geo_ox_, results.pb_geo_oy_),
+        ibis.null("string"),
+    )
+    if gaps is not None:
+        reason = ibis.ifelse(
+            reason.isnull() & results.pb_geo_gap_.notnull(),
+            "coverage: gap "
+            + _sql_area_text(results.pb_geo_gap_)
+            + " wide, from "
+            + where(results.pb_geo_gx_, results.pb_geo_gy_),
+            reason,
+        )
+
+    def listed() -> tuple[list, list]:
+        # The widest gaps that a polygon runs along, and the largest overlaps of two distinct
+        # polygons
+        found_gaps: list[tuple[float, float, float]] = []
+        if gaps is not None:
+            each = gaps.group_by("pb_geo_gap_part").aggregate(
+                pb_geo_width_=gaps.pb_geo_width_.max(),
+                pb_geo_rank_width_=gaps.pb_geo_rank_width_.max(),
+                pb_geo_x_=gaps.pb_geo_x_.max(),
+                pb_geo_y_=gaps.pb_geo_y_.max(),
+            )
+            top = (
+                each.order_by([ibis.desc("pb_geo_rank_width_"), "pb_geo_x_", "pb_geo_y_"])
+                .limit(STACKED_SHOWN + 1)
+                .to_pyarrow()
+                .to_pylist()
+            )
+            found_gaps = [(r["pb_geo_width_"], r["pb_geo_x_"], r["pb_geo_y_"]) for r in top]
+        top = (
+            overlaps.filter(overlaps.pb_geo_first_)
+            .order_by([ibis.desc("pb_geo_rank_area_"), "pb_geo_x_", "pb_geo_y_"])
+            .limit(STACKED_SHOWN + 1)
+            .select("pb_geo_area_", "pb_geo_x_", "pb_geo_y_")
+            .to_pyarrow()
+            .to_pylist()
+        )
+        found_overlaps = [(r["pb_geo_area_"], r["pb_geo_x_"], r["pb_geo_y_"]) for r in top]
+        return found_gaps, found_overlaps
+
+    unusable = ibis.cases(
+        (is_empty(geometry), ibis.literal("empty")),
+        (~_sql_type_name(geometry, backend).isin(["polygon", "multipolygon"]), "not_polygon"),
+        else_=ibis.null("string"),
+    )
+    results = results.select(
+        *[results[c] for c in native.columns],
+        **{
+            UNUSABLE_COLUMN: unusable,
+            REASON_COLUMN: reason,
+            _COPY_COLUMN: results.pb_geo_copied_,
+        },
+    )
+    return results, listed
+
+
 def interrogate_geo_coverage(
-    tbl: Any, column: str, gap_width: float, format: str | None, na_pass: bool
+    tbl: Any,
+    column: str,
+    gap_width: float,
+    format: str | None,
+    na_pass: bool,
+    match_vertices: bool = True,
 ) -> tuple[Any, dict[str, Any]]:
     """
     Check that the polygons of a column form a valid coverage: that the edges of each are valid
@@ -987,6 +1700,12 @@ def interrogate_geo_coverage(
     Returns the results table and, for the step's note, the number of failing rows, the
     `STACKED_SHOWN` longest invalid edges of polygons that aren't copies (see `_listed_pairs()`)
     and whether there are more, and the number of rows that are copies.
+
+    With `match_vertices=False`, a polygon fails if its interior meets another's in more than a
+    sliver, or if its boundary runs along a gap narrower than `gap_width`, whether or not its
+    vertices match its neighbours' (`coverage: overlap 0.1, from (0.9, 0)`, with its largest
+    overlap, or else `coverage: gap 0.01 wide, from (1, 0)`, with its widest gap), and the note
+    gets the widest gaps and the largest overlaps of two distinct polygons instead of the edges.
     """
     step = "col_vals_geo_coverage"
     nw_tbl = nw.from_native(tbl)
@@ -1002,7 +1721,34 @@ def interrogate_geo_coverage(
         backend = ibis.get_backend(nw_tbl.to_native()).name
 
     found: dict[str, Any] = {}
-    if backend in SQL_BACKENDS and _sql_has_coverage(nw_tbl.to_native(), backend):
+
+    def listed() -> tuple[list, list]:
+        # (the widest gaps and the largest overlaps, with `match_vertices=False`)
+        return found.get("gaps", []), found.get("overlaps", [])
+
+    if not match_vertices:
+        if backend in SQL_BACKENDS:
+            results, listed = _sql_unmatched_coverage(
+                nw_tbl.to_native(), column, backend, gap_width
+            )
+            results = nw.from_native(results)
+        else:
+            results = with_geo_values(
+                nw_tbl,
+                column,
+                step=step,
+                added={UNUSABLE_COLUMN: "string", **_UNMATCHED_COLUMNS},
+                compute=lambda geometries, counts: _coverage(
+                    geometries, counts, gap_width, found, match_vertices=False
+                ),
+                format=format,
+                counted=True,
+            )
+
+        def longest_edges() -> list[tuple[float, float, float]]:
+            return []
+
+    elif backend in SQL_BACKENDS and _sql_has_coverage(nw_tbl.to_native(), backend):
         results, longest_edges = _sql_coverage(nw_tbl.to_native(), column, backend, gap_width)
         results = nw.from_native(results)
     else:
@@ -1074,7 +1820,19 @@ def interrogate_geo_coverage(
         "geographic": is_geographic(crs),
         "crs": crs_label(crs),
     }
-    results = results.drop([UNUSABLE_COLUMN, _STATUS_COLUMN, _COPY_COLUMN, _LENGTH_COLUMN])
+    if not match_vertices:
+        gaps, overlaps = listed() if n_invalid else ([], [])
+        info.update(
+            match_vertices=False,
+            gaps=_listed_pairs(gaps[:STACKED_SHOWN], in_lon_lat, name="width"),
+            more_gaps=len(gaps) > STACKED_SHOWN,
+            overlaps=_listed_pairs(overlaps[:STACKED_SHOWN], in_lon_lat),
+            more_overlaps=len(overlaps) > STACKED_SHOWN,
+        )
+    added = _COVERAGE_COLUMNS if match_vertices else _UNMATCHED_COLUMNS
+    results = results.drop(
+        [UNUSABLE_COLUMN, _STATUS_COLUMN, *[name for name in added if name != REASON_COLUMN]]
+    )
     return _lazy_if_needed(results, was_polars_lazy).to_native(), info
 
 
@@ -1982,6 +2740,39 @@ def _distinct_crossings(geoms: Any, counts: Any, at: str) -> dict[str, Any]:
     }
 
 
+def _sql_part_rows(table: Any, column: str, kept: list[str], prefix: str, backend: str) -> Any:
+    """
+    A row for each part of the geometries of `column` (with the columns `kept`): the part
+    (`{prefix}g`), and its number from 1 (`{prefix}part`), in the order that `shapely.get_parts()`
+    gives them in.
+    """
+    import ibis
+    import ibis.expr.datatypes as dt
+
+    G = dt.geometry
+    if backend == "postgres":
+        count_parts = _st("ST_NumGeometries", (G,), dt.int64)
+        geometry_n = _st("ST_GeometryN", (G, dt.int32), G)
+        numbered = table.select(
+            *kept,
+            column,
+            **{f"{prefix}part": ibis.range(1, count_parts(table[column]) + 1, 1).unnest()},
+        )
+        part = numbered[f"{prefix}part"]
+        return numbered.select(
+            *kept,
+            f"{prefix}part",
+            **{f"{prefix}g": geometry_n(numbered[column], part.cast("int32"))},
+        )
+    dump = _st("ST_Dump", (G,), _dump_type())
+    dumped = table.select(*kept, pb_geo_u_=dump(table[column]).unnest())
+    u = dumped.pb_geo_u_
+    return dumped.select(
+        *kept,
+        **{f"{prefix}part": ibis.coalesce(u.path[0], 1).cast("int64"), f"{prefix}g": u.geom},
+    )
+
+
 def _sql_crossings(native: Any, column: str, backend: str, at: str) -> Any:
     """The table with the columns of `_crossings()`, in the database."""
     import ibis
@@ -2017,29 +2808,7 @@ def _sql_crossings(native: Any, column: str, backend: str, at: str) -> Any:
         return (~is_empty(g) & is_line).fill_null(False)
 
     def parts_of(table: Any, line: str, kept: list[str], prefix: str) -> Any:
-        # (each part of the geometries of `line`, with its number from 1, in the order that
-        # `shapely.get_parts()` gives them in)
-        if backend == "postgres":
-            count_parts = _st("ST_NumGeometries", (G,), dt.int64)
-            geometry_n = _st("ST_GeometryN", (G, dt.int32), G)
-            numbered = table.select(
-                *kept,
-                line,
-                **{f"{prefix}part": ibis.range(1, count_parts(table[line]) + 1, 1).unnest()},
-            )
-            part = numbered[f"{prefix}part"]
-            return numbered.select(
-                *kept,
-                f"{prefix}part",
-                **{f"{prefix}g": geometry_n(numbered[line], part.cast("int32"))},
-            )
-        dump = _st("ST_Dump", (G,), _dump_type())
-        dumped = table.select(*kept, pb_geo_u_=dump(table[line]).unnest())
-        u = dumped.pb_geo_u_
-        return dumped.select(
-            *kept,
-            **{f"{prefix}part": ibis.coalesce(u.path[0], 1).cast("int64"), f"{prefix}g": u.geom},
-        )
+        return _sql_part_rows(table, line, kept, prefix, backend)
 
     def bounded(table: Any, prefix: str) -> Any:
         # (an empty part has no bounds, so it isn't joined; with no filter, whose estimate makes
