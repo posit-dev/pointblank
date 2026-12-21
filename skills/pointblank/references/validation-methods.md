@@ -167,7 +167,8 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
                     allow_antimeridian_jump=False, orientation=None,
                     crs_area=False, format=None, na_pass=False, ...)
 .col_vals_geo_in_region(columns, region, boundary=True, format=None,
-                        na_pass=False, ...)
+                        na_pass=False, ref_table=None, ref_column=None,
+                        ...)
 .col_vals_geo_type(columns, types, dims=None, format=None, na_pass=False,
                    ...)
 .col_geo_crs_match(columns, crs, exact=False, ...)    # one test unit
@@ -189,9 +190,14 @@ point = pb.geo.point(lon="lon", lat="lat")   # keyword-only
 `columns` is a geometry column (GeoPandas, WKB, WKT with
 `format="wkt"`, GeoArrow, GeoParquet, or a DuckDB or PostGIS geometry)
 or a `pb.geo.point()`. `region` is a bbox `(xmin, ymin, xmax, ymax)`,
-an ISO country code (`"CA"`), WKT, GeoJSON, a `.geojson` path, a
-shapely geometry, or a table of polygons (a geometry passes when it's
-in any of them). `dims` is `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`
+an ISO country code (`"CA"` or `"CAN"`) or a list of them, `"land"`
+(every country), WKT, GeoJSON, a `.geojson` path, a shapely geometry,
+or a table of polygons (a geometry passes when it's in any of them).
+`region=pb.col("country")` is a region in each row: the country of
+each row's code, or, with `ref_table=` (a table of polygons) and
+`ref_column=` (its column of keys), the polygons of each row's key; a
+code or key with no region fails its row, and the note pairs the
+country given with the country found. `dims` is `"xy"`, `"xyz"`, `"xym"`, or `"xyzm"`
 (without it, the note flags geometries whose Z values are all 0). The
 measures `pb.geo.area()`, `length()`, `n_points()`, `x()`, `y()`,
 `inscribed_radius()` (slivers: half the width of a thin polygon), and
