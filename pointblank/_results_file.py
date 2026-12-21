@@ -502,7 +502,8 @@ def _region_record(region: Any, depth: int) -> dict[str, Any]:
     """
     Get the region of a `col_vals_geo_in_region()` step as JSON data. A geometry region keeps its
     WKT (or, if shapely wasn't installed to read it, the text it was given as), and a table region
-    keeps only its name and counts, since the union of its polygons could be large.
+    keeps only its name and counts, since the union of its polygons could be large. A region in
+    each row keeps its column (and the table's column of keys, without the polygons).
     """
     record: dict[str, Any] = {
         _TYPE: "geo_region",
@@ -514,6 +515,9 @@ def _region_record(region: Any, depth: int) -> dict[str, Any]:
         "n_polygons": region.n_polygons,
         "excluded": dict(region.excluded),
     }
+    if region.kind == "by_row":
+        record["column"] = region.column
+        record["ref_column"] = region.ref_column
     if region.kind == "geometry":
         source = region.source
         record["source"] = (
@@ -539,6 +543,8 @@ def _region_from_record(value: dict[str, Any]) -> Any:
         # (results files written before regions of several countries have only `code`)
         codes=None if value.get("codes") is None else tuple(value["codes"]),
         table_name=value.get("table_name"),
+        column=value.get("column"),
+        ref_column=value.get("ref_column"),
     )
     region.n_polygons = value.get("n_polygons")
     region.excluded = dict(value.get("excluded") or {})
