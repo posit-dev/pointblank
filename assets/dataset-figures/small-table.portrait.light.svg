@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 360 240" role="img" aria-label="small_table, all 13 rows of its 8 columns (date_time, date, a, b, c, d, e, f), as a table.">
+<title>small_table, all 13 rows of its 8 columns (date_time, date, a, b, c, d, e, f), as a table.</title>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; }
+.frame { fill: #ffffff; stroke: #d0d7de; }
+.rule { stroke: #d0d7de; }
+.mono { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; fill: #1f2328; }
+.dims { font-size: 8.5px; fill: #59636e; }
+.lab { font-size: 9.5px; fill: #1f2328; }
+.lab.tiny { font-size: 7.5px; }
+.lab.bold { font-weight: 650; }
+.lab.dim { fill: #59636e; }
+.lab.acc { fill: #c2410c; }
+.lab.blu { fill: #2563eb; }
+.lab.bg { paint-order: stroke; stroke: #ffffff; stroke-width: 3px; }
+.lab.on { fill: #ffffff; }
+.cell { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 8px; fill: #1f2328; }
+.cell.dim { fill: #8b949e; }
+.cell.acc { fill: #c2410c; font-weight: 700; }
+.tint { fill: #f6e4dd; }
+.grid { stroke: #d0d7de; stroke-width: .6; fill: none; }
+.dot { fill: #1f2328; fill-opacity: .85; }
+.dot.dim { fill: #8b949e; fill-opacity: .5; }
+.dot.acc { fill: #c2410c; fill-opacity: 1; }
+.ring { fill: none; stroke: #c2410c; stroke-width: 1.4; }
+.lead { stroke: #c2410c; stroke-width: .9; fill: none; }
+.lead.dash { stroke-dasharray: 3 3; }
+.line { fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.line.thin { stroke-width: 1; }
+.line.ink { stroke: #1f2328; }
+.line.acc { stroke: #c2410c; }
+.line.dim { stroke: #8b949e; stroke-opacity: .6; }
+.bar { stroke: #d0d7de; stroke-width: 1.1; }
+.bar.ink { stroke: #8b949e; }
+.bar.acc { stroke: #c2410c; stroke-width: 1.6; }
+.tick { stroke: #8b949e; stroke-width: .35; }
+.tick.acc { stroke: #c2410c; }
+.strip { fill: #eef1f4; }
+.fill.ink { fill: #1f2328; }
+.fill.acc { fill: #c2410c; }
+.fill.blu { fill: #2563eb; }
+.heat { fill: #c2410c; }
+.heat.none { fill: #d0d7de; }
+</style>
+<rect x="0.5" y="0.5" width="359" height="239" rx="6" class="frame"/>
+<text x="16" y="16" class="lab bold">date_time</text><text x="92.1" y="16" class="lab bold">date</text><text x="130.1" y="16" class="lab bold">a</text><text x="144" y="16" class="lab bold">b</text><text x="209.7" y="16" class="lab bold">c</text><text x="227" y="16" class="lab bold">d</text><text x="278.8" y="16" class="lab bold">e</text><text x="316.9" y="16" class="lab bold">f</text><text x="16" y="31.3" class="cell">01-04 11:00</text><text x="92.1" y="31.3" class="cell">01-04</text><text x="130.1" y="31.3" class="cell">2</text><text x="144" y="31.3" class="cell">1-bcd-345</text><text x="209.7" y="31.3" class="cell">3</text><text x="227" y="31.3" class="cell">3423.29</text><text x="278.8" y="31.3" class="cell">True</text><text x="316.9" y="31.3" class="cell">high</text><text x="16" y="44.3" class="cell">01-04 00:32</text><text x="92.1" y="44.3" class="cell">01-04</text><text x="130.1" y="44.3" class="cell">3</text><text x="144" y="44.3" class="cell">5-egh-163</text><text x="209.7" y="44.3" class="cell">8</text><text x="227" y="44.3" class="cell">9999.99</text><text x="278.8" y="44.3" class="cell">True</text><text x="316.9" y="44.3" class="cell">low</text><text x="16" y="57.3" class="cell">01-05 13:32</text><text x="92.1" y="57.3" class="cell">01-05</text><text x="130.1" y="57.3" class="cell">6</text><text x="144" y="57.3" class="cell">8-kdg-938</text><text x="209.7" y="57.3" class="cell">3</text><text x="227" y="57.3" class="cell">2343.23</text><text x="278.8" y="57.3" class="cell">True</text><text x="316.9" y="57.3" class="cell">high</text><text x="16" y="70.3" class="cell">01-06 17:23</text><text x="92.1" y="70.3" class="cell">01-06</text><text x="130.1" y="70.3" class="cell">2</text><text x="144" y="70.3" class="cell">5-jdo-903</text><text x="209.7" y="70.3" class="cell">∅</text><text x="227" y="70.3" class="cell">3892.4</text><text x="278.8" y="70.3" class="cell">False</text><text x="316.9" y="70.3" class="cell">mid</text><text x="16" y="83.3" class="cell">01-09 12:36</text><text x="92.1" y="83.3" class="cell">01-09</text><text x="130.1" y="83.3" class="cell">8</text><text x="144" y="83.3" class="cell">3-ldm-038</text><text x="209.7" y="83.3" class="cell">7</text><text x="227" y="83.3" class="cell">283.94</text><text x="278.8" y="83.3" class="cell">True</text><text x="316.9" y="83.3" class="cell">low</text><text x="16" y="96.3" class="cell">01-11 06:15</text><text x="92.1" y="96.3" class="cell">01-11</text><text x="130.1" y="96.3" class="cell">4</text><text x="144" y="96.3" class="cell">2-dhe-923</text><text x="209.7" y="96.3" class="cell">4</text><text x="227" y="96.3" class="cell">3291.03</text><text x="278.8" y="96.3" class="cell">True</text><text x="316.9" y="96.3" class="cell">mid</text><text x="16" y="109.3" class="cell">01-15 18:46</text><text x="92.1" y="109.3" class="cell">01-15</text><text x="130.1" y="109.3" class="cell">7</text><text x="144" y="109.3" class="cell">1-knw-093</text><text x="209.7" y="109.3" class="cell">3</text><text x="227" y="109.3" class="cell">843.34</text><text x="278.8" y="109.3" class="cell">True</text><text x="316.9" y="109.3" class="cell">high</text><text x="16" y="122.3" class="cell">01-17 11:27</text><text x="92.1" y="122.3" class="cell">01-17</text><text x="130.1" y="122.3" class="cell">4</text><text x="144" y="122.3" class="cell">5-boe-639</text><text x="209.7" y="122.3" class="cell">2</text><text x="227" y="122.3" class="cell">1035.64</text><text x="278.8" y="122.3" class="cell">False</text><text x="316.9" y="122.3" class="cell">low</text><text x="16" y="135.3" class="cell">01-20 04:30</text><text x="92.1" y="135.3" class="cell">01-20</text><text x="130.1" y="135.3" class="cell">3</text><text x="144" y="135.3" class="cell">5-bce-642</text><text x="209.7" y="135.3" class="cell">9</text><text x="227" y="135.3" class="cell">837.93</text><text x="278.8" y="135.3" class="cell">False</text><text x="316.9" y="135.3" class="cell">high</text><text x="16" y="148.3" class="cell">01-20 04:30</text><text x="92.1" y="148.3" class="cell">01-20</text><text x="130.1" y="148.3" class="cell">3</text><text x="144" y="148.3" class="cell">5-bce-642</text><text x="209.7" y="148.3" class="cell">9</text><text x="227" y="148.3" class="cell">837.93</text><text x="278.8" y="148.3" class="cell">False</text><text x="316.9" y="148.3" class="cell">high</text><text x="16" y="161.3" class="cell">01-26 20:07</text><text x="92.1" y="161.3" class="cell">01-26</text><text x="130.1" y="161.3" class="cell">4</text><text x="144" y="161.3" class="cell">2-dmx-010</text><text x="209.7" y="161.3" class="cell">7</text><text x="227" y="161.3" class="cell">833.98</text><text x="278.8" y="161.3" class="cell">True</text><text x="316.9" y="161.3" class="cell">low</text><text x="16" y="174.3" class="cell">01-28 02:51</text><text x="92.1" y="174.3" class="cell">01-28</text><text x="130.1" y="174.3" class="cell">2</text><text x="144" y="174.3" class="cell">7-dmx-010</text><text x="209.7" y="174.3" class="cell">8</text><text x="227" y="174.3" class="cell">108.34</text><text x="278.8" y="174.3" class="cell">False</text><text x="316.9" y="174.3" class="cell">low</text><text x="16" y="187.3" class="cell">01-30 11:23</text><text x="92.1" y="187.3" class="cell">01-30</text><text x="130.1" y="187.3" class="cell">1</text><text x="144" y="187.3" class="cell">3-dka-303</text><text x="209.7" y="187.3" class="cell">∅</text><text x="227" y="187.3" class="cell">2230.09</text><text x="278.8" y="187.3" class="cell">True</text><text x="316.9" y="187.3" class="cell">high</text>
+<line x1="12" y1="206" x2="348" y2="206" class="rule"/>
+<text x="12" y="220" class="mono" font-size="9.8">pb.load_dataset(&quot;small_table&quot;)</text>
+<text x="12" y="232" class="dims">13 rows · 8 columns: datetime, date, int, str, int, float, bool, str</text>
+</svg>
