@@ -622,6 +622,9 @@ def _serialization_cases(ref_path):
             columns="b", tolerance=0.5, format="wkt"
         ),
         "col_vals_geo_noded": lambda v: v.col_vals_geo_noded(columns="b", at="ends", format="wkt"),
+        "col_vals_geo_not_isolated": lambda v: v.col_vals_geo_not_isolated(
+            columns=pb.geo.point(lon="a", lat="c"), max_distance=0.5, min_rows=2
+        ),
         "col_count_match": lambda v: v.col_count_match(count=7, inverse=True),
         "row_count_match": lambda v: v.row_count_match(count=10, tol=3),
         "col_schema_match": lambda v: v.col_schema_match(
