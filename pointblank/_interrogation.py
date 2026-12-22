@@ -2335,13 +2335,10 @@ def interrogate_within_spec_db(  # pragma: no cover
     # Get the column as an Ibis expression
     col_expr = native_tbl[column]  # type: ignore[index]
 
-    # Basic checks: length must be 17, no invalid characters (I, O, Q)
+    # Basic check: length must be 17; character validity is checked in the loop below
+    # without regex so SQL backends lacking regex support (such as MSSQL) compile cleanly
     valid_length = col_expr.length() == 17
-    no_invalid_chars = (
-        ~col_expr.upper().contains("I")
-        & ~col_expr.upper().contains("O")
-        & ~col_expr.upper().contains("Q")
-    )
+    all_chars_valid = ibis.literal(True)
 
     # Calculate checksum using Ibis expressions
     # For each position, extract character, transliterate to number, multiply by weight, sum
@@ -2351,31 +2348,36 @@ def interrogate_within_spec_db(  # pragma: no cover
         if pos == 8:  # Position 9 (0-indexed 8) is the check digit itself
             continue
 
-        # Extract character at position (1-indexed for substr)
-        char = col_expr.upper().substr(pos, 1)
+        # Extract raw character without .upper() so non-ASCII chars that uppercase
+        # to ASCII (such as U+017F 'ſ' -> 'S' in DuckDB) are rejected
+        char = col_expr.substr(pos, 1)
 
         # Build a case expression for transliteration using ibis.cases()
-        # Add final else condition for invalid characters
-        conditions = [(char == ch, num) for ch, num in transliteration.items()]
-        value = ibis.cases(*conditions, else_=0)  # Default: invalid char = 0 (will fail validation)
+        # Match ASCII letters case-insensitively and use -1 for any invalid character
+        conditions = [
+            ((char == ch) | (char == ch.lower()) if ch.isalpha() else (char == ch), num)
+            for ch, num in transliteration.items()
+        ]
+        value = ibis.cases(*conditions, else_=-1)
+        all_chars_valid = all_chars_valid & (value >= 0)  # type: ignore[operator]
 
         # Multiply by weight and add to checksum
         checksum = checksum + (value * weights[pos])  # type: ignore[operator]
 
     # Check digit calculation: checksum % 11
-    # If result is 10, check digit should be 'X', otherwise it's the digit itself
+    # If result is 10, check digit should be 'X' or 'x', otherwise it's the digit itself
     expected_check = checksum % 11  # type: ignore[operator]
-    actual_check_char = col_expr.upper().substr(8, 1)  # Position 9 (0-indexed 8)
+    actual_check_char = col_expr.substr(8, 1)  # Position 9 (0-indexed 8)
 
     # Validate check digit using ibis.cases()
     check_digit_valid = ibis.cases(
-        (expected_check == 10, actual_check_char == "X"),
+        (expected_check == 10, (actual_check_char == "X") | (actual_check_char == "x")),
         (expected_check < 10, actual_check_char == cast(Any, expected_check).cast(str)),
         else_=False,
     )
 
     # Combine all validation checks
-    is_valid = valid_length & no_invalid_chars & check_digit_valid
+    is_valid = valid_length & all_chars_valid & check_digit_valid
 
     # Handle NULL values
     if na_pass:
@@ -2450,8 +2452,9 @@ def interrogate_credit_card_db(  # pragma: no cover
     col_expr = native_tbl[column]  # type: ignore[index]
 
     # Step 1: Clean the input and remove spaces and hyphens
-    # First check format: only digits, spaces, and hyphens allowed
-    valid_chars = col_expr.re_search(r"^[0-9\s\-]+$").notnull()
+    # First check format: reject any character other than ASCII digits, spaces, and hyphens
+    # (negated class avoids '$' matching before trailing '\n' or '\r' across regex engines)
+    valid_chars = ~col_expr.re_search(r"[^0-9 -]")
 
     # Clean: remove spaces and hyphens
     clean_card = col_expr.replace(" ", "").replace("-", "")
