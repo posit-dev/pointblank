@@ -17982,7 +17982,7 @@ section).
 `<code>`{=html}[column]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
 
 :   The name of the datetime column to check for freshness. This column should contain
-    date or datetime values.
+    date or datetime values. A date is taken as midnight at the start of that day.
 
 `<code>`{=html}[max\_age]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [datetime.timedelta](`datetime.timedelta`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
 

@@ -39,7 +39,7 @@ section).
 
 * `column: str`
   - The name of the datetime column to check for freshness. This column should contain
-    date or datetime values.
+    date or datetime values. A date is taken as midnight at the start of that day.
 * `max_age: str | datetime.timedelta`
   - The maximum allowed age of the data. Can be specified as: (1) a string with a
     human-readable duration like `"24 hours"`, `"1 day"`, `"30 minutes"`, `"2 weeks"`, etc.
