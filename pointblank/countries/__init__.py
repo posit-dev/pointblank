@@ -2745,7 +2745,7 @@ class LocaleGenerator:
 
     def _iban_bban(self, structure: str) -> str:
         """Build a BBAN from a SWIFT registry layout such as ``4!a6!n8!n``."""
-        parts = []
+        parts: list[str] = []
         for count, kind in re.findall(r"(\d+)!([nac])", structure):
             if kind == "a":
                 parts.append(
