@@ -4824,6 +4824,13 @@ def data_freshness(
             # Try to parse as string or handle other types
             max_datetime = datetime.datetime.fromisoformat(str(max_datetime_raw))
 
+        # A date has no time of day (and can't be subtracted from the reference time), so it's taken
+        # as midnight, which is also how Pandas stores the dates of a datetime column
+        if isinstance(max_datetime, datetime.date) and not isinstance(
+            max_datetime, datetime.datetime
+        ):
+            max_datetime = datetime.datetime.combine(max_datetime, datetime.time())
+
         result["max_datetime"] = max_datetime
 
     except Exception as e:  # pragma: no cover
