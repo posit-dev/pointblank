@@ -2237,7 +2237,7 @@ class TestGeneratorValidation:
 
         assert validation.all_passed()
 
-    @pytest.mark.parametrize("country", ["DE", "FR", "NO", "PL", "US"])
+    @pytest.mark.parametrize("country", ["DE", "FR", "NO", "PL", "RU", "US"])
     def test_ibans_with_col_vals_within_spec(self, country):
         """Ensure generated IBANs (with their check digits) pass col_vals_within_spec validation."""
         pytest.importorskip("polars")

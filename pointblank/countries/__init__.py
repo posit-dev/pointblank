@@ -2670,7 +2670,7 @@ class LocaleGenerator:
         "PL": 28,
         "PT": 25,
         "RO": 24,
-        "RU": 22,
+        "RU": 33,
         "SE": 24,
         "SG": 22,
         "SI": 19,
