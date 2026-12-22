@@ -1834,7 +1834,13 @@ its first line. No group has an option selected by default.
 ### Built-in Options
 
 `pointblank/tbl` has an option for each dataset that `load_dataset()` provides: `small_table`,
-`game_revenue`, `nycflights`, `global_sales`, and `training_runs`.
+`game_revenue`, `nycflights`, `global_sales`, and `training_runs`, and the geospatial datasets
+`depots`, `service_zones`, `toronto_roads`, `toronto_districts`, `weather_stations`,
+`pacific_tracks`, `lisbon_parcels`, `eu_shipments`, `china_rail_stations`, `china_rail_lines`,
+`australia_roads`, and `german_wind_turbines`. A dataset is loaded with the `df_library` of the
+config, so a geospatial one has its points as `lon` and `lat` columns or its geometries as a
+`geometry` column of WKT (checked with `format: wkt`), with no CRS (see the
+[Datasets](../getting-started/datasets.qmd#geospatial-datasets) page).
 
 `pointblank/thresholds` has three options:
 
