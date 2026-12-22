@@ -4,7 +4,7 @@ Validate YAML configuration against the expected structure.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/yaml.py#L2401-L2600)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/yaml.py#L2410-L2610)
 
 ```python
 validate_yaml(yaml)
@@ -191,7 +191,8 @@ The following top-level keys are recognized in the YAML configuration:
 * `steps`: list of validation steps (required)
 * `tbl_name`: human-readable table name
 * `label`: validation description
-* `df_library`: DataFrame library (`"polars"`, `"pandas"`, `"duckdb"`)
+* `df_library`: DataFrame library (`"polars"`, `"pandas"`, `"duckdb"`, or `"geopandas"` for a
+  geospatial dataset)
 * `lang`: language code
 * `locale`: locale setting
 * `brief`: global brief template

@@ -4,7 +4,7 @@ Provides a dictionary of the number of test units that passed for each validatio
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28558-L28640)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L28611-L28693)
 
 ```python
 Validate.n_passed(

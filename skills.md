@@ -656,7 +656,37 @@ df = pb.load_dataset("global_sales", tbl_type="polars")
 Available datasets: `small_table`, `game_revenue`, `nycflights`,
 `global_sales`, `training_runs`.
 
-Available types: `"polars"` (default), `"pandas"`, `"duckdb"`.
+Geospatial datasets, with planted faults for the `col_vals_geo_*()` methods:
+
+| Dataset | Geometries | CRS |
+|---------|------------|-----|
+| `depots` | points (`lon`, `lat`) | EPSG:4326 |
+| `service_zones` | polygons | EPSG:4326 |
+| `toronto_roads` | lines (with a `layer`) | EPSG:32617 |
+| `toronto_districts` | polygons | EPSG:32617 |
+| `weather_stations` | points (`lon`, `lat`) | EPSG:4326 |
+| `pacific_tracks` | points (`lon`, `lat`), with `vessel` and `time` | EPSG:4326 |
+| `lisbon_parcels` | polygons | EPSG:3763 |
+| `eu_shipments` | points (`lon`, `lat`) | EPSG:4326 |
+| `china_rail_stations` | points (`lon`, `lat`) | EPSG:4326 |
+| `china_rail_lines` | lines | EPSG:4490 |
+| `australia_roads` | lines (with a `layer`) | EPSG:7855 |
+| `german_wind_turbines` | points | EPSG:25832 |
+
+Available types: `"polars"` (default), `"pandas"`, `"duckdb"`, and, for a
+geospatial dataset, `"geopandas"`.
+
+A point dataset has `lon` and `lat` columns (use `pb.geo.point(lon="lon",
+lat="lat")`); the others have a `geometry` column of WKT (use `format="wkt"`
+in Polars or pandas; it's a `GEOMETRY` column in DuckDB). Only
+`tbl_type="geopandas"` keeps the CRS, which `crs_area=True` and
+`col_geo_crs_match()` need (without one, the area of use isn't checked):
+
+```python
+zones = pb.load_dataset("service_zones", tbl_type="geopandas")
+roads = pb.load_dataset("toronto_roads")  # Polars, WKT
+pb.Validate(roads).col_vals_geo_not_dangling(columns="geometry", tolerance=1, format="wkt")
+```
 
 ## Listing database tables
 
@@ -2241,7 +2271,7 @@ consumers: [analytics, reporting]
 version: "1.0"
 lang: en
 locale: en-US
-df_library: polars             # polars (default), pandas, or duckdb
+df_library: polars             # polars (default), pandas, duckdb, or geopandas
 
 # Optional thresholds and actions
 thresholds:
@@ -2682,7 +2712,9 @@ ablation = pb.yaml_ablation("plan.yaml", allow_python=True)
    `{val}`/`{value}`, `{type}`, `{level}`, and `{time}`.** Final
    action strings are printed as they are, with no templating.
 9. **`df_library` defaults to `"polars"`.** Set it to `"pandas"` or
-   `"duckdb"` to read files into those instead.
+   `"duckdb"` to read files into those instead. `"geopandas"` loads a
+   geospatial dataset (e.g., `service_zones`) as a GeoDataFrame in its
+   CRS; it can't read a CSV file or a dataset with no geometries.
 ````
 
 ````markdown
@@ -2704,7 +2736,7 @@ plan. Unknown top-level keys raise a `YAMLValidationError`.
 | `version`        | `str`               | no       | `null`     | Plan version                       |
 | `lang`           | `str`               | no       | `null`     | Report language code               |
 | `locale`         | `str`               | no       | `null`     | Locale for value formatting        |
-| `df_library`     | `str`               | no       | `"polars"` | `polars`, `pandas`, or `duckdb`    |
+| `df_library`     | `str`               | no       | `"polars"` | `polars`, `pandas`, `duckdb`, or `geopandas` (geospatial datasets only) |
 | `brief`          | `bool \| str`       | no       | `null`     | Global brief setting               |
 | `reference`      | `str \| python:`    | no       | `null`     | Reference table (same forms as `tbl`) |
 | `history`        | `str \| list[str]`  | no       | `null`     | Earlier runs for `pb.baseline()` and `pb.anomaly()`: a directory, glob, or paths of results files |

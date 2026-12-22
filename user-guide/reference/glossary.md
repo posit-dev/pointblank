@@ -885,9 +885,11 @@ shown in `code`. Terms in **bold** have their own entry on this page.
     more](../test-data-generation/generating-test-data.md).
 * Test dataset
   - One of the sample tables that comes with Pointblank, loaded with [load\_dataset()](../../reference/load_dataset.md#pointblank.load_dataset). The choices
-    are `small_table`, `game_revenue`, `nycflights`, `global_sales`, and `training_runs`, and
-     `tbl_type=` sets which **backend** you get (for example, `"polars"`, `"pandas"`, or `"duckdb"`).
-    They're used in examples throughout the documentation. [Learn more](../getting-started/quickstart.md).
+    are `small_table`, `game_revenue`, `nycflights`, `global_sales`, and `training_runs`, and twelve
+    geospatial datasets of points, lines, or polygons (such as `depots` and `service_zones`), and
+     `tbl_type=` sets which **backend** you get (for example, `"polars"`, `"pandas"`, `"duckdb"`, or,
+    for a geospatial dataset, `"geopandas"`). They're used in examples throughout the documentation.
+    [Learn more](../getting-started/datasets.md).
 * Test unit
   - A single thing that passes or fails in a **validation step**. When a step checks the values in a
     column, each value is one test unit, so checking a column in a 100-row table gives 100 test units.

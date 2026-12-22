@@ -10,7 +10,7 @@ configurations.
 
 ```yaml
 tbl: data_source                       # REQUIRED: Data source specification
-df_library: "polars"                   # OPTIONAL: DataFrame library ("polars", "pandas", "duckdb")
+df_library: "polars"                   # OPTIONAL: DataFrame library ("polars", "pandas", "duckdb", "geopandas")
 tbl_name: "Custom Table Name"          # OPTIONAL: Human-readable table name
 label: "Validation Description"        # OPTIONAL: Description for the validation workflow
 lang: "en"                             # OPTIONAL: Language code (default: "en")
@@ -114,7 +114,15 @@ df_library: pandas
 
 # Use DuckDB tables (via Ibis)
 df_library: duckdb
+
+# Use GeoPandas GeoDataFrames (for a geospatial dataset)
+df_library: geopandas
 ```
+
+`geopandas` is for the geospatial datasets of [load\_dataset()](../../reference/load_dataset.md#pointblank.load_dataset), such as `service_zones`: their
+geometries are then a GeoPandas geometry column in the dataset's CRS, as with
+`tbl_type="geopandas"`. A dataset with no geometries, or a CSV file, can't be loaded with it, and
+is an error. (A GeoParquet file keeps its geometries and CRS whatever the `df_library`.)
 
 Examples with different libraries:
 
@@ -140,6 +148,17 @@ df_library: duckdb
 steps:
   - row_count_match:
       count: 336776
+
+# Load a geospatial dataset as a GeoDataFrame, in its CRS
+tbl: lisbon_parcels
+df_library: geopandas
+steps:
+  - col_vals_geo_valid:
+      columns: geometry
+      crs_area: true
+  - col_geo_crs_match:
+      columns: geometry
+      crs: EPSG:3763
 ```
 
 The `df_library` parameter is particularly useful when:
@@ -1829,7 +1848,14 @@ its first line. No group has an option selected by default.
 ## Built-in Options
 
 `pointblank/tbl` has an option for each dataset that [load\_dataset()](../../reference/load_dataset.md#pointblank.load_dataset) provides: `small_table`,
-`game_revenue`, `nycflights`, `global_sales`, and `training_runs`.
+`game_revenue`, `nycflights`, `global_sales`, and `training_runs`, and the geospatial datasets
+`depots`, `service_zones`, `toronto_roads`, `toronto_districts`, `weather_stations`,
+`pacific_tracks`, `lisbon_parcels`, `eu_shipments`, `china_rail_stations`, `china_rail_lines`,
+`australia_roads`, and `german_wind_turbines`. A dataset is loaded with the `df_library` of the
+config. With `df_library: geopandas`, a geospatial one is a GeoDataFrame in its CRS; with the
+others, it has its points as `lon` and `lat` columns or its geometries as a `geometry` column of
+WKT (checked with `format: wkt`), with no CRS (see the
+[Datasets](../getting-started/datasets.md#geospatial-datasets) page).
 
 `pointblank/thresholds` has three options:
 
@@ -1988,6 +2014,7 @@ itself, so with `lerna` an option that has them is refused with an error.
   * `polars`: fastest for large datasets and analytical operations
   * `pandas`: best for complex transformations and data science workflows
   * `duckdb`: optimal for analytical queries on very large datasets
+  * `geopandas`: for the geospatial datasets, to check them in their CRS
 
 ## Maintainability
 

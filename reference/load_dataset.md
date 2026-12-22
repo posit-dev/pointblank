@@ -4,7 +4,7 @@ Load a dataset hosted in the library as specified table type.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L790-L1126)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L790-L1179)
 
 ```python
 load_dataset(
@@ -15,9 +15,10 @@ load_dataset(
 
 The Pointblank library includes several datasets that can be loaded using the [load\_dataset()](load_dataset.md#pointblank.load_dataset)
 function. The datasets can be loaded as a Polars DataFrame, a Pandas DataFrame, or as a DuckDB
-table (which uses the Ibis library backend). These datasets are used throughout the
-documentation's examples to demonstrate the functionality of the library. They're also useful
-for experimenting with the library and trying out different validation scenarios.
+table (which uses the Ibis library backend), and the geospatial ones as a GeoPandas
+GeoDataFrame as well. These datasets are used throughout the documentation's examples to
+demonstrate the functionality of the library. They're also useful for experimenting with the
+library and trying out different validation scenarios.
 
 ## Parameters
 
@@ -107,15 +108,15 @@ planted, so each one fails a particular check:
 * `"china_rail_stations"`: A dataset with 125 rows and 6 columns. Stations of China's high-speed
   rail network, each one at its place (`lat` and `lon`, in WGS 84), with its city, its province,
   and the year that a high-speed line first reached it (both are approximate). One has its
-  latitude and longitude swapped, one lost the minus sign of its longitude, one is at the centre
+  latitude and longitude swapped, one has the sign of its longitude changed, one is at the centre
   of its city (to two decimals) rather than at the station, one was geocoded to a county of the
   same name in South Korea, and one is there twice, under two names.
 * `"china_rail_lines"`: A dataset with 126 rows and 4 columns. The sections of 13 high-speed
   lines between those stations, drawn as lines (WKT, in CGCS2000), with the design speed of each.
-  They meet at their stations. One starts 600 m short of its station, two cross with no vertex
-  where both pass a station, one runs through a station where another line starts, one was loaded
-  twice, and one is in WGS 84, which is about 0.8 m from CGCS2000 there, so it misses the next
-  section.
+  They meet at their stations. One ends 466 m short of the lines at its station, two cross with
+  no vertex where both pass a station, one runs through a station where another line starts, one
+  was loaded twice, and one is in WGS 84, which is about 0.8 m from CGCS2000 there, so it misses
+  the next section.
 * `"australia_roads"`: A dataset with 433 rows and 4 columns. Rural roads between Castlemaine
   and Bendigo, in Victoria, drawn as lines (WKT, in GDA2020 / MGA zone 55), each from one
   junction to the next, with the class and the level of each. Two stop 4 m short of a junction,
@@ -223,3 +224,35 @@ The first three runs are alike and can serve as reference runs for the fourth, w
 faults to find. The examples of
 [`col_vals_within_runs()`](Validate.col_vals_within_runs.md#pointblank.Validate.col_vals_within_runs) and
 [`col_vals_not_outlier()`](Validate.col_vals_not_outlier.md#pointblank.Validate.col_vals_not_outlier) use it.
+
+The twelve geospatial datasets load in the same way. A dataset of places, such as `"depots"`,
+has its points as `lon` and `lat` columns:
+
+```{.python .cell-code}
+depots = pb.load_dataset(dataset="depots")
+
+pb.preview(depots)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The others have a `geometry` column, which is WKT text in a Polars or pandas table. With
+`tbl_type="geopandas"`, the dataset is a GeoPandas GeoDataFrame whose geometry column has the
+dataset's CRS (WGS 84, for the `"service_zones"` dataset):
+
+```{.python .cell-code}
+service_zones = pb.load_dataset(dataset="service_zones", tbl_type="geopandas")
+
+pb.preview(service_zones)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The other ten have roads and districts of Toronto, weather stations around the world, the
+tracks of three ships across the Pacific, land parcels in Lisbon, shipments across Europe,
+stations and lines of China's high-speed rail network, rural roads in Victoria, and wind
+turbines in Germany:
+
+The faults of each dataset are listed in the Included Datasets section above, and each one is
+found by the `col_vals_geo_*()` steps that suit it. The Datasets page of the User Guide shows
+what a validation finds in each of them, and the steps that find it.

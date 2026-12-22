@@ -133,7 +133,9 @@ These methods check individual values within columns against specific criteria:
   fitting together as a coverage (or, whatever their vertices, with no overlaps or narrow gaps), (for
   lines) meeting where they nearly meet and meeting only at their vertices, and (for points) not far
   from all the others (see
-  [Validating Geospatial Data](../advanced-validation/geospatial-data.md))
+  [Validating Geospatial Data](../advanced-validation/geospatial-data.md), and the
+  [geospatial datasets](../getting-started/datasets.md#geospatial-datasets), which have faults for
+  these checks to find)
 
 Now let's look at some key examples from select categories of column value validations.
 

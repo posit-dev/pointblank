@@ -4,7 +4,7 @@ Set up an ablation from a YAML configuration.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/yaml.py#L1717-L1881)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/yaml.py#L1726-L1890)
 
 ```python
 yaml_ablation(

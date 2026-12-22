@@ -98,6 +98,10 @@ df_library: pandas
 # Load as DuckDB table (via Ibis)
 tbl: small_table
 df_library: duckdb
+
+# Load a geospatial dataset as a GeoPandas GeoDataFrame, in its CRS
+tbl: service_zones
+df_library: geopandas
 ```
 
 This is particularly useful when using validation expressions that require specific DataFrame APIs:

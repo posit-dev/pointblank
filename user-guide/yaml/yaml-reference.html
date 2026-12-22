@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://posit-dev.github.io/pointblank/user-guide/yaml/yaml-reference.html">
 <title>YAML Reference | Pointblank</title>
 <link rel="stylesheet" href="../../site_libs/bootstrap/bootstrap-icons.css">
-<link rel="stylesheet" href="../../site_libs/quarto/quarto-theme-072a74c080b95b35.css">
+<link rel="stylesheet" href="../../site_libs/quarto/quarto-theme-32c0e35d41df049f.css">
 <meta name="quarto:offset" content="../../">
 <script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
 <script src="../../site_libs/anchor/anchor.min.js"></script>
@@ -774,7 +774,7 @@ configurations.</p>
 <section id="top-level-structure" class="section level2">
 <h2 class="anchored" data-anchor-id="top-level-structure">Top-level Structure</h2>
 <div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-property">tbl</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">data_source</span>                       <span class="hl-comment"># REQUIRED: Data source specification</span>
-<span class="hl-property">df_library</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;polars&quot;</span>                   <span class="hl-comment"># OPTIONAL: DataFrame library (&quot;polars&quot;, &quot;pandas&quot;, &quot;duckdb&quot;)</span>
+<span class="hl-property">df_library</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;polars&quot;</span>                   <span class="hl-comment"># OPTIONAL: DataFrame library (&quot;polars&quot;, &quot;pandas&quot;, &quot;duckdb&quot;, &quot;geopandas&quot;)</span>
 <span class="hl-property">tbl_name</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;Custom Table Name&quot;</span>          <span class="hl-comment"># OPTIONAL: Human-readable table name</span>
 <span class="hl-property">label</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;Validation Description&quot;</span>        <span class="hl-comment"># OPTIONAL: Description for the validation workflow</span>
 <span class="hl-property">lang</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">&quot;en&quot;</span>                             <span class="hl-comment"># OPTIONAL: Language code (default: &quot;en&quot;)</span>
@@ -864,7 +864,14 @@ affects both built-in datasets and file loading:</p>
 <span class="hl-property">df_library</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">pandas</span>
 
 <span class="hl-comment"># Use DuckDB tables (via Ibis)</span>
-<span class="hl-property">df_library</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">duckdb</span></code></pre></div>
+<span class="hl-property">df_library</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">duckdb</span>
+
+<span class="hl-comment"># Use GeoPandas GeoDataFrames (for a geospatial dataset)</span>
+<span class="hl-property">df_library</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">geopandas</span></code></pre></div>
+<p><code>geopandas</code> is for the geospatial datasets of <a href="../../reference/load_dataset.html#pointblank.load_dataset" class="gdls-link gdls-code">load_dataset()</a>, such as <code>service_zones</code>: their
+geometries are then a GeoPandas geometry column in the dataset’s CRS, as with
+<code>tbl_type=&quot;geopandas&quot;</code>. A dataset with no geometries, or a CSV file, can’t be loaded with it, and
+is an error. (A GeoParquet file keeps its geometries and CRS whatever the <code>df_library</code>.)</p>
 <p>Examples with different libraries:</p>
 <div class="sourceCode"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span class="hl-comment"># Load built-in dataset as Pandas DataFrame</span>
 <span class="hl-property">tbl</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">small_table</span>
@@ -886,7 +893,18 @@ affects both built-in datasets and file loading:</p>
 <span class="hl-property">df_library</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">duckdb</span>
 <span class="hl-property">steps</span><span class="hl-punctuation-delimiter">:</span>
   <span class="hl-punctuation-delimiter">-</span> <span class="hl-property">row_count_match</span><span class="hl-punctuation-delimiter">:</span>
-      <span class="hl-property">count</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-number">336776</span></code></pre></div>
+      <span class="hl-property">count</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-number">336776</span>
+
+<span class="hl-comment"># Load a geospatial dataset as a GeoDataFrame, in its CRS</span>
+<span class="hl-property">tbl</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">lisbon_parcels</span>
+<span class="hl-property">df_library</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">geopandas</span>
+<span class="hl-property">steps</span><span class="hl-punctuation-delimiter">:</span>
+  <span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_vals_geo_valid</span><span class="hl-punctuation-delimiter">:</span>
+      <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">geometry</span>
+      <span class="hl-property">crs_area</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-boolean">true</span>
+  <span class="hl-punctuation-delimiter">-</span> <span class="hl-property">col_geo_crs_match</span><span class="hl-punctuation-delimiter">:</span>
+      <span class="hl-property">columns</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">geometry</span>
+      <span class="hl-property">crs</span><span class="hl-punctuation-delimiter">:</span> <span class="hl-string">EPSG:3763</span></code></pre></div>
 <p>The <code>df_library</code> parameter is particularly useful when:</p>
 <ul>
 <li>using validation expressions that require specific DataFrame APIs (e.g., Pandas <code>.assign()</code>,
@@ -2336,7 +2354,14 @@ its first line. No group has an option selected by default.</p>
 <section id="built-in-options" class="section level2">
 <h2 class="anchored" data-anchor-id="built-in-options">Built-in Options</h2>
 <p><code>pointblank/tbl</code> has an option for each dataset that <a href="../../reference/load_dataset.html#pointblank.load_dataset" class="gdls-link gdls-code">load_dataset()</a> provides: <code>small_table</code>,
-<code>game_revenue</code>, <code>nycflights</code>, <code>global_sales</code>, and <code>training_runs</code>.</p>
+<code>game_revenue</code>, <code>nycflights</code>, <code>global_sales</code>, and <code>training_runs</code>, and the geospatial datasets
+<code>depots</code>, <code>service_zones</code>, <code>toronto_roads</code>, <code>toronto_districts</code>, <code>weather_stations</code>,
+<code>pacific_tracks</code>, <code>lisbon_parcels</code>, <code>eu_shipments</code>, <code>china_rail_stations</code>, <code>china_rail_lines</code>,
+<code>australia_roads</code>, and <code>german_wind_turbines</code>. A dataset is loaded with the <code>df_library</code> of the
+config. With <code>df_library: geopandas</code>, a geospatial one is a GeoDataFrame in its CRS; with the
+others, it has its points as <code>lon</code> and <code>lat</code> columns or its geometries as a <code>geometry</code> column of
+WKT (checked with <code>format: wkt</code>), with no CRS (see the
+<a href="../getting-started/datasets.html#geospatial-datasets">Datasets</a> page).</p>
 <p><code>pointblank/thresholds</code> has three options:</p>
 <table class="caption-top table">
 <thead>
@@ -2589,6 +2614,7 @@ itself, so with <code>lerna</code> an option that has them is refused with an er
 <li><code>polars</code>: fastest for large datasets and analytical operations</li>
 <li><code>pandas</code>: best for complex transformations and data science workflows</li>
 <li><code>duckdb</code>: optimal for analytical queries on very large datasets</li>
+<li><code>geopandas</code>: for the geospatial datasets, to check them in their CRS</li>
 </ul>
 </li>
 </ul>
