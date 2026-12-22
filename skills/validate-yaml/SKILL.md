@@ -104,7 +104,7 @@ consumers: [analytics, reporting]
 version: "1.0"
 lang: en
 locale: en-US
-df_library: polars             # polars (default), pandas, or duckdb
+df_library: polars             # polars (default), pandas, duckdb, or geopandas
 
 # Optional thresholds and actions
 thresholds:
@@ -545,4 +545,6 @@ ablation = pb.yaml_ablation("plan.yaml", allow_python=True)
    `{val}`/`{value}`, `{type}`, `{level}`, and `{time}`.** Final
    action strings are printed as they are, with no templating.
 9. **`df_library` defaults to `"polars"`.** Set it to `"pandas"` or
-   `"duckdb"` to read files into those instead.
+   `"duckdb"` to read files into those instead. `"geopandas"` loads a
+   geospatial dataset (e.g., `service_zones`) as a GeoDataFrame in its
+   CRS; it can't read a CSV file or a dataset with no geometries.
