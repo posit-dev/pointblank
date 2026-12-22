@@ -185,7 +185,8 @@ def test_load_geopandas_no_geometry() -> None:
     assert str(error.value).endswith(
         "These datasets have geometries:\n- `depots`\n- `service_zones`\n- `toronto_roads`\n"
         "- `toronto_districts`\n- `weather_stations`\n- `pacific_tracks`\n- `lisbon_parcels`\n"
-        "- `eu_shipments`"
+        "- `eu_shipments`\n- `china_rail_stations`\n- `china_rail_lines`\n- `australia_roads`\n"
+        "- `german_wind_turbines`"
     )
 
 
@@ -415,6 +416,10 @@ GEO_DATASETS = [
     "pacific_tracks",
     "lisbon_parcels",
     "eu_shipments",
+    "china_rail_stations",
+    "china_rail_lines",
+    "australia_roads",
+    "german_wind_turbines",
 ]
 
 POINT = pb.geo.point(lon="lon", lat="lat")
@@ -821,3 +826,199 @@ def test_eu_shipments_faults(tbl_type) -> None:
     assert _failing(validation, 3, "shipment") == {"S0170"}
     # Valencia, Córdoba and Hamburg are far from the other towns (Bergen, Norway, isn't)
     assert _failing(validation, 4, "shipment") == {"S0113", "S0213", "S0254"}
+
+
+@pytest.mark.parametrize("name", GEO_DATASETS)
+def test_bundled_geo_datasets_crs_known(name) -> None:
+    pytest.importorskip("geopandas")
+    pyproj = pytest.importorskip("pyproj")
+
+    # Each dataset's CRS is one that pyproj knows, with an area of use, and that the CRS check
+    # matches
+    crs = DATASETS[name]["crs"]
+    assert pyproj.CRS.from_user_input(crs).area_of_use is not None
+    table = pb.load_dataset(name, tbl_type="geopandas")
+    validation = pb.Validate(data=table).col_geo_crs_match(columns="geometry", crs=crs)
+    assert validation.interrogate().all_passed()
+
+
+@pytest.mark.parametrize("tbl_type", ["polars", "duckdb"])
+def test_china_rail_stations_faults(tbl_type) -> None:
+    pytest.importorskip("shapely")
+    if tbl_type == "duckdb":
+        pytest.importorskip("ibis")
+    stations = pb.load_dataset("china_rail_stations", tbl_type=tbl_type)
+
+    validation = (
+        pb.Validate(data=stations)
+        .col_vals_geo_valid(columns=POINT)
+        .col_vals_geo_in_region(columns=POINT, region="CN")
+        .col_vals_geo_in_region(columns=POINT, region="land")
+        .col_vals_geo_precision(columns=POINT, min_decimals=3)
+        .col_vals_geo_not_stacked(columns=POINT)
+        .interrogate()
+    )
+
+    # Kunming South has its latitude and longitude swapped
+    assert _reasons(validation, 1, "station") == {"Kunming South": "out_of_range"}
+    # Harbin West lost the minus sign of its longitude, and Jinan West was geocoded to Jinan
+    # County, in South Korea
+    assert _reasons(validation, 2, "station") == {
+        "Kunming South": "outside: inside with lat/lon swapped",
+        "Harbin West": "outside: inside with a sign changed",
+        "Jinan West": "outside",
+    }
+    # Harbin West's sign puts it at sea, off Oregon
+    assert _failing(validation, 3, "station") == {"Kunming South", "Harbin West"}
+    # Chengdu East is at the centre of Chengdu, to two decimals
+    assert _reasons(validation, 4, "station") == {"Chengdu East": "decimals: 2"}
+    # Beijing South is there twice, the second time as Beijingnan
+    assert _failing(validation, 5, "station") == {"Beijing South", "Beijingnan"}
+
+
+@pytest.mark.parametrize("tbl_type", ["geopandas", "duckdb"])
+def test_china_rail_lines_faults(tbl_type) -> None:
+    pytest.importorskip("shapely")
+    lines = _geo_table("china_rail_lines", tbl_type)
+
+    validation = (
+        pb.Validate(data=lines)
+        .col_vals_geo_valid(columns="geometry")
+        .col_vals_geo_not_dangling(columns="geometry", tolerance=0.01)
+        .col_vals_geo_noded(columns="geometry")
+        .col_vals_geo_noded(columns="geometry", at="ends")
+        .col_vals_geo_not_stacked(columns="geometry", within=0.001)
+        .interrogate()
+    )
+
+    assert _failing_list(validation, 1, "section") == []
+    # Xi'an North–Hanzhong starts 600 m short of Xi'an North, and Harbin West–Changchun West is
+    # in WGS 84, 0.8 m from where it meets Changchun West–Siping East in CGCS2000
+    dangles = _reasons(validation, 2, "section")
+    assert set(dangles) == {
+        "Xi'an North–Hanzhong",
+        "Harbin West–Changchun West",
+        "Changchun West–Siping East",
+    }
+    assert dangles["Changchun West–Siping East"].endswith("9.487e-06 from a line")
+    # The two sections that run past Zhengzhou East cross with no vertex, and Changzhou North–Wuxi
+    # East was loaded twice, so the two share a stretch
+    crossing = ["Kaifeng North–Luoyang Longmen", "Xinxiang East–Xuchang East"]
+    twice = ["Changzhou North–Wuxi East"] * 2
+    assert _failing_list(validation, 3, "section") == sorted(crossing + twice)
+    # Zaozhuang–Suzhou East runs through Xuzhou East, where Xuzhou–Lanzhou starts
+    assert _failing_list(validation, 4, "section") == sorted(
+        crossing + twice + ["Zaozhuang–Suzhou East"]
+    )
+    # The second copy has a vertex 30 m off
+    assert _failing_list(validation, 5, "section") == twice
+
+
+@pytest.mark.parametrize("tbl_type", ["geopandas", "duckdb"])
+def test_australia_roads_faults(tbl_type) -> None:
+    pytest.importorskip("shapely")
+    roads = _geo_table("australia_roads", tbl_type)
+
+    def at_grade(table):
+        # The roads that aren't on a bridge
+        if tbl_type == "duckdb":
+            return table.filter(table.layer == 0)
+        return table[table["layer"] == 0]
+
+    validation = (
+        pb.Validate(data=roads)
+        .col_vals_geo_valid(columns="geometry")
+        .col_vals_geo_type(columns="geometry", types="LineString", dims="xy")
+        .col_vals_geo_not_dangling(columns="geometry", tolerance=10)
+        .col_vals_geo_noded(columns="geometry")
+        .col_vals_geo_noded(columns="geometry", pre=at_grade)
+        .col_vals_geo_noded(columns="geometry", at="ends")
+        .col_vals_geo_not_stacked(columns="geometry", within=1)
+        .col_vals_gt(columns=pb.geo.length("geometry"), value=0)
+        .interrogate()
+    )
+
+    # A road on School Rd at a junction has no length
+    invalid = _reasons(validation, 1, "road")
+    assert list(invalid) == ["School Rd"]
+    assert invalid["School Rd"].startswith("invalid: too few points in geometry component")
+    assert _failing_list(validation, 8, "road") == ["School Rd"]
+    # Myrtle Creek Rd's coordinates have Z values
+    assert _failing_list(validation, 2, "road") == ["Myrtle Creek Rd"] * 9
+    # Bells Rd and Church Rd stop 4 m short of a junction, and Barkers Creek Rd and Granite Rd run
+    # 3 m past one; four sections of School Rd are in GDA94, so its ends there, and the road
+    # that ends where it should be, are 0.5 m to 1.5 m apart
+    dangles = _reasons(validation, 3, "road")
+    assert _failing_list(validation, 3, "road") == [
+        "Barkers Creek Rd",
+        "Bells Rd",
+        "Church Rd",
+        "Granite Rd",
+        "School Rd",
+        "School Rd",
+        "Sedgwick Rd",
+    ]
+    assert dangles["Bells Rd"].endswith(", 4 from a line")
+    assert dangles["Granite Rd"].endswith(", 3 from a line")
+    # Two crossroads were each loaded as two roads that cross with no vertex, Mandurang Rd was
+    # digitized twice (the copy zigzags across it), and the roads that cross the sections in
+    # GDA94 do so with no vertex
+    crossroads = ["Coliban Park Rd", "Quarry Rd", "Sedgwick Rd", "Station Rd"]
+    twice = ["Mandurang Rd"] * 2
+    gda94 = ["Mandurang Rd", "Ravenswood Rd", "Specimen Gully Rd"] + ["School Rd"] * 4
+    bridge = ["Midland Hwy", "Mill Rd"]
+    assert _failing_list(validation, 4, "road") == sorted(crossroads + twice + gda94 + bridge)
+    # Without the Midland Hwy's bridge, Mill Rd is noded
+    assert _failing_list(validation, 5, "road") == sorted(crossroads + twice + gda94)
+    # Barkers Creek Rd and Granite Rd run past the end of the road they meet
+    assert _failing_list(validation, 6, "road") == sorted(
+        crossroads + twice + gda94 + bridge + ["Barkers Creek Rd", "Granite Rd"]
+    )
+    assert _failing_list(validation, 7, "road") == twice
+
+
+@pytest.mark.parametrize("tbl_type", ["geopandas", "duckdb"])
+def test_german_wind_turbines_faults(tbl_type) -> None:
+    pytest.importorskip("shapely")
+    pytest.importorskip("pyproj")
+    turbines = _geo_table("german_wind_turbines", tbl_type)
+
+    validation = (
+        pb.Validate(data=turbines)
+        .col_vals_geo_valid(columns="geometry")
+        .col_vals_geo_valid(columns="geometry", crs_area=True)
+        .col_vals_geo_not_stacked(columns="geometry")
+        .col_vals_geo_not_stacked(columns="geometry", within=5)
+        .col_vals_geo_not_isolated(columns="geometry", max_distance=20_000)
+        .interrogate()
+    )
+
+    assert _failing(validation, 1, "turbine") == set()
+    # WT0141 (in Emsland) has its easting and northing swapped, and WT0218 to WT0220 (near
+    # Paderborn) are in Gauss–Krüger zone 3, which a GeoDataFrame's CRS gives away (the DuckDB
+    # table has no CRS, so the area of use isn't checked)
+    outside = {"WT0141", "WT0218", "WT0219", "WT0220"} if tbl_type == "geopandas" else set()
+    assert _failing(validation, 2, "turbine") == outside
+    # WT0095 is WT0094 registered twice, and WT0410 is 2 m from WT0409
+    assert _failing(validation, 3, "turbine") == {"WT0094", "WT0095"}
+    assert _failing(validation, 4, "turbine") == {"WT0094", "WT0095", "WT0409", "WT0410"}
+    # WT0491 is 230 km north of its farm, past the exclusive economic zone (and the three turbines
+    # in Gauss–Krüger coordinates are near each other)
+    assert _failing(validation, 5, "turbine") == {"WT0141", "WT0491"}
+
+
+def test_german_wind_turbines_gauss_kruger() -> None:
+    gpd = pytest.importorskip("geopandas")
+    pytest.importorskip("pyproj")
+
+    # The turbines in Gauss–Krüger coordinates are in the area of use of zone 3 (EPSG:31467), and
+    # are where the turbines near them are, once in UTM zone 32N
+    turbines = pb.load_dataset("german_wind_turbines", tbl_type="geopandas")
+    in_gk = turbines[turbines["turbine"].isin(["WT0218", "WT0219", "WT0220"])]
+    in_gk = gpd.GeoDataFrame(in_gk, geometry="geometry", crs="EPSG:31467")
+    validation = pb.Validate(data=in_gk).col_vals_geo_valid(columns="geometry", crs_area=True)
+    assert validation.interrogate().all_passed()
+    distances = in_gk.to_crs("EPSG:25832").distance(
+        turbines.set_index("turbine").loc["WT0217"].geometry
+    )
+    assert distances.between(400, 1500).all()
