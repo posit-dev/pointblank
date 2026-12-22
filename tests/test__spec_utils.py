@@ -29,6 +29,7 @@ from pointblank._spec_utils import (
     remove_punctuation,
     remove_spaces,
 )
+from pointblank.countries import COUNTRIES_WITH_FULL_DATA, LocaleGenerator
 
 
 class TestRemoveHyphens:
@@ -324,6 +325,27 @@ class TestCheckPostalCode:
         expected = [True, True, True, False, False, False, False]
         assert check_postal_code(values, country="CA") == expected
         assert check_postal_code(values, country="CAN") == expected
+
+    @pytest.mark.parametrize(
+        "countries,valid,invalid",
+        [
+            (("AR", "ARG"), ["1425", "C1425", "C1425CLA"], ["142", "14255", "1425CLA"]),
+            (("LU", "LUX"), ["1494", "L-1494", "L1494"], ["149", "L-14944", "LU-1494"]),
+            (("PY", "PRY"), ["1209", "001518"], ["120", "12095", "0015188"]),
+            (("SI", "SVN"), ["1000", "SI-1000", "SI1000"], ["100", "SI-10000", "S-1000"]),
+            (("SV", "SLV"), ["1101", "CP 1101", "CP1101"], ["110", "11011", "SV 1101"]),
+        ],
+    )
+    def test_postal_code_written_forms(self, countries, valid, invalid):
+        for country in countries:
+            assert check_postal_code(valid, country=country) == [True] * len(valid)
+            assert check_postal_code(invalid, country=country) == [False] * len(invalid)
+
+    @pytest.mark.parametrize("country", COUNTRIES_WITH_FULL_DATA)
+    def test_generated_postal_codes_are_valid(self, country):
+        gen = LocaleGenerator(country, seed=1)
+        postcodes = [gen.postcode() for _ in range(50)]
+        assert [p for p in postcodes if not check_postal_code([p], country=country)[0]] == []
 
 
 class TestCheckUrl:
