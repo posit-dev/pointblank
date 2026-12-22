@@ -4617,7 +4617,7 @@ def missing_vals_tbl(
         .data_color(
             columns=sector_list,
             palette=["#F5F5F5", "#000000"],
-            domain=[0, 1],
+            domain=[0, 100],
         )
         .tab_style(
             style=style.borders(
