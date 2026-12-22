@@ -1063,6 +1063,28 @@ class TestSchemaGenerate:
         assert isinstance(df_dict, dict)
 
 
+@pytest.mark.parametrize(
+    "dtype_str, expected",
+    [
+        ("Datetime(time_unit='us', time_zone=None)", "Datetime"),
+        ("datetime64[ns]", "Datetime"),
+        ("timestamp('UTC', 6)", "Datetime"),
+        ("Duration(time_unit='us')", "Duration"),
+        ("timedelta64[ns]", "Duration"),
+        ("uint8[pyarrow]", "UInt8"),
+        ("date32[day][pyarrow]", "Date"),
+        ("time64[us][pyarrow]", "Time"),
+    ],
+)
+def test_schema_generate_keeps_dtype_of_table_dtype_names(dtype_str, expected):
+    pl = pytest.importorskip("polars")
+    from pointblank import Schema
+
+    out = Schema(columns=[("a", dtype_str)]).generate(n=3, seed=23)
+
+    assert out["a"].dtype.base_type() == getattr(pl, expected)
+
+
 class TestGenerateDatasetFunction:
     """Tests for the generate_dataset() convenience function."""
 

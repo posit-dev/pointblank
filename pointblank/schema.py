@@ -855,8 +855,9 @@ def _dtype_string_to_field(dtype_str: str) -> "Field":
         field_class = field_classes[field_type]
         return field_class(dtype=dtype)
 
-    # Try to match partial strings (e.g., "datetime64[ns]" -> "Datetime")
-    for key, (field_type, dtype) in dtype_mapping.items():
+    # Try to match partial strings (e.g., "datetime64[ns]" -> "Datetime"), longest names first
+    # since some names contain others ("datetime" has "date", and "uint8" has "int8")
+    for key, (field_type, dtype) in sorted(dtype_mapping.items(), key=lambda x: -len(x[0])):
         if key in dtype_lower:
             field_class = field_classes[field_type]
             return field_class(dtype=dtype)
