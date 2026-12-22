@@ -25169,6 +25169,45 @@ def test_data_freshness_various_time_units() -> None:
         )
 
 
+@pytest.mark.parametrize("tbl_type", ["polars", "polars_lazy", "pandas", "pyarrow", "duckdb"])
+def test_data_freshness_date_column(tbl_type) -> None:
+    """Test that data_freshness() takes a date as midnight at the start of that day."""
+    data = pl.DataFrame({"d": [datetime.date(2025, 1, 1), None, datetime.date(2024, 12, 30)]})
+    if tbl_type == "polars":
+        tbl = data
+    elif tbl_type == "polars_lazy":
+        tbl = data.lazy()
+    elif tbl_type == "pandas":
+        tbl = data.to_pandas()
+    elif tbl_type == "pyarrow":
+        tbl = data.to_arrow()
+    else:
+        tbl = ibis.memtable(data)
+
+    validation = (
+        Validate(tbl)
+        .data_freshness(column="d", max_age="1 day", reference_time="2025-01-01T05:00:00")
+        .data_freshness(column="d", max_age="1 day", reference_time="2025-01-02T05:00:00")
+        .data_freshness(column="d", max_age="1 day", reference_time="2024-12-31T05:00:00")
+        .data_freshness(
+            column="d",
+            max_age="6 hours",
+            reference_time="2025-01-01T10:00:00+00:00",
+            timezone="America/New_York",
+        )
+        .interrogate()
+    )
+
+    assert validation.n_passed() == {1: 1, 2: 0, 3: 0, 4: 1}
+    assert [step.val_info["age"] for step in validation.validation_info] == [
+        datetime.timedelta(hours=5),
+        datetime.timedelta(days=1, hours=5),
+        datetime.timedelta(hours=-19),
+        datetime.timedelta(hours=5),
+    ]
+    assert "age: 5.0h" in validation.validation_info[0].notes["freshness_details"]["text"]
+
+
 def test_data_freshness_timedelta_input() -> None:
     """Test that data_freshness() accepts timedelta objects for max_age."""
     df = pl.DataFrame({"updated_at": [datetime.datetime.now() - datetime.timedelta(hours=5)]})
