@@ -169,7 +169,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14421-L14732" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14421-L14733" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">Validate</span><span class="hl-operator">.</span><span class="hl-function">col_vals_within_spec</span>(</span>
@@ -322,7 +322,8 @@ validation uses the Luhn algorithm.</p>
 </li>
 <li><p><code>&quot;iban[&lt;country_code&gt;]&quot;</code>: The International Bank Account Number (IBAN) is a system of
 identifying bank accounts across countries. Because the length and coding varies by
-country, a country code needs to be supplied (e.g., <code>&quot;iban[DE]&quot;</code> or <code>&quot;iban[DEU]&quot;</code>).</p>
+country, a country code needs to be supplied (e.g., <code>&quot;iban[DE]&quot;</code> or <code>&quot;iban[DEU]&quot;</code>). The
+two check digits are verified as well (ISO 7064 MOD 97-10).</p>
 </li>
 <li><p><code>&quot;swift&quot;</code>: Business Identifier Codes (also known as SWIFT-BIC, BIC, or SWIFT code) are
 unique identifiers for financial and non-financial institutions.</p>

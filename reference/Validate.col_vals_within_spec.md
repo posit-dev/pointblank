@@ -4,7 +4,7 @@ Validate whether column values fit within a specification.
 
 Usage
 
-[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14421-L14732)
+[Source](https://github.com/posit-dev/pointblank/blob/main/pointblank/validate.py#L14421-L14733)
 
 ```python
 Validate.col_vals_within_spec(
@@ -133,7 +133,8 @@ be used:
 
 * `"iban[<country_code>]"`: The International Bank Account Number (IBAN) is a system of
   identifying bank accounts across countries. Because the length and coding varies by
-  country, a country code needs to be supplied (e.g., `"iban[DE]"` or `"iban[DEU]"`).
+  country, a country code needs to be supplied (e.g., `"iban[DE]"` or `"iban[DEU]"`). The
+  two check digits are verified as well (ISO 7064 MOD 97-10).
 
 * `"swift"`: Business Identifier Codes (also known as SWIFT-BIC, BIC, or SWIFT code) are
   unique identifiers for financial and non-financial institutions.
