@@ -2376,12 +2376,15 @@ def interrogate_within_spec_db(  # pragma: no cover
     expected_check = checksum % 11  # type: ignore[operator]
     actual_check_char = col_expr.substr(8, 1)  # Position 9 (0-indexed 8)
 
-    # Validate check digit using ibis.cases()
-    check_digit_valid = ibis.cases(
-        (expected_check == 10, (actual_check_char == "X") | (actual_check_char == "x")),
-        (expected_check < 10, actual_check_char == cast(Any, expected_check).cast(str)),
-        else_=False,
+    # Validate check digit by mapping actual_check_char (0-9, X/x) to 0-10 and comparing once
+    # against expected_check; this avoids both casting modulo results to text (which SQLite
+    # formats as "7.0") and repeating the checksum expression in SQL
+    actual_check_val = ibis.cases(
+        *((actual_check_char == str(d), d) for d in range(10)),
+        ((actual_check_char == "X") | (actual_check_char == "x"), 10),
+        else_=-1,
     )
+    check_digit_valid = actual_check_val == expected_check
 
     # Combine all validation checks
     is_valid = valid_length & all_chars_valid & check_digit_valid
