@@ -4562,10 +4562,14 @@ def missing_vals_tbl(
     # Get the row ranges for the table
     row_ranges = _get_row_ranges(cut_points=cut_points, n_rows=n_rows)
 
+    # (a table with fewer rows than sectors has sectors without rows, which have no range to show)
     row_ranges_html = (
         "<div style='font-size: 8px;'><ol style='margin-top: 2px; margin-left: -15px;'>"
         + "".join(
-            [f"<li>{row_range[0]} &ndash; {row_range[1]}</li>" for row_range in zip(*row_ranges)]
+            [
+                f"<li>{first} &ndash; {last}</li>" if first <= last else "<li>&mdash;</li>"
+                for first, last in zip(*row_ranges)
+            ]
         )
         + "</ol></div>"
     )
@@ -4694,11 +4698,9 @@ def _get_cut_points(n_rows: int, n_cuts: int) -> list[int]:
         A list of integer values that represent the cut points for the table.
     """
 
-    # Calculate the step size
-    step_size = n_rows // (n_cuts + 1)
-
-    # Get the cut points
-    cut_points = [step_size * i for i in range(1, n_cuts + 1)]
+    # Get the cut points (each one is rounded down on its own, so that the rows left over when the
+    # table can't be split evenly are spread over the sectors and not all put in the last one)
+    cut_points = [n_rows * i // (n_cuts + 1) for i in range(1, n_cuts + 1)]
 
     return cut_points
 

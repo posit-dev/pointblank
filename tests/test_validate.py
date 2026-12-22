@@ -16453,6 +16453,37 @@ def test_missing_vals_tbl_shades_by_proportion(tbl_type) -> None:
     assert shades == sorted(set(shades), reverse=True)
 
 
+@pytest.mark.parametrize("tbl_type", ["polars", "pandas", "duckdb"])
+def test_missing_vals_tbl_spreads_rows_over_sectors(tbl_type) -> None:
+    # 19 rows can't be split evenly: the first sector gets one row and the others two (the last one
+    # used to get ten rows); only row 10 is missing
+    data = pl.DataFrame({"x": [None if row == 10 else row for row in range(1, 20)]})
+    if tbl_type == "polars":
+        tbl = data
+    elif tbl_type == "pandas":
+        tbl = data.to_pandas()
+    else:
+        tbl = ibis.memtable(data)
+
+    gt = missing_vals_tbl(tbl)
+
+    assert _missing_vals_tbl_sectors(gt)["x"] == [0.0] * 5 + [50.0] + [0.0] * 4
+    ranges = re.findall(r"<li>(.*?)</li>", gt.as_raw_html())
+    assert ranges[:2] == ["1 &ndash; 1", "2 &ndash; 3"]
+    assert ranges[-2:] == ["16 &ndash; 17", "18 &ndash; 19"]
+
+
+def test_missing_vals_tbl_fewer_rows_than_sectors() -> None:
+    # Each row has its own sector (all rows used to be in the last one), and the sectors without
+    # rows don't show a range like `1 – 0`
+    gt = missing_vals_tbl(pl.DataFrame({"x": [1, None, 3, 4]}))
+
+    assert _missing_vals_tbl_sectors(gt)["x"] == [0.0] * 4 + [100.0] + [0.0] * 5
+    ranges = re.findall(r"<li>(.*?)</li>", gt.as_raw_html())
+    assert [r for r in ranges if r != "&mdash;"] == [f"{i} &ndash; {i}" for i in range(1, 5)]
+    assert len(ranges) == 10
+
+
 def test_missing_vals_tbl_lazy_and_arrow_input_header() -> None:
     # A LazyFrame and a PyArrow table are converted for the heatmap (both failed before), but the
     # header shows the type of the table that was passed in: Polars for the LazyFrame, and no
